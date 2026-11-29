@@ -146,7 +146,7 @@ function isJpeg(bytes: Uint8Array): boolean {
 
 async function avatarVersionOf(bytes: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return [...digest.slice(0, 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function previousImageKey(userId: string, token: string | null): string | null {

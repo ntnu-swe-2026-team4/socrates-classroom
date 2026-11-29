@@ -162,7 +162,7 @@ describe("account profile (#234): read, rename, lang, avatar color token, R2 ima
     const res = await uploadAvatar(session, bytes);
     expect(res.status).toBe(200);
     const token = str(await res.json(), "avatar");
-    expect(token).toMatch(/^image:[0-9a-f]{8}$/);
+    expect(token).toMatch(/^image:[0-9a-f]{16}$/);
     expect(str(await profile(session), "avatar")).toBe(token);
 
     const version = token.slice("image:".length);
@@ -212,7 +212,7 @@ describe("account profile (#234): read, rename, lang, avatar color token, R2 ima
     const token = str(await (await uploadAvatar(session, jpegOf(16))).json(), "avatar");
     const version = token.slice("image:".length);
     expect((await call(`/api/avatars/${id}/${version}`)).status).toBe(401);
-    expect((await call(`/api/avatars/${id}/00000000`, { headers: { Cookie: session } })).status).toBe(404);
+    expect((await call(`/api/avatars/${id}/${"0".repeat(16)}`, { headers: { Cookie: session } })).status).toBe(404);
   });
 
   test("avatar upload and serving sit behind the hard gate (#437)", async () => {

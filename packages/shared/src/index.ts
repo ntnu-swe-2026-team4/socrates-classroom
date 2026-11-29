@@ -314,7 +314,7 @@ export type BindEmailResult = z.infer<typeof BindEmailResultSchema>;
 
 export const AVATAR_COLORS = ["ink", "ochre", "moss", "vermilion", "graphite"] as const;
 export type AvatarColor = (typeof AVATAR_COLORS)[number];
-export const AVATAR_IMAGE_VERSION_PATTERN = "[0-9a-f]{8}";
+export const AVATAR_IMAGE_VERSION_PATTERN = "[0-9a-f]{16}";
 export const AvatarTokenSchema = z
   .string()
   .regex(new RegExp(`^(?:color:(?:${AVATAR_COLORS.join("|")})|image:${AVATAR_IMAGE_VERSION_PATTERN})$`));
