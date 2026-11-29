@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { one, run } from "../src/db/d1";
 import { issueSessionToken } from "../src/auth";
-import { call, must, scopedEnv, str, workerFetch } from "./helpers";
+import { call, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
   to: string;
@@ -12,7 +12,7 @@ interface SentEmail {
   text: string;
 }
 
-type Request = (path: string, init?: RequestInit) => Promise<Response>;
+type Call = (path: string, init?: RequestInit) => Promise<Response>;
 
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
@@ -21,7 +21,7 @@ beforeAll(async () => {
   await applyD1Migrations(env.DB, migrations);
 });
 
-function mailbox(): { sent: SentEmail[]; request: Request } {
+function mailbox(): { sent: SentEmail[]; request: Call } {
   const sent: SentEmail[] = [];
   const scoped = scopedEnv({
     ALERT_FROM_EMAIL: "noreply@socrates.test",
@@ -32,7 +32,7 @@ function mailbox(): { sent: SentEmail[]; request: Request } {
       },
     },
   });
-  const request: Request = async (path, init = {}) => {
+  const request: Call = async (path, init = {}) => {
     const pending: Promise<unknown>[] = [];
     const res = await workerFetch(scoped, new Request(`http://worker.test${path}`, init), (promise) => {
       pending.push(promise);
@@ -78,7 +78,7 @@ function reauthCookie(res: Response): string {
   );
 }
 
-async function requestChange(request: Request, session: string, email: string, reauth: string): Promise<Response> {
+async function requestChange(request: Call, session: string, email: string, reauth: string): Promise<Response> {
   return request("/api/me/email/change", {
     method: "POST",
     headers: { ...json, Cookie: `${session}; ${reauth}` },
@@ -109,6 +109,10 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     );
     expect(row?.email).toBe(oldEmail);
     expect(row?.pending_email).toBe(newEmail);
+
+    const identities = await request("/api/me/identities", { headers: { Cookie: `${session}; ${reauth}` } });
+    expect(identities.status).toBe(200);
+    expect(str(await identities.json(), "pendingEmail")).toBe(newEmail);
 
     const verifyMail = sent.find((mail) => mail.to === newEmail);
     expect(verifyMail?.text).toContain("換信測試");
@@ -275,6 +279,8 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
       { email: oldEmail },
     );
     expect(row?.pending_email).toBeNull();
+    const identities = await request("/api/me/identities", { headers: { Cookie: `${session}; ${reauth}` } });
+    expect(field(await identities.json(), "pendingEmail")).toBeNull();
   });
 
   test("SSO-only accounts are directed to the bind flow (#138)", async () => {

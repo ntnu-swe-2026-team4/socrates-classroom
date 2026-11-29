@@ -294,6 +294,7 @@ export const EMAIL_CHANGE_TTL_MINUTES = 30;
 
 export const IdentitySummarySchema = z.object({
   email: z.object({ email: z.string(), verified: z.boolean() }).nullable(),
+  pendingEmail: z.string().nullable(),
   oauth: z.array(
     z.object({
       provider: z.enum(OAUTH_PROVIDERS),

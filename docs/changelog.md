@@ -10,6 +10,7 @@
 - 新 token 用途金鑰 `email_change_cancel`（binding＝舊址＋新址，單次性）；新信件模板兩套三語（驗證信含 display name 防誤綁）
 - `signup`／`register`／`/me/identities/email` 的 `email_taken` 判斷含 30 分鐘 pending 佔用窗口（過后失效，不無期堵死真實信箱）
 - 測試 `tests/me-email-change.test.ts`（9 案）：雙信、原子 promote／重播拒絕、session 不撤銷、佔用窗口、token 取消、session+reauth 取消、SSO 導向、no-op
+- `GET /me/identities` 新增 `pendingEmail` 欄位（換信進行中的新址）——前端「驗證新信箱中」狀態的讀取路徑
 
 ## 2026-11-29 — 密碼變更端點（`feat/234-password-change`，#234 D4）
 

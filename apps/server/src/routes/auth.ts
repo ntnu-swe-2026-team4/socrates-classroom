@@ -834,9 +834,9 @@ export function authRoutes() {
     .get("/me/identities", async (c) => {
       const user = requireUser(c);
       const version = c.get("sessionVersion");
-      const row = await one<{ email: string | null; email_verified_at: string | null }>(
+      const row = await one<{ email: string | null; email_verified_at: string | null; pending_email: string | null }>(
         c.env.DB,
-        "SELECT email, email_verified_at FROM users WHERE id = $id",
+        "SELECT email, email_verified_at, pending_email FROM users WHERE id = $id",
         { id: user.id },
       );
       const linked = await all<{ provider: string; email: string | null; created_at: string }>(
@@ -848,6 +848,7 @@ export function authRoutes() {
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       return c.json({
         email: row?.email ? { email: row.email, verified: row.email_verified_at !== null } : null,
+        pendingEmail: row?.pending_email ?? null,
         oauth: linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
             ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
