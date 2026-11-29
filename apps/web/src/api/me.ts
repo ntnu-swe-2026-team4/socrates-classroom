@@ -8,6 +8,12 @@ export const meQueryOptions = queryOptions({
   staleTime: Infinity,
 });
 
+export const profileQueryOptions = queryOptions({
+  queryKey: ["me", "profile"],
+  queryFn: () => api.meProfile(),
+  staleTime: Infinity,
+});
+
 export async function meOf(queryClient: QueryClient): Promise<User | null> {
   return queryClient.fetchQuery(meQueryOptions).catch(() => null);
 }

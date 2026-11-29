@@ -1,17 +1,19 @@
 import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ImageUp, Trash2 } from "lucide-react";
-import { meQueryOptions } from "@/api/me";
+import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { api } from "@/api";
 import { Button, Card, Field, Initial, Input, cn } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n";
 import {
   AVATARS,
   AVATAR_CLASS,
   PROFILE_NAME_MAX,
+  DEFAULT_CROP,
   avatarImageFrom,
-  saveProfile,
   useProfile,
   type Avatar,
+  type CropWindow,
   type Profile,
 } from "@/lib/profile";
 
@@ -23,6 +25,10 @@ const AVATAR_LABELS: Record<Avatar, MessageKey> = {
   graphite: "profile_avatar_graphite",
 };
 
+const CROP_PREVIEW_SIZE = 160;
+
+const clamp01 = (value: number): number => Math.min(Math.max(value, 0), 1);
+
 export function ProfileAvatar({ profile, className }: { profile: Profile; className?: string }) {
   if (profile.image) {
     return <img src={profile.image} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", className)} />;
@@ -30,29 +36,113 @@ export function ProfileAvatar({ profile, className }: { profile: Profile; classN
   return <Initial name={profile.name} className={cn(AVATAR_CLASS[profile.avatar], className)} />;
 }
 
+interface ChosenImage {
+  src: string;
+  blob: Blob | null;
+}
+
 export function ProfileCard() {
   const t = useT();
+  const queryClient = useQueryClient();
   const me = useQuery(meQueryOptions);
   const profile = useProfile(me.data);
   const picker = useRef<HTMLInputElement>(null);
+  const cropCanvas = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState(profile.name);
   const [avatar, setAvatar] = useState<Avatar>(profile.avatar);
-  const [image, setImage] = useState(profile.image);
+  const [chosen, setChosen] = useState<ChosenImage | null>(profile.image ? { src: profile.image, blob: null } : null);
+  const [seed, setSeed] = useState<Profile>(profile);
+  const [pending, setPending] = useState<{ file: File; bitmap: ImageBitmap; crop: CropWindow } | null>(null);
+  const drag = useRef<{ pointer: number; focusX: number; focusY: number } | null>(null);
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   const [imageError, setImageError] = useState(false);
   if (!me.data) return null;
-  const userId = me.data.id;
   const trimmed = name.trim();
-  const changed = trimmed !== profile.name || avatar !== profile.avatar || image !== profile.image;
+  const changed =
+    trimmed !== profile.name ||
+    avatar !== profile.avatar ||
+    (chosen?.blob ?? null) !== null ||
+    (chosen === null) !== (profile.image === null);
+  const dirty =
+    trimmed !== seed.name ||
+    avatar !== seed.avatar ||
+    (chosen?.blob ?? null) !== null ||
+    (chosen === null) !== (seed.image === null);
+  if (profile !== seed && !dirty) {
+    setSeed(profile);
+    setName(profile.name);
+    setAvatar(profile.avatar);
+    setChosen(profile.image ? { src: profile.image, blob: null } : null);
+    setSaved(false);
+  }
+
+  const drawPreview = (bitmap: ImageBitmap, crop: CropWindow) => {
+    const canvas = cropCanvas.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const side = Math.max(1, Math.round(Math.min(bitmap.width, bitmap.height) / crop.zoom));
+    const x = Math.min(
+      Math.max(Math.round(crop.focusX * bitmap.width - side / 2), 0),
+      Math.max(0, bitmap.width - side),
+    );
+    const y = Math.min(
+      Math.max(Math.round(crop.focusY * bitmap.height - side / 2), 0),
+      Math.max(0, bitmap.height - side),
+    );
+    context.fillStyle = "white";
+    context.fillRect(0, 0, CROP_PREVIEW_SIZE, CROP_PREVIEW_SIZE);
+    context.drawImage(bitmap, x, y, side, side, 0, 0, CROP_PREVIEW_SIZE, CROP_PREVIEW_SIZE);
+  };
 
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      setImage(await avatarImageFrom(file));
+      const bitmap = await createImageBitmap(file);
+      setPending({ file, bitmap, crop: { ...DEFAULT_CROP } });
       setImageError(false);
+      setSaved(false);
+      requestAnimationFrame(() => drawPreview(bitmap, DEFAULT_CROP));
+    } catch {
+      setImageError(true);
+    }
+  };
+
+  const applyCrop = async () => {
+    if (!pending) return;
+    try {
+      const image = await avatarImageFrom(pending.file, pending.crop);
+      setChosen({ src: image.dataUrl, blob: image.blob });
+      setPending(null);
       setSaved(false);
     } catch {
       setImageError(true);
+      setPending(null);
+    }
+  };
+
+  const save = async () => {
+    if (!trimmed || !changed || busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      if (chosen?.blob) {
+        await api.uploadAvatar(chosen.blob);
+      } else if (!chosen && profile.image) {
+        await api.deleteAvatar();
+      }
+      await api.updateMe({ name: trimmed, avatar: chosen ? undefined : `color:${avatar}` });
+      await queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey });
+      await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
+      setName(trimmed);
+      setChosen((current) => (current ? { src: current.src, blob: null } : null));
+      setSaved(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -66,80 +156,144 @@ export function ProfileCard() {
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!trimmed || !changed) return;
-          saveProfile(userId, { name: trimmed, avatar, image });
-          setName(trimmed);
-          setSaved(true);
+          void save();
         }}
       >
-        <div className="flex flex-wrap items-start gap-4">
-          <ProfileAvatar profile={{ name: trimmed || profile.name, avatar, image }} className="size-16 text-[26px]" />
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={picker}
-                type="file"
-                accept="image/*"
-                hidden
-                aria-label={t("profile_avatar_upload")}
-                onChange={(event) => {
-                  void pickImage(event.target.files?.[0]);
-                  event.target.value = "";
+        {pending ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <canvas
+                ref={cropCanvas}
+                width={CROP_PREVIEW_SIZE}
+                height={CROP_PREVIEW_SIZE}
+                aria-label={t("profile_avatar_preview")}
+                className="size-40 shrink-0 touch-none rounded-full bg-paper"
+                style={{ width: CROP_PREVIEW_SIZE, height: CROP_PREVIEW_SIZE }}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  drag.current = {
+                    pointer: event.pointerId,
+                    focusX: pending.crop.focusX,
+                    focusY: pending.crop.focusY,
+                  };
+                }}
+                onPointerMove={(event) => {
+                  const origin = drag.current;
+                  if (!origin || origin.pointer !== event.pointerId) return;
+                  const scale = CROP_PREVIEW_SIZE * pending.crop.zoom;
+                  const next = {
+                    ...pending.crop,
+                    focusX: clamp01(origin.focusX - event.movementX / scale),
+                    focusY: clamp01(origin.focusY - event.movementY / scale),
+                  };
+                  setPending({ ...pending, crop: next });
+                  drawPreview(pending.bitmap, next);
+                }}
+                onPointerUp={(event) => {
+                  if (drag.current?.pointer === event.pointerId) drag.current = null;
                 }}
               />
-              <Button type="button" variant="outline" size="sm" onClick={() => picker.current?.click()}>
-                <ImageUp className="size-4" aria-hidden />
-                {t("profile_avatar_upload")}
-              </Button>
-              {image && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setImage(null);
-                    setSaved(false);
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <label className="text-xs text-ink-soft" htmlFor="avatar-zoom">
+                  {t("profile_avatar_zoom")}
+                </label>
+                <input
+                  id="avatar-zoom"
+                  type="range"
+                  min={1}
+                  max={4}
+                  step={0.05}
+                  defaultValue={pending.crop.zoom}
+                  onChange={(event) => {
+                    const next = { ...pending.crop, zoom: Number(event.target.value) };
+                    setPending({ ...pending, crop: next });
+                    drawPreview(pending.bitmap, next);
                   }}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  {t("profile_avatar_remove")}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" onClick={() => void applyCrop()}>
+                {t("profile_avatar_apply")}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setPending(null)}>
+                {t("profile_avatar_discard")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-start gap-4">
+            <ProfileAvatar
+              profile={{ name: trimmed || profile.name, avatar, image: chosen?.src ?? null }}
+              className="size-16 text-[26px]"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={picker}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  aria-label={t("profile_avatar_upload")}
+                  onChange={(event) => {
+                    void pickImage(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => picker.current?.click()}>
+                  <ImageUp className="size-4" aria-hidden />
+                  {t("profile_avatar_upload")}
                 </Button>
+                {chosen && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setChosen(null);
+                      setSaved(false);
+                    }}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {t("profile_avatar_remove")}
+                  </Button>
+                )}
+              </div>
+              {imageError && (
+                <p role="alert" className="text-[13px] text-flag">
+                  {t("profile_avatar_error")}
+                </p>
+              )}
+              {!chosen && (
+                <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+                  <legend className="mb-2 p-0 text-xs text-ink-soft">{t("profile_avatar")}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {AVATARS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-label={t(AVATAR_LABELS[option])}
+                        aria-pressed={avatar === option}
+                        title={t(AVATAR_LABELS[option])}
+                        onClick={() => {
+                          setAvatar(option);
+                          setSaved(false);
+                        }}
+                        className={cn(
+                          "flex size-9 cursor-pointer items-center justify-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ember",
+                          AVATAR_CLASS[option],
+                          avatar === option && "outline-2 outline-ink",
+                        )}
+                      >
+                        {avatar === option && <Check aria-hidden className="size-4" />}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
               )}
             </div>
-            {imageError && (
-              <p role="alert" className="text-[13px] text-flag">
-                {t("profile_avatar_error")}
-              </p>
-            )}
-            {!image && (
-              <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
-                <legend className="mb-2 p-0 text-xs text-ink-soft">{t("profile_avatar")}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {AVATARS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-label={t(AVATAR_LABELS[option])}
-                      aria-pressed={avatar === option}
-                      title={t(AVATAR_LABELS[option])}
-                      onClick={() => {
-                        setAvatar(option);
-                        setSaved(false);
-                      }}
-                      className={cn(
-                        "flex size-9 cursor-pointer items-center justify-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ember",
-                        AVATAR_CLASS[option],
-                        avatar === option && "outline-2 outline-ink",
-                      )}
-                    >
-                      {avatar === option && <Check aria-hidden className="size-4" />}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
           </div>
-        </div>
+        )}
         <Field label={t("profile_name")}>
           <Input
             value={name}
@@ -153,13 +307,18 @@ export function ProfileCard() {
           />
         </Field>
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={!trimmed || !changed}>
-            {t("common_save")}
+          <Button type="submit" disabled={!trimmed || !changed || busy} aria-busy={busy}>
+            {busy ? t("common_busy") : t("common_save")}
           </Button>
           {saved && !changed && (
-            <span role="status" className="text-[13px] text-ink-soft">
+            <p role="status" className="text-[13px] text-ink-soft">
               {t("profile_saved")}
-            </span>
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-[13px] text-flag">
+              {t("profile_error")}
+            </p>
           )}
         </div>
       </form>

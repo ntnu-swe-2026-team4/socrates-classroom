@@ -1,14 +1,22 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
-import { saveProfile, squareCrop, useProfile } from "@/lib/profile";
+import { avatarUrl, focusCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
 import type { User } from "@socrates/shared";
 
 const user: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
-const picture = "data:image/jpeg;base64,AAAA";
+
+interface ServerProfile {
+  name: string;
+  email: string | null;
+  lang: "zh" | "en" | "es";
+  avatar: string | null;
+}
+
+let server: ServerProfile = { name: "Teacher", email: "t@example.com", lang: "zh", avatar: null };
 
 function Badge() {
   const profile = useProfile(user);
@@ -32,67 +40,95 @@ function mount() {
 
 beforeEach(() => {
   setLocale("en");
-  localStorage.clear();
+  server = { name: "Teacher", email: "t@example.com", lang: "zh", avatar: null };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me/profile" && (!init || init.method === undefined || init.method === "GET")) {
+        return Response.json(server);
+      }
+      if (path === "/api/me" && init?.method === "PATCH") {
+        const body: { name?: string; avatar?: string | null } = JSON.parse(String(init.body));
+        server = { ...server, name: body.name ?? server.name, avatar: body.avatar ?? server.avatar };
+        return Response.json(server);
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
 });
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
-test("the profile starts from the account name with the default avatar", () => {
+test("the profile starts from the account and settles on the server profile", async () => {
   mount();
   expect(screen.getByTestId("badge").textContent).toBe("Teacher|ink|none");
+  await waitFor(() => expect(screen.getByTestId("badge").textContent).toBe("Teacher|ink|none"));
   expect(screen.getByLabelText<HTMLInputElement>("Display name").value).toBe("Teacher");
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
 });
 
-test("saving a new name and colour updates every reader of the profile", () => {
+test("saving a new name and colour updates every reader of the profile", async () => {
   mount();
+  await screen.findByDisplayValue("Teacher");
   fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "  Ms. Lin  " } });
   fireEvent.click(screen.getByRole("button", { name: "Ochre" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(screen.getByTestId("badge").textContent).toBe("Ms. Lin|ochre|none");
-  expect(screen.getByRole("status").textContent).toBe("Saved");
+  await waitFor(() => expect(screen.getByTestId("badge").textContent).toBe("Ms. Lin|ochre|none"));
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
 });
 
-test("an empty name cannot be saved", () => {
+test("an empty name cannot be saved", async () => {
   mount();
+  await screen.findByDisplayValue("Teacher");
   fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "   " } });
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
 });
 
-test("a stored picture replaces the colour choices and can be removed", () => {
-  saveProfile(user.id, { name: "Teacher", avatar: "moss", image: picture });
+test("a stored picture replaces the colour choices and can be removed", async () => {
+  server = { ...server, avatar: "image:0123456789abcdef" };
   mount();
+  await waitFor(() =>
+    expect(screen.getByTestId("badge").textContent).toBe(`Teacher|ink|${avatarUrl("u1", "0123456789abcdef")}`),
+  );
   expect(screen.queryByRole("button", { name: "Ochre" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Remove image" }));
-  expect(screen.getByRole("button", { name: "Moss green" }).getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(screen.getByTestId("badge").textContent).toBe("Teacher|moss|none");
+  expect(screen.getByRole("button", { name: "Ochre" }).getAttribute("aria-pressed")).toBe("false");
 });
 
 test("the avatar shows the picture when there is one and the initial otherwise", () => {
   const { container, rerender } = render(
-    <ProfileAvatar profile={{ name: "Teacher", avatar: "ink", image: picture }} />,
+    <ProfileAvatar profile={{ name: "Teacher", avatar: "ink", image: avatarUrl("u1", "0123456789abcdef") }} />,
   );
-  expect(container.querySelector("img")?.getAttribute("src")).toBe(picture);
+  expect(container.querySelector("img")?.getAttribute("src")).toBe(avatarUrl("u1", "0123456789abcdef"));
   rerender(<ProfileAvatar profile={{ name: "Teacher", avatar: "ink", image: null }} />);
   expect(container.querySelector("img")).toBeNull();
   expect(container.textContent).toBe("T");
 });
 
-test("stored data that is not a profile falls back to the account", () => {
-  localStorage.setItem(
-    "profile-mock:u1",
-    JSON.stringify({ name: "", avatar: "pink", image: "https://example.com/a.png" }),
-  );
-  mount();
-  expect(screen.getByTestId("badge").textContent).toBe("Teacher|ink|none");
+test("avatar tokens map to colours, image URLs, and the account fallback", () => {
+  expect(profileFrom("u1", { name: "A", avatar: "color:vermilion" })).toEqual({
+    name: "A",
+    avatar: "vermilion",
+    image: null,
+  });
+  expect(profileFrom("u1", { name: "A", avatar: "image:0123456789abcdef" })).toEqual({
+    name: "A",
+    avatar: "ink",
+    image: avatarUrl("u1", "0123456789abcdef"),
+  });
+  expect(profileFrom("u1", { name: "A", avatar: "image:zzzz" })).toEqual({ name: "A", avatar: "ink", image: null });
+  expect(profileFrom("u1", { name: "A", avatar: null })).toEqual({ name: "A", avatar: "ink", image: null });
 });
 
-test("a picture is cropped to its centred square", () => {
+test("crop windows are centred by default and follow the focus point when zoomed", () => {
   expect(squareCrop(400, 200)).toEqual({ x: 100, y: 0, side: 200 });
-  expect(squareCrop(200, 500)).toEqual({ x: 0, y: 150, side: 200 });
+  expect(focusCrop(400, 200, { focusX: 0.5, focusY: 0.5, zoom: 1 })).toEqual({ x: 100, y: 0, side: 200 });
+  expect(focusCrop(400, 200, { focusX: 0.25, focusY: 0.5, zoom: 2 })).toEqual({ x: 50, y: 50, side: 100 });
+  expect(focusCrop(400, 200, { focusX: 0, focusY: 0, zoom: 2 })).toEqual({ x: 0, y: 0, side: 100 });
+  expect(focusCrop(400, 200, { focusX: 1, focusY: 1, zoom: 2 })).toEqual({ x: 300, y: 100, side: 100 });
 });

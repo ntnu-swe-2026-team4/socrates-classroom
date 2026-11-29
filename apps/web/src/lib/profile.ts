@@ -1,13 +1,21 @@
-import { useSyncExternalStore } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { profileQueryOptions } from "@/api/me";
+import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor } from "@socrates/shared";
 
-export const AVATARS = ["ink", "ochre", "moss", "vermilion", "graphite"] as const;
-export type Avatar = (typeof AVATARS)[number];
+export { AVATAR_COLORS, PROFILE_NAME_MAX };
+
+export type Avatar = AvatarColor;
+
+export const AVATARS = AVATAR_COLORS;
 
 export interface Profile {
   name: string;
   avatar: Avatar;
   image: string | null;
 }
+
+export const AVATAR_IMAGE_SIZE = 128;
 
 export const AVATAR_CLASS: Record<Avatar, string> = {
   ink: "bg-ink text-paper",
@@ -17,81 +25,66 @@ export const AVATAR_CLASS: Record<Avatar, string> = {
   graphite: "bg-comic-graphite text-comic-paper",
 };
 
-export const PROFILE_NAME_MAX = 80;
-export const AVATAR_IMAGE_SIZE = 128;
+const colorOf = (token: string | null | undefined): Avatar => {
+  if (!token?.startsWith("color:")) return "ink";
+  const found = AVATARS.find((entry) => entry === token.slice("color:".length));
+  return found ?? "ink";
+};
 
-const IMAGE_PREFIX = "data:image/";
-const listeners = new Set<() => void>();
-const memory = new Map<string, string>();
+const imageOf = (token: string | null | undefined): string | null =>
+  token?.startsWith("image:") && /^[0-9a-f]{16}$/.test(token.slice("image:".length))
+    ? token.slice("image:".length)
+    : null;
 
-function storageKey(userId: string): string {
-  return `profile-mock:${userId}`;
+export function avatarUrl(userId: string, version: string): string {
+  return `/api/avatars/${userId}/${version}.jpg`;
 }
 
-function readRaw(userId: string): string {
-  const key = storageKey(userId);
-  try {
-    return localStorage.getItem(key) ?? memory.get(key) ?? "";
-  } catch {
-    return memory.get(key) ?? "";
-  }
-}
-
-function parse(raw: string, fallbackName: string): Profile {
-  const base: Profile = { name: fallbackName, avatar: "ink", image: null };
-  if (!raw) return base;
-  try {
-    const stored: unknown = JSON.parse(raw);
-    if (typeof stored !== "object" || stored === null) return base;
-    const name = "name" in stored && typeof stored.name === "string" && stored.name.trim() ? stored.name : base.name;
-    const avatar = "avatar" in stored ? AVATARS.find((option) => option === stored.avatar) : undefined;
-    const image =
-      "image" in stored && typeof stored.image === "string" && stored.image.startsWith(IMAGE_PREFIX)
-        ? stored.image
-        : null;
-    return { name, avatar: avatar ?? base.avatar, image };
-  } catch {
-    return base;
-  }
-}
-
-export function saveProfile(userId: string, profile: Profile): void {
-  const key = storageKey(userId);
-  const raw = JSON.stringify({
-    name: profile.name.trim().slice(0, PROFILE_NAME_MAX),
-    avatar: profile.avatar,
-    image: profile.image,
-  });
-  memory.delete(key);
-  try {
-    localStorage.setItem(key, raw);
-  } catch {
-    memory.set(key, raw);
-  }
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function profileFrom(userId: string, data: { name: string; avatar: string | null }): Profile {
+  const version = imageOf(data.avatar);
+  return { name: data.name, avatar: colorOf(data.avatar), image: version ? avatarUrl(userId, version) : null };
 }
 
 export function useProfile(user: { id: string; name: string } | null | undefined): Profile {
-  const userId = user?.id ?? "";
-  const raw = useSyncExternalStore(
-    subscribe,
-    () => (userId ? readRaw(userId) : ""),
-    () => "",
-  );
-  return parse(raw, user?.name ?? "");
+  const query = useQuery({ ...profileQueryOptions, enabled: user !== null && user !== undefined });
+  const fallback = useMemo<Profile>(() => ({ name: user?.name ?? "", avatar: "ink", image: null }), [user?.name]);
+  const data = query.data;
+  const userId = user?.id;
+  const derived = useMemo(() => (data && userId ? profileFrom(userId, data) : null), [data, userId]);
+  return derived ?? fallback;
 }
+
+export interface CropWindow {
+  focusX: number;
+  focusY: number;
+  zoom: number;
+}
+
+export const DEFAULT_CROP: CropWindow = { focusX: 0.5, focusY: 0.5, zoom: 1 };
 
 export function squareCrop(width: number, height: number): { x: number; y: number; side: number } {
   const side = Math.min(width, height);
   return { x: Math.round((width - side) / 2), y: Math.round((height - side) / 2), side };
 }
 
-export async function avatarImageFrom(file: Blob): Promise<string> {
+export function focusCrop(width: number, height: number, crop: CropWindow): { x: number; y: number; side: number } {
+  const base = Math.min(width, height);
+  const side = Math.max(1, Math.round(base / crop.zoom));
+  const x = Math.round(crop.focusX * width - side / 2);
+  const y = Math.round(crop.focusY * height - side / 2);
+  return {
+    x: Math.min(Math.max(x, 0), Math.max(0, width - side)),
+    y: Math.min(Math.max(y, 0), Math.max(0, height - side)),
+    side,
+  };
+}
+
+export interface AvatarImage {
+  dataUrl: string;
+  blob: Blob;
+}
+
+export async function avatarImageFrom(file: Blob, crop: CropWindow = DEFAULT_CROP): Promise<AvatarImage> {
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
@@ -99,9 +92,13 @@ export async function avatarImageFrom(file: Blob): Promise<string> {
     canvas.height = AVATAR_IMAGE_SIZE;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("canvas unavailable");
-    const crop = squareCrop(bitmap.width, bitmap.height);
-    context.drawImage(bitmap, crop.x, crop.y, crop.side, crop.side, 0, 0, AVATAR_IMAGE_SIZE, AVATAR_IMAGE_SIZE);
-    return canvas.toDataURL("image/jpeg", 0.86);
+    const region = focusCrop(bitmap.width, bitmap.height, crop);
+    context.fillStyle = "white";
+    context.fillRect(0, 0, AVATAR_IMAGE_SIZE, AVATAR_IMAGE_SIZE);
+    context.drawImage(bitmap, region.x, region.y, region.side, region.side, 0, 0, AVATAR_IMAGE_SIZE, AVATAR_IMAGE_SIZE);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    if (!blob) throw new Error("canvas encode failed");
+    return { dataUrl: canvas.toDataURL("image/jpeg", 0.86), blob };
   } finally {
     bitmap.close();
   }
