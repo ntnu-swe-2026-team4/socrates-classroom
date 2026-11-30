@@ -385,8 +385,9 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 | 成員                                  | 語意                                                                                                                                                                                             |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `classroomProvider(classroomId)`      | 一個教室＝一個 virtual provider：pi `Provider`＋每個 traffic class 一個 group model（`modelOf`）。對話 DO 安裝進 harness 的 models registry，`defaults.model` 設成 `modelOf("interactive")`      |
-| `groupOf(teacherId, trafficClass)`    | 非 classroom 呼叫面（report runner、topic-gen、lookup）拿同一種 group model                                                                                                                      |
+| `models`（唯讀 `Models`）             | 供 `PiHarness` 掛載的唯讀 models registry（含底層 providers 與虛擬 group provider）                                                                                                              |
+| `default`                             | 平台預設模型（compaction 與未指定 group 時的基底）                                                                                                                                               |
+| `groupOf(teacherId, trafficClass)`    | 所有對話、report runner、topic-gen、lookup 依擁有者（`teacherId` 或 `null` 平台鏈）與 traffic class 取得 group model（`llm` 契約完全去業務化，不含 `classroomId` 概念）                          |
 | `capacityOf(teacherId, trafficClass)` | ReportRunner 排程前的併發容量探測（同今日 `router.budget`：admitted member 的 maxConcurrency 總和、provider 上限封頂——是 slot 數、不是錢；批次並行度是 classroom/report 的業務規則，不沉進 llm） |
 | `oneShot`（全域單例）                 | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`                                             |
 | `faux`                                | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                               |
@@ -395,12 +396,12 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 - 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）；quota 爆掉／停用的 member 在組裝時過濾，membership 是靜態的
 - RoutingLedger admission／release／settle、consecutive-error cooldown——動態 admission 是 dispatch 迴圈的行為，不進 membership（鏈健康觀測另行走 #80）
-- keyed credential 的 per-attempt 解析與 usage attribution（今日 `decidedCredential` box 的語意，改為 serving member 的歸屬）
+- keyed credential 的 per-attempt 解析（透過 `pi-ai` `options.apiKey` 逐次注入，零共享可變狀態）與 usage attribution（serving member 歸屬）
 - platform members 的 fallback product（`ai(head, { fallback })`）
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
-`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`classroomTeacherOf`／`keyedMembersOf`／`keyOf`（store 塊提供）、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
+`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
 
 ### 呼叫面收斂（複雜度往下降）
 

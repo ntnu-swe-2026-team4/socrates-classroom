@@ -1,5 +1,6 @@
 import type { Ai } from "@cloudflare/workers-types";
-import type { AnyModel, FauxProviderHandle, Provider } from "@earendil-works/pi-ai";
+import type { AnyModel, FauxProviderHandle, Usage } from "@earendil-works/pi-ai";
+import type { Models } from "@earendil-works/pi-ai/models";
 
 export type LlmTrafficClass = "interactive" | "judgment" | "batch";
 export type LlmRouteStrategy = "order" | "cheap" | "fast";
@@ -14,6 +15,7 @@ export interface LlmGroupMember {
 export interface LlmKeyedMember extends LlmGroupMember {
   maxConcurrency: number;
   providerMaxConcurrency: number | null;
+  priority: number;
 }
 
 export interface LlmGroup {
@@ -23,16 +25,15 @@ export interface LlmGroup {
   model: AnyModel;
 }
 
-export interface LlmClassroomProvider {
-  classroomId: string;
-  provider: Provider;
-  modelOf(trafficClass: LlmTrafficClass): AnyModel | undefined;
-  membersOf(trafficClass: LlmTrafficClass): readonly LlmGroupMember[];
-}
-
 export interface LlmOneShotModels {
   voice: { stt: string; tts: string };
   classifiers: { emotion: string; violation: string };
+}
+
+export interface LlmUsageSample {
+  provider: string;
+  model: string;
+  usage: Usage;
 }
 
 export interface LlmOneShot {
@@ -41,10 +42,11 @@ export interface LlmOneShot {
 }
 
 export interface LlmEndpoint {
+  readonly models: Models;
+  readonly default: AnyModel;
   readonly faux: FauxProviderHandle | null;
   readonly oneShot: LlmOneShot;
-  classroomProvider(classroomId: string): LlmClassroomProvider;
-  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): LlmGroup | undefined;
+  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<LlmGroup | undefined>;
   capacityOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<number>;
 }
 
@@ -74,8 +76,8 @@ export interface LlmEndpointPorts {
   dgxBaseUrl: string | undefined;
   fauxTokensPerSecond: number | undefined;
   ledger: LlmLedgerNamespace | null;
-  classroomTeacherOf: (classroomId: string) => Promise<string | null>;
   keyedMembersOf: (teacherId: string | null) => Promise<LlmKeyedMember[]>;
   keyOf: (member: LlmGroupMember) => Promise<string | null>;
+  recordKeyedUsage: (decided: { provider: string; credential: string } | null, sample: LlmUsageSample) => Promise<void>;
   envSecretOf: (name: string) => string | undefined;
 }
