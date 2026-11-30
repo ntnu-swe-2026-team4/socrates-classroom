@@ -1,8 +1,10 @@
+import type { Ai } from "@cloudflare/workers-types";
 import type { Env } from "../env";
+import type { LlmLedgerCandidate, LlmLedgerNamespace } from "../llm/endpoint/contract";
 import { providerModelOf, type ProviderSchema, type AvailabilityEntry, type LedgerKey } from "./gateway-schema";
 import { gatewayConfig } from "./config.gen";
 import type { z } from "zod";
-import { LEDGER_LEASE_TTL_MS, type LedgerCandidate, type SettleKind } from "./ledger";
+import { LEDGER_LEASE_TTL_MS, type SettleKind } from "./ledger";
 
 export type TrafficClass = "interactive" | "judgment" | "batch";
 
@@ -42,20 +44,33 @@ export function isKeyedCredential(credential: string): boolean {
 const sharedByEnv = new WeakMap<Env, Router>();
 const warnedShards = new Set<string>();
 
+export interface RouterDeps {
+  ai: Ai | null;
+  ledger: LlmLedgerNamespace | null;
+  secretOf: (name: string) => string | undefined;
+}
+
 export function getRouter(env: Env): Router {
   let router = sharedByEnv.get(env);
   if (!router) {
-    router = new Router(env);
+    router = new Router({
+      ai: env.AI ?? null,
+      ledger: env.RoutingLedger ?? null,
+      secretOf: (name) => {
+        const value = Reflect.get(env, name);
+        return typeof value === "string" ? value : undefined;
+      },
+    });
     sharedByEnv.set(env, router);
   }
   return router;
 }
 
 export class Router {
-  readonly #env: Env;
+  readonly #deps: RouterDeps;
 
-  constructor(env: Env) {
-    this.#env = env;
+  constructor(deps: RouterDeps) {
+    this.#deps = deps;
   }
 
   async chain(
@@ -139,7 +154,7 @@ export class Router {
   }
 
   #stub(shard: string) {
-    const namespace = this.#env.RoutingLedger;
+    const namespace = this.#deps.ledger;
     if (!namespace) return null;
     return namespace.get(namespace.idFromName(shard));
   }
@@ -207,10 +222,10 @@ export class Router {
         if (canServe && !canServe({ provider: leg.entry.provider, model: leg.model })) return false;
         if (isKeyedCredential(leg.entry.credential)) return true;
         if (leg.def === undefined) return false;
-        if (leg.def.kind === "binding" && !this.#env.AI) return false;
+        if (leg.def.kind === "binding" && !this.#deps.ai) return false;
         if (leg.def.kind === "openai-completions") {
           if (!leg.model) return false;
-          if (leg.def.baseUrlEnv && !Reflect.get(this.#env, leg.def.baseUrlEnv)) return false;
+          if (leg.def.baseUrlEnv && !this.#deps.secretOf(leg.def.baseUrlEnv)) return false;
         }
         return true;
       })
@@ -230,10 +245,10 @@ export class Router {
   }
 }
 
-const ledgerCandidate = (candidate: Candidate): LedgerCandidate => ({
+const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   key: candidate.key,
   maxConcurrency: candidate.entry.maxConcurrency,
-  providerMaxConcurrency: candidate.entry.providerMaxConcurrency,
+  providerMaxConcurrency: candidate.entry.providerMaxConcurrency ?? null,
 });
 
 /** Priority order survives sharding: only consecutive candidates can share a shard call. */
