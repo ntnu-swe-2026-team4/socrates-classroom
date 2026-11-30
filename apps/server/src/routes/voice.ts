@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import { TtsInputSchema } from "@socrates/shared";
 import { enforceIpLimit, fail, guardUser, langOf, rateLimit, requireUser, validateJson, type AppEnv } from "../http";
-import { gatewayConfig } from "../gateway/config.gen";
-import { aiRunOf } from "../pi/ai-run";
+import { sharedEndpoint } from "../llm/endpoint/adapter";
 import { BindingModelSchema } from "../gateway/gateway-schema";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
@@ -95,7 +94,8 @@ export function voiceRoutes() {
       }
       const input = { audio: btoa(binary), language: langOf(c) };
       try {
-        const result: unknown = await aiRunOf(c.env.AI)(gatewayConfig.voice.stt, input);
+        const oneShot = sharedEndpoint(c.env).oneShot;
+        const result: unknown = await oneShot.run(oneShot.models.voice.stt, input);
         if (typeof result === "object" && result !== null) {
           const text = Reflect.get(result, "text");
           if (typeof text === "string" && text) return c.json({ text });
@@ -114,10 +114,11 @@ export function voiceRoutes() {
       if (c.env.TTS_MODEL && !BindingModelSchema.safeParse(c.env.TTS_MODEL).success) {
         fail(500, "internal_error");
       }
-      const ttsModel = c.env.TTS_MODEL ?? gatewayConfig.voice.tts;
+      const oneShot = sharedEndpoint(c.env).oneShot;
+      const ttsModel = c.env.TTS_MODEL ?? oneShot.models.voice.tts;
       if (c.env.AI && ttsModel) {
         try {
-          const result: unknown = await aiRunOf(c.env.AI)(ttsModel, bindingTtsInput(ttsModel, input.text, input.lang));
+          const result: unknown = await oneShot.run(ttsModel, bindingTtsInput(ttsModel, input.text, input.lang));
           if (typeof result === "object" && result !== null) {
             const inner: unknown = Reflect.get(result, "result");
             if (typeof inner === "object" && inner !== null) {
