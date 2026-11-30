@@ -2,7 +2,7 @@ import { useState } from "react";
 import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminOverview, AdminUser } from "@socrates/shared";
+import type { AdminOverview, AdminUser } from "@socrates/contract";
 import { api, ApiError } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";

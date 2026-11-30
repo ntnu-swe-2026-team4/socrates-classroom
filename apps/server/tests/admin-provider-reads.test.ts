@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminProviderChainSchema, AdminTeacherKeyStatusSchema, TeacherKeyStatusSchema } from "@socrates/shared";
+import { AdminProviderChainSchema, AdminTeacherKeyStatusSchema, TeacherKeyStatusSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";

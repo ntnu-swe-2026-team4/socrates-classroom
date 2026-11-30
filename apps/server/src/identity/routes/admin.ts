@@ -8,7 +8,7 @@ import {
   type AdminOverview,
   type AdminSettings,
   type AdminUser,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all, one, run } from "../../kernel/d1";
 import { hashPassword } from "../auth";
 import { reportAxesPolicyOf, setReportAxesPolicy } from "../../classroom/services/settings";

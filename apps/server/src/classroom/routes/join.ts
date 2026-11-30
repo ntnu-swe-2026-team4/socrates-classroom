@@ -1,7 +1,7 @@
 import { publishClassroom } from "../classroom-events";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
-import { JoinInputSchema, type JoinResult } from "@socrates/shared";
+import { JoinInputSchema, type JoinResult } from "@socrates/contract";
 import { one, run } from "../../kernel/d1";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "../../identity/auth";
 import { enforceIpLimit, fail, nowIso, rateLimit, uniqueViolationColumns, validateJson } from "../../kernel/http";

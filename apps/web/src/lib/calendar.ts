@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@socrates/shared";
+import type { CalendarEvent } from "@socrates/contract";
 
 export function dayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");

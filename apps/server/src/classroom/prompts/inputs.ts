@@ -1,4 +1,4 @@
-import { LANG_NAMES, type Lang } from "@socrates/shared";
+import { LANG_NAMES, type Lang } from "@socrates/contract";
 import type { ReportAxesPlan } from "../extensions/report-submit";
 
 function topicBlock(title: string, statement: string): string {

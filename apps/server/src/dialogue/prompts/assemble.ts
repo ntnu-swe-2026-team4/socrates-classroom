@@ -1,4 +1,4 @@
-import { LANG_NAMES, type Lang } from "@socrates/shared";
+import { LANG_NAMES, type Lang } from "@socrates/contract";
 
 export interface Topic {
   title: string;

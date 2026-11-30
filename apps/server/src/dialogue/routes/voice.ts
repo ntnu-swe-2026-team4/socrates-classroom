@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { TtsInputSchema } from "@socrates/shared";
+import { TtsInputSchema } from "@socrates/contract";
 import { enforceIpLimit, fail, guardUser, langOf, rateLimit, requireUser, validateJson } from "../../kernel/http";
 import type { AppEnv } from "../../env";
 import { sharedEndpoint } from "../../endpoint";

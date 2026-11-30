@@ -10,9 +10,9 @@ import type { Connection, ConnectionContext } from "agents/lifecycle";
 import type { WebSocketMessage, WebSocketsOptions } from "agents/websockets";
 import { type PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } from "agents/harness/pi";
 import type { UserInput } from "@earendil-works/pi-durable";
-import { DialogueInputSchema } from "@socrates/shared";
+import { DialogueInputSchema } from "@socrates/contract";
 import { entryIdOf, isEntryId, parseClientMessage } from "./protocol";
-import type { ClientMessage, ServerMessage } from "@socrates/shared";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
 
 export interface SocketIdentity {
   userId: string | null;

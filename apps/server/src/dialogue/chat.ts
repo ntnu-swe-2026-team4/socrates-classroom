@@ -16,7 +16,7 @@ import { participantOf, teacherOfActivity } from "../classroom/services/members"
 import { LIVE_PROGRESS_JOB, LiveProgressProjection } from "./live-progress";
 import { forkBtw } from "./extensions/btw";
 import { one } from "../kernel/d1";
-import { ApiError, type Lang } from "@socrates/shared";
+import { ApiError, type Lang } from "@socrates/contract";
 import { normalizeLang } from "../kernel/http";
 import type { Topic } from "./prompts/assemble";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";

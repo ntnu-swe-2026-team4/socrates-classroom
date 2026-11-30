@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/shared";
+import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/contract";
 import { all, one, run } from "../../kernel/d1";
 import type { Env } from "../../env";
 import { publishClassroom } from "../classroom-events";

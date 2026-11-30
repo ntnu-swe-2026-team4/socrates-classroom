@@ -8,7 +8,7 @@ import { HoldToTalkButton, VOICE_ERROR_KEY } from "@/components/DialogueView";
 import { Spinner } from "@/components/ui";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useT, type MessageKey } from "@/i18n";
-import type { SoloThread } from "@socrates/shared";
+import type { SoloThread } from "@socrates/contract";
 
 const SUGGESTIONS: MessageKey[] = ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"];
 

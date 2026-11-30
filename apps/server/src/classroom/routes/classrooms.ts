@@ -7,7 +7,7 @@ import {
   type ClassroomSummary,
   type ReportAxes,
   type User,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
 import { all, batch, one, run, type SqlEntry } from "../../kernel/d1";
 import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "../../kernel/http";

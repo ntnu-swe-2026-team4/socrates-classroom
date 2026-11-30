@@ -17,7 +17,7 @@ import {
   ThinkingIndicatorsSchema,
   VIOLATION_TYPES,
   byCodeUnit,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { PlannedClassReportSubmissionSchema } from "../src/classroom/extensions/report-submit";
 import STUDENT_REPORT_RAW from "../src/classroom/prompts/student-report.md?raw";
 import CLASS_REPORT_RAW from "../src/classroom/prompts/class-report.md?raw";

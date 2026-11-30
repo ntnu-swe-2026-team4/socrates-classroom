@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { DevAccountsSchema, UserSchema } from "@socrates/shared";
+import { DevAccountsSchema, UserSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_ACCOUNTS, FIXTURE_CLASSROOMS, FIXTURE_PASSWORD, seedFixture } from "../src/seed";

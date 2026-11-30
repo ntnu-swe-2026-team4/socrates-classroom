@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
-import { NotificationFeedSchema, NotificationSchema, type NotificationFeed } from "@socrates/shared";
+import { NotificationFeedSchema, NotificationSchema, type NotificationFeed } from "@socrates/contract";
 import { call, cookieOf, must } from "./helpers";
 
 const migrations = inject("d1Migrations");

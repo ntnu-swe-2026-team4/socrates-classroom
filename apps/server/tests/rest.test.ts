@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { TopicDraftSchema } from "@socrates/shared";
+import { TopicDraftSchema } from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";

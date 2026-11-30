@@ -5,7 +5,7 @@ import {
   CalendarEventPageQuerySchema,
   CalendarEventUpdateInputSchema,
   type CalendarEvent,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all, one, run } from "../../kernel/d1";
 import { publishClassroom } from "../classroom-events";
 import { fail, guardUser, newId, nowIso, requireUser, validateJson, validateQuery } from "../../kernel/http";

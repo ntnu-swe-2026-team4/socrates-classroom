@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
-import { DevLoginInputSchema, type DevAccount, type User } from "@socrates/shared";
+import { DevLoginInputSchema, type DevAccount, type User } from "@socrates/contract";
 import { all, one, run } from "../kernel/d1";
 import { startSession } from "../identity/auth";
 import { fail, validateJson } from "../kernel/http";

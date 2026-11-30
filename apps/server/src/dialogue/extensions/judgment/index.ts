@@ -7,7 +7,7 @@ import {
   runEndTask,
   type Entry,
 } from "@earendil-works/pi-durable";
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
+import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import type { ClassifierRun } from "../../../llm/clef-prompt";
 import type { TopicSource } from "../socrates";
 import { createClefViolationClassifier, type ViolationJudgment } from "./classify";

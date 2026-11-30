@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import type { ZodType } from "zod";
 import { z } from "zod";
-import type { ActivityInfo, ActivitySlot, EngagementVisibility, StudentReport, TeacherReport } from "@socrates/shared";
+import type {
+  ActivityInfo,
+  ActivitySlot,
+  EngagementVisibility,
+  StudentReport,
+  TeacherReport,
+} from "@socrates/contract";
 import {
   ACTIVITY_SLOT_MAX,
   ActivitySlotCreateInputSchema,
@@ -9,7 +15,7 @@ import {
   EngagementVisibilitySchema,
   StoredStudentReportsSchema,
   StoredTeacherReportSchema,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all, batch, one, run } from "../../kernel/d1";
 import {
   enforceIpLimit,

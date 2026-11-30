@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { ApiError, type ClassroomEvent, type ClassroomEventResource } from "@socrates/shared";
+import { ApiError, type ClassroomEvent, type ClassroomEventResource } from "@socrates/contract";
 import { SESSION_COOKIE, cookieValue, lookupSession } from "../identity/auth";
 import { all } from "../kernel/d1";
 import type { Env } from "../env";

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
-import type { ClassroomInviteScope } from "@socrates/shared";
+import type { ClassroomInviteScope } from "@socrates/contract";
 import { api } from "@/api";
 import {
   classroomActivitiesOptions,

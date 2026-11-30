@@ -7,7 +7,7 @@ import type { Env } from "../env";
 import { SESSION_COOKIE, accountState, cookieValue, lookupSession } from "../identity/auth";
 import { forkBtw } from "./extensions/btw";
 import { one, run } from "../kernel/d1";
-import type { Lang } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
 import { normalizeLang, nowIso } from "../kernel/http";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import {

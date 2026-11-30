@@ -1,4 +1,4 @@
-import type { ServerMessage } from "@socrates/shared";
+import type { ServerMessage } from "@socrates/contract";
 
 type ViewPayload = Extract<ServerMessage, { type: "view" }>["view"];
 type OpsPayload = Extract<ServerMessage, { type: "ops" }>["ops"];

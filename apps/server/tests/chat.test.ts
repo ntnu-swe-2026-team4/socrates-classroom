@@ -8,7 +8,7 @@ import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { registerTestProvider } from "../src/llm/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "../src/dialogue/ws/protocol";
-import type { ServerMessage } from "@socrates/shared";
+import type { ServerMessage } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 

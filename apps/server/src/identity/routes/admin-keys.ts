@@ -10,7 +10,7 @@ import {
   AdminKeyZdrInputSchema,
   type AdminKeyStatus,
   type AdminTeacherKeyStatus,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all, batch, one } from "../../kernel/d1";
 import { adminActionEntry } from "../../kernel/audit";
 import { gatewayConfig } from "../../llm/gateway/config.gen";

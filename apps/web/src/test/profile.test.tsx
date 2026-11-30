@@ -5,7 +5,7 @@ import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
 import { avatarUrl, focusCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
-import type { User } from "@socrates/shared";
+import type { User } from "@socrates/contract";
 
 const user: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
 

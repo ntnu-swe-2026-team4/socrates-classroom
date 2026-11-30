@@ -9,7 +9,7 @@ import {
   type AssistantMessage,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { byCodeUnit } from "@socrates/shared";
+import { byCodeUnit } from "@socrates/contract";
 import type { Env } from "../env";
 import { secretOf } from "../identity/auth";
 import { runProfile } from "../llm/agents/profiles";
@@ -49,7 +49,7 @@ import {
   type StudentAnalysis,
   type ThinkingIndicators,
   type ViolationSlice,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { gatewayConfig } from "../llm/gateway/config.gen";
 import { fauxReplayExtension } from "../llm/faux-replay";
 

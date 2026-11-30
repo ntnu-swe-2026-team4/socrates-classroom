@@ -10,7 +10,7 @@ import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { setLocale } from "@/i18n";
-import type { User } from "@socrates/shared";
+import type { User } from "@socrates/contract";
 
 const calls = vi.hoisted(() => ({
   me: vi.fn(),

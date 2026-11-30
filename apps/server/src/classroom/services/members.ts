@@ -1,5 +1,5 @@
 import { getCookie } from "hono/cookie";
-import { ApiError, AxisSchema, type ActivityMode, type Axis, type ReportAxes, type User } from "@socrates/shared";
+import { ApiError, AxisSchema, type ActivityMode, type Axis, type ReportAxes, type User } from "@socrates/contract";
 import type { Db, SqlEntry } from "../../kernel/d1";
 import { batch, one, run } from "../../kernel/d1";
 import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "../../identity/auth";

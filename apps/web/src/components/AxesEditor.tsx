@@ -1,4 +1,4 @@
-import { AXES_MAX, TopicAxesInputSchema, type Axis } from "@socrates/shared";
+import { AXES_MAX, TopicAxesInputSchema, type Axis } from "@socrates/contract";
 import { Button, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
 

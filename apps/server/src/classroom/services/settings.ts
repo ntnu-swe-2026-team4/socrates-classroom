@@ -1,4 +1,4 @@
-import { ReportAxesPolicySchema, type ReportAxes, type ReportAxesPolicy } from "@socrates/shared";
+import { ReportAxesPolicySchema, type ReportAxes, type ReportAxesPolicy } from "@socrates/contract";
 import { one, run, type Db } from "../../kernel/d1";
 import { gatewayConfig } from "../../llm/gateway/config.gen";
 import { fail, nowIso } from "../../kernel/http";

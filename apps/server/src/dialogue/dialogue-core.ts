@@ -1,5 +1,5 @@
 import { createRegistry, Harness, type EntryRecord, type Registry, type UserInput } from "@earendil-works/pi-durable";
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
+import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import {
   fauxAssistantMessage,
   fauxText,
@@ -25,7 +25,7 @@ import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { createEndpoint } from "../llm/endpoint/adapter";
 import { portsOf } from "../endpoint";
 import type { LlmEndpoint, LlmOneShot } from "../llm/endpoint/contract";
-import type { Lang } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
 
 export type BtwExtension = Extension;
 

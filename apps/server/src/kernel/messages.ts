@@ -1,5 +1,5 @@
-import type { Lang } from "@socrates/shared";
-import type { ErrorCode } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
+import type { ErrorCode } from "@socrates/contract";
 
 type Entry = { zh: string; en: string; es: string };
 

@@ -6,7 +6,7 @@ import {
   EngagementSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
-} from "@socrates/shared";
+} from "@socrates/contract";
 
 export const SUBMIT_STUDENT_ANALYSIS = "submit_student_analysis";
 export const SUBMIT_CLASS_REPORT = "submit_class_report";

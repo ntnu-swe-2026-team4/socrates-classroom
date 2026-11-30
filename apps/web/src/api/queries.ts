@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@socrates/shared";
+import type { CalendarEvent } from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { api, ApiError } from "@/api";

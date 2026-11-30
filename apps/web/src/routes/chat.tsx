@@ -17,7 +17,7 @@ import { ChatLayout, SidebarHeader } from "@/components/ChatLayout";
 import { ConfirmDialog, cn } from "@/components/ui";
 import { useNow } from "@/hooks/useSubscription";
 import { useT, type MessageKey } from "@/i18n";
-import type { SoloThread } from "@socrates/shared";
+import type { SoloThread } from "@socrates/contract";
 
 export const Route = createFileRoute("/chat")({
   beforeLoad: async ({ context, location }) => {

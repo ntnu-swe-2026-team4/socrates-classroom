@@ -1,5 +1,5 @@
 import type { Extension, PromptSection } from "@earendil-works/pi-durable";
-import type { Lang } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
 import { topicBlock, type Topic } from "../prompts/assemble";
 import ZH from "../prompts/socrates.md?raw";
 import EN from "../prompts/socrates.en.md?raw";

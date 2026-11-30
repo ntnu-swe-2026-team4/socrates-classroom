@@ -10,7 +10,7 @@ import {
   type Submission,
 } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
-import { LANG_NAMES, type Lang } from "@socrates/shared";
+import { LANG_NAMES, type Lang } from "@socrates/contract";
 import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/contract";
 
 const LANG_PLACEHOLDER = "{{lang}}";

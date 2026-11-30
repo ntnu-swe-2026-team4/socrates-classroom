@@ -1,6 +1,6 @@
 import { api } from "@/api";
 import { companion, getCompanion, type SpeechSource } from "@/lib/companion";
-import { TTS_MAX_CHARS } from "@socrates/shared";
+import { TTS_MAX_CHARS } from "@socrates/contract";
 
 export type { SpeechSource } from "@/lib/companion";
 export type SpeechOutcome = "ended" | "interrupted" | "skipped" | "muted";

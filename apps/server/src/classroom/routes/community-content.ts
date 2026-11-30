@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { ClassroomContentInputSchema, ClassroomPageQuerySchema, type ClassroomEventResource } from "@socrates/shared";
+import { ClassroomContentInputSchema, ClassroomPageQuerySchema, type ClassroomEventResource } from "@socrates/contract";
 import { sha256Hex } from "../../kernel/crypto";
 import { all, batch, one, run } from "../../kernel/d1";
 import { publishClassroom } from "../classroom-events";

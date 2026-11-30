@@ -16,7 +16,7 @@ import {
   type Lang,
   ThinkingIndicatorsSchema,
   type ThinkingIndicators,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { SUBMIT_STUDENT_INDICATORS } from "../src/classroom/extensions/report-submit";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
@@ -24,7 +24,7 @@ import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-d
 import { sealAccountToken, type AccountTokenPurpose } from "../src/identity/auth";
 import { run } from "../src/kernel/d1";
 import { parseServerMessage } from "../src/dialogue/ws/protocol";
-import type { ServerMessage } from "@socrates/shared";
+import type { ServerMessage } from "@socrates/contract";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { Registry } from "@earendil-works/pi-durable";

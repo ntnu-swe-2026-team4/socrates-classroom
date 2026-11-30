@@ -1,6 +1,6 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import type { User } from "@socrates/shared";
-import { REAUTH_TTL_SECONDS } from "@socrates/shared";
+import type { User } from "@socrates/contract";
+import { REAUTH_TTL_SECONDS } from "@socrates/contract";
 import { fail } from "../kernel/http";
 import type { Ctx } from "../env";
 import { timingSafeEqual } from "../kernel/crypto";

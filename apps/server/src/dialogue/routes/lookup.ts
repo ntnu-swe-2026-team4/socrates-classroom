@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { LookupInputSchema } from "@socrates/shared";
+import { LookupInputSchema } from "@socrates/contract";
 import { fail, guardUser, langOf, rateLimit, validateJson } from "../../kernel/http";
 import type { AppEnv } from "../../env";
 import { runProfile } from "../../llm/agents/profiles";

@@ -14,7 +14,7 @@ import {
   StudentAnalysisSchema,
   type ThinkingIndicators,
   StudentReportEntrySchema,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import {
   PlannedClassReportSubmissionSchema,
   ReportAxesPlanSchema,

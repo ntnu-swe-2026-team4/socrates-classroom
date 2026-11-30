@@ -1,5 +1,5 @@
 import type { Usage } from "@earendil-works/pi-ai";
-import type { Lang } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
 import { one, run } from "../../kernel/d1";
 import type { Env } from "../../env";
 import type { DecidedCredential } from "../credentials";

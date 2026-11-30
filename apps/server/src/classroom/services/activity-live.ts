@@ -1,5 +1,5 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import { type ActivityLive, type LiveFlag, LiveFlagSchema } from "@socrates/shared";
+import { type ActivityLive, type LiveFlag, LiveFlagSchema } from "@socrates/contract";
 import { z } from "zod";
 import { all, type Db, run } from "../../kernel/d1";
 

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit } from "@socrates/shared";
+import { byCodeUnit } from "@socrates/contract";
 import { expect, test } from "vitest";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../../../");

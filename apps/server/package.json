@@ -16,7 +16,7 @@
     "@earendil-works/pi-durable": "~1.5.0",
     "@earendil-works/pi-schema": "~1.5.0",
     "@hono/zod-validator": "^0.9.1",
-    "@socrates/shared": "workspace:*",
+    "@socrates/contract": "workspace:*",
     "agents": "^0.33.0",
     "hono": "^4.11.2",
     "zod": "^4.6.6"

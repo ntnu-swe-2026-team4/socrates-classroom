@@ -101,7 +101,7 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 
 ```
 apps/server  export type RpcApp = ReturnType<typeof createApp>    ← 型別唯一來源
-packages/shared  zod schema（請求/回應驗證）＋ 報告分析型別
+packages/contract  zod schema（請求/回應驗證）＋ 報告分析型別
 apps/web  hc<RpcApp>("/api") ＋ WS client（ws/protocol.ts 的訊息型別在 server 端定義）
 ```
 
@@ -109,7 +109,7 @@ apps/web  hc<RpcApp>("/api") ＋ WS client（ws/protocol.ts 的訊息型別在 s
 
 - RPC：web 只 `import type`（零 runtime 依賴），契約變更於編譯期反映
 - `.d.ts` precompile：server 先編型別宣告供 web 消費（Hono 官方 monorepo 建議，控制 tsc／IDE 推導成本）
-- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別由 `packages/shared/src/ws.ts` 定義、transport parser 與 mechanics 見 `apps/server/src/dialogue/ws/protocol.ts` 和 [`pi.md`](./pi.md)；客戶端以 `applyImmutable` 套用 chord ops
+- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別由 `packages/contract/src/ws.ts` 定義、transport parser 與 mechanics 見 `apps/server/src/dialogue/ws/protocol.ts` 和 [`pi.md`](./pi.md)；客戶端以 `applyImmutable` 套用 chord ops
 - Auth：cookie `credentials: "include"`；`Accept-Language`
 - Mock：server 端 `LLM_PROVIDER=mock`（faux provider）；web 端手寫 mock 已退役
 

@@ -28,7 +28,7 @@ import {
   type Profile,
   type ReauthResult,
   type User,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all, batch, one, run, type Db } from "../../kernel/d1";
 import {
   DUMMY_HASH,

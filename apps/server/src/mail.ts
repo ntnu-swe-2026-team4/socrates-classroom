@@ -1,4 +1,4 @@
-import type { Lang } from "@socrates/shared";
+import type { Lang } from "@socrates/contract";
 import type { EmailMessageBuilder, Env } from "./env";
 
 export interface QuotaAlertEmail {

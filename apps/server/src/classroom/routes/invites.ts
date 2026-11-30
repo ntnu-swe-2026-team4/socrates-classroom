@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
-import { InviteJoinInputSchema, type InviteJoined } from "@socrates/shared";
+import { InviteJoinInputSchema, type InviteJoined } from "@socrates/contract";
 import { one } from "../../kernel/d1";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "../../identity/auth";
 import {

@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
-import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/shared";
+import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
 
 export interface RequestVars {

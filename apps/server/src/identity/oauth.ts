@@ -1,4 +1,4 @@
-import { OAUTH_PROVIDERS, type OAuthProvider } from "@socrates/shared";
+import { OAUTH_PROVIDERS, type OAuthProvider } from "@socrates/contract";
 import { b64url, fromB64url } from "./auth";
 
 export type { OAuthProvider };

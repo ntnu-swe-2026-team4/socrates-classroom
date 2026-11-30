@@ -222,14 +222,14 @@ provider 政策層（v3 的 ProviderPool/whitelist 退役）。**單一配置點
 - **DO SQLite**：只有 pi 自己的 `pi_*` 表，應用程式不讀寫——agent 狀態與產品資料分離（D2）
 - **保留政策**：AI Gateway log/cache 關閉；Worker 觀測 log 不含 prompt 內容（judgment sink 只記 type/source）
 
-## 7. 型別共享（packages/shared + Hono RPC）
+## 7. 型別共享（packages/contract + Hono RPC）
 
 ```
 apps/server/src/app.ts  export type RpcApp = ReturnType<typeof createApp>
 apps/web/src/api        import { hc } from "hono/client"; hc<RpcApp>("/api")
 ```
 
-- 契約形狀（zod schema、ErrorCode、Lang、報告分析）在 `packages/shared`——server 與 web 共享的可編譯真相
+- 契約形狀（zod schema、ErrorCode、Lang、報告分析）在 `packages/contract`——server 與 web 共享的可編譯真相
 - mock 模式：`LLM_PROVIDER=mock`（server 端 faux provider）；web 端的手寫 mock 已隨 v3 退役
 
 ## 8. CI/CD（.github/workflows）

@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage } from "@socrates/shared";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
 import type { Op } from "@earendil-works/chord/delta";
 

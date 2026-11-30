@@ -218,9 +218,9 @@ importers:
       '@hono/zod-validator':
         specifier: ^0.9.1
         version: 0.9.1(hono@4.13.16)(zod@4.6.6)
-      '@socrates/shared':
+      '@socrates/contract':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../packages/contract
       agents:
         specifier: ^0.33.0
         version: 0.33.0(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.5.0(esbuild@0.28.2)(ws@8.21.0))(@earendil-works/pi-ai@1.5.0(@aws-sdk/credential-provider-node@3.972.92)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@7.30.1)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.5.0(@aws-sdk/credential-provider-node@3.972.92)(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(supports-color@10.2.2)(undici@7.30.1)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.5.0)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
@@ -276,9 +276,9 @@ importers:
       '@fontsource-variable/noto-serif-tc':
         specifier: ^5.2.5
         version: 5.3.1
-      '@socrates/shared':
+      '@socrates/contract':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../packages/contract
       '@tanstack/react-query':
         specifier: ^5.105.1
         version: 5.105.1(@types/react@19.3.0)(react@19.3.1)
@@ -380,7 +380,7 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/shared:
+  packages/contract:
     dependencies:
       '@earendil-works/chord':
         specifier: ~1.5.0

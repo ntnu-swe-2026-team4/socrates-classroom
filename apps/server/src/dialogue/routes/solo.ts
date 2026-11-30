@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SoloThreadCreateInputSchema, SoloThreadUpdateInputSchema, type SoloThread } from "@socrates/shared";
+import { SoloThreadCreateInputSchema, SoloThreadUpdateInputSchema, type SoloThread } from "@socrates/contract";
 import { all, one, run } from "../../kernel/d1";
 import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "../../kernel/http";
 import type { AppEnv } from "../../env";

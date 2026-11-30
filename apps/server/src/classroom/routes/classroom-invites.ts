@@ -6,7 +6,7 @@ import {
   InviteJoinInputSchema,
   type ClassroomInviteScope,
   type InviteJoinInput,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "../../identity/auth";
 import { sha256Hex } from "../../kernel/crypto";
 import { all, batch, one } from "../../kernel/d1";

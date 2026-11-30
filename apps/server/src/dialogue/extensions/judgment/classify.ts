@@ -1,4 +1,4 @@
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
+import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import { type ClassifierRun, clefChoicePrompt, readChoiceResult } from "../../../llm/clef-prompt";
 import { type Topic, topicBlock } from "../../prompts/assemble";
 import VIOLATION_RAW from "../../prompts/violation-classify.md?raw";

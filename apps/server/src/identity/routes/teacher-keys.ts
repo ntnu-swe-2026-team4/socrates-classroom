@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@socrates/shared";
+import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@socrates/contract";
 import { all, batch, one, run } from "../../kernel/d1";
 import { fail, guardUser, nowIso, requireUser, validateJson } from "../../kernel/http";
 import type { AppEnv } from "../../env";

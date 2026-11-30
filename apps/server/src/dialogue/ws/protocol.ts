@@ -1,6 +1,6 @@
 import type { ConversationId, EntryId } from "@earendil-works/pi-durable";
-import type { ClientMessage, ServerMessage } from "@socrates/shared";
-export type { ClientMessage, ServerMessage } from "@socrates/shared";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
+export type { ClientMessage, ServerMessage } from "@socrates/contract";
 
 function readString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;

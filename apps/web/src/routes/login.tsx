@@ -10,7 +10,7 @@ import { api, ApiError, type User } from "@/api";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner } from "@/components/ui";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
-import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/shared";
+import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
 type Mode = "login" | "register";
 

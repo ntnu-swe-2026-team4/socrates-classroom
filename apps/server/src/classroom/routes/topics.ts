@@ -6,7 +6,7 @@ import {
   TopicGenSchema,
   ApiError,
   type TopicDraft,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import { all } from "../../kernel/d1";
 import { fail, guardUser, langOf, newId, rateLimit, requireUser, validateJson } from "../../kernel/http";
 import type { AppEnv } from "../../env";
