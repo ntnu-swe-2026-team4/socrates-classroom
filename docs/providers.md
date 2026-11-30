@@ -372,6 +372,42 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 - [Serper Privacy Policy](https://serper.dev/privacy)：一般個資處理與保存原則。
 - [Serper 官方網站](https://serper.dev/)：服務與搜尋結果格式。
 
+## createEndpoint 契約（#523，epic #498 stack 1）
+
+> 2026-11-30 定案（PM 拍板，magpie 式 virtual provider）：`llm` 塊對外唯一出口是一個 endpoint——pi 對「一個 model」的需求抽象成 group model，chain walk／credential／ledger admission／fallback 全部沉進 endpoint 內部，call site 不再有任何 routing 程式碼（複雜度在底層消化後才往上傳遞）。契約型別：[`apps/server/src/llm/endpoint/contract.ts`](../apps/server/src/llm/endpoint/contract.ts)（stack 1 只有型別、零搬遷；stack 2 起舊 gateway 實作成為第一個 adapter）。
+
+### 設計來源（已驗證）
+
+- **magpie**（[yetone/magpie](https://github.com/yetone/magpie)，MIT）：group 即一個 model（`group/<id>`）；`planGroup`／`planLevel` 依 strategy 排 member；兩層路由（group 選 member → provider 選 account／key）；rest 中的 member 排隊尾；回應位元組送出前失敗才換 candidate；lane 併發門檻。語意對照 #472 的 2026-11-26 核對。
+- **pi-ai `streamWithFallback`**（`agents/models/pi-ai`）：legs 依序嘗試、內容產出前失敗即換腿（＝magpie failover 語意）、attempts 記進 diagnostics——**pi 原生擁有 leg trial-and-error 與 retry**，endpoint 只決定 legs 順序（哪些腿／誰的錢），邊界與 #154／#472／AGENTS.md 一致。
+
+### 表面（對上層）
+
+| 成員                                | 語意                                                                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `classroomProvider(classroomId)`    | 一個教室＝一個 virtual provider：pi `Provider`＋每個 traffic class 一個 group model（`modelOf`）。對話 DO 安裝進 harness 的 models registry，`defaults.model` 設成 `modelOf("interactive")` |
+| `groupOf(teacherId, trafficClass)`  | 非 classroom 呼叫面（report runner、topic-gen、lookup）拿同一種 group model                                                                                                                 |
+| `budgetOf(teacherId, trafficClass)` | ReportRunner 排程前的容量探測（同今日 `router.budget`）                                                                                                                                     |
+| `oneShot`（全域單例）               | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`                                        |
+| `faux`                              | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                          |
+
+### 內化（對下層：契約不出現，adapter 實作）
+
+- 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）
+- RoutingLedger admission／release／settle、consecutive-error cooldown
+- keyed credential 的 per-attempt 解析與 usage attribution（今日 `decidedCredential` box 的語意，改為 serving leg 的歸屬）
+- platform legs 的 fallback product（`ai(head, { fallback: legs })`）
+
+### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
+
+`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`classroomTeacherOf`／`keyedLegsOf`／`keyOf`（store 塊提供）、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
+
+### 呼叫面收斂（複雜度往下降）
+
+- `do/dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）在 stack 2／4 退役：harness 拿 group model 直接 submit
+- `pi/agents/profiles.ts` 的 `runProfile` routing 段同上
+- `routes/voice.ts`／avatar／judgment extensions 改走 `oneShot`
+
 ## 設定與運維
 
 ### 平台 provider 鏈修改
