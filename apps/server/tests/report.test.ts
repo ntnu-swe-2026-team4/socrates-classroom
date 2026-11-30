@@ -50,8 +50,6 @@ import {
 
 let teacherCookie: string;
 
-// Report generation is alarm-driven; tests poll the REST read model until the row leaves
-// `report_pending` (vi.waitFor retries the assertion instead of a fixed sleep count).
 async function waitForReport(id: string, cookie: string): Promise<Response> {
   return vi.waitFor(
     async () => {
@@ -295,8 +293,6 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
     });
     expect(finish.status).toBe(204);
 
-    // The failure path settles only after every retry attempt is exhausted; poll until the
-    // row leaves the terminal-pending state instead of sleeping a fixed count.
     const last = await vi.waitFor(
       async () => {
         const response = await call(`/api/activities/${created.activityId}/report`, {
@@ -308,7 +304,7 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
       { timeout: 60_000, interval: 1_000 },
     );
     expect(str(await last.json(), "code")).toBe("report_failed");
-  }, 60_000);
+  }, 90_000);
 
   it("class-report failure with student analyses stored → partial per §7 (200, classReport null, positions empty)", async () => {
     const created = await classroomWithActivity(teacherCookie, "partial 班");

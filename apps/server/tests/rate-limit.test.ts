@@ -37,8 +37,6 @@ describe("RateLimiter DO (#157)", () => {
   });
 
   it("drops hits once the window has passed", async () => {
-    // In-window exhaustion uses a long window (round-trips must not race it); the tiny window
-    // only proves expiry, asserted strictly after a sleep longer than it.
     const key = keyOf("stt");
     expect(await limiter(key).allow(1, 60_000)).toBe(true);
     expect(await limiter(key).allow(1, 60_000)).toBe(false);
@@ -119,7 +117,6 @@ describe("per-identifier lockout (#393)", () => {
     await stub.clear(shortKey);
     expect(await stub.check(shortKey, 1, 60_000)).toBe(true);
 
-    // Expiry is asserted only after a sleep longer than the tiny window: never inside it.
     const expiringKey = `expiring-${crypto.randomUUID()}`;
     await stub.record(expiringKey, 10);
     await new Promise((resolve) => setTimeout(resolve, 35));
@@ -133,8 +130,6 @@ describe("per-identifier lockout (#393)", () => {
     expect(await stub.allowKey(key, 1, 60_000)).toBe(false);
     expect(await stub.allowKey(`other-${crypto.randomUUID()}`, 1, 60_000)).toBe(true);
 
-    // Spray with an already-expired window so the sweep can reclaim them immediately: the
-    // assertion never races a TTL, it only waits for the sweep round-trip.
     for (let i = 0; i < 1030; i += 1) {
       await stub.record(`spray-${i}`, 1);
     }
