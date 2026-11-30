@@ -12,8 +12,9 @@ import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { LANG_NAMES, type Lang } from "@socrates/shared";
 import type { JsonObject } from "@earendil-works/pi-durable";
 import type { Env } from "../../env";
-import { createEndpoint, portsOf } from "../endpoint/adapter";
-import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/adapter";
+import { createEndpoint } from "../endpoint/adapter";
+import { portsOf } from "../../endpoint";
+import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/contract";
 
 const LANG_PLACEHOLDER = "{{lang}}";
 
