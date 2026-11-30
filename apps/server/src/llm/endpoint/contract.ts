@@ -5,19 +5,15 @@ export type LlmTrafficClass = "interactive" | "judgment" | "batch";
 export type LlmRouteStrategy = "order" | "cheap" | "fast";
 export type LlmVerdict = "ok" | "error";
 
-export interface LlmLeg {
+export interface LlmGroupMember {
   provider: string;
   model: string;
   credential: string;
 }
 
-export interface LlmKeyedLeg extends LlmLeg {
+export interface LlmKeyedMember extends LlmGroupMember {
   maxConcurrency: number;
   providerMaxConcurrency: number | null;
-}
-
-export interface LlmGroupMember extends LlmLeg {
-  admitted: boolean;
 }
 
 export interface LlmGroup {
@@ -49,13 +45,13 @@ export interface LlmEndpoint {
   readonly oneShot: LlmOneShot;
   classroomProvider(classroomId: string): LlmClassroomProvider;
   groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): LlmGroup | undefined;
-  budgetOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<number>;
+  capacityOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<number>;
 }
 
 export type LlmEndpointFactory = (ports: LlmEndpointPorts) => LlmEndpoint;
 
 export interface LlmLedgerCandidate {
-  key: LlmLeg;
+  key: LlmGroupMember;
   maxConcurrency: number;
   providerMaxConcurrency: number | null;
 }
@@ -79,7 +75,7 @@ export interface LlmEndpointPorts {
   fauxTokensPerSecond: number | undefined;
   ledger: LlmLedgerNamespace | null;
   classroomTeacherOf: (classroomId: string) => Promise<string | null>;
-  keyedLegsOf: (teacherId: string | null) => Promise<LlmKeyedLeg[]>;
-  keyOf: (leg: LlmLeg) => Promise<string | null>;
+  keyedMembersOf: (teacherId: string | null) => Promise<LlmKeyedMember[]>;
+  keyOf: (member: LlmGroupMember) => Promise<string | null>;
   envSecretOf: (name: string) => string | undefined;
 }
