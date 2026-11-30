@@ -324,7 +324,7 @@ describe("Solo chat WebSocket communication", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "owner-model" }, { id: "other-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      instance.models.setProvider(faux.provider);
     });
 
     const socket = await connectSolo(thread, cookie);

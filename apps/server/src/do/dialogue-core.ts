@@ -21,11 +21,9 @@ import { btwExtension } from "../pi/extensions/btw";
 import type { Extension } from "@earendil-works/pi-durable";
 
 export type BtwExtension = Extension;
-import { createUsageExtension } from "../pi/extensions/usage";
-import { NoAvailableModelError, PROFILES } from "../pi/agents/profiles";
-import { buildModels, type ModelsBundle } from "../pi/models";
-import { getRouter, isKeyedCredential } from "../gateway/router";
-import { keyedLegsOf, type DecidedCredential } from "../pi/credentials";
+import { PROFILES } from "../pi/agents/profiles";
+import { createEndpoint, portsOf } from "../llm/endpoint/adapter";
+import type { LlmEndpoint } from "../llm/endpoint/adapter";
 import type { Lang } from "@socrates/shared";
 
 export const STUDENT_LANG_KEY = "studentLang";
@@ -63,18 +61,16 @@ export interface DialogueHarnessConfig {
 
 export interface DialogueCore {
   registry: Registry;
-  models: ModelsBundle;
+  endpoint: LlmEndpoint;
   btw: BtwExtension;
   harness: PiHarness;
   credentialOwner: DialogueHarnessConfig["credentialOwner"];
-  decidedCredential: { current: DecidedCredential | null };
 }
 
 export function createDialogueCore(env: Env, config: DialogueHarnessConfig): DialogueCore {
   const { credentialOwner } = config;
   const registry = createRegistry();
-  const decidedCredential: { current: DecidedCredential | null } = { current: null };
-  const models = buildModels(env, { teacherOf: credentialOwner, keyedOf: () => decidedCredential.current });
+  const endpoint = createEndpoint(portsOf(env));
   const btw = btwExtension(config.getTopic);
 
   const harness = new PiHarness({
@@ -91,14 +87,13 @@ export function createDialogueCore(env: Env, config: DialogueHarnessConfig): Dia
         ),
       );
       registry.install(createWebSearchExtension(env.AI));
-      registry.install(createUsageExtension(env, () => decidedCredential.current));
       registry.install(btw);
 
       const btwName = btw.name;
       return Harness.open(
         storage,
         {
-          models: models.models,
+          models: endpoint.models,
           registry,
           onWake,
           settings: {
@@ -117,15 +112,15 @@ export function createDialogueCore(env: Env, config: DialogueHarnessConfig): Dia
         context,
       );
     },
-    defaults: { model: models.default, thinkingLevel: PROFILES.socrates.thinkingLevel },
+    defaults: { model: endpoint.default, thinkingLevel: PROFILES.socrates.thinkingLevel },
   });
 
-  if (models.faux) {
-    models.faux.setResponses([fauxSocraticScript]);
-    registry.install(fauxReplayExtension(models.faux, fauxSocraticScript));
+  if (endpoint.faux) {
+    endpoint.faux.setResponses([fauxSocraticScript]);
+    registry.install(fauxReplayExtension(endpoint.faux, fauxSocraticScript));
   }
 
-  return { registry, models, btw, harness, credentialOwner, decidedCredential };
+  return { registry, endpoint, btw, harness, credentialOwner };
 }
 
 export class RunDeadlineTracker {
@@ -232,52 +227,23 @@ export class RunDeadlineTracker {
   }
 }
 
-export async function submitViaRouter(
-  env: Env,
-  { models, credentialOwner, decidedCredential }: DialogueCore,
+export async function submitOnGroup(
+  { endpoint, credentialOwner }: DialogueCore,
   sessionModels: Map<string, { provider: string; id: string }>,
   handle: PiSession,
   input: UserInput,
   options: PiSubmitOptions,
   doSubmit: (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>,
 ): Promise<PiReceipt> {
-  const accountLegs = await keyedLegsOf(env, await credentialOwner());
-  const router = getRouter(env);
-  const canServe = (entry: { provider: string; model: string }): boolean =>
-    models.models.getModel(entry.provider, entry.model) !== undefined;
-  const decision = await router.pick("interactive", canServe, accountLegs);
-  if (!decision && !models.faux) throw new NoAvailableModelError();
-  const decidedEntry = decision && isKeyedCredential(decision.entry.credential) ? decision.entry : null;
-  const decided = decidedEntry ? { provider: decidedEntry.provider, credential: decidedEntry.credential } : null;
-  decidedCredential.current = decided;
-  const releaseDecision = () => {
-    if (decidedCredential.current === decided) decidedCredential.current = null;
-  };
-  if (!decision) return doSubmit(handle, input, options);
-
-  const model = models.models.getModel(decision.entry.provider, decision.model);
-  const receipt = await router.withRoute(decision, async () => {
-    const current = sessionModels.get(handle.id);
-    if (model && (current?.provider !== model.provider || current?.id !== model.id)) {
-      await handle.setModel({ provider: model.provider, id: model.id });
-      sessionModels.set(handle.id, { provider: model.provider, id: model.id });
-    }
-    return doSubmit(handle, input, options);
-  });
-
-  void handle
-    .wait(receipt.operationId)
-    .then((result) => {
-      releaseDecision();
-      const ok = result.status === "done" || (result.status === "unanswered" && result.reason === "aborted");
-      void router.settle(decision, ok ? "ok" : "error");
-    })
-    .catch(() => {
-      releaseDecision();
-      void router.settle(decision, "error");
-    });
-
-  return receipt;
+  const group = await endpoint.groupOf(await credentialOwner(), "interactive");
+  const model = group?.model;
+  if (!model) return doSubmit(handle, input, options);
+  const current = sessionModels.get(handle.id);
+  if (current?.provider !== model.provider || current?.id !== model.id) {
+    await handle.setModel({ provider: model.provider, id: model.id });
+    sessionModels.set(handle.id, { provider: model.provider, id: model.id });
+  }
+  return doSubmit(handle, input, options);
 }
 
 export function fauxSocraticScript(context: TranscriptContext): AssistantMessage {

@@ -221,7 +221,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "teacher-model" }, { id: "student-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      instance.models.setProvider(faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
@@ -262,7 +262,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "admin-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      instance.models.setProvider(faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {

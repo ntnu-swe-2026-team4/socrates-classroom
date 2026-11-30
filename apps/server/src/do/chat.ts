@@ -24,7 +24,7 @@ import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "../ws/so
 import {
   createDialogueCore,
   RunDeadlineTracker,
-  submitViaRouter,
+  submitOnGroup,
   RUN_DEADLINE_JOB,
   STUDENT_LANG_KEY,
   readTranscript,
@@ -95,7 +95,7 @@ export class Chat extends DurableObject<Env> {
   }
 
   get models() {
-    return this.core.models;
+    return this.core.endpoint.models;
   }
 
   get btw() {
@@ -163,7 +163,7 @@ export class Chat extends DurableObject<Env> {
     );
     if (activity?.finished_at) throw new ActivityFinishedError();
 
-    return submitViaRouter(this.env, this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
+    return submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
       const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
       if (activity?.mode !== "live" || h.id !== ROOT_SESSION) return submit();
       return this.liveProgress.trackAdmission(submit);
