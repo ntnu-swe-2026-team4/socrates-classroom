@@ -16,7 +16,7 @@ import {
   type TranscriptItem,
   type TranscriptView,
 } from "@earendil-works/pi-durable";
-import type { ClientMessage } from "@server/dialogue/ws/protocol";
+import type { ClientMessage } from "@socrates/shared";
 import { parseServerMessage } from "@/lib/wsProtocol";
 
 export type DialoguePhase = "idle" | "thinking" | "streaming" | "speaking";

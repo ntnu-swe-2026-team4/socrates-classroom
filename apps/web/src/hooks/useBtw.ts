@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useAgent } from "agents/react";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import type { ConversationView } from "@earendil-works/pi-durable";
-import type { ClientMessage } from "@server/dialogue/ws/protocol";
+import type { ClientMessage } from "@socrates/shared";
 import { parseServerMessage } from "@/lib/wsProtocol";
 import { WS_MAX_RETRIES } from "@/hooks/useSubscription";
 import {
