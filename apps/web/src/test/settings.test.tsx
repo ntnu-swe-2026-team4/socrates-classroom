@@ -101,6 +101,7 @@ function stubRoutes(routes: Record<string, () => Response>): void {
 }
 
 const teacher = () => json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
+const teacherProfile = () => json({ name: "Teacher", email: "teacher@example.com", lang: "en", avatar: null });
 const providers = () => json({ providers: ["google"] });
 
 test("settings shows the three section tabs and defaults to the general language card", async () => {
@@ -197,6 +198,7 @@ test("the keys panel does not duplicate the provider keys heading", async () => 
 test("account section lists sign-in methods and gates changes behind re-auth", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () =>
       json({
@@ -223,6 +225,7 @@ test("account section lists sign-in methods and gates changes behind re-auth", a
 test("an unverified email offers a resend and protects the last verified method", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () =>
       json({
@@ -249,6 +252,7 @@ test("an unverified email offers a resend and protects the last verified method"
 test("a verified email leaves every provider removable", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () =>
       json({
@@ -271,6 +275,7 @@ test("a verified email leaves every provider removable", async () => {
 test("account section disables the one unconfigured provider and notes the last method", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
   });
@@ -288,6 +293,7 @@ test("account section disables the one unconfigured provider and notes the last 
 test("a reauth redirect notice is announced once and dropped from the URL", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
   });
@@ -309,6 +315,7 @@ test("a reauth redirect notice is announced once and dropped from the URL", asyn
 test("an OAuth error notice routes the visitor to the account section", async () => {
   stubRoutes({
     "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
     "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
   });

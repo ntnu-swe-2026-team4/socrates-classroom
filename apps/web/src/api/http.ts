@@ -16,9 +16,14 @@ import type {
   AdminKeyModelEcho,
   BindEmailInput,
   BindEmailResult,
+  EmailChangeCancelInput,
+  EmailChangeInput,
   IdentitySummary,
   LoginMethod,
   Notification,
+  PasswordChangeInput,
+  Profile,
+  ProfileUpdateInput,
   Axis,
   ClientConfig,
   ClassroomCreated,
@@ -56,6 +61,8 @@ import {
   BindEmailInputSchema,
   ClassroomCreateInputSchema,
   DevLoginInputSchema,
+  EmailChangeCancelInputSchema,
+  EmailChangeInputSchema,
   EmailVerifyInputSchema,
   EngagementVisibilitySchema,
   ERROR_CODES,
@@ -68,8 +75,10 @@ import {
   AdminKeyCreateInputSchema,
   AdminKeyUpdateInputSchema,
   NotificationInputSchema,
+  PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  ProfileUpdateInputSchema,
   SignupInputSchema,
   SoloThreadCreateInputSchema,
   SoloThreadUpdateInputSchema,
@@ -118,6 +127,14 @@ export interface Api {
   resendEmailVerification(): Promise<void>;
   authProviders(): Promise<OAuthProviders>;
   identities(): Promise<IdentitySummary>;
+  meProfile(): Promise<Profile>;
+  updateMe(input: ProfileUpdateInput): Promise<Profile>;
+  uploadAvatar(bytes: Blob): Promise<Profile>;
+  deleteAvatar(): Promise<void>;
+  changePassword(input: PasswordChangeInput): Promise<void>;
+  requestEmailChange(input: EmailChangeInput): Promise<void>;
+  cancelEmailChange(input: EmailChangeCancelInput): Promise<void>;
+  verifyEmailChange(token: string): Promise<void>;
   reauthWithPassword(password: string): Promise<ReauthResult>;
   startOAuthReauth(provider: OAuthProvider, returnTo?: string): Promise<OAuthStartResult>;
   startIdentityBind(provider: OAuthProvider, returnTo?: string): Promise<OAuthStartResult>;
@@ -478,6 +495,30 @@ export const httpApi: Api = {
   },
   async identities() {
     return unwrap(await client.me.identities.$get());
+  },
+  async meProfile() {
+    return unwrap(await client.me.profile.$get());
+  },
+  async updateMe(input) {
+    return unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) }));
+  },
+  async uploadAvatar(bytes) {
+    return unwrap(await client.me.avatar.$post({ body: bytes }));
+  },
+  async deleteAvatar() {
+    await unwrap(await client.me.avatar.$delete());
+  },
+  async changePassword(input) {
+    await unwrap(await client.me.password.$post({ json: PasswordChangeInputSchema.parse(input) }));
+  },
+  async requestEmailChange(input) {
+    await unwrap(await client.me.email.change.$post({ json: EmailChangeInputSchema.parse(input) }));
+  },
+  async cancelEmailChange(input) {
+    await unwrap(await client.me.email.change.cancel.$post({ json: EmailChangeCancelInputSchema.parse(input) }));
+  },
+  async verifyEmailChange(token) {
+    await unwrap(await client.auth.email.change.verify.$post({ json: EmailVerifyInputSchema.parse({ token }) }));
   },
   async reauthWithPassword(password) {
     return unwrap(await client.auth.reauth.password.$post({ json: ReauthPasswordInputSchema.parse({ password }) }));

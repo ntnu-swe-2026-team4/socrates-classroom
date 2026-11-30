@@ -76,6 +76,17 @@ test("verify-email with a rejected token offers a way back", async () => {
   expect(screen.getByRole("link", { name: "Go to the classroom" }).getAttribute("href")).toBe("/home");
 });
 
+test("verify-email with an email_taken conflict shows the dedicated message", async () => {
+  answer = () => Response.json({ code: "email_taken", message: "taken" }, { status: 409 });
+  await mountRoute("/verify-email#change=taken.token");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Complete the change" }));
+
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("already used by another account");
+  expect(screen.getByRole("alert").textContent).not.toContain("invalid or has expired");
+});
+
 test("verify-email without a token shows the invalid state and sends nothing", async () => {
   await mountRoute("/verify-email");
 
