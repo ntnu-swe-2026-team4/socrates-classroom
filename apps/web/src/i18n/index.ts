@@ -173,6 +173,7 @@ const messages = {
     verify_busy: "正在驗證這個連結…",
     verify_done: "信箱已驗證，之後的重設密碼與通知信都會寄到這裡。",
     verify_invalid: "這個驗證連結無效或已過期。",
+    verify_taken: "這個信箱已由其他帳號使用，無法完成變更。",
     verify_continue: "回到教室",
     verify_gate_title: "請先驗證信箱",
     verify_gate_hint: "我們已寄出驗證信到你的信箱，點擊信中的連結完成驗證後即可繼續使用。若沒收到，可以重新寄送。",
@@ -1012,6 +1013,7 @@ const messages = {
     verify_busy: "Verifying this link…",
     verify_done: "Your email is verified. Password resets and notices will go to this address.",
     verify_invalid: "This verification link is invalid or has expired.",
+    verify_taken: "This address is already used by another account, so the change could not be completed.",
     verify_continue: "Go to the classroom",
     verify_gate_title: "Verify your email first",
     verify_gate_hint:
@@ -1911,6 +1913,7 @@ const messages = {
     verify_busy: "Verificando este enlace…",
     verify_done: "Tu correo está verificado. Los restablecimientos y avisos llegarán a esta dirección.",
     verify_invalid: "Este enlace de verificación no es válido o ha caducado.",
+    verify_taken: "Esta dirección ya la usa otra cuenta, así que no se pudo completar el cambio.",
     verify_continue: "Ir al aula",
     verify_gate_title: "Verifica tu correo primero",
     verify_gate_hint:

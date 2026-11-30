@@ -31,7 +31,7 @@ function VerifyEmailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { mode, token } = useRouterState({ select: (state) => fragmentOf(state.location.hash) });
-  const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "error">(
+  const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "taken" | "error">(
     mode && token ? "idle" : "invalid",
   );
 
@@ -59,7 +59,8 @@ function VerifyEmailPage() {
       setState("done");
       await navigate({ to: "/verify-email", hash: "", replace: true });
     } catch (error) {
-      setState(error instanceof ApiError ? "invalid" : "error");
+      if (error instanceof ApiError && error.code === "email_taken") setState("taken");
+      else setState(error instanceof ApiError ? "invalid" : "error");
     }
   }
 
@@ -91,10 +92,10 @@ function VerifyEmailPage() {
             </Link>
           </div>
         )}
-        {(state === "invalid" || state === "error") && (
+        {(state === "invalid" || state === "taken" || state === "error") && (
           <div className="mt-3 flex flex-col items-start gap-4">
             <p role="alert" className="text-sm leading-relaxed text-flag">
-              {state === "invalid" ? t("verify_invalid") : t("common_error")}
+              {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
             </p>
             <Link to="/home" className={buttonStyles({ variant: "outline" })}>
               {t("verify_continue")}

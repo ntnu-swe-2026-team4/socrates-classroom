@@ -13,7 +13,7 @@
 ### Added
 
 - `PasswordCard`（`POST /me/password`）：舊密碼 re-verify、其他裝置登出、當前裝置存活
-- `LoginMethods` 擴充信箱變更（re-auth 後 `POST /me/email/change`）、`pendingEmail` 顯示與取消（`GET /me/identities`）；`/verify-email` 頁接 `#change=`／`#cancel=` fragment
+- `LoginMethods` 擴充信箱變更（re-auth 後 `POST /me/email/change`）、`pendingEmail` 顯示與取消（`GET /me/identities`）；`/verify-email` 頁接 `#change=`／`#cancel=` fragment，`email_taken`（409）以專屬文案分流（併發搶註不再誤導為連結無效）
 - i18n 新增 34 key × 三語（cropper、密碼卡、信箱變更、verify-email 變更/取消）
 ## 2026-11-29 — Email 變更：pending_email 雙信驗證（`feat/234-email-change`，#463／#234）
 
