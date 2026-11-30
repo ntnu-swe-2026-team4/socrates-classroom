@@ -2,6 +2,19 @@
 
 > 分支工作定案後記錄於此（標注分支；合併進主分支時更新連結）。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 
+## 2026-11-29 — 前端接線：個資卡片接後端 API、互動式裁切、密碼與信箱變更 UI（`feat/234-frontend-wiring`，#477/#234/#463）
+
+### Changed
+
+- `lib/profile.ts` 換層：localStorage mock 退役，`useProfile` 改讀 `GET /me/profile`（react-query、mutation 後 invalidate `me`＋`me/profile`）；`useProfile` 介面形狀不變，側邊欄與帳號選單只換資料層；`ProfileCard` 同捆互動式 cropper 與 API mutation 流程（本層新增功能）
+- 頭像上傳：互動式 cropper（canvas 預覽＝所見即所得：拖曳定 focal、滑桿 zoom 1–4×），透明 PNG 先填白底再轉 JPEG（#478 review 建議）；`profile_desc` 三語改為正式行為＋快照不連動說明（#478 review 警告）
+- 表單 re-seed 防 race：query 解析晚於使用者輸入時不覆寫（dirty 判準對 seed 比較）
+
+### Added
+
+- `PasswordCard`（`POST /me/password`）：舊密碼 re-verify、其他裝置登出、當前裝置存活
+- `LoginMethods` 擴充信箱變更（re-auth 後 `POST /me/email/change`）、`pendingEmail` 顯示與取消（`GET /me/identities`）；`/verify-email` 頁接 `#change=`／`#cancel=` fragment，`email_taken`（409）以專屬文案分流（併發搶註不再誤導為連結無效）
+- i18n 新增 29 key × 三語（cropper、密碼卡、信箱變更、verify-email 變更/取消/衝突文案）
 ## 2026-11-29 — Email 變更：pending_email 雙信驗證（`feat/234-email-change`，#463／#234）
 
 ### Added
