@@ -305,27 +305,27 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
   });
 });
 
-describe("dialogue run fallback legs (models.ts wiring)", () => {
+describe("dialogue run fallback members (endpoint wiring)", () => {
   it("with AI binding: the head model in the registry carries the fallback symbol (wrapped by the provider catalog)", async () => {
-    const { buildModels } = await import("../src/pi/models");
+    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
     const fakeAi = {
       run: async () => ({}),
       toMarkdown: async () => ({ format: "markdown", markdown: "" }),
     };
-    const bundle = buildModels(fakeEnv({ AI: fakeAi }));
-    const model = bundle.models.getModel("cloudflare", "@cf/zai-org/glm-5.3");
+    const endpoint = createEndpoint(portsOf(fakeEnv({ AI: fakeAi })));
+    const model = endpoint.models.getModel("cloudflare", "@cf/zai-org/glm-5.3");
     expect(model).toBeDefined();
-    // agents' MODEL_OPTIONS symbol: fallback legs are bound on the model object
+    // agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
     const OPTIONS = Symbol.for("agents.models.pi-ai.options");
     const options = symbolValue<{ fallback?: string[] }>(must(model, "workers-ai model"), OPTIONS);
     expect(options?.fallback).toEqual(["@cf/zai-org/glm-4.7-flash"]);
   }, 20_000);
 
   it("mock mode: faux has no fallback (the faux model bypasses createAI)", async () => {
-    const { buildModels } = await import("../src/pi/models");
-    const bundle = buildModels(fakeEnv({ LLM_PROVIDER: "mock" }));
-    expect(bundle.faux).toBeDefined();
-    const model = bundle.models.getModel("faux", "faux-1");
+    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
+    const endpoint = createEndpoint(portsOf(fakeEnv({ LLM_PROVIDER: "mock" })));
+    expect(endpoint.faux).toBeDefined();
+    const model = endpoint.models.getModel("faux", "faux-1");
     expect(model).toBeDefined();
   });
 });
@@ -569,15 +569,17 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 });
 
-describe("workersAuthContext (platform env backs only config-declared provider names)", () => {
+describe("authContextOf (platform env backs only config-declared provider names)", () => {
   it("resolves a config-declared env name; refuses pi builtin keys and platform secrets", async () => {
-    const { workersAuthContext } = await import("../src/pi/credentials");
-    const ctx = workersAuthContext(
-      fakeEnv({
-        DGX_BASE_URL: "http://spark:8888/v1",
-        OPENROUTER_API_KEY: "platform-secret",
-        AUTH_SECRET: "auth-secret",
-      }),
+    const { authContextOf, portsOf } = await import("../src/llm/endpoint/adapter");
+    const ctx = authContextOf(
+      portsOf(
+        fakeEnv({
+          DGX_BASE_URL: "http://spark:8888/v1",
+          OPENROUTER_API_KEY: "platform-secret",
+          AUTH_SECRET: "auth-secret",
+        }),
+      ),
     );
     // dgx-spark 退出 config：其 baseUrlEnv 不再被宣告，env 解析拒絕（tunnel 回歸時隨 provider block 恢復）
     await expect(ctx.env("DGX_BASE_URL")).resolves.toBeUndefined();
@@ -710,12 +712,14 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
 });
 
 describe("AI-only production registry (F1 regression: YAML provider id vs createAI id)", () => {
-  it("pick resolves the workers-ai legs through the real models registry without DGX or teacher keys", async () => {
-    const { buildModels } = await import("../src/pi/models");
+  it("pick resolves the workers-ai members through the real models registry without DGX or teacher keys", async () => {
+    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
     const { getRouter } = await import("../src/gateway/router");
     const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
     const env = fakeEnv({ AI: fakeAi });
-    const { models, default: fallback } = buildModels(env);
+    const endpoint = createEndpoint(portsOf(env));
+    const models = endpoint.models;
+    const fallback = endpoint.default;
     const router = getRouter(env);
     const canServe = (entry: { provider: string; model: string }): boolean =>
       models.getModel(entry.provider, entry.model) !== undefined;

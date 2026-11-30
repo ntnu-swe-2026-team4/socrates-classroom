@@ -28,7 +28,6 @@ import {
   isKeyedCredential,
   isTeacherCredential,
   Router,
-  type RouteDecision,
 } from "../../gateway/router";
 import { keyedLegsOf } from "../../pi/credentials";
 import { recordKeyedUsage } from "../../gateway/usage";
@@ -130,8 +129,20 @@ interface DecidedMember {
   credential: string;
 }
 
-function memberCredentialStore(
-  ports: LlmEndpointPorts,
+export function authContextOf(ports: LlmEndpointPorts) {
+  return {
+    env: async (name: string) => (PROVIDER_ENV_NAMES.has(name) ? ports.envSecretOf(name) : undefined),
+    fileExists: async (_path: string) => false,
+  };
+}
+
+export interface MemberKeySource {
+  keyOf: LlmEndpointPorts["keyOf"];
+  keyedMembersOf: LlmEndpointPorts["keyedMembersOf"];
+}
+
+export function memberCredentialStore(
+  keys: MemberKeySource,
   decided: () => DecidedMember | null,
   teacherOf: () => Promise<string | null>,
 ): CredentialStore {
@@ -139,11 +150,11 @@ function memberCredentialStore(
     async read(providerId: string): Promise<Credential | undefined> {
       const decision = decided();
       if (!decision || decision.provider !== providerId) return undefined;
-      const key = await ports.keyOf({ provider: providerId, model: "", credential: decision.credential });
+      const key = await keys.keyOf({ provider: providerId, model: "", credential: decision.credential });
       return key === null ? undefined : { type: "api_key", key };
     },
     async list(): Promise<readonly CredentialInfo[]> {
-      const members = await ports.keyedMembersOf(await teacherOf());
+      const members = await keys.keyedMembersOf(await teacherOf());
       const seen = new Set<string>();
       const infos: CredentialInfo[] = [];
       for (const member of members) {
@@ -232,10 +243,7 @@ function modelsBundleOf(ports: LlmEndpointPorts, credentials: CredentialStore): 
 
   const models = builtinModels({
     credentials,
-    authContext: {
-      env: async (name) => (PROVIDER_ENV_NAMES.has(name) ? ports.envSecretOf(name) : undefined),
-      fileExists: async () => false,
-    },
+    authContext: authContextOf(ports),
   });
   // Routing through AI Gateway id "default" bills Workers AI inference from the prepaid
   // credits; collectLog:false and skipCache:true pin zero retention in code — the ZDR
@@ -406,7 +414,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
   const bundle = modelsBundleOf(
     ports,
     memberCredentialStore(
-      ports,
+      { keyOf: ports.keyOf, keyedMembersOf: ports.keyedMembersOf },
       () => decided.current,
       () => teacherOf(),
     ),

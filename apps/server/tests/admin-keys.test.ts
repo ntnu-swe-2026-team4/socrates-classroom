@@ -192,21 +192,4 @@ describe("admin BYOK credential layer (#354)", () => {
     expect(denied.status).toBe(403);
     expect(str(await denied.json(), "code")).toBe("forbidden");
   });
-
-  test("adminCredentialStore resolves the provider's admin key and nothing else", async () => {
-    const key = await createAdminKey(admin, "openrouter", "sk-or-v1-store9999");
-    const { adminCredentialStore } = await import("../src/pi/credentials");
-    const store = adminCredentialStore(env);
-
-    const resolved = await store.read("openrouter");
-    expect(resolved).toMatchObject({ type: "api_key", key: "sk-or-v1-store9999" });
-    expect(await store.read("deepseek")).toBeUndefined();
-    expect(await store.read("openrouter-not-a-provider")).toBeUndefined();
-
-    const listed = await store.list();
-    expect(listed).toEqual([{ providerId: "openrouter", type: "api_key" }]);
-
-    await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
-    expect(await store.read("openrouter")).toBeUndefined();
-  });
 });

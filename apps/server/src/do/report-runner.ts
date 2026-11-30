@@ -423,7 +423,6 @@ export class ReportRunner extends DurableObject<Env> {
               await this.studentJudgment(
                 judgment,
                 judgmentHarness,
-                registry,
                 activity,
                 rendered.get(participant.id)?.text ?? "",
                 transcripts.get(participant.id)?.turns ?? 0,
@@ -460,7 +459,6 @@ export class ReportRunner extends DurableObject<Env> {
   private async studentJudgment<T extends Record<string, Indicator>>(
     judgment: LeveledJudgment<T>,
     harness: Harness,
-    registry: Registry,
     activity: { title: string; statement: string },
     transcript: string,
     spokenLines: number,
@@ -476,7 +474,6 @@ export class ReportRunner extends DurableObject<Env> {
           studentReportInput(activity, transcript),
           teacherId,
           { lang, submitTool: judgment.submitTool },
-          registry,
         );
         try {
           const judged = judgment.schema.parse(payloadOf(text, payload));
@@ -516,14 +513,10 @@ export class ReportRunner extends DurableObject<Env> {
     lang: Lang,
   ): Promise<ClassReport> {
     const harness = await this.openHarness(this.axesRegistry);
-    const { text, payload } = await this.runAgent(
-      harness,
-      "class-report-axes",
-      input,
-      teacherId,
-      { lang, submitTool: SUBMIT_CLASS_AXES_REPORT },
-      this.axesRegistry,
-    );
+    const { text, payload } = await this.runAgent(harness, "class-report-axes", input, teacherId, {
+      lang,
+      submitTool: SUBMIT_CLASS_AXES_REPORT,
+    });
     return toPlannedClassReport(plan, roster, PlannedClassReportSubmissionSchema.parse(payloadOf(text, payload)));
   }
 
@@ -537,16 +530,8 @@ export class ReportRunner extends DurableObject<Env> {
     input: string,
     teacherId: string | null,
     options: { lang: Lang; submitTool: string },
-    registry: Registry = this.registry,
   ): Promise<{ text: string; payload: JsonObject | null }> {
-    return runProfile(
-      harness,
-      { endpoint: this.endpoint, env: this.env },
-      profile,
-      input,
-      teacherId,
-      options,
-    );
+    return runProfile(harness, { endpoint: this.endpoint, env: this.env }, profile, input, teacherId, options);
   }
 
   private async teacherLanguage(): Promise<Lang> {

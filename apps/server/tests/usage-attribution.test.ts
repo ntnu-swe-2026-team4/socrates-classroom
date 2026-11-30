@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, inject } from "vitest";
 import { all, run } from "../src/db/d1";
 import { encryptKey } from "../src/auth-crypto";
 import { recordKeyedUsage } from "../src/gateway/usage";
-import { keyedCredentialStore, type DecidedCredential } from "../src/pi/credentials";
+import { memberCredentialStore } from "../src/llm/endpoint/adapter";
 import type { UsageSample } from "../src/gateway/usage";
 
 const migrations = inject("d1Migrations");
@@ -102,30 +102,60 @@ describe("usage attribution by the decided credential (#356)", () => {
   });
 });
 
-describe("keyedCredentialStore resolves by the decided credential (#356)", () => {
-  const decided = (value: DecidedCredential | null) => () => value;
+describe("memberCredentialStore resolves by the decided member (#356)", () => {
+  const decided = (value: { provider: string; credential: string } | null) => () => value;
+  const keys = {
+    keyOf: async (member: { provider: string; credential: string }) =>
+      member.provider === "openrouter" && member.credential === "teacher:u_attr"
+        ? "sk-or-v1-teacherkey"
+        : member.provider === "openrouter" && member.credential === "admin:ak_attr"
+          ? "sk-or-v1-adminkey01"
+          : null,
+    keyedMembersOf: async () => [
+      {
+        provider: "openrouter",
+        model: "z-ai/glm-5.3",
+        credential: "teacher:u_attr",
+        maxConcurrency: 4,
+        providerMaxConcurrency: null,
+        priority: 0,
+      },
+    ],
+  };
 
-  it("serves the teacher's key only when the decision is that teacher's leg", async () => {
-    const store = keyedCredentialStore(env, decided({ provider: "openrouter", credential: "teacher:u_attr" }));
+  it("serves the teacher's key only when the decision is that teacher's member", async () => {
+    const store = memberCredentialStore(
+      keys,
+      decided({ provider: "openrouter", credential: "teacher:u_attr" }),
+      async () => "u_attr",
+    );
     expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-teacherkey" });
     expect(await store.read("deepseek")).toBeUndefined();
   });
 
-  it("serves the admin key when the decision is that admin leg", async () => {
-    const store = keyedCredentialStore(env, decided({ provider: "openrouter", credential: "admin:ak_attr" }));
+  it("serves the admin key when the decision is that admin member", async () => {
+    const store = memberCredentialStore(
+      keys,
+      decided({ provider: "openrouter", credential: "admin:ak_attr" }),
+      async () => null,
+    );
     expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-adminkey01" });
   });
 
   it("no decision or a provider mismatch resolves to nothing — no silent env fallback", async () => {
-    const empty = keyedCredentialStore(env, decided(null));
+    const empty = memberCredentialStore(keys, decided(null), async () => null);
     expect(await empty.read("openrouter")).toBeUndefined();
 
-    const mismatch = keyedCredentialStore(env, decided({ provider: "deepseek", credential: "teacher:u_attr" }));
+    const mismatch = memberCredentialStore(
+      keys,
+      decided({ provider: "deepseek", credential: "teacher:u_attr" }),
+      async () => null,
+    );
     expect(await mismatch.read("openrouter")).toBeUndefined();
   });
 
   it("lists both pools' providers for status display", async () => {
-    const store = keyedCredentialStore(env, decided(null));
+    const store = memberCredentialStore(keys, decided(null), async () => "u_attr");
     const listed = await store.list();
     expect(listed).toEqual([{ providerId: "openrouter", type: "api_key" }]);
   });
