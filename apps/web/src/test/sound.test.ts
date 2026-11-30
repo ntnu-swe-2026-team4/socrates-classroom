@@ -58,7 +58,7 @@ describe("UX sound engine", () => {
     try {
       localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
 
-      let bgmInstance: MockAudio | null = null;
+      const instances: MockAudio[] = [];
       class MockAudio {
         play = vi.fn().mockResolvedValue(undefined);
         pause = vi.fn();
@@ -68,21 +68,22 @@ describe("UX sound engine", () => {
         paused = false;
 
         constructor() {
-          bgmInstance = this;
+          instances.push(this);
         }
       }
 
       vi.stubGlobal("Audio", MockAudio);
 
       playBgm(0.4);
-      expect(bgmInstance).not.toBeNull();
-      expect(bgmInstance!.volume).toBe(0.4);
+      const bgmInstance = instances.at(0);
+      expect(bgmInstance).toBeDefined();
+      expect(bgmInstance?.volume).toBe(0.4);
 
       fadeOutBgm(800);
       vi.advanceTimersByTime(1000);
 
-      expect(bgmInstance!.volume).toBe(0);
-      expect(bgmInstance!.pause).toHaveBeenCalled();
+      expect(bgmInstance?.volume).toBe(0);
+      expect(bgmInstance?.pause).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -100,7 +101,6 @@ describe("UX sound engine", () => {
         startHoldSound("rockMove");
         fadeOutBgm(100);
         stopAllSounds();
-        // 讓 stopAllSounds 觸發的 fadeOutBgm(150) rAF 完整跑完再結束測試
         vi.advanceTimersByTime(300);
       }).not.toThrow();
     } finally {
