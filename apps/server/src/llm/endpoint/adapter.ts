@@ -1,6 +1,7 @@
 import {
   fauxProvider,
   type Api,
+  type AssistantMessage,
   type AssistantMessageEvent,
   type Credential,
   type CredentialInfo,
@@ -27,8 +28,10 @@ import {
   isKeyedCredential,
   isTeacherCredential,
   Router,
+  type RouteDecision,
 } from "../../gateway/router";
 import { keyedLegsOf } from "../../pi/credentials";
+import { recordKeyedUsage } from "../../gateway/usage";
 import { aiRunOf } from "../../pi/ai-run";
 import { decryptKey } from "../../auth-crypto";
 import { one } from "../../db/d1";
@@ -43,7 +46,7 @@ import type {
   LlmVerdict,
 } from "./contract";
 
-export type { LlmEndpoint } from "./contract";
+export type { LlmEndpoint, LlmTrafficClass } from "./contract";
 
 const GROUP_PROVIDER_ID = "socrates";
 const GROUP_API = "socrates-group";
@@ -63,6 +66,17 @@ export class NoAvailableModelError extends Error {
     super("no_available_model");
     this.name = "no_available_model";
   }
+}
+
+const sharedByEnv = new WeakMap<Env, LlmEndpoint>();
+
+export function sharedEndpoint(env: Env): LlmEndpoint {
+  let endpoint = sharedByEnv.get(env);
+  if (!endpoint) {
+    endpoint = createEndpoint(portsOf(env));
+    sharedByEnv.set(env, endpoint);
+  }
+  return endpoint;
 }
 
 export function portsOf(env: Env): LlmEndpointPorts {
@@ -89,6 +103,7 @@ export function portsOf(env: Env): LlmEndpointPorts {
       return row?.teacher_id ?? null;
     },
     keyedMembersOf: (teacherId) => keyedLegsOf(env, teacherId),
+    recordKeyedUsage: (decided, sample) => recordKeyedUsage(env, decided, sample),
     keyOf: async (member) => {
       const row = isTeacherCredential(member.credential)
         ? await one<KeyRow>(env.DB, "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid", {
@@ -273,7 +288,7 @@ async function pickOf(context: GroupContext, trafficClass: LlmTrafficClass) {
       : null;
   context.decided.current = decided;
   const member = decision ? context.models.getModel(decision.entry.provider, decision.model) : undefined;
-  return { decision, target: member ?? context.fallback() };
+  return { decision, decided, target: member ?? context.fallback() };
 }
 
 function groupGeneratorOf(
@@ -282,12 +297,14 @@ function groupGeneratorOf(
   delegate: (target: Model<Api>) => AsyncIterable<AssistantMessageEvent>,
 ): () => AsyncGenerator<AssistantMessageEvent> {
   return async function* (): AsyncGenerator<AssistantMessageEvent> {
-    const { decision, target } = await pickOf(context, trafficClass);
+    const { decision, decided, target } = await pickOf(context, trafficClass);
     let verdict: LlmVerdict = "error";
     try {
       for await (const event of delegate(target)) {
-        if (event.type === "done") verdict = "ok";
-        else if (event.type === "error") verdict = event.reason === "aborted" ? "ok" : "error";
+        if (event.type === "done") {
+          verdict = "ok";
+          if (decided) recordKeyedUsageInBackground(context, decided, event.message);
+        } else if (event.type === "error") verdict = event.reason === "aborted" ? "ok" : "error";
         yield event;
       }
     } finally {
@@ -295,6 +312,14 @@ function groupGeneratorOf(
       if (decision) await context.router.settle(decision, verdict);
     }
   };
+}
+
+function recordKeyedUsageInBackground(context: GroupContext, decided: DecidedMember, message: AssistantMessage): void {
+  void context.ports
+    .recordKeyedUsage(decided, { provider: message.provider, model: message.model, usage: message.usage })
+    .catch((error) => {
+      console.warn("[usage] record failed:", error instanceof Error ? error.message : typeof error);
+    });
 }
 
 function trafficClassOf(model: Model<Api>): LlmTrafficClass {
@@ -398,8 +423,9 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
   const groupProvider = groupProviderOf(context);
   bundle.models.setProvider(groupProvider);
 
-  return {
+  const endpoint: LlmEndpoint = {
     models: bundle.models,
+    default: bundle.default,
     faux: bundle.faux,
     oneShot: oneShotOf(ports),
     classroomProvider: (classroomId: string): LlmClassroomProvider => {
@@ -427,4 +453,5 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
       return router.budget(trafficClass, members);
     },
   };
+  return endpoint;
 }
