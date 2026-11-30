@@ -2,7 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useDialogue } from "@/hooks/useDialogue";
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import type { ServerMessage } from "@server/ws/protocol";
+import type { ServerMessage } from "@server/dialogue/ws/protocol";
 import { conversationIdOf, entryIdOf, viewFrame as viewFrameOf } from "../helpers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 

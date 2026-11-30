@@ -109,7 +109,7 @@ apps/web  hc<RpcApp>("/api") ＋ WS client（ws/protocol.ts 的訊息型別在 s
 
 - RPC：web 只 `import type`（零 runtime 依賴），契約變更於編譯期反映
 - `.d.ts` precompile：server 先編型別宣告供 web 消費（Hono 官方 monorepo 建議，控制 tsc／IDE 推導成本）
-- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別見 `apps/server/src/ws/protocol.ts`、機制見 [`pi.md`](./pi.md)；客戶端以 `applyImmutable` 套用 chord ops
+- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別見 `apps/server/src/dialogue/ws/protocol.ts`、機制見 [`pi.md`](./pi.md)；客戶端以 `applyImmutable` 套用 chord ops
 - Auth：cookie `credentials: "include"`；`Accept-Language`
 - Mock：server 端 `LLM_PROVIDER=mock`（faux provider）；web 端手寫 mock 已退役
 
