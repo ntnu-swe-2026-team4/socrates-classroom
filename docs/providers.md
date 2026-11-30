@@ -378,7 +378,7 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 ### 設計來源（已驗證）
 
-- **magpie**（[yetone/magpie](https://github.com/yetone/magpie)，MIT）：group 即一個 model（`group/<id>`）；`planGroup`／`planLevel` 依 strategy 排 member；兩層路由（group 選 member → provider 選 account／key）；rest 中的 member 排隊尾；回應位元組送出前失敗才換 candidate；lane 併發門檻。語意對照 #472 的 2026-11-26 核對。
+- **magpie**（[yetone/magpie](https://github.com/yetone/magpie)，MIT；2026-11-30 原始碼逐行核對）：group 即一個 model（`group/<id>`，`provider/group.go:42`）；`planGroup`／`planLevel` 把 member 展開成 per-key／per-account candidates、兩層路由（`internal/gateway/fallback.go:709`）；`holdWriter` 把回應持押到第一個內容事件——位元組送出前失敗才換 candidate（`fallback.go:2878`）；lane 滿線讓位不算失敗（`lanes.take` 的 move 回呼，`gateway.go:4960`）；失敗分類瀑布 `restAfterMarked`（`internal/gateway/routing.go:1650`）——請求端成因不 rest，真屬 member 的失敗走 `fallbackCooldown << failures` 指數階梯（per-provider RestCap 封頂、成功歸零）；rest member 排隊尾（`restLast`）、每請求只 probe 最快到期者（`probeOne`）。語意對照 #472 的 2026-11-26 核對。
 - **pi-ai `streamWithFallback`**（`agents/models/pi-ai`）：members 依序嘗試、內容產出前失敗即換 member（＝magpie failover 語意）、attempts 記進 diagnostics——**pi 原生擁有 trial-and-error 與 retry**，endpoint 只決定 member 順序（哪些 member／誰的錢），邊界與 #154／#472／AGENTS.md 一致。
 
 ### 表面（對上層）
