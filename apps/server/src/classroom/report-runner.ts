@@ -11,9 +11,10 @@ import {
 } from "@earendil-works/pi-ai";
 import { byCodeUnit } from "@socrates/shared";
 import type { Env } from "../env";
-import { secretOf } from "../auth";
-import { runProfile } from "../pi/agents/profiles";
-import { teacherOfActivity } from "../pi/credentials";
+import { secretOf } from "../identity/auth";
+import { runProfile } from "../llm/agents/profiles";
+import { CLASSROOM_PROFILES } from "./profiles";
+import { teacherOfActivity } from "../llm/credentials";
 import { createEndpoint } from "../llm/endpoint/adapter";
 import { portsOf } from "../endpoint";
 import {
@@ -30,10 +31,10 @@ import {
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "../pi/extensions/report-submit";
-import { all, one, run } from "../db/d1";
-import { nowIso } from "../http";
-import { classReportInput, studentReportInput } from "../prompts/assemble";
+} from "./extensions/report-submit";
+import { all, one, run } from "../kernel/d1";
+import { nowIso } from "../kernel/http";
+import { classReportInput, studentReportInput } from "../dialogue/prompts/assemble";
 import {
   ClassReportSubmissionSchema,
   EngagementSchema,
@@ -49,8 +50,8 @@ import {
   type ThinkingIndicators,
   type ViolationSlice,
 } from "@socrates/shared";
-import { gatewayConfig } from "../gateway/config.gen";
-import { fauxReplayExtension } from "../pi/extensions/faux-replay";
+import { gatewayConfig } from "../llm/gateway/config.gen";
+import { fauxReplayExtension } from "../llm/faux-replay";
 
 const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
   zh: "這場活動沒有學生發言。",
@@ -532,7 +533,7 @@ export class ReportRunner extends DurableObject<Env> {
     teacherId: string | null,
     options: { lang: Lang; submitTool: string },
   ): Promise<{ text: string; payload: JsonObject | null }> {
-    return runProfile(harness, this.endpoint, profile, input, teacherId, options);
+    return runProfile(harness, this.endpoint, CLASSROOM_PROFILES[profile], input, teacherId, options);
   }
 
   private async teacherLanguage(): Promise<Lang> {
