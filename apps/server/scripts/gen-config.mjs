@@ -14,5 +14,5 @@ const CONFIG = ${json} as unknown;
 
 export const gatewayConfig: GatewayConfig = GatewayConfigSchema.parse(CONFIG);
 `;
-writeFileSync(join(root, "src/gateway/config.gen.ts"), body);
+writeFileSync(join(root, "src/llm/gateway/config.gen.ts"), body);
 console.log("gen ok");
