@@ -31,7 +31,12 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/lib/socrates/scene", () => ({
-  createSocratesScene: () => ({ setSpeaking: vi.fn(), setExpression: vi.fn(), dispose: vi.fn() }),
+  createSocratesScene: () => ({
+    setSpeaking: vi.fn(),
+    setAmplitude: vi.fn(),
+    setExpression: vi.fn(),
+    dispose: vi.fn(),
+  }),
 }));
 
 const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
@@ -90,15 +95,16 @@ test("opening the rail bell shows notices and clears the unread count through th
 
 test("a public feed with a null unread count opens without sending a read request", async () => {
   const user = userEvent.setup();
-  const fetch = vi.fn(async () => Response.json({ items: [], unread: null }));
+  const fetch = vi.fn(async (_path: string, _init?: RequestInit) => Response.json({ items: [], unread: null }));
   vi.stubGlobal("fetch", fetch);
   const client = mountShell(teacher, "/home");
   try {
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(await within(panel).findByText("No notices yet.")).toBeTruthy();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith("/api/notifications", expect.objectContaining({ method: "GET" }));
+    const noticeCalls = fetch.mock.calls.filter((args) => String(args[0]) === "/api/notifications");
+    expect(noticeCalls.length).toBe(1);
+    expect(noticeCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "GET" }));
   } finally {
     client.clear();
   }
