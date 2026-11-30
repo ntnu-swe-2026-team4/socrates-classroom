@@ -7,6 +7,7 @@ import { createFrameLoop } from "@/lib/frameLoop";
 import { onReducedMotionChange } from "@/lib/motion";
 import {
   fadeOutBgm,
+  playBgm,
   playNarration,
   playSound,
   stopNarration,
@@ -1612,7 +1613,13 @@ function ComicLanding() {
 
   const attach = useCallback((root: HTMLDivElement | null) => {
     scrollerRef.current = root;
-    if (!root) return;
+    if (!root) {
+      fadeOutBgm(800); // 離開首頁卸載時淡出並清除 BGM 需求
+      return;
+    }
+
+    playBgm(0.25);
+
     const scenes = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]")).map((node) => ({
       node,
       scale: Number(node.dataset.scene) || 1.07,

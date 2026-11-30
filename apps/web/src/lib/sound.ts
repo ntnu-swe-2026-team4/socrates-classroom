@@ -55,7 +55,8 @@ export function playSound(name: SoundName, volume = 0.5): void {
   const base = getAudio(name);
   if (!base) return;
 
-  const instance = base.cloneNode() as HTMLAudioElement;
+  const instance = base.cloneNode();
+  if (!(instance instanceof HTMLAudioElement)) return;
   instance.volume = Math.max(0, Math.min(1, volume));
   instance.play()?.catch(() => {});
 }
@@ -66,8 +67,10 @@ export function playSound(name: SoundName, volume = 0.5): void {
 let bgmAudio: HTMLAudioElement | null = null;
 let bgmFadeRaf: number | null = null;
 let pendingBgmVolume: number | null = null;
+let desiredBgmVolume: number | null = null; // 新增：記錄目前畫面是否應該播放 BGM
 
 export function playBgm(volume = 0.25): void {
+  desiredBgmVolume = volume;
   if (!canPlaySound() || typeof Audio === "undefined") return;
 
   if (bgmFadeRaf !== null) {
@@ -94,7 +97,8 @@ export function playBgm(volume = 0.25): void {
     });
 }
 
-export function fadeOutBgm(durationMs = 800): void {
+export function fadeOutBgm(durationMs = 800, clearDesired = true): void {
+  if (clearDesired) desiredBgmVolume = null;
   pendingBgmVolume = null;
   if (!bgmAudio) return;
 
@@ -105,12 +109,19 @@ export function fadeOutBgm(durationMs = 800): void {
 
   const audio = bgmAudio;
   const startVolume = audio.volume;
-  const startTime = performance.now();
+  if (startVolume <= 0 || durationMs <= 0) {
+    audio.pause();
+    audio.currentTime = 0;
+    return;
+  }
+
+  let startTime: number | null = null;
 
   const step = (now: number) => {
-    const elapsed = now - startTime;
-    const progress = Math.min(elapsed / durationMs, 1);
-    audio.volume = Math.max(0, startVolume * (1 - progress));
+    if (startTime === null) startTime = now;
+    const elapsed = Math.max(0, now - startTime);
+    const progress = Math.min(Math.max(elapsed / durationMs, 0), 1);
+    audio.volume = Math.min(1, Math.max(0, startVolume * (1 - progress)));
 
     if (progress < 1) {
       bgmFadeRaf = requestAnimationFrame(step);
@@ -151,7 +162,11 @@ export function playNarration(name: SoundName, volume = 0.85): void {
 
   if (name === "comic1") {
     playBgm(0.25);
+  }
 
+  if (!canPlaySound()) return;
+
+  if (name === "comic1") {
     const walkAudio = new Audio(SOUND_EFFECTS.walk);
     walkAudio.loop = true;
     walkAudio.volume = 0.9;
@@ -222,5 +237,11 @@ export function stopHoldSound(): void {
 export function stopAllSounds(): void {
   stopNarration();
   stopHoldSound();
-  fadeOutBgm(150);
+  fadeOutBgm(150, false); // 傳入 false，按靜音時保留 desiredBgmVolume，重新打開才會恢復
+}
+
+export function resumeDesiredBgm(): void {
+  if (desiredBgmVolume !== null) {
+    playBgm(desiredBgmVolume);
+  }
 }

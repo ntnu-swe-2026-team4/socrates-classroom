@@ -53,16 +53,58 @@ describe("UX sound engine", () => {
     expect(playMock).toHaveBeenCalledTimes(2);
   });
 
-  it("cleans up all active tracks via stopAllSounds without throwing", () => {
-    localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+  it("fades out BGM smoothly and stops at volume 0", () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
 
-    expect(() => {
-      playSound("click");
-      playBgm(0.25);
-      playNarration("comic1");
-      startHoldSound("rockMove");
-      fadeOutBgm(100);
-      stopAllSounds();
-    }).not.toThrow();
+      let bgmInstance: MockAudio | null = null;
+      class MockAudio {
+        play = vi.fn().mockResolvedValue(undefined);
+        pause = vi.fn();
+        loop = false;
+        volume = 1;
+        currentTime = 0;
+        paused = false;
+
+        constructor() {
+          bgmInstance = this;
+        }
+      }
+
+      vi.stubGlobal("Audio", MockAudio);
+
+      playBgm(0.4);
+      expect(bgmInstance).not.toBeNull();
+      expect(bgmInstance!.volume).toBe(0.4);
+
+      fadeOutBgm(800);
+      vi.advanceTimersByTime(1000);
+
+      expect(bgmInstance!.volume).toBe(0);
+      expect(bgmInstance!.pause).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cleans up all active tracks via stopAllSounds without throwing", () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+
+      expect(() => {
+        playSound("click");
+        playBgm(0.25);
+        playNarration("comic1");
+        startHoldSound("rockMove");
+        fadeOutBgm(100);
+        stopAllSounds();
+        // 讓 stopAllSounds 觸發的 fadeOutBgm(150) rAF 完整跑完再結束測試
+        vi.advanceTimersByTime(300);
+      }).not.toThrow();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

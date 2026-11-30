@@ -32,7 +32,7 @@ import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
-import { stopAllSounds, playSound } from "@/lib/sound";
+import { UX_SOUND_STORAGE_KEY, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
@@ -166,12 +166,15 @@ function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string
       data-sound-toggle="true"
       onClick={() => {
         const next = !enabled;
+        // 先同步寫入 localStorage，確保接下來的 play() 與 resumeDesiredBgm() 讀到最新狀態
+        localStorage.setItem(UX_SOUND_STORAGE_KEY, next ? "1" : "0");
+        setEnabled(next);
+
         if (next) {
-          setEnabled(true);
           play("toggleOn");
+          resumeDesiredBgm();
         } else {
           play("toggleOff");
-          setEnabled(false);
           stopAllSounds();
         }
       }}
@@ -189,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useSessionSync();
 
   useDomEvent(document, "click", (event: MouseEvent) => {
-    const target = event.target as HTMLElement | null;
+    const target = event.target instanceof HTMLElement ? event.target : null;
     const clickable = target?.closest("button, [role='button'], a[href]");
     if (!clickable) return;
     if (clickable instanceof HTMLElement && clickable.dataset.soundToggle) return;
