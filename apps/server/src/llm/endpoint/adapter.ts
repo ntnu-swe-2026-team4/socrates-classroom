@@ -7,8 +7,9 @@ import {
   type CredentialInfo,
   type CredentialStore,
   type FauxProviderHandle,
-  type MutableModels,
   type Model,
+  type Models,
+  type MutableModels,
   type Provider,
   type SimpleStreamOptions,
   type StreamOptions,
@@ -21,22 +22,9 @@ import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import { gatewayConfig } from "../../gateway/config.gen";
 import { providerModelOf, type AvailabilityEntry } from "../../gateway/gateway-schema";
-import {
-  ADMIN_CREDENTIAL_PREFIX,
-  TEACHER_CREDENTIAL_PREFIX,
-  isAdminCredential,
-  isKeyedCredential,
-  isTeacherCredential,
-  Router,
-} from "../../gateway/router";
-import { keyedLegsOf } from "../../pi/credentials";
-import { recordKeyedUsage } from "../../gateway/usage";
+import { isKeyedCredential, Router } from "../../gateway/router";
 import { aiRunOf } from "../../pi/ai-run";
-import { decryptKey } from "../../auth-crypto";
-import { one } from "../../db/d1";
-import type { Env } from "../../env";
 import type {
-  LlmClassroomProvider,
   LlmEndpoint,
   LlmEndpointPorts,
   LlmGroupMember,
@@ -50,15 +38,25 @@ export type { LlmEndpoint, LlmTrafficClass } from "./contract";
 const GROUP_PROVIDER_ID = "socrates";
 const GROUP_API = "socrates-group";
 const UNROUTED_KEY = "unrouted";
+const TEACHER_SCOPE_PREFIX = "teacher:";
 const TRAFFIC_CLASSES: readonly LlmTrafficClass[] = ["interactive", "judgment", "batch"];
 
 const PROVIDER_ENV_NAMES = new Set(
   Object.values(gatewayConfig.providers).flatMap((def) => (def.baseUrlEnv ? [def.baseUrlEnv] : [])),
 );
 
-interface KeyRow {
-  key_enc: string;
-}
+const EMPTY_CREDENTIAL_STORE: CredentialStore = {
+  async read(): Promise<Credential | undefined> {
+    return undefined;
+  },
+  async list(): Promise<readonly CredentialInfo[]> {
+    return [];
+  },
+  async modify(): Promise<Credential | undefined> {
+    return undefined;
+  },
+  async delete(): Promise<void> {},
+};
 
 export class NoAvailableModelError extends Error {
   constructor() {
@@ -67,66 +65,28 @@ export class NoAvailableModelError extends Error {
   }
 }
 
-const sharedByEnv = new WeakMap<Env, LlmEndpoint>();
-
-export function sharedEndpoint(env: Env): LlmEndpoint {
-  let endpoint = sharedByEnv.get(env);
-  if (!endpoint) {
-    endpoint = createEndpoint(portsOf(env));
-    sharedByEnv.set(env, endpoint);
-  }
-  return endpoint;
-}
-
-export function portsOf(env: Env): LlmEndpointPorts {
-  return {
-    get mode() {
-      return env.LLM_PROVIDER === "mock" ? ("mock" as const) : ("live" as const);
-    },
-    get ai() {
-      return env.AI ?? null;
-    },
-    get dgxBaseUrl() {
-      return env.DGX_BASE_URL ?? undefined;
-    },
-    get fauxTokensPerSecond() {
-      return env.FAUX_TOKENS_PER_SECOND ? Number(env.FAUX_TOKENS_PER_SECOND) : undefined;
-    },
-    get ledger() {
-      return env.RoutingLedger ?? null;
-    },
-    classroomTeacherOf: async (classroomId) => {
-      const row = await one<{ teacher_id: string }>(env.DB, "SELECT teacher_id FROM classrooms WHERE id = $id", {
-        id: classroomId,
-      });
-      return row?.teacher_id ?? null;
-    },
-    keyedMembersOf: (teacherId) => keyedLegsOf(env, teacherId),
-    recordKeyedUsage: (decided, sample) => recordKeyedUsage(env, decided, sample),
-    keyOf: async (member) => {
-      const row = isTeacherCredential(member.credential)
-        ? await one<KeyRow>(env.DB, "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid", {
-            uid: member.credential.slice(TEACHER_CREDENTIAL_PREFIX.length),
-            pid: member.provider,
-          })
-        : isAdminCredential(member.credential)
-          ? await one<KeyRow>(env.DB, "SELECT key_enc FROM admin_keys WHERE id = $id", {
-              id: member.credential.slice(ADMIN_CREDENTIAL_PREFIX.length),
-            })
-          : null;
-      if (!row) return null;
-      return decryptKey(env, row.key_enc);
-    },
-    envSecretOf: (name) => {
-      const value = Reflect.get(env, name);
-      return typeof value === "string" ? value : undefined;
-    },
-  };
-}
-
 interface DecidedMember {
   provider: string;
   credential: string;
+}
+
+interface GroupScope {
+  teacherId: string | null;
+  trafficClass: LlmTrafficClass;
+}
+
+interface ModelsBundle {
+  models: MutableModels;
+  default: Model<Api>;
+  faux: FauxProviderHandle | null;
+}
+
+interface GroupContext {
+  models: MutableModels;
+  router: Router;
+  ports: LlmEndpointPorts;
+  fallback: () => Model<Api>;
+  faux: () => FauxProviderHandle | null;
 }
 
 export function authContextOf(ports: LlmEndpointPorts) {
@@ -136,45 +96,20 @@ export function authContextOf(ports: LlmEndpointPorts) {
   };
 }
 
-export interface MemberKeySource {
-  keyOf: LlmEndpointPorts["keyOf"];
-  keyedMembersOf: LlmEndpointPorts["keyedMembersOf"];
+export function groupModelIdOf(teacherId: string | null, trafficClass: LlmTrafficClass): string {
+  return teacherId === null ? trafficClass : `${TEACHER_SCOPE_PREFIX}${teacherId}:${trafficClass}`;
 }
 
-export function memberCredentialStore(
-  keys: MemberKeySource,
-  decided: () => DecidedMember | null,
-  teacherOf: () => Promise<string | null>,
-): CredentialStore {
-  return {
-    async read(providerId: string): Promise<Credential | undefined> {
-      const decision = decided();
-      if (!decision || decision.provider !== providerId) return undefined;
-      const key = await keys.keyOf({ provider: providerId, model: "", credential: decision.credential });
-      return key === null ? undefined : { type: "api_key", key };
-    },
-    async list(): Promise<readonly CredentialInfo[]> {
-      const members = await keys.keyedMembersOf(await teacherOf());
-      const seen = new Set<string>();
-      const infos: CredentialInfo[] = [];
-      for (const member of members) {
-        if (seen.has(member.provider)) continue;
-        seen.add(member.provider);
-        infos.push({ providerId: member.provider, type: "api_key" });
-      }
-      return infos;
-    },
-    async modify(): Promise<Credential | undefined> {
-      return undefined;
-    },
-    async delete(): Promise<void> {},
-  };
-}
-
-interface ModelsBundle {
-  models: MutableModels;
-  default: Model<Api>;
-  faux: FauxProviderHandle | null;
+export function parseGroupModelId(id: string): GroupScope | null {
+  const direct = TRAFFIC_CLASSES.find((trafficClass) => trafficClass === id);
+  if (direct) return { teacherId: null, trafficClass: direct };
+  if (!id.startsWith(TEACHER_SCOPE_PREFIX)) return null;
+  const separator = id.lastIndexOf(":");
+  if (separator <= TEACHER_SCOPE_PREFIX.length) return null;
+  const trafficClass = TRAFFIC_CLASSES.find((candidate) => candidate === id.slice(separator + 1));
+  if (!trafficClass) return null;
+  const teacherId = id.slice(TEACHER_SCOPE_PREFIX.length, separator);
+  return teacherId ? { teacherId, trafficClass } : null;
 }
 
 function bindingModelOf(entry: AvailabilityEntry): string | undefined {
@@ -237,17 +172,14 @@ function fauxBundleOf(ports: LlmEndpointPorts): ModelsBundle {
   return { models, default: faux.getModel(), faux };
 }
 
-function modelsBundleOf(ports: LlmEndpointPorts, credentials: CredentialStore): ModelsBundle {
+function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
   if (ports.mode === "mock") return fauxBundleOf(ports);
   if (!ports.ai) throw new Error("AI binding is not configured; set LLM_PROVIDER=mock for offline dev");
 
   const models = builtinModels({
-    credentials,
+    credentials: EMPTY_CREDENTIAL_STORE,
     authContext: authContextOf(ports),
   });
-  // Routing through AI Gateway id "default" bills Workers AI inference from the prepaid
-  // credits; collectLog:false and skipCache:true pin zero retention in code — the ZDR
-  // boundary must not depend on the gateway's dashboard state.
   const ai = createAI({ binding: ports.ai, id: "default", collectLog: false, skipCache: true });
   const [head, ...legs] = [...gatewayConfig.defaults.availability]
     .sort((a, b) => a.priority - b.priority)
@@ -274,109 +206,145 @@ function modelsBundleOf(ports: LlmEndpointPorts, credentials: CredentialStore): 
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf(ports).default, faux: null };
 }
 
-interface GroupContext {
-  models: MutableModels;
-  router: Router;
-  ports: LlmEndpointPorts;
-  decided: { current: DecidedMember | null };
-  teacherOf: () => Promise<string | null>;
-  fallback: () => Model<Api>;
-  faux: () => FauxProviderHandle | null;
-}
-
-async function pickOf(context: GroupContext, trafficClass: LlmTrafficClass) {
-  const members = await context.ports.keyedMembersOf(await context.teacherOf());
+async function pickOf(context: GroupContext, scope: GroupScope) {
+  const members = await context.ports.keyedMembersOf(scope.teacherId);
   const canServe = (entry: { provider: string; model: string }): boolean =>
     context.models.getModel(entry.provider, entry.model) !== undefined;
-  const decision = await context.router.pick(trafficClass, canServe, members);
+  const decision = await context.router.pick(scope.trafficClass, canServe, members);
   if (!decision && !context.faux()) throw new NoAvailableModelError();
-  const decided =
+  const decided: DecidedMember | null =
     decision && isKeyedCredential(decision.entry.credential)
       ? { provider: decision.entry.provider, credential: decision.entry.credential }
       : null;
-  context.decided.current = decided;
   const member = decision ? context.models.getModel(decision.entry.provider, decision.model) : undefined;
   return { decision, decided, target: member ?? context.fallback() };
 }
 
+async function recordKeyedUsageSafe(
+  context: GroupContext,
+  decided: DecidedMember,
+  message: AssistantMessage,
+): Promise<void> {
+  try {
+    await context.ports.recordKeyedUsage(decided, {
+      provider: message.provider,
+      model: message.model,
+      usage: message.usage,
+    });
+  } catch (error) {
+    console.warn("[usage] record failed:", error instanceof Error ? error.message : typeof error);
+  }
+}
+
 function groupGeneratorOf(
   context: GroupContext,
-  trafficClass: LlmTrafficClass,
-  delegate: (target: Model<Api>) => AsyncIterable<AssistantMessageEvent>,
+  scope: GroupScope,
+  delegate: (target: Model<Api>, apiKey: string | undefined) => AsyncIterable<AssistantMessageEvent>,
 ): () => AsyncGenerator<AssistantMessageEvent> {
   return async function* (): AsyncGenerator<AssistantMessageEvent> {
-    const { decision, decided, target } = await pickOf(context, trafficClass);
+    const { decision, decided, target } = await pickOf(context, scope);
     let verdict: LlmVerdict = "error";
     try {
-      for await (const event of delegate(target)) {
+      let apiKey: string | undefined;
+      if (decided) {
+        const resolved = await context.ports.keyOf({
+          provider: decided.provider,
+          model: target.id,
+          credential: decided.credential,
+        });
+        if (resolved === null) throw new Error(`credential_unavailable:${decided.provider}`);
+        apiKey = resolved;
+      }
+      for await (const event of delegate(target, apiKey)) {
         if (event.type === "done") {
           verdict = "ok";
-          if (decided) recordKeyedUsageInBackground(context, decided, event.message);
-        } else if (event.type === "error") verdict = event.reason === "aborted" ? "ok" : "error";
+          if (decided) await recordKeyedUsageSafe(context, decided, event.message);
+        } else if (event.type === "error") {
+          verdict = event.reason === "aborted" ? "ok" : "error";
+        }
         yield event;
       }
     } finally {
-      context.decided.current = null;
       if (decision) await context.router.settle(decision, verdict);
     }
   };
 }
 
-function recordKeyedUsageInBackground(context: GroupContext, decided: DecidedMember, message: AssistantMessage): void {
-  void context.ports
-    .recordKeyedUsage(decided, { provider: message.provider, model: message.model, usage: message.usage })
-    .catch((error) => {
-      console.warn("[usage] record failed:", error instanceof Error ? error.message : typeof error);
-    });
+function scopeOf(model: Model<Api>): GroupScope {
+  const scope = parseGroupModelId(model.id);
+  if (!scope) throw new Error(`unknown group model: ${model.id}`);
+  return scope;
 }
 
-function trafficClassOf(model: Model<Api>): LlmTrafficClass {
-  const found = TRAFFIC_CLASSES.find((trafficClass) => trafficClass === model.id);
-  if (!found) throw new Error(`unknown group model: ${model.id}`);
-  return found;
+function makeGroupModel(id: string, fallback: Model<Api>): Model<Api> {
+  return {
+    id,
+    name: id,
+    api: GROUP_API,
+    provider: GROUP_PROVIDER_ID,
+    baseUrl: fallback.baseUrl,
+    reasoning: fallback.reasoning,
+    input: [...fallback.input],
+    contextWindow: fallback.contextWindow,
+    maxTokens: fallback.maxTokens,
+    cost: { ...fallback.cost },
+  };
 }
 
-function groupProviderOf(context: GroupContext): Provider {
+function groupProviderOf(context: GroupContext, materialized: Map<string, Model<Api>>): Provider {
   const fallback = context.fallback();
-  const contextWindow = fallback.contextWindow;
-  const maxTokens = fallback.maxTokens;
-  if (contextWindow === undefined || maxTokens === undefined) {
-    throw new Error("group model requires the default model's context window");
-  }
-  return createProvider({
+  const base = createProvider({
     id: GROUP_PROVIDER_ID,
     name: GROUP_PROVIDER_ID,
+    baseUrl: fallback.baseUrl,
     auth: {
       apiKey: {
-        name: "socrates group",
-        resolve: async () => ({ auth: { apiKey: UNROUTED_KEY }, source: "keyless" }),
+        name: "Socrates group (routed)",
+        resolve: async () => ({ auth: { apiKey: UNROUTED_KEY }, source: "routed" }),
       },
     },
-    models: TRAFFIC_CLASSES.map((trafficClass) => ({
-      id: trafficClass,
-      name: trafficClass,
-      api: GROUP_API,
-      provider: GROUP_PROVIDER_ID,
-      baseUrl: fallback.baseUrl,
-      reasoning: false,
-      input: ["text"],
-      contextWindow,
-      maxTokens,
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    })),
+    models: [...materialized.values()],
     api: {
       [GROUP_API]: {
         stream: (model: Model<Api>, ctx: TranscriptContext, options?: StreamOptions) =>
           lazyStream(model, async () =>
-            groupGeneratorOf(context, trafficClassOf(model), (target) => context.models.stream(target, ctx, options))(),
+            groupGeneratorOf(context, scopeOf(model), (target, apiKey) =>
+              context.models.stream(target, ctx, apiKey === undefined ? options : { ...options, apiKey }),
+            )(),
           ),
         streamSimple: (model: Model<Api>, ctx: TranscriptContext, options?: SimpleStreamOptions) =>
           lazyStream(model, async () =>
-            groupGeneratorOf(context, trafficClassOf(model), (target) =>
-              context.models.streamSimple(target, ctx, options),
+            groupGeneratorOf(context, scopeOf(model), (target, apiKey) =>
+              context.models.streamSimple(target, ctx, apiKey === undefined ? options : { ...options, apiKey }),
             )(),
           ),
       },
+    },
+  });
+  return {
+    ...base,
+    getModels: () => [...materialized.values()],
+    getAllModels: () => [...materialized.values()],
+  };
+}
+
+function readonlyModelsFacade(models: MutableModels, ensureGroupModel: (id: string) => Model<Api> | undefined): Models {
+  return new Proxy(models, {
+    get(target, property, receiver) {
+      if (property === "getModel") {
+        return (provider: string, id: string) => {
+          if (provider === GROUP_PROVIDER_ID) ensureGroupModel(id);
+          return target.getModel(provider, id);
+        };
+      }
+      if (property === "getModelOfType") {
+        return (type: Parameters<Models["getModelOfType"]>[0], provider: string, id: string) => {
+          if (type === "chat" && provider === GROUP_PROVIDER_ID) ensureGroupModel(id);
+          return target.getModelOfType(type, provider, id);
+        };
+      }
+      const value = Reflect.get(target, property, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
     },
   });
 }
@@ -387,8 +355,12 @@ function platformMemberOf(entry: AvailabilityEntry): LlmGroupMember | null {
   return { provider: entry.provider, model: entry.model ?? providerModelOf(def), credential: entry.credential };
 }
 
-async function membersOf(context: GroupContext, trafficClass: LlmTrafficClass): Promise<LlmGroupMember[]> {
-  const keyed = await context.ports.keyedMembersOf(await context.teacherOf());
+async function membersOf(
+  context: GroupContext,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<LlmGroupMember[]> {
+  const keyed = await context.ports.keyedMembersOf(teacherId);
   const availability = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
   const platform = (availability === "defaults" ? [...gatewayConfig.defaults.availability] : [])
     .sort((a, b) => a.priority - b.priority)
@@ -407,52 +379,50 @@ function oneShotOf(ports: LlmEndpointPorts): LlmOneShot {
   };
 }
 
+const mutableByEndpoint = new WeakMap<LlmEndpoint, MutableModels>();
+
+export function registerTestProvider(endpoint: LlmEndpoint, provider: Provider): void {
+  const mutable = mutableByEndpoint.get(endpoint);
+  if (!mutable) throw new Error("unknown endpoint instance");
+  mutable.setProvider(provider);
+}
+
 export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
   const router = new Router({ ai: ports.ai, ledger: ports.ledger, secretOf: ports.envSecretOf });
-  const decided: { current: DecidedMember | null } = { current: null };
-  let teacherOf: () => Promise<string | null> = async () => null;
-  const bundle = modelsBundleOf(
-    ports,
-    memberCredentialStore(
-      { keyOf: ports.keyOf, keyedMembersOf: ports.keyedMembersOf },
-      () => decided.current,
-      () => teacherOf(),
-    ),
-  );
+  const bundle = modelsBundleOf(ports);
   const context: GroupContext = {
     models: bundle.models,
     router,
     ports,
-    decided,
-    teacherOf: () => teacherOf(),
     fallback: () => bundle.default,
     faux: () => bundle.faux,
   };
-  const groupProvider = groupProviderOf(context);
-  bundle.models.setProvider(groupProvider);
+  const materialized = new Map<string, Model<Api>>();
+  const ensureGroupModel = (id: string): Model<Api> | undefined => {
+    const existing = materialized.get(id);
+    if (existing) return existing;
+    if (!parseGroupModelId(id)) return undefined;
+    const created = makeGroupModel(id, bundle.default);
+    materialized.set(id, created);
+    return created;
+  };
+  for (const trafficClass of TRAFFIC_CLASSES) ensureGroupModel(trafficClass);
+  bundle.models.setProvider(groupProviderOf(context, materialized));
+  const models = readonlyModelsFacade(bundle.models, ensureGroupModel);
 
   const endpoint: LlmEndpoint = {
-    models: bundle.models,
+    models,
     default: bundle.default,
     faux: bundle.faux,
     oneShot: oneShotOf(ports),
-    classroomProvider: (classroomId: string): LlmClassroomProvider => {
-      teacherOf = () => ports.classroomTeacherOf(classroomId);
-      return {
-        classroomId,
-        provider: groupProvider,
-        modelOf: (trafficClass) => bundle.models.getModel(GROUP_PROVIDER_ID, trafficClass),
-        membersOf: (trafficClass) => membersOf(context, trafficClass),
-      };
-    },
     groupOf: async (teacherId, trafficClass) => {
-      teacherOf = async () => teacherId;
-      const model = bundle.models.getModel(GROUP_PROVIDER_ID, trafficClass);
+      const id = groupModelIdOf(teacherId, trafficClass);
+      const model = ensureGroupModel(id);
       if (!model) return undefined;
       return {
-        id: `${GROUP_PROVIDER_ID}/${trafficClass}`,
+        id: `${GROUP_PROVIDER_ID}/${id}`,
         strategy: "order",
-        members: await membersOf(context, trafficClass),
+        members: await membersOf(context, teacherId, trafficClass),
         model,
       };
     },
@@ -461,5 +431,6 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
       return router.budget(trafficClass, members);
     },
   };
+  mutableByEndpoint.set(endpoint, bundle.models);
   return endpoint;
 }

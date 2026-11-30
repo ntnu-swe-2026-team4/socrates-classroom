@@ -307,7 +307,8 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
 
 describe("dialogue run fallback members (endpoint wiring)", () => {
   it("with AI binding: the head model in the registry carries the fallback symbol (wrapped by the provider catalog)", async () => {
-    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
+    const { createEndpoint } = await import("../src/llm/endpoint/adapter");
+    const { portsOf } = await import("../src/endpoint");
     const fakeAi = {
       run: async () => ({}),
       toMarkdown: async () => ({ format: "markdown", markdown: "" }),
@@ -322,7 +323,8 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
   }, 20_000);
 
   it("mock mode: faux has no fallback (the faux model bypasses createAI)", async () => {
-    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
+    const { createEndpoint } = await import("../src/llm/endpoint/adapter");
+    const { portsOf } = await import("../src/endpoint");
     const endpoint = createEndpoint(portsOf(fakeEnv({ LLM_PROVIDER: "mock" })));
     expect(endpoint.faux).toBeDefined();
     const model = endpoint.models.getModel("faux", "faux-1");
@@ -571,7 +573,8 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 
 describe("authContextOf (platform env backs only config-declared provider names)", () => {
   it("resolves a config-declared env name; refuses pi builtin keys and platform secrets", async () => {
-    const { authContextOf, portsOf } = await import("../src/llm/endpoint/adapter");
+    const { authContextOf } = await import("../src/llm/endpoint/adapter");
+    const { portsOf } = await import("../src/endpoint");
     const ctx = authContextOf(
       portsOf(
         fakeEnv({
@@ -713,7 +716,8 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
 
 describe("AI-only production registry (F1 regression: YAML provider id vs createAI id)", () => {
   it("pick resolves the workers-ai members through the real models registry without DGX or teacher keys", async () => {
-    const { createEndpoint, portsOf } = await import("../src/llm/endpoint/adapter");
+    const { createEndpoint } = await import("../src/llm/endpoint/adapter");
+    const { portsOf } = await import("../src/endpoint");
     const { getRouter } = await import("../src/gateway/router");
     const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
     const env = fakeEnv({ AI: fakeAi });

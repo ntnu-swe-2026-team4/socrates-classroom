@@ -5,13 +5,13 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { BTW_THINKING_LEVEL, runProfile, PROFILES, profileRegistry } from "../src/pi/agents/profiles";
-import { createEndpoint, portsOf } from "../src/llm/endpoint/adapter";
+import { createEndpoint } from "../src/llm/endpoint/adapter";
+import { portsOf } from "../src/endpoint";
 
 function buildFauxEndpoint() {
   return createEndpoint({
     ...portsOf(env),
     keyedMembersOf: async () => [],
-    classroomTeacherOf: async () => null,
     recordKeyedUsage: async () => {},
   });
 }

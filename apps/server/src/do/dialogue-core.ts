@@ -22,8 +22,9 @@ import type { Extension } from "@earendil-works/pi-durable";
 
 export type BtwExtension = Extension;
 import { PROFILES } from "../pi/agents/profiles";
-import { createEndpoint, portsOf } from "../llm/endpoint/adapter";
-import type { LlmEndpoint } from "../llm/endpoint/adapter";
+import { createEndpoint } from "../llm/endpoint/adapter";
+import type { LlmEndpoint } from "../llm/endpoint/contract";
+import { portsOf } from "../endpoint";
 import type { Lang } from "@socrates/shared";
 
 export const STUDENT_LANG_KEY = "studentLang";

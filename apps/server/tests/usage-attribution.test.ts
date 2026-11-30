@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, it, inject } from "vitest";
 import { all, run } from "../src/db/d1";
 import { encryptKey } from "../src/auth-crypto";
 import { recordKeyedUsage } from "../src/gateway/usage";
-import { memberCredentialStore } from "../src/llm/endpoint/adapter";
+import { createProvider } from "@earendil-works/pi-ai/models";
+import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
+import type { AssistantMessage, AssistantMessageEvent, Model, StreamOptions } from "@earendil-works/pi-ai";
+import { createEndpoint, groupModelIdOf, parseGroupModelId, registerTestProvider } from "../src/llm/endpoint/adapter";
+import type { LlmEndpointPorts, LlmUsageSample } from "../src/llm/endpoint/contract";
 import type { UsageSample } from "../src/gateway/usage";
 
 const migrations = inject("d1Migrations");
@@ -102,61 +106,242 @@ describe("usage attribution by the decided credential (#356)", () => {
   });
 });
 
-describe("memberCredentialStore resolves by the decided member (#356)", () => {
-  const decided = (value: { provider: string; credential: string } | null) => () => value;
-  const keys = {
-    keyOf: async (member: { provider: string; credential: string }) =>
-      member.provider === "openrouter" && member.credential === "teacher:u_attr"
-        ? "sk-or-v1-teacherkey"
-        : member.provider === "openrouter" && member.credential === "admin:ak_attr"
-          ? "sk-or-v1-adminkey01"
-          : null,
-    keyedMembersOf: async () => [
-      {
-        provider: "openrouter",
-        model: "z-ai/glm-5.3",
-        credential: "teacher:u_attr",
-        maxConcurrency: 4,
-        providerMaxConcurrency: null,
-        priority: 0,
+describe("createEndpoint per-call credential & scope isolation (zero shared mutable state)", () => {
+  function fakePorts(overrides: Partial<LlmEndpointPorts> = {}): LlmEndpointPorts {
+    return {
+      mode: "mock",
+      ai: null,
+      dgxBaseUrl: undefined,
+      fauxTokensPerSecond: undefined,
+      ledger: null,
+      keyedMembersOf: async () => [],
+      keyOf: async () => null,
+      recordKeyedUsage: async () => {},
+      envSecretOf: () => undefined,
+      ...overrides,
+    };
+  }
+
+  function assistantResult(provider: string, model: string, text: string): AssistantMessage {
+    return {
+      role: "assistant",
+      content: [{ type: "text", text }],
+      api: "openai-completions",
+      provider,
+      model,
+      usage: {
+        input: 10,
+        output: 5,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 15,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0.01 },
       },
-    ],
-  };
+      stopReason: "stop",
+      timestamp: Date.now(),
+    };
+  }
 
-  it("serves the teacher's key only when the decision is that teacher's member", async () => {
-    const store = memberCredentialStore(
-      keys,
-      decided({ provider: "openrouter", credential: "teacher:u_attr" }),
-      async () => "u_attr",
+  it("isolates teacher scope and API keys across concurrent streams on a shared endpoint", async () => {
+    const seenKeys: Array<{ prompt: string; apiKey: string | undefined }> = [];
+    const recorded: Array<{ credential: string | null; sample: LlmUsageSample }> = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let startedCount = 0;
+
+    const testProvider = createProvider({
+      id: "test-keyed",
+      name: "test-keyed",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "Test API key",
+          resolve: async ({ credential }) =>
+            credential?.key ? { auth: { apiKey: credential.key }, source: "key" } : undefined,
+        },
+      },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-keyed",
+          baseUrl: "https://example.test",
+          reasoning: true,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">, ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                const prompt = String(ctx.messages[0]?.content ?? "");
+                seenKeys.push({ prompt, apiKey: options?.apiKey });
+                startedCount += 1;
+                if (startedCount === 1) await firstGate;
+                else releaseFirst();
+                const message = assistantResult("test-keyed", "m-1", `reply:${options?.apiKey}`);
+                yield { type: "done", reason: "stop", message };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">, ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                const prompt = String(ctx.messages[0]?.content ?? "");
+                seenKeys.push({ prompt, apiKey: options?.apiKey });
+                startedCount += 1;
+                if (startedCount === 1) await firstGate;
+                else releaseFirst();
+                const message = assistantResult("test-keyed", "m-1", `reply:${options?.apiKey}`);
+                yield { type: "done", reason: "stop", message };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        keyedMembersOf: async (teacherId) =>
+          teacherId
+            ? [
+                {
+                  provider: "test-keyed",
+                  model: "m-1",
+                  credential: `teacher:${teacherId}`,
+                  maxConcurrency: 4,
+                  providerMaxConcurrency: null,
+                  priority: 0,
+                },
+              ]
+            : [],
+        keyOf: async (member) =>
+          member.credential === "teacher:u_a" ? "sk-a" : member.credential === "teacher:u_b" ? "sk-b" : null,
+        recordKeyedUsage: async (decided, sampleValue) => {
+          recorded.push({ credential: decided?.credential ?? null, sample: sampleValue });
+        },
+      }),
     );
-    expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-teacherkey" });
-    expect(await store.read("deepseek")).toBeUndefined();
+    registerTestProvider(endpoint, testProvider);
+
+    const groupA = await endpoint.groupOf("u_a", "interactive");
+    const groupB = await endpoint.groupOf("u_b", "interactive");
+    expect(groupA?.model.id).toBe("teacher:u_a:interactive");
+    expect(groupB?.model.id).toBe("teacher:u_b:interactive");
+    if (!groupA || !groupB || groupA.model.type === "image" || groupA.model.type === "classifier") throw new Error();
+    if (groupB.model.type === "image" || groupB.model.type === "classifier") throw new Error();
+
+    const [resA, resB] = await Promise.all([
+      endpoint.models.completeSimple(groupA.model, {
+        messages: [{ role: "user", content: "from-a", timestamp: Date.now() }],
+      }),
+      endpoint.models.completeSimple(groupB.model, {
+        messages: [{ role: "user", content: "from-b", timestamp: Date.now() }],
+      }),
+    ]);
+
+    expect(resA.stopReason).toBe("stop");
+    expect(resB.stopReason).toBe("stop");
+    expect(seenKeys).toEqual(
+      expect.arrayContaining([
+        { prompt: "from-a", apiKey: "sk-a" },
+        { prompt: "from-b", apiKey: "sk-b" },
+      ]),
+    );
+    expect(recorded.map((entry) => entry.credential)).toEqual(expect.arrayContaining(["teacher:u_a", "teacher:u_b"]));
+    expect(recorded).toHaveLength(2);
   });
 
-  it("serves the admin key when the decision is that admin member", async () => {
-    const store = memberCredentialStore(
-      keys,
-      decided({ provider: "openrouter", credential: "admin:ak_attr" }),
-      async () => null,
+  it("fails fast with no silent env fallback when keyOf returns null", async () => {
+    const provider = createProvider({
+      id: "test-missing",
+      name: "test-missing",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "Test",
+          resolve: async ({ credential }) =>
+            credential?.key ? { auth: { apiKey: credential.key }, source: "key" } : undefined,
+        },
+      },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-missing",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-missing", "m-1", "unexpected") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-missing", "m-1", "unexpected") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        keyedMembersOf: async () => [
+          {
+            provider: "test-missing",
+            model: "m-1",
+            credential: "teacher:u_missing",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => null,
+        envSecretOf: () => "ambient-secret-must-not-be-used",
+      }),
     );
-    expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-adminkey01" });
+    registerTestProvider(endpoint, provider);
+
+    const group = await endpoint.groupOf("u_missing", "interactive");
+    if (!group || group.model.type === "image" || group.model.type === "classifier") throw new Error();
+    const res = await endpoint.models.completeSimple(group.model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("error");
+    expect(res.errorMessage).toContain("credential_unavailable:test-missing");
   });
 
-  it("no decision or a provider mismatch resolves to nothing — no silent env fallback", async () => {
-    const empty = memberCredentialStore(keys, decided(null), async () => null);
-    expect(await empty.read("openrouter")).toBeUndefined();
-
-    const mismatch = memberCredentialStore(
-      keys,
-      decided({ provider: "deepseek", credential: "teacher:u_attr" }),
-      async () => null,
-    );
-    expect(await mismatch.read("openrouter")).toBeUndefined();
-  });
-
-  it("lists both pools' providers for status display", async () => {
-    const store = memberCredentialStore(keys, decided(null), async () => "u_attr");
-    const listed = await store.list();
-    expect(listed).toEqual([{ providerId: "openrouter", type: "api_key" }]);
+  it("materializes scoped group models on demand for cold DO eviction recovery", () => {
+    const endpoint = createEndpoint(fakePorts());
+    const cold = endpoint.models.getModel("socrates", "teacher:u_cold:interactive");
+    expect(cold).toBeDefined();
+    expect(cold?.id).toBe("teacher:u_cold:interactive");
+    expect(endpoint.models.getModel("socrates", "invalid:model")).toBeUndefined();
+    expect(parseGroupModelId(groupModelIdOf("u_1", "batch"))).toEqual({
+      teacherId: "u_1",
+      trafficClass: "batch",
+    });
+    expect(parseGroupModelId(groupModelIdOf(null, "interactive"))).toEqual({
+      teacherId: null,
+      trafficClass: "interactive",
+    });
   });
 });

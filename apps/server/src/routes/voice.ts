@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { TtsInputSchema } from "@socrates/shared";
 import { enforceIpLimit, fail, guardUser, langOf, rateLimit, requireUser, validateJson, type AppEnv } from "../http";
-import { sharedEndpoint } from "../llm/endpoint/adapter";
+import { sharedEndpoint } from "../endpoint";
 import { BindingModelSchema } from "../gateway/gateway-schema";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;

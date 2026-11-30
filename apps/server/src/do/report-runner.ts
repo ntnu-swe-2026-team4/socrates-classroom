@@ -14,7 +14,8 @@ import type { Env } from "../env";
 import { secretOf } from "../auth";
 import { runProfile } from "../pi/agents/profiles";
 import { teacherOfActivity } from "../pi/credentials";
-import { createEndpoint, portsOf } from "../llm/endpoint/adapter";
+import { createEndpoint } from "../llm/endpoint/adapter";
+import { portsOf } from "../endpoint";
 import {
   PlannedClassReportSubmissionSchema,
   ReportAxesPlanSchema,
