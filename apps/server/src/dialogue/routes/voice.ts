@@ -10,7 +10,7 @@ import {
   validateJson,
   type AppEnv,
 } from "../../kernel/http";
-import { sharedEndpoint } from "../../llm/endpoint/adapter";
+import { sharedEndpoint } from "../../endpoint";
 import { BindingModelSchema } from "../../llm/gateway/gateway-schema";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
