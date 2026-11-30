@@ -2,6 +2,58 @@
 
 > 分支工作定案後記錄於此（標注分支；合併進主分支時更新連結）。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 
+## 2026-11-29 — 前端接線：個資卡片接後端 API、互動式裁切、密碼與信箱變更 UI（`feat/234-frontend-wiring`，#477/#234/#463）
+
+### Changed
+
+- `lib/profile.ts` 換層：localStorage mock 退役，`useProfile` 改讀 `GET /me/profile`（react-query、mutation 後 invalidate `me`＋`me/profile`）；`useProfile` 介面形狀不變，側邊欄與帳號選單只換資料層；`ProfileCard` 同捆互動式 cropper 與 API mutation 流程（本層新增功能）
+- 頭像上傳：互動式 cropper（canvas 預覽＝所見即所得：拖曳定 focal、滑桿 zoom 1–4×），透明 PNG 先填白底再轉 JPEG（#478 review 建議）；`profile_desc` 三語改為正式行為＋快照不連動說明（#478 review 警告）
+- 表單 re-seed 防 race：query 解析晚於使用者輸入時不覆寫（dirty 判準對 seed 比較）
+
+### Added
+
+- `PasswordCard`（`POST /me/password`）：舊密碼 re-verify、其他裝置登出、當前裝置存活
+- `LoginMethods` 擴充信箱變更（re-auth 後 `POST /me/email/change`）、`pendingEmail` 顯示與取消（`GET /me/identities`）；`/verify-email` 頁接 `#change=`／`#cancel=` fragment，`email_taken`（409）以專屬文案分流（併發搶註不再誤導為連結無效）
+- i18n 新增 29 key × 三語（cropper、密碼卡、信箱變更、verify-email 變更/取消/衝突文案）
+## 2026-11-29 — Email 變更：pending_email 雙信驗證（`feat/234-email-change`，#463／#234）
+
+### Added
+
+- `POST /api/me/email/change`＋`POST /api/me/email/change/cancel`＋`POST /api/auth/email/change/verify`（migration 027：`users.pending_email`／`pending_email_at`＋部分 UNIQUE）；GitHub 順序模式：換信期間舊址能力不動、新址點信才原子 promote、舊址收通知信（token 化取消連結，免登入）
+- 新 token 用途金鑰 `email_change_cancel`（binding＝舊址＋新址，單次性）；新信件模板兩套三語（驗證信含 display name 防誤綁）
+- `signup`／`register`／`/me/identities/email` 的 `email_taken` 判斷含 30 分鐘 pending 佔用窗口（過后失效，不無期堵死真實信箱）
+- 測試 `tests/me-email-change.test.ts`（9 案）：雙信、原子 promote／重播拒絕、session 不撤銷、佔用窗口、token 取消、session+reauth 取消、SSO 導向、no-op
+- `GET /me/identities` 新增 `pendingEmail` 欄位（換信進行中的新址）——前端「驗證新信箱中」狀態的讀取路徑
+
+## 2026-11-29 — 密碼變更端點（`feat/234-password-change`，#234 D4）
+
+### Added
+
+- `POST /api/me/password {currentPassword, newPassword}`：舊密碼 re-verify→ 換 hash→`session_version + 1`（其他裝置失效）→ 同一回應重發當前裝置 session cookie；清 `socrates_reauth`。純 SSO 帳號 409 `password_not_set`；錯舊密碼 401 `invalid_credentials`；限流 5/min
+- 測試 `tests/me-password.test.ts`（7 案）：輪替（當前裝置存活／舊 cookie 失效）、新密碼可登入舊密碼不可、錯誤舊密碼不撤銷、SSO-only 409、弱密碼 422、hard gate、401
+
+## 2026-11-29 — 帳號個資 API：顯示名／語言／頭像（`feat/234-profile-api`，#234）
+
+### Added
+
+- `GET /api/me/profile`＋`PATCH /api/me {name?, lang?, avatar?}`（migration 026 `users.avatar`；`User` 形狀不動）；`avatar` 為前綴 token（`color:` 五色／`image:` 上傳版號／NULL）
+- R2 頭像圖床：binding `AVATARS`（bucket `socrates-avatars`）＋`POST /api/me/avatar`（raw JPEG ≤64KB、magic bytes、SHA-256 版本化 key `avatars/<userId>/<version>.jpg`、換圖刪舊物）＋`DELETE /api/me/avatar`＋同源 `GET /api/avatars/:userId/:version`（session-gated、`immutable` 快取、ETag）
+- 快照語意（#234 D6）：改名不回填 `members.name`／`activity_participants.display_name`；會更新的是 `GET /me`／帳號選單／join `users` 的教師名
+- 測試 `tests/me-profile.test.ts`（15 案）：個資讀寫、驗證、五色 token、R2 上傳／同內容冪等／換圖刪舊物／讀取 401·404／hard gate
+
+### Fixed
+
+- `VERIFICATION_BYPASS` 原為 path-only 比對：新增 `PATCH /api/me` 時會意外繼承 `GET /api/me` 的 hard-gate 豁免——改為 method-aware（`"GET /api/me"`），任何同路徑的新寫入端點不再逃過 gate（#437 語意不變，既有端點行為零變更）
+
+## 2026-11-27 — websearch 工具失效：fetch_content 遺失 binding receiver（`fix/442-websearch-binding-seam`，#442）
+
+### Fixed
+
+- `fetch_content` 的 `ai?.toMarkdown` 與 #309 的 `aiRunOf` 同類：binding method 從 receiver 上拆下後再呼叫，內部讀自身狀態即拋 `TypeError`——readable mode 抓 HTML 頁全數失敗，錯誤被 `fetchPage` 的 `catch` 吃成 `Error fetching …`，正式站上完全看不到原因。修法與 #470 相同：以 arrow wrapper 保住 receiver
+- `web_search` 失敗原本只回給模型、不進 Workers Logs，這次排查因此完全無證據可循；現在失敗時 `console.warn("[websearch]", <error code>)` 進 observability
+- 測試：仿 `tests/ai-run.test.ts` 的 receiver-dependent fake binding 覆蓋 `websearch`／`toMarkdown` 兩個 seam（fake binding 不依賴 receiver 的話抓不到這類回歸），另斷言失敗時 console.warn
+- #442 的另一半（11-24 實測 web_search 全失效）診斷結論：非 code 問題——時間點與 11-23 unified billing 切換吻合（同一 gateway、同一份 credits），2026-11-27 以同一 gateway 實測搜尋成功，credits 現為可用
+
 ## 2026-11-27 — providers.md 的 TTS 條目對齊 xai/grok-tts（`docs/468-grok-tts`，#468）
 
 ### Changed
@@ -10,6 +62,25 @@
 - `@cf/myshell-ai/melotts` 改為下架紀錄：2026-11-05 changelog 宣布、2026-11-20 下架後回 410，保留舊介面形狀
 - 待辦新增兩項未查證事項：`default` gateway 的 ZDR 設定、`voice.ts` 送出的 `language: "es"` 不在官方代碼清單
 - `docs/architecture.md` 架構圖的 voice 節點與 TTS 路徑說明改為 grok-tts
+## 2026-11-26 — 朗讀狀態與模型動畫修正（`fix/479-speech-playback`，#479 #480 #481 #482 #483）
+
+### Fixed
+
+- 朗讀被中斷（按「停止朗讀」、離開對話頁、另一個朗讀接手）後，「正在朗讀」提示與嘴部動畫不再殘留：`playTts` 在中斷時一律結束並釋放 `AudioContext`，`SpeechArbiter.stop` 同步清掉狀態，不再等播放層回報（#479）
+- 瀏覽器不讓聲音播放時（`AudioContext` 維持 suspended）改為回報朗讀失敗並顯示既有的重播提示，不再無限期停在朗讀中（#479）
+- 模型嘴部與頭部動作改在聲音實際開始播放時才啟動；音檔合成、下載期間顯示「準備語音…」（`companion_preparing`）（#480）
+- 設定頁的朗讀音量套用到播放（`GainNode`），下一次朗讀生效（#481）
+- 嘴型開合改由播放中的振幅驅動，停頓時閉上（`visemeSample`），與 docs/feature.md「語音朗讀」的描述一致（#482）
+- 朗讀時啟用模型的說話頭部擺動，`prefers-reduced-motion` 下不啟用（#483）
+
+## 2026-11-26 — 個人資料設定：顯示名稱與頭像（`feat/477-profile-settings`，#477）
+
+### Added
+
+- 設定頁「帳號與登入方式」最上方新增「個人資料」卡片（`ProfileCard`）：修改顯示名稱（1–80 字）、上傳圖片當頭像（瀏覽器端置中裁切並縮成 128×128 JPEG）或選名字首字的底色（五種）
+- 側邊欄與帳號選單改讀同一份 profile（`useProfile`），儲存後立即同步
+- 前端 mock：後端尚無改名／頭像端點（#234），資料暫存 localStorage（`profile-mock:<userId>`），僅本機可見；Email 驗證與 SSO 綁定沿用 #138 的「登入方式」卡片
+
 ## 2026-11-26 — 教室討論區改為串文式排版（`feat/486-board-thread-layout`，#486）
 
 ### Changed

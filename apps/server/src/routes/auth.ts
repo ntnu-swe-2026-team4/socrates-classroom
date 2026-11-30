@@ -2,14 +2,21 @@ import { publishClassroom } from "../do/classroom-events";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
+  AVATAR_IMAGE_VERSION_PATTERN,
+  EMAIL_CHANGE_TTL_MINUTES,
   EMAIL_VERIFY_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
+  AvatarTokenSchema,
   BindEmailInputSchema,
+  EmailChangeCancelInputSchema,
+  EmailChangeInputSchema,
   EmailVerifyInputSchema,
   LoginInputSchema,
   OAuthStartInputSchema,
+  PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  ProfileUpdateInputSchema,
   ReauthPasswordInputSchema,
   RegisterInputSchema,
   SignupInputSchema,
@@ -18,14 +25,16 @@ import {
   type IdentitySummary,
   type Lang,
   type OAuthStartResult,
+  type Profile,
   type ReauthResult,
   type User,
 } from "@socrates/shared";
-import { all, batch, one, run } from "../db/d1";
+import { all, batch, one, run, type Db } from "../db/d1";
 import {
   DUMMY_HASH,
   accountState,
   emailVerifyBinding,
+  emailChangeCancelBinding,
   endReauth,
   endSession,
   hashPassword,
@@ -44,7 +53,12 @@ import {
   verifyAccountToken,
   verifyPassword,
 } from "../auth";
-import { sendEmailVerificationEmail, sendPasswordResetEmail } from "../mail";
+import {
+  sendEmailChangeNoticeEmail,
+  sendEmailChangeVerifyEmail,
+  sendEmailVerificationEmail,
+  sendPasswordResetEmail,
+} from "../mail";
 import {
   allowIdentifier,
   clearIdentifierLimit,
@@ -113,6 +127,51 @@ interface VerifyAccount {
   id: string;
   email: string;
   lang: Lang;
+}
+
+interface ProfileRow {
+  name: string;
+  email: string | null;
+  lang: Lang;
+  avatar: string | null;
+}
+
+function profileOf(row: ProfileRow): Profile {
+  return {
+    name: row.name,
+    email: row.email,
+    lang: row.lang,
+    avatar: AvatarTokenSchema.safeParse(row.avatar).success ? row.avatar : null,
+  };
+}
+
+const AVATAR_MAX_BYTES = 64 * 1024;
+const AVATAR_CACHE_CONTROL = "private, max-age=31536000, immutable";
+
+const avatarKey = (userId: string, version: string) => `avatars/${userId}/${version}.jpg`;
+
+function isJpeg(bytes: Uint8Array): boolean {
+  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+
+async function avatarVersionOf(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function previousImageKey(userId: string, token: string | null): string | null {
+  if (!token?.startsWith("image:")) return null;
+  return avatarKey(userId, token.slice("image:".length));
+}
+
+async function emailPendingClaimed(db: Db, email: string, excludeId = ""): Promise<boolean> {
+  const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
+  const row = await one<{ id: string }>(
+    db,
+    "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id != $id",
+    { email, cutoff, id: excludeId },
+  );
+  return row !== null;
 }
 
 function publicBase(c: Ctx): string {
@@ -249,6 +308,253 @@ export function authRoutes() {
       return c.json({ providers: oauthProviders(c.env) });
     })
     .get("/me", (c) => c.json(c.get("user")))
+    .get("/me/profile", async (c) => {
+      const user = requireUser(c);
+      const row = await one<ProfileRow>(c.env.DB, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      if (!row) fail(404, "not_found");
+      return c.json(profileOf(row));
+    })
+    .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
+      const user = requireUser(c);
+      const input = c.req.valid("json");
+      const sets: string[] = [];
+      const params: Record<string, unknown> = { id: user.id };
+      if (input.name !== undefined) {
+        sets.push("name = $name");
+        params.name = input.name;
+      }
+      if (input.lang !== undefined) {
+        sets.push("lang = $lang");
+        params.lang = input.lang;
+      }
+      if (input.avatar !== undefined) {
+        sets.push("avatar = $avatar");
+        params.avatar = input.avatar;
+      }
+      await run(c.env.DB, `UPDATE users SET ${sets.join(", ")} WHERE id = $id`, params);
+      const row = await one<ProfileRow>(c.env.DB, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      if (!row) fail(404, "not_found");
+      return c.json(profileOf(row));
+    })
+    .post("/me/avatar", rateLimit("avatar-upload", 20), async (c) => {
+      const user = requireUser(c);
+      const bytes = new Uint8Array(await c.req.arrayBuffer());
+      if (bytes.length === 0 || bytes.length > AVATAR_MAX_BYTES || !isJpeg(bytes)) fail(422, "validation");
+      const version = await avatarVersionOf(bytes);
+      const key = avatarKey(user.id, version);
+      if (!(await c.env.AVATARS.head(key))) {
+        await c.env.AVATARS.put(key, bytes, {
+          httpMetadata: { contentType: "image/jpeg", cacheControl: AVATAR_CACHE_CONTROL },
+        });
+      }
+      const row = await one<ProfileRow>(c.env.DB, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      if (!row) fail(404, "not_found");
+      const previous = previousImageKey(user.id, row.avatar);
+      await run(c.env.DB, "UPDATE users SET avatar = $avatar WHERE id = $id", {
+        id: user.id,
+        avatar: `image:${version}`,
+      });
+      if (previous && previous !== key) await c.env.AVATARS.delete(previous);
+      return c.json(profileOf({ ...row, avatar: `image:${version}` }));
+    })
+    .delete("/me/avatar", rateLimit("avatar-remove", 20), async (c) => {
+      const user = requireUser(c);
+      const row = await one<{ avatar: string | null }>(c.env.DB, "SELECT avatar FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      const previous = previousImageKey(user.id, row?.avatar ?? null);
+      await run(c.env.DB, "UPDATE users SET avatar = NULL WHERE id = $id", { id: user.id });
+      if (previous) await c.env.AVATARS.delete(previous);
+      return c.body(null, 204);
+    })
+    .get("/avatars/:userId/:version", async (c) => {
+      requireUser(c);
+      const version = c.req.param("version");
+      if (!new RegExp(`^${AVATAR_IMAGE_VERSION_PATTERN}$`).test(version)) fail(404, "not_found");
+      const object = await c.env.AVATARS.get(avatarKey(c.req.param("userId"), version));
+      if (!object) fail(404, "not_found");
+      return new Response(object.body, {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": AVATAR_CACHE_CONTROL,
+          ETag: object.httpEtag,
+        },
+      });
+    })
+    .post("/me/password", rateLimit("password-change", 5), validateJson(PasswordChangeInputSchema), async (c) => {
+      const user = requireUser(c);
+      const input = c.req.valid("json");
+      const row = await one<{ password_hash: string | null }>(
+        c.env.DB,
+        "SELECT password_hash FROM users WHERE id = $id",
+        { id: user.id },
+      );
+      if (!row) fail(404, "not_found");
+      if (!row.password_hash) fail(409, "password_not_set");
+      if (!(await verifyPassword(input.currentPassword, row.password_hash))) fail(401, "invalid_credentials");
+      const updated = await run(
+        c.env.DB,
+        "UPDATE users SET password_hash = $next, session_version = session_version + 1 WHERE id = $id AND password_hash = $current",
+        { id: user.id, next: await hashPassword(input.newPassword), current: row.password_hash },
+      );
+      if (!updated.meta.changes) fail(409, "conflict");
+      const state = await accountState(c.env.DB, user.id);
+      await resumeSession(c, user, state?.version ?? 0);
+      endReauth(c);
+      return c.body(null, 204);
+    })
+    .post("/me/email/change", rateLimit("email-change", 10), validateJson(EmailChangeInputSchema), async (c) => {
+      const user = requireUser(c);
+      const input = c.req.valid("json");
+      const row = await one<{ name: string; email: string | null; lang: Lang }>(
+        c.env.DB,
+        "SELECT name, email, lang FROM users WHERE id = $id",
+        { id: user.id },
+      );
+      if (!row) fail(404, "not_found");
+      if (row.email === null) fail(409, "email_not_set");
+      await requireReauth(c);
+      if (input.email === row.email) return c.body(null, 204);
+      const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
+      const claimed = await one<{ id: string }>(
+        c.env.DB,
+        "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id != $id",
+        { email: input.email, cutoff, id: user.id },
+      );
+      if (claimed) fail(409, "email_taken");
+      const at = nowIso();
+      await run(c.env.DB, "UPDATE users SET pending_email = $email, pending_email_at = $at WHERE id = $id", {
+        email: input.email,
+        at,
+        id: user.id,
+      }).catch((error: unknown) => {
+        if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "pending_email")) {
+          fail(409, "email_taken");
+        }
+        throw error;
+      });
+      const token = await sealAccountToken(
+        { env: c.env },
+        "email_verify",
+        user.id,
+        emailVerifyBinding(input.email),
+        EMAIL_CHANGE_TTL_MINUTES * 60_000,
+      );
+      const cancelToken = await sealAccountToken(
+        { env: c.env },
+        "email_change_cancel",
+        user.id,
+        emailChangeCancelBinding(row.email, input.email),
+        EMAIL_CHANGE_TTL_MINUTES * 60_000,
+      );
+      const base = publicBase(c);
+      c.executionCtx.waitUntil(
+        Promise.all([
+          sendEmailChangeVerifyEmail(c.env, {
+            to: input.email,
+            lang: row.lang,
+            name: row.name,
+            link: `${base}/verify-email#change=${token}`,
+            minutes: EMAIL_CHANGE_TTL_MINUTES,
+          }),
+          sendEmailChangeNoticeEmail(c.env, {
+            to: row.email,
+            lang: row.lang,
+            newEmail: input.email,
+            cancelLink: `${base}/verify-email#cancel=${cancelToken}`,
+          }),
+        ]).catch((error: unknown) => {
+          console.warn("[auth] email change mail failed:", error instanceof Error ? error.message : typeof error);
+        }),
+      );
+      return c.body(null, 204);
+    })
+    .post(
+      "/me/email/change/cancel",
+      rateLimit("email-change-cancel", 10),
+      validateJson(EmailChangeCancelInputSchema),
+      async (c) => {
+        const input = c.req.valid("json");
+        if (input.token) {
+          const claims = readAccountToken(input.token, "email_change_cancel");
+          const row = claims
+            ? await one<{ email: string | null; pending_email: string | null }>(
+                c.env.DB,
+                "SELECT email, pending_email FROM users WHERE id = $id",
+                { id: claims.uid },
+              )
+            : null;
+          const valid =
+            row?.email &&
+            row.pending_email &&
+            (await verifyAccountToken(
+              { env: c.env },
+              "email_change_cancel",
+              input.token,
+              emailChangeCancelBinding(row.email, row.pending_email),
+            ));
+          if (!claims || !row?.email || !row.pending_email || !valid) fail(400, "cancel_token_invalid");
+          const cleared = await run(
+            c.env.DB,
+            "UPDATE users SET pending_email = NULL, pending_email_at = NULL WHERE id = $id AND pending_email = $pending",
+            { id: claims.uid, pending: row.pending_email },
+          );
+          if (!cleared.meta.changes) fail(400, "cancel_token_invalid");
+          return c.body(null, 204);
+        }
+        const user = requireUser(c);
+        await requireReauth(c);
+        await run(c.env.DB, "UPDATE users SET pending_email = NULL, pending_email_at = NULL WHERE id = $id", {
+          id: user.id,
+        });
+        return c.body(null, 204);
+      },
+    )
+    .post(
+      "/auth/email/change/verify",
+      rateLimit("email-change-verify", 10),
+      validateJson(EmailVerifyInputSchema),
+      async (c) => {
+        const input = c.req.valid("json");
+        const claims = readAccountToken(input.token, "email_verify");
+        const row = claims
+          ? await one<{ email: string | null; pending_email: string | null }>(
+              c.env.DB,
+              "SELECT email, pending_email FROM users WHERE id = $id",
+              { id: claims.uid },
+            )
+          : null;
+        const valid =
+          row?.pending_email &&
+          (await verifyAccountToken(
+            { env: c.env },
+            "email_verify",
+            input.token,
+            emailVerifyBinding(row.pending_email),
+          ));
+        if (!claims || !row?.pending_email || !valid) fail(400, "verify_token_invalid");
+        const promoted = await run(
+          c.env.DB,
+          `UPDATE users
+           SET email = pending_email, pending_email = NULL, pending_email_at = NULL, email_verified_at = $at
+           WHERE id = $id AND pending_email = $pending AND email IS NOT NULL`,
+          { id: claims.uid, pending: row.pending_email, at: nowIso() },
+        ).catch((error: unknown) => {
+          if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
+            fail(409, "email_taken");
+          }
+          throw error;
+        });
+        if (!promoted.meta.changes) fail(400, "verify_token_invalid");
+        return c.body(null, 204);
+      },
+    )
     .post("/auth/login", rateLimit("login", 30), validateJson(LoginInputSchema), async (c) => {
       const input = c.req.valid("json");
       await enforceIdentifierLimit(c, LOGIN_FAIL_SCOPE, input.email, LOGIN_FAIL_LIMIT, LOGIN_FAIL_WINDOW_MS);
@@ -286,6 +592,7 @@ export function authRoutes() {
       );
       if (activity?.finished_at) fail(409, "activity_finished");
       const hash = await hashPassword(input.password);
+      if (await emailPendingClaimed(c.env.DB, input.email)) fail(409, "email_taken");
       const emailTaken = await one<EmailClaimRow>(
         c.env.DB,
         "SELECT id, email_verified_at, created_at FROM users WHERE email = $email",
@@ -345,6 +652,7 @@ export function authRoutes() {
     .post("/auth/signup", rateLimit("register", 10), validateJson(SignupInputSchema), async (c) => {
       const input = c.req.valid("json");
       if (!input.tosAccepted) fail(422, "tos_required");
+      if (await emailPendingClaimed(c.env.DB, input.email)) fail(409, "email_taken");
       const hash = await hashPassword(input.password);
       let id = newId("u_");
       try {
@@ -526,9 +834,9 @@ export function authRoutes() {
     .get("/me/identities", async (c) => {
       const user = requireUser(c);
       const version = c.get("sessionVersion");
-      const row = await one<{ email: string | null; email_verified_at: string | null }>(
+      const row = await one<{ email: string | null; email_verified_at: string | null; pending_email: string | null }>(
         c.env.DB,
-        "SELECT email, email_verified_at FROM users WHERE id = $id",
+        "SELECT email, email_verified_at, pending_email FROM users WHERE id = $id",
         { id: user.id },
       );
       const linked = await all<{ provider: string; email: string | null; created_at: string }>(
@@ -540,6 +848,7 @@ export function authRoutes() {
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       return c.json({
         email: row?.email ? { email: row.email, verified: row.email_verified_at !== null } : null,
+        pendingEmail: row?.pending_email ?? null,
         oauth: linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
             ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
@@ -575,6 +884,7 @@ export function authRoutes() {
       );
       if (!row) fail(404, "not_found");
       if (row.email !== null || row.password_hash !== null) fail(409, "email_already_linked");
+      if (await emailPendingClaimed(c.env.DB, input.email)) fail(409, "email_taken");
       const hash = await hashPassword(input.password);
       const updated = await run(
         c.env.DB,
