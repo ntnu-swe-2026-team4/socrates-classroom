@@ -2,7 +2,7 @@
 
 > 分支工作定案後記錄於此（標注分支；合併進主分支時更新連結）。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 
-## 2026-11-29 — Email 變更：pending_email 雙向驗證（`feat/234-email-change`，#463／#234）
+## 2026-11-29 — Email 變更：pending_email 雙信驗證（`feat/234-email-change`，#463／#234）
 
 ### Added
 
