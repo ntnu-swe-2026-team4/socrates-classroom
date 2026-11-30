@@ -379,28 +379,28 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 ### 設計來源（已驗證）
 
 - **magpie**（[yetone/magpie](https://github.com/yetone/magpie)，MIT）：group 即一個 model（`group/<id>`）；`planGroup`／`planLevel` 依 strategy 排 member；兩層路由（group 選 member → provider 選 account／key）；rest 中的 member 排隊尾；回應位元組送出前失敗才換 candidate；lane 併發門檻。語意對照 #472 的 2026-11-26 核對。
-- **pi-ai `streamWithFallback`**（`agents/models/pi-ai`）：legs 依序嘗試、內容產出前失敗即換腿（＝magpie failover 語意）、attempts 記進 diagnostics——**pi 原生擁有 leg trial-and-error 與 retry**，endpoint 只決定 legs 順序（哪些腿／誰的錢），邊界與 #154／#472／AGENTS.md 一致。
+- **pi-ai `streamWithFallback`**（`agents/models/pi-ai`）：members 依序嘗試、內容產出前失敗即換 member（＝magpie failover 語意）、attempts 記進 diagnostics——**pi 原生擁有 trial-and-error 與 retry**，endpoint 只決定 member 順序（哪些 member／誰的錢），邊界與 #154／#472／AGENTS.md 一致。
 
 ### 表面（對上層）
 
-| 成員                                | 語意                                                                                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `classroomProvider(classroomId)`    | 一個教室＝一個 virtual provider：pi `Provider`＋每個 traffic class 一個 group model（`modelOf`）。對話 DO 安裝進 harness 的 models registry，`defaults.model` 設成 `modelOf("interactive")` |
-| `groupOf(teacherId, trafficClass)`  | 非 classroom 呼叫面（report runner、topic-gen、lookup）拿同一種 group model                                                                                                                 |
-| `budgetOf(teacherId, trafficClass)` | ReportRunner 排程前的容量探測（同今日 `router.budget`）                                                                                                                                     |
-| `oneShot`（全域單例）               | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`                                        |
-| `faux`                              | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                          |
+| 成員                                  | 語意                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `classroomProvider(classroomId)`      | 一個教室＝一個 virtual provider：pi `Provider`＋每個 traffic class 一個 group model（`modelOf`）。對話 DO 安裝進 harness 的 models registry，`defaults.model` 設成 `modelOf("interactive")`      |
+| `groupOf(teacherId, trafficClass)`    | 非 classroom 呼叫面（report runner、topic-gen、lookup）拿同一種 group model                                                                                                                      |
+| `capacityOf(teacherId, trafficClass)` | ReportRunner 排程前的併發容量探測（同今日 `router.budget`：admitted member 的 maxConcurrency 總和、provider 上限封頂——是 slot 數、不是錢；批次並行度是 classroom/report 的業務規則，不沉進 llm） |
+| `oneShot`（全域單例）                 | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`                                             |
+| `faux`                                | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                               |
 
 ### 內化（對下層：契約不出現，adapter 實作）
 
-- 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）
-- RoutingLedger admission／release／settle、consecutive-error cooldown
-- keyed credential 的 per-attempt 解析與 usage attribution（今日 `decidedCredential` box 的語意，改為 serving leg 的歸屬）
-- platform legs 的 fallback product（`ai(head, { fallback: legs })`）
+- 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）；quota 爆掉／停用的 member 在組裝時過濾，membership 是靜態的
+- RoutingLedger admission／release／settle、consecutive-error cooldown——動態 admission 是 dispatch 迴圈的行為，不進 membership（鏈健康觀測另行走 #80）
+- keyed credential 的 per-attempt 解析與 usage attribution（今日 `decidedCredential` box 的語意，改為 serving member 的歸屬）
+- platform members 的 fallback product（`ai(head, { fallback })`）
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
-`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`classroomTeacherOf`／`keyedLegsOf`／`keyOf`（store 塊提供）、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
+`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`classroomTeacherOf`／`keyedMembersOf`／`keyOf`（store 塊提供）、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
 
 ### 呼叫面收斂（複雜度往下降）
 
