@@ -3,14 +3,8 @@ import { instructionsFor } from "../src/llm/agents/profiles";
 import { DIALOGUE_PROFILES } from "../src/dialogue/profiles";
 import { CLASSROOM_PROFILES } from "../src/classroom/profiles";
 import { SOCRATES_PROMPTS } from "../src/dialogue/extensions/socrates";
-import {
-  classReportInput,
-  lookupInput,
-  studentReportInput,
-  topicGenInput,
-  violationToolReply,
-  webContentBlock,
-} from "../src/dialogue/prompts/assemble";
+import { lookupInput, violationToolReply, webContentBlock } from "../src/dialogue/prompts/assemble";
+import { classReportInput, studentReportInput, topicGenInput } from "../src/classroom/prompts/inputs";
 import { VIOLATION_QUESTIONS } from "../src/dialogue/extensions/judgment/classify";
 import { EMOTION_QUESTION } from "../src/dialogue/extensions/avatar";
 import { clefChoicePrompt } from "../src/llm/clef-prompt";

@@ -3,17 +3,8 @@ import { ClassroomContentInputSchema, ClassroomPageQuerySchema, type ClassroomEv
 import { sha256Hex } from "../../kernel/crypto";
 import { all, batch, one, run } from "../../kernel/d1";
 import { publishClassroom } from "../classroom-events";
-import {
-  fail,
-  guardUser,
-  newId,
-  nowIso,
-  requireUser,
-  validateJson,
-  validateQuery,
-  type AppEnv,
-  type Ctx,
-} from "../../kernel/http";
+import { fail, guardUser, newId, nowIso, requireUser, validateJson, validateQuery } from "../../kernel/http";
+import type { AppEnv, Ctx } from "../../env";
 import { classroomAccess } from "../services/members";
 import { pageBounds, pageOf } from "../../kernel/pagination";
 

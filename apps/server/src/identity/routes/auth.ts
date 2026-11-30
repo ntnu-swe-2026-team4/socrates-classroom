@@ -73,9 +73,8 @@ import {
   requireUser,
   validateJson,
   uniqueViolationColumns,
-  type AppEnv,
-  type Ctx,
 } from "../../kernel/http";
+import type { AppEnv, Ctx } from "../../env";
 import { ensureParticipant } from "../../classroom/services/members";
 import {
   OAuthError,

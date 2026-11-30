@@ -143,10 +143,15 @@ async function fetchFollowingRedirects(
   throw new Error("Too many redirects");
 }
 
+export type MarkdownConversion =
+  | { format: string; markdown: string }
+  | { format: string; data: string }
+  | { format: "error"; error: string };
+
 export async function fetchPage(
   rawUrl: string,
   mode: "readable" | "raw",
-  toMarkdown?: (doc: { name: string; blob: Blob }) => Promise<ConversionResponse>,
+  toMarkdown?: (doc: { name: string; blob: Blob }) => Promise<MarkdownConversion>,
   permitTarget?: (url: URL) => boolean,
 ): Promise<FetchOutcome> {
   try {
@@ -163,7 +168,8 @@ export async function fetchPage(
       content = raw;
     } else if (toMarkdown) {
       const result = await toMarkdown({ name: url.hostname, blob: new Blob([raw], { type: contentType }) });
-      content = "markdown" in result && typeof result.markdown === "string" ? result.markdown : raw;
+      const body: unknown = "markdown" in result ? result.markdown : "data" in result ? result.data : undefined;
+      content = typeof body === "string" ? body : raw;
     } else {
       content = raw;
     }

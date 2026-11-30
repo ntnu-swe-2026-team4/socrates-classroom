@@ -2,10 +2,9 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/shared";
-import type { Env } from "../env";
+import { sha256Hex } from "./crypto";
 
-export interface AppEnv {
-  Bindings: Env;
+export interface RequestVars {
   Variables: {
     user: User | null;
     lang: Lang;
@@ -14,7 +13,24 @@ export interface AppEnv {
   };
 }
 
-export type Ctx = Context<AppEnv>;
+export interface RateLimiterStub {
+  allow(limit: number, windowMs: number): Promise<boolean>;
+  check(key: string, limit: number, windowMs: number): Promise<boolean>;
+  record(key: string, windowMs: number): Promise<void>;
+  allowKey(key: string, limit: number, windowMs: number): Promise<boolean>;
+  clear(key: string): Promise<void>;
+}
+
+export interface RateLimiterBindings {
+  RateLimiter: {
+    idFromName(name: string): DurableObjectId;
+    get(id: DurableObjectId): RateLimiterStub;
+  };
+}
+
+export interface RateLimitEnv {
+  Bindings: RateLimiterBindings;
+}
 
 export function newId(prefix = ""): string {
   return prefix + crypto.randomUUID().replaceAll("-", "");
@@ -32,7 +48,7 @@ export function normalizeLang(header: string | undefined): Lang {
   return "zh";
 }
 
-export function langOf(c: Ctx): Lang {
+export function langOf<E extends RequestVars>(c: Context<E>): Lang {
   return c.get("lang");
 }
 
@@ -59,28 +75,28 @@ export function validateQuery<S extends z.ZodType>(schema: S) {
   });
 }
 
-export function rateLimit(key: string, max: number): MiddlewareHandler<AppEnv> {
+export function rateLimit<E extends RequestVars & RateLimitEnv>(key: string, max: number): MiddlewareHandler<E> {
   return async (c, next) => {
     await enforceIpLimit(c, key, max);
     await next();
   };
 }
 
-export function guardUser(): MiddlewareHandler<AppEnv> {
+export function guardUser<E extends RequestVars>(): MiddlewareHandler<E> {
   return async (c, next) => {
     requireUser(c);
     await next();
   };
 }
 
-export function guardAdmin(): MiddlewareHandler<AppEnv> {
+export function guardAdmin<E extends RequestVars>(): MiddlewareHandler<E> {
   return async (c, next) => {
     requireAdmin(c);
     await next();
   };
 }
 
-export function requireUser(c: Ctx): User {
+export function requireUser<E extends RequestVars>(c: Context<E>): User {
   const user = c.get("user");
   if (user) return user;
   if (c.get("sessionIssue") === "disabled") fail(403, "account_disabled");
@@ -94,7 +110,6 @@ export function uniqueViolationColumns(error: unknown): Array<[string, string]> 
     if (error.cause instanceof Error) messages.push(error.cause.message);
   }
   for (const message of messages) {
-    // Miniflare/D1 envelopes the raw SQLite message: `D1_ERROR: UNIQUE constraint failed: t.c, t.c2: SQLITE_CONSTRAINT (extended: …)`
     const normalized = message.replace(/^D1_ERROR:\s*/, "");
     const match = normalized.match(/^UNIQUE constraint failed: (.+?)(?:: SQLITE_CONSTRAINT\b.*)?$/);
     const captured = match?.[1];
@@ -107,13 +122,13 @@ export function uniqueViolationColumns(error: unknown): Array<[string, string]> 
   return [];
 }
 
-export function requireAdmin(c: Ctx): User {
+export function requireAdmin<E extends RequestVars>(c: Context<E>): User {
   const user = requireUser(c);
   if (!user.isAdmin) fail(403, "forbidden");
   return user;
 }
 
-export async function enforceIpLimit(c: Ctx, scope: string, limit = 30): Promise<void> {
+export async function enforceIpLimit<E extends RateLimitEnv>(c: Context<E>, scope: string, limit = 30): Promise<void> {
   const ip = c.req.header("CF-Connecting-IP");
   if (!ip) return;
   if (!(await allowIp(c, ip, scope, limit))) fail(429, "rate_limited");
@@ -121,7 +136,12 @@ export async function enforceIpLimit(c: Ctx, scope: string, limit = 30): Promise
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
-async function allowIp(c: Ctx, ip: string, scope: string, limit: number): Promise<boolean> {
+async function allowIp<E extends RateLimitEnv>(
+  c: Context<E>,
+  ip: string,
+  scope: string,
+  limit: number,
+): Promise<boolean> {
   try {
     const limiter = c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${ip}`));
     return await limiter.allow(limit, RATE_LIMIT_WINDOW_MS);
@@ -131,14 +151,7 @@ async function allowIp(c: Ctx, ip: string, scope: string, limit: number): Promis
   }
 }
 
-const textEncoder = new TextEncoder();
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(value));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function identifierTarget(c: Ctx, scope: string, identifier: string) {
+async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: string, identifier: string) {
   const key = await sha256Hex(identifier.toLowerCase());
   const shard = key.slice(0, 2);
   return {
@@ -147,8 +160,8 @@ async function identifierTarget(c: Ctx, scope: string, identifier: string) {
   };
 }
 
-export async function enforceIdentifierLimit(
-  c: Ctx,
+export async function enforceIdentifierLimit<E extends RateLimitEnv>(
+  c: Context<E>,
   scope: string,
   identifier: string,
   limit: number,
@@ -164,7 +177,12 @@ export async function enforceIdentifierLimit(
   if (!allowed) fail(429, "rate_limited");
 }
 
-export async function recordIdentifierHit(c: Ctx, scope: string, identifier: string, windowMs: number): Promise<void> {
+export async function recordIdentifierHit<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  windowMs: number,
+): Promise<void> {
   try {
     const { key, limiter } = await identifierTarget(c, scope, identifier);
     await limiter.record(key, windowMs);
@@ -173,8 +191,8 @@ export async function recordIdentifierHit(c: Ctx, scope: string, identifier: str
   }
 }
 
-export async function allowIdentifier(
-  c: Ctx,
+export async function allowIdentifier<E extends RateLimitEnv>(
+  c: Context<E>,
   scope: string,
   identifier: string,
   limit: number,
@@ -189,7 +207,11 @@ export async function allowIdentifier(
   }
 }
 
-export async function clearIdentifierLimit(c: Ctx, scope: string, identifier: string): Promise<void> {
+export async function clearIdentifierLimit<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+): Promise<void> {
   try {
     const { key, limiter } = await identifierTarget(c, scope, identifier);
     await limiter.clear(key);

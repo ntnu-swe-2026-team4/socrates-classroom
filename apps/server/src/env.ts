@@ -1,4 +1,6 @@
 import type { Ai, R2Bucket } from "@cloudflare/workers-types";
+import type { Context } from "hono";
+import type { RequestVars } from "./kernel/http";
 
 export interface EmailAddress {
   email: string;
@@ -48,3 +50,9 @@ export interface Env {
   ALERT_FROM_EMAIL?: string;
   ADMIN_ALERT_EMAIL?: string;
 }
+
+export interface AppEnv extends RequestVars {
+  Bindings: Env;
+}
+
+export type Ctx = Context<AppEnv>;

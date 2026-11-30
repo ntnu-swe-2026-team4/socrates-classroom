@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ApiError, type ClientConfig } from "@socrates/shared";
 import { localize } from "./kernel/messages";
-import { fail, httpStatusOf, normalizeLang, type AppEnv } from "./kernel/http";
+import { fail, httpStatusOf, normalizeLang } from "./kernel/http";
 import { reportAxesPolicyOf } from "./classroom/services/settings";
 import { seedFixture } from "./seed";
 import { lookupSession, SESSION_COOKIE } from "./identity/auth";
@@ -19,13 +19,13 @@ import { classroomsRoutes } from "./classroom/routes/classrooms";
 import { activityRoutes } from "./classroom/routes/activity";
 import { voiceRoutes } from "./dialogue/routes/voice";
 import { lookupRoutes } from "./dialogue/routes/lookup";
-import { teacherKeyRoutes } from "./llm/routes/teacher-keys";
-import { adminKeyRoutes } from "./llm/routes/admin-keys";
+import { teacherKeyRoutes } from "./identity/routes/teacher-keys";
+import { adminKeyRoutes } from "./identity/routes/admin-keys";
 import { adminRoutes } from "./identity/routes/admin";
 import { notificationRoutes } from "./identity/routes/notifications";
 import { soloRoutes } from "./dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
-import { FAIL_FAST_SECRETS } from "./env";
+import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
 import { timingSafeEqual } from "./kernel/crypto";
 
 export function createApi() {

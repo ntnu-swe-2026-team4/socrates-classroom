@@ -23,8 +23,8 @@ import {
   uniqueViolationColumns,
   validateJson,
   validateQuery,
-  type AppEnv,
 } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 
 interface AdminUserRow {
   id: string;

@@ -11,9 +11,6 @@ import {
 } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { LANG_NAMES, type Lang } from "@socrates/shared";
-import { portsOf } from "../../endpoint";
-import type { Env } from "../../env";
-import { createEndpoint } from "../endpoint/adapter";
 import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/contract";
 
 const LANG_PLACEHOLDER = "{{lang}}";
@@ -40,10 +37,9 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
 }
 
 export async function openProfileHarness(
-  env: Env,
+  endpoint: LlmEndpoint,
   registry: Registry,
 ): Promise<{ harness: Harness; endpoint: LlmEndpoint }> {
-  const endpoint = createEndpoint(portsOf(env));
   const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
   return { harness, endpoint };
 }

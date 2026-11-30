@@ -8,16 +8,8 @@ import {
 } from "@socrates/shared";
 import { all, one, run } from "../../kernel/d1";
 import { publishClassroom } from "../classroom-events";
-import {
-  fail,
-  guardUser,
-  newId,
-  nowIso,
-  requireUser,
-  validateJson,
-  validateQuery,
-  type AppEnv,
-} from "../../kernel/http";
+import { fail, guardUser, newId, nowIso, requireUser, validateJson, validateQuery } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import { classroomAccess, topicForActivity } from "../services/members";
 
 interface CalendarEventRow {

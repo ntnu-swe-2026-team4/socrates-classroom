@@ -1,18 +1,15 @@
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
-import type { Ai } from "@cloudflare/workers-types";
-import { gatewayConfig } from "../../../llm/gateway/config.gen";
 import { topicBlock, type Topic } from "../../prompts/assemble";
 import VIOLATION_RAW from "../../prompts/violation-classify.md?raw";
 import VIOLATION_TOPIC_RAW from "../../prompts/violation-classify-topic.md?raw";
 import { clefChoicePrompt } from "../../../llm/clef-prompt";
-import { aiRunOf, readChoiceResult } from "../../../llm/ai-run";
+import { readChoiceResult } from "../../../llm/ai-run";
+import type { LlmOneShot } from "../../../llm/endpoint/contract";
 
 export interface ViolationJudgment {
   type: ViolationType;
   probability: number;
 }
-
-const VIOLATION_MODEL = gatewayConfig.classifiers.violation;
 
 export const VIOLATION_QUESTIONS = {
   general: clefChoicePrompt(VIOLATION_RAW, VIOLATION_TYPES),
@@ -21,16 +18,20 @@ export const VIOLATION_QUESTIONS = {
 
 export type ViolationClassifier = (latest: string, topic?: Topic | null) => Promise<ViolationJudgment | null>;
 
+export type ViolationClassifierOneShot = Pick<LlmOneShot, "run"> & {
+  readonly models: { readonly classifiers: Pick<LlmOneShot["models"]["classifiers"], "violation"> };
+};
+
 function violationQuestion(latest: string, topic: Topic | null | undefined) {
   if (!topic) return { state: { latest }, ...VIOLATION_QUESTIONS.general };
   return { state: { topic: topicBlock(topic.title, topic.statement), latest }, ...VIOLATION_QUESTIONS.topic };
 }
 
-export function createClefViolationClassifier(ai: Ai): ViolationClassifier {
+export function createClefViolationClassifier(oneShot: ViolationClassifierOneShot): ViolationClassifier {
   return async (latest, topic) => {
     try {
       const { state, instructions, criteria } = violationQuestion(latest.slice(0, 2000), topic);
-      const raw = await aiRunOf(ai)(VIOLATION_MODEL, {
+      const raw = await oneShot.run(oneShot.models.classifiers.violation, {
         state,
         questions: { violation: { type: "choice", instructions, criteria } },
       });

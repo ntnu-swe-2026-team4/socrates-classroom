@@ -407,7 +407,7 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 - `do/dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）已退役：session model 設為 group model，路由在 stream 內
 - `pi/agents/profiles.ts` 的 `runProfile` routing 段已退役：configure group model → submit，不碰 gateway
-- `routes/voice.ts` 已走 `oneShot`（`sharedEndpoint` per-env 共享）；avatar／judgment extensions 待 stack 3 隨檔案搬遷接線
+- `dialogue/routes/voice.ts`、`dialogue/extensions/avatar` 與 `dialogue/extensions/judgment` 均已走 `endpoint.oneShot`（`voice` 以 `sharedEndpoint` per-env 共享）
 - 退役檔案：`pi/models.ts`（assembly 進 endpoint）、`pi/extensions/usage.ts`（記帳進 stream）、`keyedCredentialStore`／`adminCredentialStore`／`workersAuthContext`（ports 取代）
 
 ## 設定與運維

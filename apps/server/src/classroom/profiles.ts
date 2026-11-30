@@ -1,7 +1,9 @@
 import { createRegistry, type Registry } from "@earendil-works/pi-durable";
-import { createWebSearchExtension } from "../dialogue/extensions/websearch";
+import { sharedEndpoint } from "../endpoint";
 import type { Env } from "../env";
 import { type AgentProfile, openProfileHarness } from "../llm/agents/profiles";
+import { createWebSearchExtension, type WebsearchPort } from "../llm/extensions/websearch";
+import { websearchPortOf } from "../llm/extensions/websearch/port";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -81,9 +83,12 @@ export const CLASSROOM_PROFILES = {
   },
 } as const satisfies Record<ClassroomProfileName, AgentProfile<ClassroomExtensionName>>;
 
-export function classroomProfileRegistry(profile: AgentProfile<ClassroomExtensionName>, env: Env): Registry {
+export function classroomProfileRegistry(
+  profile: AgentProfile<ClassroomExtensionName>,
+  ports: { websearch?: WebsearchPort } = {},
+): Registry {
   const registry = createRegistry();
-  if (profile.extensions.includes("websearch")) registry.install(createWebSearchExtension(env.AI));
+  if (profile.extensions.includes("websearch")) registry.install(createWebSearchExtension(ports.websearch));
   if (profile.extensions.includes("report-submit")) registry.install(reportSubmitExtension);
   if (profile.extensions.includes("report-submit-axes")) registry.install(reportSubmitAxesExtension);
   if (profile.extensions.includes("report-submit-indicators")) registry.install(reportSubmitIndicatorsExtension);
@@ -93,5 +98,9 @@ export function classroomProfileRegistry(profile: AgentProfile<ClassroomExtensio
 
 export async function openClassroomHarness(env: Env, profileName: ClassroomProfileName) {
   const profile = CLASSROOM_PROFILES[profileName];
-  return openProfileHarness(env, classroomProfileRegistry(profile, env));
+  const endpoint = sharedEndpoint(env);
+  return openProfileHarness(
+    endpoint,
+    classroomProfileRegistry(profile, { websearch: env.AI ? websearchPortOf(env.AI) : undefined }),
+  );
 }

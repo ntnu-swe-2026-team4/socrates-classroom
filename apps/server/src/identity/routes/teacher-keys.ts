@@ -2,9 +2,10 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@socrates/shared";
 import { all, batch, one, run } from "../../kernel/d1";
-import { fail, guardUser, nowIso, requireUser, validateJson, type AppEnv } from "../../kernel/http";
-import { encryptKey } from "../secret-box";
-import { keyableProvider, keyableProviders } from "../keyable-providers";
+import { fail, guardUser, nowIso, requireUser, validateJson } from "../../kernel/http";
+import type { AppEnv } from "../../env";
+import { encryptKey } from "../../llm/secret-box";
+import { keyableProvider, keyableProviders } from "../../llm/keyable-providers";
 
 const KeyInputSchema = z
   .object({

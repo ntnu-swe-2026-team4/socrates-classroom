@@ -10,7 +10,8 @@ import {
 } from "@socrates/shared";
 import { publishClassroom } from "../classroom-events";
 import { all, batch, one, run, type SqlEntry } from "../../kernel/d1";
-import { fail, guardUser, newId, nowIso, requireUser, validateJson, type AppEnv } from "../../kernel/http";
+import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import {
   classroomAccess,
   createOrGetTopic,

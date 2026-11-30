@@ -14,7 +14,8 @@ import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { Env } from "../env";
 import { createAvatarExtension } from "./extensions/avatar";
 import { createJudgmentExtension } from "./extensions/judgment";
-import { createWebSearchExtension } from "./extensions/websearch";
+import { createWebSearchExtension } from "../llm/extensions/websearch";
+import { websearchPortOf } from "../llm/extensions/websearch/port";
 import { fauxReplayExtension } from "../llm/faux-replay";
 import { SOCRATES_PROMPTS, socratesExtension, type TopicSource } from "./extensions/socrates";
 import { btwExtension } from "./extensions/btw";
@@ -76,18 +77,19 @@ export function createDialogueCore(env: Env, config: DialogueHarnessConfig): Dia
 
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
+      const oneShot = env.AI ? endpoint.oneShot : undefined;
       registry.install(socratesExtension(config.getLang, config.getTopic));
-      registry.install(createAvatarExtension(env.AI));
+      registry.install(createAvatarExtension(oneShot));
       registry.install(
         createJudgmentExtension(
-          env.AI,
+          oneShot,
           async (violation) => {
             console.warn("[judgment:sink]", violation.type, violation.source);
           },
           config.getTopic,
         ),
       );
-      registry.install(createWebSearchExtension(env.AI));
+      registry.install(createWebSearchExtension(env.AI ? websearchPortOf(env.AI) : undefined));
       registry.install(btw);
 
       const btwName = btw.name;
