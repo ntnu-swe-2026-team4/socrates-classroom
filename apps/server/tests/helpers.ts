@@ -414,7 +414,7 @@ export function probeStudentIndicators(
   activity: { title: string; statement: string },
   transcript: string,
   spokenLines: number,
-  legs: KeyedLeg[],
+  teacherId: string | null,
   lang: Lang,
 ): Promise<ThinkingIndicators | null> {
   const studentJudgment = Reflect.get(runner, "studentJudgment") as ReportRunner["studentJudgment"] | undefined;
@@ -427,7 +427,7 @@ export function probeStudentIndicators(
     activity,
     transcript,
     spokenLines,
-    legs,
+    teacherId,
     lang,
   ) as Promise<ThinkingIndicators | null>;
 }

@@ -27,8 +27,8 @@ export function lookupRoutes() {
       if (!c.env.AI) fail(502, "llm_unavailable");
       let markdown = "";
       try {
-        const { harness, runtime } = await openProfileHarness(c.env, "lookup");
-        const { text } = await runProfile(harness, runtime, "lookup", lookupInput(input.term, langOf(c)));
+        const { harness, runtime, teacherId } = await openProfileHarness(c.env, "lookup");
+        const { text } = await runProfile(harness, runtime, "lookup", lookupInput(input.term, langOf(c)), teacherId);
         markdown = text.trim();
       } catch (error) {
         console.error("[lookup] pipeline failed", error instanceof Error ? error.name : typeof error);

@@ -20,21 +20,18 @@ import STUDENT_ENGAGEMENT_RAW from "../../prompts/student-engagement.md?raw";
 import LOOKUP_RAW from "../../prompts/lookup.md?raw";
 import TOPIC_GEN_RAW from "../../prompts/topic-gen.md?raw";
 import type { Env } from "../../env";
-import { buildModels } from "../models";
+import { createEndpoint, portsOf } from "../../llm/endpoint/adapter";
+import type { LlmEndpoint, LlmTrafficClass } from "../../llm/endpoint/adapter";
 import { socratesExtension } from "../extensions/socrates";
 import { createAvatarExtension } from "../extensions/avatar";
 import { createJudgmentExtension } from "../extensions/judgment";
 import { createWebSearchExtension } from "../extensions/websearch";
-import { getRouter, isKeyedCredential, type TrafficClass } from "../../gateway/router";
-import type { SettleKind } from "../../gateway/ledger";
-import { keyedLegsOf, type DecidedCredential, type KeyedLeg } from "../credentials";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
   reportSubmitExtension,
   reportSubmitIndicatorsExtension,
 } from "../extensions/report-submit";
-import { createUsageExtension } from "../extensions/usage";
 
 export type ProfileName =
   | "socrates"
@@ -57,7 +54,7 @@ export interface AgentProfile {
   instructions: string;
   extensions: string[];
   maxTurns: number | undefined;
-  trafficClass: TrafficClass;
+  trafficClass: LlmTrafficClass;
   thinkingLevel: ModelThinkingLevel;
 }
 
@@ -162,33 +159,26 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
 }
 
 /**
- * models/registry must be the same instances the harness uses: registry
- * subscriptions and faux state are per-instance; a second copy sees neither.
+ * The harness uses the endpoint's models registry: registry subscriptions and
+ * faux state are per-instance; a second copy sees neither.
  */
 export interface ProfileRuntime {
-  models: ReturnType<typeof buildModels>;
-  registry: Registry;
+  endpoint: LlmEndpoint;
   env: Env;
-  decidedCredential: { current: DecidedCredential | null };
 }
 
 export async function openProfileHarness(
   env: Env,
   profileName: Exclude<ProfileName, "socrates">,
   teacherOf?: () => Promise<string | null>,
-): Promise<{ harness: Harness; runtime: ProfileRuntime; keyedLegs: Promise<KeyedLeg[]> }> {
-  const decidedCredential: { current: DecidedCredential | null } = { current: null };
-  const models = buildModels(env, {
-    ...(teacherOf ? { teacherOf } : {}),
-    keyedOf: () => decidedCredential.current,
-  });
+): Promise<{ harness: Harness; runtime: ProfileRuntime; teacherId: string | null }> {
+  const endpoint = createEndpoint(portsOf(env));
   const registry = profileRegistry(PROFILES[profileName], env);
-  registry.install(createUsageExtension(env, () => decidedCredential.current));
-  const harness = await Harness.open(new MemoryStorage(), { models: models.models, registry }, BACKGROUND_CONTEXT);
+  const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
   return {
     harness,
-    runtime: { models, registry, env, decidedCredential },
-    keyedLegs: keyedLegsOf(env, teacherOf ? await teacherOf() : null),
+    runtime: { endpoint, env },
+    teacherId: teacherOf ? await teacherOf() : null,
   };
 }
 
@@ -238,7 +228,7 @@ export async function runProfile(
   runtime: ProfileRuntime,
   profileName: Exclude<ProfileName, "socrates">,
   input: string,
-  keyedLegs?: KeyedLeg[],
+  teacherId: string | null,
   options: RunProfileOptions = {},
 ): Promise<{ text: string; payload: JsonObject | null; conversation: Conversation }> {
   const profile = PROFILES[profileName];
@@ -246,53 +236,34 @@ export async function runProfile(
     { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, options.lang ?? "zh") },
     BACKGROUND_CONTEXT,
   );
-  const router = getRouter(runtime.env);
-  const canServe = (entry: { provider: string; model: string }): boolean =>
-    runtime.models.models.getModel(entry.provider, entry.model) !== undefined;
-  const decision = await router.pick(profile.trafficClass, canServe, keyedLegs);
-  if (!decision && !runtime.models.faux) throw new NoAvailableModelError();
-  const decidedEntry = decision && isKeyedCredential(decision.entry.credential) ? decision.entry : null;
-  const decided = decidedEntry ? { provider: decidedEntry.provider, credential: decidedEntry.credential } : null;
-  runtime.decidedCredential.current = decided;
-  let kind: SettleKind = "error";
-  try {
-    const model = decision
-      ? runtime.models.models.getModel(decision.entry.provider, decision.model)
-      : runtime.models.default;
-    if (!model) throw new Error("model_not_resolvable");
-    await conversation.configure({ model: { provider: model.provider, modelId: model.id } }, BACKGROUND_CONTEXT);
-    const submission: Submission = await conversation.submit({ type: "input", content: input }, BACKGROUND_CONTEXT);
-    const settled = await submission.wait(BACKGROUND_CONTEXT);
-    if (settled.status !== "done" || settled.type !== "input") {
-      kind = settled.status === "unanswered" && settled.reason === "aborted" ? "ok" : "error";
-      return { text: "", payload: null, conversation };
-    }
-    const answer = await conversation.entries(
-      { maxEntryId: settled.answer, order: "descending" },
-      20,
-      undefined,
-      BACKGROUND_CONTEXT,
-    );
-    if (options.submitTool) {
-      for (const entry of answer.items) {
-        const payload = toolCallPayload(entry, options.submitTool);
-        if (payload) {
-          kind = "ok";
-          return { text: "", payload, conversation };
-        }
+  const group = await runtime.endpoint.groupOf(teacherId, profile.trafficClass);
+  const model = group?.model ?? runtime.endpoint.default;
+  await conversation.configure({ model: { provider: model.provider, modelId: model.id } }, BACKGROUND_CONTEXT);
+  const submission: Submission = await conversation.submit({ type: "input", content: input }, BACKGROUND_CONTEXT);
+  const settled = await submission.wait(BACKGROUND_CONTEXT);
+  if (settled.status !== "done" || settled.type !== "input") {
+    return { text: "", payload: null, conversation };
+  }
+  const answer = await conversation.entries(
+    { maxEntryId: settled.answer, order: "descending" },
+    20,
+    undefined,
+    BACKGROUND_CONTEXT,
+  );
+  if (options.submitTool) {
+    for (const entry of answer.items) {
+      const payload = toolCallPayload(entry, options.submitTool);
+      if (payload) {
+        return { text: "", payload, conversation };
       }
     }
-    const message = answer.items[0]?.model?.[0];
-    const text =
-      message?.role === "assistant"
-        ? typeof message.content === "string"
-          ? message.content
-          : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
-        : "";
-    kind = "ok";
-    return { text, payload: null, conversation };
-  } finally {
-    if (runtime.decidedCredential.current === decided) runtime.decidedCredential.current = null;
-    if (decision) await router.settle(decision, kind);
   }
+  const message = answer.items[0]?.model?.[0];
+  const text =
+    message?.role === "assistant"
+      ? typeof message.content === "string"
+        ? message.content
+        : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
+      : "";
+  return { text, payload: null, conversation };
 }
