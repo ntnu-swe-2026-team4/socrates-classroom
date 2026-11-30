@@ -37,11 +37,16 @@ describe("RateLimiter DO (#157)", () => {
   });
 
   it("drops hits once the window has passed", async () => {
+    // In-window exhaustion uses a long window (round-trips must not race it); the tiny window
+    // only proves expiry, asserted strictly after a sleep longer than it.
     const key = keyOf("stt");
-    expect(await limiter(key).allow(1, 10)).toBe(true);
-    expect(await limiter(key).allow(1, 10)).toBe(false);
+    expect(await limiter(key).allow(1, 60_000)).toBe(true);
+    expect(await limiter(key).allow(1, 60_000)).toBe(false);
+
+    const expiring = keyOf("stt");
+    expect(await limiter(expiring).allow(1, 10)).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(await limiter(key).allow(1, 10)).toBe(true);
+    expect(await limiter(expiring).allow(1, 10)).toBe(true);
   });
 
   it("enforces HTTP limits through the DO window", async () => {
@@ -109,10 +114,16 @@ describe("per-identifier lockout (#393)", () => {
     expect(await stub.check(k1, 2, 60_000)).toBe(true);
 
     const shortKey = `short-${crypto.randomUUID()}`;
-    await stub.record(shortKey, 15);
-    expect(await stub.check(shortKey, 1, 15)).toBe(false);
+    await stub.record(shortKey, 60_000);
+    expect(await stub.check(shortKey, 1, 60_000)).toBe(false);
+    await stub.clear(shortKey);
+    expect(await stub.check(shortKey, 1, 60_000)).toBe(true);
+
+    // Expiry is asserted only after a sleep longer than the tiny window: never inside it.
+    const expiringKey = `expiring-${crypto.randomUUID()}`;
+    await stub.record(expiringKey, 10);
     await new Promise((resolve) => setTimeout(resolve, 35));
-    expect(await stub.check(shortKey, 1, 15)).toBe(true);
+    expect(await stub.check(expiringKey, 1, 10)).toBe(true);
   });
 
   it("atomically gates keyed allowKey calls and sweeps expired entries past 1024 keys", async () => {
@@ -122,13 +133,14 @@ describe("per-identifier lockout (#393)", () => {
     expect(await stub.allowKey(key, 1, 60_000)).toBe(false);
     expect(await stub.allowKey(`other-${crypto.randomUUID()}`, 1, 60_000)).toBe(true);
 
+    // Spray with an already-expired window so the sweep can reclaim them immediately: the
+    // assertion never races a TTL, it only waits for the sweep round-trip.
     for (let i = 0; i < 1030; i += 1) {
       await stub.record(`spray-${i}`, 1);
     }
-    await new Promise((resolve) => setTimeout(resolve, 15));
     await stub.record("trigger-sweep", 60_000);
     expect(await stub.check(key, 1, 60_000)).toBe(false);
-  });
+  }, 15_000);
 
   it("locks out an account after 10 failures across distinct IPs and mixed email casing", async () => {
     const { email } = await seedAccount("valid-pass-1");

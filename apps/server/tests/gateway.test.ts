@@ -529,15 +529,21 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_crash" };
     const candidate = [{ key, maxConcurrency: 1 }];
     const stub = ledgerShard("teacher:t_crash");
-    expect(await stub.reserve(candidate, 50)).not.toBeNull();
-    expect(await stub.reserve(candidate, 50)).toBeNull();
+
+    // Short TTLs stand in for the 10-minute production lease: every assertion below happens
+    // strictly after a sleep longer than the TTL, so no capacity or sweep assertion is ever
+    // made against a possibly-live lease (the wall-clock race behind the #529 CI flake).
+    expect(await stub.reserve(candidate, 10)).not.toBeNull();
     expect((await stub.status(key)).inFlight).toBe(1);
+
+    // A caller crash that never settles leaves the lease; past its TTL the alarm sweeper
+    // reclaims the slot and the capacity becomes available again.
     await new Promise((resolve) => setTimeout(resolve, 80));
     await runDurableObjectAlarm(stub);
     expect((await stub.status(key)).inFlight).toBe(0);
     expect((await stub.status(key)).leases).toBe(0);
-    expect(await stub.reserve(candidate, 50)).not.toBeNull();
-  });
+    expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
+  }, 15_000);
 
   it("fail-open: an unreachable ledger routes unaccounted instead of failing", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");

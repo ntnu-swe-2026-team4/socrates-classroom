@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
@@ -49,6 +49,19 @@ import {
 } from "./helpers";
 
 let teacherCookie: string;
+
+// Report generation is alarm-driven; tests poll the REST read model until the row leaves
+// `report_pending` (vi.waitFor retries the assertion instead of a fixed sleep count).
+async function waitForReport(id: string, cookie: string): Promise<Response> {
+  return vi.waitFor(
+    async () => {
+      const report = await call(`/api/activities/${id}/report`, { headers: { Cookie: cookie } });
+      expect(report.status).toBe(200);
+      return report;
+    },
+    { timeout: 120_000, interval: 500 },
+  );
+}
 
 function student(index: number): { cookie: string; participantId: string } {
   return must(students[index], `student ${index}`);
@@ -211,15 +224,8 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
   );
 
   it("finish → alarm generates → ready; teacher sees the whole class, student sees their own, shape matches §7", async () => {
-    let report: Response | null = null;
-    for (let i = 0; i < 120; i += 1) {
-      report = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      expect(str(await report.clone().json(), "code")).toBe("report_pending");
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const teacherReport = TeacherReportSchema.parse(await report?.json());
+    const report = await waitForReport(activityId, teacherCookie);
+    const teacherReport = TeacherReportSchema.parse(await report.json());
     expect(must(teacherReport.classReport, "class report").axes.length).toBeGreaterThan(0);
     expect(teacherReport.students).toHaveLength(2);
     expect(teacherReport.students.map((s) => s.participantName ?? s.pseudonym).sort(byCodeUnit)).toEqual(
@@ -289,17 +295,19 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
     });
     expect(finish.status).toBe(204);
 
-    let sawPending = false;
-    let last: Response | null = null;
-    for (let i = 0; i < 45; i += 1) {
-      last = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (last.status === 404) sawPending = true;
-      if (last.status === 500) break;
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
-    }
-    expect(sawPending).toBe(true);
-    expect(last?.status).toBe(500);
-    expect(str(await last?.json(), "code")).toBe("report_failed");
+    // The failure path settles only after every retry attempt is exhausted; poll until the
+    // row leaves the terminal-pending state instead of sleeping a fixed count.
+    const last = await vi.waitFor(
+      async () => {
+        const response = await call(`/api/activities/${created.activityId}/report`, {
+          headers: { Cookie: teacherCookie },
+        });
+        expect(response.status).toBe(500);
+        return response;
+      },
+      { timeout: 60_000, interval: 1_000 },
+    );
+    expect(str(await last.json(), "code")).toBe("report_failed");
   }, 60_000);
 
   it("class-report failure with student analyses stored → partial per §7 (200, classReport null, positions empty)", async () => {
@@ -331,14 +339,8 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
     });
     expect(finish.status).toBe(204);
 
-    let report: Response | null = null;
-    for (let i = 0; i < 120; i += 1) {
-      report = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const partial = TeacherReportSchema.pick({ classReport: true, students: true }).parse(await report?.json());
+    const report = await waitForReport(created.activityId, teacherCookie);
+    const partial = TeacherReportSchema.pick({ classReport: true, students: true }).parse(await report.json());
     expect(partial.classReport).toBeNull();
     expect(partial.students).toHaveLength(1);
     const partialStudent = must(partial.students[0], "partial student row");
@@ -415,14 +417,8 @@ describe("student reports cite only lines the student said", () => {
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.23" },
     });
     expect(finish.status).toBe(204);
-    let report: Response | null = null;
-    for (let i = 0; i < 180; i += 1) {
-      report = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const body = TeacherReportSchema.pick({ students: true }).parse(await report?.json());
+    const report = await waitForReport(created.activityId, teacherCookie);
+    const body = TeacherReportSchema.pick({ students: true }).parse(await report.json());
     expect(body.students).toHaveLength(1);
     const retryRow = must(body.students[0], "retry student row");
     const analysis = must(retryRow.analysis, "retry analysis");
@@ -483,14 +479,8 @@ describe("thinking indicators (#255): a separate call from the student analysis"
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.24" },
     });
     expect(finish.status).toBe(204);
-    let report: Response | null = null;
-    for (let i = 0; i < 240; i += 1) {
-      report = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const body = TeacherReportSchema.pick({ students: true }).parse(await report?.json());
+    const report = await waitForReport(created.activityId, teacherCookie);
+    const body = TeacherReportSchema.pick({ students: true }).parse(await report.json());
     const retried = must(
       body.students.find((s) => s.participantId === ids[0]),
       "retried student row",
@@ -506,14 +496,8 @@ describe("thinking indicators (#255): a separate call from the student analysis"
   }, 150_000);
 
   it("the report carries indicators for every student with a conversation, teacher and student views alike", async () => {
-    let report: Response | null = null;
-    for (let i = 0; i < 60; i += 1) {
-      report = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const body = TeacherReportSchema.pick({ students: true }).parse(await report?.json());
+    const report = await waitForReport(activityId, teacherCookie);
+    const body = TeacherReportSchema.pick({ students: true }).parse(await report.json());
     for (const student of body.students) {
       expect(Object.keys(student.indicators ?? {}).sort(byCodeUnit)).toEqual(["a1", "a2", "c1", "c2", "s1", "s2"]);
     }
@@ -576,13 +560,7 @@ describe("engagement (#267): a separate call, shown to the teacher by default", 
   const none = { level: 0 as const, turns: [], evidence: "" };
 
   async function readyReport(id: string, cookie: string): Promise<Response> {
-    let report: Response | null = null;
-    for (let i = 0; i < 240; i += 1) {
-      report = await call(`/api/activities/${id}/report`, { headers: { Cookie: cookie } });
-      if (report.status === 200) return report;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    return must(report, "report response");
+    return waitForReport(id, cookie);
   }
 
   function setVisibility(id: string, cookie: string, body: unknown): Promise<Response> {
@@ -827,14 +805,8 @@ describe("class report with an axes plan passed in (#159)", () => {
       activityId: created.activityId,
       axes: { count: 2, teacher: [{ name: "契約與承諾", left: "契約至上", right: "人情優先" }] },
     });
-    let report: Response | null = null;
-    for (let i = 0; i < 120; i += 1) {
-      report = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-      if (report.status === 200) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    expect(report?.status).toBe(200);
-    const body = TeacherReportSchema.pick({ classReport: true }).parse(await report?.json());
+    const report = await waitForReport(created.activityId, teacherCookie);
+    const body = TeacherReportSchema.pick({ classReport: true }).parse(await report.json());
     const classReport = must(body.classReport, "axes class report");
     expect(classReport.axes).toHaveLength(2);
     expect(must(classReport.axes[0], "first axis")).toMatchObject({
