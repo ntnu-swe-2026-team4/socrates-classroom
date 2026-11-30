@@ -5,6 +5,7 @@ import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { registerTestProvider } from "../src/llm/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf, type ServerMessage } from "../src/dialogue/ws/protocol";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -202,11 +203,12 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await registerStudent(classroomCode, "額度生");
     const provider = "activity-gateway";
     if (teacher === undefined) throw new Error("fixture teacher missing");
-    const params = { teacher: teacher.id, student: student.userId, provider, now: new Date().toISOString() };
+    const enc = await encryptKey(env, "test-key");
+    const params = { teacher: teacher.id, student: student.userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {
         sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-              VALUES ($teacher, $provider, 'enc', 'xxxx', 0, $now), ($student, $provider, 'enc', 'xxxx', 0, $now)`,
+              VALUES ($teacher, $provider, $enc, 'xxxx', 0, $now), ($student, $provider, $enc, 'xxxx', 0, $now)`,
         params,
       },
       {
@@ -221,7 +223,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "teacher-model" }, { id: "student-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.setProvider(faux.provider);
+      registerTestProvider(instance.core.endpoint, faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
@@ -262,7 +264,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "admin-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.setProvider(faux.provider);
+      registerTestProvider(instance.core.endpoint, faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
