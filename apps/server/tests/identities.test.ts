@@ -2,9 +2,9 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
-import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache } from "../src/oauth";
+import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache } from "../src/identity/oauth";
 import { call, cookieOf, field, must, rows, str, verifyUserEmail } from "./helpers";
-import { run } from "../src/db/d1";
+import { run } from "../src/kernel/d1";
 
 const migrations = inject("d1Migrations");
 const CLIENT_ID = "test-google-client-id";

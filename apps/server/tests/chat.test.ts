@@ -6,19 +6,18 @@ import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
-import { conversationIdOf, type ServerMessage } from "../src/ws/protocol";
+import { conversationIdOf, type ServerMessage } from "../src/dialogue/ws/protocol";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 
 vi.setConfig({ testTimeout: 15_000 });
 import { seedFixture } from "../src/seed";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
-import { encryptKey } from "../src/auth-crypto";
-import { all, batch, one, run } from "../src/db/d1";
-import type { Chat } from "../src/do/chat";
-import { BTW_THINKING_LEVEL, PROFILES } from "../src/pi/agents/profiles";
-import { SOCRATES_PROMPTS, socratesExtension } from "../src/pi/extensions/socrates";
-import { topicBlock, type Topic } from "../src/prompts/assemble";
+import { encryptKey } from "../src/llm/secret-box";
+import { all, batch, one, run } from "../src/kernel/d1";
+import type { Chat } from "../src/dialogue/chat";
+import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES as PROFILES } from "../src/dialogue/profiles";
+import { SOCRATES_PROMPTS, socratesExtension } from "../src/dialogue/extensions/socrates";
+import { topicBlock, type Topic } from "../src/dialogue/prompts/assemble";
 import {
   assistantText,
   call,
@@ -203,12 +202,11 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await registerStudent(classroomCode, "額度生");
     const provider = "activity-gateway";
     if (teacher === undefined) throw new Error("fixture teacher missing");
-    const enc = await encryptKey(env, "sk-test-teacher");
-    const params = { teacher: teacher.id, student: student.userId, provider, enc, now: new Date().toISOString() };
+    const params = { teacher: teacher.id, student: student.userId, provider, now: new Date().toISOString() };
     await batch(env.DB, [
       {
         sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-              VALUES ($teacher, $provider, $enc, 'xxxx', 0, $now), ($student, $provider, $enc, 'xxxx', 0, $now)`,
+              VALUES ($teacher, $provider, 'enc', 'xxxx', 0, $now), ($student, $provider, 'enc', 'xxxx', 0, $now)`,
         params,
       },
       {
@@ -223,7 +221,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "teacher-model" }, { id: "student-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      registerTestProvider(instance.core.endpoint, faux.provider);
+      instance.models.setProvider(faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
@@ -264,7 +262,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "admin-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      registerTestProvider(instance.core.endpoint, faux.provider);
+      instance.models.setProvider(faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {

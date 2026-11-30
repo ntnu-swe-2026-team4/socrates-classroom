@@ -77,7 +77,7 @@ describe("websearch extension (web_search + get_search_content)", () => {
   }, 30_000);
 
   it("store/find/slice unit semantics: bounded slice with a continuation hint, findText with surrounding context", async () => {
-    const { createResponseStore, slicePage, findPassages } = await import("../src/pi/extensions/websearch/store");
+    const { createResponseStore, slicePage, findPassages } = await import("../src/dialogue/extensions/websearch/store");
     const responses = createResponseStore();
     const id = responses.storeSearch([
       { query: "正義", answer: "a", error: null, results: [{ title: "T", url: "https://u", snippet: "s" }] },
@@ -96,7 +96,7 @@ describe("websearch extension (web_search + get_search_content)", () => {
   });
 
   it("fetch_content fetches any URL directly (no search-first gate; web is fully open)", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     const fakeAi = {
       websearch: async () =>
         new Response(JSON.stringify({ items: [] }), { headers: { "content-type": "application/json" } }),
@@ -123,7 +123,7 @@ describe("websearch extension (web_search + get_search_content)", () => {
   });
 
   it("redirect hops must stay same-site (302 cross-site rejected; same-site allowed)", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     const fakeAi = {
       websearch: async () =>
         new Response(
@@ -185,7 +185,7 @@ describe("websearch extension (web_search + get_search_content)", () => {
 
 describe("fetch_content (readable/raw + cache + SSRF)", () => {
   it("validateUrl blocks localhost/private ranges/non-HTTP", async () => {
-    const { validateUrl } = await import("../src/pi/extensions/websearch/fetch");
+    const { validateUrl } = await import("../src/dialogue/extensions/websearch/fetch");
     expect(() => validateUrl("http://localhost/x")).toThrow("internal");
     expect(() => validateUrl("http://127.0.0.1/x")).toThrow("internal");
     expect(() => validateUrl("http://10.0.0.1/x")).toThrow("internal");
@@ -195,7 +195,7 @@ describe("fetch_content (readable/raw + cache + SSRF)", () => {
   });
 
   it("validateUrl bypass corpus: IPv6 mapped/expanded, CGNAT, benchmark, reserved ranges, WHATWG normalization", async () => {
-    const { validateUrl } = await import("../src/pi/extensions/websearch/fetch");
+    const { validateUrl } = await import("../src/dialogue/extensions/websearch/fetch");
     const blocked = [
       "http://[::1]/x",
       "http://[::]/x",
@@ -249,13 +249,13 @@ describe("fetch_content (readable/raw + cache + SSRF)", () => {
       });
     };
     try {
-      const { fetchPage } = await import("../src/pi/extensions/websearch/fetch");
+      const { fetchPage } = await import("../src/dialogue/extensions/websearch/fetch");
       const first = await fetchPage("https://example.com/page", "raw");
       expect(first.error).toBeNull();
       expect(first.content).toContain("hello body");
       expect(requests).toBe(1);
 
-      const { createResponseStore, slicePage } = await import("../src/pi/extensions/websearch/store");
+      const { createResponseStore, slicePage } = await import("../src/dialogue/extensions/websearch/store");
       const responses = createResponseStore();
       const fid = responses.storeFetched([{ url: first.url, title: first.title, content: first.content, error: null }]);
       const stored = responses.getStoredFetch(fid);
@@ -270,7 +270,7 @@ describe("fetch_content (readable/raw + cache + SSRF)", () => {
 
 describe("get_search_content for fetch records + paging continuity", () => {
   it("a fetch_content responseId is readable via get_search_content beyond the inline preview", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     const longBody = `<html><body>${"y".repeat(25_000)}</body></html>`;
     const fakeAi = {
       websearch: async () =>
@@ -318,7 +318,7 @@ describe("get_search_content for fetch records + paging continuity", () => {
   });
 
   it("slicePage hint offsets follow the delivered length — concatenating pages reproduces the original", async () => {
-    const { slicePage } = await import("../src/pi/extensions/websearch/store");
+    const { slicePage } = await import("../src/dialogue/extensions/websearch/store");
     const content = "x".repeat(30_000);
     let offset = 0;
     const delivered: string[] = [];
@@ -355,7 +355,7 @@ describe("websearch binding receiver seam (#442)", () => {
   }
 
   it("fetch_content keeps the binding receiver on toMarkdown — detached calls would TypeError like #439", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     const extension = createWebSearchExtension(fakeAiOf({ closed: false, toMarkdown: bindingToMarkdown }));
     const fetchTool = must(
       (extension.tools ?? []).find((tool) => tool.name === "fetch_content"),
@@ -369,7 +369,7 @@ describe("websearch binding receiver seam (#442)", () => {
   });
 
   it("web_search keeps the binding receiver on websearch — detached calls would TypeError like #439", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     function bindingWebsearch(this: BindingState, _args: unknown) {
       if (this.closed !== false) throw new TypeError("binding state unreachable");
       return Promise.resolve(
@@ -389,7 +389,7 @@ describe("websearch binding receiver seam (#442)", () => {
   });
 
   it("web_search failures surface in Workers Logs via console.warn (silent tool output hid the outage)", async () => {
-    const { createWebSearchExtension } = await import("../src/pi/extensions/websearch");
+    const { createWebSearchExtension } = await import("../src/dialogue/extensions/websearch");
     const extension = createWebSearchExtension(
       fakeAiOf({
         websearch: async () => new Response("payment required", { status: 402 }),

@@ -9,7 +9,7 @@ import {
   type ConversationView,
   type PromptSection,
 } from "@earendil-works/pi-durable";
-import { conversationIdOf, entryIdOf } from "../src/ws/protocol";
+import { conversationIdOf, entryIdOf } from "../src/dialogue/ws/protocol";
 import {
   ACTIVITY_MODES,
   type ActivityMode,
@@ -17,17 +17,17 @@ import {
   ThinkingIndicatorsSchema,
   type ThinkingIndicators,
 } from "@socrates/shared";
-import { SUBMIT_STUDENT_INDICATORS } from "../src/pi/extensions/report-submit";
+import { SUBMIT_STUDENT_INDICATORS } from "../src/classroom/extensions/report-submit";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
-import { sealAccountToken, type AccountTokenPurpose } from "../src/auth";
-import { run } from "../src/db/d1";
-import { parseServerMessage, type ServerMessage } from "../src/ws/protocol";
+import { sealAccountToken, type AccountTokenPurpose } from "../src/identity/auth";
+import { run } from "../src/kernel/d1";
+import { parseServerMessage, type ServerMessage } from "../src/dialogue/ws/protocol";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { Registry } from "@earendil-works/pi-durable";
-import type { ReportRunner } from "../src/do/report-runner";
+import type { ReportRunner } from "../src/classroom/report-runner";
 
 export function frames(socket: WebSocket): {
   list: ServerMessage[];

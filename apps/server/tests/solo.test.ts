@@ -6,11 +6,9 @@ import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
-import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/ws/protocol";
+import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/dialogue/ws/protocol";
 import { SoloThreadSchema } from "@socrates/shared";
-import { all, batch } from "../src/db/d1";
-import { encryptKey } from "../src/auth-crypto";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
+import { all, batch } from "../src/kernel/d1";
 import { z } from "zod";
 import { frames, latestView, str } from "./helpers";
 
@@ -309,12 +307,11 @@ describe("Solo chat WebSocket communication", () => {
     const { id } = SoloThreadSchema.parse(await created.json());
     const thread = `${ownerId}:${id}`;
     const provider = "account-gateway";
-    const enc = await encryptKey(env, "sk-test-solo");
-    const params = { owner: ownerId, other: userId, provider, enc, now: new Date().toISOString() };
+    const params = { owner: ownerId, other: userId, provider, now: new Date().toISOString() };
     await batch(env.DB, [
       {
         sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-              VALUES ($owner, $provider, $enc, 'xxxx', 0, $now), ($other, $provider, $enc, 'xxxx', 0, $now)`,
+              VALUES ($owner, $provider, 'enc', 'xxxx', 0, $now), ($other, $provider, 'enc', 'xxxx', 0, $now)`,
         params,
       },
       {
@@ -327,7 +324,7 @@ describe("Solo chat WebSocket communication", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "owner-model" }, { id: "other-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      registerTestProvider(instance.core.endpoint, faux.provider);
+      instance.models.setProvider(faux.provider);
     });
 
     const socket = await connectSolo(thread, cookie);

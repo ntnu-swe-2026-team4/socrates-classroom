@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createClefViolationClassifier } from "../src/pi/extensions/judgment/classify";
-import { createEmotionClassifier, emotionOf } from "../src/pi/extensions/avatar";
-import { topicBlock } from "../src/prompts/assemble";
+import { createClefViolationClassifier } from "../src/dialogue/extensions/judgment/classify";
+import { createEmotionClassifier, emotionOf } from "../src/dialogue/extensions/avatar";
+import { topicBlock } from "../src/dialogue/prompts/assemble";
 import { fakeAiOf, must } from "./helpers";
 
 function clefAi(answer: unknown, mode: "ok" | "throw" = "ok") {

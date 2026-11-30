@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { instructionsFor } from "../src/pi/agents/profiles";
-import { SOCRATES_PROMPTS } from "../src/pi/extensions/socrates";
+import { instructionsFor } from "../src/llm/agents/profiles";
+import { DIALOGUE_PROFILES } from "../src/dialogue/profiles";
+import { CLASSROOM_PROFILES } from "../src/classroom/profiles";
+import { SOCRATES_PROMPTS } from "../src/dialogue/extensions/socrates";
 import {
   classReportInput,
   lookupInput,
@@ -8,10 +10,10 @@ import {
   topicGenInput,
   violationToolReply,
   webContentBlock,
-} from "../src/prompts/assemble";
-import { VIOLATION_QUESTIONS } from "../src/pi/extensions/judgment/classify";
-import { EMOTION_QUESTION } from "../src/pi/extensions/avatar";
-import { clefChoicePrompt } from "../src/pi/clef-prompt";
+} from "../src/dialogue/prompts/assemble";
+import { VIOLATION_QUESTIONS } from "../src/dialogue/extensions/judgment/classify";
+import { EMOTION_QUESTION } from "../src/dialogue/extensions/avatar";
+import { clefChoicePrompt } from "../src/llm/clef-prompt";
 import { z } from "zod";
 import {
   ClassReportSubmissionSchema,
@@ -21,13 +23,13 @@ import {
   VIOLATION_TYPES,
   byCodeUnit,
 } from "@socrates/shared";
-import { PlannedClassReportSubmissionSchema } from "../src/pi/extensions/report-submit";
-import STUDENT_REPORT_RAW from "../src/prompts/student-report.md?raw";
-import CLASS_REPORT_RAW from "../src/prompts/class-report.md?raw";
-import CLASS_REPORT_AXES_RAW from "../src/prompts/class-report-axes.md?raw";
-import STUDENT_INDICATORS_RAW from "../src/prompts/student-indicators.md?raw";
-import BTW_RAW from "../src/prompts/btw.md?raw";
-import STUDENT_ENGAGEMENT_RAW from "../src/prompts/student-engagement.md?raw";
+import { PlannedClassReportSubmissionSchema } from "../src/classroom/extensions/report-submit";
+import STUDENT_REPORT_RAW from "../src/classroom/prompts/student-report.md?raw";
+import CLASS_REPORT_RAW from "../src/classroom/prompts/class-report.md?raw";
+import CLASS_REPORT_AXES_RAW from "../src/classroom/prompts/class-report-axes.md?raw";
+import STUDENT_INDICATORS_RAW from "../src/classroom/prompts/student-indicators.md?raw";
+import BTW_RAW from "../src/dialogue/prompts/btw.md?raw";
+import STUDENT_ENGAGEMENT_RAW from "../src/classroom/prompts/student-engagement.md?raw";
 
 const LANGS = ["zh", "en", "es"] as const;
 const activity = { title: "代理孕母", statement: "契約應該被遵守嗎？" };
@@ -42,7 +44,7 @@ describe("prompts (#161): what the report models receive is pinned", () => {
   ] as const) {
     for (const lang of LANGS) {
       it(`${name} instructions in ${lang}`, () => {
-        expect(instructionsFor(name, lang)).toMatchSnapshot();
+        expect(instructionsFor(CLASSROOM_PROFILES[name], lang)).toMatchSnapshot();
       });
     }
   }
@@ -102,12 +104,18 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     });
   }
 
-  for (const name of ["topic-gen", "lookup"] as const) {
+  for (const name of ["topic-gen"] as const) {
     for (const lang of LANGS) {
       it(`${name} instructions in ${lang}`, () => {
-        expect(instructionsFor(name, lang)).toMatchSnapshot();
+        expect(instructionsFor(CLASSROOM_PROFILES[name], lang)).toMatchSnapshot();
       });
     }
+  }
+
+  for (const lang of LANGS) {
+    it(`lookup instructions in ${lang}`, () => {
+      expect(instructionsFor(DIALOGUE_PROFILES.lookup, lang)).toMatchSnapshot();
+    });
   }
 
   it("btw instructions", () => {
