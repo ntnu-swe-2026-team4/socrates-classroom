@@ -1,17 +1,19 @@
-# 詰問 · 蘇格拉底對話教室
+# Enji（詰問）· 蘇格拉底對話教室
 
 [![Live](https://img.shields.io/badge/Live-socrates.g36maid.dev-251f16)](https://socrates.g36maid.dev/)
 [![操作指南](https://img.shields.io/badge/Guide-User%20Guide-3b82f6)](https://ntnu-swe-2026-team4.github.io/enji-info-site/)
 [![CI](https://github.com/ntnu-swe-2026-team4/socrates-classroom/actions/workflows/ci.yml/badge.svg)](https://github.com/ntnu-swe-2026-team4/socrates-classroom/actions/workflows/ci.yml)
 [![Deploy](https://github.com/ntnu-swe-2026-team4/socrates-classroom/actions/workflows/deploy.yml/badge.svg)](https://github.com/ntnu-swe-2026-team4/socrates-classroom/actions/workflows/deploy.yml)
 
-以蘇格拉底式詰問為核心的課堂思辨平台：讓大班課堂的每位學生都能與 AI 蘇格拉底一對一語音／文字對話，老師開班發議題、檢視逐人思辨分析與全班立場星圖。
+以蘇格拉底式反詰問為核心的課堂思辨平台：讓大班課堂的每位學生都能與 AI 蘇格拉底一對一語音／文字對話，老師開班發議題、檢視逐人思辨分析與全班立場星圖。
 
 **[線上體驗](https://socrates.g36maid.dev/)** · **[操作指南](https://ntnu-swe-2026-team4.github.io/enji-info-site/)** · **[文件地圖](#文件地圖)**
 
 ## 關於專案
 
-在大班教學中，老師難以同時與每位學生一對一深談。**詰問（Socrates Classroom）** 讓整班學生針對同一個課堂議題，各自與 AI 蘇格拉底展開即時追問對話；活動結束後自動彙整個人思辨表現與去識別化的全班觀點分布，協助老師把課堂討論聚焦在真正的分歧與盲點上。
+在大班教學中，老師難以同時與每位學生一對一深談。**Enji（詰問 · Socrates Classroom）** 讓整班學生針對同一個課堂議題，各自與 AI 蘇格拉底展開即時追問對話；活動結束後自動彙整個人思辨表現與去識別化的全班觀點分布，協助老師把課堂討論聚焦在真正的分歧與盲點上。
+
+> **為什麼叫 Enji？** 「詰」字拆開是「言」與「吉」，以台灣國語唸作 **Enji**；呼應平台「反詰式」對話的核心精神，品牌標誌概念也取「詰」字反過來寫成「吉言」的巧思。
 
 - **老師**：任何登入帳號建班即成為該班老師——管理班級議題集與行事曆、以邀請碼或 QR code 開啟課堂活動（亦可在測試模式平行演練），並於活動結束後檢視全班立場星圖與逐人報告。
 - **學生**：透過班級邀請加入多個教室，與 AI 蘇格拉底一對一對話、累積跨活動的個人思辨報告，也可隨時開啟單人自由提問。
