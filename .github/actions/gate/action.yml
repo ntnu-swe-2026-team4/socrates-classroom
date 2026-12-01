@@ -4,6 +4,12 @@ description: >-
   config drift check, typecheck, tests, cf build. Callers MUST run
   actions/checkout first: local action resolution requires a populated workspace.
 
+inputs:
+  mode:
+    description: Build mode passed to cf build (dev or production)
+    required: false
+    default: production
+
 runs:
   using: composite
   steps:
@@ -37,6 +43,6 @@ runs:
       run: pnpm test
       shell: bash
     - name: cf build (client + worker into Build Output)
-      run: pnpm exec cf build
+      run: pnpm exec cf build --mode "${{ inputs.mode }}"
       shell: bash
       working-directory: apps/web

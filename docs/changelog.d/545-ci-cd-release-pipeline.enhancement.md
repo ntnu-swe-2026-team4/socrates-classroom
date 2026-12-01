@@ -1,0 +1,1 @@
+- 拆分 CI/CD 為 `dev`（合併 `main` 自動遷移 dev D1 並部署至 `dev.socrates.g36maid.dev`）與 `production`（Release PR 自動打 SemVer tag、建立 GitHub Release 並經 Environment 核准部署正式站）雙環境流程（#545）

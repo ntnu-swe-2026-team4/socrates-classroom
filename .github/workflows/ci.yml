@@ -20,12 +20,24 @@ jobs:
       CF_SEND_TELEMETRY: "false"
     steps:
       - uses: actions/checkout@v7
-      - name: Shared gate (install / lint / yamllint / config-drift / typecheck / test / cf build)
+      - name: Shared gate (install / lint / yamllint / config-drift / typecheck / test / cf build production)
         uses: ./.github/actions/gate
-      - name: cf deploy dry-run and required secret warning (no credentials needed, fork-PR safe)
+        with:
+          mode: production
+      - name: cf deploy dry-run and required secret warning (production, fork-PR safe)
         run: |
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode production --dry-run
+        working-directory: apps/web
+        env:
+          AUTH_SECRET: ci-only-placeholder
+          BYOK_ENC_KEY: ci-only-placeholder
+          SEED_TOKEN: ci-only-placeholder
+      - name: cf build + deploy dry-run and required secret warning (dev, fork-PR safe)
+        run: |
+          pnpm exec cf build --mode dev
+          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
+          pnpm exec cf deploy --prebuilt --mode dev --dry-run
         working-directory: apps/web
         env:
           AUTH_SECRET: ci-only-placeholder

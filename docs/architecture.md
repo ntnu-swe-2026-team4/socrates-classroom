@@ -234,28 +234,31 @@ apps/web/src/api        import { hc } from "hono/client"; hc<RpcApp>("/api")
 
 ## 8. CI/CD（.github/workflows）
 
-兩個 workflow 共用 `.github/actions/gate` composite action（同一份步驟清單，避免兩處手抄漂移）；caller 先 `actions/checkout` 再掛 gate（local action 引用需先有 checkout）。
+`ci.yml` 與 `deploy.yml` 共用 `.github/actions/gate` composite action（支援 `mode: dev | production`，避免多處手抄漂移）；caller 先 `actions/checkout` 再掛 gate（local action 引用需先有 checkout）。
 
 ```yaml
 # actions/gate（ci.yml 與 deploy.yml 共用）：全部閘門，不需要 secrets
-- uses: pnpm/action-setup + actions/setup-node@v6 (node 26, cache pnpm)
+- uses: pnpm/action-setup + actions/setup-node@v7 (node 26, cache pnpm)
 - run: pnpm install --frozen-lockfile
 - run: pnpm lint # biome
 - run: yamllint . # workflows / pnpm-workspace（版本鎖 yamllint==1.38.0）
 - run: pnpm --filter @socrates/server run gen-config && git diff --exit-code # config.gen 漂移檢查
 - run: pnpm typecheck # server build:types → web tsc（RpcApi 宣告先產出）
-- run: pnpm test # pnpm -r test：server（workerd 真runtime，hookTimeout 120s）+ web
-- run: pnpm exec cf build # apps/web：client assets + worker bundle
+- run: pnpm test # pnpm -r test：server（workerd 真 runtime，hookTimeout 120s）+ web
+- run: pnpm exec cf build --mode <dev|production> # apps/web：client assets + worker bundle
 
-# ci.yml（PR + push main）：checkout + gate，接著不需要 secrets 的驗證
+# ci.yml（PR + push main）：驗證 production 與 dev 兩套 mode 的 secret-drift + dry-run（免 secrets）
 - run: pnpm exec cf deploy --prebuilt --mode production --dry-run
+- run: pnpm exec cf build --mode dev && pnpm exec cf deploy --prebuilt --mode dev --dry-run
 
-# deploy.yml（push main）：checkout + gate，同一產物部署
-- run: pnpm exec cf d1 migrations apply $D1_DATABASE_ID --dir ../server/migrations
-- run: pnpm exec cf deploy --prebuilt --mode production # 唯一拿 secrets 的 step
+# deploy.yml（push main → dev；push tag v* 或 release.yml workflow_call → production）
+- run: D1 migrations（由建置產物 worker.config.json 取出對應 mode 的 DB.id）
+- run: pnpm exec cf deploy --prebuilt --mode <dev|production> --secrets-file <file> --tag <version>
+
+# release.yml（Release PR 合併進 main 或 workflow_dispatch）：建 SemVer tag + GitHub Release → workflow_call deploy.yml (production)
 ```
 
-- secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`D1_DATABASE_ID`；runtime secrets 走 `cf deploy` 環境注入（`AUTH_SECRET`、`BYOK_ENC_KEY`、`SEED_TOKEN`——見 `docs/cf.md` §Secrets）
+- secrets 與環境保護：GitHub Environments `dev`（自動部署 `dev.socrates.g36maid.dev`）與 `production`（Required Reviewers 核准後部署 `socrates.g36maid.dev`），詳見 [`cf.md`](./cf.md#cicd)
 - **D1 migration 重置決策（2026-11-08）**：從未部署過（所有 deploy run 都在 migration step 因缺 `D1_DATABASE_ID` 失敗），`001_init.sql` 原地重寫為 v4 schema（8 表，2026-11-10 併入 001-005 為單檔）——不做前向 migration。本地若殘留 v3 D1：刪掉 `.cloudflare/state`（或對應 persist 目錄）重來即可；`d1_migrations` 狀態與新 001 不相容是預期行為
 - wrangler 僅存於 devDependencies（cf 的建置後端 + `wrangler tail`）
 
