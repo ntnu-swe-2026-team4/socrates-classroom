@@ -23,7 +23,11 @@
     "format": "biome format --write .",
     "migrate": "pnpm --filter @socrates/web migrate",
     "seed": "pnpm --filter @socrates/server seed",
-    "deploy": "pnpm --filter @socrates/web deploy"
+    "deploy": "pnpm --filter @socrates/web deploy",
+    "changelog:check": "node scripts/changelog.ts check",
+    "changelog:new": "node scripts/changelog.ts new",
+    "changelog:release": "node scripts/changelog.ts release",
+    "changelog:notes": "node scripts/changelog.ts notes"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
