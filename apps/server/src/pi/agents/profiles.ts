@@ -23,6 +23,8 @@ import type { Env } from "../../env";
 import { createEndpoint } from "../../llm/endpoint/adapter";
 import type { LlmEndpoint, LlmTrafficClass } from "../../llm/endpoint/contract";
 import { portsOf } from "../../endpoint";
+
+export { NoAvailableModelError } from "../../llm/endpoint/adapter";
 import { socratesExtension } from "../../dialogue/extensions/socrates";
 import { createAvatarExtension } from "../../dialogue/extensions/avatar";
 import { createJudgmentExtension } from "../../dialogue/extensions/judgment";
