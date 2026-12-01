@@ -25,6 +25,7 @@ afterEach(async () => {
   const namespace = must(env.RoutingLedger, "RoutingLedger binding");
   for (const id of await listDurableObjectIds(namespace)) {
     await runInDurableObject(namespace.get(id), async (_instance, state) => {
+      await state.storage.deleteAlarm();
       await state.storage.deleteAll();
     });
   }

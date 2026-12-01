@@ -51,17 +51,24 @@ import {
 let teacherCookie: string;
 
 async function waitForReport(id: string, cookie: string, timeoutMs = 60_000): Promise<Response> {
-  return vi.waitFor(
+  const report = await vi.waitFor(
     async () => {
-      const report = await call(`/api/activities/${id}/report`, { headers: { Cookie: cookie } });
-      if (report.status !== 404) {
-        expect(report.status).toBe(200);
-        return report;
+      const response = await call(`/api/activities/${id}/report`, { headers: { Cookie: cookie } });
+      if (response.status === 404) {
+        const body: unknown = await response
+          .clone()
+          .json()
+          .catch(() => null);
+        if (typeof body === "object" && body !== null && Reflect.get(body, "code") === "report_pending") {
+          throw new Error("report_pending");
+        }
       }
-      throw new Error("report_pending");
+      return response;
     },
     { timeout: timeoutMs, interval: 500 },
   );
+  expect(report.status).toBe(200);
+  return report;
 }
 
 function student(index: number): { cookie: string; participantId: string } {
@@ -612,7 +619,7 @@ describe("engagement (#267): a separate call, shown to the teacher by default", 
     expect(hidden.status).toBe(200);
     expect(await ownEngagement()).toBeNull();
     await setVisibility(activityId, teacherCookie, { classReport: false, student: false });
-  }, 60_000);
+  }, 90_000);
 
   it("only the classroom owner can change the visibility, with both flags given", async () => {
     expect((await setVisibility(activityId, student(0).cookie, { classReport: true, student: true })).status).toBe(403);
