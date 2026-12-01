@@ -165,7 +165,6 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
  */
 export interface ProfileRuntime {
   endpoint: LlmEndpoint;
-  env: Env;
 }
 
 export async function openProfileHarness(
@@ -178,7 +177,7 @@ export async function openProfileHarness(
   const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
   return {
     harness,
-    runtime: { endpoint, env },
+    runtime: { endpoint },
     teacherId: teacherOf ? await teacherOf() : null,
   };
 }

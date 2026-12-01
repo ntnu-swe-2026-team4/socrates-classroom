@@ -98,7 +98,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     ]);
     const models = endpoint.models;
     const harness = await Harness.open(new MemoryStorage(), { models, registry: createRegistry() }, BACKGROUND_CONTEXT);
-    const runtime = { endpoint, env };
+    const runtime = { endpoint };
     const { text, conversation } = await runProfile(harness, runtime, "lookup", "什麼是功利主義？", null, {
       lang: "es",
     });
@@ -122,7 +122,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
         { stopReason: "toolUse" },
       ),
     ]);
-    const esRuntime = { endpoint: esEndpoint, env };
+    const esRuntime = { endpoint: esEndpoint };
     const esRun = await runProfile(esHarness, esRuntime, "student-report", "學生（1）：我覺得……", null, {
       lang: "es",
       submitTool: SUBMIT_STUDENT_ANALYSIS,
@@ -150,7 +150,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       ),
     ]);
     const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-    const runtime = { endpoint, env };
+    const runtime = { endpoint };
     const { payload, text } = await runProfile(harness, runtime, "class-report", "## Roster: 1", null, {
       submitTool: SUBMIT_CLASS_REPORT,
     });

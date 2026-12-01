@@ -37,11 +37,10 @@ export type { LlmEndpoint, LlmTrafficClass } from "./contract";
 
 const GROUP_PROVIDER_ID = "socrates";
 const GROUP_API = "socrates-group";
-const UNROUTED_KEY = "unrouted";
 const TEACHER_SCOPE_PREFIX = "teacher:";
 const TRAFFIC_CLASSES: readonly LlmTrafficClass[] = ["interactive", "judgment", "batch"];
 
-const PROVIDER_ENV_NAMES = new Set(
+export const PROVIDER_ENV_NAMES = new Set(
   Object.values(gatewayConfig.providers).flatMap((def) => (def.baseUrlEnv ? [def.baseUrlEnv] : [])),
 );
 
@@ -209,7 +208,7 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
 async function pickOf(context: GroupContext, scope: GroupScope) {
   const members = await context.ports.keyedMembersOf(scope.teacherId);
   const canServe = (entry: { provider: string; model: string }): boolean =>
-    context.models.getModel(entry.provider, entry.model) !== undefined;
+    entry.provider !== GROUP_PROVIDER_ID && context.models.getModel(entry.provider, entry.model) !== undefined;
   const decision = await context.router.pick(scope.trafficClass, canServe, members);
   if (!decision && !context.faux()) throw new NoAvailableModelError();
   const decided: DecidedMember | null =
@@ -244,6 +243,12 @@ function groupGeneratorOf(
   return async function* (): AsyncGenerator<AssistantMessageEvent> {
     const { decision, decided, target } = await pickOf(context, scope);
     let verdict: LlmVerdict = "error";
+    let settled = false;
+    const settleOnce = async (value: LlmVerdict) => {
+      if (settled || !decision) return;
+      settled = true;
+      await context.router.settle(decision, value);
+    };
     try {
       let apiKey: string | undefined;
       if (decided) {
@@ -252,20 +257,22 @@ function groupGeneratorOf(
           model: target.id,
           credential: decided.credential,
         });
-        if (resolved === null) throw new Error(`credential_unavailable:${decided.provider}`);
+        if (resolved === null || resolved === "") throw new Error(`credential_unavailable:${decided.provider}`);
         apiKey = resolved;
       }
       for await (const event of delegate(target, apiKey)) {
         if (event.type === "done") {
           verdict = "ok";
           if (decided) await recordKeyedUsageSafe(context, decided, event.message);
+          await settleOnce(verdict);
         } else if (event.type === "error") {
           verdict = event.reason === "aborted" ? "ok" : "error";
+          await settleOnce(verdict);
         }
         yield event;
       }
     } finally {
-      if (decision) await context.router.settle(decision, verdict);
+      await settleOnce(verdict);
     }
   };
 }
@@ -300,7 +307,7 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
     auth: {
       apiKey: {
         name: "Socrates group (routed)",
-        resolve: async () => ({ auth: { apiKey: UNROUTED_KEY }, source: "routed" }),
+        resolve: async () => ({ auth: {}, source: "routed" }),
       },
     },
     models: [...materialized.values()],
@@ -308,15 +315,21 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
       [GROUP_API]: {
         stream: (model: Model<Api>, ctx: TranscriptContext, options?: StreamOptions) =>
           lazyStream(model, async () =>
-            groupGeneratorOf(context, scopeOf(model), (target, apiKey) =>
-              context.models.stream(target, ctx, apiKey === undefined ? options : { ...options, apiKey }),
-            )(),
+            groupGeneratorOf(context, scopeOf(model), (target, apiKey) => {
+              const { apiKey: _ignored, ...forwarded } = options ?? {};
+              return context.models.stream(target, ctx, apiKey === undefined ? forwarded : { ...forwarded, apiKey });
+            })(),
           ),
         streamSimple: (model: Model<Api>, ctx: TranscriptContext, options?: SimpleStreamOptions) =>
           lazyStream(model, async () =>
-            groupGeneratorOf(context, scopeOf(model), (target, apiKey) =>
-              context.models.streamSimple(target, ctx, apiKey === undefined ? options : { ...options, apiKey }),
-            )(),
+            groupGeneratorOf(context, scopeOf(model), (target, apiKey) => {
+              const { apiKey: _ignored, ...forwarded } = options ?? {};
+              return context.models.streamSimple(
+                target,
+                ctx,
+                apiKey === undefined ? forwarded : { ...forwarded, apiKey },
+              );
+            })(),
           ),
       },
     },
@@ -344,6 +357,12 @@ function readonlyModelsFacade(models: MutableModels, ensureGroupModel: (id: stri
         };
       }
       const value = Reflect.get(target, property, receiver);
+      if (
+        typeof value === "function" &&
+        (property === "setProvider" || property === "deleteProvider" || property === "clearProviders")
+      ) {
+        return () => undefined;
+      }
       return typeof value === "function" ? value.bind(target) : value;
     },
   });

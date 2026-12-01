@@ -8,6 +8,7 @@ import { createProvider } from "@earendil-works/pi-ai/models";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import type { AssistantMessage, AssistantMessageEvent, Model, StreamOptions } from "@earendil-works/pi-ai";
 import { createEndpoint, groupModelIdOf, parseGroupModelId, registerTestProvider } from "../src/llm/endpoint/adapter";
+import { fakeAiOf } from "./helpers";
 import type { LlmEndpointPorts, LlmUsageSample } from "../src/llm/endpoint/contract";
 import type { UsageSample } from "../src/gateway/usage";
 
@@ -234,8 +235,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     const groupB = await endpoint.groupOf("u_b", "interactive");
     expect(groupA?.model.id).toBe("teacher:u_a:interactive");
     expect(groupB?.model.id).toBe("teacher:u_b:interactive");
-    if (!groupA || !groupB || groupA.model.type === "image" || groupA.model.type === "classifier") throw new Error();
-    if (groupB.model.type === "image" || groupB.model.type === "classifier") throw new Error();
+    if (!groupA || !groupB) throw new Error();
 
     const [resA, resB] = await Promise.all([
       endpoint.models.completeSimple(groupA.model, {
@@ -321,7 +321,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     registerTestProvider(endpoint, provider);
 
     const group = await endpoint.groupOf("u_missing", "interactive");
-    if (!group || group.model.type === "image" || group.model.type === "classifier") throw new Error();
+    if (!group) throw new Error();
     const res = await endpoint.models.completeSimple(group.model, {
       messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
     });
@@ -343,5 +343,159 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
       teacherId: null,
       trafficClass: "interactive",
     });
+  });
+
+  it("never leaks a routed placeholder key: unkeyed/platform legs see options.apiKey undefined", async () => {
+    const seenKeys: Array<{ apiKey: string | undefined }> = [];
+    const spyProvider = createProvider({
+      id: "workers-ai",
+      name: "workers-ai",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "binding spy",
+          resolve: async () => ({ auth: {}, source: "binding" }),
+        },
+      },
+      models: [
+        {
+          id: "@cf/zai-org/glm-5.3",
+          name: "@cf/zai-org/glm-5.3",
+          api: "openai-completions",
+          provider: "workers-ai",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("workers-ai", "@cf/zai-org/glm-5.3", "unexpected"),
+                };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                seenKeys.push({ apiKey: options?.apiKey });
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("workers-ai", "@cf/zai-org/glm-5.3", "ok"),
+                };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(fakePorts({ mode: "mock", ai: fakeAiOf({}) }));
+    registerTestProvider(endpoint, spyProvider);
+
+    const group = await endpoint.groupOf(null, "interactive");
+    if (!group) throw new Error();
+    const res = await endpoint.models.completeSimple(
+      group.model,
+      {
+        messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+      },
+      {
+        apiKey: "caller-placeholder",
+      },
+    );
+    expect(res.stopReason).toBe("stop");
+    expect(seenKeys).toEqual([{ apiKey: undefined }]);
+  });
+
+  it("settles the router lease before completeSimple resolves", async () => {
+    const settleOrder: string[] = [];
+    const testProvider = createProvider({
+      id: "test-settle",
+      name: "test-settle",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-settle",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-settle", "m-1", "unexpected") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-settle", "m-1", "ok") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const settle = async (lease: string, verdict: string) => {
+      settleCalls.push({ lease, verdict });
+    };
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        ledger: {
+          idFromName: (name) => ({ toString: () => name, equals: () => false, name }),
+          get: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-1" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle,
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-settle",
+            model: "m-1",
+            credential: "teacher:u_settle",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-settle",
+        recordKeyedUsage: async () => {
+          settleOrder.push("usage");
+        },
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const group = await endpoint.groupOf("u_settle", "interactive");
+    if (!group) throw new Error();
+    const res = await endpoint.models.completeSimple(group.model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("stop");
+    expect(settleCalls).toEqual([{ lease: "lease-1", verdict: "ok" }]);
+    expect(settleOrder).toEqual(["usage"]);
   });
 });

@@ -1,6 +1,7 @@
 import { decryptKey } from "./auth-crypto";
 import { one } from "./db/d1";
 import type { Env } from "./env";
+import { PROVIDER_ENV_NAMES } from "./llm/endpoint/adapter";
 import {
   ADMIN_CREDENTIAL_PREFIX,
   TEACHER_CREDENTIAL_PREFIX,
@@ -39,19 +40,29 @@ export function portsOf(env: Env): LlmEndpointPorts {
     recordKeyedUsage: (decided, sample) => recordKeyedUsage(env, decided, sample),
     keyOf: async (member) => {
       const row = isTeacherCredential(member.credential)
-        ? await one<KeyRow>(env.DB, "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid", {
-            uid: member.credential.slice(TEACHER_CREDENTIAL_PREFIX.length),
-            pid: member.provider,
-          })
+        ? await one<KeyRow>(
+            env.DB,
+            "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid AND disabled_by IS NULL",
+            {
+              uid: member.credential.slice(TEACHER_CREDENTIAL_PREFIX.length),
+              pid: member.provider,
+            },
+          )
         : isAdminCredential(member.credential)
-          ? await one<KeyRow>(env.DB, "SELECT key_enc FROM admin_keys WHERE id = $id", {
-              id: member.credential.slice(ADMIN_CREDENTIAL_PREFIX.length),
-            })
+          ? await one<KeyRow>(
+              env.DB,
+              "SELECT key_enc FROM admin_keys WHERE id = $id AND provider_id = $pid AND zdr_status = 'approved'",
+              {
+                id: member.credential.slice(ADMIN_CREDENTIAL_PREFIX.length),
+                pid: member.provider,
+              },
+            )
           : null;
       if (!row) return null;
       return decryptKey(env, row.key_enc);
     },
     envSecretOf: (name) => {
+      if (!PROVIDER_ENV_NAMES.has(name)) return undefined;
       const value = Reflect.get(env, name);
       return typeof value === "string" ? value : undefined;
     },

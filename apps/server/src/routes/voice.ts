@@ -114,11 +114,13 @@ export function voiceRoutes() {
       if (c.env.TTS_MODEL && !BindingModelSchema.safeParse(c.env.TTS_MODEL).success) {
         fail(500, "internal_error");
       }
-      const oneShot = sharedEndpoint(c.env).oneShot;
-      const ttsModel = c.env.TTS_MODEL ?? oneShot.models.voice.tts;
+      const ttsModel = c.env.TTS_MODEL ?? sharedEndpoint(c.env).oneShot.models.voice.tts;
       if (c.env.AI && ttsModel) {
         try {
-          const result: unknown = await oneShot.run(ttsModel, bindingTtsInput(ttsModel, input.text, input.lang));
+          const result: unknown = await sharedEndpoint(c.env).oneShot.run(
+            ttsModel,
+            bindingTtsInput(ttsModel, input.text, input.lang),
+          );
           if (typeof result === "object" && result !== null) {
             const inner: unknown = Reflect.get(result, "result");
             if (typeof inner === "object" && inner !== null) {
