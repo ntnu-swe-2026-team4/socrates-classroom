@@ -1,5 +1,5 @@
-import type { Ai } from "@cloudflare/workers-types";
-import type { AnyModel, FauxProviderHandle, Usage } from "@earendil-works/pi-ai";
+import type { Ai, DurableObjectId } from "@cloudflare/workers-types";
+import type { Api, FauxProviderHandle, Model, Usage } from "@earendil-works/pi-ai";
 import type { Models } from "@earendil-works/pi-ai/models";
 
 export type LlmTrafficClass = "interactive" | "judgment" | "batch";
@@ -22,7 +22,7 @@ export interface LlmGroup {
   id: string;
   strategy: LlmRouteStrategy;
   members: readonly LlmGroupMember[];
-  model: AnyModel;
+  model: Model<Api>;
 }
 
 export interface LlmOneShotModels {
@@ -43,7 +43,7 @@ export interface LlmOneShot {
 
 export interface LlmEndpoint {
   readonly models: Models;
-  readonly default: AnyModel;
+  readonly default: Model<Api>;
   readonly faux: FauxProviderHandle | null;
   readonly oneShot: LlmOneShot;
   groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<LlmGroup | undefined>;

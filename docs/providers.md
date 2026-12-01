@@ -401,7 +401,7 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
-`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
+`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）、`mode`（`mock`｜`live`，faux provider 停用點）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
 
 ### 呼叫面收斂（複雜度往下降）
 
