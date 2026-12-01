@@ -1,39 +1,34 @@
-import type { Ai, DurableObjectId } from "@cloudflare/workers-types";
+import type { Ai } from "@cloudflare/workers-types";
 import type { Api, FauxProviderHandle, Model, Usage } from "@earendil-works/pi-ai";
 import type { Models } from "@earendil-works/pi-ai/models";
 
 export type LlmTrafficClass = "interactive" | "judgment" | "batch";
-export type LlmRouteStrategy = "order" | "cheap" | "fast";
 export type LlmVerdict = "ok" | "error";
 
-export interface LlmGroupMember {
-  provider: string;
-  model: string;
-  credential: string;
+export interface LlmCredentialRef {
+  readonly provider: string;
+  readonly credential: string;
+}
+
+export interface LlmGroupMember extends LlmCredentialRef {
+  readonly model: string;
 }
 
 export interface LlmKeyedMember extends LlmGroupMember {
-  maxConcurrency: number;
-  providerMaxConcurrency: number | null;
-  priority: number;
-}
-
-export interface LlmGroup {
-  id: string;
-  strategy: LlmRouteStrategy;
-  members: readonly LlmGroupMember[];
-  model: Model<Api>;
+  readonly maxConcurrency: number;
+  readonly providerMaxConcurrency: number | null;
+  readonly priority: number;
 }
 
 export interface LlmOneShotModels {
-  voice: { stt: string; tts: string };
-  classifiers: { emotion: string; violation: string };
+  readonly voice: { readonly stt: string; readonly tts: string };
+  readonly classifiers: { readonly emotion: string; readonly violation: string };
 }
 
 export interface LlmUsageSample {
-  provider: string;
-  model: string;
-  usage: Usage;
+  readonly provider: string;
+  readonly model: string;
+  readonly usage: Usage;
 }
 
 export interface LlmOneShot {
@@ -45,17 +40,15 @@ export interface LlmEndpoint {
   readonly models: Models;
   readonly default: Model<Api>;
   readonly faux: FauxProviderHandle | null;
-  readonly oneShot: LlmOneShot;
-  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<LlmGroup | undefined>;
+  readonly oneShot: LlmOneShot | null;
+  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): Model<Api>;
   capacityOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<number>;
 }
 
-export type LlmEndpointFactory = (ports: LlmEndpointPorts) => LlmEndpoint;
-
 export interface LlmLedgerCandidate {
-  key: LlmGroupMember;
-  maxConcurrency: number;
-  providerMaxConcurrency: number | null;
+  readonly key: LlmGroupMember;
+  readonly maxConcurrency: number;
+  readonly providerMaxConcurrency: number | null;
 }
 
 export interface LlmLedgerShard {
@@ -66,18 +59,17 @@ export interface LlmLedgerShard {
 }
 
 export interface LlmLedgerNamespace {
-  idFromName(shard: string): DurableObjectId;
-  get(id: DurableObjectId): LlmLedgerShard;
+  getByName(shard: string): LlmLedgerShard;
 }
 
-export interface LlmEndpointPorts {
-  mode: "mock" | "live";
-  ai: Ai | null;
-  dgxBaseUrl: string | undefined;
-  fauxTokensPerSecond: number | undefined;
-  ledger: LlmLedgerNamespace | null;
-  keyedMembersOf: (teacherId: string | null) => Promise<LlmKeyedMember[]>;
-  keyOf: (member: LlmGroupMember) => Promise<string | null>;
-  recordKeyedUsage: (decided: { provider: string; credential: string } | null, sample: LlmUsageSample) => Promise<void>;
-  envSecretOf: (name: string) => string | undefined;
-}
+export type LlmEndpointMode =
+  | { readonly mode: "live"; readonly ai: Ai }
+  | { readonly mode: "mock"; readonly ai?: Ai | null; readonly fauxTokensPerSecond?: number };
+
+export type LlmEndpointPorts = LlmEndpointMode & {
+  readonly ledger?: LlmLedgerNamespace | null;
+  readonly keyedMembersOf: (teacherId: string | null) => Promise<readonly LlmKeyedMember[]>;
+  readonly keyOf: (ref: LlmCredentialRef) => Promise<string | null>;
+  readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
+  readonly envSecretOf: (name: string) => string | undefined;
+};

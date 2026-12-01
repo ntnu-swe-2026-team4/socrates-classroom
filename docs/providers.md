@@ -383,14 +383,14 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 ### 表面（對上層）
 
-| 成員                                  | 語意                                                                                                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `models`（唯讀 `Models`）             | 供 `PiHarness` 掛載的唯讀 models registry（含底層 providers 與虛擬 group provider）                                                                                                              |
-| `default`                             | 平台預設模型（compaction 與未指定 group 時的基底）                                                                                                                                               |
-| `groupOf(teacherId, trafficClass)`    | 所有對話、report runner、topic-gen、lookup 依擁有者（`teacherId` 或 `null` 平台鏈）與 traffic class 取得 group model（`llm` 契約完全去業務化，不含 `classroomId` 概念）                          |
-| `capacityOf(teacherId, trafficClass)` | ReportRunner 排程前的併發容量探測（同今日 `router.budget`：admitted member 的 maxConcurrency 總和、provider 上限封頂——是 slot 數、不是錢；批次並行度是 classroom/report 的業務規則，不沉進 llm） |
-| `oneShot`（全域單例）                 | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`                                             |
-| `faux`                                | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                               |
+| 成員                                  | 語意                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `models`（唯讀 `Models`）             | 供 `PiHarness` 掛載的唯讀 models registry（含底層 providers 與虛擬 group provider）                                                                                                                                       |
+| `default`                             | 平台預設模型（compaction 與未指定 group 時的基底）                                                                                                                                                                        |
+| `groupOf(teacherId, trafficClass)`    | 同步回傳虛擬 group `Model<Api>`；所有對話、report runner、topic-gen、lookup 依擁有者（`teacherId` 或 `null` 平台鏈）與 traffic class 取得 group model（`llm` 契約完全去業務化，不含 `classroomId` 概念，亦不於此先查 D1） |
+| `capacityOf(teacherId, trafficClass)` | ReportRunner 排程前的併發容量探測（同今日 `router.budget`：admitted member 的 maxConcurrency 總和、provider 上限封頂——是 slot 數、不是錢；批次並行度是 classroom/report 的業務規則，不沉進 llm）                          |
+| `oneShot`（全域單例，可為 `null`）    | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`；無 `ai` binding 時為 `null`                                         |
+| `faux`                                | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                                                        |
 
 ### 內化（對下層：契約不出現，adapter 實作）
 
@@ -401,7 +401,7 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
-`ai` binding、`RoutingLedger` namespace（結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）、`mode`（`mock`｜`live`，faux provider 停用點）、dgx／faux 設定。composition root（`apps/server`）接真 Env。
+以 `mode` discriminated union（`live` 必帶 `ai` binding、`mock` 選帶 `ai` 與 `fauxTokensPerSecond`）搭配 `RoutingLedger` namespace（`getByName` 結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）。composition root（`apps/server`）接真 Env。
 
 ### 呼叫面收斂（複雜度往下降）
 

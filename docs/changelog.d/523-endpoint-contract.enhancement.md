@@ -1,1 +1,0 @@
-- 定案 `LlmEndpoint` 統一契約（`createEndpoint`、`groupOf`、`oneShot`、`LlmEndpointPorts`），採虛擬 group model 承載 `(teacherId, trafficClass)` scope，取代跨模組 `Env` 耦合（#523）
