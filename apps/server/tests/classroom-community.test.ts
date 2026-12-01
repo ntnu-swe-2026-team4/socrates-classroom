@@ -15,7 +15,7 @@ import {
   startActivity,
   systemTopicId,
 } from "./helpers";
-import { one, run } from "../src/db/d1";
+import { one, run } from "../src/kernel/d1";
 import { seedFixture } from "../src/seed";
 
 const migrations = inject("d1Migrations");

@@ -7,10 +7,10 @@ import {
   runDurableObjectAlarm,
   runInDurableObject,
 } from "cloudflare:test";
-import { GatewayLedger } from "../src/gateway/ledger";
-import { run } from "../src/db/d1";
+import { GatewayLedger } from "../src/llm/gateway/ledger";
+import { run } from "../src/kernel/d1";
 import type { Env } from "../src/env";
-import type { LedgerKey } from "../src/gateway/gateway-schema";
+import type { LedgerKey } from "../src/llm/gateway/gateway-schema";
 
 const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
 
@@ -80,14 +80,14 @@ describe("gateway ledger (pi has no structured error state → records ok/error 
 
 describe("router chain walk (config-driven, cooldown-filtered)", () => {
   it("mock env (no AI binding, no DGX URL): empty chain → pick returns null", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const env = fakeEnv({ LLM_PROVIDER: "mock" });
     const router = getRouter(env);
     await expect(router.pick("interactive")).resolves.toBeNull();
   });
 
   it("config: workers-ai is one provider with two model entries, priority ordering correct", async () => {
-    const { gatewayConfig } = await import("../src/gateway/config.gen");
+    const { gatewayConfig } = await import("../src/llm/gateway/config.gen");
     const wa = gatewayConfig.providers["workers-ai"];
     expect(wa?.kind).toBe("binding");
     expect(wa?.models?.map((m) => m.id)).toEqual(["@cf/zai-org/glm-5.3", "@cf/zai-org/glm-4.7-flash"]);
@@ -99,8 +99,8 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
   });
 
   it("ledger unit = (provider, model, credential) — same provider, different models, accounted separately", async () => {
-    const { ledgerKey } = await import("../src/gateway/gateway-schema");
-    const cfg = (await import("../src/gateway/config.gen")).gatewayConfig;
+    const { ledgerKey } = await import("../src/llm/gateway/gateway-schema");
+    const cfg = (await import("../src/llm/gateway/config.gen")).gatewayConfig;
     const def = must(cfg.providers["workers-ai"], "workers-ai provider def");
     const flash = ledgerKey(
       { ...must(cfg.defaults.availability[0], "first availability"), credential: "teacher:t_unit_models" },
@@ -123,8 +123,8 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
   it("joins keys and model legs: order = provider sort_order then model sort_order; NULL limit falls back to the config default", async () => {
     const { env } = await import("cloudflare:workers");
     const { applyD1Migrations } = await import("cloudflare:test");
-    const { teacherLegsOf } = await import("../src/pi/credentials");
-    const { gatewayConfig } = await import("../src/gateway/config.gen");
+    const { teacherLegsOf } = await import("../src/llm/credentials");
+    const { gatewayConfig } = await import("../src/llm/gateway/config.gen");
     await applyD1Migrations(env.DB, inject("d1Migrations"));
 
     const at = "2026-11-18T00:00:00.000Z";
@@ -198,7 +198,7 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
   it("a teacher with no keys yields no legs", async () => {
     const { env } = await import("cloudflare:workers");
     const { applyD1Migrations } = await import("cloudflare:test");
-    const { teacherLegsOf } = await import("../src/pi/credentials");
+    const { teacherLegsOf } = await import("../src/llm/credentials");
     await applyD1Migrations(env.DB, inject("d1Migrations"));
     expect(await teacherLegsOf(env, "u_nobody")).toEqual([]);
   }, 60_000);
@@ -227,7 +227,7 @@ describe("provider aggregate cap (#152 follow-up: teacher_keys.max_concurrency b
   const own = (leg: { provider: string }) => leg.provider === "openrouter" || leg.provider === "deepseek";
 
   it("chain skips a provider's legs once their combined in-flight hits the provider cap; null cap never binds", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
 
     const capped = legs(2);
@@ -243,7 +243,7 @@ describe("provider aggregate cap (#152 follow-up: teacher_keys.max_concurrency b
   });
 
   it("budget = sum over providers of min(sum of legs, provider cap)", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     const capped = legs(2);
     const other = [
@@ -264,7 +264,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
   };
 
   it("teacher leg precedes the platform chain; canServe rejection falls through to the platform chain", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv({ DGX_BASE_URL: "http://spark:8888/v1" }));
     const chain = await router.chain("interactive", undefined, [teacherLeg]);
     expect(must(chain[0], "first chain leg")).toMatchObject({
@@ -278,7 +278,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
   });
 
   it("cooldown filters Router.chain: a leg with five straight failures is evicted, the next leg takes over", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     const failed: { entry: { provider: string; credential: string }; model: string }[] = [];
     for (let i = 0; i < 5; i += 1) {
@@ -293,7 +293,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
   });
 
   it("teacher leg is accounted independently: its cooldown does not affect the platform chain", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg]), "interactive teacher decision");
@@ -353,7 +353,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
   };
 
   it("reference to a nonexistent provider → parse rejects", async () => {
-    const { GatewayConfigSchema } = await import("../src/gateway/gateway-schema");
+    const { GatewayConfigSchema } = await import("../src/llm/gateway/gateway-schema");
     const result = GatewayConfigSchema.safeParse({
       ...base,
       defaults: { availability: [{ provider: "typo-name", credential: "platform", maxConcurrency: 1, priority: 1 }] },
@@ -362,7 +362,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
   });
 
   it("reference to a model the provider does not offer → parse rejects", async () => {
-    const { GatewayConfigSchema } = await import("../src/gateway/gateway-schema");
+    const { GatewayConfigSchema } = await import("../src/llm/gateway/gateway-schema");
     const result = GatewayConfigSchema.safeParse({
       ...base,
       defaults: {
@@ -381,7 +381,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
   });
 
   it("classifier/voice binding ids: typo or missing key fails fast", async () => {
-    const { GatewayConfigSchema } = await import("../src/gateway/gateway-schema");
+    const { GatewayConfigSchema } = await import("../src/llm/gateway/gateway-schema");
     const typoed = GatewayConfigSchema.safeParse({
       ...base,
       classifiers: { emotion: "clef-flash", violation: "@cf/cloudflare/clef-flash" },
@@ -411,7 +411,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
   });
 
   it("valid references → parse passes", async () => {
-    const { GatewayConfigSchema } = await import("../src/gateway/gateway-schema");
+    const { GatewayConfigSchema } = await import("../src/llm/gateway/gateway-schema");
     const result = GatewayConfigSchema.safeParse({
       ...base,
       defaults: {
@@ -443,7 +443,7 @@ describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy 
   const own = (entry: { provider: string }) => entry.provider === "openrouter";
 
   it("ConversationBusy releases the slot without recording a failure", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 6; i += 1) {
       const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
@@ -455,7 +455,7 @@ describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy 
   });
 
   it("a real failure settles as error: five straight failures cool the leg down", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
@@ -465,7 +465,7 @@ describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy 
   });
 
   it("success path leaves the slot to the caller's settle", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
     await expect(router.withRoute(decision, () => Promise.resolve("receipt"))).resolves.toBe("receipt");
@@ -493,7 +493,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   const own = (entry: { provider: string }) => entry.provider === "openrouter";
 
   it("two Router instances (= two isolates) cannot overshoot one leg's maxConcurrency", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const isolateA = getRouter(ledgerEnv());
     const isolateB = getRouter(ledgerEnv());
     const legs = leg("z-ai/glm-4.7-flash", 2);
@@ -504,7 +504,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("the per-provider cap spans both legs and both isolates", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const isolateA = getRouter(ledgerEnv());
     const isolateB = getRouter(ledgerEnv());
     expect(await isolateA.pick("interactive", own, twoLegs(4, 2))).not.toBeNull();
@@ -514,7 +514,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("cooldown learned in one isolate filters the chain in another", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const isolateA = getRouter(ledgerEnv());
     const isolateB = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
@@ -540,7 +540,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("fail-open: an unreachable ledger routes unaccounted instead of failing", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const down = () => Promise.reject(new Error("ledger down"));
     const broken = { getByName: () => ({ admit: down, reserve: down }) };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
@@ -553,7 +553,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("fail-open: budget degrades to 0 (report-runner falls back to its fixed batch) and settle failures are swallowed", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const broken = {
       getByName: () => ({
         admit: () => Promise.reject(new Error("ledger down")),
@@ -654,8 +654,8 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
   it("adminLegsOf lists keys ordered by sort order with the adminChain fallback and skips quota-capped keys", async () => {
     await seedKeyedPools();
     const { env } = await import("cloudflare:workers");
-    const { adminLegsOf } = await import("../src/pi/credentials");
-    const { gatewayConfig } = await import("../src/gateway/config.gen");
+    const { adminLegsOf } = await import("../src/llm/credentials");
+    const { gatewayConfig } = await import("../src/llm/gateway/config.gen");
     const legs = await adminLegsOf(env);
     expect(legs).toEqual([
       {
@@ -672,8 +672,8 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
   it("keyedLegsOf places teacher legs before admin legs; the chain keeps both ahead of the YAML binding legs", async () => {
     await seedKeyedPools();
     const { env } = await import("cloudflare:workers");
-    const { keyedLegsOf } = await import("../src/pi/credentials");
-    const { getRouter } = await import("../src/gateway/router");
+    const { keyedLegsOf } = await import("../src/llm/credentials");
+    const { getRouter } = await import("../src/llm/gateway/router");
 
     const legs = await keyedLegsOf(env, "u_chain");
     expect(legs.map((leg) => leg.credential)).toEqual(["teacher:u_chain", "admin:ak_a"]);
@@ -685,7 +685,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
   });
 
   it("same provider, teacher and admin credentials: cooldown on one leg does not touch the other", async () => {
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const router = getRouter(ledgerEnv());
     const teacherLeg = {
       provider: "openrouter",
@@ -718,7 +718,7 @@ describe("AI-only production registry (F1 regression: YAML provider id vs create
   it("pick resolves the workers-ai members through the real models registry without DGX or teacher keys", async () => {
     const { createEndpoint } = await import("../src/llm/endpoint/adapter");
     const { portsOf } = await import("../src/endpoint");
-    const { getRouter } = await import("../src/gateway/router");
+    const { getRouter } = await import("../src/llm/gateway/router");
     const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
     const env = fakeEnv({ AI: fakeAi });
     const endpoint = createEndpoint(portsOf(env));

@@ -5,20 +5,20 @@ import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { registerTestProvider } from "../src/llm/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
-import { conversationIdOf, type ServerMessage } from "../src/ws/protocol";
+import { conversationIdOf, type ServerMessage } from "../src/dialogue/ws/protocol";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 
 vi.setConfig({ testTimeout: 15_000 });
 import { seedFixture } from "../src/seed";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
-import { encryptKey } from "../src/auth-crypto";
-import { all, batch, one, run } from "../src/db/d1";
-import type { Chat } from "../src/do/chat";
-import { BTW_THINKING_LEVEL, PROFILES } from "../src/pi/agents/profiles";
-import { SOCRATES_PROMPTS, socratesExtension } from "../src/pi/extensions/socrates";
-import { topicBlock, type Topic } from "../src/prompts/assemble";
+import { encryptKey } from "../src/llm/secret-box";
+import { all, batch, one, run } from "../src/kernel/d1";
+import type { Chat } from "../src/dialogue/chat";
+import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
+import { SOCRATES_PROMPTS, socratesExtension } from "../src/dialogue/extensions/socrates";
+import { topicBlock, type Topic } from "../src/dialogue/prompts/assemble";
 import {
   assistantText,
   call,
@@ -203,7 +203,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await registerStudent(classroomCode, "額度生");
     const provider = "activity-gateway";
     if (teacher === undefined) throw new Error("fixture teacher missing");
-    const enc = await encryptKey(env, "sk-test-teacher");
+    const enc = await encryptKey(env, "test-key");
     const params = { teacher: teacher.id, student: student.userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {
@@ -734,7 +734,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
         (await (await pi.conversation(id, BACKGROUND_CONTEXT))?.agent(BACKGROUND_CONTEXT))?.thinkingLevel;
       return { root: await levelOf(ROOT_CONVERSATION_ID), btw: await levelOf(conversationIdOf(session)) };
     });
-    expect(levels).toEqual({ root: PROFILES.socrates.thinkingLevel, btw: BTW_THINKING_LEVEL });
+    expect(levels).toEqual({ root: SOCRATES_THINKING_LEVEL, btw: BTW_THINKING_LEVEL });
 
     side.socket.send(JSON.stringify({ type: "submit", id: "b2", input: "電車難題是什麼" }));
     await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b2"));

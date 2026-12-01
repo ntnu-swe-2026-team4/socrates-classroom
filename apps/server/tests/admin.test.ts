@@ -4,7 +4,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { AdminOverviewSchema, AdminUserSchema, ClassroomSummarySchema } from "@socrates/shared";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
-import { one } from "../src/db/d1";
+import { one } from "../src/kernel/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, str } from "./helpers";
 

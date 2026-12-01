@@ -4,13 +4,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { encryptKey } from "../src/llm/secret-box";
+import { registerTestProvider } from "../src/llm/endpoint/adapter";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
-import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/ws/protocol";
+import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/dialogue/ws/protocol";
 import { SoloThreadSchema } from "@socrates/shared";
-import { all, batch } from "../src/db/d1";
-import { encryptKey } from "../src/auth-crypto";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
+import { all, batch } from "../src/kernel/d1";
 import { z } from "zod";
 import { frames, latestView, str } from "./helpers";
 
@@ -309,7 +309,7 @@ describe("Solo chat WebSocket communication", () => {
     const { id } = SoloThreadSchema.parse(await created.json());
     const thread = `${ownerId}:${id}`;
     const provider = "account-gateway";
-    const enc = await encryptKey(env, "sk-test-solo");
+    const enc = await encryptKey(env, "test-key");
     const params = { owner: ownerId, other: userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {

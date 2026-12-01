@@ -1,7 +1,7 @@
-import type { Db } from "./db/d1";
-import { batch, one, run } from "./db/d1";
-import { hashPassword } from "./auth";
-import { nowIso } from "./http";
+import type { Db } from "./kernel/d1";
+import { batch, one, run } from "./kernel/d1";
+import { hashPassword } from "./identity/auth";
+import { nowIso } from "./kernel/http";
 
 export const FIXTURE_PASSWORD = "demo-demo";
 

@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { one, run } from "../src/db/d1";
-import { issueSessionToken } from "../src/auth";
+import { one, run } from "../src/kernel/d1";
+import { issueSessionToken } from "../src/identity/auth";
 import { call, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {

@@ -1,12 +1,9 @@
 import { env } from "cloudflare:workers";
-import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { describe, expect, it } from "vitest";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
-import { BTW_THINKING_LEVEL, runProfile, PROFILES, profileRegistry } from "../src/pi/agents/profiles";
-import { createEndpoint } from "../src/llm/endpoint/adapter";
-import { portsOf } from "../src/endpoint";
+import { describe, expect, it } from "vitest";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -17,7 +14,12 @@ import {
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "../src/pi/extensions/report-submit";
+} from "../src/classroom/extensions/report-submit";
+import { CLASSROOM_PROFILES, classroomProfileRegistry } from "../src/classroom/profiles";
+import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
+import { portsOf } from "../src/endpoint";
+import { runProfile } from "../src/llm/agents/profiles";
+import { createEndpoint } from "../src/llm/endpoint/adapter";
 
 function buildFauxEndpoint() {
   return createEndpoint({
@@ -29,62 +31,64 @@ function buildFauxEndpoint() {
 
 describe("agent profiles (#113: role definitions, models resolved by gateway)", () => {
   it("profiles table: role fields correct (zero model hardcode)", () => {
-    expect(PROFILES.lookup.trafficClass).toBe("interactive");
-    expect(PROFILES.lookup.maxTurns).toBe(3);
-    expect(PROFILES.lookup.extensions).toContain("websearch");
-    expect(PROFILES["topic-gen"].trafficClass).toBe("batch");
-    expect(PROFILES["student-report"].extensions).toEqual(["report-submit"]);
-    expect(PROFILES["class-report"].extensions).toEqual(["report-submit"]);
+    expect(DIALOGUE_PROFILES.lookup.trafficClass).toBe("interactive");
+    expect(DIALOGUE_PROFILES.lookup.maxTurns).toBe(3);
+    expect(DIALOGUE_PROFILES.lookup.extensions).toContain("websearch");
+    expect(CLASSROOM_PROFILES["topic-gen"].trafficClass).toBe("batch");
+    expect(CLASSROOM_PROFILES["student-report"].extensions).toEqual(["report-submit"]);
+    expect(CLASSROOM_PROFILES["class-report"].extensions).toEqual(["report-submit"]);
     expect(reportSubmitExtension.tools?.map((tool) => tool.name)).toEqual([
       SUBMIT_STUDENT_ANALYSIS,
       SUBMIT_CLASS_REPORT,
     ]);
     expect(reportSubmitAxesExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_CLASS_AXES_REPORT]);
     expect(
-      profileRegistry(PROFILES["class-report-axes"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["class-report-axes"], env)
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
         .filter((name) => name.startsWith("submit_")),
     ).toEqual([SUBMIT_CLASS_AXES_REPORT]);
-    expect(PROFILES["student-indicators"].extensions).toEqual(["report-submit-indicators"]);
+    expect(CLASSROOM_PROFILES["student-indicators"].extensions).toEqual(["report-submit-indicators"]);
     expect(reportSubmitIndicatorsExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_INDICATORS]);
     expect(
-      profileRegistry(PROFILES["student-indicators"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["student-indicators"], env)
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
         .filter((name) => name.startsWith("submit_")),
     ).toEqual([SUBMIT_STUDENT_INDICATORS]);
-    expect(PROFILES["student-engagement"].extensions).toEqual(["report-submit-engagement"]);
+    expect(CLASSROOM_PROFILES["student-engagement"].extensions).toEqual(["report-submit-engagement"]);
     expect(reportSubmitEngagementExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_ENGAGEMENT]);
     expect(
-      profileRegistry(PROFILES["student-engagement"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["student-engagement"], env)
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
         .filter((name) => name.startsWith("submit_")),
     ).toEqual([SUBMIT_STUDENT_ENGAGEMENT]);
-    for (const profile of Object.values(PROFILES)) {
+    for (const profile of [...Object.values(DIALOGUE_PROFILES), ...Object.values(CLASSROOM_PROFILES)]) {
       const json = JSON.stringify(profile);
       expect(json).not.toMatch(/glm|claude|gpt|@cf\//i);
     }
   });
 
   it("instructions: real prompt assets wired (no placeholders) + submit-tool appendix + no Handlebars residue", () => {
-    expect(PROFILES["student-report"].instructions).toContain("You are reading one student's conversation");
-    expect(PROFILES["student-report"].instructions).toContain(SUBMIT_STUDENT_ANALYSIS);
-    expect(PROFILES["student-report"].instructions).toContain("First judge whether they stated a position");
-    expect(PROFILES["class-report"].instructions).toContain("You are analyzing the whole class's conversations");
-    expect(PROFILES["class-report"].instructions).toContain(SUBMIT_CLASS_REPORT);
-    expect(PROFILES["class-report-axes"].instructions).toContain(SUBMIT_CLASS_AXES_REPORT);
-    expect(PROFILES["student-indicators"].instructions).toContain(SUBMIT_STUDENT_INDICATORS);
-    expect(PROFILES["student-engagement"].instructions).toContain(SUBMIT_STUDENT_ENGAGEMENT);
-    expect(PROFILES.lookup.instructions).toContain("term-lookup assistant");
-    expect(PROFILES["topic-gen"].instructions).toContain("蘇格拉底式課堂的討論主題編輯");
-    expect(PROFILES.lookup.instructions).not.toMatch(/\{\{/);
-    expect(PROFILES["topic-gen"].instructions).not.toMatch(/\{\{/);
-    expect(PROFILES["student-report"].instructions).toContain("{{lang}}");
+    expect(CLASSROOM_PROFILES["student-report"].instructions).toContain("You are reading one student's conversation");
+    expect(CLASSROOM_PROFILES["student-report"].instructions).toContain(SUBMIT_STUDENT_ANALYSIS);
+    expect(CLASSROOM_PROFILES["student-report"].instructions).toContain("First judge whether they stated a position");
+    expect(CLASSROOM_PROFILES["class-report"].instructions).toContain(
+      "You are analyzing the whole class's conversations",
+    );
+    expect(CLASSROOM_PROFILES["class-report"].instructions).toContain(SUBMIT_CLASS_REPORT);
+    expect(CLASSROOM_PROFILES["class-report-axes"].instructions).toContain(SUBMIT_CLASS_AXES_REPORT);
+    expect(CLASSROOM_PROFILES["student-indicators"].instructions).toContain(SUBMIT_STUDENT_INDICATORS);
+    expect(CLASSROOM_PROFILES["student-engagement"].instructions).toContain(SUBMIT_STUDENT_ENGAGEMENT);
+    expect(DIALOGUE_PROFILES.lookup.instructions).toContain("term-lookup assistant");
+    expect(CLASSROOM_PROFILES["topic-gen"].instructions).toContain("蘇格拉底式課堂的討論主題編輯");
+    expect(DIALOGUE_PROFILES.lookup.instructions).not.toMatch(/\{\{/);
+    expect(CLASSROOM_PROFILES["topic-gen"].instructions).not.toMatch(/\{\{/);
+    expect(CLASSROOM_PROFILES["student-report"].instructions).toContain("{{lang}}");
   });
 
   it("runProfile (lookup profile): full path on faux — conversation created, submit, wait, text returned", async () => {
@@ -101,15 +105,20 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       { models: endpoint.models, registry: createRegistry() },
       BACKGROUND_CONTEXT,
     );
-    const { text, conversation } = await runProfile(harness, endpoint, "lookup", "什麼是功利主義？", null, {
-      lang: "es",
-    });
+    const { text, conversation } = await runProfile(
+      harness,
+      endpoint,
+      DIALOGUE_PROFILES.lookup,
+      "什麼是功利主義？",
+      null,
+      { lang: "es" },
+    );
     expect(text).toContain("功利主義");
     const agent = await conversation.agent(BACKGROUND_CONTEXT);
-    expect(agent.thinkingLevel).toBe(PROFILES.lookup.thinkingLevel);
+    expect(agent.thinkingLevel).toBe(DIALOGUE_PROFILES.lookup.thinkingLevel);
     expect(agent.instructions).not.toMatch(/\{\{/);
 
-    const esRegistry = profileRegistry(PROFILES["student-report"], env);
+    const esRegistry = classroomProfileRegistry(CLASSROOM_PROFILES["student-report"], env);
     const esEndpoint = buildFauxEndpoint();
     const esFaux = esEndpoint.faux;
     if (!esFaux) throw new Error("faux endpoint expected in mock mode");
@@ -128,10 +137,14 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
         { stopReason: "toolUse" },
       ),
     ]);
-    const esRun = await runProfile(esHarness, esEndpoint, "student-report", "學生（1）：我覺得……", null, {
-      lang: "es",
-      submitTool: SUBMIT_STUDENT_ANALYSIS,
-    });
+    const esRun = await runProfile(
+      esHarness,
+      esEndpoint,
+      CLASSROOM_PROFILES["student-report"],
+      "學生（1）：我覺得……",
+      null,
+      { lang: "es", submitTool: SUBMIT_STUDENT_ANALYSIS },
+    );
     const esAgent = await esRun.conversation.agent(BACKGROUND_CONTEXT);
     expect(esAgent.instructions).toContain("Spanish (Español)");
   }, 15_000);
@@ -140,7 +153,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     const endpoint = buildFauxEndpoint();
     const faux = endpoint.faux;
     if (!faux) throw new Error("faux endpoint expected in mock mode");
-    const registry = profileRegistry(PROFILES["class-report"], env);
+    const registry = classroomProfileRegistry(CLASSROOM_PROFILES["class-report"], env);
     faux.setResponses([
       fauxAssistantMessage(
         [
@@ -155,19 +168,24 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       ),
     ]);
     const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-    const { payload, text } = await runProfile(harness, endpoint, "class-report", "## Roster: 1", null, {
-      submitTool: SUBMIT_CLASS_REPORT,
-    });
+    const { payload, text } = await runProfile(
+      harness,
+      endpoint,
+      CLASSROOM_PROFILES["class-report"],
+      "## Roster: 1",
+      null,
+      { submitTool: SUBMIT_CLASS_REPORT },
+    );
     expect(text).toBe("");
     expect(payload).toMatchObject({ overview: ["全班立場一致"] });
   }, 20_000);
 
   it("every profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {
-    expect(PROFILES.socrates.thinkingLevel).toBe("low");
-    expect(PROFILES.lookup.thinkingLevel).toBe("high");
-    expect(PROFILES["topic-gen"].thinkingLevel).toBe("high");
-    expect(PROFILES["student-report"].thinkingLevel).toBe("high");
-    expect(PROFILES["class-report"].thinkingLevel).toBe("low");
+    expect(SOCRATES_THINKING_LEVEL).toBe("low");
+    expect(DIALOGUE_PROFILES.lookup.thinkingLevel).toBe("high");
+    expect(CLASSROOM_PROFILES["topic-gen"].thinkingLevel).toBe("high");
+    expect(CLASSROOM_PROFILES["student-report"].thinkingLevel).toBe("high");
+    expect(CLASSROOM_PROFILES["class-report"].thinkingLevel).toBe("low");
     expect(BTW_THINKING_LEVEL).toBe("high");
   });
 });

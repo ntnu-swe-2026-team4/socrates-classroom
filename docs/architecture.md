@@ -115,11 +115,11 @@ socrates-classroom/
 └── docs/                           # SSOT：architecture（本文）/ api-contract / pi / providers / feature / roadmap / changelog
 ```
 
-> `packages/llm` 已解散（2026-11-06）：prompts 併入 `apps/server/src/prompts/`，models.json 併入 `providers.config.yaml`——一個 package 養 4 個檔案不成立，且唯一的消費者是 server。LLM 組的編輯點就是這兩處。
+> `packages/llm` 已解散（2026-11-06）：prompts 併入 `apps/server/src/dialogue/prompts/`，models.json 併入 `providers.config.yaml`——一個 package 養 4 個檔案不成立，且唯一的消費者是 server。LLM 組的編輯點就是這兩處。
 
 ## 3. Worker 分層（apps/server）
 
-**組裝**：`createApp()`（Hono，`app.ts`）——bindings = D1、R2（`AVATARS`，bucket `socrates-avatars`：頭像物件儲存，契約 §2.5）、AI、`SEND_EMAIL`、vars/secrets（`env.ts`）。prompt 與 provider 配置全走 build-time（`src/prompts/*.md?raw`、`providers.config.yaml` → `gateway/config.gen.ts`）。#161 已把 Clef 題目、web-content 外框、`report_violation` 回覆、lookup／topic-gen 的輸入收進 `prompts/`；報告 transcript 的行首（`renderTranscript`）與 websearch 工具的其他回傳文字仍在程式碼裡；tool 的 description 與參數說明跟著 tool 的程式碼。
+**組裝**：`createApp()`（Hono，`app.ts`）——bindings = D1、R2（`AVATARS`，bucket `socrates-avatars`：頭像物件儲存，契約 §2.5）、AI、`SEND_EMAIL`、vars/secrets（`env.ts`）。prompt 與 provider 配置全走 build-time（`src/dialogue/prompts/*.md?raw` 與 `src/classroom/prompts/*.md?raw`、`providers.config.yaml` → `llm/gateway/config.gen.ts`）。#161 已把 Clef 題目、web-content 外框、`report_violation` 回覆、lookup／topic-gen 的輸入收進 `prompts/`；報告 transcript 的行首（`renderTranscript`）與 websearch 工具的其他回傳文字仍在程式碼裡；tool 的 description 與參數說明跟著 tool 的程式碼。
 
 **topic 可見性（`services/topic-visibility.ts`）**：topic 的身份是 `(owner_id, classroom_id)` 二維狀態機——`(NULL, NULL)`＝system、`(uid, NULL)`＝personal、`(*, cid)`＝classroom。這份定義只存在一處（`topicScope`），對外兩個消費形狀：列表查詢走 `topicPoolSql`（scope 集合 → SQL fragment ＋ `$named` params）、單列授權走 `topicVisibleTo` ／ `copyableTopic`。四個呼叫點（`GET /topics`、`GET /classrooms/:id/topics`、`POST /topics/:id/copy` 的來源檢查、`topicForActivity`）都消費它，不各自重寫 WHERE；`tests/topic-visibility.test.ts` 以 truth table 鎖住狀態機，並斷言 SQL fragment 與 `topicVisibleTo` 選出的集合一致（#382）。
 
@@ -144,7 +144,7 @@ export interface Db {
 
 **CORS**：同源部署，production 無 middleware（v3 的 CORS_ORIGINS 已退役）。
 
-## 4. Durable Objects（apps/server/src/do/）
+## 4. Durable Objects（chat/solo-chat＝dialogue/；classroom-events/report-runner＝classroom/；rate-limiter＝identity/；routing-ledger＝llm/）
 
 六個 DO（Chat／SoloChat／ClassroomEvents／ReportRunner／RateLimiter／RoutingLedger），職責分離：
 
@@ -195,7 +195,7 @@ startReport → pending 標記 → alarm → generate：
 - **狀態在記憶體**：計數與 lease 不落地，instance 重啟等同歸零（限額變鬆、不會卡死）；cooldown 也跟著消失，代價是多挨一次供應商 429。
 - **binding**：`RoutingLedger`（`cloudflare.config.ts` 的 export＋sqlite storage；`wrangler.vitest.jsonc` 同步，測試直接打真 DO）。選 DO 而非 KV／D1：記帳要的是單點序列化（check-and-increment）與 alarm，兩者都是 DO 的原生能力，KV 最終一致、D1 每次寫入都是一次 round-trip 且無 alarm 可依附
 
-## 5. Gateway（apps/server/src/gateway/）
+## 5. Gateway（apps/server/src/llm/gateway/）
 
 provider 政策層（v3 的 ProviderPool/whitelist 退役）。**單一配置點**：`providers.config.yaml`（build-time 編譯成 zod 驗證的 `config.gen.ts`）。
 

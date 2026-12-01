@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prepare } from "../src/db/d1";
+import { prepare } from "../src/kernel/d1";
 
 describe("d1 prepare (named → positional; $ inside string literals is not replaced)", () => {
   it("named params become positional", () => {

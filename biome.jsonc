@@ -20,8 +20,7 @@
       "!**/config.gen.ts",
       "!.agents",
       "!.claude",
-      "!.playwright-cli",
-      "!apps/server/src/prompts"
+      "!.playwright-cli"
     ]
   },
   "formatter": {
@@ -83,6 +82,12 @@
   },
   "overrides": [
     {
+      "includes": ["apps/server/src/**/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
       "includes": ["apps/web/src/**"],
       "linter": {
         "rules": {
@@ -133,8 +138,8 @@
     },
     {
       "includes": [
-        "apps/server/src/pi/ai-run.ts",
-        "apps/server/src/ws/protocol.ts",
+        "apps/server/src/llm/ai-run.ts",
+        "apps/server/src/dialogue/ws/protocol.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",

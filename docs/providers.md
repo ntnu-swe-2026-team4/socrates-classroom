@@ -49,7 +49,7 @@
 - **用量**：5 小時 + 每週雙窗口。credits 制：Lite 2,000/5h・10,000/週、Pro 12,000・60,000、Max 28,000・140,000；離峰五折，峰時（週一～五 14:00–18:00 UTC+8）Flash 0.4×／5.3 為 1.2×／3×。對話用量用不完
 - **併發**：官方不公布數字（只說 Max > Pro > Lite、動態調整）；社群實測 Lite/Pro ≈ **1**、Max 動態約 30，且有 5→2→1 收緊前例（zai-org/GLM-4 #802）
 - **條款**：⚠️ 「限官方支援工具與產品環境」（ZCode／Claude Code／Cline／Roo Code／Kilo／Goose／OpenCode…）＋「禁止帳號共享／多用戶」→ **不可當課堂產品後端**，僅開發與老師個人助理
-- 錯誤碼對照（cooldown 分類見 `apps/server/src/gateway/ledger.ts`）：1302/1305 限流過載、1308/1310/1316/1317 窗口用盡、1313 公平使用限速、1309 訂閱過期
+- 錯誤碼對照（cooldown 分類見 `apps/server/src/llm/gateway/ledger.ts`）：1302/1305 限流過載、1308/1310/1316/1317 窗口用盡、1313 公平使用限速、1309 訂閱過期
 
 ## 4. CF Workers AI（壓底）
 
@@ -58,11 +58,11 @@
 - **付費模型清單**（需 Workers Paid **或** 預付 AI Gateway credits）：`@cf/zai-org/glm-5.2`／`glm-5.3`／**`glm-5.3-flash`**、`@cf/moonshotai/kimi-k2.6`／`kimi-k2.7-code`、`@cf/deepseek-ai/deepseek-v4*`——**注意：`@cf/zai-org/glm-4.7-flash` 不在清單（免費 neurons 可用）**
 - **速率**：文字生成預設 **300 req/min**；付費清單模型：標準計費 **20 req/min**、預付 credits **50 req/min**（每帳號每模型）
 - **壓底策略（同模型不換腦）**：`@cf/zai-org/glm-5.3`＝與自架頭部同 z-ai glm-5.3 家族（failover 語氣連續，#401 拍板；舊主力 `glm-5.3-flash` 已於 2026-11-20 下架，見 §8）→ 排第一，402/403（未付費）由 breaker 降級 → `glm-4.7-flash`（免費 neurons、300 rpm）收尾。**部署前提：正式帳號需 Workers Paid 或 AI Gateway credits**，Free 對 5.3 回 403
-- **AI Gateway credits（2026-11-05 官方 Unified Billing）**：**純預付、無免費月度額度**，購買收 5% 手續費（僅信用卡）；推論價格 pass-through。Web Search API（ceramic $0.25/1k）與付費清單模型都吃這個——**402 web_search_payment_required＝credits 為零**，載入後即通。**Unified billing 已切（2026-11-23）**：`createAI` 以 gateway id `default` 路由 Workers AI 推論（[`pi/models.ts`](../apps/server/src/pi/models.ts)，與 websearch 同一個 gateway、同一份餘額），付費清單模型因此吃 50 rpm 檔；gateway 的 logging/caching 維持關閉（ZDR 底線）
+- **AI Gateway credits（2026-11-05 官方 Unified Billing）**：**純預付、無免費月度額度**，購買收 5% 手續費（僅信用卡）；推論價格 pass-through。Web Search API（ceramic $0.25/1k）與付費清單模型都吃這個——**402 web_search_payment_required＝credits 為零**，載入後即通。**Unified billing 已切（2026-11-23）**：`createAI` 以 gateway id `default` 路由 Workers AI 推論（[`llm/endpoint/adapter.ts`](../apps/server/src/llm/endpoint/adapter.ts)，與 websearch 同一個 gateway、同一份餘額），付費清單模型因此吃 50 rpm 檔；gateway 的 logging/caching 維持關閉（ZDR 底線）
 - **語音模型（#56/#69，2026-11-05 官方目錄查證；TTS 於 2026-11-27 依 #468 重新查證）**：
   - STT：`@cf/openai/whisper-large-v3-turbo`（ZDR yes、$0.000513/audio-min）；binding 輸入＝base64 字串（schema `audio: string｜{body,contentType}`）
   - TTS：`xai/grok-tts`（#119 起；[`providers.config.yaml`](../apps/server/providers.config.yaml) `voice.tts`）。third-party 模型，經 AI Gateway 走 Unified Billing：Cloudflare 代管 xAI 憑證、從 credits 扣款；`env.AI.run` 未指定 gateway 時走 `default`。模型頁標「Zero data retention: Yes」，**$0.000015/字元**，條款為 xAI Terms of Service
-    - binding 輸入（物件直接傳，不包 `input`）：`text`（1 至 15000 字）＋`language`（**必填**，BCP-47 或 `auto`；官方列 20 種語言加 `auto`，含 `zh`、`en`、`es-MX`、`es-ES`，沒有單獨的 `es`；schema 未設 enum）＋`voice_id`（預設 `eve`，內建 eve/ara/rex/sal/leo；[`routes/voice.ts`](../apps/server/src/routes/voice.ts) 固定用 `rex`）；`output_format` 預設 MP3 24 kHz／128 kbps
+    - binding 輸入（物件直接傳，不包 `input`）：`text`（1 至 15000 字）＋`language`（**必填**，BCP-47 或 `auto`；官方列 20 種語言加 `auto`，含 `zh`、`en`、`es-MX`、`es-ES`，沒有單獨的 `es`；schema 未設 enum）＋`voice_id`（預設 `eve`，內建 eve/ara/rex/sal/leo；[`routes/voice.ts`](../apps/server/src/dialogue/routes/voice.ts) 固定用 `rex`）；`output_format` 預設 MP3 24 kHz／128 kbps
     - 回傳：`env.AI.run` 回傳值的 `.result.audio`（模型頁範例形狀；output schema 列為 `audio`）＝presigned R2 URL（MIME 依 codec），server 端 fetch 後串流給前端，不再是 base64
     - ZDR 範圍：Unified Billing 文件明文 ZDR 只適用 Cloudflare 代管憑證的請求，不適用 BYOK，也**不控制 AI Gateway logging**；`default` gateway 本身的 ZDR 設定是否開啟**未查證**（見待辦）
   - `@cf/myshell-ai/melotts`（**已下架**，#119 之前的 TTS）：Cloudflare 2026-11-05 changelog 宣布下架，原訂 2026-11-15，延至 **2026-11-20**，之後回 HTTP 410（error 5028），官方建議替代為 `@cf/deepgram/aura-2-en`。#119（2026-11-10，`7dd074d6`）提前改用 grok-tts，commit 另記 melotts 的 zh 輸出是英語口音的亂碼。舊介面留紀錄：參數 `prompt`＋`lang`，回 base64 WAV
@@ -87,7 +87,7 @@
 ## 7. Judgment 模型（逐輪違規判斷）
 
 - **基準**：以下內容基於 2026-11-08 的程式碼現況撰寫
-- **用途**：#71 逐輪違規標記——每則 assistant reply 後背景非同步分類，不進對話主迴圈（[#71](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/71)；設計見 [`architecture.md`](./architecture.md) §13 D9）。avatar 的 emotion 分類同樣用 Clef-flash（[`avatar/index.ts`](../apps/server/src/pi/extensions/avatar/index.ts)，2026-11-08 檢查）。violation 分類會讀到學生原話，適用與 generation 相同的 ZDR 硬門檻（不過就出局）
+- **用途**：#71 逐輪違規標記——每則 assistant reply 後背景非同步分類，不進對話主迴圈（[#71](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/71)；設計見 [`architecture.md`](./architecture.md) §13 D9）。avatar 的 emotion 分類同樣用 Clef-flash（[`avatar/index.ts`](../apps/server/src/dialogue/extensions/avatar/index.ts)，2026-11-08 檢查）。violation 分類會讀到學生原話，適用與 generation 相同的 ZDR 硬門檻（不過就出局）
 - **候選**：
 
 | 候選                 | Provider                      | 模型                                  | ZDR                         | Input 價格                 | 定位                                                                                     |
@@ -99,7 +99,7 @@
 | Jev（經 Workers AI） | CF Workers AI（REST）         | `typesafe/jev`／`typesafe/jev-1.14.0` | ⚠️ 未證實（見 7.2）         | $0.042/M                   | 未證實、未接線；Cloudflare 官方目錄未列出                                                |
 
 - **自架 DGX**：容量出局，見 §1
-- **延遲（2026-11-08 實測）**：自本機經 REST 依序呼叫，每組 20 次，單題 `choice`（五選項，同 violation 分類）；輸入分短句（15 字）與長文（2,000 字，即 [`classify.ts`](../apps/server/src/pi/extensions/judgment/classify.ts) 的截斷上限）。單位 ms；「暖機」為不計入統計的第 1 次請求；120 次請求全數回 200。
+- **延遲（2026-11-08 實測）**：自本機經 REST 依序呼叫，每組 20 次，單題 `choice`（五選項，同 violation 分類）；輸入分短句（15 字）與長文（2,000 字，即 [`classify.ts`](../apps/server/src/dialogue/extensions/judgment/classify.ts) 的截斷上限）。單位 ms；「暖機」為不計入統計的第 1 次請求；120 次請求全數回 200。
 
   | 模型                                | 輸入 | n   | min | p50 | p95   | max   | 暖機  |
   | ----------------------------------- | ---- | --- | --- | --- | ----- | ----- | ----- |
@@ -116,16 +116,16 @@
 
 - **Clef 是什麼**：Cloudflare 自訓的 decision model（非 text generation）——讀入 `state` 與一組 typed questions，回傳每個允許選項的 probability；Clef 27B、Clef-flash 9B，2026-10-01 發布於 Workers AI，權重以 Apache 2.0 開源於 Hugging Face；沿用 System One API，可由 Jev 整合改端點與 model 切換（[發布文](https://blog.cloudflare.com/clef-decision-models/)、[changelog](https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/)；Clef-flash 模型卡標示 Apache-2.0、base model 為 Qwen3.5-9B：[Hugging Face](https://huggingface.co/Cloudflare/clef-flash)；2026-11-08 查證）
 - **Clef context window**：`clef` 65,536 tokens、`clef-flash` **24,576** tokens、`clef-omni` 64,000 tokens（[clef](https://developers.cloudflare.com/workers-ai/models/clef/)、[clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)、[clef-omni](https://developers.cloudflare.com/workers-ai/models/clef-omni/)；2026-11-08 查證）。⚠️ 2026-10-01 的 [changelog](https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/) 表格寫 `clef`、`clef-flash` 皆為 64K，與 `clef-flash` 模型頁不一致；本文件採模型頁數字，pi-ai 1.5.0 catalog 的數字相同（[#55 留言](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/55#issuecomment-6709993905)；套件原始檔，2026-11-08）
-- **Clef 接入（現行程式碼）**：Workers AI binding，`env.AI.run(model, { state, questions })`；model ID 由 [`providers.config.yaml`](../apps/server/providers.config.yaml) 的 `classifiers.violation`／`classifiers.emotion` 決定，目前皆為 `@cf/cloudflare/clef-flash`；呼叫在 [`judgment/classify.ts`](../apps/server/src/pi/extensions/judgment/classify.ts) 與 [`avatar/index.ts`](../apps/server/src/pi/extensions/avatar/index.ts)（2026-11-08 檢查）
+- **Clef 接入（現行程式碼）**：Workers AI binding，`env.AI.run(model, { state, questions })`；model ID 由 [`providers.config.yaml`](../apps/server/providers.config.yaml) 的 `classifiers.violation`／`classifiers.emotion` 決定，目前皆為 `@cf/cloudflare/clef-flash`；呼叫在 [`judgment/classify.ts`](../apps/server/src/dialogue/extensions/judgment/classify.ts) 與 [`avatar/index.ts`](../apps/server/src/dialogue/extensions/avatar/index.ts)（2026-11-08 檢查）
 - **Clef 接入（替代方案）**：pi-ai 1.5 的 builtin catalog 含 `@cf/cloudflare/clef`／`clef-flash`／`clef-omni`（api `cloudflare-workers-ai-system-one`），以 REST `POST /accounts/{account}/ai/run` 呼叫，需 account id 與 API token；binding 版不需 env token，兩者擇一尚未決定（[#55 留言](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/55#issuecomment-6709993905)，2026-11-07；pi-ai 1.5.0 套件原始檔，2026-11-08）。請求形狀見 [input schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-input.json)
-- **Clef 題型**：每次請求 1 到 64 題；`noul`（yes/no，回 yes 的 probability）、`choice`（2 到 255 個選項，回選中選項、各選項 probability 與 confidence）、`score`（2 到 10 級，回加權分數）（[changelog](https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/)、[input schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-input.json)、[output schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-output.json)；2026-11-08 查證）。本專案用 `choice`：violation 選項即 [`ViolationType`](../packages/shared/src/index.ts)，emotion 選項為 `happy`／`angry`／`confused`／`neutral`（[`avatar/index.ts`](../apps/server/src/pi/extensions/avatar/index.ts)，2026-11-08 檢查）
-- **Clef 送出的內容**：violation 分類只送 `state: { latest }`——學生最新一句，截斷至 2000 字，**不含對話歷史**（[`judgment/classify.ts`](../apps/server/src/pi/extensions/judgment/classify.ts)，2026-11-08 檢查）；emotion 分類送的是 **assistant 回覆文字**，不是學生輸入（[`avatar/index.ts`](../apps/server/src/pi/extensions/avatar/index.ts) 的 `answerOf`，2026-11-08 檢查）
+- **Clef 題型**：每次請求 1 到 64 題；`noul`（yes/no，回 yes 的 probability）、`choice`（2 到 255 個選項，回選中選項、各選項 probability 與 confidence）、`score`（2 到 10 級，回加權分數）（[changelog](https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/)、[input schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-input.json)、[output schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-output.json)；2026-11-08 查證）。本專案用 `choice`：violation 選項即 [`ViolationType`](../packages/shared/src/index.ts)，emotion 選項為 `happy`／`angry`／`confused`／`neutral`（[`avatar/index.ts`](../apps/server/src/dialogue/extensions/avatar/index.ts)，2026-11-08 檢查）
+- **Clef 送出的內容**：violation 分類只送 `state: { latest }`——學生最新一句，截斷至 2000 字，**不含對話歷史**（[`judgment/classify.ts`](../apps/server/src/dialogue/extensions/judgment/classify.ts)，2026-11-08 檢查）；emotion 分類送的是 **assistant 回覆文字**，不是學生輸入（[`avatar/index.ts`](../apps/server/src/dialogue/extensions/avatar/index.ts) 的 `answerOf`，2026-11-08 檢查）
 - **Clef 價格與額度**：Input 價格見上表，output 不計費（「Clef models do not charge for output tokens」）；共用 Workers AI 帳號層級的 **10,000 Neurons/day** 免費額度，見 §4；Clef 兩款不在 pricing 頁「需付費」清單內（[定價](https://developers.cloudflare.com/workers-ai/platform/pricing/)，頁面標示 2026-10-20 更新；[clef](https://developers.cloudflare.com/workers-ai/models/clef/)、[clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)；2026-11-08 查證）
 - **Clef ZDR**：
   - 模型頁：`clef`、`clef-flash`、`clef-omni` 皆標「Zero data retention: Yes」（[clef](https://developers.cloudflare.com/workers-ai/models/clef/)、[clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)、[clef-omni](https://developers.cloudflare.com/workers-ai/models/clef-omni/)；2026-11-08 查證）
   - 發布文：「we don’t read, store, or train on your requests or responses (unless you want to use our fine-tuning product, which we go into below)」（[發布文](https://blog.cloudflare.com/clef-decision-models/)；2026-11-08 查證）
   - Data usage 頁（2026-10-16 更新）：「For standard inference requests that do not invoke a stateful feature, Cloudflare does not retain inputs or outputs after they are no longer needed to process the request and deliver the response, subject to the limited exceptions below」，並寫「No training: Cloudflare does not use Customer Content processed by Workers AI to train AI models」。⚠️ 承諾不排除由你指示的儲存：使用 R2／KV／Durable Objects／Vectorize、在 AI Gateway 開 logging 或 caching、把內容寫進應用程式日誌、使用 asynchronous 或 batch 功能、上傳檔案或 adapters、其他 stateful 功能時，Customer Content 可能被儲存。另可能保留 operational metadata（account 與 model identifiers、timestamps、request 與 response sizes、token 或 neuron 數、latency、request source、normalized status 或 error codes），不含 Customer Content；為履行法律義務而分析或保留的內容不用於訓練（[Data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)；2026-11-08 查證）
-- **Clef 約束**：⚠️ 呼叫不得經 AI Gateway（binding 或 REST 皆同，會落入 logging／caching 例外，見 §4 ZDR）；report 批次評分不得使用 Workers AI 的 asynchronous 或 batch 功能。現況：`classify.ts`、`avatar/index.ts` 以 `ai.run` 直呼、未指定 gateway；`apps/server/src` 未找到 asynchronous／batch 呼叫（唯一的 `gatewayId` 在 `websearch` 的網頁搜尋，不是 Clef 呼叫）（2026-11-09 檢查：[`classify.ts`](../apps/server/src/pi/extensions/judgment/classify.ts)；例外依據：[Data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)）
+- **Clef 約束**：⚠️ 呼叫不得經 AI Gateway（binding 或 REST 皆同，會落入 logging／caching 例外，見 §4 ZDR）；report 批次評分不得使用 Workers AI 的 asynchronous 或 batch 功能。現況：`classify.ts`、`avatar/index.ts` 以 `ai.run` 直呼、未指定 gateway；`apps/server/src` 未找到 asynchronous／batch 呼叫（唯一的 `gatewayId` 在 `websearch` 的網頁搜尋，不是 Clef 呼叫）（2026-11-09 檢查：[`classify.ts`](../apps/server/src/dialogue/extensions/judgment/classify.ts)；例外依據：[Data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)）
 - **Clef 資料位置**：⚠️ 發布文與 Data usage 頁沒有 region／data residency 的說明；changelog 只寫「Requests run on GPUs across Cloudflare's network, running close to your users」（[發布文](https://blog.cloudflare.com/clef-decision-models/)、[Data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)、[changelog](https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/)；2026-11-08 查證）。學生可能為未成年人，資料位置屬未決風險，與 #57（去識別化）、#70（ToS）一併決定
 - **Clef-omni（非候選）**：30B MoE（3B active），可讀 audio（最多 4 段，每段 8 MiB 且 300 秒）與 video（最多 2 段，每段 16 MiB 且 60 秒）；$0.15/M、13,636 neurons/M；ZDR 標「Yes」；本專案只處理文字，不列入候選（[clef-omni](https://developers.cloudflare.com/workers-ai/models/clef-omni/)、[定價](https://developers.cloudflare.com/workers-ai/platform/pricing/)；2026-11-08 查證）
 
@@ -153,10 +153,10 @@
 - **基準**：2026-11-16 實測，程式碼基準 `94bbaaf`（[#122](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/122)）；測試腳本與原始輸出未入庫
 - **⚠️ 模型已下架（決策已落地，#401）**：`@cf/zai-org/glm-5.3-flash` 在 Cloudflare 的下架清單上，2026-11-20 起回 `410 Gone`（error code 5028）。官方建議的替代模型是 `@cf/deepseek-ai/deepseek-v4.1-flash-1017` 與 `@cf/zai-org/glm-5.3`（[2026-11-05 changelog](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/)；2026-11-16 查證）。本節一併測了 `glm-5.3`；手上沒有能呼叫 `deepseek-v4.1-flash-1017` 的 key，未測。**拍板（2026-11-23）：平台鏈主力改 `glm-5.3`（YAML priority 1，5.3-flash 自 models 清單移除）**；5.3 的 ZDR 已於 2026-11-23 對 model page 核實（官方明載 Zero data retention: Yes，reasoning low／high／max）＋ Workers AI 平台層 data-usage 政策（§4）；容量注意：付費清單模型 20 req/min（標準）／50 req/min（AI Gateway credits），批量報告高峰會由 breaker 降級到 4.7-flash（300 rpm）
 - **模式對應**：
-  - 主 session：Chat DO 的 root session，level 來自 `PROFILES.socrates.thinkingLevel`（[`chat.ts`](../apps/server/src/do/chat.ts) 的 PiHarness defaults）
-  - BTW：`forkBtw` 從 root fork，configure 只改 extensions，所以沿用 socrates 的 level（[`btw.ts`](../apps/server/src/pi/extensions/btw.ts)）
+  - 主 session：Chat DO 的 root session，level 來自 `PROFILES.socrates.thinkingLevel`（[`chat.ts`](../apps/server/src/dialogue/chat.ts) 的 PiHarness defaults）
+  - BTW：`forkBtw` 從 root fork，configure 只改 extensions，所以沿用 socrates 的 level（[`btw.ts`](../apps/server/src/dialogue/extensions/btw.ts)）
   - 查詢：`lookup` profile；主題生成：`topic-gen` profile
-  - 現況：`socrates` 與 `class-report` 為 `"low"`（#145／#401，後者見 #249 實驗：39/60 人班 low 完成、high 在 39 人班截斷）；BTW（fork 覆寫）、查詢、主題生成與其餘報告 profile 皆 `"high"`（[`profiles.ts`](../apps/server/src/pi/agents/profiles.ts)）
+  - 現況：`socrates` 與 `class-report` 為 `"low"`（#145／#401，後者見 #249 實驗：39/60 人班 low 完成、high 在 39 人班截斷）；BTW（fork 覆寫）、查詢、主題生成與其餘報告 profile 皆 `"high"`（[`profiles.ts`](../apps/server/src/llm/agents/profiles.ts)）
 - **thinkingLevel 實際送出的值**（`agents` 0.33.0 的 `effortForLevel` 先經 pi-ai 的 `clampThinkingLevel`；模型頁 2026-11-16 查證）：
   - `glm-5.3-flash` 在 Workers AI 只接受 low／high／max，預設 max（[模型頁](https://developers.cloudflare.com/workers-ai/models/glm-5.3-flash/)）
   - `glm-5.3`（#401 起的頭部）接受 low／high／max，預設 max（[模型頁](https://developers.cloudflare.com/workers-ai/models/glm-5.3/)，2026-11-24 查證）；pi-ai 1.5.0 catalog 的 thinkingLevelMap 與 5.3-flash 完全相同（off／minimal／medium／xhigh ＝ null）
@@ -420,7 +420,7 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 # 1. 改 YAML
 # 2. 重新產生 build-time 模組（Workers 無檔案系統，runtime 不讀 YAML）
 pnpm --filter @socrates/server run gen-config
-# 3. YAML 與 src/gateway/config.gen.ts 一起 commit
+# 3. YAML 與 src/llm/gateway/config.gen.ts 一起 commit
 #    （CI 有 drift check：gen-config 沒跑會直接紅）
 ```
 

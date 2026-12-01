@@ -105,7 +105,7 @@ pnpm seed
 
 ## 常見問題
 
-- **登入回 500 `internal_error`（`/login`、示範教師按鈕、`/auth/register` 全都一樣）** → `.env.local` 沒有 `AUTH_SECRET`（空值與未設等價）。`apps/server/src/auth.ts` 的 `secretOf()` 對它 fail-fast，回應固定 `{ "code": "internal_error" }`、server log 印 `AUTH_SECRET is not set`。請依 [§ 環境設定與 Secrets](#環境設定與-secretsenvlocal) 補上 `AUTH_SECRET` 並重啟 dev（若存在 `.dev.vars` 則改補於該檔）。
+- **登入回 500 `internal_error`（`/login`、示範教師按鈕、`/auth/register` 全都一樣）** → `.env.local` 沒有 `AUTH_SECRET`（空值與未設等價）。`apps/server/src/identity/auth.ts` 的 `secretOf()` 對它 fail-fast，回應固定 `{ "code": "internal_error" }`、server log 印 `AUTH_SECRET is not set`。請依 [§ 環境設定與 Secrets](#環境設定與-secretsenvlocal) 補上 `AUTH_SECRET` 並重啟 dev（若存在 `.dev.vars` 則改補於該檔）。
 
 - **`pnpm dev` 啟動即退出「Port 5173 is already in use」** → port 5173 是固定契約（Google OAuth 的 redirect URI `http://localhost:5173/...` 逐字比對，見 [`oauth.md`](./oauth.md)），`strictPort` 讓 port 被占時 fail fast 而不是靜默改聽 5174 導致 OAuth mismatch；關掉占用 5173 的舊 process 再啟動即可
 

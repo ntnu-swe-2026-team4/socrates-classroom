@@ -87,7 +87,7 @@ describe("provider management reads for the admin console (#360)", () => {
       body: JSON.stringify({ disabled: true }),
     });
     expect(disabled.status).toBe(200);
-    const { teacherLegsOf } = await import("../src/pi/credentials");
+    const { teacherLegsOf } = await import("../src/llm/credentials");
     const legsOfProvider = async () =>
       (await teacherLegsOf(env, entry.userId)).filter((leg) => leg.provider === entry.provider);
     expect(await legsOfProvider()).toHaveLength(0);

@@ -1,4 +1,4 @@
-import type { ServerMessage } from "@server/ws/protocol";
+import type { ServerMessage } from "@server/dialogue/ws/protocol";
 
 type ViewPayload = Extract<ServerMessage, { type: "view" }>["view"];
 type OpsPayload = Extract<ServerMessage, { type: "ops" }>["ops"];

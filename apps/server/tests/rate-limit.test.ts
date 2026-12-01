@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
-import { hashPassword, passwordResetBinding, sealAccountToken } from "../src/auth";
-import { one, run } from "../src/db/d1";
-import type { RateLimiter } from "../src/do/rate-limiter";
+import { hashPassword, passwordResetBinding, sealAccountToken } from "../src/identity/auth";
+import { one, run } from "../src/kernel/d1";
+import type { RateLimiter } from "../src/identity/rate-limiter";
 import type { Env } from "../src/env";
 import { call, callWith, must, str } from "./helpers";
 

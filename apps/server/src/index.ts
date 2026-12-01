@@ -1,11 +1,11 @@
 import { routeAgentRequest } from "agents";
 import { createApp } from "./app";
-import { Chat } from "./do/chat";
-import { SoloChat } from "./do/solo-chat";
-import { ClassroomEvents } from "./do/classroom-events";
-import { ReportRunner } from "./do/report-runner";
-import { RateLimiter } from "./do/rate-limiter";
-import { RoutingLedger } from "./do/routing-ledger";
+import { Chat } from "./dialogue/chat";
+import { SoloChat } from "./dialogue/solo-chat";
+import { ClassroomEvents } from "./classroom/classroom-events";
+import { ReportRunner } from "./classroom/report-runner";
+import { RateLimiter } from "./identity/rate-limiter";
+import { RoutingLedger } from "./llm/routing-ledger";
 import type { Env } from "./env";
 
 export { Chat, SoloChat, ReportRunner, ClassroomEvents, RateLimiter, RoutingLedger };

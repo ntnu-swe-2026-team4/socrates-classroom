@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decryptKey, encryptKey, timingSafeEqual } from "../src/auth-crypto";
+import { timingSafeEqual } from "../src/kernel/crypto";
+import { decryptKey, encryptKey } from "../src/llm/secret-box";
 import { fakeEnv } from "./helpers";
 
 const env = fakeEnv({ BYOK_ENC_KEY: "test-encryption-key" });

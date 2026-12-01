@@ -1,16 +1,16 @@
-import { decryptKey } from "./auth-crypto";
-import { one } from "./db/d1";
+import { decryptKey } from "./llm/secret-box";
+import { one } from "./kernel/d1";
 import type { Env } from "./env";
 import {
   ADMIN_CREDENTIAL_PREFIX,
   isAdminCredential,
   isTeacherCredential,
   TEACHER_CREDENTIAL_PREFIX,
-} from "./gateway/router";
-import { recordKeyedUsage } from "./gateway/usage";
+} from "./llm/gateway/router";
+import { recordKeyedUsage } from "./llm/gateway/usage";
 import { createEndpoint, PROVIDER_ENV_NAMES } from "./llm/endpoint/adapter";
 import type { LlmCredentialRef, LlmEndpoint, LlmEndpointPorts, LlmUsageSample } from "./llm/endpoint/contract";
-import { keyedLegsOf } from "./pi/credentials";
+import { keyedLegsOf } from "./llm/credentials";
 
 interface KeyRow {
   key_enc: string;

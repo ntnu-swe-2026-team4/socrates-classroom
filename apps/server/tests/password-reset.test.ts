@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { one, run } from "../src/db/d1";
-import { type AccountTokenPurpose, hashPassword, passwordResetBinding, sealAccountToken } from "../src/auth";
+import { one, run } from "../src/kernel/d1";
+import { type AccountTokenPurpose, hashPassword, passwordResetBinding, sealAccountToken } from "../src/identity/auth";
 import { cookieOf, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {

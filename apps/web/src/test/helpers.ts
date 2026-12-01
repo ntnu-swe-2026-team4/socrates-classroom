@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage } from "@server/ws/protocol";
+import type { ClientMessage, ServerMessage } from "@server/dialogue/ws/protocol";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
 import type { Op } from "@earendil-works/chord/delta";
 
