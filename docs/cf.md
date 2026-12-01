@@ -158,9 +158,15 @@ secrets 管理一律走 `cf deploy --secrets-file`（見上方 Secrets）——w
 
 ## CI/CD
 
-見 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)（PR：共用閘門 → secret-drift check ＋ dry-run，免憑證）與 [`deploy.yml`](../.github/workflows/deploy.yml)（push main：同一閘門 → D1 migrations → deploy；只有 migrations/deploy 兩步拿 `CLOUDFLARE_API_TOKEN`/`ACCOUNT_ID`/`D1_DATABASE_ID`）。閘門本體（lint → yamllint → config-drift → typecheck → test → build）在 [`.github/actions/gate`](../.github/actions/gate/action.yml) composite action，兩個 workflow 引用同一份，新增檢查只需改一處；步驟清單見 [`architecture.md`](./architecture.md) §8。PR CI 的 dry-run step 為已知的 `AUTH_SECRET`、`BYOK_ENC_KEY`、`SEED_TOKEN` 提供 dummy 值；檢查程式對 build output `worker.config.json` 中每個 `type: "secret"` binding 檢查環境或指定的 secrets file，缺值就發 `::warning`，不阻擋 merge。dummy 值只供 CI 使用，PR CI 不讀 production 的 repo secrets，因此不驗證 production secrets 的實際值。Secrets 注入走 deploy 指令的 `--secrets-file`：`deploy.yml` 將逐顆 repo secrets（`AUTH_SECRET`、`BYOK_ENC_KEY`、`SEED_TOKEN`、`GOOGLE_CLIENT_SECRET`、`FACEBOOK_APP_SECRET`——conditional 者值留空即自動跳過）組裝成 `.env.production.local` 提供，輪替單一 secret 只需更新那一顆 repo secret；`GOOGLE_CLIENT_ID`／`FACEBOOK_APP_ID` 走 repo variable 於 build 帶入（見 [`oauth.md`](./oauth.md) §3）。
+見 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)、[`deploy.yml`](../.github/workflows/deploy.yml) 與 [`release.yml`](../.github/workflows/release.yml)：
 
-PR CI 只檢查當次 build output 實際宣告的 binding。若 conditional secret 在 PR CI 未啟用、production 才啟用，PR CI 不會警告；仍須由 Deploy preflight 確認對應 repo secret 已設定（fail-fast binding 缺值會 `::error` 中止部署）。
+- **PR CI（`ci.yml`）**：執行共用閘門 [`.github/actions/gate`](../.github/actions/gate/action.yml)（`mode: production`）→ production secret-drift 與 `--dry-run`，再建置 `--mode dev` 驗證 dev secret-drift 與 `--dry-run`（全程免憑證，fork PR 安全）。
+- **遠端 dev 自動部署（`deploy.yml` on `push main`）**：進入 GitHub Environment `dev` → 共用閘門（`--mode dev`）→ 由建置產物 `worker.config.json` 讀出對應的 D1 UUID 套用 migrations（杜絕跨環境誤刷正式庫）→ `cf deploy --prebuilt --mode dev --tag dev-<shortsha>` 部署至 `dev.socrates.g36maid.dev`。
+- **正式站發佈（`release.yml` → `deploy.yml` via `workflow_call`）**：合併 Release PR（貼 `release` label、分支 `release/*` 或標題 `chore(release): vX.Y.Z`）或手動 `workflow_dispatch` 後，於同一 workflow 對該 merge commit 建立 annotated SemVer tag `vX.Y.Z` 與 GitHub Release，再透過 reusable `workflow_call`（避開 `GITHUB_TOKEN` 推 tag 不觸發下游 `push` workflow 的限制）進入 GitHub Environment `production`（經 Required Reviewers 核准）執行正式站 D1 migrations 與 `cf deploy --prebuilt --mode production --tag vX.Y.Z`。
+- **緊急 hotfix**：手動推送 `vX.Y.Z` tag 亦可直接觸發 `deploy.yml` 的 `production` 部署。
+- **GitHub Environments 與 Secrets 隔離**：Secrets 分別設定於 `dev` 與 `production` Environments（`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`AUTH_SECRET`、`BYOK_ENC_KEY`、`SEED_TOKEN`、`GOOGLE_CLIENT_SECRET`、`FACEBOOK_APP_SECRET`；`dev` 應使用獨立於正式站的 `AUTH_SECRET`／`BYOK_ENC_KEY`／`SEED_TOKEN`），`GOOGLE_CLIENT_ID`／`FACEBOOK_APP_ID` 設於各 Environment variable 於 build 時帶入。`deploy.yml` 以 `--secrets-file` 注入並將每個版本標記 `--tag`，可於 Cloudflare Dashboard 即時回滾至任意舊版。
+
+PR CI 只檢查當次 build output 實際宣告的 binding。若 conditional secret 在 PR CI 未啟用、遠端環境才啟用，PR CI 不會警告；仍須由 Deploy preflight 確認對應 Environment secret 已設定（fail-fast binding 缺值會 `::error` 中止部署）。
 
 ## 遠端 dev server 與 Cloudflare Access
 

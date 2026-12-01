@@ -161,3 +161,9 @@ issue 開完後必須加入 GitHub Project [`ntnu-swe-team4-kanban`](https://git
 - API 請求／回覆變更 → `docs/api-contract.md`；系統決策變更 → `docs/architecture.md`。
 - 文件與程式碼矛盾視同 bug，看到就修（併入相關 PR，或另開一個 `docs: …` 標題的 PR）。
 - PR template 的「文件更新」填寫與 self-review 的「文件無偏移」checkbox 就是在驗證這件事。
+
+## 發佈流程（Release）
+
+1. **日常合併（自動進遠端 dev server）**：PR 合併進 `main` 後，[deploy.yml](.github/workflows/deploy.yml) 自動執行 dev D1 migrations 並部署至 `dev.socrates.g36maid.dev`（Cloudflare Access 限 `ntnu-swe-2026-team4` org 成員存取）。
+2. **正式站發佈（Release PR → SemVer tag）**：於 `dev.socrates.g36maid.dev` 驗收通過後，切分支 `release/vX.Y.Z` 執行切版並開 PR（標題 `chore(release): vX.Y.Z` 或加上 `release` label）；合併進 `main` 後，[release.yml](.github/workflows/release.yml) 自動建立 annotated tag `vX.Y.Z` 與 GitHub Release，並經 GitHub Environment `production` 核准後部署至 `socrates.g36maid.dev`（亦可手動從 Actions 執行 `workflow_dispatch`）。
+3. **緊急 hotfix**：若 `main` 上已有未驗完改動但正式站需急修，從線上 tag 切一次性分支 `hotfix/vX.Y.Z+1`，修完打 `vX.Y.Z+1` tag 推送即可觸發正式站部署，隨後將修正 cherry-pick 回 `main` 並刪除該分支。
