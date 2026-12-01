@@ -67,6 +67,10 @@ const VERIFICATION_BYPASS = new Set([
 
 export function createApp() {
   return new Hono<AppEnv>()
+    .use("*", async (c, next) => {
+      if (isDev(c.env)) c.header("X-Robots-Tag", "noindex, nofollow");
+      await next();
+    })
     .use("/api/*", async (c, next) => {
       c.header("Cache-Control", "private, no-store");
       c.set("lang", normalizeLang(c.req.header("Accept-Language")));

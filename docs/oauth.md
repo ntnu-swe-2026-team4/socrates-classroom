@@ -23,7 +23,8 @@ Google 登入需要兩個值：
    - 應用程式類型：**網頁應用程式**
    - 已授權的重新導向 URI：
      - 本機：`http://localhost:5173/api/auth/oauth/google/callback`
-     - 正式站：`https://<正式網域>/api/auth/oauth/google/callback`
+     - 遠端 dev：`https://dev.socrates.g36maid.dev/api/auth/oauth/google/callback`
+     - 正式站：`https://socrates.g36maid.dev/api/auth/oauth/google/callback`
 4. 建立後馬上複製 Client ID 和 Client secret。新版 Console **只在建立當下顯示一次 secret**，之後就看不到了。
 
 > 測試中的應用程式只有「測試使用者」名單裡的帳號能登入，上限 100 人。要開放所有人使用，MUST 在 Google Auth Platform 把應用程式「發布為正式版」，而且要先提供隱私權政策網址。
@@ -95,6 +96,7 @@ secret 外洩（例如出現在截圖或訊息裡），或定期更換時，照�
 1. [Meta for Developers](https://developers.facebook.com/) → 建立 App（用途選「Business」或「Consumer」皆可，本產品只用 Facebook Login）。
 2. 加入 **Facebook Login** product → Settings → **Valid OAuth Redirect URIs** 登錄：
    - 本機：`http://localhost:5173/api/auth/oauth/facebook/callback`
+   - 遠端 dev：`https://dev.socrates.g36maid.dev/api/auth/oauth/facebook/callback`
    - 正式站：`https://socrates.g36maid.dev/api/auth/oauth/facebook/callback`
 3. Graph API 版本 pin **`v27.0`**（官方現行 latest；升版時改 `apps/server/src/oauth.ts` 三個常數＋本節）。
 4. 正式環境帶入：`FACEBOOK_APP_ID` 設 GitHub repo variable（Deploy workflow 於 build 時帶入，與 `GOOGLE_CLIENT_ID` 同通道）；`FACEBOOK_APP_SECRET` 設同名 repo secret（未設定＝留空＝Facebook 登入停用）。

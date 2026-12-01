@@ -15,6 +15,7 @@
 - [workspaces 限制（重要）](#workspaces-限制重要)
 - [與 wrangler 的關係](#與-wrangler-的關係)
 - [CI/CD](#cicd)
+- [遠端 dev server 與 Cloudflare Access](#遠端-dev-server-與-cloudflare-access)
 - [網域與第三方子網域（Cloudflare for SaaS）](#網域與第三方子網域cloudflare-for-saas)
 - [疑難排解](#疑難排解)
 
@@ -61,7 +62,20 @@ cf --version
 注意：
 
 - `cf` 搜尋「目前目錄往根目錄」**最近的** `cloudflare.config.ts`——在 `apps/web/` 下執行就會找到它
-- 檔案內容可用 imports／函式／`switch (ctx.mode)` 做環境差異（staging/production）
+- 檔案內容透過 `mode` 區分三種執行環境：
+
+### 多環境資源對照（`--mode`）
+
+| 項目                              | `development`（本機 `pnpm dev`）             | `dev`（遠端 dev server）                                 | `production`（正式站，預設）                         |
+| --------------------------------- | -------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| Worker name                       | `socrates-classroom`（本地模擬）             | `socrates-classroom-dev`                                 | `socrates-classroom`                                 |
+| D1 (`DB`)                         | `socrates`（本地 `.cloudflare/state`）       | `socrates-dev`（`e4fed291-86f6-4d49-a505-ee0b736fac0c`） | `socrates`（`722c35f0-eceb-4ce4-9fea-a265852d71ac`） |
+| R2 (`AVATARS`)                    | `socrates-avatars`（本地模擬）               | `socrates-avatars-dev`                                   | `socrates-avatars`                                   |
+| Durable Objects（6 個）           | 本地模擬                                     | `socrates-classroom-dev`（自動隔離 namespace）           | `socrates-classroom`                                 |
+| Custom Domain / `PUBLIC_BASE_URL` | `http://localhost:5173`（`.env.local` 覆寫） | `https://dev.socrates.g36maid.dev`                       | `https://socrates.g36maid.dev`                       |
+| `ENVIRONMENT` / `LLM_PROVIDER`    | `dev` / `mock`（可由 `.env.local` 覆寫）     | `dev` / `""`（走真 LLM 鏈）                              | `production` / `""`                                  |
+| OAuth secrets                     | optional `text`（`.env.local`）              | `bindings.secret()`（`CLIENT_ID` 非空時）                | `bindings.secret()`（`CLIENT_ID` 非空時）            |
+| `X-Robots-Tag`                    | `noindex, nofollow`（Worker）                | `noindex, nofollow`（Worker ＋ 靜態資產 `_headers`）     | 無                                                   |
 
 ## 開發（cf dev）
 
@@ -148,6 +162,24 @@ secrets 管理一律走 `cf deploy --secrets-file`（見上方 Secrets）——w
 
 PR CI 只檢查當次 build output 實際宣告的 binding。若 conditional secret 在 PR CI 未啟用、production 才啟用，PR CI 不會警告；仍須由 Deploy preflight 確認對應 repo secret 已設定（fail-fast binding 缺值會 `::error` 中止部署）。
 
+## 遠端 dev server 與 Cloudflare Access
+
+遠端 dev server 掛在 Custom Domain `dev.socrates.g36maid.dev`（Worker `socrates-classroom-dev`），與正式站完全隔離 D1／R2／DO（見上方[多環境資源對照](#多環境資源對照--mode)）。Cloudflare Workers Custom Domain 會自動為多層子網域簽發專屬 Edge Certificate（無需付費 Advanced Certificate Manager），且不與本 zone 的 `*.g36maid.dev` tunnel wildcard 衝突；MUST NOT 另外加 `*/*` Worker route。
+
+dev server 保留 `ENVIRONMENT="dev"`（供團隊使用 `/dev` 操作台與 `SEED_TOKEN` 閘控的 `/api/dev/seed` 重置測試資料），因此對外存取 MUST 由 **Cloudflare Zero Trust Access** 保護，同時於建置期靜態 `_headers` 與 Worker 回應加上 `X-Robots-Tag: noindex, nofollow` 防搜尋引擎收錄：
+
+1. **建立 GitHub OAuth App（供 Zero Trust Access IdP）**：
+   - 於 GitHub（建議建於 `ntnu-swe-2026-team4` org Settings → Developer settings → OAuth Apps）建立 OAuth App：
+     - Homepage URL：`https://g36maid.cloudflareaccess.com`
+     - Authorization callback URL：`https://g36maid.cloudflareaccess.com/cdn-cgi/access/callback`
+2. **將 GitHub 登錄為 Cloudflare Zero Trust IdP**（Zero Trust Free plan 免費含 50 seats，2026-12-01 查證）：
+   - 於 Cloudflare Dashboard（Zero Trust → Integrations → Identity providers → GitHub）或執行 `cf zero-trust identity-providers create --body '<json>'`（結構見 `cf schema zero-trust identity-providers create`），填入 OAuth App 的 Client ID／Secret。
+3. **為 `dev.socrates.g36maid.dev` 建立 Self-hosted Access Application**：
+   - 使用 Dashboard 或 `cf zero-trust access applications create --body '<json>'` 建立對應 `dev.socrates.g36maid.dev` 的應用程式。
+   - **Policy 1（團隊成員，Allow）**：`Include → GitHub Organization: ntnu-swe-2026-team4`。
+   - **Policy 2（自動化腳本／CI，Service Auth）**：以 `cf zero-trust access service-tokens create` 產生 Service Token，於自動化請求（如遠端 `/health` 檢查或 `POST /api/dev/seed`）附帶 `CF-Access-Client-Id` 與 `CF-Access-Client-Secret` header。
+4. **已知排解（加入 org 前誤登快取）**：若成員在加入 `ntnu-swe-2026-team4` org 之前就嘗試登入 Access，Cloudflare 會快取拒絕狀態；加入 org 後須至個人 GitHub Settings → Applications → Authorized OAuth Apps 撤銷該 Cloudflare OAuth App 授權再重新登入。
+
 ## 網域與第三方子網域（Cloudflare for SaaS）
 
 對外入口由 `PUBLIC_BASE_URL`（`https://socrates.g36maid.dev`，Worker 的 Custom Domain）決定。要再加一個**他人 zone 底下**的網址（例：`socrates.ntnu.cc`，`ntnu.cc` 由第三方維運、只提供 DNS 面板）時，MUST 用 Cloudflare for SaaS 的 custom hostname 接入，MUST NOT 直接把 CNAME 指向 `socrates.g36maid.dev`：
@@ -215,3 +247,5 @@ curl -sI https://socrates.g36maid.dev/                            # 200，canoni
 - cf 在 CI：https://developers.cloudflare.com/cf/ci/
 - `cloudflare.config.ts` 參考：https://developers.cloudflare.com/cf/projects/cloudflare-config/
 - cf for Wrangler users（遷移對照）：https://developers.cloudflare.com/cf/wrangler/
+- Workers Custom Domains（多層子網域自動憑證，2026-12-01 查證）：https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+- Cloudflare Zero Trust Access GitHub IdP（2026-12-01 查證）：https://developers.cloudflare.com/cloudflare-one/identity/idp-integration/github/
