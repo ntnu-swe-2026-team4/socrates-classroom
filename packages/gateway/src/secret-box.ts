@@ -1,10 +1,10 @@
-import type { LlmEnv } from "./env";
+type SecretBoxEnv = { readonly BYOK_ENC_KEY?: string };
 
 const KEY_VERSION = "v1";
 const HKDF_SALT = new TextEncoder().encode("socrates-classroom");
 const HKDF_INFO = new TextEncoder().encode("teacher-keys/aes-gcm");
 
-async function aesKey(env: LlmEnv): Promise<CryptoKey> {
+async function aesKey(env: SecretBoxEnv): Promise<CryptoKey> {
   if (!env.BYOK_ENC_KEY) throw new Error("BYOK_ENC_KEY is not set");
   const secret = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.BYOK_ENC_KEY), "HKDF", false, [
     "deriveBits",
@@ -30,18 +30,18 @@ function fromB64(text: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-export async function encryptKey(env: LlmEnv, plaintext: string): Promise<string> {
+export async function encryptKey(env: SecretBoxEnv, plaintext: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await aesKey(env);
   const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(plaintext));
   return [KEY_VERSION, b64(iv), b64(new Uint8Array(sealed))].join(".");
 }
 
-export async function decryptKey(env: LlmEnv, stored: string): Promise<string | null> {
+export async function decryptKey(env: SecretBoxEnv, stored: string): Promise<string | null> {
   const [version, ivPart, dataPart] = stored.split(".");
   if (version !== KEY_VERSION || !ivPart || !dataPart) {
     if (version !== undefined && version !== KEY_VERSION) {
-      console.warn("[auth-crypto] refusing ciphertext of unknown version", version);
+      console.warn("[secret-box] refusing ciphertext of unknown version", version);
     }
     return null;
   }

@@ -8,8 +8,9 @@ import {
   type AdminOverview,
   type AdminSettings,
   type AdminUser,
+  type ReportAxesPolicy,
 } from "@socrates/contract";
-import { all, one, run } from "@socrates/lib";
+import { all, type Db, one, run } from "@socrates/lib";
 import { hashPassword } from "@socrates/lib";
 import {
   fail,
@@ -82,9 +83,6 @@ async function loadAdminUser(db: D1Database, id: string): Promise<AdminUser | nu
   const row = await one<AdminUserRow>(db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, { id });
   return row ? toAdminUser(row) : null;
 }
-
-import type { Db } from "@socrates/lib";
-import type { ReportAxesPolicy } from "@socrates/contract";
 
 export interface AdminPorts {
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;

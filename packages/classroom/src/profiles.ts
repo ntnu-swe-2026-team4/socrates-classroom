@@ -99,8 +99,5 @@ export function classroomProfileRegistry(
 export async function openClassroomHarness(env: ClassroomEnv, profileName: ClassroomProfileName) {
   const profile = CLASSROOM_PROFILES[profileName];
   const endpoint = sharedEndpoint(env);
-  return openProfileHarness(
-    endpoint,
-    classroomProfileRegistry(profile, { websearch: websearchPortOf(env.AI) }),
-  );
+  return openProfileHarness(endpoint, classroomProfileRegistry(profile, { websearch: websearchPortOf(env.AI) }));
 }

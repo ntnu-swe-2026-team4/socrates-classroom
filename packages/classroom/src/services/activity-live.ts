@@ -1,17 +1,12 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import { type ActivityLive, type LiveFlag, LiveFlagSchema } from "@socrates/contract";
+import { type ActivityLive, LiveFlagSchema, type LiveProgress } from "@socrates/contract";
 import { z } from "zod";
 import { all, type Db, run } from "@socrates/lib";
 
+export type { LiveProgress };
+
 const LIVE_ACTIVE_WINDOW_MS = 120_000;
 const StoredFlagsSchema = z.array(LiveFlagSchema);
-
-export interface LiveProgress {
-  lastEntryId: number;
-  rounds: number;
-  lastActiveAt: number | null;
-  flags: LiveFlag[];
-}
 
 export function appendLiveEntries(progress: LiveProgress, entries: readonly EntryRecord[]): LiveProgress {
   let { lastEntryId, rounds, lastActiveAt } = progress;

@@ -39,10 +39,6 @@ runs:
     - name: Typecheck
       run: pnpm typecheck
       shell: bash
-    - name: Circular dependency check (madge)
-      run: |
-        pnpm exec madge --circular --extensions ts packages/*/src apps/server/src
-      shell: bash
     - name: "Test (server: workerd real runtime, LLM_PROVIDER=mock / web: vitest)"
       run: pnpm test
       shell: bash

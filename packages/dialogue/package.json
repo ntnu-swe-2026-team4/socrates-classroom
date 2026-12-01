@@ -4,26 +4,37 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
-    ".": "./src/index.ts",
+    "./chat": "./src/chat.ts",
+    "./env": "./src/env.ts",
+    "./extensions/avatar/index": "./src/extensions/avatar/index.ts",
+    "./extensions/judgment/classify": "./src/extensions/judgment/classify.ts",
+    "./extensions/socrates": "./src/extensions/socrates.ts",
+    "./live-progress-types": "./src/live-progress-types.ts",
+    "./profiles": "./src/profiles.ts",
     "./prompts/*.md": "./src/prompts/*.md",
-    "./*": "./src/*.ts"
+    "./prompts/assemble": "./src/prompts/assemble.ts",
+    "./routes/lookup": "./src/routes/lookup.ts",
+    "./routes/solo": "./src/routes/solo.ts",
+    "./routes/voice": "./src/routes/voice.ts",
+    "./solo-chat": "./src/solo-chat.ts",
+    "./ws/protocol": "./src/ws/protocol.ts"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "^5.20261101.1",
-    "@earendil-works/chord": "~1.5.0",
-    "@earendil-works/pi-ai": "~1.5.0",
-    "@earendil-works/pi-durable": "~1.5.0",
-    "@earendil-works/pi-schema": "~1.5.0",
+    "@earendil-works/chord": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-durable": "catalog:",
+    "@earendil-works/pi-schema": "catalog:",
     "@socrates/agent": "workspace:*",
     "@socrates/contract": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "agents": "^0.33.0",
-    "hono": "^4.11.2",
-    "zod": "^4.6.6"
+    "agents": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

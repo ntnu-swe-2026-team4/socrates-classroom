@@ -74,6 +74,7 @@
       },
       "suspicious": {
         "noExplicitAny": "error",
+        "noImportCycles": "error",
         "useArraySortCompare": "error",
         "noArrayIndexKey": "error",
         "noConsole": "error",
@@ -135,6 +136,26 @@
       }
     },
     {
+      "includes": ["packages/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../../../**", "**/packages/**", "**/apps/**"],
+                    "message": "cross-package imports must go through @socrates/* package exports, never relative filesystem paths"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/server/**", "packages/**"],
       "linter": {
         "rules": {
@@ -156,11 +177,11 @@
     },
     {
       "includes": [
+        "packages/contract/src/ws.ts",
         "packages/dialogue/src/ws/protocol.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
-        "apps/web/src/lib/wsProtocol.ts",
         "apps/server/tests/helpers.ts",
         "apps/web/src/test/helpers.ts"
       ],

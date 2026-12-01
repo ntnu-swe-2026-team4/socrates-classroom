@@ -1,12 +1,7 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import type { LiveFlag } from "@socrates/contract";
+import type { LiveProgress } from "@socrates/contract";
 
-export interface LiveProgress {
-  lastEntryId: number;
-  rounds: number;
-  lastActiveAt: number | null;
-  flags: LiveFlag[];
-}
+export type { LiveProgress };
 
 export interface LiveProgressSink {
   append(progress: LiveProgress, entries: readonly EntryRecord[]): LiveProgress;

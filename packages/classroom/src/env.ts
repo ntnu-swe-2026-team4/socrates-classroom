@@ -1,5 +1,5 @@
-import type { Ai } from "@cloudflare/workers-types";
 import type { ViolationType } from "@socrates/contract";
+import type { LlmEnv } from "@socrates/gateway/env";
 import type { RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
 import type { Context } from "hono";
 
@@ -39,13 +39,11 @@ export interface ClassroomEventsNamespace {
   getByName(name: string): ClassroomEventsStub;
 }
 
-export interface ClassroomEnv extends SessionEnv {
-  AI?: Ai;
+export interface ClassroomEnv extends SessionEnv, LlmEnv {
   Chat: ChatNamespace;
   ReportRunner: ReportRunnerNamespace;
   ClassroomEvents: ClassroomEventsNamespace;
   PUBLIC_BASE_URL?: string;
-  LLM_PROVIDER?: string;
 }
 
 export interface AppEnv extends RequestVars {

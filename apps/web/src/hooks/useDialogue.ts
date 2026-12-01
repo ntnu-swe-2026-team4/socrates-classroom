@@ -17,7 +17,7 @@ import {
   type TranscriptView,
 } from "@earendil-works/pi-durable";
 import type { ClientMessage } from "@socrates/contract";
-import { parseServerMessage } from "@/lib/wsProtocol";
+import { parseServerMessage } from "@socrates/contract";
 
 export type DialoguePhase = "idle" | "thinking" | "streaming" | "speaking";
 export type DialogueAgent = "chat" | "solo-chat";

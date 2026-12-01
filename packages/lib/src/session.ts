@@ -2,14 +2,13 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { User } from "@socrates/contract";
 import { REAUTH_TTL_SECONDS } from "@socrates/contract";
+import { timingSafeEqual } from "./crypto";
+import { type Db, one } from "./d1";
 import { fail, type RequestVars } from "./http";
 
 type SessionCtxBase = RequestVars & { Bindings: SessionEnv };
 
 type SecretCtx = { env: { AUTH_SECRET?: string } };
-
-import { one, type Db } from "./d1";
-import { timingSafeEqual } from "./crypto";
 
 export const SESSION_COOKIE = "socrates_session";
 export const REAUTH_COOKIE = "socrates_reauth";

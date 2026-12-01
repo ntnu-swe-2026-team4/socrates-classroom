@@ -650,7 +650,7 @@ export const AdminKeyModelOrderInputSchema = z.object({ models: z.array(z.string
 export const AdminKeyOrderInputSchema = z.object({ keys: z.array(z.string()).max(50) });
 
 export const AdminKeyZdrInputSchema = z.object({
-  retentionSource: z.string().url().max(500),
+  retentionSource: z.url().max(500),
   verifiedAt: z
     .string()
     .date()
@@ -737,8 +737,15 @@ export class ApiError extends Error {
     super(code);
   }
 }
+export interface LiveProgress {
+  lastEntryId: number;
+  rounds: number;
+  lastActiveAt: number | null;
+  flags: LiveFlag[];
+}
+
 export * from "./reports";
-export type * from "./ws";
+export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
 
 export {
   CalendarEventCreateInputSchema,

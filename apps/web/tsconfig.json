@@ -17,19 +17,7 @@
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./src/*"],
-      "@server/*": ["../server/dist/types/apps/server/src/*"],
-      "@socrates/lib": ["../server/dist/types/packages/lib/src/index"],
-      "@socrates/lib/*": ["../server/dist/types/packages/lib/src/*"],
-      "@socrates/gateway": ["../server/dist/types/packages/gateway/src/index"],
-      "@socrates/gateway/*": ["../server/dist/types/packages/gateway/src/*"],
-      "@socrates/agent": ["../server/dist/types/packages/agent/src/index"],
-      "@socrates/agent/*": ["../server/dist/types/packages/agent/src/*"],
-      "@socrates/auth": ["../server/dist/types/packages/auth/src/index"],
-      "@socrates/auth/*": ["../server/dist/types/packages/auth/src/*"],
-      "@socrates/classroom": ["../server/dist/types/packages/classroom/src/index"],
-      "@socrates/classroom/*": ["../server/dist/types/packages/classroom/src/*"],
-      "@socrates/dialogue": ["../server/dist/types/packages/dialogue/src/index"],
-      "@socrates/dialogue/*": ["../server/dist/types/packages/dialogue/src/*"]
+      "@server/*": ["../server/dist/types/apps/server/src/*"]
     }
   },
   "include": ["src", "dev", "vite.config.ts"]

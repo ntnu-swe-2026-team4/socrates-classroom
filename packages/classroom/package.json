@@ -4,25 +4,41 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
-    ".": "./src/index.ts",
+    "./classroom-events": "./src/classroom-events.ts",
+    "./env": "./src/env.ts",
+    "./extensions/report-submit": "./src/extensions/report-submit.ts",
+    "./profiles": "./src/profiles.ts",
     "./prompts/*.md": "./src/prompts/*.md",
-    "./*": "./src/*.ts"
+    "./prompts/inputs": "./src/prompts/inputs.ts",
+    "./report-runner": "./src/report-runner.ts",
+    "./routes/activity": "./src/routes/activity.ts",
+    "./routes/classroom-calendar": "./src/routes/classroom-calendar.ts",
+    "./routes/classroom-community": "./src/routes/classroom-community.ts",
+    "./routes/classroom-invites": "./src/routes/classroom-invites.ts",
+    "./routes/classrooms": "./src/routes/classrooms.ts",
+    "./routes/community-content": "./src/routes/community-content.ts",
+    "./routes/invites": "./src/routes/invites.ts",
+    "./routes/join": "./src/routes/join.ts",
+    "./routes/topics": "./src/routes/topics.ts",
+    "./services/activity-live": "./src/services/activity-live.ts",
+    "./services/members": "./src/services/members.ts",
+    "./services/settings": "./src/services/settings.ts",
+    "./services/topic-visibility": "./src/services/topic-visibility.ts"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "^5.20261101.1",
-    "@earendil-works/chord": "~1.5.0",
-    "@earendil-works/pi-ai": "~1.5.0",
-    "@earendil-works/pi-durable": "~1.5.0",
+    "@earendil-works/chord": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-durable": "catalog:",
     "@socrates/agent": "workspace:*",
     "@socrates/contract": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "agents": "^0.33.0",
-    "hono": "^4.11.2",
-    "zod": "^4.6.6"
+    "hono": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

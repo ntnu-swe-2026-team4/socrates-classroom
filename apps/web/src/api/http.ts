@@ -88,7 +88,7 @@ import {
   TtsInputSchema,
   type ErrorCode,
 } from "@socrates/contract";
-import type { RpcApi } from "@server/app";
+import type { RpcApi } from "@server/rpc";
 import { clearLocalUserState, persistActivityId, recordTerm } from "./local";
 
 export class ApiError extends Error {

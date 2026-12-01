@@ -85,10 +85,12 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
   readonly liveProgress: LiveProgressProjection;
   readonly #participantOf: ChatPorts["participantOf"];
+  readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
     this.#participantOf = ports.participantOf;
+    this.#teacherOfActivity = ports.teacherOfActivity;
     this.liveProgress = new LiveProgressProjection(
       this.ctx,
       this.env.DB,
@@ -133,7 +135,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   private async teacherId(): Promise<string | null> {
     if (this.#teacherId === undefined) {
       const activityId = this.ctx.id.name?.split(":")[0] ?? "";
-      this.#teacherId = activityId ? await this.ports.teacherOfActivity(this.env.DB, activityId) : null;
+      this.#teacherId = activityId ? await this.#teacherOfActivity(this.env.DB, activityId) : null;
     }
     return this.#teacherId;
   }

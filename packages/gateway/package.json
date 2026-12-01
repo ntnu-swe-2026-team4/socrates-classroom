@@ -4,22 +4,31 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts"
+    "./ai-run": "./src/ai-run.ts",
+    "./credentials": "./src/credentials.ts",
+    "./endpoint": "./src/endpoint.ts",
+    "./endpoint/adapter": "./src/endpoint/adapter.ts",
+    "./endpoint/contract": "./src/endpoint/contract.ts",
+    "./env": "./src/env.ts",
+    "./gateway/config.gen": "./src/gateway/config.gen.ts",
+    "./gateway/gateway-schema": "./src/gateway/gateway-schema.ts",
+    "./gateway/ledger": "./src/gateway/ledger.ts",
+    "./gateway/router": "./src/gateway/router.ts",
+    "./gateway/usage": "./src/gateway/usage.ts",
+    "./keyable-providers": "./src/keyable-providers.ts",
+    "./routing-ledger": "./src/routing-ledger.ts",
+    "./secret-box": "./src/secret-box.ts"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "^5.20261101.1",
-    "@earendil-works/chord": "~1.5.0",
-    "@earendil-works/pi-ai": "~1.5.0",
-    "@earendil-works/pi-durable": "~1.5.0",
-    "@earendil-works/pi-schema": "~1.5.0",
+    "@earendil-works/pi-ai": "catalog:",
     "@socrates/contract": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "agents": "^0.33.0",
-    "zod": "^4.6.6"
+    "agents": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

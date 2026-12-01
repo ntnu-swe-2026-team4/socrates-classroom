@@ -31,7 +31,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
-    "biome-plugin-tanstack-query": "^1.1.1",
-    "madge": "^8.0.0"
+    "biome-plugin-tanstack-query": "^1.1.1"
   }
 }
