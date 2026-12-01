@@ -478,14 +478,19 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     });
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
-    const closed = await new Promise<{ code: number; reason: string; wasClean: boolean } | null>((resolve) => {
-      socket.addEventListener("close", (event) =>
-        resolve({ code: event.code, reason: event.reason, wasClean: event.wasClean }),
+    const closeCode = new Promise<number | null>((resolve) => {
+      const bail = setTimeout(() => resolve(null), 8_000);
+      socket.addEventListener(
+        "close",
+        (event) => {
+          clearTimeout(bail);
+          resolve(event.code);
+        },
+        { once: true },
       );
-      setTimeout(() => resolve(null), 8000);
     });
-    expect(closed?.code).toBe(1008);
+    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
+    expect(await closeCode).toBe(1008);
     expect(rx.list.some((m) => m.type === "result" && m.id === "revoked")).toBe(false);
   }, 20_000);
 
