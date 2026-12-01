@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { profileQueryOptions } from "@/api/me";
-import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor } from "@socrates/shared";
+import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor } from "@socrates/contract";
 
 export { AVATAR_COLORS, PROFILE_NAME_MAX };
 

@@ -3,7 +3,7 @@ import { classroomsOptions, myReportsOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartNoAxesColumn, ChevronDown, Plus, Users } from "lucide-react";
-import type { ClassroomSummary } from "@socrates/shared";
+import type { ClassroomSummary } from "@socrates/contract";
 
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";

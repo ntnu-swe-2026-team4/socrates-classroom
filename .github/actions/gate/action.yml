@@ -31,7 +31,7 @@ runs:
     - name: Config drift (regen config.gen.ts and diff)
       run: |
         pnpm --filter @socrates/server run gen-config
-        git diff --exit-code -- apps/server/src/llm/gateway/config.gen.ts
+        git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
       shell: bash
     - name: Changelog check (fragments and version headings)
       run: pnpm changelog:check

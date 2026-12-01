@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { run } from "../src/kernel/d1";
-import { issueSessionToken } from "../src/identity/auth";
+import { run } from "@socrates/lib/d1";
+import { issueSessionToken } from "@socrates/lib/session";
 import { call, cookieOf, str } from "./helpers";
 
 const migrations = inject("d1Migrations");

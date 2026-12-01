@@ -1,4 +1,4 @@
-import type { Indicator, ThinkingIndicators } from "@socrates/shared";
+import type { Indicator, ThinkingIndicators } from "@socrates/contract";
 
 export type ThinkingLevel = Indicator["level"];
 

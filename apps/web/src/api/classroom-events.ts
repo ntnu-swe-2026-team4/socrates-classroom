@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ClassroomEvent, ClassroomEventResource } from "@socrates/shared";
+import type { ClassroomEvent, ClassroomEventResource } from "@socrates/contract";
 import {
   classroomActivitiesOptions,
   classroomAnnouncementsOptions,

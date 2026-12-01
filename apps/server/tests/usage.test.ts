@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, inject } from "vitest";
-import { all, run } from "../src/kernel/d1";
+import { all, run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
-import { recordAdminUsage, recordTeacherUsage } from "../src/llm/gateway/usage";
+import { recordAdminUsage, recordTeacherUsage } from "@socrates/gateway/gateway/usage";
 
 interface SentEmail {
   to: string | { email: string; name: string } | (string | { email: string; name: string })[];

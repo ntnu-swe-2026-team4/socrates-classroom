@@ -32,6 +32,6 @@ export type {
   TopicDraft,
   User,
   ViolationSlice,
-} from "@socrates/shared";
+} from "@socrates/contract";
 export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
 export type { TermQuery } from "./local";

@@ -171,7 +171,7 @@ issue 開完後必須加入 GitHub Project [`ntnu-swe-team4-kanban`](https://git
 
 借鏡 Next.js（新功能先開 discussion 收 feedback 再實作）與 Django（除 docs／tests 外，PR 需先有 accepted ticket）的慣例：**預計實作的新功能或重大變更，先開 issue 與團隊討論、達成共識後才開始實作**。
 
-- 需要 issue-first 的變更：新功能、既有行為變更、API 契約（`packages/shared`）變更、D1 schema migration、新增 Cloudflare binding 或 LLM provider。
+- 需要 issue-first 的變更：新功能、既有行為變更、API 契約（`packages/contract`）變更、D1 schema migration、新增 Cloudflare binding 或 LLM provider。
 - 流程：開 `feature` 或 `User Story` issue → 在 issue 內討論並留下決議 → 團隊同意後實作 → PR 連結該 issue（`Closes #NN`）。
 - bug fix 與 docs 可直接開 PR（有對應 issue 就連結）；拿不準算不算「重大」時，先開 issue 問。
 

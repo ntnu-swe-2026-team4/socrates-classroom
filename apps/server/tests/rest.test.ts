@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { TopicDraftSchema } from "@socrates/shared";
+import { TopicDraftSchema } from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";
-import { one, run } from "../src/kernel/d1";
-import { setReportAxesPolicy } from "../src/classroom/services/settings";
+import { one, run } from "@socrates/lib/d1";
+import { setReportAxesPolicy } from "@socrates/classroom/services/settings";
 import { seedFixture } from "../src/seed";
 import worker from "../src/index";
 import {
@@ -1058,7 +1058,7 @@ describe("starting with edited topic axes", () => {
 
 describe("uniqueViolationColumns (real D1 error envelope)", () => {
   test("parses the Miniflare envelope (D1_ERROR prefix, SQLITE_CONSTRAINT suffix, cause chain) and the bare raw message", async () => {
-    const { uniqueViolationColumns } = await import("../src/kernel/http");
+    const { uniqueViolationColumns } = await import("@socrates/lib/http");
     const causeMessage =
       "UNIQUE constraint failed: members.classroom_id, members.name: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)";
     const envelope = new Error(`D1_ERROR: ${causeMessage}`, { cause: new Error(causeMessage) });

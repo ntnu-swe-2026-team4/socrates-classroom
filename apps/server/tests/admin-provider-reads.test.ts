@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminProviderChainSchema, AdminTeacherKeyStatusSchema, TeacherKeyStatusSchema } from "@socrates/shared";
+import { AdminProviderChainSchema, AdminTeacherKeyStatusSchema, TeacherKeyStatusSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
@@ -87,7 +87,7 @@ describe("provider management reads for the admin console (#360)", () => {
       body: JSON.stringify({ disabled: true }),
     });
     expect(disabled.status).toBe(200);
-    const { teacherLegsOf } = await import("../src/llm/credentials");
+    const { teacherLegsOf } = await import("@socrates/gateway/credentials");
     const legsOfProvider = async () =>
       (await teacherLegsOf(env, entry.userId)).filter((leg) => leg.provider === entry.provider);
     expect(await legsOfProvider()).toHaveLength(0);

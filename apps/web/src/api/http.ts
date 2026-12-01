@@ -52,7 +52,7 @@ import type {
   Topic,
   TopicDraft,
   User,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import {
   ActivityLiveSchema,
   ActivityStartInputSchema,
@@ -87,8 +87,8 @@ import {
   TopicCreateInputSchema,
   TtsInputSchema,
   type ErrorCode,
-} from "@socrates/shared";
-import type { RpcApi } from "@server/app";
+} from "@socrates/contract";
+import type { RpcApi } from "@server/rpc";
 import { clearLocalUserState, persistActivityId, recordTerm } from "./local";
 
 export class ApiError extends Error {

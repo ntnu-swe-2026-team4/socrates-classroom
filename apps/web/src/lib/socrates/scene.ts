@@ -73,7 +73,11 @@ function buildStoneMaterial(baseMap: THREE.Texture | null, fallback: THREE.Color
   return material;
 }
 
-export function createSocratesScene(canvas: HTMLCanvasElement, stage: HTMLElement, opts: SceneOptions = {}) {
+export function createSocratesScene(
+  canvas: HTMLCanvasElement,
+  stage: HTMLElement,
+  opts: SceneOptions = {},
+): import("@/lib/companion").CompanionScene & { dispose(): void } {
   const mini = !!opts.mini;
   let speaking = false;
   let amplitude = 0;

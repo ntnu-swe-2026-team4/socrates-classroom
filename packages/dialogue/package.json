@@ -1,0 +1,42 @@
+{
+  "name": "@socrates/dialogue",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    "./chat": "./src/chat.ts",
+    "./env": "./src/env.ts",
+    "./extensions/avatar/index": "./src/extensions/avatar/index.ts",
+    "./extensions/judgment/classify": "./src/extensions/judgment/classify.ts",
+    "./extensions/socrates": "./src/extensions/socrates.ts",
+    "./live-progress-types": "./src/live-progress-types.ts",
+    "./profiles": "./src/profiles.ts",
+    "./prompts/*.md": "./src/prompts/*.md",
+    "./prompts/assemble": "./src/prompts/assemble.ts",
+    "./routes/lookup": "./src/routes/lookup.ts",
+    "./routes/solo": "./src/routes/solo.ts",
+    "./routes/voice": "./src/routes/voice.ts",
+    "./solo-chat": "./src/solo-chat.ts",
+    "./ws/protocol": "./src/ws/protocol.ts"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-durable": "catalog:",
+    "@earendil-works/pi-schema": "catalog:",
+    "@socrates/agent": "workspace:*",
+    "@socrates/contract": "workspace:*",
+    "@socrates/gateway": "workspace:*",
+    "@socrates/lib": "workspace:*",
+    "agents": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

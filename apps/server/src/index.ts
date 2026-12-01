@@ -1,21 +1,35 @@
+import { RateLimiter } from "@socrates/auth/rate-limiter";
+import { ClassroomEvents } from "@socrates/classroom/classroom-events";
+import { ReportRunner } from "@socrates/classroom/report-runner";
+import { appendLiveEntries, saveLiveProgress } from "@socrates/classroom/services/activity-live";
+import { participantOf, teacherOfActivity } from "@socrates/classroom/services/members";
+import { Chat as DialogueChat } from "@socrates/dialogue/chat";
+import { SoloChat } from "@socrates/dialogue/solo-chat";
+import { RoutingLedger } from "@socrates/gateway/routing-ledger";
 import { routeAgentRequest } from "agents";
 import { createApp } from "./app";
-import { Chat } from "./dialogue/chat";
-import { SoloChat } from "./dialogue/solo-chat";
-import { ClassroomEvents } from "./classroom/classroom-events";
-import { ReportRunner } from "./classroom/report-runner";
-import { RateLimiter } from "./identity/rate-limiter";
-import { RoutingLedger } from "./llm/routing-ledger";
 import type { Env } from "./env";
 
-export { Chat, SoloChat, ReportRunner, ClassroomEvents, RateLimiter, RoutingLedger };
+const apiApp = createApp();
+
+export class Chat extends DialogueChat {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env, {
+      liveProgressSink: { append: appendLiveEntries, save: saveLiveProgress },
+      participantOf,
+      teacherOfActivity,
+    });
+  }
+}
+
+export { SoloChat, ReportRunner, ClassroomEvents, RateLimiter, RoutingLedger };
 export type { RpcApp } from "./app";
 
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
-      return createApp().fetch(request, env, ctx);
+      return apiApp.fetch(request, env, ctx);
     }
     try {
       return (await routeAgentRequest(request, env, { cors: false })) ?? new Response("Not found", { status: 404 });

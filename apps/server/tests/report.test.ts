@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { run } from "../src/kernel/d1";
+import { run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { z } from "zod";
 import {
@@ -14,7 +14,7 @@ import {
   StudentAnalysisSchema,
   type ThinkingIndicators,
   StudentReportEntrySchema,
-} from "@socrates/shared";
+} from "@socrates/contract";
 import {
   PlannedClassReportSubmissionSchema,
   ReportAxesPlanSchema,
@@ -23,7 +23,7 @@ import {
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "../src/classroom/extensions/report-submit";
+} from "@socrates/classroom/extensions/report-submit";
 import {
   citesSpokenLines,
   indicatorsCiteSpokenLines,
@@ -31,7 +31,7 @@ import {
   reportAlarmPlan,
   toClassReport,
   toPlannedClassReport,
-} from "../src/classroom/report-runner";
+} from "@socrates/classroom/report-runner";
 import {
   call,
   classroomWithActivity,

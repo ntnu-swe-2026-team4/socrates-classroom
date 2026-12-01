@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
-import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/shared";
+import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";

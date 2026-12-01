@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Topic } from "@socrates/shared";
+import type { Topic } from "@socrates/contract";
 import { AddTopic, StartActivity } from "@/components/ClassroomTopics";
 import { ApiError } from "@/api/http";
 import { clientConfigOptions } from "@/api/queries";

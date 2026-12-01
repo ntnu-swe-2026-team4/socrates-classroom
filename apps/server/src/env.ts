@@ -1,54 +1,22 @@
-import type { Ai, R2Bucket } from "@cloudflare/workers-types";
+import type { IdentityEnv } from "@socrates/auth/env";
+import type { ClassroomEnv } from "@socrates/classroom/env";
+import type { DialogueEnv } from "@socrates/dialogue/env";
+import type { RateLimiterBindings, RequestVars } from "@socrates/lib/http";
 import type { Context } from "hono";
-import type { RequestVars } from "./kernel/http";
 
-export interface EmailAddress {
-  email: string;
-  name: string;
-}
-
-export interface EmailMessageBuilder {
-  to?: string | EmailAddress | (string | EmailAddress)[];
-  cc?: string | EmailAddress | (string | EmailAddress)[];
-  bcc?: string | EmailAddress | (string | EmailAddress)[];
-  from: string | EmailAddress;
-  subject: string;
-  html?: string;
-  text?: string;
-}
-
-export interface SendEmailBinding {
-  send(message: EmailMessageBuilder): Promise<{ messageId: string }>;
-}
+export type { EmailAddress, EmailMessageBuilder, SendEmailBinding } from "@socrates/lib/mail-types";
 
 export const FAIL_FAST_SECRETS = ["AUTH_SECRET", "BYOK_ENC_KEY"] as const;
 
-export interface Env {
-  DB: D1Database;
-  AVATARS: R2Bucket;
-  Chat: DurableObjectNamespace<import("./dialogue/chat").Chat>;
-  SoloChat: DurableObjectNamespace<import("./dialogue/solo-chat").SoloChat>;
-  ReportRunner: DurableObjectNamespace<import("./classroom/report-runner").ReportRunner>;
-  RateLimiter: DurableObjectNamespace<import("./identity/rate-limiter").RateLimiter>;
-  ClassroomEvents: DurableObjectNamespace<import("./classroom/classroom-events").ClassroomEvents>;
-  RoutingLedger?: DurableObjectNamespace<import("./llm/routing-ledger").RoutingLedger>;
-  AI?: Ai;
-  PUBLIC_BASE_URL?: string;
+export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiterBindings {
+  Chat: DurableObjectNamespace<import("@socrates/dialogue/chat").Chat>;
+  SoloChat: DurableObjectNamespace<import("@socrates/dialogue/solo-chat").SoloChat>;
+  ReportRunner: DurableObjectNamespace<import("@socrates/classroom/report-runner").ReportRunner>;
+  RateLimiter: DurableObjectNamespace<import("@socrates/auth/rate-limiter").RateLimiter>;
+  ClassroomEvents: DurableObjectNamespace<import("@socrates/classroom/classroom-events").ClassroomEvents>;
+  RoutingLedger?: DurableObjectNamespace<import("@socrates/gateway/routing-ledger").RoutingLedger>;
   ENVIRONMENT?: string;
-  AUTH_SECRET?: string;
-  LLM_PROVIDER?: string;
-  DGX_BASE_URL?: string;
-  TTS_MODEL?: string;
-  BYOK_ENC_KEY?: string;
   SEED_TOKEN?: string;
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_CLIENT_SECRET?: string;
-  FACEBOOK_APP_ID?: string;
-  FACEBOOK_APP_SECRET?: string;
-  FAUX_TOKENS_PER_SECOND?: string;
-  SEND_EMAIL?: SendEmailBinding;
-  ALERT_FROM_EMAIL?: string;
-  ADMIN_ALERT_EMAIL?: string;
 }
 
 export interface AppEnv extends RequestVars {

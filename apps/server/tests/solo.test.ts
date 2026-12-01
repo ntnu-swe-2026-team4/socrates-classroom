@@ -6,11 +6,12 @@ import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
-import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/dialogue/ws/protocol";
-import { SoloThreadSchema } from "@socrates/shared";
-import { all, batch } from "../src/kernel/d1";
-import { encryptKey } from "../src/llm/secret-box";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
+import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import { SoloThreadSchema } from "@socrates/contract";
+import { all, batch } from "@socrates/lib/d1";
+import { encryptKey } from "@socrates/gateway/secret-box";
+import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { z } from "zod";
 import { frames, latestView, str } from "./helpers";
 

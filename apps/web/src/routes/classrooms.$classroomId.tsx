@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { ClassroomSummary, Topic } from "@socrates/shared";
+import type { ClassroomSummary, Topic } from "@socrates/contract";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {

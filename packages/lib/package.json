@@ -1,0 +1,31 @@
+{
+  "name": "@socrates/lib",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./audit": "./src/audit.ts",
+    "./crypto": "./src/crypto.ts",
+    "./d1": "./src/d1.ts",
+    "./http": "./src/http.ts",
+    "./mail": "./src/mail.ts",
+    "./mail-types": "./src/mail-types.ts",
+    "./messages": "./src/messages.ts",
+    "./pagination": "./src/pagination.ts",
+    "./session": "./src/session.ts"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "catalog:",
+    "@socrates/contract": "workspace:*",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

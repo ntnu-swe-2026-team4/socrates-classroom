@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogue } from "@/hooks/useDialogue";
 import { companion } from "@/lib/companion";
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import type { ClientMessage, ServerMessage } from "@server/dialogue/ws/protocol";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
 import { must } from "./helpers";
 import { clientFrames, entryIdOf, conversationIdOf, opsFrame as opsFrameOf, viewFrame as viewFrameOf } from "./helpers";
 import type { JsonObject } from "@earendil-works/pi-durable";

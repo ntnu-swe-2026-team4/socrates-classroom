@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiRunOf } from "../src/llm/ai-run";
+import { aiRunOf } from "@socrates/gateway/ai-run";
 import { fakeAiOf } from "./helpers";
 
 interface BindingState {

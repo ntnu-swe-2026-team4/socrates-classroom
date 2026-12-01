@@ -1,4 +1,4 @@
-import type { ThinkingIndicators } from "@socrates/shared";
+import type { ThinkingIndicators } from "@socrates/contract";
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";

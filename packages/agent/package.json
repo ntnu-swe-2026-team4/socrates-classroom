@@ -1,0 +1,28 @@
+{
+  "name": "@socrates/agent",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    "./agents/profiles": "./src/agents/profiles.ts",
+    "./clef-prompt": "./src/clef-prompt.ts",
+    "./extensions/websearch/fetch": "./src/extensions/websearch/fetch.ts",
+    "./extensions/websearch/index": "./src/extensions/websearch/index.ts",
+    "./extensions/websearch/store": "./src/extensions/websearch/store.ts",
+    "./faux-replay": "./src/faux-replay.ts"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-durable": "catalog:",
+    "@earendil-works/pi-schema": "catalog:",
+    "@socrates/contract": "workspace:*",
+    "@socrates/gateway": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

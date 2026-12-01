@@ -4,6 +4,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { describe, expect, it } from "vitest";
+import { runProfile } from "@socrates/agent/agents/profiles";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -14,12 +15,11 @@ import {
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "../src/classroom/extensions/report-submit";
-import { CLASSROOM_PROFILES, classroomProfileRegistry } from "../src/classroom/profiles";
-import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
-import { portsOf } from "../src/endpoint";
-import { runProfile } from "../src/llm/agents/profiles";
-import { createEndpoint } from "../src/llm/endpoint/adapter";
+} from "@socrates/classroom/extensions/report-submit";
+import { CLASSROOM_PROFILES, classroomProfileRegistry } from "@socrates/classroom/profiles";
+import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
+import { portsOf } from "@socrates/gateway/endpoint";
+import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 
 function buildFauxEndpoint() {
   return createEndpoint({
