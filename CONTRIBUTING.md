@@ -1,6 +1,6 @@
 # 貢獻指南（Contributing）
 
-本文件定義團隊協作流程：issue 慣例、PR 前置討論（issue-first）與文件同步義務。開發環境與指令見 [README](README.md)；commit message 規範見 [AGENTS.md](AGENTS.md) § Language；文件維護規則（SSOT map）見 [docs/AGENTS.md](docs/AGENTS.md)。
+本文件定義團隊協作流程：issue 慣例、PR 前置討論（issue-first）與文件同步義務。開發環境與指令見 [docs/development.md](docs/development.md)；commit message 規範見 [AGENTS.md](AGENTS.md) § Language；文件維護規則（SSOT map）見 [docs/AGENTS.md](docs/AGENTS.md)。
 
 ## Issue
 

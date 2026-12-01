@@ -15,8 +15,8 @@ This directory is the project's **documentation SSOT**. Each document owns one d
 | Cloudflare CLI usage                                      | `cf.md`              | when the cf workflow changes                                   |
 | Pi Durable / PiHarness usage                              | `pi.md`              | on pi/agents version bumps and pi-related pitfalls             |
 | 前端架構與頁面（route map／stack／契約層）                | `frontend.md`        | 頁面集合、stack 或契約層決策變更時                             |
-| Quickstart (for humans)                                   | `../README.md`       | when commands or prerequisites change                          |
-| Local development (zero-account, DB, dialogue)            | `development.md`     | when the dev flow or local simulation behavior changes         |
+| Product overview, minimal quickstart & doc map            | `../README.md`       | when product positioning, top-level stack, or docs map changes |
+| Local development (setup, secrets, commands, DB, mock)    | `development.md`     | when dev commands, prerequisites, or local behavior changes    |
 | Account & permission model (roles, modes, identity)       | `accounts.md`        | when the model, a role/mode semantic, or a design call changes |
 | Contribution workflow (issue/PR conventions)              | `../CONTRIBUTING.md` | when the contribution workflow changes                         |
 
