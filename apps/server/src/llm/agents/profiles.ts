@@ -1,32 +1,30 @@
-import {
-  Harness,
-  type AgentChange,
-  type Conversation,
-  type Registry,
-  type Submission,
-} from "@earendil-works/pi-durable";
 import { isJsonValue } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
+import {
+  type AgentChange,
+  type Conversation,
+  Harness,
+  type JsonObject,
+  type Registry,
+  type Submission,
+} from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { LANG_NAMES, type Lang } from "@socrates/shared";
-import type { JsonObject } from "@earendil-works/pi-durable";
+import { portsOf } from "../../endpoint";
 import type { Env } from "../../env";
 import { createEndpoint } from "../endpoint/adapter";
-import { portsOf } from "../../endpoint";
 import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/contract";
 
 const LANG_PLACEHOLDER = "{{lang}}";
 
-export { NoAvailableModelError } from "../endpoint/adapter";
-
-export interface AgentProfile {
-  name: string;
-  instructions: string;
-  extensions: string[];
-  maxTurns: number | undefined;
-  trafficClass: LlmTrafficClass;
-  thinkingLevel: ModelThinkingLevel;
+export interface AgentProfile<E extends string = string> {
+  readonly name: string;
+  readonly instructions: string;
+  readonly extensions: readonly E[];
+  readonly maxTurns: number | undefined;
+  readonly trafficClass: LlmTrafficClass;
+  readonly thinkingLevel: ModelThinkingLevel;
 }
 
 export function instructionsFor(profile: AgentProfile, lang: Lang): string {
@@ -41,23 +39,13 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
   };
 }
 
-export interface ProfileRuntime {
-  endpoint: LlmEndpoint;
-  env: Env;
-}
-
 export async function openProfileHarness(
   env: Env,
   registry: Registry,
-  teacherOf?: () => Promise<string | null>,
-): Promise<{ harness: Harness; runtime: ProfileRuntime; teacherId: string | null }> {
+): Promise<{ harness: Harness; endpoint: LlmEndpoint }> {
   const endpoint = createEndpoint(portsOf(env));
   const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-  return {
-    harness,
-    runtime: { endpoint, env },
-    teacherId: teacherOf ? await teacherOf() : null,
-  };
+  return { harness, endpoint };
 }
 
 export interface RunProfileOptions {
@@ -96,7 +84,7 @@ function toolCallPayload(entry: { model?: readonly unknown[] }, toolName: string
 
 export async function runProfile(
   harness: Harness,
-  runtime: ProfileRuntime,
+  endpoint: LlmEndpoint,
   profile: AgentProfile,
   input: string,
   teacherId: string | null,
@@ -106,8 +94,7 @@ export async function runProfile(
     { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, options.lang ?? "zh") },
     BACKGROUND_CONTEXT,
   );
-  const group = await runtime.endpoint.groupOf(teacherId, profile.trafficClass);
-  const model = group?.model ?? runtime.endpoint.default;
+  const model = endpoint.groupOf(teacherId, profile.trafficClass);
   await conversation.configure({ model: { provider: model.provider, modelId: model.id } }, BACKGROUND_CONTEXT);
   const submission: Submission = await conversation.submit({ type: "input", content: input }, BACKGROUND_CONTEXT);
   const settled = await submission.wait(BACKGROUND_CONTEXT);

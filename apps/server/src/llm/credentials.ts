@@ -1,19 +1,10 @@
-import { all, one } from "../kernel/d1";
+import { all } from "../kernel/d1";
 import { gatewayConfig } from "./gateway/config.gen";
 import type { Env } from "../env";
 
 export interface DecidedCredential {
   provider: string;
   credential: string;
-}
-
-export async function teacherOfActivity(env: Env, activityId: string): Promise<string | null> {
-  const row = await one<{ teacher_id: string }>(
-    env.DB,
-    "SELECT c.teacher_id FROM activities a JOIN classrooms c ON c.id = a.classroom_id WHERE a.id = $id",
-    { id: activityId },
-  );
-  return row?.teacher_id ?? null;
 }
 
 export interface KeyedLeg {

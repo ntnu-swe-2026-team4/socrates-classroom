@@ -16,7 +16,7 @@ import {
   SUBMIT_STUDENT_INDICATORS,
 } from "../src/classroom/extensions/report-submit";
 import { CLASSROOM_PROFILES, classroomProfileRegistry } from "../src/classroom/profiles";
-import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES } from "../src/dialogue/profiles";
+import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
 import { portsOf } from "../src/endpoint";
 import { runProfile } from "../src/llm/agents/profiles";
 import { createEndpoint } from "../src/llm/endpoint/adapter";
@@ -181,7 +181,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
   }, 20_000);
 
   it("every profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {
-    expect(DIALOGUE_PROFILES.socrates.thinkingLevel).toBe("low");
+    expect(SOCRATES_THINKING_LEVEL).toBe("low");
     expect(DIALOGUE_PROFILES.lookup.thinkingLevel).toBe("high");
     expect(CLASSROOM_PROFILES["topic-gen"].thinkingLevel).toBe("high");
     expect(CLASSROOM_PROFILES["student-report"].thinkingLevel).toBe("high");

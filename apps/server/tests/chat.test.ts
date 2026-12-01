@@ -16,7 +16,7 @@ import { seedFixture } from "../src/seed";
 import { encryptKey } from "../src/llm/secret-box";
 import { all, batch, one, run } from "../src/kernel/d1";
 import type { Chat } from "../src/dialogue/chat";
-import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES as PROFILES } from "../src/dialogue/profiles";
+import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
 import { SOCRATES_PROMPTS, socratesExtension } from "../src/dialogue/extensions/socrates";
 import { topicBlock, type Topic } from "../src/dialogue/prompts/assemble";
 import {
@@ -734,7 +734,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
         (await (await pi.conversation(id, BACKGROUND_CONTEXT))?.agent(BACKGROUND_CONTEXT))?.thinkingLevel;
       return { root: await levelOf(ROOT_CONVERSATION_ID), btw: await levelOf(conversationIdOf(session)) };
     });
-    expect(levels).toEqual({ root: PROFILES.socrates.thinkingLevel, btw: BTW_THINKING_LEVEL });
+    expect(levels).toEqual({ root: SOCRATES_THINKING_LEVEL, btw: BTW_THINKING_LEVEL });
 
     side.socket.send(JSON.stringify({ type: "submit", id: "b2", input: "電車難題是什麼" }));
     await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b2"));

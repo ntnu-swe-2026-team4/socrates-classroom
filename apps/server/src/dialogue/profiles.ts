@@ -1,61 +1,34 @@
-import { createRegistry, type Registry } from "@earendil-works/pi-durable";
 import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
+import { createRegistry, type Registry } from "@earendil-works/pi-durable";
 import type { Env } from "../env";
-import type { AgentProfile } from "../llm/agents/profiles";
-import { openProfileHarness } from "../llm/agents/profiles";
-import { socratesExtension } from "./extensions/socrates";
-import { createAvatarExtension } from "./extensions/avatar";
-import { createJudgmentExtension } from "./extensions/judgment";
+import { type AgentProfile, openProfileHarness } from "../llm/agents/profiles";
 import { createWebSearchExtension } from "./extensions/websearch";
 import LOOKUP_RAW from "./prompts/lookup.md?raw";
 
-export type DialogueProfileName = "socrates" | "lookup";
+export type DialogueExtensionName = "websearch";
+export type DialogueProfileName = "lookup";
 
-function instructionsOf(asset: string): string {
-  return asset.trim();
-}
-
-export const DIALOGUE_PROFILES: Record<DialogueProfileName, AgentProfile> = {
-  socrates: {
-    name: "socrates",
-    instructions: "",
-    extensions: ["socrates", "avatar", "judgment", "websearch"],
-    maxTurns: 8,
-    trafficClass: "interactive",
-    thinkingLevel: "low",
-  },
+export const DIALOGUE_PROFILES = {
   lookup: {
     name: "lookup",
-    instructions: instructionsOf(LOOKUP_RAW),
+    instructions: LOOKUP_RAW.trim(),
     extensions: ["websearch"],
     maxTurns: 3,
     trafficClass: "interactive",
     thinkingLevel: "high",
   },
-};
+} as const satisfies Record<DialogueProfileName, AgentProfile<DialogueExtensionName>>;
 
+export const SOCRATES_THINKING_LEVEL: ModelThinkingLevel = "low";
 export const BTW_THINKING_LEVEL: ModelThinkingLevel = "high";
 
-export function dialogueProfileRegistry(profile: AgentProfile, env: Env): Registry {
+export function dialogueProfileRegistry(profile: AgentProfile<DialogueExtensionName>, env: Env): Registry {
   const registry = createRegistry();
-  if (profile.extensions.includes("socrates")) registry.install(socratesExtension());
-  if (profile.extensions.includes("avatar")) registry.install(createAvatarExtension(env.AI));
-  if (profile.extensions.includes("judgment")) {
-    registry.install(
-      createJudgmentExtension(env.AI, async (violation) => {
-        console.warn("[judgment:sink]", violation.type, violation.source);
-      }),
-    );
-  }
   if (profile.extensions.includes("websearch")) registry.install(createWebSearchExtension(env.AI));
   return registry;
 }
 
-export async function openDialogueHarness(
-  env: Env,
-  profileName: Exclude<DialogueProfileName, "socrates">,
-  teacherOf?: () => Promise<string | null>,
-) {
+export async function openDialogueHarness(env: Env, profileName: DialogueProfileName) {
   const profile = DIALOGUE_PROFILES[profileName];
-  return openProfileHarness(env, dialogueProfileRegistry(profile, env), teacherOf);
+  return openProfileHarness(env, dialogueProfileRegistry(profile, env));
 }

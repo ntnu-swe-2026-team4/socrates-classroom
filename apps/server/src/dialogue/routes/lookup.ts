@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { LookupInputSchema } from "@socrates/shared";
 import { fail, guardUser, langOf, rateLimit, validateJson, type AppEnv } from "../../kernel/http";
 import { runProfile } from "../../llm/agents/profiles";
-import { DIALOGUE_PROFILES, openDialogueHarness } from "../../dialogue/profiles";
+import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
 
 function mockMarkdown(term: string, lang: string): string {

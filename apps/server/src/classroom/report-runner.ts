@@ -14,7 +14,7 @@ import type { Env } from "../env";
 import { secretOf } from "../identity/auth";
 import { runProfile } from "../llm/agents/profiles";
 import { CLASSROOM_PROFILES } from "./profiles";
-import { teacherOfActivity } from "../llm/credentials";
+import { teacherOfActivity } from "./services/members";
 import { createEndpoint } from "../llm/endpoint/adapter";
 import { portsOf } from "../endpoint";
 import {
@@ -537,7 +537,7 @@ export class ReportRunner extends DurableObject<Env> {
   }
 
   private async teacherLanguage(): Promise<Lang> {
-    const teacherId = await teacherOfActivity(this.env, this.ctx.id.name ?? "");
+    const teacherId = await teacherOfActivity(this.env.DB, this.ctx.id.name ?? "");
     if (!teacherId) return "zh";
     const row = await one<{ lang: Lang }>(this.env.DB, "SELECT lang FROM users WHERE id = $id", {
       id: teacherId,
@@ -551,7 +551,7 @@ export class ReportRunner extends DurableObject<Env> {
   }
 
   async #activityTeacherId(): Promise<string | null> {
-    return teacherOfActivity(this.env, this.ctx.id.name ?? "");
+    return teacherOfActivity(this.env.DB, this.ctx.id.name ?? "");
   }
 
   private async transcriptOf(activityId: string, participantId: string): Promise<RawTranscript> {

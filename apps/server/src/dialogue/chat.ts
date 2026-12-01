@@ -12,10 +12,9 @@ import {
   lookupParticipant,
   lookupSession,
 } from "../identity/auth";
-import { participantOf } from "../classroom/services/members";
+import { participantOf, teacherOfActivity } from "../classroom/services/members";
 import { LIVE_PROGRESS_JOB, LiveProgressProjection } from "./live-progress";
 import { forkBtw } from "./extensions/btw";
-import { teacherOfActivity } from "../llm/credentials";
 import { one } from "../kernel/d1";
 import { ApiError, type Lang } from "@socrates/shared";
 import { normalizeLang } from "../kernel/http";
@@ -121,7 +120,7 @@ export class Chat extends DurableObject<Env> {
   private async teacherId(): Promise<string | null> {
     if (this.#teacherId === undefined) {
       const activityId = this.ctx.id.name?.split(":")[0] ?? "";
-      this.#teacherId = activityId ? await teacherOfActivity(this.env, activityId) : null;
+      this.#teacherId = activityId ? await teacherOfActivity(this.env.DB, activityId) : null;
     }
     return this.#teacherId;
   }

@@ -175,6 +175,15 @@ function readPrompts(raw: string): string[] {
   return parsed.filter((prompt): prompt is string => typeof prompt === "string");
 }
 
+export async function teacherOfActivity(db: Db, activityId: string): Promise<string | null> {
+  const row = await one<{ teacher_id: string }>(
+    db,
+    "SELECT c.teacher_id FROM activities a JOIN classrooms c ON c.id = a.classroom_id WHERE a.id = $id",
+    { id: activityId },
+  );
+  return row?.teacher_id ?? null;
+}
+
 export async function activityOf(
   db: Db,
   activityId: string,

@@ -1,20 +1,26 @@
 import { createRegistry, type Registry } from "@earendil-works/pi-durable";
-import type { Env } from "../env";
-import type { AgentProfile } from "../llm/agents/profiles";
-import { openProfileHarness } from "../llm/agents/profiles";
 import { createWebSearchExtension } from "../dialogue/extensions/websearch";
+import type { Env } from "../env";
+import { type AgentProfile, openProfileHarness } from "../llm/agents/profiles";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
   reportSubmitExtension,
   reportSubmitIndicatorsExtension,
 } from "./extensions/report-submit";
-import STUDENT_REPORT_RAW from "./prompts/student-report.md?raw";
 import CLASS_REPORT_RAW from "./prompts/class-report.md?raw";
 import CLASS_REPORT_AXES_RAW from "./prompts/class-report-axes.md?raw";
-import STUDENT_INDICATORS_RAW from "./prompts/student-indicators.md?raw";
 import STUDENT_ENGAGEMENT_RAW from "./prompts/student-engagement.md?raw";
+import STUDENT_INDICATORS_RAW from "./prompts/student-indicators.md?raw";
+import STUDENT_REPORT_RAW from "./prompts/student-report.md?raw";
 import TOPIC_GEN_RAW from "./prompts/topic-gen.md?raw";
+
+export type ClassroomExtensionName =
+  | "websearch"
+  | "report-submit"
+  | "report-submit-axes"
+  | "report-submit-indicators"
+  | "report-submit-engagement";
 
 export type ClassroomProfileName =
   | "topic-gen"
@@ -24,14 +30,10 @@ export type ClassroomProfileName =
   | "class-report"
   | "class-report-axes";
 
-function instructionsOf(asset: string): string {
-  return asset.trim();
-}
-
-export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
+export const CLASSROOM_PROFILES = {
   "topic-gen": {
     name: "topic-gen",
-    instructions: instructionsOf(TOPIC_GEN_RAW),
+    instructions: TOPIC_GEN_RAW.trim(),
     extensions: ["websearch"],
     maxTurns: 6,
     trafficClass: "batch",
@@ -39,7 +41,7 @@ export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
   },
   "student-report": {
     name: "student-report",
-    instructions: instructionsOf(STUDENT_REPORT_RAW),
+    instructions: STUDENT_REPORT_RAW.trim(),
     extensions: ["report-submit"],
     maxTurns: 4,
     trafficClass: "batch",
@@ -47,7 +49,7 @@ export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
   },
   "student-indicators": {
     name: "student-indicators",
-    instructions: instructionsOf(STUDENT_INDICATORS_RAW),
+    instructions: STUDENT_INDICATORS_RAW.trim(),
     extensions: ["report-submit-indicators"],
     maxTurns: 4,
     trafficClass: "batch",
@@ -55,7 +57,7 @@ export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
   },
   "student-engagement": {
     name: "student-engagement",
-    instructions: instructionsOf(STUDENT_ENGAGEMENT_RAW),
+    instructions: STUDENT_ENGAGEMENT_RAW.trim(),
     extensions: ["report-submit-engagement"],
     maxTurns: 4,
     trafficClass: "batch",
@@ -63,7 +65,7 @@ export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
   },
   "class-report": {
     name: "class-report",
-    instructions: instructionsOf(CLASS_REPORT_RAW),
+    instructions: CLASS_REPORT_RAW.trim(),
     extensions: ["report-submit"],
     maxTurns: 4,
     trafficClass: "batch",
@@ -71,15 +73,15 @@ export const CLASSROOM_PROFILES: Record<ClassroomProfileName, AgentProfile> = {
   },
   "class-report-axes": {
     name: "class-report-axes",
-    instructions: instructionsOf(CLASS_REPORT_AXES_RAW),
+    instructions: CLASS_REPORT_AXES_RAW.trim(),
     extensions: ["report-submit-axes"],
     maxTurns: 4,
     trafficClass: "batch",
     thinkingLevel: "high",
   },
-};
+} as const satisfies Record<ClassroomProfileName, AgentProfile<ClassroomExtensionName>>;
 
-export function classroomProfileRegistry(profile: AgentProfile, env: Env): Registry {
+export function classroomProfileRegistry(profile: AgentProfile<ClassroomExtensionName>, env: Env): Registry {
   const registry = createRegistry();
   if (profile.extensions.includes("websearch")) registry.install(createWebSearchExtension(env.AI));
   if (profile.extensions.includes("report-submit")) registry.install(reportSubmitExtension);
@@ -89,11 +91,7 @@ export function classroomProfileRegistry(profile: AgentProfile, env: Env): Regis
   return registry;
 }
 
-export async function openClassroomHarness(
-  env: Env,
-  profileName: ClassroomProfileName,
-  teacherOf?: () => Promise<string | null>,
-) {
+export async function openClassroomHarness(env: Env, profileName: ClassroomProfileName) {
   const profile = CLASSROOM_PROFILES[profileName];
-  return openProfileHarness(env, classroomProfileRegistry(profile, env), teacherOf);
+  return openProfileHarness(env, classroomProfileRegistry(profile, env));
 }

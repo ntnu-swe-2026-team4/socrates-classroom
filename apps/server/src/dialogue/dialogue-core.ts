@@ -21,7 +21,7 @@ import { btwExtension } from "./extensions/btw";
 import type { Extension } from "@earendil-works/pi-durable";
 
 export type BtwExtension = Extension;
-import { DIALOGUE_PROFILES } from "./profiles";
+import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { createEndpoint } from "../llm/endpoint/adapter";
 import { portsOf } from "../endpoint";
 import type { LlmEndpoint } from "../llm/endpoint/contract";
@@ -113,7 +113,7 @@ export function createDialogueCore(env: Env, config: DialogueHarnessConfig): Dia
         context,
       );
     },
-    defaults: { model: endpoint.default, thinkingLevel: DIALOGUE_PROFILES.socrates.thinkingLevel },
+    defaults: { model: endpoint.default, thinkingLevel: SOCRATES_THINKING_LEVEL },
   });
 
   if (endpoint.faux) {
