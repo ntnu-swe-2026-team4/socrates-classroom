@@ -4,7 +4,7 @@ import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "c
 import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxProvider, type Message, type TranscriptContext } from "@earendil-works/pi-ai";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
@@ -18,9 +18,14 @@ import { encryptKey } from "@socrates/gateway/secret-box";
 
 import { all, batch, one, run } from "@socrates/lib/d1";
 import type { Chat } from "@socrates/dialogue/chat";
+import { fauxSocraticScript } from "@socrates/dialogue/dialogue-core";
+import {
+  SOCRATES_PROMPTS,
+  socratesExtension,
+  withReplyLanguageOnLastStudentMessage,
+} from "@socrates/dialogue/extensions/socrates";
+import { REPLY_LANGUAGE_LINES, topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
-import { SOCRATES_PROMPTS, socratesExtension } from "@socrates/dialogue/extensions/socrates";
-import { topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import {
   assistantText,
   call,
@@ -150,6 +155,67 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       return view !== undefined && assistantText(view).includes("You said");
     });
     socket.close();
+  });
+
+  it("the reply language rides on the request's last student message only, never the transcript (#429)", async () => {
+    const student = await joinStudent("錨定生");
+    const thread = `${activityId}:${student.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const requested: string[] = [];
+    const capture = (context: TranscriptContext) => {
+      const last = context.messages.filter((message) => message.role === "user").at(-1);
+      requested.push(typeof last?.content === "string" ? last.content : JSON.stringify(last?.content));
+      return fauxSocraticScript(context);
+    };
+    const replyVia = async (lang: string, input: string, answers: number) => {
+      await runInDurableObject<Chat, void>(stub, (instance) => {
+        must(instance.core.endpoint.faux, "faux model").setResponses([capture]);
+      });
+      const socket = await connect(thread, student.cookie, lang);
+      const rx = frames(socket);
+      await rx.until((f) => f.some((m) => m.type === "hello"));
+      socket.send(JSON.stringify({ type: "watch" }));
+      await rx.until((f) => f.some((m) => m.type === "view"));
+      for (let attempt = 0; ; attempt++) {
+        const id = `${input}-${attempt}`;
+        socket.send(JSON.stringify({ type: "submit", id, input }));
+        await rx.until((f) => f.some((m) => Reflect.get(m, "id") === id));
+        if (rx.list.find((m) => Reflect.get(m, "id") === id)?.type === "result") break;
+        expect(attempt).toBeLessThan(50);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      await rx.until(
+        (f) => (latestView(f)?.entries.filter((entry) => entry.kind === "pi.assistant").length ?? 0) >= answers,
+      );
+      socket.close();
+      return must(requested.splice(0).at(-1), "captured request");
+    };
+
+    expect(await replyVia("zh-TW", "我同意", 1)).toBe(`我同意\n\n${REPLY_LANGUAGE_LINES.zh}`);
+    expect(await replyVia("en", "Is it fair?", 2)).toBe(`Is it fair?\n\n${REPLY_LANGUAGE_LINES.en}`);
+
+    const context = await sessionContext(thread, ROOT_SESSION);
+    for (const line of Object.values(REPLY_LANGUAGE_LINES)) expect(context).not.toContain(line);
+  });
+
+  it("the reply language line is appended to the last student message alone", () => {
+    const messages: Message[] = [
+      { role: "user", content: "第一句", timestamp: 1 },
+      fauxAssistantMessage("為什麼？"),
+      { role: "user", content: [{ type: "text", text: "第二句" }], timestamp: 2 },
+    ];
+    const anchored = withReplyLanguageOnLastStudentMessage(messages, "es");
+    expect(anchored[0]).toBe(messages[0]);
+    expect(anchored[1]).toBe(messages[1]);
+    expect(anchored[2]).toEqual({
+      role: "user",
+      content: [
+        { type: "text", text: "第二句" },
+        { type: "text", text: REPLY_LANGUAGE_LINES.es },
+      ],
+      timestamp: 2,
+    });
+    expect(withReplyLanguageOnLastStudentMessage([], "zh")).toEqual([]);
   });
 
   it("the student's connection sets the language; a watching teacher's does not", async () => {

@@ -1,6 +1,7 @@
-import type { Extension, PromptSection } from "@earendil-works/pi-durable";
+import type { Message } from "@earendil-works/pi-ai";
+import type { Extension, GenerationHooks, HookRegistration, PromptSection } from "@earendil-works/pi-durable";
 import type { Lang } from "@socrates/contract";
-import { topicBlock, type Topic } from "../prompts/assemble";
+import { REPLY_LANGUAGE_LINES, topicBlock, withReplyLanguage, type Topic } from "../prompts/assemble";
 import ZH from "../prompts/socrates.md?raw";
 import EN from "../prompts/socrates.en.md?raw";
 import ES from "../prompts/socrates.es.md?raw";
@@ -20,15 +21,38 @@ export function topicSection(topicOf: TopicSource): PromptSection {
   };
 }
 
-export function socratesExtension(
-  langOf: () => Lang | Promise<Lang> = () => "zh",
-  topicOf: TopicSource = async () => null,
-): Extension {
+export type LangSource = () => Lang | Promise<Lang>;
+
+export function withReplyLanguageOnLastStudentMessage(messages: readonly Message[], lang: Lang): readonly Message[] {
+  let index = messages.length - 1;
+  while (index >= 0 && messages[index]?.role !== "user") index -= 1;
+  const last = messages[index];
+  if (last?.role !== "user") return messages;
+  const content =
+    typeof last.content === "string"
+      ? withReplyLanguage(last.content, lang)
+      : [...last.content, { type: "text" as const, text: REPLY_LANGUAGE_LINES[lang] }];
+  return messages.map((message, at) => (at === index ? { ...last, content } : message));
+}
+
+export function replyLanguageHook(langOf: LangSource): HookRegistration {
+  return {
+    task: "pi.generation",
+    handlers: {
+      beforeRequest: async ({ messages }) => ({
+        messages: withReplyLanguageOnLastStudentMessage(messages, await langOf()),
+      }),
+    } satisfies Partial<GenerationHooks>,
+  };
+}
+
+export function socratesExtension(langOf: LangSource = () => "zh", topicOf: TopicSource = async () => null): Extension {
   return {
     name: "socrates",
     sections: [
       { key: "preamble", render: async () => SOCRATES_PROMPTS[await langOf()], tag: false },
       topicSection(topicOf),
     ],
+    hooks: [replyLanguageHook(langOf)],
   };
 }

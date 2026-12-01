@@ -25,6 +25,7 @@ import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contrac
 import { btwExtension } from "./extensions/btw";
 import { SOCRATES_PROMPTS, socratesExtension, type TopicSource } from "./extensions/socrates";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
+import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
 
 export type BtwExtension = Extension;
@@ -74,7 +75,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const { credentialOwner } = config;
   const registry = createRegistry();
   const endpoint = createEndpoint(portsOf(env));
-  const btw = btwExtension(config.getTopic);
+  const btw = btwExtension(config.getTopic, config.getLang);
 
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
@@ -252,7 +253,7 @@ export async function submitOnGroup(
 
 export function fauxSocraticScript(context: TranscriptContext): AssistantMessage {
   const last = context.messages.filter((message) => message.role !== "system").at(-1);
-  const said = last?.role === "user" ? textOf(last.content) : "";
+  const said = last?.role === "user" ? withoutReplyLanguage(textOf(last.content)) : "";
   if (/python|排序|數學|程式/.test(said)) {
     return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
       stopReason: "toolUse",
