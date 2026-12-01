@@ -738,7 +738,7 @@ export class ApiError extends Error {
   }
 }
 export * from "./reports";
-export * from "./ws";
+export type * from "./ws";
 
 export {
   CalendarEventCreateInputSchema,

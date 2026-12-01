@@ -5,7 +5,7 @@ import { byCodeUnit } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
-import { run } from "../src/kernel/d1";
+import { run } from "@socrates/lib/d1";
 
 import {
   call,

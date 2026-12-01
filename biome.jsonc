@@ -20,7 +20,9 @@
       "!**/config.gen.ts",
       "!.agents",
       "!.claude",
-      "!.playwright-cli"
+      "!.playwright-cli",
+      "!packages/classroom/src/prompts/*.md",
+      "!packages/dialogue/src/prompts/*.md"
     ]
   },
   "formatter": {
@@ -82,12 +84,6 @@
   },
   "overrides": [
     {
-      "includes": ["apps/server/src/**/*.md"],
-      "formatter": {
-        "enabled": false
-      }
-    },
-    {
       "includes": ["apps/web/src/**"],
       "linter": {
         "rules": {
@@ -106,8 +102,30 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/server/src/**", "@socrates/server"],
-                    "message": "the server contract channel is @server/* (dist/types) only — never import server source (R6)"
+                    "group": [
+                      "**/server/src/**",
+                      "@socrates/server",
+                      "@socrates/server/**",
+                      "@socrates/lib",
+                      "@socrates/lib/**",
+                      "@socrates/gateway",
+                      "@socrates/gateway/**",
+                      "@socrates/agent",
+                      "@socrates/agent/**",
+                      "@socrates/auth",
+                      "@socrates/auth/**",
+                      "@socrates/classroom",
+                      "@socrates/classroom/**",
+                      "@socrates/dialogue",
+                      "@socrates/dialogue/**",
+                      "**/packages/lib/**",
+                      "**/packages/gateway/**",
+                      "**/packages/agent/**",
+                      "**/packages/auth/**",
+                      "**/packages/classroom/**",
+                      "**/packages/dialogue/**"
+                    ],
+                    "message": "the frontend contract channel is @socrates/contract and @server/* (dist/types) only — never import backend packages or server source (R6)"
                   }
                 ]
               }
@@ -117,7 +135,7 @@
       }
     },
     {
-      "includes": ["apps/server/**"],
+      "includes": ["apps/server/**", "packages/**"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -138,8 +156,7 @@
     },
     {
       "includes": [
-        "apps/server/src/llm/ai-run.ts",
-        "apps/server/src/dialogue/ws/protocol.ts",
+        "packages/dialogue/src/ws/protocol.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",

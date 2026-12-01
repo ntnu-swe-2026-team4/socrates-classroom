@@ -1,0 +1,24 @@
+{
+  "name": "@socrates/auth",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^5.20261101.1",
+    "@socrates/contract": "workspace:*",
+    "@socrates/lib": "workspace:*",
+    "@socrates/gateway": "workspace:*",
+    "hono": "^4.11.2",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

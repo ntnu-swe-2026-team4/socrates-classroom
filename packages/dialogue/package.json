@@ -1,0 +1,31 @@
+{
+  "name": "@socrates/dialogue",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./prompts/*.md": "./src/prompts/*.md",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^5.20261101.1",
+    "@earendil-works/chord": "~1.5.0",
+    "@earendil-works/pi-ai": "~1.5.0",
+    "@earendil-works/pi-durable": "~1.5.0",
+    "@earendil-works/pi-schema": "~1.5.0",
+    "@socrates/agent": "workspace:*",
+    "@socrates/contract": "workspace:*",
+    "@socrates/gateway": "workspace:*",
+    "@socrates/lib": "workspace:*",
+    "agents": "^0.33.0",
+    "hono": "^4.11.2",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

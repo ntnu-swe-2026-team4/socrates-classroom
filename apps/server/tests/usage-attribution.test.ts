@@ -1,16 +1,21 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, inject } from "vitest";
-import { all, run } from "../src/kernel/d1";
-import { encryptKey } from "../src/llm/secret-box";
-import { recordKeyedUsage } from "../src/llm/gateway/usage";
+import { all, run } from "@socrates/lib";
+import { encryptKey } from "@socrates/gateway/secret-box";
+import { recordKeyedUsage } from "@socrates/gateway/gateway/usage";
 import { createProvider } from "@earendil-works/pi-ai/models";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import type { AssistantMessage, AssistantMessageEvent, Model, StreamOptions } from "@earendil-works/pi-ai";
-import { createEndpoint, groupModelIdOf, parseGroupModelId, registerTestProvider } from "../src/llm/endpoint/adapter";
+import {
+  createEndpoint,
+  groupModelIdOf,
+  parseGroupModelId,
+  registerTestProvider,
+} from "@socrates/gateway/endpoint/adapter";
 import { fakeAiOf } from "./helpers";
-import type { LlmEndpointPorts, LlmUsageSample } from "../src/llm/endpoint/contract";
-import type { UsageSample } from "../src/llm/gateway/usage";
+import type { LlmEndpointPorts, LlmUsageSample } from "@socrates/gateway/endpoint/contract";
+import type { UsageSample } from "@socrates/gateway/gateway/usage";
 
 const migrations = inject("d1Migrations");
 

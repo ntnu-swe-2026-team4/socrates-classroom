@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { seedFixture } from "../src/seed";
-import { one, run } from "../src/kernel/d1";
+import { one, run } from "@socrates/lib/d1";
 import { call, classroomWithActivity, cookieOf, field, registerStudent, str } from "./helpers";
 
 const migrations = inject("d1Migrations");

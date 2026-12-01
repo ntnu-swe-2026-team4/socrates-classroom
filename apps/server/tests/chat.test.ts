@@ -5,22 +5,22 @@ import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { registerTestProvider } from "../src/llm/endpoint/adapter";
+import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
-import { conversationIdOf } from "../src/dialogue/ws/protocol";
+import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 
 vi.setConfig({ testTimeout: 15_000 });
 import { seedFixture } from "../src/seed";
-import { encryptKey } from "../src/llm/secret-box";
+import { encryptKey } from "@socrates/gateway/secret-box";
 
-import { all, batch, one, run } from "../src/kernel/d1";
-import type { Chat } from "../src/dialogue/chat";
-import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
-import { SOCRATES_PROMPTS, socratesExtension } from "../src/dialogue/extensions/socrates";
-import { topicBlock, type Topic } from "../src/dialogue/prompts/assemble";
+import { all, batch, one, run } from "@socrates/lib/d1";
+import type { Chat } from "@socrates/dialogue/chat";
+import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
+import { SOCRATES_PROMPTS, socratesExtension } from "@socrates/dialogue/extensions/socrates";
+import { topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import {
   assistantText,
   call,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createEmotionClassifier, emotionOf } from "../src/dialogue/extensions/avatar";
-import { createClefViolationClassifier } from "../src/dialogue/extensions/judgment/classify";
-import { topicBlock } from "../src/dialogue/prompts/assemble";
-import type { ClassifierRun } from "../src/llm/clef-prompt";
+import type { ClassifierRun } from "@socrates/agent/clef-prompt";
+import { createEmotionClassifier, emotionOf } from "@socrates/dialogue/extensions/avatar/index";
+import { createClefViolationClassifier } from "@socrates/dialogue/extensions/judgment/classify";
+import { topicBlock } from "@socrates/dialogue/prompts/assemble";
 import { must } from "./helpers";
 
 function clefRun(answer: unknown, mode: "ok" | "throw" = "ok"): ClassifierRun {

@@ -1,37 +1,43 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ApiError, type ClientConfig } from "@socrates/contract";
-import { localize } from "./kernel/messages";
-import { fail, httpStatusOf, normalizeLang } from "./kernel/http";
-import { reportAxesPolicyOf } from "./classroom/services/settings";
+import { localize } from "@socrates/lib/messages";
+import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
-import { lookupSession, SESSION_COOKIE } from "./identity/auth";
+import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { getCookie } from "hono/cookie";
-import { authRoutes } from "./identity/routes/auth";
-import { joinRoutes } from "./classroom/routes/join";
-import { classroomInviteRoutes } from "./classroom/routes/classroom-invites";
-import { inviteRoutes } from "./classroom/routes/invites";
-import { topicsRoutes } from "./classroom/routes/topics";
-import { classroomCommunityRoutes } from "./classroom/routes/classroom-community";
-import { classroomCalendarRoutes } from "./classroom/routes/classroom-calendar";
-import { communityContentRoutes } from "./classroom/routes/community-content";
-import { classroomsRoutes } from "./classroom/routes/classrooms";
-import { activityRoutes } from "./classroom/routes/activity";
-import { voiceRoutes } from "./dialogue/routes/voice";
-import { lookupRoutes } from "./dialogue/routes/lookup";
-import { teacherKeyRoutes } from "./identity/routes/teacher-keys";
-import { adminKeyRoutes } from "./identity/routes/admin-keys";
-import { adminRoutes } from "./identity/routes/admin";
-import { notificationRoutes } from "./identity/routes/notifications";
-import { soloRoutes } from "./dialogue/routes/solo";
+import { authRoutes } from "@socrates/auth/routes/auth";
+import { joinRoutes } from "@socrates/classroom/routes/join";
+import { classroomInviteRoutes } from "@socrates/classroom/routes/classroom-invites";
+import { inviteRoutes } from "@socrates/classroom/routes/invites";
+import { topicsRoutes } from "@socrates/classroom/routes/topics";
+import { classroomCommunityRoutes } from "@socrates/classroom/routes/classroom-community";
+import { classroomCalendarRoutes } from "@socrates/classroom/routes/classroom-calendar";
+import { communityContentRoutes } from "@socrates/classroom/routes/community-content";
+import { classroomsRoutes } from "@socrates/classroom/routes/classrooms";
+import { activityRoutes } from "@socrates/classroom/routes/activity";
+import { voiceRoutes } from "@socrates/dialogue/routes/voice";
+import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
+import { teacherKeyRoutes } from "@socrates/auth/routes/teacher-keys";
+import { adminKeyRoutes } from "@socrates/auth/routes/admin-keys";
+import { adminRoutes } from "@socrates/auth/routes/admin";
+import { notificationRoutes } from "@socrates/auth/routes/notifications";
+import { soloRoutes } from "@socrates/dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
 import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
-import { timingSafeEqual } from "./kernel/crypto";
+import { timingSafeEqual } from "@socrates/lib/crypto";
+import type { IdentityPorts } from "@socrates/auth/routes/auth";
+import type { AdminPorts } from "@socrates/auth/routes/admin";
+import { publishClassroom } from "@socrates/classroom/classroom-events";
+import { ensureParticipant } from "@socrates/classroom/services/members";
+import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 
 export function createApi() {
+  const identityPorts: IdentityPorts = { publishClassroom, ensureParticipant };
+  const adminPorts: AdminPorts = { reportAxesPolicyOf, setReportAxesPolicy };
   return new Hono<AppEnv>()
     .get("/config", async (c) => c.json({ reportAxes: await reportAxesPolicyOf(c.env.DB) } satisfies ClientConfig))
-    .route("/", authRoutes())
+    .route("/", authRoutes(identityPorts))
     .route("/", joinRoutes())
     .route("/", inviteRoutes())
     .route("/", classroomInviteRoutes())
@@ -45,7 +51,7 @@ export function createApi() {
     .route("/", lookupRoutes())
     .route("/", teacherKeyRoutes())
     .route("/", adminKeyRoutes())
-    .route("/", adminRoutes())
+    .route("/", adminRoutes(adminPorts))
     .route("/", notificationRoutes())
     .route("/", soloRoutes())
     .route("/", devRoutes());

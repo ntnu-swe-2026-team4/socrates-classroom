@@ -4,7 +4,7 @@ import { AdminActionSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { z } from "zod";
-import { all } from "../src/kernel/d1";
+import { all } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, field, str } from "./helpers";
 

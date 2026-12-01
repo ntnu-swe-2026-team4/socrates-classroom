@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { all, run } from "../src/kernel/d1";
+import { all, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { must } from "./helpers";
 import {
@@ -12,7 +12,7 @@ import {
   topicPoolSql,
   topicScope,
   topicVisibleTo,
-} from "../src/classroom/services/topic-visibility";
+} from "@socrates/classroom/services/topic-visibility";
 
 const migrations = inject("d1Migrations");
 

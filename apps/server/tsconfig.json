@@ -5,14 +5,11 @@
     "moduleResolution": "bundler",
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
-    "paths": {
-      "@socrates/contract": ["../../packages/contract/src/index.ts"]
-    },
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src", "tests", "../../packages/contract/src"]
+  "include": ["src", "tests"]
 }

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { instructionsFor } from "../src/llm/agents/profiles";
-import { DIALOGUE_PROFILES } from "../src/dialogue/profiles";
-import { CLASSROOM_PROFILES } from "../src/classroom/profiles";
-import { SOCRATES_PROMPTS } from "../src/dialogue/extensions/socrates";
-import { lookupInput, violationToolReply } from "../src/dialogue/prompts/assemble";
-import { webContentBlock } from "../src/llm/extensions/websearch";
-import { classReportInput, studentReportInput, topicGenInput } from "../src/classroom/prompts/inputs";
-import { VIOLATION_QUESTIONS } from "../src/dialogue/extensions/judgment/classify";
-import { EMOTION_QUESTION } from "../src/dialogue/extensions/avatar";
-import { clefChoicePrompt } from "../src/llm/clef-prompt";
+import { instructionsFor } from "@socrates/agent/agents/profiles";
+import { DIALOGUE_PROFILES } from "@socrates/dialogue/profiles";
+import { CLASSROOM_PROFILES } from "@socrates/classroom/profiles";
+import { SOCRATES_PROMPTS } from "@socrates/dialogue/extensions/socrates";
+import { lookupInput, violationToolReply } from "@socrates/dialogue/prompts/assemble";
+import { webContentBlock } from "@socrates/agent/extensions/websearch/index";
+import { classReportInput, studentReportInput, topicGenInput } from "@socrates/classroom/prompts/inputs";
+import { VIOLATION_QUESTIONS } from "@socrates/dialogue/extensions/judgment/classify";
+import { EMOTION_QUESTION } from "@socrates/dialogue/extensions/avatar/index";
+import { clefChoicePrompt } from "@socrates/agent/clef-prompt";
 import { z } from "zod";
 import {
   ClassReportSubmissionSchema,
@@ -18,13 +18,13 @@ import {
   VIOLATION_TYPES,
   byCodeUnit,
 } from "@socrates/contract";
-import { PlannedClassReportSubmissionSchema } from "../src/classroom/extensions/report-submit";
-import STUDENT_REPORT_RAW from "../src/classroom/prompts/student-report.md?raw";
-import CLASS_REPORT_RAW from "../src/classroom/prompts/class-report.md?raw";
-import CLASS_REPORT_AXES_RAW from "../src/classroom/prompts/class-report-axes.md?raw";
-import STUDENT_INDICATORS_RAW from "../src/classroom/prompts/student-indicators.md?raw";
-import BTW_RAW from "../src/dialogue/prompts/btw.md?raw";
-import STUDENT_ENGAGEMENT_RAW from "../src/classroom/prompts/student-engagement.md?raw";
+import { PlannedClassReportSubmissionSchema } from "@socrates/classroom/extensions/report-submit";
+import STUDENT_REPORT_RAW from "@socrates/classroom/prompts/student-report.md?raw";
+import CLASS_REPORT_RAW from "@socrates/classroom/prompts/class-report.md?raw";
+import CLASS_REPORT_AXES_RAW from "@socrates/classroom/prompts/class-report-axes.md?raw";
+import STUDENT_INDICATORS_RAW from "@socrates/classroom/prompts/student-indicators.md?raw";
+import BTW_RAW from "@socrates/dialogue/prompts/btw.md?raw";
+import STUDENT_ENGAGEMENT_RAW from "@socrates/classroom/prompts/student-engagement.md?raw";
 
 const LANGS = ["zh", "en", "es"] as const;
 const activity = { title: "代理孕母", statement: "契約應該被遵守嗎？" };

@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { one, run } from "../src/kernel/d1";
-import { emailVerifyBinding, issueSessionToken, sealAccountToken } from "../src/identity/auth";
+import { one, run } from "@socrates/lib/d1";
+import { emailVerifyBinding, issueSessionToken, sealAccountToken } from "@socrates/lib/session";
 import { EMAIL_VERIFY_TTL_HOURS } from "@socrates/contract";
 import { cookieOf, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
