@@ -293,6 +293,7 @@ apps/web/src/api        import { hc } from "hono/client"; hc<RpcApp>("/api")
 - **WS 直上**（D4）：SSE adapter 於 web-next 重建時退役——pi transcript 是唯一真相，view＋chord ops 的快照恢復（斷線重連）原生免實作
 - **Teacher keys 一 provider 一 key**（D6/D7）：teacher keyed 流量 ToS 移轉老師——平台無法稽核任意 provider×model 空間（2026-11-09 拍板）
 - **BYOK 加密**（D7）使用 `BYOK_ENC_KEY` AES-GCM。Key 明文不進 log 或 API response。
+- **發佈與多環境策略（#542，2026-12-01）**：採 Trunk-Based（不設長壽 `dev` branch）——PR 一律合進 `main` 並自動部署至隔離的遠端 dev server（`dev.socrates.g36maid.dev`，獨立 Worker／D1／R2 與 Cloudflare Access GitHub Org 保護，資源明細見 [`cf.md`](./cf.md#遠端-dev-server-與-cloudflare-access)）；正式站由 Release PR 合併建立 SemVer `vX.Y.Z` tag 並透過 reusable `workflow_call` 經 GitHub Environment 核准部署（#545）。日常 PR 以獨立 fragment 檔取代直改 `docs/changelog.md` 消除衝突（#546），產品內於建置期直讀 `docs/changelog.md` 提供更新通知與版本紀錄（#547）。
 
 ## 12. 風險與對策
 
