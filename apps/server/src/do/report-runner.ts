@@ -12,9 +12,10 @@ import {
 import { byCodeUnit } from "@socrates/shared";
 import type { Env } from "../env";
 import { secretOf } from "../auth";
-import { buildModels } from "../pi/models";
 import { runProfile } from "../pi/agents/profiles";
-import { keyedLegsOf, teacherOfActivity, type DecidedCredential, type KeyedLeg } from "../pi/credentials";
+import { teacherOfActivity } from "../pi/credentials";
+import { createEndpoint } from "../llm/endpoint/adapter";
+import { portsOf } from "../endpoint";
 import {
   PlannedClassReportSubmissionSchema,
   ReportAxesPlanSchema,
@@ -48,10 +49,8 @@ import {
   type ThinkingIndicators,
   type ViolationSlice,
 } from "@socrates/shared";
-import { getRouter } from "../gateway/router";
 import { gatewayConfig } from "../gateway/config.gen";
 import { fauxReplayExtension } from "../pi/extensions/faux-replay";
-import { createUsageExtension } from "../pi/extensions/usage";
 
 const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
   zh: "這場活動沒有學生發言。",
@@ -136,11 +135,7 @@ export function reportAlarmPlan(input: {
 
 export class ReportRunner extends DurableObject<Env> {
   #inFlight: Promise<void> | null = null;
-  readonly #decidedCredential: { current: DecidedCredential | null } = { current: null };
-  readonly models = buildModels(this.env, {
-    teacherOf: () => teacherOfActivity(this.env, this.ctx.id.name ?? ""),
-    keyedOf: () => this.#decidedCredential.current,
-  });
+  readonly endpoint = createEndpoint(portsOf(this.env));
   readonly registry = createRegistry();
   readonly axesRegistry = createRegistry();
   readonly indicatorsRegistry = createRegistry();
@@ -153,13 +148,10 @@ export class ReportRunner extends DurableObject<Env> {
     this.indicatorsRegistry.install(reportSubmitIndicatorsExtension);
     this.engagementRegistry.install(reportSubmitEngagementExtension);
     const registries = [this.registry, this.axesRegistry, this.indicatorsRegistry, this.engagementRegistry];
-    for (const registry of registries) {
-      registry.install(createUsageExtension(this.env, () => this.#decidedCredential.current));
-    }
-    if (this.models.faux) {
-      this.models.faux.setResponses([fauxReportScript]);
+    if (this.endpoint.faux) {
+      this.endpoint.faux.setResponses([fauxReportScript]);
       for (const registry of registries) {
-        registry.install(fauxReplayExtension(this.models.faux, fauxReportScript));
+        registry.install(fauxReplayExtension(this.endpoint.faux, fauxReportScript));
       }
     }
   }
@@ -293,7 +285,7 @@ export class ReportRunner extends DurableObject<Env> {
     );
     if (!activity) throw new Error("activity_missing");
     const axesPlan = await this.ctx.storage.get<ReportAxesPlan>(AXES_PLAN_KEY);
-    if (this.models.faux && activity.statement.includes(FAUX_GENERATE_FAILURE_MARKER)) {
+    if (this.endpoint.faux && activity.statement.includes(FAUX_GENERATE_FAILURE_MARKER)) {
       throw new Error("faux_report_generate_failure");
     }
     const participants = await all<{ id: string; display_name: string }>(
@@ -305,8 +297,8 @@ export class ReportRunner extends DurableObject<Env> {
       { aid: activityId },
     );
 
-    const legs = await this.keyedLegs();
-    const batch = await this.batchSize(participants.length, legs);
+    const teacherId = await this.#activityTeacherId();
+    const batch = await this.batchSize(participants.length, teacherId);
     const transcripts = new Map<string, RawTranscript>();
     for (let i = 0; i < participants.length; i += batch) {
       await Promise.all(
@@ -392,7 +384,7 @@ export class ReportRunner extends DurableObject<Env> {
                 harness,
                 "student-report",
                 studentReportInput(activity, transcript),
-                legs,
+                teacherId,
                 { lang: teacherLang, submitTool: SUBMIT_STUDENT_ANALYSIS },
               );
               try {
@@ -432,11 +424,10 @@ export class ReportRunner extends DurableObject<Env> {
               await this.studentJudgment(
                 judgment,
                 judgmentHarness,
-                registry,
                 activity,
                 rendered.get(participant.id)?.text ?? "",
                 transcripts.get(participant.id)?.turns ?? 0,
-                legs,
+                teacherId,
                 teacherLang,
               ),
             );
@@ -456,8 +447,8 @@ export class ReportRunner extends DurableObject<Env> {
     );
     try {
       const classReport = axesPlan
-        ? await this.plannedClassReport(axesPlan, classRoster, classInput, legs, teacherLang)
-        : await this.openClassReport(harness, classInput, legs, teacherLang);
+        ? await this.plannedClassReport(axesPlan, classRoster, classInput, teacherId, teacherLang)
+        : await this.openClassReport(harness, classInput, teacherId, teacherLang);
       await this.persist(activityId, activity.title, classReport, roster, judgments, pseudonyms, rendered);
     } catch (error) {
       console.error("[report] class report failed", error instanceof Error ? error.name : typeof error);
@@ -469,11 +460,10 @@ export class ReportRunner extends DurableObject<Env> {
   private async studentJudgment<T extends Record<string, Indicator>>(
     judgment: LeveledJudgment<T>,
     harness: Harness,
-    registry: Registry,
     activity: { title: string; statement: string },
     transcript: string,
     spokenLines: number,
-    legs: KeyedLeg[],
+    teacherId: string | null,
     lang: Lang,
   ): Promise<T | null> {
     if (!transcript.trim()) return null;
@@ -483,9 +473,8 @@ export class ReportRunner extends DurableObject<Env> {
           harness,
           judgment.profile,
           studentReportInput(activity, transcript),
-          legs,
+          teacherId,
           { lang, submitTool: judgment.submitTool },
-          registry,
         );
         try {
           const judged = judgment.schema.parse(payloadOf(text, payload));
@@ -504,8 +493,13 @@ export class ReportRunner extends DurableObject<Env> {
     return null;
   }
 
-  private async openClassReport(harness: Harness, input: string, legs: KeyedLeg[], lang: Lang): Promise<ClassReport> {
-    const { text, payload } = await this.runAgent(harness, "class-report", input, legs, {
+  private async openClassReport(
+    harness: Harness,
+    input: string,
+    teacherId: string | null,
+    lang: Lang,
+  ): Promise<ClassReport> {
+    const { text, payload } = await this.runAgent(harness, "class-report", input, teacherId, {
       lang,
       submitTool: SUBMIT_CLASS_REPORT,
     });
@@ -516,41 +510,29 @@ export class ReportRunner extends DurableObject<Env> {
     plan: ReportAxesPlan,
     roster: string[],
     input: string,
-    legs: KeyedLeg[],
+    teacherId: string | null,
     lang: Lang,
   ): Promise<ClassReport> {
     const harness = await this.openHarness(this.axesRegistry);
-    const { text, payload } = await this.runAgent(
-      harness,
-      "class-report-axes",
-      input,
-      legs,
-      { lang, submitTool: SUBMIT_CLASS_AXES_REPORT },
-      this.axesRegistry,
-    );
+    const { text, payload } = await this.runAgent(harness, "class-report-axes", input, teacherId, {
+      lang,
+      submitTool: SUBMIT_CLASS_AXES_REPORT,
+    });
     return toPlannedClassReport(plan, roster, PlannedClassReportSubmissionSchema.parse(payloadOf(text, payload)));
   }
 
   private async openHarness(registry: Registry = this.registry): Promise<Harness> {
-    return Harness.open(new MemoryStorage(), { models: this.models.models, registry }, BACKGROUND_CONTEXT);
+    return Harness.open(new MemoryStorage(), { models: this.endpoint.models, registry }, BACKGROUND_CONTEXT);
   }
 
   private async runAgent(
     harness: Harness,
     profile: "student-report" | LeveledProfile | "class-report" | "class-report-axes",
     input: string,
-    legs: KeyedLeg[],
+    teacherId: string | null,
     options: { lang: Lang; submitTool: string },
-    registry: Registry = this.registry,
   ): Promise<{ text: string; payload: JsonObject | null }> {
-    return runProfile(
-      harness,
-      { models: this.models, registry, env: this.env, decidedCredential: this.#decidedCredential },
-      profile,
-      input,
-      legs,
-      options,
-    );
+    return runProfile(harness, this.endpoint, profile, input, teacherId, options);
   }
 
   private async teacherLanguage(): Promise<Lang> {
@@ -562,13 +544,13 @@ export class ReportRunner extends DurableObject<Env> {
     return row?.lang ?? "zh";
   }
 
-  private async batchSize(participantCount: number, legs: KeyedLeg[]): Promise<number> {
-    const budget = await getRouter(this.env).budget("batch", legs);
+  private async batchSize(participantCount: number, teacherId: string | null): Promise<number> {
+    const budget = await this.endpoint.capacityOf(teacherId, "batch");
     return budget > 0 ? Math.min(budget, participantCount) : Math.min(8, participantCount);
   }
 
-  private async keyedLegs(): Promise<KeyedLeg[]> {
-    return keyedLegsOf(this.env, await teacherOfActivity(this.env, this.ctx.id.name ?? ""));
+  async #activityTeacherId(): Promise<string | null> {
+    return teacherOfActivity(this.env, this.ctx.id.name ?? "");
   }
 
   private async transcriptOf(activityId: string, participantId: string): Promise<RawTranscript> {

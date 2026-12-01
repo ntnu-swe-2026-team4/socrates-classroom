@@ -4,7 +4,12 @@ import { beforeAll, describe, expect, it, inject } from "vitest";
 import { all, run } from "../src/db/d1";
 import { encryptKey } from "../src/auth-crypto";
 import { recordKeyedUsage } from "../src/gateway/usage";
-import { keyedCredentialStore, type DecidedCredential } from "../src/pi/credentials";
+import { createProvider } from "@earendil-works/pi-ai/models";
+import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
+import type { AssistantMessage, AssistantMessageEvent, Model, StreamOptions } from "@earendil-works/pi-ai";
+import { createEndpoint, groupModelIdOf, parseGroupModelId, registerTestProvider } from "../src/llm/endpoint/adapter";
+import { fakeAiOf } from "./helpers";
+import type { LlmEndpointPorts, LlmUsageSample } from "../src/llm/endpoint/contract";
 import type { UsageSample } from "../src/gateway/usage";
 
 const migrations = inject("d1Migrations");
@@ -102,31 +107,389 @@ describe("usage attribution by the decided credential (#356)", () => {
   });
 });
 
-describe("keyedCredentialStore resolves by the decided credential (#356)", () => {
-  const decided = (value: DecidedCredential | null) => () => value;
+describe("createEndpoint per-call credential & scope isolation (zero shared mutable state)", () => {
+  function fakePorts(overrides: Partial<Extract<LlmEndpointPorts, { mode: "mock" }>> = {}): LlmEndpointPorts {
+    return {
+      mode: "mock",
+      ai: null,
+      ledger: null,
+      keyedMembersOf: async () => [],
+      keyOf: async () => null,
+      recordKeyedUsage: async () => {},
+      envSecretOf: () => undefined,
+      ...overrides,
+    };
+  }
 
-  it("serves the teacher's key only when the decision is that teacher's leg", async () => {
-    const store = keyedCredentialStore(env, decided({ provider: "openrouter", credential: "teacher:u_attr" }));
-    expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-teacherkey" });
-    expect(await store.read("deepseek")).toBeUndefined();
+  function assistantResult(provider: string, model: string, text: string): AssistantMessage {
+    return {
+      role: "assistant",
+      content: [{ type: "text", text }],
+      api: "openai-completions",
+      provider,
+      model,
+      usage: {
+        input: 10,
+        output: 5,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 15,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0.01 },
+      },
+      stopReason: "stop",
+      timestamp: Date.now(),
+    };
+  }
+
+  it("isolates teacher scope and API keys across concurrent streams on a shared endpoint", async () => {
+    const seenKeys: Array<{ prompt: string; apiKey: string | undefined }> = [];
+    const recorded: Array<{ credential: string | null; sample: LlmUsageSample }> = [];
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let startedCount = 0;
+
+    const testProvider = createProvider({
+      id: "test-keyed",
+      name: "test-keyed",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "Test API key",
+          resolve: async ({ credential }) =>
+            credential?.key ? { auth: { apiKey: credential.key }, source: "key" } : undefined,
+        },
+      },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-keyed",
+          baseUrl: "https://example.test",
+          reasoning: true,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">, ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                const prompt = String(ctx.messages[0]?.content ?? "");
+                seenKeys.push({ prompt, apiKey: options?.apiKey });
+                startedCount += 1;
+                if (startedCount === 1) await firstGate;
+                else releaseFirst();
+                const message = assistantResult("test-keyed", "m-1", `reply:${options?.apiKey}`);
+                yield { type: "done", reason: "stop", message };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">, ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                const prompt = String(ctx.messages[0]?.content ?? "");
+                seenKeys.push({ prompt, apiKey: options?.apiKey });
+                startedCount += 1;
+                if (startedCount === 1) await firstGate;
+                else releaseFirst();
+                const message = assistantResult("test-keyed", "m-1", `reply:${options?.apiKey}`);
+                yield { type: "done", reason: "stop", message };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        keyedMembersOf: async (teacherId) =>
+          teacherId
+            ? [
+                {
+                  provider: "test-keyed",
+                  model: "m-1",
+                  credential: `teacher:${teacherId}`,
+                  maxConcurrency: 4,
+                  providerMaxConcurrency: null,
+                  priority: 0,
+                },
+              ]
+            : [],
+        keyOf: async (member) =>
+          member.credential === "teacher:u_a" ? "sk-a" : member.credential === "teacher:u_b" ? "sk-b" : null,
+        recordKeyedUsage: async (decided, sampleValue) => {
+          recorded.push({ credential: decided?.credential ?? null, sample: sampleValue });
+        },
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const modelA = endpoint.groupOf("u_a", "interactive");
+    const modelB = endpoint.groupOf("u_b", "interactive");
+    expect(modelA.id).toBe("teacher:u_a:interactive");
+    expect(modelB.id).toBe("teacher:u_b:interactive");
+
+    const [resA, resB] = await Promise.all([
+      endpoint.models.completeSimple(modelA, {
+        messages: [{ role: "user", content: "from-a", timestamp: Date.now() }],
+      }),
+      endpoint.models.completeSimple(modelB, {
+        messages: [{ role: "user", content: "from-b", timestamp: Date.now() }],
+      }),
+    ]);
+
+    expect(resA.stopReason).toBe("stop");
+    expect(resB.stopReason).toBe("stop");
+    expect(seenKeys).toEqual(
+      expect.arrayContaining([
+        { prompt: "from-a", apiKey: "sk-a" },
+        { prompt: "from-b", apiKey: "sk-b" },
+      ]),
+    );
+    expect(recorded.map((entry) => entry.credential)).toEqual(expect.arrayContaining(["teacher:u_a", "teacher:u_b"]));
+    expect(recorded).toHaveLength(2);
   });
 
-  it("serves the admin key when the decision is that admin leg", async () => {
-    const store = keyedCredentialStore(env, decided({ provider: "openrouter", credential: "admin:ak_attr" }));
-    expect(await store.read("openrouter")).toMatchObject({ type: "api_key", key: "sk-or-v1-adminkey01" });
+  it("fails fast with no silent env fallback when keyOf returns null", async () => {
+    const provider = createProvider({
+      id: "test-missing",
+      name: "test-missing",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "Test",
+          resolve: async ({ credential }) =>
+            credential?.key ? { auth: { apiKey: credential.key }, source: "key" } : undefined,
+        },
+      },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-missing",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-missing", "m-1", "unexpected") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-missing", "m-1", "unexpected") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        keyedMembersOf: async () => [
+          {
+            provider: "test-missing",
+            model: "m-1",
+            credential: "teacher:u_missing",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => null,
+        envSecretOf: () => "ambient-secret-must-not-be-used",
+      }),
+    );
+    registerTestProvider(endpoint, provider);
+
+    const model = endpoint.groupOf("u_missing", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("error");
+    expect(res.errorMessage).toContain("credential_unavailable:test-missing");
   });
 
-  it("no decision or a provider mismatch resolves to nothing — no silent env fallback", async () => {
-    const empty = keyedCredentialStore(env, decided(null));
-    expect(await empty.read("openrouter")).toBeUndefined();
-
-    const mismatch = keyedCredentialStore(env, decided({ provider: "deepseek", credential: "teacher:u_attr" }));
-    expect(await mismatch.read("openrouter")).toBeUndefined();
+  it("materializes scoped group models on demand for cold DO eviction recovery", () => {
+    const endpoint = createEndpoint(fakePorts());
+    const cold = endpoint.models.getModel("socrates", "teacher:u_cold:interactive");
+    expect(cold).toBeDefined();
+    expect(cold?.id).toBe("teacher:u_cold:interactive");
+    expect(endpoint.models.getModel("socrates", "invalid:model")).toBeUndefined();
+    expect(parseGroupModelId(groupModelIdOf("u_1", "batch"))).toEqual({
+      teacherId: "u_1",
+      trafficClass: "batch",
+    });
+    expect(parseGroupModelId(groupModelIdOf(null, "interactive"))).toEqual({
+      teacherId: null,
+      trafficClass: "interactive",
+    });
   });
 
-  it("lists both pools' providers for status display", async () => {
-    const store = keyedCredentialStore(env, decided(null));
-    const listed = await store.list();
-    expect(listed).toEqual([{ providerId: "openrouter", type: "api_key" }]);
+  it("never leaks a routed placeholder key: unkeyed/platform legs see options.apiKey undefined", async () => {
+    const seenKeys: Array<{ apiKey: string | undefined }> = [];
+    const spyProvider = createProvider({
+      id: "workers-ai",
+      name: "workers-ai",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "binding spy",
+          resolve: async () => ({ auth: {}, source: "binding" }),
+        },
+      },
+      models: [
+        {
+          id: "@cf/zai-org/glm-5.3",
+          name: "@cf/zai-org/glm-5.3",
+          api: "openai-completions",
+          provider: "workers-ai",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("workers-ai", "@cf/zai-org/glm-5.3", "unexpected"),
+                };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                seenKeys.push({ apiKey: options?.apiKey });
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("workers-ai", "@cf/zai-org/glm-5.3", "ok"),
+                };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(fakePorts({ mode: "mock", ai: fakeAiOf({}) }));
+    registerTestProvider(endpoint, spyProvider);
+
+    const model = endpoint.groupOf(null, "interactive");
+    const res = await endpoint.models.completeSimple(
+      model,
+      {
+        messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+      },
+      {
+        apiKey: "caller-placeholder",
+      },
+    );
+    expect(res.stopReason).toBe("stop");
+    expect(seenKeys).toEqual([{ apiKey: undefined }]);
+  });
+
+  it("settles the router lease before completeSimple resolves", async () => {
+    const settleOrder: string[] = [];
+    const testProvider = createProvider({
+      id: "test-settle",
+      name: "test-settle",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-settle",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-settle", "m-1", "unexpected") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield { type: "done", reason: "stop", message: assistantResult("test-settle", "m-1", "ok") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const settle = async (lease: string, verdict: string) => {
+      settleOrder.push("settle");
+      settleCalls.push({ lease, verdict });
+    };
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        ledger: {
+          getByName: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-1" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle,
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-settle",
+            model: "m-1",
+            credential: "teacher:u_settle",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-settle",
+        recordKeyedUsage: async () => {
+          settleOrder.push("usage");
+        },
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const model = endpoint.groupOf("u_settle", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("stop");
+    expect(settleCalls).toEqual([{ lease: "lease-1", verdict: "ok" }]);
+    expect(settleOrder).toEqual(["usage", "settle"]);
   });
 });

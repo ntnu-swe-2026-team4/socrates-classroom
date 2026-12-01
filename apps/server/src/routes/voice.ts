@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import { TtsInputSchema } from "@socrates/shared";
 import { enforceIpLimit, fail, guardUser, langOf, rateLimit, requireUser, validateJson, type AppEnv } from "../http";
-import { gatewayConfig } from "../gateway/config.gen";
-import { aiRunOf } from "../pi/ai-run";
+import { sharedEndpoint } from "../endpoint";
 import { BindingModelSchema } from "../gateway/gateway-schema";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
@@ -95,7 +94,9 @@ export function voiceRoutes() {
       }
       const input = { audio: btoa(binary), language: langOf(c) };
       try {
-        const result: unknown = await aiRunOf(c.env.AI)(gatewayConfig.voice.stt, input);
+        const oneShot = sharedEndpoint(c.env).oneShot;
+        if (!oneShot) fail(502, "llm_unavailable");
+        const result: unknown = await oneShot.run(oneShot.models.voice.stt, input);
         if (typeof result === "object" && result !== null) {
           const text = Reflect.get(result, "text");
           if (typeof text === "string" && text) return c.json({ text });
@@ -114,54 +115,57 @@ export function voiceRoutes() {
       if (c.env.TTS_MODEL && !BindingModelSchema.safeParse(c.env.TTS_MODEL).success) {
         fail(500, "internal_error");
       }
-      const ttsModel = c.env.TTS_MODEL ?? gatewayConfig.voice.tts;
-      if (c.env.AI && ttsModel) {
-        try {
-          const result: unknown = await aiRunOf(c.env.AI)(ttsModel, bindingTtsInput(ttsModel, input.text, input.lang));
-          if (typeof result === "object" && result !== null) {
-            const inner: unknown = Reflect.get(result, "result");
-            if (typeof inner === "object" && inner !== null) {
-              const url: unknown = Reflect.get(inner, "audio");
-              if (typeof url === "string" && url.startsWith("https://")) {
-                const upstream = await fetch(url);
-                if (!upstream.ok || !upstream.body) fail(502, "llm_unavailable");
-                return new Response(upstream.body, {
-                  headers: {
-                    "Content-Type": upstream.headers.get("Content-Type") ?? "audio/mpeg",
-                    "Cache-Control": "no-store",
-                  },
-                });
+      const oneShot = c.env.AI ? sharedEndpoint(c.env).oneShot : null;
+      if (oneShot) {
+        const ttsModel = c.env.TTS_MODEL ?? oneShot.models.voice.tts;
+        if (ttsModel) {
+          try {
+            const result: unknown = await oneShot.run(ttsModel, bindingTtsInput(ttsModel, input.text, input.lang));
+            if (typeof result === "object" && result !== null) {
+              const inner: unknown = Reflect.get(result, "result");
+              if (typeof inner === "object" && inner !== null) {
+                const url: unknown = Reflect.get(inner, "audio");
+                if (typeof url === "string" && url.startsWith("https://")) {
+                  const upstream = await fetch(url);
+                  if (!upstream.ok || !upstream.body) fail(502, "llm_unavailable");
+                  return new Response(upstream.body, {
+                    headers: {
+                      "Content-Type": upstream.headers.get("Content-Type") ?? "audio/mpeg",
+                      "Cache-Control": "no-store",
+                    },
+                  });
+                }
               }
             }
+            let bytes: Uint8Array | null = null;
+            if (result instanceof ReadableStream) {
+              bytes = new Uint8Array(await new Response(result).arrayBuffer());
+            } else if (result instanceof ArrayBuffer) {
+              bytes = new Uint8Array(result);
+            } else if (result instanceof Uint8Array) {
+              bytes = result;
+            } else if (typeof result === "string" && /^[A-Za-z0-9+/=]+$/.test(result.slice(0, 8))) {
+              bytes = Uint8Array.from(atob(result), (ch) => ch.charCodeAt(0));
+            } else if (typeof result === "object" && result !== null) {
+              const field: unknown = Reflect.get(result, "audio");
+              if (typeof field === "string") bytes = Uint8Array.from(atob(field), (ch) => ch.charCodeAt(0));
+              else if (field instanceof ArrayBuffer) bytes = new Uint8Array(field);
+              else if (field instanceof Uint8Array) bytes = field;
+            }
+            if (bytes && bytes.length > 0) {
+              const isWav = bytes[0] === 0x52 && bytes[1] === 0x49;
+              const isMp3 = bytes[0] === 0x49 || bytes[0] === 0xff;
+              const contentType = isWav ? "audio/wav" : isMp3 ? "audio/mpeg" : "application/octet-stream";
+              return new Response(bytes, {
+                headers: { "Content-Type": contentType, "Cache-Control": "no-store" },
+              });
+            }
+            console.error("[tts] unexpected binding result", typeof result);
+          } catch (error) {
+            console.error("[tts] binding failed", error instanceof Error ? error.name : typeof error);
           }
-          let bytes: Uint8Array | null = null;
-          if (result instanceof ReadableStream) {
-            bytes = new Uint8Array(await new Response(result).arrayBuffer());
-          } else if (result instanceof ArrayBuffer) {
-            bytes = new Uint8Array(result);
-          } else if (result instanceof Uint8Array) {
-            bytes = result;
-          } else if (typeof result === "string" && /^[A-Za-z0-9+/=]+$/.test(result.slice(0, 8))) {
-            bytes = Uint8Array.from(atob(result), (ch) => ch.charCodeAt(0));
-          } else if (typeof result === "object" && result !== null) {
-            const field: unknown = Reflect.get(result, "audio");
-            if (typeof field === "string") bytes = Uint8Array.from(atob(field), (ch) => ch.charCodeAt(0));
-            else if (field instanceof ArrayBuffer) bytes = new Uint8Array(field);
-            else if (field instanceof Uint8Array) bytes = field;
-          }
-          if (bytes && bytes.length > 0) {
-            const isWav = bytes[0] === 0x52 && bytes[1] === 0x49;
-            const isMp3 = bytes[0] === 0x49 || bytes[0] === 0xff;
-            const contentType = isWav ? "audio/wav" : isMp3 ? "audio/mpeg" : "application/octet-stream";
-            return new Response(bytes, {
-              headers: { "Content-Type": contentType, "Cache-Control": "no-store" },
-            });
-          }
-          console.error("[tts] unexpected binding result", typeof result);
-        } catch (error) {
-          console.error("[tts] binding failed", error instanceof Error ? error.name : typeof error);
+          fail(502, "llm_unavailable");
         }
-        fail(502, "llm_unavailable");
       }
       if (c.env.LLM_PROVIDER !== "mock") fail(502, "llm_unavailable");
       const wav = synthWav(input.text, input.lang);

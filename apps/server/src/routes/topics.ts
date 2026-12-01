@@ -90,13 +90,13 @@ export function topicsRoutes() {
       if (!c.env.AI) fail(502, "llm_unavailable");
       try {
         const user = requireUser(c);
-        const { harness, runtime, keyedLegs } = await openProfileHarness(c.env, "topic-gen", async () => user.id);
+        const { harness, endpoint } = await openProfileHarness(c.env, "topic-gen");
         const { text } = await runProfile(
           harness,
-          runtime,
+          endpoint,
           "topic-gen",
           topicGenInput(input.direction, langOf(c)),
-          await keyedLegs,
+          user.id,
         );
         const parsed = TopicGenSchema.safeParse(JSON.parse(text));
         if (!parsed.success) throw new Error("schema_mismatch");

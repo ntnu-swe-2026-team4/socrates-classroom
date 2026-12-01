@@ -396,18 +396,19 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 
 - 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）；quota 爆掉／停用的 member 在組裝時過濾，membership 是靜態的
 - RoutingLedger admission／release／settle、consecutive-error cooldown——動態 admission 是 dispatch 迴圈的行為，不進 membership（鏈健康觀測另行走 #80）
-- keyed credential 的 per-attempt 解析（透過 `pi-ai` `options.apiKey` 逐次注入，零共享可變狀態）與 usage attribution（serving member 歸屬）
+- keyed credential 的 per-attempt 解析（透過 `pi-ai` `options.apiKey` 逐次注入，零共享可變狀態）與 usage attribution：keyed usage 在 group stream 的 done 事件記帳（`recordKeyedUsage` port，取代退役的 usage extension afterResponse）
 - platform members 的 fallback product（`ai(head, { fallback })`）
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
 以 `mode` discriminated union（`live` 必帶 `ai` binding、`mock` 選帶 `ai` 與 `fauxTokensPerSecond`）搭配 `RoutingLedger` namespace（`getByName` 結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）。composition root（`apps/server`）接真 Env。
 
-### 呼叫面收斂（複雜度往下降）
+### 呼叫面收斂（複雜度往下降；stack 2 已落地）
 
-- `do/dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）在 stack 2／4 退役：harness 拿 group model 直接 submit
-- `pi/agents/profiles.ts` 的 `runProfile` routing 段同上
-- `routes/voice.ts`／avatar／judgment extensions 改走 `oneShot`
+- `do/dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）已退役：session model 設為 group model，路由在 stream 內
+- `pi/agents/profiles.ts` 的 `runProfile` routing 段已退役：configure group model → submit，不碰 gateway
+- `routes/voice.ts` 已走 `oneShot`（`sharedEndpoint` per-env 共享）；avatar／judgment extensions 待 stack 3 隨檔案搬遷接線
+- 退役檔案：`pi/models.ts`（assembly 進 endpoint）、`pi/extensions/usage.ts`（記帳進 stream）、`keyedCredentialStore`／`adminCredentialStore`／`workersAuthContext`（ports 取代）
 
 ## 設定與運維
 

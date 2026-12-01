@@ -549,7 +549,7 @@ describe("thinking indicators (#255): a separate call from the student analysis"
     const created = await classroomWithActivity(teacherCookie, "空對話班");
     const result = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => {
       const harness = await probeOpenHarness(runner);
-      return probeStudentIndicators(runner, harness, { title: "t", statement: "s" }, "  ", 1, [], "zh");
+      return probeStudentIndicators(runner, harness, { title: "t", statement: "s" }, "  ", 1, null, "zh");
     });
     expect(result).toBeNull();
   }, 120_000);

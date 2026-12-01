@@ -13,7 +13,7 @@ import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "../ws/so
 import {
   createDialogueCore,
   RunDeadlineTracker,
-  submitViaRouter,
+  submitOnGroup,
   RUN_DEADLINE_JOB,
   STUDENT_LANG_KEY,
   readTranscript,
@@ -66,7 +66,7 @@ export class SoloChat extends DurableObject<Env> {
   }
 
   get models() {
-    return this.core.models;
+    return this.core.endpoint.models;
   }
 
   get btw() {
@@ -99,14 +99,8 @@ export class SoloChat extends DurableObject<Env> {
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
-    const receipt = await submitViaRouter(
-      this.env,
-      this.core,
-      this.#sessionModels,
-      handle,
-      input,
-      options,
-      (h, inp, opt) => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
+    const receipt = await submitOnGroup(this.core, this.#sessionModels, handle, input, options, (h, inp, opt) =>
+      this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
     );
     const [userId, threadId] = this.ctx.id.name?.split(":") ?? [];
     if (receipt.accepted && userId && threadId) {
