@@ -1,0 +1,21 @@
+name: Request
+description: 提出尚未整理的需求。
+type: Request
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 需求
+      description: 誰想要什麼、在什麼情境下。還沒想清楚的部分照實寫，不要先套解法
+    validations:
+      required: true
+  - type: textarea
+    id: origin
+    attributes:
+      label: 來源
+      description: 誰提出、在哪裡提出（課堂回饋、訪談、issue 留言）；有連結就貼
+  - type: textarea
+    id: next
+    attributes:
+      label: 待釐清
+      description: 要成為正式 issue 還缺什麼（範圍、驗收、決策、資料來源）；整理完換成正式 type

@@ -1,5 +1,5 @@
 name: User Story
-description: 使用者可觀察的行為增量。完成時 docs/feature.md 既有那一列的行為改變。
+description: 提出從使用者角度敘述的行為要求。
 type: User Story
 body:
   - type: textarea
@@ -26,9 +26,3 @@ body:
       description: 刻意不做的相鄰事項；沒有就寫「無」
     validations:
       required: true
-  - type: input
-    id: feature-ref
-    attributes:
-      label: 關聯 feature 或 epic
-      description: 上層容器；沒有容器時留空（單一 story 不需要開 feature）
-      placeholder: "#353"

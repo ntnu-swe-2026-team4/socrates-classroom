@@ -1,0 +1,31 @@
+name: User Flow
+description: 提出從使用者的一系列使用流程來敘述的要求。
+type: User Flow
+body:
+  - type: textarea
+    id: flow
+    attributes:
+      label: 流程
+      description: 誰、依序做哪幾步、跨越哪些頁面或角色
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 驗收（整條路徑可觀察的結果）
+      description: 從頭走到尾要看到什麼；單一行為的驗收屬於 User Story
+    validations:
+      required: true
+  - type: textarea
+    id: breaks
+    attributes:
+      label: 目前的斷點
+      description: 現況走到哪一步卡住、重複或有死路；沒有就寫「無」
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 不在本單（Out of scope）
+      description: 刻意不做的相鄰步驟；沒有就寫「無」
