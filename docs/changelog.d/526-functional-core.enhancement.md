@@ -1,0 +1,1 @@
+- 落實 Functional Core 與純插件化 Pi extensions（ports 注入、移除 llm HTTP 與 kernel Env 耦合）（#526）
