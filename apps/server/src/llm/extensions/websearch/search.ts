@@ -1,5 +1,3 @@
-import type { Ai } from "@cloudflare/workers-types";
-
 export interface SearchHit {
   title: string;
   url: string;
@@ -11,7 +9,15 @@ export interface SearchOutcome {
   error: string | null;
 }
 
-export function createWebSearch(ai: Ai) {
+export interface SearchRun {
+  websearch(options: { gatewayId: string; query: string; provider: string; limit: number }): Promise<{
+    ok: boolean;
+    status: number;
+    json(): Promise<unknown>;
+  }>;
+}
+
+export function createWebSearch(ai: SearchRun) {
   return async (query: string, numResults = 5): Promise<SearchOutcome> => {
     try {
       const response = await ai.websearch({

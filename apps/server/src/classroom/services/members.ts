@@ -3,7 +3,8 @@ import { ApiError, AxisSchema, type ActivityMode, type Axis, type ReportAxes, ty
 import type { Db, SqlEntry } from "../../kernel/d1";
 import { batch, one, run } from "../../kernel/d1";
 import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "../../identity/auth";
-import { fail, newId, nowIso, type Ctx } from "../../kernel/http";
+import { fail, newId, nowIso } from "../../kernel/http";
+import type { Ctx } from "../../env";
 import { topicVisibleTo } from "./topic-visibility";
 
 export interface ClassroomRow {

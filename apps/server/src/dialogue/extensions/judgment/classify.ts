@@ -1,18 +1,13 @@
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
-import type { Ai } from "@cloudflare/workers-types";
-import { gatewayConfig } from "../../../llm/gateway/config.gen";
-import { topicBlock, type Topic } from "../../prompts/assemble";
+import { type ClassifierRun, clefChoicePrompt, readChoiceResult } from "../../../llm/clef-prompt";
+import { type Topic, topicBlock } from "../../prompts/assemble";
 import VIOLATION_RAW from "../../prompts/violation-classify.md?raw";
 import VIOLATION_TOPIC_RAW from "../../prompts/violation-classify-topic.md?raw";
-import { clefChoicePrompt } from "../../../llm/clef-prompt";
-import { aiRunOf, readChoiceResult } from "../../../llm/ai-run";
 
 export interface ViolationJudgment {
   type: ViolationType;
   probability: number;
 }
-
-const VIOLATION_MODEL = gatewayConfig.classifiers.violation;
 
 export const VIOLATION_QUESTIONS = {
   general: clefChoicePrompt(VIOLATION_RAW, VIOLATION_TYPES),
@@ -26,11 +21,11 @@ function violationQuestion(latest: string, topic: Topic | null | undefined) {
   return { state: { topic: topicBlock(topic.title, topic.statement), latest }, ...VIOLATION_QUESTIONS.topic };
 }
 
-export function createClefViolationClassifier(ai: Ai): ViolationClassifier {
+export function createClefViolationClassifier(run: ClassifierRun): ViolationClassifier {
   return async (latest, topic) => {
     try {
       const { state, instructions, criteria } = violationQuestion(latest.slice(0, 2000), topic);
-      const raw = await aiRunOf(ai)(VIOLATION_MODEL, {
+      const raw = await run({
         state,
         questions: { violation: { type: "choice", instructions, criteria } },
       });

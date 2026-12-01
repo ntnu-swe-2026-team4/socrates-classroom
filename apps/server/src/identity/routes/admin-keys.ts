@@ -13,9 +13,9 @@ import {
 } from "@socrates/shared";
 import { all, batch, one } from "../../kernel/d1";
 import { adminActionEntry } from "../../kernel/audit";
-import { gatewayConfig } from "../gateway/config.gen";
-import { keyableProvider, keyableProviders } from "../keyable-providers";
-import { encryptKey } from "../secret-box";
+import { gatewayConfig } from "../../llm/gateway/config.gen";
+import { keyableProvider, keyableProviders } from "../../llm/keyable-providers";
+import { encryptKey } from "../../llm/secret-box";
 import {
   fail,
   guardAdmin,
@@ -25,8 +25,8 @@ import {
   requireAdmin,
   uniqueViolationColumns,
   validateJson,
-  type AppEnv,
 } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 
 interface AdminKeyRow {
   id: string;

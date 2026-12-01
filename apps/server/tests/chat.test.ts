@@ -14,6 +14,7 @@ import { inject } from "vitest";
 vi.setConfig({ testTimeout: 15_000 });
 import { seedFixture } from "../src/seed";
 import { encryptKey } from "../src/llm/secret-box";
+
 import { all, batch, one, run } from "../src/kernel/d1";
 import type { Chat } from "../src/dialogue/chat";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "../src/dialogue/profiles";
@@ -203,7 +204,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await registerStudent(classroomCode, "額度生");
     const provider = "activity-gateway";
     if (teacher === undefined) throw new Error("fixture teacher missing");
-    const enc = await encryptKey(env, "test-key");
+    const enc = await encryptKey(env, "sk-test-teacher");
     const params = { teacher: teacher.id, student: student.userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {

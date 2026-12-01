@@ -14,18 +14,20 @@ import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { Env } from "../env";
 import { createAvatarExtension } from "./extensions/avatar";
 import { createJudgmentExtension } from "./extensions/judgment";
-import { createWebSearchExtension } from "./extensions/websearch";
+import { websearchPortOf } from "../llm/ai-run";
+import type { ClassifierRun } from "../llm/clef-prompt";
+import { createWebSearchExtension } from "../llm/extensions/websearch";
 import { fauxReplayExtension } from "../llm/faux-replay";
 import { SOCRATES_PROMPTS, socratesExtension, type TopicSource } from "./extensions/socrates";
 import { btwExtension } from "./extensions/btw";
 import type { Extension } from "@earendil-works/pi-durable";
-
-export type BtwExtension = Extension;
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { createEndpoint } from "../llm/endpoint/adapter";
 import { portsOf } from "../endpoint";
-import type { LlmEndpoint } from "../llm/endpoint/contract";
+import type { LlmEndpoint, LlmOneShot } from "../llm/endpoint/contract";
 import type { Lang } from "@socrates/shared";
+
+export type BtwExtension = Extension;
 
 export const STUDENT_LANG_KEY = "studentLang";
 export const RUN_DEADLINE_JOB = "dialogue-run-deadline";
@@ -76,18 +78,21 @@ export function createDialogueCore(env: Env, config: DialogueHarnessConfig): Dia
 
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
+      const oneShot = endpoint.oneShot;
+      const classifierFor = (key: keyof LlmOneShot["models"]["classifiers"]): ClassifierRun | undefined =>
+        oneShot ? (inputs) => oneShot.run(oneShot.models.classifiers[key], inputs) : undefined;
       registry.install(socratesExtension(config.getLang, config.getTopic));
-      registry.install(createAvatarExtension(env.AI));
+      registry.install(createAvatarExtension(classifierFor("emotion")));
       registry.install(
         createJudgmentExtension(
-          env.AI,
+          classifierFor("violation"),
           async (violation) => {
             console.warn("[judgment:sink]", violation.type, violation.source);
           },
           config.getTopic,
         ),
       );
-      registry.install(createWebSearchExtension(env.AI));
+      registry.install(createWebSearchExtension(websearchPortOf(env.AI)));
       registry.install(btw);
 
       const btwName = btw.name;

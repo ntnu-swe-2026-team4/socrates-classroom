@@ -22,8 +22,8 @@ import {
   uniqueViolationColumns,
   validateJson,
   validateQuery,
-  type AppEnv,
 } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import type { Env } from "../../env";
 import {
   type ActivityRow,

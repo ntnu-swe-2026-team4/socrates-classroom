@@ -4,15 +4,8 @@ import { getCookie } from "hono/cookie";
 import { JoinInputSchema, type JoinResult } from "@socrates/shared";
 import { one, run } from "../../kernel/d1";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "../../identity/auth";
-import {
-  enforceIpLimit,
-  fail,
-  nowIso,
-  rateLimit,
-  uniqueViolationColumns,
-  validateJson,
-  type AppEnv,
-} from "../../kernel/http";
+import { enforceIpLimit, fail, nowIso, rateLimit, uniqueViolationColumns, validateJson } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import {
   createGuestParticipant,
   ensureParticipant,

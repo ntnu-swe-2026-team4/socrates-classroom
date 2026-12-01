@@ -7,8 +7,8 @@ import {
   runEndTask,
   type Entry,
 } from "@earendil-works/pi-durable";
-import type { Ai } from "@cloudflare/workers-types";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/shared";
+import type { ClassifierRun } from "../../../llm/clef-prompt";
 import type { TopicSource } from "../socrates";
 import { createClefViolationClassifier, type ViolationJudgment } from "./classify";
 import { createReportViolationTool } from "./tool";
@@ -29,12 +29,12 @@ export const ViolationEntry: Entry<{ [key: string]: never }> = defineEntry("app.
 type ViolationSink = (violation: ViolationData) => Promise<void>;
 
 export function createJudgmentExtension(
-  ai: Ai | undefined,
+  run: ClassifierRun | undefined,
   reportViolation: ViolationSink,
   topicOf: TopicSource = async () => null,
 ) {
   const sink = reportViolation;
-  const classifier = ai ? createClefViolationClassifier(ai) : null;
+  const classifier = run ? createClefViolationClassifier(run) : null;
   const ViolationTask = defineTask<{ latest: string }, { phase: "classify" }, null>({
     name: "app.violation",
     version: 1,

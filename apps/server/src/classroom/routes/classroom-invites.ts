@@ -21,9 +21,8 @@ import {
   uniqueViolationColumns,
   validateJson,
   validateQuery,
-  type AppEnv,
-  type Ctx,
 } from "../../kernel/http";
+import type { AppEnv, Ctx } from "../../env";
 import { classroomAccess, topicOf } from "../services/members";
 import { pageBounds, pageOf } from "../../kernel/pagination";
 

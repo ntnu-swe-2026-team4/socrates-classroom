@@ -10,11 +10,8 @@ import {
   type RunSummary,
 } from "@earendil-works/pi-durable";
 import type { Context } from "@earendil-works/chord/context";
-import { gatewayConfig } from "../../../llm/gateway/config.gen";
-import type { Ai } from "@cloudflare/workers-types";
 import EMOTION_RAW from "../../prompts/emotion-classify.md?raw";
-import { clefChoicePrompt } from "../../../llm/clef-prompt";
-import { aiRunOf, readChoiceResult } from "../../../llm/ai-run";
+import { clefChoicePrompt, readChoiceResult, type ClassifierRun } from "../../../llm/clef-prompt";
 
 export type Emotion = "happy" | "angry" | "confused" | "neutral";
 
@@ -32,26 +29,22 @@ export const EmotionEntry: Entry<{
   confidence: number;
 }> = defineEntry("app.emotion");
 
-const EMOTION_MODEL = gatewayConfig.classifiers.emotion;
-
 export const EMOTION_QUESTION = clefChoicePrompt(EMOTION_RAW, EMOTIONS);
 
-export function createEmotionClassifier(ai: Ai): (text: string) => Promise<EmotionJudgment | null> {
-  return (text) => classify(ai, text);
-}
-
-async function classify(ai: Ai, text: string): Promise<EmotionJudgment | null> {
-  try {
-    const raw = await aiRunOf(ai)(EMOTION_MODEL, {
-      state: { latest: text.slice(0, 2000) },
-      questions: {
-        emotion: { type: "choice", ...EMOTION_QUESTION },
-      },
-    });
-    return emotionOf(raw);
-  } catch {
-    return null;
-  }
+export function createEmotionClassifier(run: ClassifierRun): (text: string) => Promise<EmotionJudgment | null> {
+  return async (text) => {
+    try {
+      const raw = await run({
+        state: { latest: text.slice(0, 2000) },
+        questions: {
+          emotion: { type: "choice", ...EMOTION_QUESTION },
+        },
+      });
+      return emotionOf(raw);
+    } catch {
+      return null;
+    }
+  };
 }
 
 export function emotionOf(raw: unknown): EmotionJudgment | null {
@@ -81,8 +74,8 @@ function lastStudentTextOf(run: RunSummary, api: HookApi, context: Context): Pro
     );
 }
 
-export function createAvatarExtension(ai: Ai | undefined) {
-  const classifier = ai ? createEmotionClassifier(ai) : null;
+export function createAvatarExtension(run: ClassifierRun | undefined) {
+  const classifier = run ? createEmotionClassifier(run) : null;
   const EmotionTask = defineTask<{ text: string }, { phase: "record" }, null>({
     name: "app.emotion",
     version: 1,

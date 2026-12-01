@@ -8,12 +8,13 @@ import {
   type TopicDraft,
 } from "@socrates/shared";
 import { all } from "../../kernel/d1";
-import { fail, guardUser, langOf, newId, rateLimit, requireUser, validateJson, type AppEnv } from "../../kernel/http";
+import { fail, guardUser, langOf, newId, rateLimit, requireUser, validateJson } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import { classroomAccess, createOrGetTopic, parsePrompts, type TopicRow } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { runProfile } from "../../llm/agents/profiles";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
-import { topicGenInput } from "../../dialogue/prompts/assemble";
+import { topicGenInput } from "../prompts/inputs";
 
 function mockTopics(direction: string) {
   return {

@@ -43,7 +43,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     ]);
     expect(reportSubmitAxesExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_CLASS_AXES_REPORT]);
     expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["class-report-axes"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["class-report-axes"])
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
@@ -52,7 +52,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(CLASSROOM_PROFILES["student-indicators"].extensions).toEqual(["report-submit-indicators"]);
     expect(reportSubmitIndicatorsExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_INDICATORS]);
     expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["student-indicators"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["student-indicators"])
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
@@ -61,7 +61,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(CLASSROOM_PROFILES["student-engagement"].extensions).toEqual(["report-submit-engagement"]);
     expect(reportSubmitEngagementExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_ENGAGEMENT]);
     expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["student-engagement"], env)
+      classroomProfileRegistry(CLASSROOM_PROFILES["student-engagement"])
         .snapshot()
         .tools()
         .map(({ tool }) => tool.name)
@@ -118,7 +118,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(agent.thinkingLevel).toBe(DIALOGUE_PROFILES.lookup.thinkingLevel);
     expect(agent.instructions).not.toMatch(/\{\{/);
 
-    const esRegistry = classroomProfileRegistry(CLASSROOM_PROFILES["student-report"], env);
+    const esRegistry = classroomProfileRegistry(CLASSROOM_PROFILES["student-report"]);
     const esEndpoint = buildFauxEndpoint();
     const esFaux = esEndpoint.faux;
     if (!esFaux) throw new Error("faux endpoint expected in mock mode");
@@ -153,7 +153,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     const endpoint = buildFauxEndpoint();
     const faux = endpoint.faux;
     if (!faux) throw new Error("faux endpoint expected in mock mode");
-    const registry = classroomProfileRegistry(CLASSROOM_PROFILES["class-report"], env);
+    const registry = classroomProfileRegistry(CLASSROOM_PROFILES["class-report"]);
     faux.setResponses([
       fauxAssistantMessage(
         [

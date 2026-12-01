@@ -34,7 +34,7 @@ import {
 } from "./extensions/report-submit";
 import { all, one, run } from "../kernel/d1";
 import { nowIso } from "../kernel/http";
-import { classReportInput, studentReportInput } from "../dialogue/prompts/assemble";
+import { classReportInput, studentReportInput } from "./prompts/inputs";
 import {
   ClassReportSubmissionSchema,
   EngagementSchema,

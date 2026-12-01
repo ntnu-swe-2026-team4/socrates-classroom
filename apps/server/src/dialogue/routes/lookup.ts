@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { LookupInputSchema } from "@socrates/shared";
-import { fail, guardUser, langOf, rateLimit, validateJson, type AppEnv } from "../../kernel/http";
+import { fail, guardUser, langOf, rateLimit, validateJson } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import { runProfile } from "../../llm/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";

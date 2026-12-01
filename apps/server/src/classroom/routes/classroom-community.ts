@@ -3,7 +3,8 @@ import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/shared";
 import { all, one, run } from "../../kernel/d1";
 import type { Env } from "../../env";
 import { publishClassroom } from "../classroom-events";
-import { fail, guardUser, requireUser, validateQuery, type AppEnv } from "../../kernel/http";
+import { fail, guardUser, requireUser, validateQuery } from "../../kernel/http";
+import type { AppEnv } from "../../env";
 import { classroomAccess } from "../services/members";
 import { pageBounds, pageOf } from "../../kernel/pagination";
 
