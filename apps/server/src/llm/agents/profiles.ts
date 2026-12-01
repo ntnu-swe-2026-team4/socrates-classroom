@@ -18,12 +18,7 @@ import type { LlmEndpoint, LlmTrafficClass } from "../endpoint/contract";
 
 const LANG_PLACEHOLDER = "{{lang}}";
 
-export class NoAvailableModelError extends Error {
-  constructor() {
-    super("no_available_model");
-    this.name = "no_available_model";
-  }
-}
+export { NoAvailableModelError } from "../endpoint/adapter";
 
 export interface AgentProfile {
   name: string;
@@ -46,10 +41,6 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
   };
 }
 
-/**
- * The harness uses the endpoint's models registry: registry subscriptions and
- * faux state are per-instance; a second copy sees neither.
- */
 export interface ProfileRuntime {
   endpoint: LlmEndpoint;
   env: Env;
