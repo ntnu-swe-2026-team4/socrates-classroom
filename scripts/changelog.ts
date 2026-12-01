@@ -65,6 +65,19 @@ export function normalizeSemver(input: string): string {
   return normalized;
 }
 
+export function sanitizeSlug(input: string): string {
+  const cleaned = input
+    .trim()
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .replace(/\.md$/i, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "");
+  if (!cleaned) {
+    throw new Error(`Invalid fragment slug "${input}". Must contain at least one alphanumeric character`);
+  }
+  return cleaned;
+}
+
 export function parseFragment(filename: string, raw: string): ChangelogFragment {
   const match = FRAGMENT_NAME_RE.exec(filename);
   if (!match) {
@@ -273,7 +286,7 @@ function runCli(argv: string[]): void {
     if (!categoryRaw || !isChangelogCategory(categoryRaw) || !slugRaw) {
       throw new Error(`Usage: pnpm changelog:new <${CHANGELOG_CATEGORIES.join("|")}> <slug> [summary]`);
     }
-    const slug = slugRaw.replace(/\.md$/, "").replace(/[^a-zA-Z0-9_-]/g, "-");
+    const slug = sanitizeSlug(slugRaw);
     const targetPath = join(fragmentsDir, `${slug}.${categoryRaw}.md`);
     if (existsSync(targetPath)) {
       throw new Error(`Fragment already exists: ${targetPath}`);

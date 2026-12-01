@@ -9,6 +9,7 @@ import {
   parseFragment,
   releaseFromDirectory,
   renderReleaseSection,
+  sanitizeSlug,
   validateDirectory,
 } from "../../../../scripts/changelog.ts";
 
@@ -43,6 +44,14 @@ describe("changelog fragment parser & release compiler (#546)", () => {
     expect(() => parseFragment("bad.md", "- missing category suffix")).toThrow(/invalid filename/i);
     expect(() => parseFragment("100-x.random.md", "- hi")).toThrow(/category/i);
     expect(() => parseFragment("100-x.feature.md", "   \n")).toThrow(/empty/i);
+  });
+
+  it("sanitizes changelog:new slugs so generated filenames always pass validation", () => {
+    expect(sanitizeSlug("#548-xxx")).toBe("548-xxx");
+    expect(sanitizeSlug("  ---foo bar/baz.md--- ")).toBe("foo-bar-baz");
+    const filename = `${sanitizeSlug("#548-xxx")}.feature.md`;
+    expect(parseFragment(filename, "- valid")).toMatchObject({ filename: "548-xxx.feature.md", category: "feature" });
+    expect(() => sanitizeSlug("###---")).toThrow(/alphanumeric/i);
   });
 
   it("renders release sections in Immich category order with compare link", () => {
