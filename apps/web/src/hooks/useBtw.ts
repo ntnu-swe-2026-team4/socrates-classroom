@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useAgent } from "agents/react";
+import { useI18n } from "@/i18n";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import type { ClientMessage } from "@socrates/contract";
@@ -46,6 +47,7 @@ function writeStored(key: string, value: StoredSession | null): void {
 }
 
 export function useBtw(threadId: string, userId: string, enabled: boolean, agent: DialogueAgent = "chat") {
+  const { locale } = useI18n();
   const name = dialogueName(agent, threadId, userId);
   const key = agent === "solo-chat" ? `btw:solo-chat:${name}` : `btw:${name}`;
   const [view, setView] = useState<ConversationView | null>(null);
@@ -181,7 +183,7 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
   const socket = useAgent({
     agent,
     name,
-    query: { lang: document.documentElement.lang || "zh-TW" },
+    query: { lang: locale },
     enabled,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {

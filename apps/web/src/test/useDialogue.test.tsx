@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogue } from "@/hooks/useDialogue";
+import { setLocale } from "@/i18n";
 import { companion } from "@/lib/companion";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ClientMessage, ServerMessage } from "@socrates/contract";
@@ -17,6 +18,7 @@ type AgentOptions = {
   onMessage?: (event: { data: unknown }) => void;
   onClose?: () => void;
   maxRetries?: number;
+  query?: { lang?: string };
 };
 
 const agent = vi.hoisted((): { options: AgentOptions | null; sent: string[] } => ({
@@ -132,6 +134,18 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
   it("subscribes to the conversation once when the socket opens", () => {
     renderHook(() => useDialogue("a_1", "u_1"));
     expect(agent.sent.map((raw) => JSON.parse(raw)).filter((frame) => frame.type === "watch")).toHaveLength(1);
+  });
+
+  it("the socket carries the live interface language, so switching it reconnects with the new one (#429)", () => {
+    setLocale("zh-TW");
+    try {
+      renderHook(() => useDialogue("a_1", "u_1"));
+      expect(agent.options?.query).toEqual({ lang: "zh-TW" });
+      act(() => setLocale("en"));
+      expect(agent.options?.query).toEqual({ lang: "en" });
+    } finally {
+      act(() => setLocale("zh-TW"));
+    }
   });
 
   it("bounds the socket reconnect attempts", () => {

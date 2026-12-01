@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { useAgent } from "agents/react";
+import { useI18n } from "@/i18n";
 import { markIntent, speak, stopSpeech } from "@/lib/speech";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
@@ -155,6 +156,7 @@ export function liveTextOf(view: ConversationView | null): string {
 }
 
 export function useDialogue(threadId: string, userId: string, options?: DialogueOptions) {
+  const { locale } = useI18n();
   const [view, setView] = useState<ConversationView | null>(null);
   const [phase, setPhase] = useState<DialoguePhase>("idle");
   const [error, setError] = useState<DialogueError>(null);
@@ -394,7 +396,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const socket = useAgent({
     agent,
     name: dialogueName(agent, threadId, userId),
-    query: { lang: document.documentElement.lang || "zh-TW" },
+    query: { lang: locale },
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
       if (canSend(event.target)) {
