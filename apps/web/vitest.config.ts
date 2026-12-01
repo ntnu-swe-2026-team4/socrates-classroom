@@ -1,8 +1,10 @@
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+import { changelogVirtualPlugin } from "./dev/changelog-plugin.ts";
 
 export default defineConfig({
+  plugins: [changelogVirtualPlugin()],
   test: {
     environment: "jsdom",
     globals: true,

@@ -19,6 +19,7 @@ import {
   Presentation,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
 } from "lucide-react";
 import { api, type User } from "@/api";
@@ -29,12 +30,48 @@ import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
+import {
+  CURRENT_VERSION,
+  dismissChangelog,
+  openChangelog,
+  seedChangelogBaseline,
+  useChangelogModal,
+} from "@/lib/changelog";
 import { useTourActive } from "@/lib/tour";
 import { toggleTheme, useTheme } from "@/theme";
 
 const SocratesCompanion = lazy(() =>
   import("@/components/SocratesCompanion").then((module) => ({ default: module.SocratesCompanion })),
 );
+const ChangelogDialog = lazy(() =>
+  import("@/components/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
+);
+
+function LazyChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
+  const state = useChangelogModal(userId, tourActive);
+  return (
+    <>
+      <span
+        aria-hidden
+        className="hidden"
+        ref={(node) => {
+          if (node) seedChangelogBaseline(userId);
+        }}
+      />
+      {state.open && (
+        <Suspense fallback={null}>
+          <ChangelogDialog
+            key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
+            mode={state.mode}
+            releases={state.releases}
+            hasMoreHistory={state.hasMoreHistory}
+            onClose={() => dismissChangelog(userId)}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
 
 const BARE_ROUTES = [/^\/$/, /^\/login\/?$/];
 
@@ -421,6 +458,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
+          {me.data && <LazyChangelogHost userId={me.data.id} tourActive={touring} />}
+
           <HoverPopoverPanel
             popover={account}
             ariaLabelledBy="account-title"
@@ -449,6 +488,21 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               <Settings className="size-4 text-ink-soft" />
               <span className="flex-1">{t("settings_title")}</span>
             </Link>
+            <button
+              type="button"
+              data-menu="changelog"
+              onClick={() => {
+                account.close();
+                openChangelog();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep"
+            >
+              <Sparkles className="size-4 text-ink-soft" />
+              <span className="flex-1">{t("changelog_history_title")}</span>
+              <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+                v{CURRENT_VERSION}
+              </span>
+            </button>
             <div className="my-1 h-px bg-line" aria-hidden />
             <button
               type="button"
