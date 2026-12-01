@@ -372,6 +372,43 @@ JSON 可解析且通過 schema：`glm-5.3` low 100%、`glm-5.3` high 100%、`glm
 - [Serper Privacy Policy](https://serper.dev/privacy)：一般個資處理與保存原則。
 - [Serper 官方網站](https://serper.dev/)：服務與搜尋結果格式。
 
+## createEndpoint 契約（#523，epic #498 stack 1）
+
+> 2026-11-30 定案（PM 拍板，magpie 式 virtual provider）：`llm` 塊對外唯一出口是一個 endpoint——pi 對「一個 model」的需求抽象成 group model，chain walk／credential／ledger admission／fallback 全部沉進 endpoint 內部，call site 不再有任何 routing 程式碼（複雜度在底層消化後才往上傳遞）。契約型別：[`apps/server/src/llm/endpoint/contract.ts`](../apps/server/src/llm/endpoint/contract.ts)（stack 1 只有型別、零搬遷；stack 2 起舊 gateway 實作成為第一個 adapter）。
+
+### 設計來源（已驗證）
+
+- **magpie**（[yetone/magpie](https://github.com/yetone/magpie)，MIT；2026-11-30 原始碼逐行核對）：group 即一個 model（`group/<id>`，`provider/group.go:42`）；`planGroup`／`planLevel` 把 member 展開成 per-key／per-account candidates、兩層路由（`internal/gateway/fallback.go:709`）；`holdWriter` 把回應持押到第一個內容事件——位元組送出前失敗才換 candidate（`fallback.go:2878`）；lane 滿線讓位不算失敗（`lanes.take` 的 move 回呼，`gateway.go:4960`）；失敗分類瀑布 `restAfterMarked`（`internal/gateway/routing.go:1650`）——請求端成因不 rest，真屬 member 的失敗走 `fallbackCooldown << failures` 指數階梯（per-provider RestCap 封頂、成功歸零）；rest member 排隊尾（`restLast`）、每請求只 probe 最快到期者（`probeOne`）。語意對照 #472 的 2026-11-26 核對。
+- **pi-ai `streamWithFallback`**（`agents/models/pi-ai`）：members 依序嘗試、內容產出前失敗即換 member（＝magpie failover 語意）、attempts 記進 diagnostics——**pi 原生擁有 trial-and-error 與 retry**，endpoint 只決定 member 順序（哪些 member／誰的錢），邊界與 #154／#472／AGENTS.md 一致。
+
+### 表面（對上層）
+
+| 成員                                  | 語意                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `models`（唯讀 `Models`）             | 供 `PiHarness` 掛載的唯讀 models registry（含底層 providers 與虛擬 group provider）                                                                                                                                       |
+| `default`                             | 平台預設模型（compaction 與未指定 group 時的基底）                                                                                                                                                                        |
+| `groupOf(teacherId, trafficClass)`    | 同步回傳虛擬 group `Model<Api>`；所有對話、report runner、topic-gen、lookup 依擁有者（`teacherId` 或 `null` 平台鏈）與 traffic class 取得 group model（`llm` 契約完全去業務化，不含 `classroomId` 概念，亦不於此先查 D1） |
+| `capacityOf(teacherId, trafficClass)` | ReportRunner 排程前的併發容量探測（同今日 `router.budget`：admitted member 的 maxConcurrency 總和、provider 上限封頂——是 slot 數、不是錢；批次並行度是 classroom/report 的業務規則，不沉進 llm）                          |
+| `oneShot`（全域單例，可為 `null`）    | 判斷（classifiers：emotion／violation）與語音（STT／TTS）的 Workers AI binding one-shot——不分教室、不走 chain，model id 來自 `providers.config.yaml`；無 `ai` binding 時為 `null`                                         |
+| `faux`                                | mock 模式的 faux provider handle（測試 replay 用）                                                                                                                                                                        |
+
+### 內化（對下層：契約不出現，adapter 實作）
+
+- 三層 chain（teacher group → admin BYOK → platform binding）＝group member 順序；strategy 第一期 `order`（#472）；quota 爆掉／停用的 member 在組裝時過濾，membership 是靜態的
+- RoutingLedger admission／release／settle、consecutive-error cooldown——動態 admission 是 dispatch 迴圈的行為，不進 membership（鏈健康觀測另行走 #80）
+- keyed credential 的 per-attempt 解析（透過 `pi-ai` `options.apiKey` 逐次注入，零共享可變狀態）與 usage attribution（serving member 歸屬）
+- platform members 的 fallback product（`ai(head, { fallback })`）
+
+### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
+
+以 `mode` discriminated union（`live` 必帶 `ai` binding、`mock` 選帶 `ai` 與 `fauxTokensPerSecond`）搭配 `RoutingLedger` namespace（`getByName` 結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）。composition root（`apps/server`）接真 Env。
+
+### 呼叫面收斂（複雜度往下降）
+
+- `do/dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）在 stack 2／4 退役：harness 拿 group model 直接 submit
+- `pi/agents/profiles.ts` 的 `runProfile` routing 段同上
+- `routes/voice.ts`／avatar／judgment extensions 改走 `oneShot`
+
 ## 設定與運維
 
 ### 平台 provider 鏈修改
