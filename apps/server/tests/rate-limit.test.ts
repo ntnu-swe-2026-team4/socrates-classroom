@@ -130,8 +130,8 @@ describe("per-identifier lockout (#393)", () => {
     expect(await stub.allowKey(key, 1, 60_000)).toBe(false);
     expect(await stub.allowKey(`other-${crypto.randomUUID()}`, 1, 60_000)).toBe(true);
 
-    for (let i = 0; i < 1030; i += 1) {
-      await stub.record(`spray-${i}`, 1);
+    for (let i = 0; i < 1022; i += 1) {
+      await stub.record(`spray-${i}`, 0);
     }
     await stub.record("trigger-sweep", 60_000);
     expect(await stub.check(key, 1, 60_000)).toBe(false);

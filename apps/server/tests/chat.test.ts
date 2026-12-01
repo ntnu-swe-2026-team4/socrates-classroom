@@ -483,7 +483,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       socket.addEventListener("close", (event) =>
         resolve({ code: event.code, reason: event.reason, wasClean: event.wasClean }),
       );
-      setTimeout(() => resolve(null), 8_000);
+      const bail = setTimeout(() => resolve(null), 8_000);
+      socket.addEventListener("close", () => clearTimeout(bail), { once: true });
     });
     expect(closed?.code).toBe(1008);
     expect(rx.list.some((m) => m.type === "result" && m.id === "revoked")).toBe(false);

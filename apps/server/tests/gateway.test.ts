@@ -525,6 +525,22 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     expect(chain.map((entry) => entry.model)).toEqual(["z-ai/glm-5.3-flash"]);
   });
 
+  it("a live lease is protected from the alarm and settle/releasable by its holder", async () => {
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_hold" };
+    const candidate = [{ key, maxConcurrency: 1 }];
+    const stub = ledgerShard("teacher:t_hold");
+    const reservation = await stub.reserve(candidate, 60_000);
+    if (!reservation) throw new Error("reserve rejected a fresh slot");
+    const { lease } = reservation;
+    expect(await stub.reserve(candidate, 60_000)).toBeNull();
+    expect(await stub.status(key)).toMatchObject({ inFlight: 1, leases: 1 });
+    await runDurableObjectAlarm(stub);
+    expect(await stub.status(key)).toMatchObject({ inFlight: 1, leases: 1 });
+    await stub.release(lease);
+    expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0 });
+    expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
+  }, 15_000);
+
   it("an expired lease is reclaimed by the alarm sweeper after a caller crash", async () => {
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_crash" };
     const candidate = [{ key, maxConcurrency: 1 }];
