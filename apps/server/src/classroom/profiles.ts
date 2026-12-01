@@ -2,8 +2,8 @@ import { createRegistry, type Registry } from "@earendil-works/pi-durable";
 import { sharedEndpoint } from "../endpoint";
 import type { Env } from "../env";
 import { type AgentProfile, openProfileHarness } from "../llm/agents/profiles";
+import { websearchPortOf } from "../llm/ai-run";
 import { createWebSearchExtension, type WebsearchPort } from "../llm/extensions/websearch";
-import { websearchPortOf } from "../llm/extensions/websearch/port";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -99,8 +99,5 @@ export function classroomProfileRegistry(
 export async function openClassroomHarness(env: Env, profileName: ClassroomProfileName) {
   const profile = CLASSROOM_PROFILES[profileName];
   const endpoint = sharedEndpoint(env);
-  return openProfileHarness(
-    endpoint,
-    classroomProfileRegistry(profile, { websearch: env.AI ? websearchPortOf(env.AI) : undefined }),
-  );
+  return openProfileHarness(endpoint, classroomProfileRegistry(profile, { websearch: websearchPortOf(env.AI) }));
 }

@@ -17,14 +17,8 @@ export function lookupInput(term: string, lang: Lang): string {
   return inLanguage(term, lang);
 }
 
-export { webContentBlock } from "../../llm/extensions/websearch";
-
 export function violationToolReply(alreadyRecorded: boolean): string {
   return alreadyRecorded
     ? "Already recorded. Continue the dialogue."
     : "Recorded. Continue the Socratic dialogue, gently redirecting the student.";
-}
-
-export function section(name: string, body: string): string {
-  return `## ${name}\n${body}`;
 }

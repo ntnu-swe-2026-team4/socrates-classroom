@@ -3,8 +3,8 @@ import { createRegistry, type Registry } from "@earendil-works/pi-durable";
 import { sharedEndpoint } from "../endpoint";
 import type { Env } from "../env";
 import { type AgentProfile, openProfileHarness } from "../llm/agents/profiles";
+import { websearchPortOf } from "../llm/ai-run";
 import { createWebSearchExtension, type WebsearchPort } from "../llm/extensions/websearch";
-import { websearchPortOf } from "../llm/extensions/websearch/port";
 import LOOKUP_RAW from "./prompts/lookup.md?raw";
 
 export type DialogueExtensionName = "websearch";
@@ -36,8 +36,5 @@ export function dialogueProfileRegistry(
 export async function openDialogueHarness(env: Env, profileName: DialogueProfileName) {
   const profile = DIALOGUE_PROFILES[profileName];
   const endpoint = sharedEndpoint(env);
-  return openProfileHarness(
-    endpoint,
-    dialogueProfileRegistry(profile, { websearch: env.AI ? websearchPortOf(env.AI) : undefined }),
-  );
+  return openProfileHarness(endpoint, dialogueProfileRegistry(profile, { websearch: websearchPortOf(env.AI) }));
 }

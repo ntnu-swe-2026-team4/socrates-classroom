@@ -356,7 +356,10 @@ describe("websearch binding receiver seam (#442)", () => {
 
   it("fetch_content keeps the binding receiver on toMarkdown — detached calls would TypeError like #439", async () => {
     const { createWebSearchExtension } = await import("../src/llm/extensions/websearch");
-    const extension = createWebSearchExtension(fakeAiOf({ closed: false, toMarkdown: bindingToMarkdown }));
+    const { websearchPortOf } = await import("../src/llm/ai-run");
+    const extension = createWebSearchExtension(
+      websearchPortOf(fakeAiOf({ closed: false, toMarkdown: bindingToMarkdown })),
+    );
     const fetchTool = must(
       (extension.tools ?? []).find((tool) => tool.name === "fetch_content"),
       "fetch_content tool",
@@ -370,6 +373,7 @@ describe("websearch binding receiver seam (#442)", () => {
 
   it("web_search keeps the binding receiver on websearch — detached calls would TypeError like #439", async () => {
     const { createWebSearchExtension } = await import("../src/llm/extensions/websearch");
+    const { websearchPortOf } = await import("../src/llm/ai-run");
     function bindingWebsearch(this: BindingState, _args: unknown) {
       if (this.closed !== false) throw new TypeError("binding state unreachable");
       return Promise.resolve(
@@ -378,7 +382,9 @@ describe("websearch binding receiver seam (#442)", () => {
         }),
       );
     }
-    const extension = createWebSearchExtension(fakeAiOf({ closed: false, websearch: bindingWebsearch }));
+    const extension = createWebSearchExtension(
+      websearchPortOf(fakeAiOf({ closed: false, websearch: bindingWebsearch })),
+    );
     const searchTool = must(
       (extension.tools ?? []).find((tool) => tool.name === "web_search"),
       "web_search tool",

@@ -1,6 +1,15 @@
+export type ClassifierRun = (inputs: Record<string, unknown>) => Promise<unknown>;
+
 export interface ClefChoicePrompt {
-  instructions: string;
-  criteria: Record<string, string>;
+  readonly instructions: string;
+  readonly criteria: Record<string, string>;
+}
+
+export interface ClefChoice {
+  readonly choice: string;
+  readonly probability: number;
+  readonly confidence: number;
+  readonly probabilities: Record<string, number>;
 }
 
 const CRITERION = /^- (\w+): (.+)$/;
@@ -23,4 +32,28 @@ export function clefChoicePrompt(asset: string, keys: readonly string[]): ClefCh
   const criteria: Record<string, string> = {};
   for (const key of keys) criteria[key] = parsed.get(key) ?? "";
   return { instructions, criteria };
+}
+
+export function readChoiceResult(raw: unknown, question: string): ClefChoice | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const answers = Reflect.get(raw, "answers");
+  if (typeof answers !== "object" || answers === null) return null;
+  const answer = Reflect.get(answers, question);
+  if (typeof answer !== "object" || answer === null) return null;
+  const choice = Reflect.get(answer, "choice");
+  if (typeof choice !== "string") return null;
+  const probabilitiesRaw = Reflect.get(answer, "probabilities");
+  const probabilities: Record<string, number> = {};
+  if (typeof probabilitiesRaw === "object" && probabilitiesRaw !== null) {
+    for (const [key, value] of Object.entries(probabilitiesRaw)) {
+      if (typeof value === "number") probabilities[key] = value;
+    }
+  }
+  const confidence = Reflect.get(answer, "confidence");
+  return {
+    choice,
+    probability: probabilities[choice] ?? 0,
+    confidence: typeof confidence === "number" ? confidence : 0,
+    probabilities,
+  };
 }
