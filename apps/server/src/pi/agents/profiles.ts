@@ -12,27 +12,27 @@ import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { LANG_NAMES, type Lang } from "@socrates/shared";
 import type { JsonObject } from "@earendil-works/pi-durable";
-import STUDENT_REPORT_RAW from "../../prompts/student-report.md?raw";
-import CLASS_REPORT_RAW from "../../prompts/class-report.md?raw";
-import CLASS_REPORT_AXES_RAW from "../../prompts/class-report-axes.md?raw";
-import STUDENT_INDICATORS_RAW from "../../prompts/student-indicators.md?raw";
-import STUDENT_ENGAGEMENT_RAW from "../../prompts/student-engagement.md?raw";
-import LOOKUP_RAW from "../../prompts/lookup.md?raw";
-import TOPIC_GEN_RAW from "../../prompts/topic-gen.md?raw";
+import STUDENT_REPORT_RAW from "../../classroom/prompts/student-report.md?raw";
+import CLASS_REPORT_RAW from "../../classroom/prompts/class-report.md?raw";
+import CLASS_REPORT_AXES_RAW from "../../classroom/prompts/class-report-axes.md?raw";
+import STUDENT_INDICATORS_RAW from "../../classroom/prompts/student-indicators.md?raw";
+import STUDENT_ENGAGEMENT_RAW from "../../classroom/prompts/student-engagement.md?raw";
+import LOOKUP_RAW from "../../dialogue/prompts/lookup.md?raw";
+import TOPIC_GEN_RAW from "../../classroom/prompts/topic-gen.md?raw";
 import type { Env } from "../../env";
 import { createEndpoint } from "../../llm/endpoint/adapter";
 import type { LlmEndpoint, LlmTrafficClass } from "../../llm/endpoint/contract";
 import { portsOf } from "../../endpoint";
-import { socratesExtension } from "../extensions/socrates";
-import { createAvatarExtension } from "../extensions/avatar";
-import { createJudgmentExtension } from "../extensions/judgment";
-import { createWebSearchExtension } from "../extensions/websearch";
+import { socratesExtension } from "../../dialogue/extensions/socrates";
+import { createAvatarExtension } from "../../dialogue/extensions/avatar";
+import { createJudgmentExtension } from "../../dialogue/extensions/judgment";
+import { createWebSearchExtension } from "../../dialogue/extensions/websearch";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
   reportSubmitExtension,
   reportSubmitIndicatorsExtension,
-} from "../extensions/report-submit";
+} from "../../classroom/extensions/report-submit";
 
 export type ProfileName =
   | "socrates"

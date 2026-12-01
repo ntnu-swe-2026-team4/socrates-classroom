@@ -20,10 +20,10 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { createAI } from "agents/models/pi-ai";
-import { gatewayConfig } from "../../gateway/config.gen";
-import type { AvailabilityEntry } from "../../gateway/gateway-schema";
-import { isKeyedCredential, Router } from "../../gateway/router";
-import { aiRunOf } from "../../pi/ai-run";
+import { aiRunOf } from "../ai-run";
+import { gatewayConfig } from "../gateway/config.gen";
+import type { AvailabilityEntry } from "../gateway/gateway-schema";
+import { isKeyedCredential, Router } from "../gateway/router";
 import type {
   LlmCredentialRef,
   LlmEndpoint,
