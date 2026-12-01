@@ -1,1 +1,0 @@
-- 將既有 gateway 實作轉為 `createEndpoint` 首個 adapter，全呼叫點（對話、profile、報告、語音）改經統一出口並移除共享可變狀態（#524）

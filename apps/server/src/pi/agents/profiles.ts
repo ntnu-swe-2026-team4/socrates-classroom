@@ -159,27 +159,14 @@ function agentChangeFor(profile: AgentProfile, lang: Lang): AgentChange {
   };
 }
 
-/**
- * The harness uses the endpoint's models registry: registry subscriptions and
- * faux state are per-instance; a second copy sees neither.
- */
-export interface ProfileRuntime {
-  endpoint: LlmEndpoint;
-}
-
 export async function openProfileHarness(
   env: Env,
   profileName: Exclude<ProfileName, "socrates">,
-  teacherOf?: () => Promise<string | null>,
-): Promise<{ harness: Harness; runtime: ProfileRuntime; teacherId: string | null }> {
+): Promise<{ harness: Harness; endpoint: LlmEndpoint }> {
   const endpoint = createEndpoint(portsOf(env));
   const registry = profileRegistry(PROFILES[profileName], env);
   const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-  return {
-    harness,
-    runtime: { endpoint },
-    teacherId: teacherOf ? await teacherOf() : null,
-  };
+  return { harness, endpoint };
 }
 
 export interface RunProfileOptions {
@@ -216,16 +203,9 @@ function toolCallPayload(entry: { model?: readonly unknown[] }, toolName: string
   return null;
 }
 
-export class NoAvailableModelError extends Error {
-  constructor() {
-    super("no_available_model");
-    this.name = "no_available_model";
-  }
-}
-
 export async function runProfile(
   harness: Harness,
-  runtime: ProfileRuntime,
+  endpoint: LlmEndpoint,
   profileName: Exclude<ProfileName, "socrates">,
   input: string,
   teacherId: string | null,
@@ -236,8 +216,7 @@ export async function runProfile(
     { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, options.lang ?? "zh") },
     BACKGROUND_CONTEXT,
   );
-  const group = await runtime.endpoint.groupOf(teacherId, profile.trafficClass);
-  const model = group?.model ?? runtime.endpoint.default;
+  const model = endpoint.groupOf(teacherId, profile.trafficClass);
   await conversation.configure({ model: { provider: model.provider, modelId: model.id } }, BACKGROUND_CONTEXT);
   const submission: Submission = await conversation.submit({ type: "input", content: input }, BACKGROUND_CONTEXT);
   const settled = await submission.wait(BACKGROUND_CONTEXT);

@@ -76,7 +76,7 @@ export class Router {
   async chain(
     trafficClass: TrafficClass,
     canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: AvailabilityEntry[],
+    keyedLegs?: readonly AvailabilityEntry[],
   ): Promise<AvailabilityEntry[]> {
     const candidates = this.#candidates(trafficClass, canServe, keyedLegs);
     const { admitted } = await this.#admit(candidates);
@@ -86,7 +86,7 @@ export class Router {
   async pick(
     trafficClass: TrafficClass,
     canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: AvailabilityEntry[],
+    keyedLegs?: readonly AvailabilityEntry[],
   ): Promise<RouteDecision | null> {
     for (const group of shardGroups(this.#candidates(trafficClass, canServe, keyedLegs))) {
       const reservation = await this.#reserve(group);
@@ -100,7 +100,7 @@ export class Router {
 
   async budget(
     trafficClass: TrafficClass,
-    keyedLegs?: AvailabilityEntry[],
+    keyedLegs?: readonly AvailabilityEntry[],
     canServe?: (entry: ResolvedLeg) => boolean,
   ): Promise<number> {
     const candidates = this.#candidates(trafficClass, canServe, keyedLegs);
@@ -156,7 +156,7 @@ export class Router {
   #stub(shard: string) {
     const namespace = this.#deps.ledger;
     if (!namespace) return null;
-    return namespace.get(namespace.idFromName(shard));
+    return namespace.getByName(shard);
   }
 
   /**
@@ -206,7 +206,7 @@ export class Router {
   #candidates(
     trafficClass: TrafficClass,
     canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: AvailabilityEntry[],
+    keyedLegs?: readonly AvailabilityEntry[],
   ): Candidate[] {
     const availability = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
     const platform = (availability === "defaults" ? [...gatewayConfig.defaults.availability] : []).sort(

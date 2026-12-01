@@ -95,6 +95,7 @@ export function voiceRoutes() {
       const input = { audio: btoa(binary), language: langOf(c) };
       try {
         const oneShot = sharedEndpoint(c.env).oneShot;
+        if (!oneShot) fail(502, "llm_unavailable");
         const result: unknown = await oneShot.run(oneShot.models.voice.stt, input);
         if (typeof result === "object" && result !== null) {
           const text = Reflect.get(result, "text");
@@ -114,8 +115,8 @@ export function voiceRoutes() {
       if (c.env.TTS_MODEL && !BindingModelSchema.safeParse(c.env.TTS_MODEL).success) {
         fail(500, "internal_error");
       }
-      if (c.env.AI) {
-        const oneShot = sharedEndpoint(c.env).oneShot;
+      const oneShot = c.env.AI ? sharedEndpoint(c.env).oneShot : null;
+      if (oneShot) {
         const ttsModel = c.env.TTS_MODEL ?? oneShot.models.voice.tts;
         if (ttsModel) {
           try {

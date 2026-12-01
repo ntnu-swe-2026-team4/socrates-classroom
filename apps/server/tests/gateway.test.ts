@@ -542,7 +542,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   it("fail-open: an unreachable ledger routes unaccounted instead of failing", async () => {
     const { getRouter } = await import("../src/gateway/router");
     const down = () => Promise.reject(new Error("ledger down"));
-    const broken = { idFromName: (name: string) => name, get: () => ({ admit: down, reserve: down }) };
+    const broken = { getByName: () => ({ admit: down, reserve: down }) };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
     const legs = leg("z-ai/glm-4.7-flash", 1);
     const decision = must(await router.pick("interactive", own, legs), "fail-open decision");
@@ -555,8 +555,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   it("fail-open: budget degrades to 0 (report-runner falls back to its fixed batch) and settle failures are swallowed", async () => {
     const { getRouter } = await import("../src/gateway/router");
     const broken = {
-      idFromName: (name: string) => name,
-      get: () => ({
+      getByName: () => ({
         admit: () => Promise.reject(new Error("ledger down")),
         reserve: () => Promise.resolve({ index: 0, lease: "l1" }),
         settle: () => Promise.reject(new Error("ledger down")),
@@ -578,6 +577,7 @@ describe("authContextOf (platform env backs only config-declared provider names)
     const ctx = authContextOf(
       portsOf(
         fakeEnv({
+          LLM_PROVIDER: "mock",
           DGX_BASE_URL: "http://spark:8888/v1",
           OPENROUTER_API_KEY: "platform-secret",
           AUTH_SECRET: "auth-secret",

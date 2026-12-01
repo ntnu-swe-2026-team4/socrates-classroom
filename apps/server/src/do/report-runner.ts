@@ -532,7 +532,7 @@ export class ReportRunner extends DurableObject<Env> {
     teacherId: string | null,
     options: { lang: Lang; submitTool: string },
   ): Promise<{ text: string; payload: JsonObject | null }> {
-    return runProfile(harness, { endpoint: this.endpoint }, profile, input, teacherId, options);
+    return runProfile(harness, this.endpoint, profile, input, teacherId, options);
   }
 
   private async teacherLanguage(): Promise<Lang> {

@@ -7,14 +7,6 @@ import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { BTW_THINKING_LEVEL, runProfile, PROFILES, profileRegistry } from "../src/pi/agents/profiles";
 import { createEndpoint } from "../src/llm/endpoint/adapter";
 import { portsOf } from "../src/endpoint";
-
-function buildFauxEndpoint() {
-  return createEndpoint({
-    ...portsOf(env),
-    keyedMembersOf: async () => [],
-    recordKeyedUsage: async () => {},
-  });
-}
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -26,6 +18,14 @@ import {
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
 } from "../src/pi/extensions/report-submit";
+
+function buildFauxEndpoint() {
+  return createEndpoint({
+    ...portsOf(env),
+    keyedMembersOf: async () => [],
+    recordKeyedUsage: async () => {},
+  });
+}
 
 describe("agent profiles (#113: role definitions, models resolved by gateway)", () => {
   it("profiles table: role fields correct (zero model hardcode)", () => {
@@ -96,10 +96,12 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
         fauxText("功利主義是一種主張：行為對錯取決於結果帶來的幸福總量。你覺得快樂可以用總量衡量嗎？"),
       ]),
     ]);
-    const models = endpoint.models;
-    const harness = await Harness.open(new MemoryStorage(), { models, registry: createRegistry() }, BACKGROUND_CONTEXT);
-    const runtime = { endpoint };
-    const { text, conversation } = await runProfile(harness, runtime, "lookup", "什麼是功利主義？", null, {
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const { text, conversation } = await runProfile(harness, endpoint, "lookup", "什麼是功利主義？", null, {
       lang: "es",
     });
     expect(text).toContain("功利主義");
@@ -108,10 +110,14 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(agent.instructions).not.toMatch(/\{\{/);
 
     const esRegistry = profileRegistry(PROFILES["student-report"], env);
-    const esHarness = await Harness.open(new MemoryStorage(), { models, registry: esRegistry }, BACKGROUND_CONTEXT);
     const esEndpoint = buildFauxEndpoint();
     const esFaux = esEndpoint.faux;
     if (!esFaux) throw new Error("faux endpoint expected in mock mode");
+    const esHarness = await Harness.open(
+      new MemoryStorage(),
+      { models: esEndpoint.models, registry: esRegistry },
+      BACKGROUND_CONTEXT,
+    );
     esFaux.setResponses([
       fauxAssistantMessage(
         [
@@ -122,8 +128,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
         { stopReason: "toolUse" },
       ),
     ]);
-    const esRuntime = { endpoint: esEndpoint };
-    const esRun = await runProfile(esHarness, esRuntime, "student-report", "學生（1）：我覺得……", null, {
+    const esRun = await runProfile(esHarness, esEndpoint, "student-report", "學生（1）：我覺得……", null, {
       lang: "es",
       submitTool: SUBMIT_STUDENT_ANALYSIS,
     });
@@ -150,8 +155,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       ),
     ]);
     const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-    const runtime = { endpoint };
-    const { payload, text } = await runProfile(harness, runtime, "class-report", "## Roster: 1", null, {
+    const { payload, text } = await runProfile(harness, endpoint, "class-report", "## Roster: 1", null, {
       submitTool: SUBMIT_CLASS_REPORT,
     });
     expect(text).toBe("");

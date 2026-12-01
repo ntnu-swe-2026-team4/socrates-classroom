@@ -236,9 +236,7 @@ export async function submitOnGroup(
   options: PiSubmitOptions,
   doSubmit: (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>,
 ): Promise<PiReceipt> {
-  const group = await endpoint.groupOf(await credentialOwner(), "interactive");
-  const model = group?.model;
-  if (!model) return doSubmit(handle, input, options);
+  const model = endpoint.groupOf(await credentialOwner(), "interactive");
   const current = sessionModels.get(handle.id);
   if (current?.provider !== model.provider || current?.id !== model.id) {
     await handle.setModel({ provider: model.provider, id: model.id });

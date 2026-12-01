@@ -108,12 +108,10 @@ describe("usage attribution by the decided credential (#356)", () => {
 });
 
 describe("createEndpoint per-call credential & scope isolation (zero shared mutable state)", () => {
-  function fakePorts(overrides: Partial<LlmEndpointPorts> = {}): LlmEndpointPorts {
+  function fakePorts(overrides: Partial<Extract<LlmEndpointPorts, { mode: "mock" }>> = {}): LlmEndpointPorts {
     return {
       mode: "mock",
       ai: null,
-      dgxBaseUrl: undefined,
-      fauxTokensPerSecond: undefined,
       ledger: null,
       keyedMembersOf: async () => [],
       keyOf: async () => null,
@@ -231,17 +229,16 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     );
     registerTestProvider(endpoint, testProvider);
 
-    const groupA = await endpoint.groupOf("u_a", "interactive");
-    const groupB = await endpoint.groupOf("u_b", "interactive");
-    expect(groupA?.model.id).toBe("teacher:u_a:interactive");
-    expect(groupB?.model.id).toBe("teacher:u_b:interactive");
-    if (!groupA || !groupB) throw new Error();
+    const modelA = endpoint.groupOf("u_a", "interactive");
+    const modelB = endpoint.groupOf("u_b", "interactive");
+    expect(modelA.id).toBe("teacher:u_a:interactive");
+    expect(modelB.id).toBe("teacher:u_b:interactive");
 
     const [resA, resB] = await Promise.all([
-      endpoint.models.completeSimple(groupA.model, {
+      endpoint.models.completeSimple(modelA, {
         messages: [{ role: "user", content: "from-a", timestamp: Date.now() }],
       }),
-      endpoint.models.completeSimple(groupB.model, {
+      endpoint.models.completeSimple(modelB, {
         messages: [{ role: "user", content: "from-b", timestamp: Date.now() }],
       }),
     ]);
@@ -320,9 +317,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     );
     registerTestProvider(endpoint, provider);
 
-    const group = await endpoint.groupOf("u_missing", "interactive");
-    if (!group) throw new Error();
-    const res = await endpoint.models.completeSimple(group.model, {
+    const model = endpoint.groupOf("u_missing", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
       messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
     });
     expect(res.stopReason).toBe("error");
@@ -401,10 +397,9 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     const endpoint = createEndpoint(fakePorts({ mode: "mock", ai: fakeAiOf({}) }));
     registerTestProvider(endpoint, spyProvider);
 
-    const group = await endpoint.groupOf(null, "interactive");
-    if (!group) throw new Error();
+    const model = endpoint.groupOf(null, "interactive");
     const res = await endpoint.models.completeSimple(
-      group.model,
+      model,
       {
         messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
       },
@@ -457,14 +452,14 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
 
     const settleCalls: Array<{ lease: string; verdict: string }> = [];
     const settle = async (lease: string, verdict: string) => {
+      settleOrder.push("settle");
       settleCalls.push({ lease, verdict });
     };
 
     const endpoint = createEndpoint(
       fakePorts({
         ledger: {
-          idFromName: (name) => ({ toString: () => name, equals: () => false, name }),
-          get: () => ({
+          getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-1" }),
             admit: async () => [true],
             release: async () => {},
@@ -489,13 +484,12 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     );
     registerTestProvider(endpoint, testProvider);
 
-    const group = await endpoint.groupOf("u_settle", "interactive");
-    if (!group) throw new Error();
-    const res = await endpoint.models.completeSimple(group.model, {
+    const model = endpoint.groupOf("u_settle", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
       messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
     });
     expect(res.stopReason).toBe("stop");
     expect(settleCalls).toEqual([{ lease: "lease-1", verdict: "ok" }]);
-    expect(settleOrder).toEqual(["usage"]);
+    expect(settleOrder).toEqual(["usage", "settle"]);
   });
 });

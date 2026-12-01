@@ -1,16 +1,15 @@
 import { decryptKey } from "./auth-crypto";
 import { one } from "./db/d1";
 import type { Env } from "./env";
-import { PROVIDER_ENV_NAMES } from "./llm/endpoint/adapter";
 import {
   ADMIN_CREDENTIAL_PREFIX,
-  TEACHER_CREDENTIAL_PREFIX,
   isAdminCredential,
   isTeacherCredential,
+  TEACHER_CREDENTIAL_PREFIX,
 } from "./gateway/router";
 import { recordKeyedUsage } from "./gateway/usage";
-import { createEndpoint } from "./llm/endpoint/adapter";
-import type { LlmEndpoint, LlmEndpointPorts } from "./llm/endpoint/contract";
+import { createEndpoint, PROVIDER_ENV_NAMES } from "./llm/endpoint/adapter";
+import type { LlmCredentialRef, LlmEndpoint, LlmEndpointPorts, LlmUsageSample } from "./llm/endpoint/contract";
 import { keyedLegsOf } from "./pi/credentials";
 
 interface KeyRow {
@@ -20,53 +19,45 @@ interface KeyRow {
 const sharedByEnv = new WeakMap<Env, LlmEndpoint>();
 
 export function portsOf(env: Env): LlmEndpointPorts {
-  return {
-    get mode() {
-      return env.LLM_PROVIDER === "mock" ? ("mock" as const) : ("live" as const);
+  const common = {
+    ledger: env.RoutingLedger ?? null,
+    keyedMembersOf: (teacherId: string | null) => keyedLegsOf(env, teacherId),
+    recordKeyedUsage: (decided: LlmCredentialRef, sample: LlmUsageSample) => recordKeyedUsage(env, decided, sample),
+    keyOf: async (ref: LlmCredentialRef) => {
+      if (isTeacherCredential(ref.credential)) {
+        const row = await one<KeyRow>(
+          env.DB,
+          "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid AND disabled_by IS NULL",
+          { uid: ref.credential.slice(TEACHER_CREDENTIAL_PREFIX.length), pid: ref.provider },
+        );
+        return row ? decryptKey(env, row.key_enc) : null;
+      }
+      if (isAdminCredential(ref.credential)) {
+        const row = await one<KeyRow>(
+          env.DB,
+          "SELECT key_enc FROM admin_keys WHERE id = $id AND provider_id = $pid AND zdr_status = 'approved'",
+          { id: ref.credential.slice(ADMIN_CREDENTIAL_PREFIX.length), pid: ref.provider },
+        );
+        return row ? decryptKey(env, row.key_enc) : null;
+      }
+      return null;
     },
-    get ai() {
-      return env.AI ?? null;
-    },
-    get dgxBaseUrl() {
-      return env.DGX_BASE_URL ?? undefined;
-    },
-    get fauxTokensPerSecond() {
-      return env.FAUX_TOKENS_PER_SECOND ? Number(env.FAUX_TOKENS_PER_SECOND) : undefined;
-    },
-    get ledger() {
-      return env.RoutingLedger ?? null;
-    },
-    keyedMembersOf: (teacherId) => keyedLegsOf(env, teacherId),
-    recordKeyedUsage: (decided, sample) => recordKeyedUsage(env, decided, sample),
-    keyOf: async (member) => {
-      const row = isTeacherCredential(member.credential)
-        ? await one<KeyRow>(
-            env.DB,
-            "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid AND disabled_by IS NULL",
-            {
-              uid: member.credential.slice(TEACHER_CREDENTIAL_PREFIX.length),
-              pid: member.provider,
-            },
-          )
-        : isAdminCredential(member.credential)
-          ? await one<KeyRow>(
-              env.DB,
-              "SELECT key_enc FROM admin_keys WHERE id = $id AND provider_id = $pid AND zdr_status = 'approved'",
-              {
-                id: member.credential.slice(ADMIN_CREDENTIAL_PREFIX.length),
-                pid: member.provider,
-              },
-            )
-          : null;
-      if (!row) return null;
-      return decryptKey(env, row.key_enc);
-    },
-    envSecretOf: (name) => {
+    envSecretOf: (name: string) => {
       if (!PROVIDER_ENV_NAMES.has(name)) return undefined;
       const value = Reflect.get(env, name);
       return typeof value === "string" ? value : undefined;
     },
   };
+  if (env.LLM_PROVIDER === "mock") {
+    return {
+      ...common,
+      mode: "mock",
+      ai: env.AI ?? null,
+      fauxTokensPerSecond: env.FAUX_TOKENS_PER_SECOND ? Number(env.FAUX_TOKENS_PER_SECOND) : undefined,
+    };
+  }
+  if (!env.AI) throw new Error("AI binding is not configured; set LLM_PROVIDER=mock for offline dev");
+  return { ...common, mode: "live", ai: env.AI };
 }
 
 export function sharedEndpoint(env: Env): LlmEndpoint {
