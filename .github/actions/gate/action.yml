@@ -27,6 +27,9 @@ runs:
         pnpm --filter @socrates/server run gen-config
         git diff --exit-code -- apps/server/src/gateway/config.gen.ts
       shell: bash
+    - name: Changelog check (fragments and version headings)
+      run: pnpm changelog:check
+      shell: bash
     - name: Typecheck
       run: pnpm typecheck
       shell: bash

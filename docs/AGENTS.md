@@ -8,7 +8,7 @@ This directory is the project's **documentation SSOT**. Each document owns one d
 | --------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
 | Feature inventory (current state: feature ↔ route ↔ page) | `feature.md`         | when a feature merges to main (existing & testable only)       |
 | Vision & planning (not yet built)                         | `roadmap.md`         | when a plan is decided; remove the entry once shipped          |
-| Changelog (done)                                          | `changelog.md`       | after a feature merges to main                                 |
+| Changelog (done)                                          | `changelog.md`       | compiled from `docs/changelog.d/*.md` fragments on release     |
 | API request/response formats                              | `api-contract.md`    | when any route's input/output changes                          |
 | System architecture & decisions                           | `architecture.md`    | when bindings/DOs/services are added or decisions change       |
 | LLM providers (endpoints/quotas/concurrency/ZDR)          | `providers.md`       | on provider/quota/terms changes or new verifications           |
@@ -23,7 +23,7 @@ This directory is the project's **documentation SSOT**. Each document owns one d
 ## Rules
 
 - MUST NOT state the same fact in two documents — write it in one, link from the others (anchors welcome).
-- **Current state vs. vision**: `feature.md` MUST list only features that **exist and are testable** (an unwired capability listed there = a bug); ideas, plans, and pending designs belong in `roadmap.md`. On completion, follow three steps: remove the roadmap entry → add a changelog entry → add the feature row.
+- **Current state vs. vision**: `feature.md` MUST list only features that **exist and are testable** (an unwired capability listed there = a bug); ideas, plans, and pending designs belong in `roadmap.md`. On completion, follow three steps: remove the roadmap entry → add a changelog fragment under `docs/changelog.d/` (`pnpm changelog:new`) → add the feature row. MUST NOT edit `docs/changelog.md` directly in regular PRs; `pnpm changelog:release <version>` compiles fragments into it on release.
 - MUST NOT keep stale content: a doc contradicting code/facts is a bug — fix or delete it on sight.
 - MUST NOT create a document without assigning its domain (update the SSOT map first).
 - When changing an API, you MUST read `api-contract.md` and `feature.md` together — the contract owns formats, feature owns existence.

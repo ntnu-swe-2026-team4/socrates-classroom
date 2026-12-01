@@ -156,7 +156,7 @@ issue 開完後必須加入 GitHub Project [`ntnu-swe-team4-kanban`](https://git
 
 文件是 SSOT 制：一個事實只寫在一個地方（規則與 SSOT map 見 [docs/AGENTS.md](docs/AGENTS.md)）。改程式時同時問：哪份文件的哪個事實變了？
 
-- 功能合併進 `main` 後三步驟：`docs/roadmap.md` 移除條目 → `docs/changelog.md` 加條目 → `docs/feature.md` 加功能列。
+- 功能合併進 `main` 後三步驟：`docs/roadmap.md` 移除條目 → 於 `docs/changelog.d/` 新增獨立 fragment 檔（`pnpm changelog:new <category> <slug> "<摘要>"`）→ `docs/feature.md` 加功能列。**日常 PR 不得直接編輯 `docs/changelog.md`**，該檔由發版時執行 `pnpm changelog:release <version>` 統一彙整並刪除已消費 fragment（零 merge conflict）。
 - Issue Type 與文件的對應（見 [§ Type](#type分類)）就是這三步驟的判準：`Feature` 完成要新增一列、`User Story` 完成要改既有列、`Bug` 完成要讓程式回到文件描述、`Decision` 完成要在 `architecture.md`／`providers.md` 留下決議段落。
 - API 請求／回覆變更 → `docs/api-contract.md`；系統決策變更 → `docs/architecture.md`。
 - 文件與程式碼矛盾視同 bug，看到就修（併入相關 PR，或另開一個 `docs: …` 標題的 PR）。

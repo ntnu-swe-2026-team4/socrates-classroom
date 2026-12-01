@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { changelogVirtualPlugin } from "./dev/changelog-plugin.ts";
 
 function autoMigrate(): Plugin {
   return {
@@ -63,6 +64,7 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react({ compiler: true }),
     tailwindcss(),
+    changelogVirtualPlugin(),
     devSecretWarning(),
     autoMigrate(),
     cloudflare(),
