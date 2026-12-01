@@ -1,5 +1,5 @@
 name: Decision
-description: 需要拍板的決策。不改程式；完成時 docs 有對應條目。
+description: 提出需要拍板定案的決策。
 type: Decision
 body:
   - type: textarea

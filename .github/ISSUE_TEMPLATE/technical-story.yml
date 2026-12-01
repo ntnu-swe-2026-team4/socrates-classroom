@@ -1,5 +1,5 @@
 name: Technical Story
-description: 內部技術工作。使用者看不到行為改變；完成時契約或約束改變。
+description: 提出從程式碼或維運角度描述的行為要求。
 type: Technical Story
 body:
   - type: textarea
@@ -24,7 +24,7 @@ body:
     id: invariants
     attributes:
       label: 不改變什麼（Invariants）
-      description: 這張單刻意不動的行為、契約或資料；technical story 的價值就在「改了結構但行為不變」
+      description: 這張單刻意不動的行為、契約或資料；重構類的價值就在「改了結構但行為不變」，沒有就寫「無」
       placeholder: 送給模型的內容逐字不變
     validations:
       required: true
