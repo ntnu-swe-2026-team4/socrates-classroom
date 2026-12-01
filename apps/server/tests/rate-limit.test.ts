@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
+import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
@@ -37,14 +37,15 @@ describe("RateLimiter DO (#157)", () => {
   });
 
   it("drops hits once the window has passed", async () => {
-    const key = keyOf("stt");
-    expect(await limiter(key).allow(1, 60_000)).toBe(true);
-    expect(await limiter(key).allow(1, 60_000)).toBe(false);
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
 
-    const expiring = keyOf("stt");
-    expect(await limiter(expiring).allow(1, 10)).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(await limiter(expiring).allow(1, 10)).toBe(true);
+    const stub = limiter(keyOf("stt"));
+    expect(await stub.allow(1, 10_000)).toBe(true);
+    expect(await stub.allow(1, 10_000)).toBe(false);
+    now += 10_000;
+    expect(await stub.allow(1, 10_000)).toBe(true);
   });
 
   it("enforces HTTP limits through the DO window", async () => {
@@ -96,6 +97,10 @@ async function seedAccount(password = "correct-pass-1"): Promise<{ id: string; e
 
 describe("per-identifier lockout (#393)", () => {
   it("supports check, record, clear, and window expiry per key on a single DO shard", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
     const stub = limiter(keyOf("shard"));
     const k1 = `k1-${crypto.randomUUID()}`;
     const k2 = `k2-${crypto.randomUUID()}`;
@@ -111,31 +116,31 @@ describe("per-identifier lockout (#393)", () => {
     await stub.clear(k1);
     expect(await stub.check(k1, 2, 60_000)).toBe(true);
 
-    const shortKey = `short-${crypto.randomUUID()}`;
-    await stub.record(shortKey, 60_000);
-    expect(await stub.check(shortKey, 1, 60_000)).toBe(false);
-    await stub.clear(shortKey);
-    expect(await stub.check(shortKey, 1, 60_000)).toBe(true);
-
     const expiringKey = `expiring-${crypto.randomUUID()}`;
-    await stub.record(expiringKey, 10);
-    await new Promise((resolve) => setTimeout(resolve, 35));
-    expect(await stub.check(expiringKey, 1, 10)).toBe(true);
+    await stub.record(expiringKey, 10_000);
+    expect(await stub.check(expiringKey, 1, 10_000)).toBe(false);
+    now += 10_000;
+    expect(await stub.check(expiringKey, 1, 10_000)).toBe(true);
   });
 
-  it("atomically gates keyed allowKey calls and sweeps expired entries past 1024 keys", async () => {
+  it("atomically gates keyed allowKey calls on a single DO shard", async () => {
     const stub = limiter(keyOf("shard"));
     const key = `allow-${crypto.randomUUID()}`;
     expect(await stub.allowKey(key, 1, 60_000)).toBe(true);
     expect(await stub.allowKey(key, 1, 60_000)).toBe(false);
     expect(await stub.allowKey(`other-${crypto.randomUUID()}`, 1, 60_000)).toBe(true);
+  });
 
-    for (let i = 0; i < 1022; i += 1) {
-      await stub.record(`spray-${i}`, 0);
-    }
+  it("sweeps expired entries past 1024 keys without evicting live ones", async () => {
+    const stub = limiter(keyOf("shard"));
+    const liveKey = `live-${crypto.randomUUID()}`;
+    await stub.record(liveKey, 60_000);
+    await runInDurableObject(stub, (instance) => {
+      for (let i = 0; i < 1023; i += 1) instance.record(`spray-${i}`, 0);
+    });
     await stub.record("trigger-sweep", 60_000);
-    expect(await stub.check(key, 1, 60_000)).toBe(false);
-  }, 15_000);
+    expect(await stub.check(liveKey, 1, 60_000)).toBe(false);
+  });
 
   it("locks out an account after 10 failures across distinct IPs and mixed email casing", async () => {
     const { email } = await seedAccount("valid-pass-1");

@@ -1,5 +1,5 @@
 import { fakeEnv, must, scopedEnv, symbolValue } from "./helpers";
-import { afterEach, describe, expect, it, inject } from "vitest";
+import { afterEach, describe, expect, inject, it, onTestFinished, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import {
   evictAllDurableObjects,
@@ -526,33 +526,36 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     expect(chain.map((entry) => entry.model)).toEqual(["z-ai/glm-5.3-flash"]);
   });
 
-  it("a live lease is protected from the alarm and settle/releasable by its holder", async () => {
+  it("a live lease is protected from the alarm and releasable by its holder", async () => {
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_hold" };
     const candidate = [{ key, maxConcurrency: 1 }];
     const stub = ledgerShard("teacher:t_hold");
-    const reservation = await stub.reserve(candidate, 60_000);
-    if (!reservation) throw new Error("reserve rejected a fresh slot");
-    const { lease } = reservation;
+    const { lease } = must(await stub.reserve(candidate, 60_000), "fresh reservation");
     expect(await stub.reserve(candidate, 60_000)).toBeNull();
     expect(await stub.status(key)).toMatchObject({ inFlight: 1, leases: 1 });
-    await runDurableObjectAlarm(stub);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stub.status(key)).toMatchObject({ inFlight: 1, leases: 1 });
     await stub.release(lease);
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0 });
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
-  }, 15_000);
+  });
 
   it("an expired lease is reclaimed by the alarm sweeper after a caller crash", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_crash" };
     const candidate = [{ key, maxConcurrency: 1 }];
     const stub = ledgerShard("teacher:t_crash");
-    expect(await stub.reserve(candidate, 10)).not.toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    await runDurableObjectAlarm(stub);
-    expect((await stub.status(key)).inFlight).toBe(0);
-    expect((await stub.status(key)).leases).toBe(0);
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
-  }, 15_000);
+    expect(await stub.reserve(candidate, 60_000)).toBeNull();
+    now += 60_000;
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0 });
+    expect(await runDurableObjectAlarm(stub)).toBe(false);
+    expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
+  });
 
   it("fail-open: an unreachable ledger routes unaccounted instead of failing", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
