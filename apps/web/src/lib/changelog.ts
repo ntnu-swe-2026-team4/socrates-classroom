@@ -16,6 +16,28 @@ function parseSemver(input: string): SemverParts | null {
   };
 }
 
+const NUMERIC_ID_RE = /^\d+$/;
+
+function comparePrerelease(a: string, b: string): number {
+  const aParts = a.split(".");
+  const bParts = b.split(".");
+  const len = Math.max(aParts.length, bParts.length);
+  for (let i = 0; i < len; i++) {
+    const aPart = aParts[i];
+    const bPart = bParts[i];
+    if (aPart === undefined) return -1;
+    if (bPart === undefined) return 1;
+    if (aPart === bPart) continue;
+    const aNum = NUMERIC_ID_RE.test(aPart);
+    const bNum = NUMERIC_ID_RE.test(bPart);
+    if (aNum && bNum) return Number(aPart) - Number(bPart);
+    if (aNum) return -1;
+    if (bNum) return 1;
+    return aPart.localeCompare(bPart);
+  }
+  return 0;
+}
+
 export function compareSemver(a: string, b: string): number {
   const pa = parseSemver(a);
   const pb = parseSemver(b);
@@ -26,7 +48,7 @@ export function compareSemver(a: string, b: string): number {
   if (pa.pre === pb.pre) return 0;
   if (pa.pre === null) return 1;
   if (pb.pre === null) return -1;
-  return pa.pre.localeCompare(pb.pre);
+  return comparePrerelease(pa.pre, pb.pre);
 }
 
 export function releasesSince(

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ChangelogHost } from "@/components/ChangelogDialog";
+import { ChangelogHost } from "@/components/AppShell";
 import { setLocale } from "@/i18n";
 import {
   CHANGELOG_RELEASES,
@@ -32,6 +32,8 @@ describe("in-app changelog (#547)", () => {
   it("compares SemVer and returns only (lastSeen, current] releases in descending order", () => {
     expect(compareSemver("0.2.0", "0.1.9")).toBeGreaterThan(0);
     expect(compareSemver("1.0.0", "1.0.0-rc.1")).toBeGreaterThan(0);
+    expect(compareSemver("1.0.0-rc.10", "1.0.0-rc.2")).toBeGreaterThan(0);
+    expect(compareSemver("1.0.0-alpha.beta", "1.0.0-alpha.1")).toBeGreaterThan(0);
     expect(compareSemver("0.2.0", "0.2.0")).toBe(0);
 
     const sample = [
@@ -51,13 +53,13 @@ describe("in-app changelog (#547)", () => {
     expect(localStorage.getItem("changelog-seen:fresh-user")).toBe(CURRENT_VERSION);
   });
 
-  it("auto-opens on upgrade when tour is inactive, renders markdown, and persists on dismiss", () => {
+  it("auto-opens on upgrade when tour is inactive, renders markdown, and persists on dismiss", async () => {
     localStorage.setItem("changelog-seen:u1", "0.1.0");
     const { rerender } = render(<ChangelogHost userId="u1" tourActive={true} />);
     expect(screen.queryByRole("dialog")).toBeNull();
 
     rerender(<ChangelogHost userId="u1" tourActive={false} />);
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("本次更新內容");
     expect(dialog.textContent).toContain("v0.2.0");
     expect(dialog.textContent).not.toContain("v0.1.0");
@@ -70,13 +72,13 @@ describe("in-app changelog (#547)", () => {
     expect(localStorage.getItem("changelog-seen:u1")).toBe("0.2.0");
   });
 
-  it("opens full release history manually and closes on Escape", () => {
+  it("opens full release history manually and closes on Escape", async () => {
     localStorage.setItem("changelog-seen:u2", CURRENT_VERSION);
     render(<ChangelogHost userId="u2" tourActive={false} />);
     expect(screen.queryByRole("dialog")).toBeNull();
 
     act(() => openChangelog());
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("更新紀錄");
     expect(dialog.textContent).toContain("v0.2.0");
     expect(dialog.textContent).toContain("v0.1.0");

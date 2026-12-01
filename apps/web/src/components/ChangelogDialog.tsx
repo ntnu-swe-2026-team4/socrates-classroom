@@ -7,38 +7,10 @@ import { useI18n } from "@/i18n";
 import {
   CHANGELOG_RELEASES,
   CURRENT_VERSION,
-  dismissChangelog,
   releaseTagUrl,
   releasesPageUrl,
-  seedChangelogBaseline,
-  useChangelogModal,
   type ChangelogRelease,
 } from "@/lib/changelog";
-
-export function ChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
-  const state = useChangelogModal(userId, tourActive);
-
-  return (
-    <>
-      <span
-        aria-hidden
-        className="hidden"
-        ref={(node) => {
-          if (node) seedChangelogBaseline(userId);
-        }}
-      />
-      {state.open && (
-        <ChangelogDialog
-          key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
-          mode={state.mode}
-          releases={state.releases}
-          hasMoreHistory={state.hasMoreHistory}
-          onClose={() => dismissChangelog(userId)}
-        />
-      )}
-    </>
-  );
-}
 
 export function ChangelogDialog({
   mode,

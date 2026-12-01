@@ -47,7 +47,7 @@ const ChangelogDialog = lazy(() =>
   import("@/components/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
 );
 
-function LazyChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
+export function ChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
   const state = useChangelogModal(userId, tourActive);
   return (
     <>
@@ -458,7 +458,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
-          {me.data && <LazyChangelogHost userId={me.data.id} tourActive={touring} />}
+          {me.data && <ChangelogHost userId={me.data.id} tourActive={touring} />}
 
           <HoverPopoverPanel
             popover={account}
