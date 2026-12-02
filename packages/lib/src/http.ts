@@ -215,6 +215,20 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
   }
 }
 
+async function recordIdentifierHit<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  windowMs: number,
+): Promise<void> {
+  try {
+    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    await limiter.record(key, windowMs);
+  } catch (error) {
+    console.warn("[rate-limit] unavailable, skipping record", unavailable(error));
+  }
+}
+
 /**
  * One guarded attempt under a per-identifier failure limit: the limit is
  * enforced up front, then the attempt runs and the SAME call site either
@@ -242,22 +256,10 @@ export async function failLimited<E extends RateLimitEnv, T>(
   if (!allowed) fail(429, "rate_limited");
   try {
     const result = await attempt();
-    try {
-      const { key, limiter } = await identifierTarget(c, scope, identifier);
-      await limiter.clear(key);
-    } catch (error) {
-      console.warn("[rate-limit] unavailable, skipping clear", unavailable(error));
-    }
+    await clearIdentifierLimit(c, scope, identifier);
     return result;
   } catch (error) {
-    if (isFailure(error)) {
-      try {
-        const { key, limiter } = await identifierTarget(c, scope, identifier);
-        await limiter.record(key, windowMs);
-      } catch (recordError) {
-        console.warn("[rate-limit] unavailable, skipping record", unavailable(recordError));
-      }
-    }
+    if (isFailure(error)) await recordIdentifierHit(c, scope, identifier, windowMs);
     throw error;
   }
 }

@@ -9,7 +9,7 @@ import {
 } from "@socrates/contract";
 import { timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
-import { fail, type RequestVars } from "./http";
+import { fail, sessionUserOf, sessionVersionOf, type RequestVars } from "./http";
 import type { SessionLookup, SessionStart } from "./session-types";
 
 type SessionCtxBase = RequestVars & { Bindings: SessionEnv };
@@ -126,6 +126,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function decodePayload(payload: string): Record<string, unknown> | null {
+  try {
+    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    return isRecord(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 export function notExpired(exp: number): boolean {
   return Number.isFinite(exp) && exp > Date.now();
 }
@@ -138,17 +147,11 @@ async function openToken<T>(
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
-  const payload = parts[0];
-  const sig = parts[1];
+  const [payload, sig] = parts;
   if (!payload || !sig) return null;
   if (!timingSafeEqual(await macOf(payload), sig)) return null;
-  try {
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    return claimsOf(decoded);
-  } catch {
-    return null;
-  }
+  const decoded = decodePayload(payload);
+  return decoded ? claimsOf(decoded) : null;
 }
 
 export async function openPayload(ctx: SecretCtx, token: string | undefined): Promise<unknown> {
@@ -239,9 +242,8 @@ export async function readReauth<E extends SessionCtxBase>(
 export async function requireReauth<E extends SessionCtxBase>(
   c: Context<E>,
 ): Promise<{ exp: number; version: number }> {
-  const lookup = c.get("session");
-  const user = lookup.kind === "ok" ? lookup.session.user : null;
-  const version = lookup.kind === "ok" ? lookup.session.version : null;
+  const user = sessionUserOf(c);
+  const version = sessionVersionOf(c);
   const claims = await readReauth(c);
   if (!user || version === null || !claims || claims.uid !== user.id || claims.ver !== version) {
     fail(403, "reauth_required");
@@ -315,29 +317,18 @@ export async function openAccountToken<C>(
 ): Promise<(AccountTokenClaims & { context: C }) | null> {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
-  const payload = parts[0];
-  const sig = parts[1];
+  const [payload, sig] = parts;
   if (!payload || !sig || !isB64urlSegment(payload) || !isB64urlSegment(sig)) return null;
-  let claims: { uid: string; exp: number } | null = null;
-  try {
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    if (decoded.purpose !== purpose) return null;
-    if (typeof decoded.uid !== "string" || decoded.uid.length === 0 || decoded.uid.length > MAX_UID_LENGTH) {
-      return null;
-    }
-    if (typeof decoded.exp !== "number") return null;
-    if (!notExpired(decoded.exp) || decoded.exp > Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose]) return null;
-    claims = { uid: decoded.uid, exp: decoded.exp };
-  } catch {
-    return null;
-  }
-  if (!claims) return null;
-  const [binding, context] = await bindingOf(claims.uid);
+  const decoded = decodePayload(payload);
+  if (!decoded || decoded.purpose !== purpose) return null;
+  const { uid, exp } = decoded;
+  if (typeof uid !== "string" || uid.length === 0 || uid.length > MAX_UID_LENGTH) return null;
+  if (typeof exp !== "number" || !notExpired(exp) || exp > Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose]) return null;
+  const [binding, context] = await bindingOf(uid);
   if (binding === null) return null;
   const expected = await sign(`${payload}.${binding}`, await purposeSecret(ctx, purpose));
   if (!timingSafeEqual(expected, sig)) return null;
-  return { purpose, uid: claims.uid, exp: claims.exp, context };
+  return { purpose, uid, exp, context };
 }
 
 export async function issueSessionToken(ctx: SecretCtx, user: User, version: number): Promise<string> {
