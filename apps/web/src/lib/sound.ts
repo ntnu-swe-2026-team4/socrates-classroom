@@ -50,11 +50,7 @@ function getAudio(name: SoundName): HTMLAudioElement | null {
   return audio;
 }
 
-export function playSound(
-  name: SoundName,
-  volume = 0.5,
-  opts: { survivesStopAll?: boolean } = {},
-): void {
+export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll?: boolean } = {}): void {
   if (!canPlaySound()) return;
 
   const base = getAudio(name);
