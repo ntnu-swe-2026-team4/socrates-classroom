@@ -21,6 +21,8 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { api, type User } from "@/api";
 import { meQueryOptions } from "@/api/me";
@@ -29,6 +31,8 @@ import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
+import { useSound } from "@/hooks/useSound";
+import { UX_SOUND_STORAGE_KEY, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
@@ -151,10 +155,66 @@ function useSessionSync() {
   });
 }
 
+function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string }) {
+  const { t } = useI18n();
+  const { enabled, setEnabled } = useSound();
+  const label = enabled ? t("sound_off") : t("sound_on");
+
+  return (
+    <button
+      type="button"
+      data-sound-toggle="true"
+      onClick={() => {
+        const next = !enabled;
+        // hook 的 play() 讀的是 render 當下的 enabled，切換方向永遠差一步；
+        // 切換音改直接呼叫 lib 層 playSound()（即時讀 localStorage），
+        // 關閉方向需在寫入 "0" 之前播，才會通過 canPlaySound() 檢查。
+        if (next) {
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+          setEnabled(true);
+          playSound("toggleOn");
+          resumeDesiredBgm();
+        } else {
+          // 靜音瞬間 stopAllSounds() 會 pause 掉同 task 內剛 play 的 clone（AbortError），
+          // 切換音需 exempt 才能完整播出
+          playSound("toggleOff", 0.5, { survivesStopAll: true });
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "0");
+          setEnabled(false);
+          stopAllSounds();
+        }
+      }}
+      aria-label={label}
+      title={label}
+      className={className}
+    >
+      {enabled ? <Volume2 className="size-[17px]" /> : <VolumeX className="size-[17px]" />}
+    </button>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useSessionSync();
-  if (BARE_ROUTES.some((re) => re.test(pathname))) return <>{children}</>;
+
+  useDomEvent(document, "click", (event: MouseEvent) => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const clickable = target?.closest("button, [role='button'], a[href]");
+    if (!clickable) return;
+    if (clickable instanceof HTMLElement && clickable.dataset.soundToggle) return;
+    if (clickable instanceof HTMLElement && clickable.dataset.noClickSound) return;
+    playSound("click");
+  });
+
+  if (BARE_ROUTES.some((re) => re.test(pathname))) {
+    return (
+      <>
+        {children}
+        <div className="fixed right-4 bottom-4 z-50">
+          <SoundToggleButton />
+        </div>
+      </>
+    );
+  }
   return <RailShell pathname={pathname}>{children}</RailShell>;
 }
 
@@ -346,6 +406,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <NotificationBell key={me.data.id} userId={me.data.id} className={RAIL_SQUARE_BTN} />
           </div>
         )}
+        <SoundToggleButton />
         <button
           type="button"
           data-tour="theme"
