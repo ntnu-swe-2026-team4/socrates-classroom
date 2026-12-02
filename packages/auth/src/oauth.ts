@@ -211,14 +211,20 @@ interface Jwk extends JsonWebKey {
   kid?: string;
 }
 
-let jwksCache: { keys: Jwk[]; expiresAt: number } | null = null;
+interface JwksCache {
+  keys: Jwk[];
+  expiresAt: number;
+}
+
+let jwksCache: JwksCache | null = null;
+let jwksInflight: Promise<Jwk[]> | null = null;
 
 export function resetGoogleKeyCache(): void {
   jwksCache = null;
+  jwksInflight = null;
 }
 
-async function loadJwks(force: boolean): Promise<Jwk[]> {
-  if (!force && jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
+async function fetchJwks(): Promise<Jwk[]> {
   const res = await fetch(GOOGLE_JWKS_URL);
   if (!res.ok) throw new OAuthError("oauth_failed");
   const body: unknown = await res.json();
@@ -232,12 +238,31 @@ async function loadJwks(force: boolean): Promise<Jwk[]> {
   }
   const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("Cache-Control") ?? "")?.[1] ?? 3600);
   jwksCache = { keys, expiresAt: Date.now() + Math.min(maxAge, 86400) * 1000 };
-  return jwksCache.keys;
+  return keys;
+}
+
+/** Concurrent misses share one in-flight fetch (singleflight); an expired
+ * cache is never served except as a fallback when the refresh itself fails —
+ * signature verification still rejects anything the stale key cannot sign. */
+async function loadJwks(): Promise<Jwk[]> {
+  if (jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
+  jwksInflight ??= fetchJwks().finally(() => {
+    jwksInflight = null;
+  });
+  try {
+    return await jwksInflight;
+  } catch (error) {
+    if (jwksCache) return jwksCache.keys;
+    throw error;
+  }
 }
 
 async function googleKey(kid: string): Promise<CryptoKey> {
-  let jwk = (await loadJwks(false)).find((key) => key.kid === kid);
-  if (!jwk) jwk = (await loadJwks(true)).find((key) => key.kid === kid);
+  let jwk = (await loadJwks()).find((key) => key.kid === kid);
+  if (!jwk) {
+    jwksCache = null;
+    jwk = (await loadJwks()).find((key) => key.kid === kid);
+  }
   if (jwk?.kty !== "RSA") throw new OAuthError("oauth_failed");
   return crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
 }

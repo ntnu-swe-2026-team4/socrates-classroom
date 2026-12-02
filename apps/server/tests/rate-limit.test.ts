@@ -96,7 +96,7 @@ async function seedAccount(password = "correct-pass-1"): Promise<{ id: string; e
 }
 
 describe("per-identifier lockout (#393)", () => {
-  it("supports check, record, clear, and window expiry per key on a single DO shard", async () => {
+  it("supports gate, release, clear, and window expiry per key on a single DO shard", async () => {
     let now = Date.now();
     const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     onTestFinished(() => clock.mockRestore());
@@ -105,22 +105,45 @@ describe("per-identifier lockout (#393)", () => {
     const k1 = `k1-${crypto.randomUUID()}`;
     const k2 = `k2-${crypto.randomUUID()}`;
 
-    expect(await stub.check(k1, 2, 60_000)).toBe(true);
-    expect(await stub.check(k1, 2, 60_000)).toBe(true);
-    await stub.record(k1, 60_000);
-    expect(await stub.check(k1, 2, 60_000)).toBe(true);
-    await stub.record(k1, 60_000);
-    expect(await stub.check(k1, 2, 60_000)).toBe(false);
-    expect(await stub.check(k2, 2, 60_000)).toBe(true);
+    const first = await stub.gate(k1, 2, 60_000);
+    const second = await stub.gate(k1, 2, 60_000);
+    expect(first.kind === "allowed" && second.kind === "allowed").toBe(true);
+    expect(await stub.gate(k1, 2, 60_000)).toEqual({ kind: "blocked" });
+    expect(await stub.gate(k2, 2, 60_000)).not.toEqual({ kind: "blocked" });
+
+    if (first.kind === "allowed") await stub.release(k1, first.token);
+    expect((await stub.gate(k1, 2, 60_000)).kind).toBe("allowed");
 
     await stub.clear(k1);
-    expect(await stub.check(k1, 2, 60_000)).toBe(true);
+    expect((await stub.gate(k1, 2, 60_000)).kind).toBe("allowed");
 
     const expiringKey = `expiring-${crypto.randomUUID()}`;
-    await stub.record(expiringKey, 10_000);
-    expect(await stub.check(expiringKey, 1, 10_000)).toBe(false);
+    await stub.gate(expiringKey, 1, 10_000);
+    expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("blocked");
     now += 10_000;
-    expect(await stub.check(expiringKey, 1, 10_000)).toBe(true);
+    expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("allowed");
+  });
+
+  it("a blocked gate records nothing and releasing an unknown token is inert", async () => {
+    const stub = limiter(keyOf("shard"));
+    const key = `blocked-${crypto.randomUUID()}`;
+    expect(await stub.allowKey(key, 1, 60_000)).toBe(true);
+    expect(await stub.gate(key, 1, 60_000)).toEqual({ kind: "blocked" });
+    await stub.release(key, 987_654_321);
+    expect(await stub.gate(key, 1, 60_000)).toEqual({ kind: "blocked" });
+  });
+
+  it("releases only the token's own reservation, not concurrent ones", async () => {
+    const stub = limiter(keyOf("shard"));
+    const key = `conc-${crypto.randomUUID()}`;
+    const a = await stub.gate(key, 2, 60_000);
+    const b = await stub.gate(key, 2, 60_000);
+    if (a.kind !== "allowed" || b.kind !== "allowed") throw new Error("gate should have allowed both");
+    await stub.release(key, a.token);
+    await stub.release(key, b.token);
+    expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
+    expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
+    expect(await stub.gate(key, 2, 60_000)).toEqual({ kind: "blocked" });
   });
 
   it("atomically gates keyed allowKey calls on a single DO shard", async () => {
@@ -134,12 +157,12 @@ describe("per-identifier lockout (#393)", () => {
   it("sweeps expired entries past 1024 keys without evicting live ones", async () => {
     const stub = limiter(keyOf("shard"));
     const liveKey = `live-${crypto.randomUUID()}`;
-    await stub.record(liveKey, 60_000);
+    await stub.gate(liveKey, 1, 60_000);
     await runInDurableObject(stub, (instance) => {
-      for (let i = 0; i < 1023; i += 1) instance.record(`spray-${i}`, 0);
+      for (let i = 0; i < 1023; i += 1) instance.gate(`spray-${i}`, 1, 0);
     });
-    await stub.record("trigger-sweep", 60_000);
-    expect(await stub.check(liveKey, 1, 60_000)).toBe(false);
+    await stub.gate("trigger-sweep", 1, 60_000);
+    expect(await stub.gate(liveKey, 1, 60_000)).toEqual({ kind: "blocked" });
   });
 
   it("locks out an account after 10 failures across distinct IPs and mixed email casing", async () => {

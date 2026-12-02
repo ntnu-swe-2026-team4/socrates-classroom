@@ -1,0 +1,1 @@
+- 收斂 packages/auth 的隱式狀態機：identity 方法集集中判斷、三態 patch helper、RateLimiter gate/release 原子化與 LRU 淘汰契約、JWKS singleflight、disabled 成對 invariant、notifications 已讀以 epoch 比較（#603）

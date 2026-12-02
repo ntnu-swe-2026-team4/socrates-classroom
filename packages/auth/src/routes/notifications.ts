@@ -23,6 +23,19 @@ interface NotificationRow {
   created_at: string;
 }
 
+/** Read-state contract: an item is unread iff it was created strictly after
+ * the per-user watermark, compared as epochs (never as raw ISO strings, whose
+ * ordering breaks if the stored format ever drifts). An unparseable or missing
+ * watermark means "nothing seen yet"; an item stamped at the exact watermark
+ * instant counts as read so the badge always clears after "seen". */
+function unreadCount(rows: NotificationRow[], watermark: number | null): number {
+  if (watermark === null) return rows.length;
+  return rows.filter((row) => {
+    const at = Date.parse(row.created_at);
+    return Number.isFinite(at) && at > watermark;
+  }).length;
+}
+
 const toNotification = (row: NotificationRow): Notification => ({
   id: row.id,
   title: row.title,
@@ -46,10 +59,11 @@ export function notificationRoutes() {
             { id: user.id },
           )
         : null;
-      const seenAt = seen?.notifications_seen_at ?? "";
+      const seenAt = seen?.notifications_seen_at ?? null;
+      const watermark = seenAt === null ? null : Date.parse(seenAt);
       const feed: NotificationFeed = {
         items: rows.map(toNotification),
-        unread: user ? rows.filter((row) => row.created_at > seenAt).length : null,
+        unread: user ? unreadCount(rows, Number.isFinite(watermark) ? watermark : null) : null,
       };
       return c.json(feed);
     })

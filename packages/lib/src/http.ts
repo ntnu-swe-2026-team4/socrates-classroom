@@ -26,11 +26,13 @@ export function sessionVersionOf<E extends RequestVars>(c: Context<E>): number |
 
 export interface RateLimiterStub {
   allow(limit: number, windowMs: number): Promise<boolean>;
-  check(key: string, limit: number, windowMs: number): Promise<boolean>;
-  record(key: string, windowMs: number): Promise<void>;
   allowKey(key: string, limit: number, windowMs: number): Promise<boolean>;
+  gate(key: string, limit: number, windowMs: number): Promise<KeyedGate>;
+  release(key: string, token: number): Promise<void>;
   clear(key: string): Promise<void>;
 }
+
+export type KeyedGate = { kind: "allowed"; token: number } | { kind: "blocked" };
 
 export interface RateLimiterBindings {
   RateLimiter: {
@@ -151,10 +153,14 @@ function unavailable(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Limiter unavailability must fail open rather than block legitimate
+ * traffic; a deliberate `ApiError` (e.g. the 429 raised by a gate) is never
+ * swallowed. */
 async function failOpen<T>(what: string, action: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await action();
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     console.warn(`[rate-limit] unavailable, ${what}`, unavailable(error));
     return fallback;
   }
@@ -183,6 +189,46 @@ async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: st
     key,
     limiter: c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${shard}`)),
   };
+}
+
+export interface IdentifierAttempt {
+  limiter: RateLimiterStub;
+  key: string;
+  token: number;
+}
+
+/** Gates one identifier-scoped attempt atomically: the gate decision and the
+ * hit reservation are a single RateLimiter operation. Returns the reserved
+ * attempt, or null when the limiter is unavailable (fail-open) and there is
+ * nothing to settle. Callers keep the reservation for outcomes that must
+ * count (failed login) and discard it via `discardIdentifierAttempt` for
+ * outcomes that must not. */
+export async function gateIdentifier<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<IdentifierAttempt | null> {
+  try {
+    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    const gate = await limiter.gate(key, limit, windowMs);
+    if (gate.kind === "blocked") fail(429, "rate_limited");
+    return { limiter, key, token: gate.token };
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    console.warn("[rate-limit] unavailable, allowing request", unavailable(error));
+    return null;
+  }
+}
+
+export async function discardIdentifierAttempt(attempt: IdentifierAttempt | null): Promise<void> {
+  if (!attempt) return;
+  try {
+    await attempt.limiter.release(attempt.key, attempt.token);
+  } catch (error) {
+    console.warn("[rate-limit] unavailable, skipping discard", unavailable(error));
+  }
 }
 
 export async function allowIdentifier<E extends RateLimitEnv>(
@@ -215,26 +261,13 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
   }
 }
 
-async function recordIdentifierHit<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  windowMs: number,
-): Promise<void> {
-  try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
-    await limiter.record(key, windowMs);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, skipping record", unavailable(error));
-  }
-}
-
 /**
- * One guarded attempt under a per-identifier failure limit: the limit is
- * enforced up front, then the attempt runs and the SAME call site either
- * records the hit (failure) or clears the count (success) — check and record
- * cannot drift apart across code paths. The guarded callback comes first and
- * the limiter config last, so the attempt reads as the subject of the call.
+ * One guarded attempt under a per-identifier failure limit. The gate decision
+ * and the hit reservation are a single atomic RateLimiter operation, so the
+ * check and the record cannot drift apart across code paths: the guarded
+ * callback comes first and the limiter config last. Settlement: a failure
+ * (per `isFailure`) keeps its reserved hit, any other exit withdraws the
+ * reservation without touching prior failures, and success clears the count.
  */
 export async function failLimited<E extends RateLimitEnv, T>(
   c: Context<E>,
@@ -245,21 +278,13 @@ export async function failLimited<E extends RateLimitEnv, T>(
   limit: number,
   windowMs: number,
 ): Promise<T> {
-  const allowed = await failOpen(
-    "allowing request",
-    async () => {
-      const { key, limiter } = await identifierTarget(c, scope, identifier);
-      return await limiter.check(key, limit, windowMs);
-    },
-    true,
-  );
-  if (!allowed) fail(429, "rate_limited");
+  const reserved = await gateIdentifier(c, scope, identifier, limit, windowMs);
   try {
     const result = await attempt();
     await clearIdentifierLimit(c, scope, identifier);
     return result;
   } catch (error) {
-    if (isFailure(error)) await recordIdentifierHit(c, scope, identifier, windowMs);
+    if (!isFailure(error)) await discardIdentifierAttempt(reserved);
     throw error;
   }
 }

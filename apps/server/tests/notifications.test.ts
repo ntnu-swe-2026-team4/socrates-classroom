@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
 import { NotificationFeedSchema, NotificationSchema, type NotificationFeed } from "@socrates/contract";
-import { call, cookieOf, must } from "./helpers";
+import { run } from "@socrates/lib/d1";
+import { call, cookieOf, must, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -88,6 +89,26 @@ describe("notifications feed and read watermark (#239)", () => {
     await call("/api/notifications/seen", { method: "POST", headers: { Cookie: student } });
     await compose(admin, `新未讀 ${Date.now()}`);
     expect((await feed(student)).unread).toBe(1);
+  });
+
+  test("watermark comparison is epoch-based; an item stamped at the watermark counts as read (#603)", async () => {
+    const created = await compose(admin, `邊界公告 ${Date.now()}`);
+    expect(created.status).toBe(201);
+    const newest = NotificationSchema.parse(await created.json());
+    const me = await call("/api/me", { headers: { Cookie: student } });
+    const userId = str(await me.json(), "id");
+
+    await run(env.DB, "UPDATE users SET notifications_seen_at = $at WHERE id = $id", {
+      id: userId,
+      at: newest.createdAt.replace("Z", "+00:00"),
+    });
+    expect((await feed(student)).unread).toBe(0);
+
+    await run(env.DB, "UPDATE users SET notifications_seen_at = $at WHERE id = $id", {
+      id: userId,
+      at: new Date(Date.parse(newest.createdAt) - 60_000).toISOString(),
+    });
+    expect((await feed(student)).unread).toBeGreaterThan(0);
   });
 
   test("seen requires an account", async () => {
