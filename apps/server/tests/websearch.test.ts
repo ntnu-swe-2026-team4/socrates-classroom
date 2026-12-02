@@ -453,6 +453,11 @@ describe("websearch explicit state contracts (#594)", () => {
       const malformedShape = JSON.parse('{"format":"bogus"}');
       const shapeError = await fetchPage("https://example.com/a", "readable", async () => malformedShape);
       expect(shapeError.error).toContain("unknown shape");
+
+      const oversizedShape = JSON.parse(JSON.stringify({ format: "bogus", data: "x".repeat(100_000) }));
+      const oversizedError = await fetchPage("https://example.com/a", "readable", async () => oversizedShape);
+      expect(oversizedError.error?.length).toBeLessThanOrEqual("toMarkdown returned an unknown shape: ".length + 200);
+      expect(oversizedError.error).not.toContain("x".repeat(300));
     } finally {
       globalThis.fetch = origFetch;
     }

@@ -148,7 +148,7 @@ export type MarkdownConversion = { format: "markdown" | "text"; data: string } |
 export function markdownOf(conversion: MarkdownConversion): string {
   if (conversion.format === "error") throw new Error(`toMarkdown failed: ${conversion.error}`);
   if (conversion.format === "markdown" || conversion.format === "text") return conversion.data;
-  throw new Error(`toMarkdown returned an unknown shape: ${JSON.stringify(conversion)}`);
+  throw new Error(`toMarkdown returned an unknown shape: ${JSON.stringify(conversion).slice(0, 200)}`);
 }
 
 export async function fetchPage(
