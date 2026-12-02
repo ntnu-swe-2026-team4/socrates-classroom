@@ -19,7 +19,7 @@ export function selectionPopoverClass(selection: SelectionState): string {
   return selection.anchor === "bottom" ? "-translate-y-full" : "";
 }
 
-function placeClearOfNativeToolbar(
+export function placeClearOfNativeToolbar(
   range: DOMRect,
   bounds: DOMRect,
   clampX: (rawX: number) => number,
