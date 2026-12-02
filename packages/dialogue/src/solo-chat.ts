@@ -166,7 +166,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
       if (!state || state.disabled || state.version !== identity.version || !exists) return "revoked";
       return "member";
     } catch {
-      return "revoked";
+      return "error";
     }
   }
 }
