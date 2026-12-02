@@ -23,7 +23,7 @@ export interface ClefChoice {
   readonly choice: string;
   readonly probability: ClefScore;
   readonly confidence: ClefScore;
-  readonly probabilities: Record<string, number>;
+  readonly probabilities: Record<string, ClefScore>;
 }
 
 const CRITERION = /^- (\w+): (.+)$/;
@@ -59,17 +59,19 @@ export function readChoiceResult(raw: unknown, question: string): ClefChoice | n
   const probabilitiesRaw = Reflect.get(answer, "probabilities");
   const score = (value: unknown): ClefScore =>
     typeof value === "number" ? { kind: "reported", value } : { kind: "missing" };
-  const probabilities: Record<string, number> = {};
+  // One shared ClefScore union for every reported number: the [0, 1] range clamp stays single-sourced in
+  // clefScoreOf, so a finite but out-of-range probability cannot leak downstream as a raw number.
+  const probabilities: Record<string, ClefScore> = {};
   if (typeof probabilitiesRaw === "object" && probabilitiesRaw !== null) {
     for (const [key, value] of Object.entries(probabilitiesRaw)) {
-      if (typeof value === "number" && Number.isFinite(value)) probabilities[key] = value;
+      probabilities[key] = score(value);
     }
   }
-  const reported = probabilities[choice];
+  const reported: ClefScore | undefined = probabilities[choice];
   const confidence = Reflect.get(answer, "confidence");
   return {
     choice,
-    probability: score(reported),
+    probability: reported ?? { kind: "missing" },
     confidence: score(confidence),
     probabilities,
   };

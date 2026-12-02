@@ -176,14 +176,14 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     expect(clefScoreOf(reported(0.42))).toBe(0.42);
   });
 
-  it("readChoiceResult drops non-finite probability entries instead of storing NaN/Infinity (#594)", () => {
+  it("readChoiceResult classifies each probability entry as a reported ClefScore or missing, never a raw number (#594)", () => {
     const choice = must(
       readChoiceResult(
         {
           answers: {
             emotion: {
               choice: "happy",
-              probabilities: { happy: Number.NaN, angry: Infinity, neutral: 0.3 },
+              probabilities: { happy: 1.7, angry: Number.NaN, neutral: 0.3, confused: "half" },
               confidence: 0.9,
             },
           },
@@ -192,9 +192,18 @@ describe("prompts (#161): what the report models receive is pinned", () => {
       ),
       "choice",
     );
-    expect(choice.probabilities).toEqual({ neutral: 0.3 });
-    expect(choice.probability).toEqual({ kind: "missing" });
+    expect(choice.probabilities).toEqual({
+      happy: { kind: "reported", value: 1.7 },
+      angry: { kind: "reported", value: Number.NaN },
+      neutral: { kind: "reported", value: 0.3 },
+      confused: { kind: "missing" },
+    });
+    expect(choice.probability).toEqual({ kind: "reported", value: 1.7 });
     expect(choice.confidence).toEqual({ kind: "reported", value: 0.9 });
+    // Every malformed number stays a reported ClefScore; the finite/range clamp is single-sourced in
+    // clefScoreOf, so it decodes to the fallback instead of leaking downstream as a raw number.
+    expect(clefScoreOf(must(choice.probabilities.happy, "happy score"))).toBe(0);
+    expect(clefScoreOf(must(choice.probabilities.angry, "angry score"))).toBe(0);
   });
 
   it("report prompt assets hold {{lang}} and no other placeholder", () => {
