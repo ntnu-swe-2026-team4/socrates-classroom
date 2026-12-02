@@ -175,7 +175,9 @@ function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string
           playSound("toggleOn");
           resumeDesiredBgm();
         } else {
-          playSound("toggleOff");
+          // 靜音瞬間 stopAllSounds() 會 pause 掉同 task 內剛 play 的 clone（AbortError），
+          // 切換音需 exempt 才能完整播出
+          playSound("toggleOff", 0.5, { survivesStopAll: true });
           localStorage.setItem(UX_SOUND_STORAGE_KEY, "0");
           setEnabled(false);
           stopAllSounds();

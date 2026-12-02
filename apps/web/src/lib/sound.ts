@@ -50,7 +50,11 @@ function getAudio(name: SoundName): HTMLAudioElement | null {
   return audio;
 }
 
-export function playSound(name: SoundName, volume = 0.5): void {
+export function playSound(
+  name: SoundName,
+  volume = 0.5,
+  opts: { survivesStopAll?: boolean } = {},
+): void {
   if (!canPlaySound()) return;
 
   const base = getAudio(name);
@@ -59,8 +63,10 @@ export function playSound(name: SoundName, volume = 0.5): void {
   const instance = base.cloneNode();
   if (!(instance instanceof HTMLAudioElement)) return;
   instance.volume = Math.max(0, Math.min(1, volume));
-  activeClones.add(instance);
-  instance.addEventListener("ended", () => activeClones.delete(instance), { once: true });
+  if (!opts.survivesStopAll) {
+    activeClones.add(instance);
+    instance.addEventListener("ended", () => activeClones.delete(instance), { once: true });
+  }
   instance.play()?.catch(() => {
     activeClones.delete(instance);
   });

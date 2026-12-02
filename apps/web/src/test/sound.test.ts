@@ -90,6 +90,41 @@ describe("UX sound engine", () => {
     }
   });
 
+  it("keeps exempt clones audible across stopAllSounds", () => {
+    localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+
+    const instances: MockAudio[] = [];
+    class MockAudio {
+      play = vi.fn().mockResolvedValue(undefined);
+      pause = vi.fn();
+      addEventListener = vi.fn();
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+
+      constructor() {
+        instances.push(this);
+      }
+
+      cloneNode(): MockAudio {
+        return new MockAudio();
+      }
+    }
+
+    vi.stubGlobal("Audio", MockAudio);
+    vi.stubGlobal("HTMLAudioElement", MockAudio);
+
+    playSound("swipe");
+    playSound("turnPage", 0.5, { survivesStopAll: true });
+    stopAllSounds();
+
+    expect(instances.length).toBe(4);
+    const [, swipeClone, , turnPageClone] = instances;
+    expect(swipeClone.pause).toHaveBeenCalled();
+    expect(turnPageClone.pause).not.toHaveBeenCalled();
+  });
+
   it("fades out BGM smoothly and stops at volume 0", () => {
     vi.useFakeTimers();
     try {
