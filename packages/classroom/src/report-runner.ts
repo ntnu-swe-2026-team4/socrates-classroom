@@ -5,6 +5,7 @@ import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import type { ZodType } from "zod";
 import {
   fauxAssistantMessage,
+  fauxText,
   fauxToolCall,
   type AssistantMessage,
   type TranscriptContext,
@@ -52,6 +53,15 @@ import {
 } from "@socrates/contract";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { fauxReplayExtension } from "@socrates/agent/faux-replay";
+
+type RunAgentResult =
+  | { readonly kind: "ok"; readonly text: string; readonly payload: JsonObject | null }
+  | { readonly kind: "failed"; readonly reason: string };
+
+function agentOk(run: RunAgentResult): { text: string; payload: JsonObject | null } {
+  if (run.kind === "failed") throw new Error(`profile_${run.reason}`);
+  return run;
+}
 
 const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
   zh: "這場活動沒有學生發言。",
@@ -381,15 +391,20 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
           }
           try {
             for (let attempt = 0; attempt < report.studentAttempts; attempt += 1) {
-              const { text, payload } = await this.runAgent(
+              const run = await this.runAgent(
                 harness,
                 "student-report",
                 studentReportInput(activity, transcript),
                 teacherId,
                 { lang: teacherLang, submitTool: SUBMIT_STUDENT_ANALYSIS },
               );
+              if (run.kind === "failed") {
+                console.error(`[report] student analysis profile failed: ${run.reason}`);
+                if (attempt === report.studentAttempts - 1) judgments.analyses.set(participant.id, null);
+                continue;
+              }
               try {
-                const analysis = StudentAnalysisSchema.parse(payloadOf(text, payload, "report"));
+                const analysis = StudentAnalysisSchema.parse(payloadOf(run.text, run.payload, "report"));
                 if (!citesSpokenLines(analysis, transcripts.get(participant.id)?.turns ?? 0)) {
                   throw new Error("report_turn_not_spoken");
                 }
@@ -470,15 +485,19 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     if (!transcript.trim()) return null;
     try {
       for (let attempt = 0; attempt < gatewayConfig.report.studentAttempts; attempt += 1) {
-        const { text, payload } = await this.runAgent(
+        const run = await this.runAgent(
           harness,
           judgment.profile,
           studentReportInput(activity, transcript),
           teacherId,
           { lang, submitTool: judgment.submitTool },
         );
+        if (run.kind === "failed") {
+          console.error(`[report] ${judgment.profile} profile failed: ${run.reason}`);
+          continue;
+        }
         try {
-          const judged = judgment.schema.parse(payloadOf(text, payload));
+          const judged = judgment.schema.parse(payloadOf(run.text, run.payload));
           if (!indicatorsCiteSpokenLines(judged, spokenLines)) throw new Error("report_indicator_turns_invalid");
           return judged;
         } catch (error) {
@@ -500,10 +519,12 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     teacherId: string | null,
     lang: Lang,
   ): Promise<ClassReport> {
-    const { text, payload } = await this.runAgent(harness, "class-report", input, teacherId, {
-      lang,
-      submitTool: SUBMIT_CLASS_REPORT,
-    });
+    const { text, payload } = agentOk(
+      await this.runAgent(harness, "class-report", input, teacherId, {
+        lang,
+        submitTool: SUBMIT_CLASS_REPORT,
+      }),
+    );
     return toClassReport(ClassReportSubmissionSchema.parse(payloadOf(text, payload)));
   }
 
@@ -515,10 +536,12 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     lang: Lang,
   ): Promise<ClassReport> {
     const harness = await this.openHarness(this.axesRegistry);
-    const { text, payload } = await this.runAgent(harness, "class-report-axes", input, teacherId, {
-      lang,
-      submitTool: SUBMIT_CLASS_AXES_REPORT,
-    });
+    const { text, payload } = agentOk(
+      await this.runAgent(harness, "class-report-axes", input, teacherId, {
+        lang,
+        submitTool: SUBMIT_CLASS_AXES_REPORT,
+      }),
+    );
     return toPlannedClassReport(plan, roster, PlannedClassReportSubmissionSchema.parse(payloadOf(text, payload)));
   }
 
@@ -532,10 +555,12 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     input: string,
     teacherId: string | null,
     options: { lang: Lang; submitTool: string },
-  ): Promise<{ text: string; payload: JsonObject | null }> {
+  ): Promise<RunAgentResult> {
     const result = await runProfile(harness, this.endpoint, CLASSROOM_PROFILES[profile], input, teacherId, options);
-    if (result.kind === "failed") throw new Error(`profile_${result.reason}`);
-    return result.kind === "payload" ? { text: "", payload: result.payload } : { text: result.text, payload: null };
+    if (result.kind === "failed") return { kind: "failed", reason: result.reason };
+    return result.kind === "payload"
+      ? { kind: "ok", text: "", payload: result.payload }
+      : { kind: "ok", text: result.text, payload: null };
   }
 
   private async teacherLanguage(): Promise<Lang> {
@@ -754,6 +779,9 @@ const fauxIndicatorRetried = new Set<string>();
 const FAUX_ENGAGEMENT_RETRY_MARKER = "FORCE-ENGAGEMENT-RETRY";
 const FAUX_ENGAGEMENT_FAILURE_MARKER = "FORCE-ENGAGEMENT-FAILURE";
 const fauxEngagementRetried = new Set<string>();
+const FAUX_STUDENT_EMPTY_ONCE_MARKER = "FORCE-STUDENT-ANSWER-EMPTY-ONCE";
+const FAUX_STUDENT_EMPTY_ALWAYS_MARKER = "FORCE-STUDENT-ANSWER-EMPTY-ALWAYS";
+const fauxStudentEmptyRetried = new Set<string>();
 
 function fauxReportScript(context: TranscriptContext): AssistantMessage {
   const last = context.messages.filter((message) => message.role !== "system").at(-1);
@@ -859,6 +887,14 @@ function fauxReportScript(context: TranscriptContext): AssistantMessage {
       ],
       { stopReason: "toolUse" },
     );
+  }
+  if (prompt.includes(FAUX_STUDENT_EMPTY_ALWAYS_MARKER)) {
+    return fauxAssistantMessage([fauxText("")]);
+  }
+  const emptyOnce = prompt.includes(FAUX_STUDENT_EMPTY_ONCE_MARKER) && !fauxStudentEmptyRetried.has(prompt);
+  if (emptyOnce) {
+    fauxStudentEmptyRetried.add(prompt);
+    return fauxAssistantMessage([fauxText("")]);
   }
   const citesUnspoken = prompt.includes(FAUX_UNSPOKEN_TURN_MARKER) && !fauxUnspokenCited.has(prompt);
   if (citesUnspoken) fauxUnspokenCited.add(prompt);

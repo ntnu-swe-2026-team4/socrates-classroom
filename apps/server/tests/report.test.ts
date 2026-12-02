@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
+import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { z } from "zod";
@@ -431,6 +432,83 @@ describe("student reports cite only lines the student said", () => {
     if (!analysis.stated) throw new Error("retry analysis not stated");
     expect(analysis.claim.turns).toEqual([1]);
   }, 120_000);
+
+  it("a failed profile attempt (empty answer) is retried with a fresh conversation; the retry is kept", async () => {
+    const created = await classroomWithActivity(teacherCookie, "空答案重試班");
+    const account = await registerStudent(created.code, "小空");
+    const participantId = await participantIdOf(created.activityId, account.cookie);
+    await speak(`${created.activityId}:${participantId}`, account.cookie, "我覺得 FORCE-STUDENT-ANSWER-EMPTY-ONCE");
+
+    const finish = await call(`/api/activities/${created.activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.27" },
+    });
+    expect(finish.status).toBe(204);
+    const body = TeacherReportSchema.pick({ students: true }).parse(
+      await waitForReport(created.activityId, teacherCookie, 110_000),
+    );
+    expect(body.students).toHaveLength(1);
+    const row = must(body.students[0], "empty-once student row");
+    const analysis = must(row.analysis, "empty-once analysis");
+    if (!analysis.stated) throw new Error("retry analysis not stated");
+    expect(analysis.claim.turns).toEqual([1]);
+  }, 120_000);
+
+  it("every profile attempt fails → the analysis is null after the final attempt, the report still ready", async () => {
+    const created = await classroomWithActivity(teacherCookie, "空答案全敗班");
+    const account = await registerStudent(created.code, "小敗");
+    const participantId = await participantIdOf(created.activityId, account.cookie);
+    await speak(`${created.activityId}:${participantId}`, account.cookie, "我覺得 FORCE-STUDENT-ANSWER-EMPTY-ALWAYS");
+
+    const finish = await call(`/api/activities/${created.activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.28" },
+    });
+    expect(finish.status).toBe(204);
+    const body = TeacherReportSchema.pick({ students: true }).parse(
+      await waitForReport(created.activityId, teacherCookie, 110_000),
+    );
+    expect(body.students).toHaveLength(1);
+    const row = must(body.students[0], "empty-always student row");
+    expect(row.analysis).toBeNull();
+    expect(row.indicators).not.toBeNull();
+  }, 120_000);
+
+  it("studentJudgment: a failed profile attempt is retried; the retry is kept (probe)", async () => {
+    const created = await classroomWithActivity(teacherCookie, "判斷重試班");
+    const result = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => {
+      const faux = runner.endpoint.faux;
+      if (!faux) throw new Error("faux endpoint expected in mock mode");
+      const none = { level: 0 as const, turns: [], evidence: "" };
+      faux.setResponses([
+        fauxAssistantMessage([fauxText("")]),
+        fauxAssistantMessage(
+          [
+            fauxToolCall(SUBMIT_STUDENT_INDICATORS, {
+              c1: none,
+              c2: none,
+              s1: none,
+              s2: { level: 2, turns: [1], evidence: "e" },
+              a1: none,
+              a2: none,
+            }),
+          ],
+          { stopReason: "toolUse" },
+        ),
+      ]);
+      const harness = await probeOpenHarness(runner);
+      return probeStudentIndicators(
+        runner,
+        harness,
+        { title: "t", statement: "s" },
+        "學生（1）：我會守約",
+        1,
+        null,
+        "zh",
+      );
+    });
+    expect(result?.s2.turns).toEqual([1]);
+  }, 30_000);
 });
 
 describe("thinking indicators (#255): a separate call from the student analysis", () => {
