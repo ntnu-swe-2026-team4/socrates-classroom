@@ -9,7 +9,7 @@ import {
   type User,
 } from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
-import { all, batch, one, run, type SqlEntry } from "@socrates/lib";
+import { all, type NamedSqlEntry, namedBatch, one, run, type SqlEntry } from "@socrates/lib";
 import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import {
@@ -43,6 +43,10 @@ function baseUrl(env: { PUBLIC_BASE_URL?: string }): string {
   return env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? "";
 }
 
+type ActivityCreationStep = "copy_topic" | "insert_activity" | "link_calendar_event" | "take_classroom_slot";
+
+const classroomIdleSql = (current: string): string => `(${current}.id IS NULL OR ${current}.finished_at IS NOT NULL)`;
+
 function scheduledStartCondition(classroomId: string, eventId: string, topicId: string): SqlEntry {
   return {
     sql: `EXISTS (
@@ -51,7 +55,7 @@ function scheduledStartCondition(classroomId: string, eventId: string, topicId: 
       LEFT JOIN activities current ON current.id = c.current_activity_id
       WHERE e.id = $calendarEventId AND e.classroom_id = $calendarClassroomId
         AND e.topic_id = $calendarTopicId AND e.activity_id IS NULL
-        AND (current.id IS NULL OR current.finished_at IS NOT NULL)
+        AND ${classroomIdleSql("current")}
     )`,
     params: { calendarEventId: eventId, calendarClassroomId: classroomId, calendarTopicId: topicId },
   };
@@ -68,28 +72,32 @@ async function createActivity(
 ): Promise<string | null> {
   const id = newId("a_");
   const at = nowIso();
-  const queries: SqlEntry[] = copy ? [copy] : [];
-  queries.push({
+  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [];
+  if (copy) entries.push({ name: "copy_topic", sql: copy.sql, params: copy.params });
+  entries.push({
+    name: "insert_activity",
     sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, created_at)
       SELECT $id, $cid, $tid, $mode, $axes, $at ${scheduled ? `WHERE ${scheduled.condition.sql}` : ""}`,
     params: { ...scheduled?.condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, at },
   });
   if (scheduled) {
-    queries.push({
+    entries.push({
+      name: "link_calendar_event",
       sql: `UPDATE classroom_calendar_events SET activity_id = $aid, updated_at = $at
         WHERE classroom_id = $cid AND id = $eventId AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
       params: { aid: id, cid: classroomId, eventId: scheduled.eventId, at },
     });
   }
   if (mode === "live") {
-    queries.push({
+    entries.push({
+      name: "take_classroom_slot",
       sql: `UPDATE classrooms SET current_activity_id = $aid
         WHERE id = $cid AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
       params: { aid: id, cid: classroomId },
     });
   }
-  const results = await batch(db, queries);
-  return results[copy ? 1 : 0]?.meta.changes ? id : null;
+  const results = await namedBatch(db, entries);
+  return results.changed("insert_activity") ? id : null;
 }
 
 async function scheduledEvent(db: D1Database, classroomId: string, id: string, topicId: string) {

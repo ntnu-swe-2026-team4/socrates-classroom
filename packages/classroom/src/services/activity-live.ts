@@ -1,5 +1,11 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import { type ActivityLive, LiveFlagSchema, type LiveProgress } from "@socrates/contract";
+import {
+  type ActivityLive,
+  LiveFlagSchema,
+  type LiveProgress,
+  type LiveFlag,
+  type StudentLive,
+} from "@socrates/contract";
 import { z } from "zod";
 import { all, type Db, run } from "@socrates/lib";
 
@@ -7,6 +13,57 @@ export type { LiveProgress };
 
 const LIVE_ACTIVE_WINDOW_MS = 120_000;
 const StoredFlagsSchema = z.array(LiveFlagSchema);
+
+export type StudentLiveStatus = StudentLive["status"];
+
+export interface LiveProgressRow {
+  rounds: number | null;
+  last_active_at: number | null;
+  flags: string | null;
+}
+
+export interface NormalizedLiveRow {
+  status: StudentLiveStatus;
+  rounds: number | null;
+  lastActiveAt: string | null;
+  flags: LiveFlag[] | null;
+}
+
+export function studentLiveStatusOf(
+  rounds: number | null,
+  lastActiveAt: number | null,
+  now: number,
+): StudentLiveStatus {
+  if (rounds === null) return "unknown";
+  if (rounds === 0) return "not_started";
+  if (lastActiveAt === null) return "unknown";
+  return now - lastActiveAt < LIVE_ACTIVE_WINDOW_MS ? "active" : "idle";
+}
+
+export function normalizeLiveRow(row: LiveProgressRow, options: { legacy: boolean; now: number }): NormalizedLiveRow {
+  const rounds = row.rounds ?? (options.legacy ? null : 0);
+  const status = studentLiveStatusOf(rounds, row.last_active_at, options.now);
+  if (status === "unknown") return { status, rounds: null, lastActiveAt: null, flags: null };
+  const flags = StoredFlagsSchema.safeParse(JSON.parse(row.flags ?? "[]"));
+  return {
+    status,
+    rounds,
+    lastActiveAt: row.last_active_at === null ? null : new Date(row.last_active_at).toISOString(),
+    flags: flags.success ? flags.data : [],
+  };
+}
+
+export function backfillTargets(students: readonly StudentLive[], bucket: number, limit: number): StudentLive[] {
+  const pending = students.filter((student) => student.status === "unknown");
+  if (pending.length === 0 || limit <= 0) return [];
+  const offset = (bucket * limit) % pending.length;
+  const selected: StudentLive[] = [];
+  for (let index = 0; index < Math.min(limit, pending.length); index++) {
+    const target = pending[(offset + index) % pending.length];
+    if (target) selected.push(target);
+  }
+  return selected;
+}
 
 export function appendLiveEntries(progress: LiveProgress, entries: readonly EntryRecord[]): LiveProgress {
   let { lastEntryId, rounds, lastActiveAt } = progress;
@@ -17,6 +74,7 @@ export function appendLiveEntries(progress: LiveProgress, entries: readonly Entr
       rounds++;
       const user = entry.model?.find((message) => message.role === "user");
       if (user && Number.isFinite(user.timestamp)) lastActiveAt = user.timestamp;
+      else lastActiveAt = Date.now();
     }
     if (entry.kind === "app.violation") {
       const data = entry.data;
@@ -49,14 +107,11 @@ export async function saveLiveProgress(db: Db, activityId: string, participantId
   );
 }
 
-interface SnapshotRow {
+interface SnapshotRow extends LiveProgressRow {
   participant_id: string | null;
   display_name: string;
   finished_at: string | null;
   live_projection_legacy: number;
-  rounds: number | null;
-  last_active_at: number | null;
-  flags: string | null;
 }
 
 export async function activityLiveSnapshot(db: Db, activityId: string): Promise<ActivityLive | null> {
@@ -81,22 +136,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   };
   for (const row of rows) {
     if (row.participant_id === null) continue;
-    const rounds = row.rounds ?? (row.live_projection_legacy === 1 ? null : 0);
-    const status =
-      rounds === null
-        ? "unknown"
-        : rounds === 0
-          ? "not_started"
-          : row.last_active_at !== null && now - row.last_active_at < LIVE_ACTIVE_WINDOW_MS
-            ? "active"
-            : "idle";
+    const normalized = normalizeLiveRow(row, { legacy: row.live_projection_legacy === 1, now });
     snapshot.students.push({
       id: row.participant_id,
       name: row.display_name,
-      status,
-      rounds,
-      lastActiveAt: row.last_active_at === null ? null : new Date(row.last_active_at).toISOString(),
-      flags: row.flags === null ? (rounds === null ? null : []) : StoredFlagsSchema.parse(JSON.parse(row.flags)),
+      status: normalized.status,
+      rounds: normalized.rounds,
+      lastActiveAt: normalized.lastActiveAt,
+      flags: normalized.flags,
     });
   }
   return snapshot;

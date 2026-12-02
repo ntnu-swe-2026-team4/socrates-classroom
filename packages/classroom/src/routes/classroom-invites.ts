@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
+import { z } from "zod";
 import {
   ClassroomInviteCreateSchema,
   ClassroomPageQuerySchema,
@@ -8,7 +9,7 @@ import {
   type InviteJoinInput,
 } from "@socrates/contract";
 import { sha256Hex, PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
-import { all, batch, one } from "@socrates/lib";
+import { all, type NamedSqlEntry, namedBatch, one } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
 import {
   fail,
@@ -23,7 +24,7 @@ import {
   validateQuery,
 } from "@socrates/lib";
 import type { AppEnv, Ctx } from "../env";
-import { classroomAccess, topicOf } from "../services/members";
+import { classroomAccess, memberOfClassroomSql, topicOf } from "../services/members";
 import { fetchPage } from "@socrates/lib";
 
 interface InviteRow {
@@ -50,18 +51,16 @@ interface Redemption {
   kind: "guest" | "member" | null;
 }
 
-function isRedemption(value: unknown): value is Redemption {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const kind: unknown = Reflect.get(value, "kind");
-  const nullish = (candidate: unknown): boolean => candidate === null || candidate === undefined;
-  return (
-    typeof Reflect.get(value, "classroom_id") === "string" &&
-    (nullish(Reflect.get(value, "activity_id")) || typeof Reflect.get(value, "activity_id") === "string") &&
-    (nullish(Reflect.get(value, "participant_id")) || typeof Reflect.get(value, "participant_id") === "string") &&
-    (nullish(Reflect.get(value, "display_name")) || typeof Reflect.get(value, "display_name") === "string") &&
-    (kind === null || kind === "guest" || kind === "member")
-  );
-}
+const RedemptionSchema = z.object({
+  classroom_id: z.string(),
+  activity_id: z.string().nullable(),
+  participant_id: z.string().nullable(),
+  display_name: z.string().nullable(),
+  kind: z.enum(["guest", "member"]).nullable(),
+});
+
+const REDEEM_STEPS = ["join_classroom", "join_activity", "upgrade_participant_kind", "read_redemption"] as const;
+type RedeemStep = (typeof REDEEM_STEPS)[number];
 
 const expiryDuration = 7 * 24 * 60 * 60 * 1000;
 const eligible = `WITH eligible AS (
@@ -72,11 +71,9 @@ const eligible = `WITH eligible AS (
   WHERE i.id = $invite AND i.revoked_at IS NULL AND i.expires_at > $at
     AND (i.activity_id IS NULL OR (a.mode = 'live' AND a.finished_at IS NULL))
 )`;
+const participantKindCase = `CASE WHEN ${memberOfClassroomSql("e.classroom_id", "$uid")} THEN 'member' ELSE 'guest' END`;
 const participantMatches =
   "((p.user_id = $uid) OR ($uid IS NULL AND p.user_id IS NULL AND p.kind = 'guest' AND p.id = $held))";
-const actorIsMember = `EXISTS (
-  SELECT 1 FROM members m WHERE m.classroom_id = e.classroom_id AND m.user_id = $uid
-)`;
 
 function metadata(row: InviteRow) {
   return {
@@ -119,55 +116,64 @@ async function redeem(c: Ctx, token: string, input: InviteJoinInput) {
   if (!name && !heldId) fail(422, "validation");
 
   const params = { invite: invite.id, uid: user?.id ?? null, name, held: heldId, pid: newId("p_"), at: nowIso() };
+  const entries: Array<NamedSqlEntry & { name: RedeemStep }> = [
+    {
+      name: "join_classroom",
+      sql: `${eligible}
+        INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+        SELECT e.classroom_id, $uid, $name, $at, $at FROM eligible e
+        WHERE e.scope <> 'activity_guest' AND e.teacher_id <> $uid
+        ON CONFLICT (classroom_id, user_id) DO NOTHING`,
+      params,
+    },
+    {
+      name: "join_activity",
+      sql: `${eligible}
+        INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
+        SELECT e.activity_id, $pid, $uid, ${participantKindCase},
+          CASE WHEN $uid IS NOT NULL AND EXISTS (
+            SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND p.display_name = $name
+          ) THEN $name || ' · ' || substr($pid, 3) ELSE $name END, $at, $at
+        FROM eligible e
+        WHERE e.activity_id IS NOT NULL AND $name IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND ${participantMatches}
+        )`,
+      params,
+    },
+    {
+      name: "upgrade_participant_kind",
+      sql: `${eligible}
+        UPDATE activity_participants AS p
+        SET kind = (SELECT ${participantKindCase} FROM eligible e)
+        WHERE p.user_id = $uid AND p.kind IN ('guest', 'member')
+          AND p.activity_id IN (SELECT activity_id FROM eligible)`,
+      params,
+    },
+    {
+      name: "read_redemption",
+      sql: `${eligible}
+        SELECT e.classroom_id, e.activity_id, p.id AS participant_id, p.display_name, p.kind
+        FROM eligible e LEFT JOIN activity_participants p ON p.activity_id = e.activity_id AND p.id = (
+          SELECT p.id FROM activity_participants p
+          WHERE p.activity_id = e.activity_id AND ${participantMatches}
+          ORDER BY p.joined_at, p.id LIMIT 1
+        )`,
+      params,
+    },
+  ];
   let result: Redemption | undefined;
   let joinedClassroom = false;
   try {
-    const batchResults = await batch(db, [
-      {
-        sql: `${eligible}
-          INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
-          SELECT e.classroom_id, $uid, $name, $at, $at FROM eligible e
-          WHERE e.scope <> 'activity_guest' AND e.teacher_id <> $uid
-          ON CONFLICT (classroom_id, user_id) DO NOTHING`,
-        params,
-      },
-      {
-        sql: `${eligible}
-          INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-          SELECT e.activity_id, $pid, $uid, CASE WHEN ${actorIsMember} THEN 'member' ELSE 'guest' END,
-            CASE WHEN $uid IS NOT NULL AND EXISTS (
-              SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND p.display_name = $name
-            ) THEN $name || ' · ' || substr($pid, 3) ELSE $name END, $at, $at
-          FROM eligible e
-          WHERE e.activity_id IS NOT NULL AND $name IS NOT NULL AND NOT EXISTS (
-            SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND ${participantMatches}
-          )`,
-        params,
-      },
-      {
-        sql: `${eligible}
-          UPDATE activity_participants AS p
-          SET kind = (SELECT CASE WHEN ${actorIsMember} THEN 'member' ELSE 'guest' END FROM eligible e)
-          WHERE p.user_id = $uid AND p.kind IN ('guest', 'member')
-            AND p.activity_id IN (SELECT activity_id FROM eligible)`,
-        params,
-      },
-      {
-        sql: `${eligible}
-          SELECT e.classroom_id, e.activity_id, p.id AS participant_id, p.display_name, p.kind
-          FROM eligible e LEFT JOIN activity_participants p ON p.activity_id = e.activity_id AND p.id = (
-            SELECT p.id FROM activity_participants p
-            WHERE p.activity_id = e.activity_id AND ${participantMatches}
-            ORDER BY p.joined_at, p.id LIMIT 1
-          )`,
-        params,
-      },
-    ]);
-    const member = batchResults[0];
-    const selected = batchResults[3];
-    joinedClassroom = Boolean(member?.meta.changes);
-    const firstResult = selected?.results[0];
-    result = isRedemption(firstResult) ? firstResult : undefined;
+    const results = await namedBatch(db, entries);
+    joinedClassroom = results.changed("join_classroom");
+    const row = results.result("read_redemption")?.results[0];
+    if (row === undefined) {
+      result = undefined;
+    } else {
+      const parsed = RedemptionSchema.safeParse(row);
+      if (!parsed.success) fail(500, "internal_error");
+      result = parsed.data;
+    }
   } catch (error) {
     if (
       uniqueViolationColumns(error).some(

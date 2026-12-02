@@ -6,6 +6,7 @@ import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "
 import {
   activityAccess,
   createGuestParticipant,
+  displayKindOf,
   ensureParticipant,
   participantOf,
   resolveInvite,
@@ -96,7 +97,7 @@ export function inviteRoutes() {
             activityId: activity.id,
             participantId: existing.id,
             displayName: existing.display_name,
-            kind: existing.kind === "member" ? "member" : "guest",
+            kind: displayKindOf(existing.kind),
           };
           return c.json(payload);
         }
@@ -115,7 +116,7 @@ export function inviteRoutes() {
           activityId: activity.id,
           participantId: participant.id,
           displayName: participant.display_name,
-          kind: member ? "member" : "guest",
+          kind: displayKindOf(participant.kind),
         };
         return c.json(payload);
       }
