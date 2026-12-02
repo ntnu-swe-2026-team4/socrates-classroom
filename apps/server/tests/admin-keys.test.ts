@@ -320,14 +320,10 @@ describe("teacher-key disable pairing (#603)", () => {
     // The trigger also fires for the implicit write ON DELETE SET NULL would
     // perform, so deleting the disabling user cannot silently unpair a row.
     const disabler = `u_${crypto.randomUUID()}`;
-    await run(
-      env.DB,
-      "INSERT INTO users (id, name, lang, created_at) VALUES ($id, 'disabler', 'zh', $at)",
-      {
-        id: disabler,
-        at: new Date().toISOString(),
-      },
-    );
+    await run(env.DB, "INSERT INTO users (id, name, lang, created_at) VALUES ($id, 'disabler', 'zh', $at)", {
+      id: disabler,
+      at: new Date().toISOString(),
+    });
     await run(
       env.DB,
       "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
