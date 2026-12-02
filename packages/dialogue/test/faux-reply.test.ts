@@ -16,24 +16,40 @@ function contextOf(messages: TranscriptContext["messages"]): TranscriptContext {
   return { messages } as unknown as TranscriptContext;
 }
 
+// fauxAssistantMessage stamps Date.now(); strip it so a millisecond boundary between building the expected message and
+// the reply cannot flake the comparison.
+function withoutTimestamp<T extends object>(message: T): T {
+  const clone = structuredClone(message) as T & { timestamp?: number };
+  delete clone.timestamp;
+  return clone;
+}
+
 describe("fauxSocraticReply", () => {
   it("answers in the language the dialogue core resolved, not by sniffing the prompt", async () => {
     const context = contextOf([systemMessage("totally different preamble"), userMessage("What is justice?")]);
     const english = await fauxSocraticReply(async (): Promise<Lang> => "en", context);
-    expect(english).toEqual(
-      fauxAssistantMessage([fauxText('You said "What is justice?". What is your first judgment, and why?')]),
+    expect(withoutTimestamp(english)).toEqual(
+      withoutTimestamp(
+        fauxAssistantMessage([fauxText('You said "What is justice?". What is your first judgment, and why?')]),
+      ),
     );
     const chinese = await fauxSocraticReply(async (): Promise<Lang> => "zh", context);
-    expect(chinese).toEqual(
-      fauxAssistantMessage([fauxText("你提到「What is justice?」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？")]),
+    expect(withoutTimestamp(chinese)).toEqual(
+      withoutTimestamp(
+        fauxAssistantMessage([
+          fauxText("你提到「What is justice?」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？"),
+        ]),
+      ),
     );
   });
 
   it("falls back to the zh canned reply without a lang port", async () => {
     const context = contextOf([userMessage("正義是什麼？")]);
     const reply = await fauxSocraticReply(undefined, context);
-    expect(reply).toEqual(
-      fauxAssistantMessage([fauxText("你提到「正義是什麼？」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？")]),
+    expect(withoutTimestamp(reply)).toEqual(
+      withoutTimestamp(
+        fauxAssistantMessage([fauxText("你提到「正義是什麼？」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？")]),
+      ),
     );
   });
 
