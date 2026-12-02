@@ -9,7 +9,7 @@ import { webContentBlock } from "@socrates/agent/extensions/websearch/index";
 import { classReportInput, studentReportInput, topicGenInput } from "@socrates/classroom/prompts/inputs";
 import { VIOLATION_QUESTIONS } from "@socrates/dialogue/extensions/judgment/classify";
 import { EMOTION_QUESTION } from "@socrates/dialogue/extensions/avatar/index";
-import { clefChoicePrompt, clefProbabilityOf, readChoiceResult } from "@socrates/agent/clef-prompt";
+import { clefChoicePrompt, clefScoreOf, readChoiceResult } from "@socrates/agent/clef-prompt";
 import { z } from "zod";
 import {
   ClassReportSubmissionSchema,
@@ -146,17 +146,22 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     expect(clefChoicePrompt("Pick one.\r\n\r\n- a: first: with colon\r\n- b: second\r\n", ["a", "b"])).toEqual(parsed);
   });
 
-  it("readChoiceResult keeps a missing probability key distinct from the model reporting 0 (#594)", () => {
-    const answer = (probabilities: unknown) => ({ answers: { emotion: { choice: "happy", probabilities } } });
-    const missing = readChoiceResult(answer(undefined), "emotion");
+  it("readChoiceResult keeps a missing probability or confidence key distinct from the model reporting 0 (#594)", () => {
+    const answer = (body: object) => ({ answers: { emotion: { choice: "happy", ...body } } });
+    const missing = readChoiceResult(answer({ probabilities: undefined }), "emotion");
     expect(missing?.probability).toEqual({ kind: "missing" });
+    expect(missing?.confidence).toEqual({ kind: "missing" });
     expect(missing?.probabilities).toEqual({});
-    const zero = readChoiceResult(answer({ happy: 0, angry: 0.4 }), "emotion");
+    const zero = readChoiceResult(answer({ probabilities: { happy: 0, angry: 0.4 }, confidence: 0 }), "emotion");
     expect(zero?.probability).toEqual({ kind: "reported", value: 0 });
-    expect(clefProbabilityOf(must(zero, "zero choice"))).toBe(0);
-    const reported = readChoiceResult(answer({ happy: 0.6 }), "emotion");
-    expect(clefProbabilityOf(must(reported, "reported choice"))).toBe(0.6);
-    expect(clefProbabilityOf(must(missing, "missing choice"))).toBe(0);
+    expect(zero?.confidence).toEqual({ kind: "reported", value: 0 });
+    expect(clefScoreOf(must(zero, "zero choice").probability)).toBe(0);
+    const reported = readChoiceResult(answer({ probabilities: { happy: 0.6 }, confidence: 0.7 }), "emotion");
+    const choice = must(reported, "reported choice");
+    expect(clefScoreOf(choice.probability)).toBe(0.6);
+    expect(clefScoreOf(choice.confidence)).toBe(0.7);
+    expect(clefScoreOf(must(missing, "missing choice").probability)).toBe(0);
+    expect(clefScoreOf(must(missing, "missing choice").confidence, 1)).toBe(1);
   });
 
   it("report prompt assets hold {{lang}} and no other placeholder", () => {

@@ -8,7 +8,6 @@ import {
   type JsonObject,
   type Registry,
   type SettledSubmissionRecord,
-  type Submission,
 } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { LANG_NAMES, type Lang } from "@socrates/contract";
@@ -83,23 +82,64 @@ export interface ProfileModelRef {
   readonly modelId: string;
 }
 
-export type ProfilePhase =
-  | { readonly kind: "created"; readonly conversation: Conversation }
-  | { readonly kind: "configured"; readonly conversation: Conversation }
-  | { readonly kind: "settled"; readonly conversation: Conversation };
+export type SettledInputSubmission = SettledSubmissionRecord & {
+  readonly type: "input";
+  readonly status: "done";
+};
 
-export type CreatedProfilePhase = Extract<ProfilePhase, { kind: "created" }>;
-export type ConfiguredProfilePhase = Extract<ProfilePhase, { kind: "configured" }>;
-export type SettledProfilePhase = Extract<ProfilePhase, { kind: "settled" }>;
+export interface CreatedConversation {
+  configure(model: ProfileModelRef, context: Context): Promise<ConfiguredConversation>;
+}
 
-function phaseOf(phase: ProfilePhase, kind: "created"): CreatedProfilePhase;
-function phaseOf(phase: ProfilePhase, kind: "configured"): ConfiguredProfilePhase;
-function phaseOf(phase: ProfilePhase, kind: "settled"): SettledProfilePhase;
-function phaseOf(phase: ProfilePhase, kind: ProfilePhase["kind"]): ProfilePhase {
-  if (phase.kind !== kind) {
-    throw new Error(`profile lifecycle: expected phase "${kind}", got "${phase.kind}"`);
-  }
-  return phase;
+export interface ConfiguredConversation {
+  submitAndWait(input: string, context: Context): Promise<SettledRun>;
+}
+
+type ProfileAnswer = Awaited<ReturnType<Conversation["entries"]>>;
+
+export interface SettledConversation {
+  entries(settled: SettledInputSubmission, context: Context): Promise<ProfileAnswer>;
+}
+
+export interface SettledRun extends SettledConversation {
+  readonly settled: SettledSubmissionRecord;
+  readonly conversation: Conversation;
+}
+
+type ProfilePhase = "created" | "configured" | "settled";
+
+type ProfileHandle = CreatedConversation & ConfiguredConversation & SettledConversation;
+
+interface PhaseBox {
+  kind: ProfilePhase;
+  conversation: Conversation;
+}
+
+function profileHandle(box: PhaseBox): ProfileHandle {
+  const expectPhase = (kind: ProfilePhase): void => {
+    if (box.kind !== kind) {
+      throw new Error(`profile lifecycle: expected phase "${kind}", got "${box.kind}"`);
+    }
+  };
+  return {
+    async configure(model, context) {
+      expectPhase("created");
+      box.kind = "configured";
+      await box.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
+      return profileHandle(box);
+    },
+    async submitAndWait(input, context) {
+      expectPhase("configured");
+      box.kind = "settled";
+      const submission = await box.conversation.submit({ type: "input", content: input }, context);
+      const settled = await submission.wait(context);
+      return { settled, conversation: box.conversation, entries: profileHandle(box).entries };
+    },
+    async entries(settled, context) {
+      expectPhase("settled");
+      return box.conversation.entries({ maxEntryId: settled.answer, order: "descending" }, 20, undefined, context);
+    },
+  };
 }
 
 export async function createProfileConversation(
@@ -107,56 +147,12 @@ export async function createProfileConversation(
   profile: AgentProfile,
   lang: Lang,
   context: Context,
-): Promise<CreatedProfilePhase> {
+): Promise<CreatedConversation> {
   const conversation = await harness.createConversation(
     { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, lang) },
     context,
   );
-  return { kind: "created", conversation };
-}
-
-export async function configureProfileModel(
-  phase: ProfilePhase,
-  model: ProfileModelRef,
-  context: Context,
-): Promise<ConfiguredProfilePhase> {
-  const created = phaseOf(phase, "created");
-  await created.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
-  return { kind: "configured", conversation: created.conversation };
-}
-
-export async function submitProfileInput(
-  phase: ProfilePhase,
-  input: string,
-  context: Context,
-): Promise<{ phase: ConfiguredProfilePhase; submission: Submission }> {
-  const configured = phaseOf(phase, "configured");
-  const submission = await configured.conversation.submit({ type: "input", content: input }, context);
-  return { phase: configured, submission };
-}
-
-export async function settleProfileSubmission(
-  phase: ProfilePhase,
-  submission: Submission,
-  context: Context,
-): Promise<{ phase: SettledProfilePhase; settled: SettledSubmissionRecord }> {
-  const configured = phaseOf(phase, "configured");
-  const settled = await submission.wait(context);
-  return { phase: { kind: "settled", conversation: configured.conversation }, settled };
-}
-
-export type SettledInputSubmission = SettledSubmissionRecord & {
-  readonly type: "input";
-  readonly status: "done";
-};
-
-export async function readProfileAnswer(
-  phase: ProfilePhase,
-  settled: SettledInputSubmission,
-  context: Context,
-): Promise<ReturnType<Conversation["entries"]>> {
-  const settledPhase = phaseOf(phase, "settled");
-  return settledPhase.conversation.entries({ maxEntryId: settled.answer, order: "descending" }, 20, undefined, context);
+  return profileHandle({ kind: "created", conversation });
 }
 
 export type ProfileResult =
@@ -174,24 +170,21 @@ export async function runProfile(
 ): Promise<ProfileResult> {
   const created = await createProfileConversation(harness, profile, options.lang ?? "zh", BACKGROUND_CONTEXT);
   const group = endpoint.groupOf(teacherId, profile.trafficClass);
-  const configured = await configureProfileModel(
-    created,
-    { provider: group.provider, modelId: group.id },
-    BACKGROUND_CONTEXT,
-  );
-  const { submission } = await submitProfileInput(configured, input, BACKGROUND_CONTEXT);
-  const { phase: settledPhase, settled } = await settleProfileSubmission(configured, submission, BACKGROUND_CONTEXT);
-  if (settled.status !== "done" || settled.type !== "input") {
+  const configured = await created.configure({ provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT);
+  const run = await configured.submitAndWait(input, BACKGROUND_CONTEXT);
+  if (run.settled.status !== "done" || run.settled.type !== "input") {
     const reason =
-      settled.status === "done" ? `submission_type_${settled.type}` : `submission_${settled.status}:${settled.reason}`;
-    return { kind: "failed", reason, conversation: settledPhase.conversation };
+      run.settled.status === "done"
+        ? `submission_type_${run.settled.type}`
+        : `submission_${run.settled.status}:${run.settled.reason}`;
+    return { kind: "failed", reason, conversation: run.conversation };
   }
-  const answer = await readProfileAnswer(settledPhase, settled, BACKGROUND_CONTEXT);
+  const answer = await run.entries(run.settled, BACKGROUND_CONTEXT);
   if (options.submitTool) {
     for (const entry of answer.items) {
       const payload = toolCallPayload(entry, options.submitTool);
       if (payload) {
-        return { kind: "payload", payload, conversation: settledPhase.conversation };
+        return { kind: "payload", payload, conversation: run.conversation };
       }
     }
   }
@@ -202,5 +195,5 @@ export async function runProfile(
         ? message.content
         : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
       : "";
-  return { kind: "text", text, conversation: settledPhase.conversation };
+  return { kind: "text", text, conversation: run.conversation };
 }

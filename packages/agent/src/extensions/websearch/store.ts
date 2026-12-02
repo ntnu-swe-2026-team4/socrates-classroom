@@ -57,31 +57,9 @@ export function expireTtlEntries<R extends TtlEntry>(map: Map<string, R>, now: n
   }
 }
 
-type StoredSearchRecord = TtlEntry & StoredSearch;
-type StoredFetchRecord = TtlEntry & StoredFetch;
-
-function admitSearch(
-  map: Map<string, StoredSearchRecord>,
-  id: string,
-  queries: StoredSearch["queries"],
-  now: number,
-): StoredSearchRecord {
-  evictOldestForAdmission(map, MAX_STORED_RESULTS);
-  const record: StoredSearchRecord = { queries, storedAt: now, expiresAt: now + RESULT_TTL_MS };
+function admit<R extends TtlEntry>(map: Map<string, R>, id: string, record: R, max: number): void {
+  evictOldestForAdmission(map, max);
   map.set(id, record);
-  return record;
-}
-
-function admitFetch(
-  map: Map<string, StoredFetchRecord>,
-  id: string,
-  urls: StoredFetch["urls"],
-  now: number,
-): StoredFetchRecord {
-  evictOldestForAdmission(map, MAX_STORED_RESULTS);
-  const record: StoredFetchRecord = { urls, storedAt: now, expiresAt: now + RESULT_TTL_MS };
-  map.set(id, record);
-  return record;
 }
 
 export interface ResponseStore {
@@ -108,14 +86,14 @@ export function createResponseStore(): ResponseStore {
       const now = Date.now();
       expireTtlEntries(searches, now);
       const id = crypto.randomUUID();
-      admitSearch(searches, id, queries, now);
+      admit(searches, id, { queries, storedAt: now, expiresAt: now + RESULT_TTL_MS }, MAX_STORED_RESULTS);
       return id;
     },
     storeFetched(urls) {
       const now = Date.now();
       expireTtlEntries(fetches, now);
       const id = crypto.randomUUID();
-      admitFetch(fetches, id, urls, now);
+      admit(fetches, id, { urls, storedAt: now, expiresAt: now + RESULT_TTL_MS }, MAX_STORED_RESULTS);
       return id;
     },
     resolve(responseId) {
@@ -188,7 +166,16 @@ export interface PageCursor {
 }
 
 export function parsePageCursor(offset: number | undefined, limit: number | undefined): PageCursor {
-  return { offset: offset ?? 0, limit: limit ?? DEFAULT_PAGE_LIMIT };
+  const resolved = { offset: offset ?? 0, limit: limit ?? DEFAULT_PAGE_LIMIT };
+  if (
+    !Number.isInteger(resolved.offset) ||
+    resolved.offset < 0 ||
+    !Number.isInteger(resolved.limit) ||
+    resolved.limit < 1
+  ) {
+    throw new Error(`invalid page cursor: offset ${resolved.offset}, limit ${resolved.limit}`);
+  }
+  return resolved;
 }
 
 export type PageSlice = { kind: "more"; text: string; cursor: PageCursor } | { kind: "end"; text: string };

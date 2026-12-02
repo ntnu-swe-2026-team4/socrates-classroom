@@ -5,16 +5,16 @@ export interface ClefChoicePrompt {
   readonly criteria: Record<string, string>;
 }
 
-export type ClefProbability = { kind: "reported"; value: number } | { kind: "missing" };
+export type ClefScore = { kind: "reported"; value: number } | { kind: "missing" };
 
-export function clefProbabilityOf(choice: ClefChoice): number {
-  return choice.probability.kind === "reported" ? choice.probability.value : 0;
+export function clefScoreOf(score: ClefScore, fallback = 0): number {
+  return score.kind === "reported" ? score.value : fallback;
 }
 
 export interface ClefChoice {
   readonly choice: string;
-  readonly probability: ClefProbability;
-  readonly confidence: number;
+  readonly probability: ClefScore;
+  readonly confidence: ClefScore;
   readonly probabilities: Record<string, number>;
 }
 
@@ -57,10 +57,12 @@ export function readChoiceResult(raw: unknown, question: string): ClefChoice | n
   }
   const reported = probabilities[choice];
   const confidence = Reflect.get(answer, "confidence");
+  const score = (value: unknown): ClefScore =>
+    typeof value === "number" ? { kind: "reported", value } : { kind: "missing" };
   return {
     choice,
-    probability: typeof reported === "number" ? { kind: "reported", value: reported } : { kind: "missing" },
-    confidence: typeof confidence === "number" ? confidence : 0,
+    probability: score(reported),
+    confidence: score(confidence),
     probabilities,
   };
 }

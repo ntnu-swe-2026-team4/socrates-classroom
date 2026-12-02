@@ -3,14 +3,15 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { SettledSubmissionRecord } from "@earendil-works/pi-durable";
+import type { Context } from "@earendil-works/chord/context";
 import {
-  configureProfileModel,
+  type ConfiguredConversation,
+  type CreatedConversation,
+  type SettledConversation,
   createProfileConversation,
-  readProfileAnswer,
   runProfile,
-  settleProfileSubmission,
-  submitProfileInput,
 } from "@socrates/agent/agents/profiles";
 import {
   reportSubmitAxesExtension,
@@ -194,7 +195,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(result.reason).toContain("unanswered");
   }, 20_000);
 
-  it("runProfile lifecycle: submit before configure fails loud — never a silent default model (#593)", async () => {
+  it("runProfile lifecycle: the typestate handle bars submit before configure at compile time; runtime guard as defense-in-depth (#593)", async () => {
     const endpoint = buildFauxEndpoint();
     const harness = await Harness.open(
       new MemoryStorage(),
@@ -202,9 +203,23 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       BACKGROUND_CONTEXT,
     );
     const created = await createProfileConversation(harness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
-    expect(created.kind).toBe("created");
-    await expect(submitProfileInput(created, "什麼是功利主義？", BACKGROUND_CONTEXT)).rejects.toThrow(
+    // Type-level: the CreatedConversation handle has no submitAndWait or entries — an out-of-order call is a
+    // compile-time error, not just a runtime exception.
+    expectTypeOf(created).not.toHaveProperty("submitAndWait");
+    expectTypeOf(created).not.toHaveProperty("entries");
+    expectTypeOf(created.configure).toBeFunction();
+    // Runtime defense-in-depth: bypassing the typestate via a cast still fails loud.
+    const forged = created as unknown as {
+      submitAndWait(input: string, context: Context): Promise<unknown>;
+    };
+    await expect(forged.submitAndWait("什麼是功利主義？", BACKGROUND_CONTEXT)).rejects.toThrow(
       /expected phase "configured", got "created"/,
+    );
+    const forgedReader = created as unknown as {
+      entries(settled: unknown, context: Context): Promise<unknown>;
+    };
+    await expect(forgedReader.entries({ answer: "e1" }, BACKGROUND_CONTEXT)).rejects.toThrow(
+      /expected phase "settled", got "created"/,
     );
   });
 
@@ -220,25 +235,22 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     );
     const created = await createProfileConversation(harness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
     const group = endpoint.groupOf(null, DIALOGUE_PROFILES.lookup.trafficClass);
-    const configured = await configureProfileModel(
-      created,
-      { provider: group.provider, modelId: group.id },
-      BACKGROUND_CONTEXT,
-    );
+    const configured = await created.configure({ provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT);
+    expectTypeOf(configured).toMatchTypeOf<ConfiguredConversation>();
+    expectTypeOf(configured).not.toMatchTypeOf<CreatedConversation>();
+    // Runtime defense-in-depth: double-configure on a configured handle fails loud.
     await expect(
-      configureProfileModel(configured, { provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT),
+      (configured as unknown as CreatedConversation).configure(
+        { provider: group.provider, modelId: group.id },
+        BACKGROUND_CONTEXT,
+      ),
     ).rejects.toThrow(/expected phase "created", got "configured"/);
-    const { submission } = await submitProfileInput(configured, "什麼是功利主義？", BACKGROUND_CONTEXT);
-    const { phase: settled, settled: record } = await settleProfileSubmission(
-      configured,
-      submission,
-      BACKGROUND_CONTEXT,
-    );
+    const run = await configured.submitAndWait("什麼是功利主義？", BACKGROUND_CONTEXT);
+    const record = run.settled;
     if (record.status !== "done" || record.type !== "input") throw new Error("expected an answered input submission");
-    await expect(readProfileAnswer(configured, record, BACKGROUND_CONTEXT)).rejects.toThrow(
-      /expected phase "settled", got "configured"/,
-    );
-    const answer = await readProfileAnswer(settled, record, BACKGROUND_CONTEXT);
+    expectTypeOf(run.settled).toMatchTypeOf<SettledSubmissionRecord>();
+    expectTypeOf(run).toMatchTypeOf<SettledConversation>();
+    const answer = await run.entries(record, BACKGROUND_CONTEXT);
     expect(answer.items.length).toBeGreaterThan(0);
   });
 

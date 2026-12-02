@@ -55,13 +55,9 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
           inline.push(`[${query}] Error: ${outcome.error}`);
           continue;
         }
-        const answer = outcome.kind === "found" ? formatAnswer(outcome.hits) : formatAnswer([]);
-        executed.push({
-          query,
-          answer,
-          error: null,
-          results: outcome.kind === "found" ? outcome.hits : [],
-        });
+        const hits = outcome.kind === "found" ? outcome.hits : [];
+        const answer = formatAnswer(hits);
+        executed.push({ query, answer, error: null, results: hits });
         inline.push(`[${query}]\n${answer}`);
       }
       const responseId = responses.storeSearch(executed);

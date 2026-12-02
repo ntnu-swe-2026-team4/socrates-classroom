@@ -183,6 +183,7 @@
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
         "apps/server/tests/helpers.ts",
+        "apps/server/tests/profiles.test.ts",
         "apps/web/src/test/helpers.ts"
       ],
       "linter": {
