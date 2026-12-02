@@ -1,6 +1,6 @@
 # API 契約
 
-> 日期：2026-11-06 ｜ 分支：`experiment/web-next` ｜ 狀態：定案
+> 更新日期：2026-12-02
 > 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
 > 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
 

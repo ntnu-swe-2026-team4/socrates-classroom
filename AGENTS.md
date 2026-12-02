@@ -10,7 +10,7 @@ This root file holds workspace routing, global commands, and repo-wide workflow 
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                           | `apps/web/AGENTS.md`    |
 | `apps/server`     | Thin Worker composition root, DO exports, D1 migrations, `providers.config.yaml`, integration tests                               | `apps/server/AGENTS.md` |
-| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- agent <- { auth, classroom, dialogue }`)                                     | `packages/AGENTS.md`    |
+| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                 | `packages/AGENTS.md`    |
 | `docs/`           | Single-source-of-truth (SSOT) documentation tree and changelog fragments (`docs/changelog.d/`)                                    | `docs/AGENTS.md`        |
 | `.agents/skills/` | Third-party Agent Skills pinned in `skills-lock.json` (`npx skills update`); project knowledge belongs in `docs/` and `AGENTS.md` | —                       |
 
