@@ -6,7 +6,9 @@ import {
   GenerationTask,
   runEndTask,
   type ConversationId,
+  type Cursor,
   type Entry,
+  type EntryId,
   type EntryRecord,
 } from "@earendil-works/pi-durable";
 import type { Context } from "@earendil-works/chord/context";
@@ -31,7 +33,7 @@ export const ViolationEntry: Entry<{ [key: string]: never }> = defineEntry("app.
 
 type ViolationTaskInput = {
   readonly latest: string;
-  readonly window?: { readonly first: number; readonly last: number };
+  readonly window?: { readonly first: EntryId; readonly last: EntryId };
 };
 
 function textHash(text: string): string {
@@ -54,14 +56,38 @@ function violationKeyOf(record: EntryRecord): string | undefined {
 }
 
 interface ViolationScan {
-  entries(query: { order: "descending" }, limit: number, cursor: undefined, context: Context): Promise<Page>;
+  entries(
+    query: { order: "ascending"; minEntryId?: EntryId },
+    limit: number,
+    cursor: Cursor | undefined,
+    context: Context,
+  ): Promise<Page>;
 }
 
-type Page = { items: readonly EntryRecord[] };
+type Page = { items: readonly EntryRecord[]; next?: Cursor };
 
-async function violationRecorded(scan: ViolationScan, key: string, context: Context): Promise<boolean> {
-  const page = await scan.entries({ order: "descending" }, 50, undefined, context);
-  return page.items.some((entry) => entry.kind === "app.violation" && violationKeyOf(entry) === key);
+const VIOLATION_SCAN_LIMIT = 200;
+
+// A duplicate write for a key can only be the same task's own earlier write, which sits at or after its run window's
+// first entry; an ascending scan bounded there stays exact no matter how many entries the conversation adds afterwards.
+async function violationRecorded(
+  scan: ViolationScan,
+  key: string,
+  minEntryId: EntryId | undefined,
+  context: Context,
+): Promise<boolean> {
+  let cursor: Cursor | undefined;
+  for (;;) {
+    const page = await scan.entries(
+      { order: "ascending", ...(minEntryId === undefined ? {} : { minEntryId }) },
+      VIOLATION_SCAN_LIMIT,
+      cursor,
+      context,
+    );
+    if (page.items.some((entry) => entry.kind === "app.violation" && violationKeyOf(entry) === key)) return true;
+    if (page.next === undefined) return false;
+    cursor = page.next;
+  }
 }
 
 type ViolationSink = (violation: ViolationData) => Promise<void>;
@@ -94,7 +120,7 @@ export function createJudgmentExtension(
           const handle = await runtime.conversation(runtime.conversationId, context);
           if (handle) {
             const key = violationKey(runtime.conversationId, task.input);
-            if (!(await violationRecorded(runtime, key, context))) {
+            if (!(await violationRecorded(runtime, key, task.input.window?.first, context))) {
               const data: ViolationData = {
                 type: judgment.type,
                 probability: judgment.probability,

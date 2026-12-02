@@ -97,7 +97,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 寫 extension 的要點：
 
 - custom entry 用 `defineEntry("app.xxx")`：不進 model context，隨 transcript 與 view 流動。情緒與違規走這個，不污染對話文字
-- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `runEndTask(Task, input)`，在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等。avatar／judgment 對 run window 內**每一筆** `pi.user` entry 各生一個 task（單 run 多筆 user input 不再只判最後一筆），judgment 的 task 在寫 `app.violation` entry 前以 deterministic key（conversation＋run window＋text hash）掃描近期 entries，已存在同 key 的 entry 就不再重複寫（entry 寫入與 memo 之間 crash 的重試不再產生重複違規，#598）
+- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `runEndTask(Task, input)`，在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等。avatar／judgment 對 run window 內**每一筆** `pi.user` entry 各生一個 task（單 run 多筆 user input 不再只判最後一筆），judgment 的 task 在寫 `app.violation` entry 前以 deterministic key（conversation＋run window＋text hash）分頁掃描 entries，掃描範圍由 run window 的 `minEntryId` 起升冪到最新——同 key 的重複只可能是本 task 先前自己的寫入（必落在 run window 之後），因此此範圍內的掃描是精確的，與其後 conversation 新增多少 entries 無關（「只看最近 N 筆」的掃描在延遲重試時可能漏掉重複，#598）；已存在同 key 的 entry 就不再重複寫（entry 寫入與 memo 之間 crash 的重試不再產生重複違規）
 - tool 用 `defineTool` + `pi-schema`（`obj` / `str` / `oneOf`）；`replay: "safe"` 的 tool 在 crash 後會重跑，其他回中斷結果
 
 ## Agent profile

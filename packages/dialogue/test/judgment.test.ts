@@ -1,8 +1,11 @@
 import type { Context } from "@earendil-works/chord/context";
+import type { EntryId } from "@earendil-works/pi-durable";
 import { describe, expect, it } from "vitest";
 import { createJudgmentExtension, violationKey, type ViolationData } from "../src/extensions/judgment/index";
 
 const CONTEXT = {} as Context;
+const FIRST = 10 as EntryId;
+const LAST = 20 as EntryId;
 
 type EntryRecord = { kind: string; data: Record<string, unknown> };
 type EntryWrite = { kind: string; data: Record<string, unknown> };
@@ -14,8 +17,9 @@ const CLEF_RAW = (choice: string) => ({
 class FakeRuntime {
   readonly written: EntryWrite[] = [];
   readonly memos = new Map<string, string>();
+  readonly scanQueries: Array<Record<string, unknown>> = [];
   readonly conversationId = 7 as import("@earendil-works/pi-durable").ConversationId;
-  constructor(readonly existing: EntryRecord[] = []) {}
+  constructor(readonly pages: EntryRecord[][] = []) {}
   memo(...args: unknown[]): Promise<unknown> {
     const [name, candidate] = args as [string, unknown];
     if (typeof candidate === "string") {
@@ -24,15 +28,18 @@ class FakeRuntime {
     }
     return Promise.resolve(this.memos.get(name));
   }
+  async entries(query: unknown, _limit: number, cursor: unknown): Promise<{ items: EntryRecord[]; next?: number }> {
+    this.scanQueries.push(query as Record<string, unknown>);
+    const index = typeof cursor === "number" ? cursor : 0;
+    const items = this.pages[index] ?? [];
+    return index + 1 < this.pages.length ? { items, next: index + 1 } : { items };
+  }
   async conversation(): Promise<{ submit: (tx: unknown, submission: { type: string; entry: EntryWrite }) => void }> {
     return {
       submit: (_tx: unknown, submission: { type: string; entry: EntryWrite }) => {
         this.written.push(submission.entry);
       },
     };
-  }
-  async entries(): Promise<{ items: EntryRecord[] }> {
-    return { items: this.existing };
   }
   async commit(change: (tx: never) => Promise<void> | unknown): Promise<void> {
     await change(null as never);
@@ -57,12 +64,12 @@ function firstTaskOf(extension: ReturnType<typeof createJudgmentExtension>) {
 
 async function classify(
   judgment: string | null,
-  existing: EntryRecord[] = [],
+  pages: EntryRecord[][] = [],
   latest = "how do I write python sort",
 ): Promise<FakeRuntime> {
-  const runtime = new FakeRuntime(existing);
+  const runtime = new FakeRuntime(pages);
   await firstTaskOf(extensionOf(judgment)).definition.phases.classify(
-    { input: { latest, window: { first: 10, last: 20 } } },
+    { input: { latest, window: { first: FIRST, last: LAST } } },
     runtime,
     CONTEXT,
   );
@@ -83,7 +90,7 @@ function afterRunOf(extension: ReturnType<typeof createJudgmentExtension>) {
           },
           context: Context,
         ) => Promise<
-          { tasks: Array<{ input: { latest: string; window?: { first: number; last: number } } }> } | undefined
+          { tasks: Array<{ input: { latest: string; window?: { first: EntryId; last: EntryId } } }> } | undefined
         >;
       };
     }
@@ -98,7 +105,7 @@ describe("judgment classification task", () => {
     const data = runtime.written[0]?.data as ViolationData & { key: string };
     expect(data.type).toBe("coding");
     expect(data.key).toBe(
-      violationKey(7 as never, { latest: "how do I write python sort", window: { first: 10, last: 20 } }),
+      violationKey(7 as never, { latest: "how do I write python sort", window: { first: FIRST, last: LAST } }),
     );
     expect(runtime.memos.get("judgment")).toBeDefined();
   });
@@ -109,13 +116,63 @@ describe("judgment classification task", () => {
   });
 
   it("skips the write when an entry with the same idempotency key already exists (crash retry)", async () => {
-    const key = violationKey(7 as never, { latest: "how do I write python sort", window: { first: 10, last: 20 } });
+    const key = violationKey(7 as never, {
+      latest: "how do I write python sort",
+      window: { first: FIRST, last: LAST },
+    });
     const existing = [
       { kind: "app.violation", data: { type: "coding", probability: 0.9, excerpt: "x", source: "classifier", key } },
     ];
-    const runtime = await classify("coding", existing);
+    const runtime = await classify("coding", [existing]);
     expect(runtime.written).toHaveLength(0);
     expect(runtime.memos.get("judgment")).toBeDefined();
+    expect(runtime.scanQueries).toEqual([{ order: "ascending", minEntryId: 10 }]);
+  });
+
+  it("finds a duplicate key beyond the first scan page via cursor pagination (#598)", async () => {
+    const key = violationKey(7 as never, {
+      latest: "how do I write python sort",
+      window: { first: FIRST, last: LAST },
+    });
+    const duplicate = [
+      { kind: "app.violation", data: { type: "coding", probability: 0.9, excerpt: "x", source: "classifier", key } },
+    ];
+    const runtime = await classify("coding", [[{ kind: "pi.assistant", data: {} }], duplicate]);
+    expect(runtime.written).toHaveLength(0);
+    expect(runtime.memos.get("judgment")).toBeDefined();
+    expect(runtime.scanQueries).toHaveLength(2);
+    expect(runtime.scanQueries[1]).toEqual({ order: "ascending", minEntryId: 10 });
+  });
+
+  it("writes when no duplicate exists anywhere in the bounded scan (#598)", async () => {
+    const other = [
+      {
+        kind: "app.violation",
+        data: {
+          type: "other",
+          probability: 0.9,
+          excerpt: "x",
+          source: "classifier",
+          key: violationKey(7 as never, { latest: "different text", window: { first: FIRST, last: LAST } }),
+        },
+      },
+    ];
+    const runtime = await classify("coding", [[{ kind: "pi.assistant", data: {} }], other]);
+    expect(runtime.written).toHaveLength(1);
+    const otherKey = other[0]?.data.key;
+    expect(otherKey).not.toBe(runtime.written[0]?.data.key);
+    expect(runtime.memos.get("judgment")).toBeDefined();
+  });
+
+  it("an unwindowed task falls back to an unbounded ascending scan", async () => {
+    const runtime = new FakeRuntime();
+    await firstTaskOf(extensionOf("coding")).definition.phases.classify(
+      { input: { latest: "how do I write python sort" } },
+      runtime,
+      CONTEXT,
+    );
+    expect(runtime.written).toHaveLength(1);
+    expect(runtime.scanQueries).toEqual([{ order: "ascending" }]);
   });
 
   it("a memo from a previous attempt settles without re-judging or writing", async () => {
@@ -130,7 +187,7 @@ describe("judgment classification task", () => {
     const same = (overrides: Partial<{ latest: string; first: number; last: number; conversation: number }>) =>
       violationKey((overrides.conversation ?? 7) as never, {
         latest: overrides.latest ?? "same text",
-        window: { first: overrides.first ?? 10, last: overrides.last ?? 20 },
+        window: { first: (overrides.first ?? 10) as EntryId, last: (overrides.last ?? 20) as EntryId },
       });
     expect(same({})).toBe(same({}));
     expect(same({})).not.toBe(same({ first: 11 }));
