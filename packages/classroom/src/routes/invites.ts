@@ -13,7 +13,16 @@ import {
   type InviteRow,
   type MemberRow,
 } from "../services/members";
-import { enforceIpLimit, fail, newId, nowIso, rateLimit, requireUser, validateJson } from "@socrates/lib";
+import {
+  enforceIpLimit,
+  fail,
+  newId,
+  nowIso,
+  rateLimit,
+  requireUser,
+  sessionUserOf,
+  validateJson,
+} from "@socrates/lib";
 import type { AppEnv } from "../env";
 
 async function activeInvite(db: D1Database, activityId: string): Promise<InviteRow | null> {
@@ -77,7 +86,7 @@ export function inviteRoutes() {
       const { activity } = await resolveInvite(c.env.DB, c.req.param("token"));
       if (activity.finished_at) fail(409, "activity_finished");
 
-      const user = c.get("user");
+      const user = sessionUserOf(c);
       const held = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
       if (held?.activityId === activity.id) {
         const existing = await participantOf(c.env.DB, activity.id, held.participantId);

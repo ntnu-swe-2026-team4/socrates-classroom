@@ -6,7 +6,7 @@ import { publishClassroom } from "../classroom-events";
 import { fail, guardUser, newId, nowIso, requireUser, validateJson, validateQuery } from "@socrates/lib";
 import type { AppEnv, Ctx } from "../env";
 import { classroomAccess } from "../services/members";
-import { pageBounds, pageOf } from "@socrates/lib";
+import { fetchPage } from "@socrates/lib";
 
 type Content = Extract<ClassroomEventResource, "announcements" | "posts">;
 
@@ -59,19 +59,24 @@ async function listContent(
 ) {
   await classroomAccess(c.env.DB, classroomId, requireUser(c));
   if (parent) await requireRoot(c.env.DB, classroomId, parent);
-  const { limit, at, after } = pageBounds(query);
   const order = parent ? "ASC" : "DESC";
   const bound = parent ? ">" : "<";
   const thread = resource === "posts" ? "AND r.parent_id IS $parent" : "";
-  const rows = await all<ContentRow>(
-    c.env.DB,
-    `SELECT ${contentColumns} FROM ${tables[resource]} r LEFT JOIN users u ON u.id = r.author_id
-     WHERE r.classroom_id = $cid ${thread}
-       AND ($at IS NULL OR (r.created_at, r.id) ${bound} ($at, $after))
-     ORDER BY r.created_at ${order}, r.id ${order} LIMIT $limit`,
-    { cid: classroomId, parent, at, after, limit: limit + 1 },
+  const page = await fetchPage(
+    (limit, at, after) =>
+      all<ContentRow>(
+        c.env.DB,
+        `SELECT ${contentColumns} FROM ${tables[resource]} r LEFT JOIN users u ON u.id = r.author_id
+         WHERE r.classroom_id = $cid ${thread}
+           AND ($at IS NULL OR (r.created_at, r.id) ${bound} ($at, $after))
+         ORDER BY r.created_at ${order}, r.id ${order} LIMIT $limit`,
+        { cid: classroomId, parent, at, after, limit },
+      ),
+    query,
+    (row) => [row.created_at, row.id],
+    contentOf,
   );
-  return c.json(pageOf(rows, limit, (row) => [row.created_at, row.id], contentOf));
+  return c.json(page);
 }
 
 async function createContent(c: Ctx, cid: string, resource: Content, body: string, parent: string | null = null) {
