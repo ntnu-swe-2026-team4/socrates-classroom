@@ -3,18 +3,9 @@ import type { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
+import type { SessionLookup } from "./session-types";
 
-export interface Session {
-  user: User;
-  version: number;
-  expiresAt: number;
-}
-
-export type SessionLookup =
-  | { kind: "ok"; session: Session }
-  | { kind: "missing" }
-  | { kind: "stale" }
-  | { kind: "disabled" };
+export type { Session, SessionLookup, SessionStart } from "./session-types";
 
 export interface RequestVars {
   Variables: {
@@ -228,16 +219,17 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
  * One guarded attempt under a per-identifier failure limit: the limit is
  * enforced up front, then the attempt runs and the SAME call site either
  * records the hit (failure) or clears the count (success) — check and record
- * cannot drift apart across code paths.
+ * cannot drift apart across code paths. The guarded callback comes first and
+ * the limiter config last, so the attempt reads as the subject of the call.
  */
 export async function failLimited<E extends RateLimitEnv, T>(
   c: Context<E>,
+  attempt: () => Promise<T>,
+  isFailure: (error: unknown) => boolean,
   scope: string,
   identifier: string,
   limit: number,
   windowMs: number,
-  attempt: () => Promise<T>,
-  isFailure: (error: unknown) => boolean,
 ): Promise<T> {
   const allowed = await failOpen(
     "allowing request",

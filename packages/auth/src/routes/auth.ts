@@ -574,10 +574,6 @@ export function authRoutes(ports: IdentityPorts) {
       const input = c.req.valid("json");
       return failLimited(
         c,
-        LOGIN_FAIL_SCOPE,
-        input.email,
-        LOGIN_FAIL_LIMIT,
-        LOGIN_FAIL_WINDOW_MS,
         async () => {
           const row = await one<UserRow>(
             c.env.DB,
@@ -595,6 +591,10 @@ export function authRoutes(ports: IdentityPorts) {
           return c.json(user);
         },
         (error) => error instanceof ApiError && error.status === 401,
+        LOGIN_FAIL_SCOPE,
+        input.email,
+        LOGIN_FAIL_LIMIT,
+        LOGIN_FAIL_WINDOW_MS,
       );
     })
     .post("/auth/register", rateLimit("register", 10), validateJson(RegisterInputSchema), async (c) => {

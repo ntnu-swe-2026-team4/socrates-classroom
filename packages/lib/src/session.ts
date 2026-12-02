@@ -4,7 +4,8 @@ import type { User } from "@socrates/contract";
 import { REAUTH_TTL_SECONDS } from "@socrates/contract";
 import { timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
-import { fail, type RequestVars, type SessionLookup } from "./http";
+import { fail, type RequestVars } from "./http";
+import type { SessionLookup, SessionStart } from "./session-types";
 
 type SessionCtxBase = RequestVars & { Bindings: SessionEnv };
 
@@ -17,7 +18,7 @@ const SESSION_DAYS = 30;
 const PARTICIPANT_DAYS = 7;
 const REAUTH_PATH = "/api";
 
-export type { Session, SessionLookup } from "./http";
+export type { Session, SessionLookup, SessionStart } from "./session-types";
 
 export function cookieValue(header: string, name: string): string | undefined {
   return header
@@ -260,12 +261,38 @@ export interface AccountTokenClaims {
   exp: number;
 }
 
+/** Cheap upper bound on the `exp` claim: the longest purpose TTL issued today
+ * is `EMAIL_VERIFY_TTL_HOURS` (24h), so anything beyond this was not minted by
+ * `sealAccountToken` and cannot become valid by waiting. */
+const ACCOUNT_TOKEN_MAX_TTL_MS = 7 * 864e5;
+
+/** Account ids are bounded-length opaque strings (fixture ids included), so a
+ * longer `uid` claim cannot be minted by `sealAccountToken` and must not reach
+ * the binding resolver's DB lookup. Deliberately NOT a strict `u_<hex>` shape:
+ * fixture accounts use other forms and tokens are only ever minted from real
+ * account rows. */
+const MAX_UID_LENGTH = 64;
+
+/** Canonical base64url only — exactly what `b64url` emits. Anything else fails
+ * before the DB lookup instead of inside it. */
+function isB64urlSegment(text: string): boolean {
+  return /^[A-Za-z0-9_-]+$/.test(text);
+}
+
 /**
  * Verify-and-read: the returned claims are signature-verified against the
  * purpose key and the binding resolved from live account state, so no API
  * exists that reads claims without verification. The resolver returns the
  * binding together with the account row it was derived from; a null binding
  * (unknown account or unusable state) rejects the token.
+ *
+ * Everything decidable without account state — segment count, canonical
+ * base64url, claim shape, exact purpose match, expiry, and the TTL ceiling —
+ * is checked BEFORE the resolver runs, so `bindingOf` only ever sees a
+ * syntactically valid uid. "Unknown account" and "bad signature" both return
+ * plain null (callers render one shared 400 code), and the DB lookup result is
+ * only ever consumed as verification material, so the residual timing
+ * difference between the two rejections leaks nothing actionable.
  */
 export async function openAccountToken<C>(
   ctx: SecretCtx,
@@ -277,13 +304,17 @@ export async function openAccountToken<C>(
   if (parts.length !== 2) return null;
   const payload = parts[0];
   const sig = parts[1];
-  if (!payload || !sig) return null;
+  if (!payload || !sig || !isB64urlSegment(payload) || !isB64urlSegment(sig)) return null;
   let claims: { uid: string; exp: number } | null = null;
   try {
     const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
     if (!isRecord(decoded)) return null;
-    if (decoded.purpose !== purpose || typeof decoded.uid !== "string") return null;
-    if (typeof decoded.exp !== "number" || !notExpired(decoded.exp)) return null;
+    if (decoded.purpose !== purpose) return null;
+    if (typeof decoded.uid !== "string" || decoded.uid.length === 0 || decoded.uid.length > MAX_UID_LENGTH) {
+      return null;
+    }
+    if (typeof decoded.exp !== "number") return null;
+    if (!notExpired(decoded.exp) || decoded.exp > Date.now() + ACCOUNT_TOKEN_MAX_TTL_MS) return null;
     claims = { uid: decoded.uid, exp: decoded.exp };
   } catch {
     return null;
@@ -365,8 +396,6 @@ export async function resumeSession<E extends SessionCtxBase>(
     secure: true,
   });
 }
-
-export type SessionStart = { kind: "started"; version: number } | { kind: "user_missing" };
 
 export async function startSession<E extends SessionCtxBase>(c: Context<E>, user: User): Promise<SessionStart> {
   const state = await accountState(c.env.DB, user.id);
