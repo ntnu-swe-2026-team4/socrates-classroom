@@ -33,6 +33,15 @@ export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
 
+export interface ChatSocketsPorts {
+  readonly authorize?: Authorize;
+  readonly submitRoute?: SubmitRoute;
+  readonly canSubmit?: CanSubmit;
+  readonly openBtw?: OpenBtw;
+  readonly revalidate?: Revalidate;
+  readonly recentRunFailure?: (session: string) => string | undefined;
+}
+
 export class SubmitForbiddenError extends Error {
   constructor() {
     super("Only the thread's student may submit");
@@ -99,24 +108,15 @@ export class ChatSockets {
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
 
-  constructor(
-    harness: PiHarness,
-    registry: RegistryReader,
-    authorize?: Authorize,
-    submitRoute?: SubmitRoute,
-    canSubmit?: CanSubmit,
-    openBtw?: OpenBtw,
-    revalidate?: Revalidate,
-    recentRunFailure?: (session: string) => string | undefined,
-  ) {
+  constructor(harness: PiHarness, registry: RegistryReader, ports: ChatSocketsPorts = {}) {
     this.#harness = harness;
     this.#registry = registry;
-    this.#authorize = authorize;
-    this.#submitRoute = submitRoute;
-    this.#canSubmit = canSubmit;
-    this.#openBtw = openBtw;
-    this.#revalidate = revalidate;
-    this.#recentRunFailure = recentRunFailure;
+    this.#authorize = ports.authorize;
+    this.#submitRoute = ports.submitRoute;
+    this.#canSubmit = ports.canSubmit;
+    this.#openBtw = ports.openBtw;
+    this.#revalidate = ports.revalidate;
+    this.#recentRunFailure = ports.recentRunFailure;
   }
 
   options(): WebSocketsOptions {

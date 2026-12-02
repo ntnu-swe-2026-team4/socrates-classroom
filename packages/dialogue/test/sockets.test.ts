@@ -137,7 +137,7 @@ async function deliver(sockets: ChatSockets, socket: FakeSocket, message: Record
 
 describe("ChatSockets connection lifecycle", () => {
   it("refuses an unauthorized connect with 1008 and never says hello", async () => {
-    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, async () => null);
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, { authorize: async () => null });
     const socket = await connect(sockets);
     expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
     expect(socket.frames("hello")).toHaveLength(0);
@@ -145,7 +145,7 @@ describe("ChatSockets connection lifecycle", () => {
   });
 
   it("a member connect says hello and persists an unbound tagged attachment", async () => {
-    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     expect(socket.frames("hello")).toHaveLength(1);
     expect(socket.attachment).toEqual({ auth: MEMBER });
@@ -153,7 +153,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("watch sends the view once and forwards only the active watch's ops", async () => {
     const harness = new FakeHarness();
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "watch" });
     expect(socket.frames("view")).toHaveLength(1);
@@ -167,15 +167,11 @@ describe("ChatSockets connection lifecycle", () => {
   it("a revalidate-revoked message tears down the watch, the binding, and the record (#595)", async () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
     let revoked = false;
-    const sockets = new ChatSockets(
-      harness.asHarness(),
-      REGISTRY,
-      async () => MEMBER,
-      undefined,
-      undefined,
-      () => Promise.resolve("42"),
-      async () => (revoked ? "revoked" : "member"),
-    );
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, {
+      authorize: async () => MEMBER,
+      openBtw: () => Promise.resolve("42"),
+      revalidate: async () => (revoked ? "revoked" : "member"),
+    });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "btw", id: "b1" });
     expect(socket.frames("result", "view")).toHaveLength(2);
@@ -195,7 +191,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("notifyRunFailure skips detached sockets", async () => {
     const harness = new FakeHarness();
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "watch" });
     expect(socket.frames("view")).toHaveLength(1);
@@ -207,7 +203,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("messages to a bound-but-deleted btw session are rejected as UnknownSession (#595)", async () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "btw", id: "b1", session: "42" });
     expect(socket.frames("error")).toHaveLength(0);
@@ -221,7 +217,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("a superseded watch cannot clobber the newer watch's stream (#598)", async () => {
     const harness = new FakeHarness();
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "watch" });
     const first = harness.watches.get(ROOT_SESSION);
@@ -251,7 +247,7 @@ describe("ChatSockets connection lifecycle", () => {
       release = res;
     });
     const harness = new FakeHarness({ watchGate: gate });
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
     const watching = deliver(sockets, socket, { type: "watch" });
     await Promise.resolve();
@@ -265,10 +261,13 @@ describe("ChatSockets connection lifecycle", () => {
   it("disconnectUser shuts down only that member's sockets", async () => {
     const harness = new FakeHarness();
     const identities: SocketIdentity[] = [];
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => {
-      const identity = identities.length === 0 ? MEMBER : identities.length === 1 ? { ...MEMBER, userId: "u2" } : GUEST;
-      identities.push(identity);
-      return identity;
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, {
+      authorize: async () => {
+        const identity =
+          identities.length === 0 ? MEMBER : identities.length === 1 ? { ...MEMBER, userId: "u2" } : GUEST;
+        identities.push(identity);
+        return identity;
+      },
     });
     const mine = await connect(sockets);
     const other = await connect(sockets);
@@ -284,7 +283,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("reattach restores identity and binding from the persisted attachment", async () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = new FakeSocket({
       auth: { userId: "u1", participantId: "p1", version: 3 },
       session: "42",
@@ -296,7 +295,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("reattach refuses revoked sockets and sockets without a parsable attachment", async () => {
     const harness = new FakeHarness();
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const revoked = new FakeSocket({ auth: MEMBER });
     const anonymous = new FakeSocket(null);
     await sockets.reattach([revoked.asConnection(), anonymous.asConnection()], async () => "revoked");
@@ -307,7 +306,7 @@ describe("ChatSockets connection lifecycle", () => {
 
   it("notifyRunFailure reaches exactly the sockets bound to the session and dedupes per failure", async () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
-    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const root = await connect(sockets);
     const side = await connect(sockets);
     await deliver(sockets, side, { type: "btw", id: "b1", session: "42" });

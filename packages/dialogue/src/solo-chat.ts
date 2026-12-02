@@ -36,20 +36,18 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
   );
 
-  readonly sockets: ChatSockets = new ChatSockets(
-    this.core.harness,
-    this.core.registry,
-    async (request) => {
+  readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
+    authorize: async (request) => {
       const identity = await this.authorize(request);
       if (identity) await this.rememberStudentLang(request, identity);
       return identity;
     },
-    (handle, input, options) => this.routeSubmit(handle, input, options),
-    (identity) => this.canSubmit(identity),
-    () => forkBtw(this.core.harness, this.core.btw),
-    (identity) => this.revalidate(identity),
-    (session) => this.tracker.recentRunFailure(session),
-  );
+    submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
+    canSubmit: (identity) => this.canSubmit(identity),
+    openBtw: () => forkBtw(this.core.harness, this.core.btw),
+    revalidate: (identity) => this.revalidate(identity),
+    recentRunFailure: (session) => this.tracker.recentRunFailure(session),
+  });
 
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
