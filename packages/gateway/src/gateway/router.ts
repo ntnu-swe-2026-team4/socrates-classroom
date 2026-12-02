@@ -86,11 +86,6 @@ const deadlineError = (what: string): Error => {
   return error;
 };
 
-const deadlineRejection = (ms: number, what: string): Promise<never> =>
-  new Promise((_, reject) => {
-    setTimeout(() => reject(deadlineError(what)), ms);
-  });
-
 export class Router {
   readonly #deps: RouterDeps;
   readonly #deadlineMs: number;
@@ -181,15 +176,30 @@ export class Router {
     }
   }
 
-  #call<T>(shard: string, what: string, operation: (stub: LlmLedgerShard) => Promise<T>): Promise<CallOutcome<T>> {
+  /** One ledger RPC bounded by a deadline; the deadline's timer is always cleared, never leaked. */
+  async #call<T>(
+    shard: string,
+    what: string,
+    operation: (stub: LlmLedgerShard) => Promise<T>,
+  ): Promise<CallOutcome<T>> {
     const namespace = this.#deps.ledger;
-    if (!namespace) return Promise.resolve({ kind: "failed" });
-    return Promise.race([operation(namespace.getByName(shard)), deadlineRejection(this.#deadlineMs, what)])
-      .then((value): CallOutcome<T> => ({ kind: "ok", value }))
-      .catch((error: unknown): CallOutcome<T> => {
-        this.#warnOnce(shard, what, error);
-        return { kind: "failed" };
-      });
+    if (!namespace) return { kind: "failed" };
+    let cancelDeadline = (): void => {};
+    try {
+      const value = await Promise.race([
+        operation(namespace.getByName(shard)),
+        new Promise<never>((_, reject) => {
+          const timer = setTimeout(() => reject(deadlineError(what)), this.#deadlineMs);
+          cancelDeadline = () => clearTimeout(timer);
+        }),
+      ]);
+      return { kind: "ok", value };
+    } catch (error) {
+      this.#warnOnce(shard, what, error);
+      return { kind: "failed" };
+    } finally {
+      cancelDeadline();
+    }
   }
 
   async #admit(candidates: Candidate[]): Promise<{ admitted: boolean[]; degraded: boolean }> {
