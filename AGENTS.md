@@ -6,13 +6,13 @@ This root file holds workspace routing, global commands, and repo-wide workflow 
 
 ## Workspace routing map
 
-| Path              | Role                                                                                                                              | Local instructions      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                           | `apps/web/AGENTS.md`    |
-| `apps/server`     | Thin Worker composition root, DO exports, D1 migrations, `providers.config.yaml`, integration tests                               | `apps/server/AGENTS.md` |
-| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                 | `packages/AGENTS.md`    |
-| `docs/`           | Single-source-of-truth (SSOT) documentation tree and changelog fragments (`docs/changelog.d/`)                                    | `docs/AGENTS.md`        |
-| `.agents/skills/` | Third-party Agent Skills pinned in `skills-lock.json` (`npx skills update`); project knowledge belongs in `docs/` and `AGENTS.md` | —                       |
+| Path              | Role                                                                                                                                                                       | Local instructions      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                                                                    | `apps/web/AGENTS.md`    |
+| `apps/server`     | Thin Worker composition root, DO exports, D1 migrations, `providers.config.yaml`, integration tests                                                                        | `apps/server/AGENTS.md` |
+| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                                                          | `packages/AGENTS.md`    |
+| `docs/`           | Single-source-of-truth (SSOT) documentation tree and changelog fragments (`docs/changelog.d/`)                                                                             | `docs/AGENTS.md`        |
+| `.agents/skills/` | Agent Skills: third-party skills pinned in `skills-lock.json` (`npx skills update`) and repo-local workflow skills (e.g. [`org-board`](.agents/skills/org-board/SKILL.md)) | —                       |
 
 ## Global commands
 
@@ -42,5 +42,5 @@ pnpm docs:check                     # SSOT map, internal links/anchors, retired-
 - **Root-cause fixes & illegal-state elimination**: solve problems at their root rather than patching symptoms or hacking around tests. Prefer structural and type-level guarantees — make illegal states unrepresentable (discriminated unions, parse-don't-validate at boundaries, single source of truth) — so an entire bug class cannot recur by construction. Refactor the owning module cleanly when the design is the flaw; if the true fix crosses unrelated boundaries outside the task scope, surface the root cause and propose a scoped refactor rather than silently landing a band-aid patch.
 - Prioritize correctness and clarity over premature optimization; prefer extending existing modules over scattering tiny files.
 - **Design research before implementing**: for any feature or non-trivial change, verify current industry best practices against live upstream sources (use the `staying-current` skill — never rely on training memory) and record the chosen design + rejected alternatives for the PR template's Design Review section.
-- **Issues & PRs**: follow `CONTRIBUTING.md` (issue types, project fields, issue-first discussion, docs sync, `docs/changelog.d/` fragments via `pnpm changelog:new`) and `.github/` templates.
+- **Issues & PRs**: manage issues and the org board via the [`org-board` skill](.agents/skills/org-board/SKILL.md); follow [`CONTRIBUTING.md`](CONTRIBUTING.md) (issue-first discussion, PRs, docs sync, `docs/changelog.d/` fragments via `pnpm changelog:new`) and `.github/` templates.
 - **Operational guardrails**: never place API keys or secrets under `apps/web` or `VITE_*` variables (browser bundle); keep deploys going through CI (`deploy.yml` / `release.yml`) rather than manual local deploys.

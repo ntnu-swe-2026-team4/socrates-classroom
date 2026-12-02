@@ -6,13 +6,13 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 
 ### 1. Guides (`docs/guides/`) — task-oriented
 
-| Domain                                                         | Single source           | Update when                                                      |
-| -------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| Local development (setup, secrets, commands, DB, mock)         | `guides/development.md` | when dev commands, prerequisites, or local behavior changes      |
-| Cloudflare `cf` CLI, multi-env deploy, secrets & CI/CD         | `guides/deployment.md`  | when the `cf` workflow, environments, or CI/CD changes           |
-| Third-party SSO setup (Google / Facebook OAuth)                | `guides/sso.md`         | when OAuth providers, redirect URIs, or secret rotation changes  |
-| Product overview, quickstart & entry portal                    | `../README.md`          | when product positioning, top-level stack, or entry links change |
-| Contribution workflow (issue types, fields, PR & release flow) | `../CONTRIBUTING.md`    | when the contribution or release workflow changes                |
+| Domain                                                            | Single source           | Update when                                                      |
+| ----------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| Local development (setup, secrets, commands, DB, mock)            | `guides/development.md` | when dev commands, prerequisites, or local behavior changes      |
+| Cloudflare `cf` CLI, multi-env deploy, secrets & CI/CD            | `guides/deployment.md`  | when the `cf` workflow, environments, or CI/CD changes           |
+| Third-party SSO setup (Google / Facebook OAuth)                   | `guides/sso.md`         | when OAuth providers, redirect URIs, or secret rotation changes  |
+| Product overview, quickstart & entry portal                       | `../README.md`          | when product positioning, top-level stack, or entry links change |
+| Contribution workflow (issue-first, PR, docs sync & release flow) | `../CONTRIBUTING.md`    | when the contribution or release workflow changes                |
 
 ### 2. Architecture (`docs/architecture/`) — understanding-oriented
 
