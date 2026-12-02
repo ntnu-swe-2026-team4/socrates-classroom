@@ -1005,8 +1005,11 @@ export function authRoutes(ports: IdentityPorts) {
         if (account?.email) {
           const allowed = await allowIdentifier(c, FORGOT_EMAIL_SCOPE, account.email, 1, FORGOT_EMAIL_COOLDOWN_MS);
           if (allowed) {
-            const base = c.env.PUBLIC_BASE_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
-            const mail = { to: account.email, lang: account.lang, link: `${base}/reset-password#token=${token}` };
+            const mail = {
+              to: account.email,
+              lang: account.lang,
+              link: `${publicBase(c)}/reset-password#token=${token}`,
+            };
             c.executionCtx.waitUntil(
               sendPasswordResetEmail(c.env, { ...mail, minutes: PASSWORD_RESET_TTL_MINUTES }).catch(
                 (error: unknown) => {
@@ -1057,7 +1060,7 @@ interface ProviderRuntime {
 }
 
 function providerRuntime(c: Ctx, provider: OAuthProvider): ProviderRuntime | null {
-  const base = c.env.PUBLIC_BASE_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
+  const base = publicBase(c);
   if (provider === "google") {
     const clientId = c.env.GOOGLE_CLIENT_ID;
     const clientSecret = c.env.GOOGLE_CLIENT_SECRET;

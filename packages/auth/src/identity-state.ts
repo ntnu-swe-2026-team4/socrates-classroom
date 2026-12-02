@@ -67,7 +67,7 @@ export const OAUTH_UNBIND_ALLOWED = `EXISTS (SELECT 1 FROM user_identities WHERE
   AND (EXISTS (SELECT 1 FROM users WHERE id = $id AND ${HAS_VERIFIED_LOGIN_METHOD})
        OR (SELECT COUNT(*) FROM user_identities WHERE user_id = $id) > 1)`;
 
-export async function identityPresence(db: Db, userId: string, method: string): Promise<boolean> {
+export async function identityPresence(db: Db, userId: string, method: "email" | OAuthProvider): Promise<boolean> {
   if (method === "email") {
     const row = await one<{ ok: number }>(
       db,
