@@ -1,1 +1,1 @@
-- ReportRunner 重跑改以 episode 取代進行中的生成:過期 run 的寫入被 episode 檢查與 `status='pending'` 條件寫入雙重攔截,DO eviction 後由持久化 episode 復原,`partial`/`failed` 由顯式轉移表決定而非反推 nullable 欄位(#599)
+- ReportRunner 重跑改以 episode 取代進行中的生成:`reports` 資料表新增 `run_episode` 欄位,完成/失敗寫入以 `status='pending' AND run_episode = $episode` 於 D1 端強制 CAS——即使 rerun 已把 status 重置回 pending,過期 episode 的寫入仍被資料庫拒絕;過期 run 另受 DO episode 檢查攔截,DO eviction 後由持久化 episode 復原,`partial`/`failed` 由顯式轉移表決定而非反推 nullable 欄位(#599)
