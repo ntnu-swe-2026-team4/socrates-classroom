@@ -37,6 +37,7 @@ function canPlaySound(): boolean {
 }
 
 const audioCache = new Map<SoundName, HTMLAudioElement>();
+const activeClones = new Set<HTMLAudioElement>();
 
 function getAudio(name: SoundName): HTMLAudioElement | null {
   if (typeof Audio === "undefined") return null;
@@ -58,7 +59,11 @@ export function playSound(name: SoundName, volume = 0.5): void {
   const instance = base.cloneNode();
   if (!(instance instanceof HTMLAudioElement)) return;
   instance.volume = Math.max(0, Math.min(1, volume));
-  instance.play()?.catch(() => {});
+  activeClones.add(instance);
+  instance.addEventListener("ended", () => activeClones.delete(instance), { once: true });
+  instance.play()?.catch(() => {
+    activeClones.delete(instance);
+  });
 }
 
 // ==========================================
@@ -205,12 +210,18 @@ if (typeof window !== "undefined") {
       pendingNarration = null;
       playNarration(name, volume);
     }
+    if (pendingHold) {
+      const { name, volume } = pendingHold;
+      pendingHold = null;
+      startHoldSound(name, volume);
+    }
   };
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
 }
 
 let holdAudio: HTMLAudioElement | null = null;
+let pendingHold: { name: SoundName; volume: number } | null = null;
 
 export function startHoldSound(name: SoundName, volume = 0.65): void {
   if (!canPlaySound() || typeof Audio === "undefined") return;
@@ -223,10 +234,13 @@ export function startHoldSound(name: SoundName, volume = 0.65): void {
   audio.loop = true;
   audio.volume = Math.max(0, Math.min(1, volume));
   holdAudio = audio;
-  audio.play()?.catch(() => {});
+  audio.play()?.catch(() => {
+    pendingHold = { name, volume };
+  });
 }
 
 export function stopHoldSound(): void {
+  pendingHold = null;
   if (holdAudio) {
     holdAudio.pause();
     holdAudio.currentTime = 0;
@@ -237,6 +251,10 @@ export function stopHoldSound(): void {
 export function stopAllSounds(): void {
   stopNarration();
   stopHoldSound();
+  for (const instance of activeClones) {
+    instance.pause();
+  }
+  activeClones.clear();
   fadeOutBgm(150, false); // 傳入 false，按靜音時保留 desiredBgmVolume，重新打開才會恢復
 }
 

@@ -53,6 +53,43 @@ describe("UX sound engine", () => {
     expect(playMock).toHaveBeenCalledTimes(2);
   });
 
+  it("queues blocked autoplay hold sound and replays on first pointerdown", async () => {
+    localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+
+    const playMock = vi.fn().mockRejectedValueOnce(new Error("NotAllowedError")).mockResolvedValue(undefined);
+
+    class MockAudio {
+      play = playMock;
+      pause = vi.fn();
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+    }
+
+    vi.stubGlobal("Audio", MockAudio);
+
+    startHoldSound("rockMove");
+    await Promise.resolve();
+    expect(playMock).toHaveBeenCalledTimes(1);
+
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(playMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("pauses in-flight one-shot clones on stopAllSounds", () => {
+    localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+
+    const pauseSpy = vi.spyOn(HTMLAudioElement.prototype, "pause");
+    try {
+      playSound("click");
+      stopAllSounds();
+      expect(pauseSpy).toHaveBeenCalled();
+    } finally {
+      pauseSpy.mockRestore();
+    }
+  });
+
   it("fades out BGM smoothly and stops at volume 0", () => {
     vi.useFakeTimers();
     try {
