@@ -74,6 +74,6 @@ export type LlmEndpointPorts = LlmEndpointMode & {
   readonly envSecretOf: (name: string) => string | undefined;
   /** Ceiling on one ledger RPC; a hang must never stall a terminal stream event. */
   readonly settleDeadlineMs?: number;
-  /** Inactivity window after which an unobserved stream settles `error` instead of hanging its lease. */
-  readonly streamActivityGuardMs?: number;
+  /** Ceiling on provider silence (thinking TTFT included); defaults to the ledger lease TTL. */
+  readonly streamProviderStallMs?: number;
 };

@@ -773,13 +773,11 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(settleCalls).toEqual(["lease-blank:error"]);
   });
 
-  it("a stream abandoned without .return() settles error once the activity guard fires (#590)", async () => {
+  it("a consumer that aborts mid-stream without .return() settles ok through its AbortSignal and records no usage (#590)", async () => {
     const settleCalls: Array<{ lease: string; verdict: string }> = [];
-    const releaseCalls: string[] = [];
-    let gateOpen: (() => void) | undefined;
-    const firstPull = new Promise<void>((resolve) => {
-      gateOpen = resolve;
-    });
+    const recorded: LlmUsageSample[] = [];
+    let innerClosed = false;
+    const controller = new AbortController();
     const testProvider = createProvider({
       id: "test-abandon",
       name: "test-abandon",
@@ -801,30 +799,51 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
       ],
       api: {
         "openai-completions": {
-          stream: (model: Model<"openai-completions">) =>
+          stream: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
             lazyStream(model, async () =>
               (async function* (): AsyncGenerator<AssistantMessageEvent> {
-                await firstPull;
-                yield {
-                  type: "text_delta",
-                  contentIndex: 0,
-                  delta: "dangling",
-                  partial: assistantResult("test-abandon", "m-1", "dangling"),
-                };
-                await new Promise(() => {}); // the delegate never terminates
+                try {
+                  yield {
+                    type: "text_delta",
+                    contentIndex: 0,
+                    delta: "dangling",
+                    partial: assistantResult("test-abandon", "m-1", "dangling"),
+                  };
+                  // the provider keeps "generating" until the caller's abort unwinds it
+                  await new Promise<void>((resolve) => {
+                    options?.signal?.addEventListener("abort", () => resolve(), { once: true });
+                  });
+                  yield {
+                    type: "error",
+                    reason: "aborted",
+                    error: errorMessage("test-abandon", "m-1", "aborted", 7),
+                  };
+                } finally {
+                  innerClosed = true;
+                }
               })(),
             ),
-          streamSimple: (model: Model<"openai-completions">) =>
+          streamSimple: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
             lazyStream(model, async () =>
               (async function* (): AsyncGenerator<AssistantMessageEvent> {
-                await firstPull;
-                yield {
-                  type: "text_delta",
-                  contentIndex: 0,
-                  delta: "dangling",
-                  partial: assistantResult("test-abandon", "m-1", "dangling"),
-                };
-                await new Promise(() => {});
+                try {
+                  yield {
+                    type: "text_delta",
+                    contentIndex: 0,
+                    delta: "dangling",
+                    partial: assistantResult("test-abandon", "m-1", "dangling"),
+                  };
+                  await new Promise<void>((resolve) => {
+                    options?.signal?.addEventListener("abort", () => resolve(), { once: true });
+                  });
+                  yield {
+                    type: "error",
+                    reason: "aborted",
+                    error: errorMessage("test-abandon", "m-1", "aborted", 7),
+                  };
+                } finally {
+                  innerClosed = true;
+                }
               })(),
             ),
         },
@@ -833,14 +852,11 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
 
     const endpoint = createEndpoint(
       fakePorts({
-        streamActivityGuardMs: 50,
         ledger: {
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-abandon" }),
             admit: async () => [true],
-            release: async (lease: string) => {
-              releaseCalls.push(lease);
-            },
+            release: async () => {},
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -857,26 +873,316 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           },
         ],
         keyOf: async () => "sk-abandon",
-        recordKeyedUsage: async () => {},
+        recordKeyedUsage: async (_decided, sample) => {
+          recorded.push(sample);
+        },
       }),
     );
     registerTestProvider(endpoint, testProvider);
 
     const model = endpoint.groupOf("u_abandon", "interactive");
-    const stream = endpoint.models.streamSimple(model, {
-      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
-    });
+    const stream = endpoint.models.streamSimple(
+      model,
+      { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] },
+      { signal: controller.signal },
+    );
     const iterator = stream[Symbol.asyncIterator]();
-    setTimeout(() => gateOpen?.(), 10);
     const first = await iterator.next();
     expect(first.value?.type).toBe("text_delta");
-    // deliberately never call iterator.return(): for-await break would close the generator
+    // the consumer never calls iterator.return(): the AbortSignal is the abandonment channel
+    controller.abort();
+    const aborted = await iterator.next();
+    expect(aborted.value?.type).toBe("error");
+    expect(await iterator.next()).toMatchObject({ done: true });
+    await vi.waitFor(() => expect(innerClosed).toBe(true), { timeout: 5_000, interval: 25 });
+    expect(settleCalls).toEqual([{ lease: "lease-abandon", verdict: "ok" }]);
+    expect(recorded).toEqual([]);
+  }, 20_000);
+
+  it("a provider that never emits settles error at the stall ceiling and unblocks the consumer (#590)", async () => {
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const testProvider = createProvider({
+      id: "test-stall",
+      name: "test-stall",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-stall",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                await new Promise<never>((_, reject) => {
+                  options?.signal?.addEventListener("abort", () => reject(new Error("stalled provider aborted")), {
+                    once: true,
+                  });
+                });
+                yield {
+                  type: "text_delta",
+                  contentIndex: 0,
+                  delta: "unreachable",
+                  partial: assistantResult("test-stall", "m-1", "unreachable"),
+                };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">, _ctx, options?: StreamOptions) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                await new Promise<never>((_, reject) => {
+                  options?.signal?.addEventListener("abort", () => reject(new Error("stalled provider aborted")), {
+                    once: true,
+                  });
+                });
+                yield {
+                  type: "text_delta",
+                  contentIndex: 0,
+                  delta: "unreachable",
+                  partial: assistantResult("test-stall", "m-1", "unreachable"),
+                };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        streamProviderStallMs: 50,
+        ledger: {
+          getByName: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-stall" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle: async (lease: string, verdict: string) => {
+              settleCalls.push({ lease, verdict });
+            },
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-stall",
+            model: "m-1",
+            credential: "teacher:u_stall",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-stall",
+        recordKeyedUsage: async () => {},
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const model = endpoint.groupOf("u_stall", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("error");
+    expect(res.errorMessage).toContain("stalled provider aborted");
     await vi.waitFor(
       () => {
-        expect(settleCalls).toEqual([{ lease: "lease-abandon", verdict: "error" }]);
+        expect(settleCalls).toEqual([{ lease: "lease-stall", verdict: "error" }]);
       },
       { timeout: 5_000, interval: 25 },
     );
-    expect(releaseCalls).toEqual([]);
+  }, 20_000);
+
+  it("every event re-arms the stall window, so a stream alive with gaps under the window is never killed (#590)", async () => {
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    const testProvider = createProvider({
+      id: "test-gaps",
+      name: "test-gaps",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-gaps",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                for (let i = 0; i < 6; i += 1) {
+                  await sleep(30);
+                  yield {
+                    type: "text_delta",
+                    contentIndex: 0,
+                    delta: "x",
+                    partial: assistantResult("test-gaps", "m-1", "x"),
+                  };
+                }
+                yield { type: "done", reason: "stop", message: assistantResult("test-gaps", "m-1", "kept alive") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                for (let i = 0; i < 6; i += 1) {
+                  await sleep(30);
+                  yield {
+                    type: "text_delta",
+                    contentIndex: 0,
+                    delta: "x",
+                    partial: assistantResult("test-gaps", "m-1", "x"),
+                  };
+                }
+                yield { type: "done", reason: "stop", message: assistantResult("test-gaps", "m-1", "kept alive") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        streamProviderStallMs: 50,
+        ledger: {
+          getByName: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-gaps" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle: async (lease: string, verdict: string) => {
+              settleCalls.push({ lease, verdict });
+            },
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-gaps",
+            model: "m-1",
+            credential: "teacher:u_gaps",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-gaps",
+        recordKeyedUsage: async () => {},
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const model = endpoint.groupOf("u_gaps", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("stop");
+    expect(settleCalls).toEqual([{ lease: "lease-gaps", verdict: "ok" }]);
+  }, 20_000);
+
+  it("the default provider-stall ceiling is lease-TTL-scale: slow TTFT is never aggressively killed (#590)", async () => {
+    const { STREAM_PROVIDER_STALL_MS } = await import("@socrates/gateway/endpoint/adapter");
+    const { LEDGER_LEASE_TTL_MS } = await import("@socrates/gateway/gateway/ledger");
+    expect(STREAM_PROVIDER_STALL_MS).toBe(LEDGER_LEASE_TTL_MS);
+
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    const testProvider = createProvider({
+      id: "test-ttft",
+      name: "test-ttft",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-ttft",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                await sleep(150); // silent TTFT far beyond any aggressive short guard
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("test-ttft", "m-1", "thought it through"),
+                };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                await sleep(150);
+                yield {
+                  type: "done",
+                  reason: "stop",
+                  message: assistantResult("test-ttft", "m-1", "thought it through"),
+                };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        ledger: {
+          getByName: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-ttft" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle: async (lease: string, verdict: string) => {
+              settleCalls.push({ lease, verdict });
+            },
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-ttft",
+            model: "m-1",
+            credential: "teacher:u_ttft",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-ttft",
+        recordKeyedUsage: async () => {},
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const model = endpoint.groupOf("u_ttft", "interactive");
+    const res = await endpoint.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+    });
+    expect(res.stopReason).toBe("stop");
+    expect(settleCalls).toEqual([{ lease: "lease-ttft", verdict: "ok" }]);
   }, 20_000);
 });

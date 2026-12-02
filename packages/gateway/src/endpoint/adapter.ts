@@ -23,6 +23,7 @@ import { createAI } from "agents/models/pi-ai";
 import { aiRunOf } from "../ai-run";
 import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
+import { LEDGER_LEASE_TTL_MS } from "../gateway/ledger";
 import { isKeyedCredential, Router, type RouteDecision } from "../gateway/router";
 import type {
   LlmCredentialRef,
@@ -255,71 +256,83 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
 /**
  * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
  * transition. Terminal events settle in event order (done→ok, error→error/ok-for-abort); the
- * finally covers a normally-closed generator; the inactivity guard covers an abandoned stream
- * (consumer stops iterating without `.return()`) or a provider that never terminates — neither
- * waits out the 600s lease TTL (#590). Verdicts are monotonic: first terminator wins, later
- * settles of the opposite polarity are attribution-only (the DO records the verdict without a
- * slot and the other polarity only resets/re-arms cooldown counters).
+ * finally covers every other exit (throw, consumer `.return()`, stream ending without a
+ * terminal event). One stall guard covers the remaining way a stream dies: no event — before
+ * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
+ * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing settles
+ * `error` once and aborts the provider request, so a consumer's pending `next()` unwinds
+ * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
+ * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
+ * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
+ * the same abort source, the explicit channel) or as provider silence above. Verdicts are
+ * monotonic: first terminator wins, later settles of the opposite polarity are
+ * attribution-only (the DO records the verdict without a slot and the other polarity only
+ * resets/re-arms cooldown counters).
  */
 type StreamSettle = { kind: "open" } | { kind: "settled"; verdict: LlmVerdict };
 
-/** No forwarded event for this long means the consumer is gone or the provider stalled; settle once. */
-const STREAM_ACTIVITY_GUARD_MS = 60_000;
+/** Provider-silence ceiling, aligned with the lease TTL: the resource horizon, not an aggressive
+ * short timeout that kills 65s thinking models. */
+export const STREAM_PROVIDER_STALL_MS = LEDGER_LEASE_TTL_MS;
 
 async function* groupStream(
   context: GroupContext,
   scope: GroupScope,
-  delegate: (target: Model<Api>, apiKey: string | undefined) => AsyncIterable<AssistantMessageEvent>,
-  activityGuardMs: number,
+  delegate: (
+    target: Model<Api>,
+    apiKey: string | undefined,
+    signal: AbortSignal,
+  ) => AsyncIterable<AssistantMessageEvent>,
+  stallMs: number,
+  callerSignal: AbortSignal | undefined,
 ): AsyncGenerator<AssistantMessageEvent> {
   const picked = await pickOf(context, scope);
   if (picked.kind === "none") throw new NoAvailableModelError();
   const decision = picked.kind === "routed" ? picked.decision : null;
+  const decided = decision && isKeyedCredential(decision.entry.credential) ? decidedOf(decision) : null;
   let settled: StreamSettle = { kind: "open" };
-  let guard: ReturnType<typeof setTimeout> | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
-  const disarmGuard = (): void => {
-    if (guard === null) return;
-    clearTimeout(guard);
-    guard = null;
-  };
-  const armGuard = (): void => {
-    if (guard !== null) clearTimeout(guard);
-    guard = setTimeout(() => {
-      guard = null;
-      if (settled.kind !== "open") return;
-      settled = { kind: "settled", verdict: "error" };
-      if (decision) void context.router.settle(decision, "error");
-    }, activityGuardMs);
+  const disarm = (): void => {
+    if (timer === null) return;
+    clearTimeout(timer);
+    timer = null;
   };
   const settleOnce = async (verdict: LlmVerdict): Promise<void> => {
     if (settled.kind === "settled") return;
     settled = { kind: "settled", verdict };
-    disarmGuard();
+    disarm();
     if (decision) await context.router.settle(decision, verdict);
   };
 
-  armGuard();
+  /** One abort source for the provider request: the caller's signal plus the stall guard. */
+  const stall = new AbortController();
+  const abortFromCaller = (): void => stall.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) stall.abort();
+    else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
+  }
+  const fireStall = (): void => {
+    timer = null;
+    if (settled.kind === "settled") return;
+    void settleOnce("error");
+    stall.abort();
+  };
+
+  // The pick RPCs before the guard are deadline-bounded or fail-open at the router and are not
+  // the stall guard's concern.
+  timer = setTimeout(fireStall, stallMs);
   try {
-    const apiKey = await resolveApiKey(
-      context,
-      decision && isKeyedCredential(decision.entry.credential) ? decidedOf(decision) : null,
-    );
-    for await (const event of delegate(picked.member, apiKey)) {
-      armGuard();
+    const apiKey = await resolveApiKey(context, decided);
+    for await (const event of delegate(picked.member, apiKey, stall.signal)) {
+      disarm();
+      timer = setTimeout(fireStall, stallMs);
       if (event.type === "done") {
-        if (decision && isKeyedCredential(decision.entry.credential)) {
-          await recordKeyedUsageSafe(context, decidedOf(decision), event.message);
-        }
+        if (decided) await recordKeyedUsageSafe(context, decided, event.message);
         await settleOnce("ok");
       } else if (event.type === "error") {
-        if (
-          decision &&
-          isKeyedCredential(decision.entry.credential) &&
-          event.reason === "error" &&
-          carriesUsage(event.error)
-        ) {
-          await recordKeyedUsageSafe(context, decidedOf(decision), event.error);
+        if (decided && event.reason === "error" && carriesUsage(event.error)) {
+          await recordKeyedUsageSafe(context, decided, event.error);
         }
         await settleOnce(event.reason === "aborted" ? "ok" : "error");
       }
@@ -327,11 +340,9 @@ async function* groupStream(
     }
     await settleOnce("error");
   } finally {
-    disarmGuard();
-    if (settled.kind === "open") {
-      settled = { kind: "settled", verdict: "error" };
-      if (decision) await context.router.settle(decision, "error");
-    }
+    disarm();
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+    await settleOnce("error");
   }
 }
 
@@ -365,11 +376,7 @@ function makeGroupModel(id: string, fallback: Model<Api>): Model<Api> {
   };
 }
 
-function groupProviderOf(
-  context: GroupContext,
-  materialized: Map<string, Model<Api>>,
-  streamGuardMs: number,
-): Provider {
+function groupProviderOf(context: GroupContext, materialized: Map<string, Model<Api>>, stallMs: number): Provider {
   const base = createProvider({
     id: GROUP_PROVIDER_ID,
     name: GROUP_PROVIDER_ID,
@@ -387,8 +394,10 @@ function groupProviderOf(
           groupStream(
             context,
             scopeOf(model),
-            (target, apiKey) => context.models.stream(target, ctx, forwardApiKey(options, apiKey)),
-            streamGuardMs,
+            (target, apiKey, signal) =>
+              context.models.stream(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
+            stallMs,
+            options?.signal,
           ),
         ),
       streamSimple: (model: Model<Api>, ctx: TranscriptContext, options?: SimpleStreamOptions) =>
@@ -396,8 +405,10 @@ function groupProviderOf(
           groupStream(
             context,
             scopeOf(model),
-            (target, apiKey) => context.models.streamSimple(target, ctx, forwardApiKey(options, apiKey)),
-            streamGuardMs,
+            (target, apiKey, signal) =>
+              context.models.streamSimple(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
+            stallMs,
+            options?.signal,
           ),
         ),
     },
@@ -459,7 +470,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     secretOf: ports.envSecretOf,
     settleDeadlineMs: ports.settleDeadlineMs,
   });
-  const streamGuardMs = ports.streamActivityGuardMs ?? STREAM_ACTIVITY_GUARD_MS;
+  const stallMs = ports.streamProviderStallMs ?? STREAM_PROVIDER_STALL_MS;
   const bundle = modelsBundleOf(ports);
   const context: GroupContext = {
     models: bundle.models,
@@ -478,7 +489,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     return created;
   };
   for (const trafficClass of TRAFFIC_CLASSES) ensureGroupModel(trafficClass);
-  bundle.models.setProvider(groupProviderOf(context, materialized, streamGuardMs));
+  bundle.models.setProvider(groupProviderOf(context, materialized, stallMs));
   const models = readonlyModelsFacade(bundle.models, ensureGroupModel);
 
   const endpoint: LlmEndpoint = {
