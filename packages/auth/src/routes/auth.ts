@@ -78,8 +78,8 @@ import {
 } from "@socrates/lib";
 import {
   HAS_EMAIL_LOGIN_METHOD,
-  HAS_VERIFIED_LOGIN_METHOD,
   LACKS_EMAIL_LOGIN_METHOD,
+  OAUTH_UNBIND_ALLOWED,
   type MethodSetRow,
   emailMethodOf,
   identityPresence,
@@ -243,27 +243,16 @@ interface EmailClaimRow {
   id: string;
   email_verified_at: string | null;
   created_at: string;
-  session_version: number;
-}
-
-/** The account taken over by re-registration, carrying the post-bump session
- * version: callers MUST build the new session from this version, which keeps
- * "bump, then issue the replacement session" the only representable order. */
-interface TakenOverAccount {
-  id: string;
-  version: number;
 }
 
 async function takeoverStaleUnverified(
   db: Ctx["env"]["DB"],
   email: string,
   next: { name: string; hash: string; lang: Lang },
-): Promise<TakenOverAccount | null> {
-  const row = await one<EmailClaimRow>(
-    db,
-    "SELECT id, email_verified_at, created_at, session_version FROM users WHERE email = $email",
-    { email },
-  );
+): Promise<string | null> {
+  const row = await one<EmailClaimRow>(db, "SELECT id, email_verified_at, created_at FROM users WHERE email = $email", {
+    email,
+  });
   if (!row || !isStaleUnverified(row)) return null;
   const result = await run(
     db,
@@ -271,7 +260,7 @@ async function takeoverStaleUnverified(
      WHERE id = $id AND email_verified_at IS NULL`,
     { id: row.id, name: next.name, hash: next.hash, lang: next.lang, at: nowIso() },
   );
-  return result.meta.changes ? { id: row.id, version: row.session_version + 1 } : null;
+  return result.meta.changes ? row.id : null;
 }
 
 async function sendVerificationMail(c: Context<AppEnv>, account: VerifyAccount): Promise<void> {
@@ -660,7 +649,7 @@ export function authRoutes(ports: IdentityPorts) {
         ? await takeoverStaleUnverified(c.env.DB, input.email, { name: input.name, hash, lang: langOf(c) })
         : null;
       if (reclaiming && !taken) fail(409, "conflict");
-      const id = taken ? taken.id : newId("u_");
+      const id = taken ?? newId("u_");
       const at = nowIso();
       try {
         const statements: Array<{ sql: string; params: Record<string, unknown> }> = [];
@@ -694,6 +683,8 @@ export function authRoutes(ports: IdentityPorts) {
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       await ports.ensureParticipant(c.env.DB, classroom.current_activity_id, user, at);
+      // startSession reads the version fresh from the account row (after the
+      // takeover bump), so a concurrent bump can never invalidate the token.
       if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
       return c.json(user);
     })
@@ -703,7 +694,6 @@ export function authRoutes(ports: IdentityPorts) {
       if (await emailPendingClaimed(c.env.DB, input.email)) fail(409, "email_taken");
       const hash = await hashPassword(input.password);
       let id = newId("u_");
-      let taken: TakenOverAccount | null = null;
       try {
         await batch(c.env.DB, [
           {
@@ -720,8 +710,7 @@ export function authRoutes(ports: IdentityPorts) {
           lang: langOf(c),
         });
         if (!overtook) fail(409, "email_taken");
-        taken = overtook;
-        id = overtook.id;
+        id = overtook;
       }
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
@@ -977,17 +966,20 @@ export function authRoutes(ports: IdentityPorts) {
         );
         if (!updated.meta.changes) await failUnbind(c.env.DB, user.id, method);
       } else {
-        const removed = await run(
-          c.env.DB,
-          `DELETE FROM user_identities
-           WHERE user_id = $id AND provider = $provider
-             AND (EXISTS (SELECT 1 FROM users
-                          WHERE id = $id AND ${HAS_VERIFIED_LOGIN_METHOD})
-                  OR (SELECT COUNT(*) FROM user_identities WHERE user_id = $id) > 1)`,
-          { id: user.id, provider: method },
-        );
-        if (!removed.meta.changes) await failUnbind(c.env.DB, user.id, method);
-        await run(c.env.DB, "UPDATE users SET session_version = session_version + 1 WHERE id = $id", { id: user.id });
+        // One atomic batch, both statements gated by the same pre-delete
+        // guard: a refused unbind bumps nothing, and a successful one can
+        // never leave the session-version bump behind if the batch aborts.
+        const results = await batch(c.env.DB, [
+          {
+            sql: `UPDATE users SET session_version = session_version + 1 WHERE id = $id AND ${OAUTH_UNBIND_ALLOWED}`,
+            params: { id: user.id, provider: method },
+          },
+          {
+            sql: `DELETE FROM user_identities WHERE user_id = $id AND provider = $provider AND ${OAUTH_UNBIND_ALLOWED}`,
+            params: { id: user.id, provider: method },
+          },
+        ]);
+        if (!results[0]?.meta.changes) await failUnbind(c.env.DB, user.id, method);
       }
       await resumeSessionWithReauth(c, user, exp);
       return c.body(null, 204);

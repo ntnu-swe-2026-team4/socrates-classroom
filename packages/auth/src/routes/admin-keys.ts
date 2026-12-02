@@ -49,36 +49,37 @@ interface ModelRow {
   sort_order: number;
 }
 
-export type DisableState = { kind: "enabled" } | { kind: "disabled"; by: string; at: string } | { kind: "corrupted" };
+export type DisableState =
+  | { kind: "enabled" }
+  | { kind: "disabled"; by: string | null; at: string }
+  | { kind: "orphan_author"; by: string };
 
-/** Total parser for the `disabled_by`/`disabled_at` pair. The pair is only ever
- * written together, and migration 028 enforces that at the DB boundary
- * (BEFORE INSERT/UPDATE triggers abort any half-write, including the implicit
- * write `ON DELETE SET NULL` would perform) — so `corrupted` is unreachable
- * for every writer going through D1. It is kept as a parsed outcome (not a
- * throw) so a legacy or out-of-band half-write degrades fail-closed instead
- * of failing every request that merely lists keys. */
+/** Total parser for the managed-disable state. `disabled_at` is the state
+ * carrier: a timestamp means the key is disabled, and `disabled_by` is author
+ * metadata that `ON DELETE SET NULL` may clear independently when the author
+ * account is deleted (the key must stay disabled — migration 028 aborts only
+ * the one illegal shape, an author without a timestamp, and the gateway
+ * enables a key on `disabled_at IS NULL`). The parser stays total (not a
+ * throw) so a legacy orphan-author row degrades fail-closed instead of
+ * failing every request that merely lists keys. */
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
-  if (row.disabled_by === null && row.disabled_at === null) return { kind: "enabled" };
-  if (row.disabled_by !== null && row.disabled_at !== null) {
-    return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
-  }
-  return { kind: "corrupted" };
+  if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
+  if (row.disabled_by !== null) return { kind: "orphan_author", by: row.disabled_by };
+  return { kind: "enabled" };
 }
 
-/** Fail-closed projection for the admin console: a corrupted row renders as
- * disabled (never as enabled), with `warnDisableCorruption` supplying the
+/** Fail-closed projection for the admin console: an orphan-author row renders
+ * as disabled (never as enabled), with `warnDisableCorruption` supplying the
  * observability the old throw gave — without letting one bad row take down
  * the whole key list or block healthy-key mutations. */
 function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
   if (state.kind === "enabled") return { disabled: false, disabledAt: null };
-  if (state.kind === "disabled") return { disabled: true, disabledAt: state.at };
-  return { disabled: true, disabledAt: null };
+  return { disabled: true, disabledAt: state.kind === "disabled" ? state.at : null };
 }
 
 function warnDisableCorruption(where: string, target: string): void {
   console.warn(
-    `[admin-keys] teacher_keys ${target}: disabled_by/disabled_at pairing violated in ${where}; rendering fail-closed`,
+    `[admin-keys] teacher_keys ${target}: disabled_by without disabled_at in ${where}; rendering fail-closed`,
   );
 }
 
@@ -133,7 +134,7 @@ export function adminKeyRoutes() {
       return c.json(
         rows.map((row) => {
           const state = disableStateOf(row);
-          if (state.kind === "corrupted")
+          if (state.kind === "orphan_author")
             warnDisableCorruption("GET /admin/teacher-keys", `${row.user_id}/${row.provider_id}`);
           return {
             userId: row.user_id,
@@ -168,11 +169,11 @@ export function adminKeyRoutes() {
         );
         if (!target) fail(404, "not_found");
         const targetState = disableStateOf(target);
-        if (targetState.kind === "corrupted") {
+        if (targetState.kind === "orphan_author") {
           warnDisableCorruption("PATCH /admin/teacher-keys", `${userId}/${provider}`);
         }
         // Only a row whose parsed state exactly matches the request is a no-op;
-        // a corrupted row falls through to the paired write below, which
+        // an orphan-author row falls through to the paired write below, which
         // repairs it.
         if (
           (targetState.kind === "disabled" && input.disabled) ||

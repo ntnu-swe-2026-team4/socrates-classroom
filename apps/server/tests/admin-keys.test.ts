@@ -203,7 +203,7 @@ describe("admin BYOK credential layer (#354)", () => {
   });
 });
 
-describe("teacher-key disable pairing (#603)", () => {
+describe("teacher-key managed-disable state (#603)", () => {
   async function seedTeacherKey(): Promise<{ userId: string; provider: string }> {
     const res = await call("/api/settings/keys/openrouter", putInit({ key: "sk-or-v1-pairing123" }, student));
     expect(res.status).toBe(200);
@@ -218,7 +218,7 @@ describe("teacher-key disable pairing (#603)", () => {
     return { userId: row.user_id, provider: row.provider_id };
   }
 
-  test("toggle disable/enable keeps disabled_by and disabled_at paired", async () => {
+  test("toggle disable/enable writes disabled_by and disabled_at together", async () => {
     const key = await seedTeacherKey();
     const disable = await call(
       `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
@@ -249,19 +249,19 @@ describe("teacher-key disable pairing (#603)", () => {
     expect(enabledRow?.disabled_at).toBeNull();
   });
 
-  test("a half-written disable state renders fail-closed without taking down the admin console", async () => {
+  test("an orphan author (disabled_by without disabled_at) renders fail-closed without taking down the admin console", async () => {
     const key = await seedTeacherKey();
-    // Simulate a legacy row written before the pairing triggers existed: the
-    // triggers are dropped only for the corruption write, then restored.
-    await run(env.DB, "DROP TRIGGER teacher_keys_disable_pairing_update");
+    // Simulate a legacy half-write: the orphan-author trigger is dropped only
+    // for the corruption write, then restored.
+    await run(env.DB, "DROP TRIGGER teacher_keys_disable_orphan_author_update");
+    await run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
+      actor: "u_fx_admin",
+      uid: key.userId,
+      pid: key.provider,
+    });
     await run(
       env.DB,
-      "UPDATE teacher_keys SET disabled_at = $at, disabled_by = NULL WHERE user_id = $uid AND provider_id = $pid",
-      { at: new Date().toISOString(), uid: key.userId, pid: key.provider },
-    );
-    await run(
-      env.DB,
-      "CREATE TRIGGER teacher_keys_disable_pairing_update BEFORE UPDATE ON teacher_keys WHEN (NEW.disabled_by IS NULL) != (NEW.disabled_at IS NULL) BEGIN SELECT RAISE(ABORT, 'teacher_keys.disabled_by/disabled_at pairing violated'); END",
+      "CREATE TRIGGER teacher_keys_disable_orphan_author_update BEFORE UPDATE ON teacher_keys WHEN NEW.disabled_by IS NOT NULL AND NEW.disabled_at IS NULL BEGIN SELECT RAISE(ABORT, 'teacher_keys.disabled_by without disabled_at'); END",
     );
 
     // One corrupted row must not 500 the whole list nor block healthy-key
@@ -273,6 +273,7 @@ describe("teacher-key disable pairing (#603)", () => {
       (row) => str(row, "userId") === key.userId && str(row, "provider") === key.provider,
     );
     expect(field(corrupted, "disabled")).toBe(true);
+    expect(field(corrupted, "disabledAt")).toBeNull();
 
     // The corrupted key also reads as disabled to the toggle (fail-closed), so
     // a re-enable is a real mutation, not a "no change" no-op.
@@ -291,34 +292,30 @@ describe("teacher-key disable pairing (#603)", () => {
     expect(repaired?.disabled_at).toBeNull();
   });
 
-  test("the DB pairing trigger blocks half-written disable states at the boundary", async () => {
+  test("the DB boundary aborts an orphan author; ON DELETE SET NULL keeps the key disabled (#603)", async () => {
     const key = await seedTeacherKey();
-    await expect(
-      run(
-        env.DB,
-        "UPDATE teacher_keys SET disabled_at = $at, disabled_by = NULL WHERE user_id = $uid AND provider_id = $pid",
-        { at: new Date().toISOString(), uid: key.userId, pid: key.provider },
-      ),
-    ).rejects.toThrow(/pairing violated/);
+    // The only illegal shape is an author without a disable timestamp.
     await expect(
       run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
         actor: "u_fx_admin",
         uid: key.userId,
         pid: key.provider,
       }),
-    ).rejects.toThrow(/pairing violated/);
+    ).rejects.toThrow(/disabled_by without disabled_at/);
     await expect(
       run(
         env.DB,
-        "INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, disabled_at) VALUES ($uid, 'openrouter', 'enc', '0000', $at)",
+        "INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, disabled_by) VALUES ($uid, 'openrouter', 'enc', '0000', $actor)",
         {
           uid: `u_${crypto.randomUUID()}`,
-          at: new Date().toISOString(),
+          actor: "u_fx_admin",
         },
       ),
-    ).rejects.toThrow(/pairing violated/);
-    // The trigger also fires for the implicit write ON DELETE SET NULL would
-    // perform, so deleting the disabling user cannot silently unpair a row.
+    ).rejects.toThrow(/disabled_by without disabled_at/);
+
+    // Clearing only the author is legal: that is what ON DELETE SET NULL does
+    // when the author account is deleted, and the key must stay disabled —
+    // which is why the gateway enables a key on disabled_at IS NULL.
     const disabler = `u_${crypto.randomUUID()}`;
     await run(env.DB, "INSERT INTO users (id, name, lang, created_at) VALUES ($id, 'disabler', 'zh', $at)", {
       id: disabler,
@@ -329,7 +326,21 @@ describe("teacher-key disable pairing (#603)", () => {
       "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
       { actor: disabler, at: new Date().toISOString(), uid: key.userId, pid: key.provider },
     );
-    await expect(run(env.DB, "DELETE FROM users WHERE id = $id", { id: disabler })).rejects.toThrow(/pairing violated/);
+    await run(env.DB, "DELETE FROM users WHERE id = $id", { id: disabler });
+    const row = await one<{ disabled_by: string | null; disabled_at: string | null }>(
+      env.DB,
+      "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    expect(row?.disabled_by).toBeNull();
+    expect(row?.disabled_at).not.toBeNull();
+    const list = await call("/api/admin/teacher-keys", { headers: { Cookie: admin } });
+    expect(list.status).toBe(200);
+    const status = rows(await list.json()).find(
+      (r) => str(r, "userId") === key.userId && str(r, "provider") === key.provider,
+    );
+    expect(field(status, "disabled")).toBe(true);
+    expect(field(status, "disabledAt")).not.toBeNull();
   });
 
   test("paired writes stay legal under the trigger", async () => {

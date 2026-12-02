@@ -58,6 +58,15 @@ export function unbindDecision(
   return email.kind === "unverified" ? { kind: "last_verified_method" } : { kind: "last_login_method" };
 }
 
+/** SQL guard for unbinding one OAuth identity: the identity must be bound and
+ * the method set must keep a login method after the removal (a verified email
+ * method, or more than one OAuth identity). Shared by both statements of the
+ * atomic unbind batch in routes/auth.ts, so the session-version bump and the
+ * delete accept exactly the same pre-delete state. */
+export const OAUTH_UNBIND_ALLOWED = `EXISTS (SELECT 1 FROM user_identities WHERE user_id = $id AND provider = $provider)
+  AND (EXISTS (SELECT 1 FROM users WHERE id = $id AND ${HAS_VERIFIED_LOGIN_METHOD})
+       OR (SELECT COUNT(*) FROM user_identities WHERE user_id = $id) > 1)`;
+
 export async function identityPresence(db: Db, userId: string, method: string): Promise<boolean> {
   if (method === "email") {
     const row = await one<{ ok: number }>(

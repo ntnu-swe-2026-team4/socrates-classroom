@@ -27,7 +27,7 @@ export function portsOf(env: LlmEnv): LlmEndpointPorts {
       if (isTeacherCredential(ref.credential)) {
         const row = await one<KeyRow>(
           env.DB,
-          "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid AND disabled_by IS NULL",
+          "SELECT key_enc FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid AND disabled_at IS NULL",
           { uid: ref.credential.slice(TEACHER_CREDENTIAL_PREFIX.length), pid: ref.provider },
         );
         return row ? decryptKey(env, row.key_enc) : null;
