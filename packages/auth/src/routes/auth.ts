@@ -191,12 +191,28 @@ function previousImageKey(userId: string, token: string | null): string | null {
   return avatarKey(userId, token.slice("image:".length));
 }
 
+/** Single cutoff judgment for the `pending_email` claim window: a pending
+ * address older than `EMAIL_CHANGE_TTL_MINUTES` is released (signup may claim
+ * it) and MUST be treated as absent everywhere it surfaces — identity
+ * overview, claim checks, and the promote UPDATE guard. */
+function pendingEmailOf(
+  row: { pending_email: string | null; pending_email_at: string | null },
+  now = Date.now(),
+): string | null {
+  if (row.pending_email === null || row.pending_email_at === null) return null;
+  const at = Date.parse(row.pending_email_at);
+  return Number.isFinite(at) && at > now - EMAIL_CHANGE_TTL_MINUTES * 60_000 ? row.pending_email : null;
+}
+
+function pendingEmailCutoff(now = Date.now()): string {
+  return new Date(now - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
+}
+
 async function emailPendingClaimed(db: Db, email: string, excludeId = ""): Promise<boolean> {
-  const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
   const row = await one<{ id: string }>(
     db,
     "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id != $id",
-    { email, cutoff, id: excludeId },
+    { email, cutoff: pendingEmailCutoff(), id: excludeId },
   );
   return row !== null;
 }
@@ -442,11 +458,10 @@ export function authRoutes(ports: IdentityPorts) {
       if (row.email === null) fail(409, "email_not_set");
       await requireReauth(c);
       if (input.email === row.email) return c.body(null, 204);
-      const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
       const claimed = await one<{ id: string }>(
         c.env.DB,
         "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id != $id",
-        { email: input.email, cutoff, id: user.id },
+        { email: input.email, cutoff: pendingEmailCutoff(), id: user.id },
       );
       if (claimed) fail(409, "email_taken");
       const at = nowIso();
@@ -537,21 +552,27 @@ export function authRoutes(ports: IdentityPorts) {
       async (c) => {
         const input = c.req.valid("json");
         const claims = await openAccountToken({ env: c.env }, "email_change_verify", input.token, async (uid) => {
-          const row = await one<{ email: string | null; pending_email: string | null }>(
+          const row = await one<{
+            email: string | null;
+            pending_email: string | null;
+            pending_email_at: string | null;
+          }>(
             c.env.DB,
-            "SELECT email, pending_email FROM users WHERE id = $id",
+            "SELECT email, pending_email, pending_email_at FROM users WHERE id = $id",
             { id: uid },
           );
-          return [row?.pending_email ? emailVerifyBinding(row.pending_email) : null, row];
+          const pending = row ? pendingEmailOf(row) : null;
+          return [pending === null ? null : emailVerifyBinding(pending), row];
         });
         const row = claims?.context;
-        if (!claims || !row?.pending_email) fail(400, "verify_token_invalid");
+        const pending = row ? pendingEmailOf(row) : null;
+        if (!claims || pending === null) fail(400, "verify_token_invalid");
         const promoted = await run(
           c.env.DB,
           `UPDATE users
            SET email = pending_email, pending_email = NULL, pending_email_at = NULL, email_verified_at = $at
-           WHERE id = $id AND pending_email = $pending AND email IS NOT NULL`,
-          { id: claims.uid, pending: row.pending_email, at: nowIso() },
+           WHERE id = $id AND pending_email = $pending AND email IS NOT NULL AND pending_email_at > $cutoff`,
+          { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff() },
         ).catch((error: unknown) => {
           if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
             fail(409, "email_taken");
@@ -846,9 +867,14 @@ export function authRoutes(ports: IdentityPorts) {
     .get("/me/identities", async (c) => {
       const user = requireUser(c);
       const version = sessionVersionOf(c);
-      const row = await one<{ email: string | null; email_verified_at: string | null; pending_email: string | null }>(
+      const row = await one<{
+        email: string | null;
+        email_verified_at: string | null;
+        pending_email: string | null;
+        pending_email_at: string | null;
+      }>(
         c.env.DB,
-        "SELECT email, email_verified_at, pending_email FROM users WHERE id = $id",
+        "SELECT email, email_verified_at, pending_email, pending_email_at FROM users WHERE id = $id",
         { id: user.id },
       );
       const linked = await all<{ provider: string; email: string | null; created_at: string }>(
@@ -860,7 +886,7 @@ export function authRoutes(ports: IdentityPorts) {
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       return c.json({
         email: row?.email ? { email: row.email, verified: row.email_verified_at !== null } : null,
-        pendingEmail: row?.pending_email ?? null,
+        pendingEmail: row ? pendingEmailOf(row) : null,
         oauth: linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
             ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
