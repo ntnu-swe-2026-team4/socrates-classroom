@@ -1,14 +1,13 @@
-# 前端架構（web-next）
+# 前端架構
 
-> 日期：2026-11-05 ｜ 更新：2026-11-09（PR #108 UI 收編）｜ 分支：`experiment/web-next` ｜ 狀態：定案
-> 前端 SSOT：頁面集合、route map、stack、契約層。功能存在性見 `feature.md`，API 契約見 `api-contract.md`。
+> 更新日期：2026-12-02
+> 前端架構 SSOT：產品形態、route map、技術棧、契約層與互動設計。功能存在性見 [`reference/features.md`](../reference/features.md)，API 契約見 [`reference/api-contract.md`](../reference/api-contract.md)。
 
 ## 1. 產品形態
 
 - AppShell icon rail 提供首頁、提問和教室。提問頁從登入帳戶開啟單人對話。
-- 語音為主、文字並行
-- 學生零配置：名字唯一必填；ToS 勾選屬入場流程（guest-first 維持；login-first 反轉不收）
-- v3 已裁撤的頁面（側邊欄／題庫／四階段活動／上傳／教室探索／音效）不重建
+- 語音為主、文字並行。
+- 學生零配置：名字唯一必填；ToS 勾選屬入場流程（維持 guest-first）。
 
 ## 2. Route map
 
@@ -27,7 +26,7 @@ flowchart LR
     end
     D --> G
     C --> H["/settings　語言＋登入方式"]
-    subgraph rail[rail 可達（PR #108 收編）]
+    subgraph rail[rail 可達]
         J["/home　首頁"] --> K["/classrooms　教室列表"]
         K --> L["/classrooms/:id　教室詳情"]
         V["/join/i/:token　班級與活動邀請"] --> L
@@ -71,9 +70,9 @@ flowchart LR
 | 17  | `/join/i/:token`                  | 教室邀請                     | 受邀者                             | 預覽邀請。需要帳號時可登入或註冊，明確接受後導向該班或活動                                                                                                                                | #187                 |
 | 18  | `/verify-email`                   | 驗證信箱                     | 收到驗證信的使用者                 | 從 `#token=` 讀 token，按「驗證這個信箱」才送出（apps/web 禁用 `useEffect`，不自動觸發）；成功後從網址移除 token 並提供回教室連結，token 無效或過期時提示並同樣提供回教室連結             | #259                 |
 
-單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](./api-contract.md#55-單人自由提問對話solo-chat281)。
+單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](../reference/api-contract.md#55-單人自由提問對話solo-chat281)。
 
-教室使用 `?tab=` 保存站內分頁，桌面以左側導覽顯示，窄螢幕改成上方導覽。各分頁以 infinite query 讀取 cursor pagination。教室事件在 `ready` 或資源變更時 invalidate 對應 queries，重連後再讀 REST。發文送出失敗時保留 draft 與 idempotency key。邀請依 server 回傳的 scope 顯示接受流程，OAuth 登入後回到原邀請頁。REST 與事件契約見 [API contract](./api-contract.md#41-教室社群與邀請324)。
+教室使用 `?tab=` 保存站內分頁，桌面以左側導覽顯示，窄螢幕改成上方導覽。各分頁以 infinite query 讀取 cursor pagination。教室事件在 `ready` 或資源變更時 invalidate 對應 queries，重連後再讀 REST。發文送出失敗時保留 draft 與 idempotency key。邀請依 server 回傳的 scope 顯示接受流程，OAuth 登入後回到原邀請頁。REST 與事件契約見 [API contract](../reference/api-contract.md#41-教室社群與邀請324)。
 
 Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5 或 7`（關掉瀏覽器後可從教室列表回到進行中活動）。
 
@@ -89,36 +88,39 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 | Server state | **TanStack Query**                                                             | 5.104.5（2026-10-19）                                        | route loader + `ensureQueryData` 沿用現有模式                         |
 | Components   | 手寫 primitives（`components/ui.tsx`，cva＋tailwind-merge）                    | —                                                            | 無第三方元件庫依賴；shadcn 目錄已隨 v3 退役                           |
 | Styling      | Tailwind CSS 4                                                                 | 既有                                                         | `@tailwindcss/vite` 已在用                                            |
-| API client   | **Hono RPC `hc<RpcApp>`**                                                      | hono 4.13.16                                                 | client ~2KB＝typed fetch；見 §4                                       |
+| API client   | **Hono RPC `hc<RpcApi>`**                                                      | hono 4.13.16                                                 | client ~2KB＝typed fetch；見 §4                                       |
 | i18n         | 手寫 typed dictionary（`Record<MessageKey,string>`＋`useT()`）                 | —                                                            | in-place 語言切換（不換頁、保留 React state）已實測；三語編譯期完整性 |
 | 動畫         | three.js（頭像）、sprite sheet `<canvas>` 播放器（rAF 共用 `createFrameLoop`） | 既有                                                         | #83 明訂不從頭重做動畫；lottie-web 已隨故事頁 sprite 化移除           |
 
-資產管線：頭像模型以 gltfpack 壓縮——`npx gltfpack -i public/socrates.glb -o out.glb -cc -kn -vp 16 -vn 16 -vt 16 -vc 16`（7.9MB → 1.8MB，2026-11-05）；`scene.ts` 掛 `MeshoptDecoder` 解壓。每次更新模型後重跑，並驗證 `targetNames`（41 個 viseme／blink／brow morphs）與嘴型動畫存活。
+資產管線：頭像模型以 gltfpack 壓縮——`npx gltfpack -i src/lib/socrates/socrates.glb -o out.glb -cc -kn -vp 16 -vn 16 -vt 16 -vc 16`（7.9MB → 1.8MB，2026-11-05）；`scene.ts` 掛 `MeshoptDecoder` 解壓。每次更新模型後重跑，並驗證 `targetNames`（41 個 viseme／blink／brow morphs）與嘴型動畫存活。landing 故事頁（`src/routes/index.tsx`）以預渲染 WebP sprite sheets（`public/story/`）於 `<canvas>` 播放，更換素材時須同步 bump `ASSET_VERSION`。
 
 不採用：tRPC（非 REST、client ~12KB）；oRPC（typed SSE／OpenAPI 為優勢，待對外 API 需求再評）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA＋Hono 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
 
 ## 4. 契約層（前後端溝通）
 
-```
-apps/server  export type RpcApp = ReturnType<typeof createApp>    ← 型別唯一來源（composition root）
-packages/contract  zod schema（請求/回應驗證）＋ 報告分析型別＋ WS 協定型別
-apps/web  hc<RpcApp>("/api") ＋ WS client（訊息型別在 packages/contract）
+```mermaid
+flowchart LR
+    CONTRACT["packages/contract（Zod schema + 報告型別 + WS 協定）"]
+    SERVER["apps/server/src/rpc.ts（export type RpcApi）"]
+    WEB["apps/web/src/api（hc&lt;RpcApi&gt; + WS client）"]
+    CONTRACT --> SERVER
+    CONTRACT --> WEB
+    SERVER -. "dist/types（import type）" .-> WEB
 ```
 
 7-package 垂直邊界（#498 修訂，#527 拍板）：`contract ← lib（kernel 原語）← gateway（模型閘道）← agent（pi runtime）← { auth, classroom, dialogue }`，`apps/server` 為唯一 composition root。
 
 - 單一 transport 通道（#264）：所有 method 走 `hc<RpcApi>`＋`unwrap`——param 路由的 request 驗證在 server 端為 `zValidator`（envelope 同 `fail(422, "validation")`），手寫 `raw()` fetch 已移除
-
 - RPC：web 只 `import type`（零 runtime 依賴），契約變更於編譯期反映
 - `.d.ts` precompile：server 先編型別宣告供 web 消費（Hono 官方 monorepo 建議，控制 tsc／IDE 推導成本）
-- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別由 `packages/contract/src/ws.ts` 定義、transport parser 與 mechanics 見 `apps/server/src/dialogue/ws/protocol.ts` 和 [`pi.md`](./pi.md)；客戶端以 `applyImmutable` 套用 chord ops
+- **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別由 `packages/contract/src/ws.ts` 定義、transport parser 與 mechanics 見 `packages/dialogue/src/ws/protocol.ts` 和 [`pi-durable.md`](./pi-durable.md)；客戶端以 `applyImmutable` 套用 chord ops
 - Auth：cookie `credentials: "include"`；`Accept-Language`
-- Mock：server 端 `LLM_PROVIDER=mock`（faux provider）；web 端手寫 mock 已退役
+- Mock：server 端 `LLM_PROVIDER=mock`（faux provider）；web 端無 client-side mock 模式
 
 ## 5. 語音路徑（對話頁內建）
 
-- 輸入：能力偵測分流——Web Speech API 原生（支援者），否則 `getUserMedia`／`MediaRecorder` 上傳 → server STT（whisper，#69）
-- 輸出：TTS 保證路徑＝server-side（2026-11-04 決策）：預設 server-side，或 client `speechSynthesis` 先試、失敗／無 voice 時 fallback（#68 定案）。依據見 `architecture.md` §1
+- 輸入：能力偵測分流——Web Speech API 原生（支援者），否則 `getUserMedia`／`MediaRecorder` 上傳 → server STT（whisper）
+- 輸出：TTS 保證路徑＝server-side（依據見 [`overview.md`](./overview.md) §1）
 - 頭像嘴型由 speaking 狀態驅動；表情由判斷層 choice 驅動（#90 後）
 
 ## 6. 設計 patterns（2026-11-04 查證）
@@ -141,7 +143,7 @@ apps/web  hc<RpcApp>("/api") ＋ WS client（訊息型別在 packages/contract�
 
 ### 組件與 motion
 
-- 起底：shadcn chat primitives（MessageScroller／Message／Bubble，2026-06）或 assistant-ui primitives；AI Elements 於 2026-11 併入 shadcn，不基於它新建
+- 起底：shadcn chat primitives（MessageScroller／Message／Bubble）或 assistant-ui primitives；AI Elements 已併入 shadcn（2026-11-04 查證），不基於它新建
 - Motion 預算＝單次 message entrance＋caret＋頭像持續動畫，此外不加；全面 `prefers-reduced-motion`；View Transitions（92.9% 支援）不用於 LCP 敏感路由
 
 ### 避免

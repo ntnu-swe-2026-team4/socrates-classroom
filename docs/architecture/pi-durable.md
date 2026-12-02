@@ -14,25 +14,25 @@
 
 ## 兩大原則
 
-1. **pi handles everything**。agent 語意全在 pi-durable；寫 server 邏輯前先查 `node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts`，不憑記憶。
-2. **everything is an extension**。行為全在 extension（prompts / tools / hooks / tasks），裝在 registry。DO 只負責 host 與 install，transport 只搬運 view。
+1. **pi handles everything**。agent 語意全在 pi-durable；寫 server 邏輯前先查 `packages/agent/node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts`，不憑記憶。
+2. **Pi Extension 四分類邊界（#498 定案）**。只有介入單場對話回合生命週期者（prompts / tools / hooks / custom entries / `fork`）才做成 Pi Extension，且 MUST 零 `Env`、零 D1、零 HTTP（只吃極窄 injected ports）；外部依賴與 provider adapter（`packages/gateway`、`mail`、D1 stores）、獨立功能（CRUD／one-shot）與 host/transport 殼層各自歸位，不再偽裝成 extension。
 
-細節規範在 `apps/server/AGENTS.md`，此處不重複。
+細節規範在 [`packages/AGENTS.md`](../../packages/AGENTS.md) 與 [`packages/agent/AGENTS.md`](../../packages/agent/AGENTS.md)，此處不重複。
 
 ## 架構位置
 
 ```mermaid
 flowchart TB
-    subgraph Worker["Worker"]
+    subgraph Worker["Worker（apps/server composition root）"]
         API["/api/* — Hono REST"]
         AG["/agents/chat/:name — WebSocket"]
-        RR["ReportRunner DO"]
+        RR["ReportRunner DO（packages/classroom）"]
     end
-    subgraph Chat["Chat DO（一個對話執行緒一個 instance）"]
+    subgraph Chat["Chat DO（packages/dialogue/src/chat.ts，一執行緒一 instance）"]
         WS["ws/sockets.ts"]
         PH["PiHarness"]
         REG["registry"]
-        M["models registry"]
+        M["models（@socrates/gateway createEndpoint）"]
     end
     AG --> WS --> PH
     PH --- REG
@@ -86,12 +86,13 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 
 本專案已裝：
 
-- `socrates`（單檔）：preamble section，依學生的介面語言取 `apps/server/src/dialogue/prompts/socrates.md`（zh）／`socrates.en.md`／`socrates.es.md`；語言來自學生連線的 `?lang=`（語意見 `docs/api-contract.md`）。其後接 `topic` section：Chat DO 依 `ctx.id.name` 的 activityId 從 D1 載入該活動的 topic（title＋statement，per-instance memo），以 `topicBlock()` 輸出（#162）；載入失敗或查無 topic 時該 section 省略、只剩 preamble
-- `avatar`（目錄，#111）：afterRun hook → Clef choice 題 → 寫 `app.emotion` entry（`{emotion, probabilities, confidence}`）
-- `judgment`（目錄，#71）：afterRun 分類 task＋`report_violation` tool → 寫 `app.violation` entry。分類時 Clef `state` 帶 `topicBlock()`，`on_topic`＝本活動辯題及由它延伸的哲學討論，與辯題無關的哲學話題記為 `other`；無 topic 時退回泛哲學定義（#162）
-- `websearch`（目錄，#112）：`web_search` / `fetch_content` / `get_search_content` 三 tool（形制參考 pi-web-access，裁剪至 Workers 環境）
-- `usage`（單檔，#146）：afterResponse hook → `gateway/usage.ts` 記老師鏈 tokens/cost 入 D1＋額度水位檢測（詳見 [`providers.md`](./providers.md) § Teacher keys）；sink 永不 throw（fail-open，記帳失敗只 log）
-- `btw`（單檔，#121）：side session 的 prompt section（`apps/server/src/dialogue/prompts/btw.md`）＋與 `socrates` 共用的 `topic` section（fork 只選 btw，看不到 socrates 的 section，故自帶，#162）＋`forkBtw`。**不在 host 預設 selection**：Chat DO 的 `settings.extensions` 是 getter，回傳「已安裝且非 btw」的 extensions（pi 每次 resolution 都重讀 settings），所以 root 照舊、新裝的 extension（如 faux-replay）自動納入；btw 只在 `root.fork(at, { agent: { extensions: [btw] } })` 的 fork 上生效。fork 繼承 fork 點之前的 entries，之後的 entries 只屬於 fork——這是 side session 不污染 root context 的機制
+- `socrates`（`packages/dialogue/src/extensions/socrates.ts`）：preamble section，依學生的介面語言取 `packages/dialogue/src/prompts/socrates.md`（zh）／`socrates.en.md`／`socrates.es.md`；語言來自學生連線的 `?lang=`（語意見 [`reference/api-contract.md`](../reference/api-contract.md)）。其後接 `topic` section：Chat DO 依 `ctx.id.name` 的 activityId 從 D1 載入該活動的 topic（title＋statement，per-instance memo），以 `topicBlock()` 輸出（#162）；載入失敗或查無 topic 時該 section 省略、只剩 preamble
+- `avatar`（`packages/dialogue/src/extensions/avatar/`，#111）：afterRun hook → 透過注入的 `ClassifierRun` port 跑 Clef choice 題 → 寫 `app.emotion` entry（`{emotion, probabilities, confidence}`）
+- `judgment`（`packages/dialogue/src/extensions/judgment/`，#71）：afterRun 分類 task＋`report_violation` tool → 寫 `app.violation` entry。分類時 Clef `state` 帶 `topicBlock()`，`on_topic`＝本活動辯題及由它延伸的哲學討論，與辯題無關的哲學話題記為 `other`；無 topic 時退回泛哲學定義（#162）
+- `websearch`（`packages/agent/src/extensions/websearch/`，#112）：`web_search` / `fetch_content` / `get_search_content` 三 tool（形制參考 pi-web-access，裁剪至 Workers 環境，透過 `WebsearchPort` 注入）
+- `btw`（`packages/dialogue/src/extensions/btw.ts`，#121）：side session 的 prompt section（`packages/dialogue/src/prompts/btw.md`）＋與 `socrates` 共用的 `topic` section（fork 只選 btw，看不到 socrates 的 section，故自帶，#162）＋`forkBtw`。**不在 host 預設 selection**：Chat DO 的 `settings.extensions` 是 getter，回傳「已安裝且非 btw」的 extensions（pi 每次 resolution 都重讀 settings），所以 root 照舊、新裝的 extension（如 `faux-replay`）自動納入；btw 只在 `root.fork(at, { agent: { extensions: [btw] } })` 的 fork 上生效。fork 繼承 fork 點之前的 entries，之後的 entries 只屬於 fork——這是 side session 不污染 root context 的機制
+
+> 註：舊 `usage` extension 已於 #530 退役——keyed usage 歸因與額度水位檢測改由 `packages/gateway/src/endpoint/adapter.ts` 於 group stream 的 `done` 事件經 `recordKeyedUsage` port 寫入（見 [`reference/providers.md`](../reference/providers.md#9-createendpoint-契約)）。
 
 寫 extension 的要點：
 
@@ -103,7 +104,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 
 每個 conversation 自帶 `AgentState`：`model` / `extensions` / `tools` / `instructions` / `maxTurns`。`createConversation` / `fork` / `root` 都接受 `agent: AgentChange`。
 
-本專案的 profile（`pi/agents/profiles.ts`）：
+本專案的 profile 執行器位於 `packages/agent/src/agents/profiles.ts`，領域 profile 定義各自歸屬 `packages/dialogue/src/profiles.ts` 與 `packages/classroom/src/profiles.ts`：
 
 - `socrates`：學生對話（root），extensions 全開
 - `lookup`（#76）：查詢，websearch tools，maxTurns 3
@@ -113,9 +114,9 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 - `student-engagement`（#267）：單人報告的認真度三維度，`report-submit-engagement` 的交件工具，maxTurns 4
 - `class-report-axes`（#159）：依老師的軸與軸數產生群體報告，`report-submit-axes` 的交件工具，maxTurns 4
 
-準則：功能升格為 agent（有工具迴圈或長任務）；單發的分類（violation / 情緒）用 oneshot。profile 不寫 model——model 由 gateway 依 traffic class 解析（`apps/server/providers.config.yaml`，#98）。
+準則：功能升格為 agent（有工具迴圈或長任務）；單發的分類（violation / 情緒）用 oneshot。profile 不寫 model——model 由 `@socrates/gateway` 依 traffic class 解析（`apps/server/providers.config.yaml`，#98）。
 
-驅動（`runProfile`）：`router.pick(trafficClass)` → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
+驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
 
 ## Fallback legs
 
@@ -132,7 +133,7 @@ const model = ai(head, { fallback: [leg1, leg2] });
 - `start` / `text_start` 等只宣告不帶內容的事件不算產出（held back），換腿乾淨
 - 被放棄的 legs 記錄在回答的 `cloudflare-fallback` diagnostic
 
-綁定機制（本專案實證）：options 存在 model object 的 `MODEL_OPTIONS` symbol。pi generation 經 `Models.getModel(ref)` 取得 provider catalog 的原物件（引用，非拷貝），symbol 保留，provider 層的 `streamWithFallback` 就會生效。所以 `llm/endpoint/adapter.ts`（modelsBundleOf）包裝 provider 的 `getModels`，把鏈首換成帶 fallback members 的版本。鏈的順序來自 `providers.config.yaml`，程式碼裡沒有模型 id。
+綁定機制（本專案實證）：options 存在 model object 的 `MODEL_OPTIONS` symbol。pi generation 經 `Models.getModel(ref)` 取得 provider catalog 的原物件（引用，非拷貝），symbol 保留，provider 層的 `streamWithFallback` 就會生效。所以 `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）包裝 provider 的 `getModels`，把鏈首換成帶 fallback members 的版本。鏈的順序來自 `providers.config.yaml`，程式碼裡沒有模型 id。
 
 ## 設定與恢復
 

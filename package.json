@@ -25,6 +25,7 @@
     "seed": "pnpm --filter @socrates/server seed",
     "deploy": "pnpm --filter @socrates/web deploy",
     "changelog:check": "node scripts/changelog.ts check",
+    "docs:check": "node scripts/check-docs.ts",
     "changelog:new": "node scripts/changelog.ts new",
     "changelog:release": "node scripts/changelog.ts release",
     "changelog:notes": "node scripts/changelog.ts notes"

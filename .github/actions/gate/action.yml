@@ -36,6 +36,9 @@ runs:
     - name: Changelog check (fragments and version headings)
       run: pnpm changelog:check
       shell: bash
+    - name: Docs check (SSOT map, links/anchors, retired paths, AGENTS.md)
+      run: pnpm docs:check
+      shell: bash
     - name: Typecheck
       run: pnpm typecheck
       shell: bash

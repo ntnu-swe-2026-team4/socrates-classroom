@@ -1,7 +1,7 @@
 # 功能總覽（Feature Inventory）
 
-> 最後更新：2026-11-21 ｜ 對應 `apps/server/src/{identity,classroom,dialogue}/routes` 與 `apps/web/src/routes`
-> API 細節見 [`api-contract.md`](./api-contract.md)；架構見 [`architecture.md`](./architecture.md)
+> 最後更新：2026-12-02 ｜ 對應 `packages/{auth,classroom,dialogue}/src/routes` 與 `apps/web/src/routes`
+> API 細節見 [`api-contract.md`](./api-contract.md)；系統架構見 [`architecture/overview.md`](../architecture/overview.md)
 
 ## 目錄
 
@@ -43,23 +43,23 @@
 
 ## 單人：與蘇格拉底對話
 
-| 功能     | 說明                                                                                                                                                            | 路由 / 頁面                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 自由對話 | 學生提問 → 蘇格拉底追問（≤3 句、以問句結尾）；WebSocket 串流（view＋chord ops）                                                                                 | `/agents/chat/:name`・`/dialogue`                           |
-| 3D 頭像  | three.js 蘇格拉底半身像（`socrates.glb`）＋viseme/expression morph targets，對話頁角落小窗 `SocratesCompanion` 呈現（可拖曳、可關閉、主題切換墨色）             | `SocratesCompanion`・`public/socrates.glb`                  |
-| 情緒表現 | avatar extension 產生 `app.emotion` entry（機率本體）→ 頭像表情映射                                                                                             | `dialogue.tsx`（thinking 暫態 Confused；回合後按 entry）    |
-| 語音輸入 | 原生 SpeechRecognition 優先；無支援（Firefox）時 MediaRecorder → server STT；effect-free hook（#183）                                                           | `POST /api/stt`・`useVoiceInput`                            |
-| 語音朗讀 | 單通道 TTS（跨 tab 仲裁、句尾截斷 ≤4000 字）＋說話中振幅驅動嘴型（#180/#183）                                                                                   | `POST /api/tts`・`lib/speechArbiter.ts`                     |
-| 名詞查詢 | 選取文字 → 查詢面板（prose oneshot，失敗時顯示錯誤）；查詢紀錄持久化                                                                                            | `POST /api/lookup`・`TermPanel`                             |
-| 順帶一問 | 頂欄按鈕或在輸入框打 `/btw 問題` 開側欄，暫離蘇格拉底問定義／背景（例：電車難題）；fork 主對話，內容不回寫主對話與報告；「新話題」以當下主對話重新 fork（#121） | WS `btw` op（`api-contract.md` §5.4）・`BtwPanel`・`useBtw` |
-| 對話歷史 | pi transcript 永久保存於 DO；重連 watch 即恢復完整 view                                                                                                         | `watch`（無獨立歷史端點）                                   |
+| 功能     | 說明                                                                                                                                                            | 路由 / 頁面                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 自由對話 | 學生提問 → 蘇格拉底追問（≤3 句、以問句結尾）；WebSocket 串流（view＋chord ops）                                                                                 | `/agents/chat/:name`・`/dialogue`                             |
+| 3D 頭像  | three.js 蘇格拉底半身像（`socrates.glb`）＋viseme/expression morph targets，對話頁角落小窗 `SocratesCompanion` 呈現（可拖曳、可關閉、主題切換墨色）             | `SocratesCompanion`・`apps/web/src/lib/socrates/socrates.glb` |
+| 情緒表現 | avatar extension 產生 `app.emotion` entry（機率本體）→ 頭像表情映射                                                                                             | `dialogue.tsx`（thinking 暫態 Confused；回合後按 entry）      |
+| 語音輸入 | 原生 SpeechRecognition 優先；無支援（Firefox）時 MediaRecorder → server STT；effect-free hook（#183）                                                           | `POST /api/stt`・`useVoiceInput`                              |
+| 語音朗讀 | 單通道 TTS（跨 tab 仲裁、句尾截斷 ≤4000 字）＋說話中振幅驅動嘴型（#180/#183）                                                                                   | `POST /api/tts`・`lib/speechArbiter.ts`                       |
+| 名詞查詢 | 選取文字 → 查詢面板（prose oneshot，失敗時顯示錯誤）；查詢紀錄持久化                                                                                            | `POST /api/lookup`・`TermPanel`                               |
+| 順帶一問 | 頂欄按鈕或在輸入框打 `/btw 問題` 開側欄，暫離蘇格拉底問定義／背景（例：電車難題）；fork 主對話，內容不回寫主對話與報告；「新話題」以當下主對話重新 fork（#121） | WS `btw` op（`api-contract.md` §5.4）・`BtwPanel`・`useBtw`   |
+| 對話歷史 | pi transcript 永久保存於 DO；重連 watch 即恢復完整 view                                                                                                         | `watch`（無獨立歷史端點）                                     |
 
 ## 活動與報告
 
 | 功能       | 說明                                                                                                                                                                                                | 路由 / 頁面                                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | 活動詳情   | 教室＋議題＋結束時間                                                                                                                                                                                | `GET /api/activities/:id`                                                                                        |
-| 即時面板   | `live` 活動的資料源（#73）尚未接線——顯示待上線提示；`test` 活動顯示 slot 列表與開啟對話                                                                                                             | `/t/live/:id`                                                                                                    |
+| 即時面板   | `live` 活動以 D1 projection 前景每 5 秒輪詢學生進度與違規標記（#73，契約見 `api-contract.md` §6.2）；`test` 活動顯示 slot 列表與開啟對話                                                            | `GET /api/activities/:id/live`・`/t/live/:id`                                                                    |
 | 結束活動   | 老師觸發報告生成（ReportRunner DO，alarm 驅動）                                                                                                                                                     | `POST /api/activities/:id/finish`                                                                                |
 | 報告輪詢   | 生成中 404 `report_pending`（前端輪詢）；失敗 500 `report_failed`                                                                                                                                   | `GET /api/activities/:id/report`・`/report/:id`                                                                  |
 | 角色分流   | 老師見全班（classReport＋每人 analysis＋indicators＋engagement）；學生只見自己（analysis＋indicators＋假名，engagement 依老師勾選）                                                                 | 同上；形狀見 `api-contract.md` §7                                                                                |
@@ -70,43 +70,43 @@
 
 ## 對話引擎（Pi Durable）
 
-| 能力             | 說明                                                                                                                                                                           | 位置                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Durable 對話     | 每執行緒一個 Chat DO：transcript/admission/retry/恢復存於 DO SQLite（pi_* 表）；no queue（busy 拒絕）                                                                          | `apps/server/src/dialogue/chat.ts`                          |
-| WebSocket        | `session.watch()` → view + chord ops；客戶端 `applyImmutable` 套用；斷線 `onConnectionError` 復原                                                                              | `apps/server/src/dialogue/ws/`・`useDialogue`               |
-| 情緒協議         | avatar extension：Clef choice 題 → `app.emotion` entry（機率）；文字零污染（#111）                                                                                             | `apps/server/src/dialogue/extensions/avatar/`               |
-| 違規偵測         | judgment extension：逐輪 Clef 分類＋`report_violation` 自報 tool → `app.violation` entry（#71）                                                                                | `apps/server/src/dialogue/extensions/judgment/`             |
-| BTW side session | btw extension：root 的 pi fork，只選 `btw`（`prompts/btw.md`）；host 預設 selection 排除 btw，主對話不受影響（#121）                                                           | `apps/server/src/dialogue/extensions/btw.ts`                |
-| 網路搜尋         | websearch extension：`web_search`（全網）／`fetch_content`（任意 URL，per-hop SSRF 驗證）／`get_search_content`（分頁＋findText）                                              | `apps/server/src/llm/extensions/websearch/`                 |
-| Agent profiles   | socrates／lookup／topic-gen／student-report／student-indicators／student-engagement／class-report／class-report-axes——角色欄位，model 由 gateway 依 traffic class 解析（#113） | `apps/server/src/llm/agents/profiles.ts`                    |
-| 供 mock 測試     | pi-ai faux provider（`LLM_PROVIDER=mock`）                                                                                                                                     | `apps/server/src/llm/endpoint/adapter.ts`（modelsBundleOf） |
+| 能力             | 說明                                                                                                                                                                           | 位置                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Durable 對話     | 每執行緒一個 Chat DO：transcript/admission/retry/恢復存於 DO SQLite（pi_* 表）；no queue（busy 拒絕）                                                                          | `packages/dialogue/src/chat.ts`                                                              |
+| WebSocket        | `session.watch()` → view + chord ops；客戶端 `applyImmutable` 套用；斷線 `onConnectionError` 復原                                                                              | `packages/dialogue/src/ws/`・`useDialogue`                                                   |
+| 情緒協議         | avatar extension：Clef choice 題 → `app.emotion` entry（機率）；文字零污染（#111）                                                                                             | `packages/dialogue/src/extensions/avatar/`                                                   |
+| 違規偵測         | judgment extension：逐輪 Clef 分類＋`report_violation` 自報 tool → `app.violation` entry（#71）                                                                                | `packages/dialogue/src/extensions/judgment/`                                                 |
+| BTW side session | btw extension：root 的 pi fork，只選 `btw`（`prompts/btw.md`）；host 預設 selection 排除 btw，主對話不受影響（#121）                                                           | `packages/dialogue/src/extensions/btw.ts`                                                    |
+| 網路搜尋         | websearch extension：`web_search`（全網）／`fetch_content`（任意 URL，per-hop SSRF 驗證）／`get_search_content`（分頁＋findText）                                              | `packages/agent/src/extensions/websearch/`                                                   |
+| Agent profiles   | socrates／lookup／topic-gen／student-report／student-indicators／student-engagement／class-report／class-report-axes——角色欄位，model 由 gateway 依 traffic class 解析（#113） | `packages/agent/src/agents/profiles.ts`（＋`packages/{dialogue,classroom}/src/profiles.ts`） |
+| 供 mock 測試     | pi-ai faux provider（`LLM_PROVIDER=mock`）                                                                                                                                     | `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）                               |
 
-詳細：[`pi.md`](./pi.md)
+詳細：[`architecture/pi-durable.md`](../architecture/pi-durable.md)
 
 ## LLM Gateway 與 Teacher Keys
 
-| 能力          | 說明                                                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 配置化路由    | `providers.config.yaml`（build-time 編譯）：provider 實例×credential×priority×traffic class；程式碼零模型 id                                                  |
-| fallback      | pi 原生 legs（鏈首綁 symbol）＋`settings.retry` 指數退避；gateway 只做決策（cooldown/記帳）                                                                   |
-| cooldown      | (provider, model, credential) 記帳；429/timeout 60s、401/403 dead、過期自然回；ledger 生命週期＝isolate（`getRouter`）                                        |
-| Teacher keys  | 帳戶級 provider keys 與 model 順序見 [Gateway](./architecture.md#5-gatewayappsserversrcgateway)                                                               |
-| BYOK 額度警示 | 每 provider 每月 USD 額度（`usage` extension 記 tokens+cost，不存對話內容）；60/80/100% inline 檢測寄 email（同月同水位一次，UTC 月曆）；老師＋管理員（#146） |
-| Mock          | `LLM_PROVIDER=mock`：離線 faux 模型（測試預設）                                                                                                               |
+| 能力          | 說明                                                                                                                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 配置化路由    | `apps/server/providers.config.yaml`（build-time 編譯）：provider 實例×credential×priority×traffic class；程式碼零模型 id                                                                                  |
+| fallback      | pi 原生 legs（鏈首綁 symbol）＋`settings.retry` 指數退避；gateway 只做決策（cooldown/記帳）                                                                                                               |
+| cooldown      | `(provider, model, credential)` 記帳；連續 5 error 開 60s cooldown、過期自然回；帳目由 `RoutingLedger` DO 跨 isolate 序列化持有（#196）                                                                   |
+| Teacher keys  | 帳戶級 provider keys 與 model 順序見 [Gateway](../architecture/overview.md#5-gateway)                                                                                                                     |
+| BYOK 額度警示 | 每 provider 每月 USD 額度（`packages/gateway/src/endpoint/adapter.ts` `recordKeyedUsage` 記 tokens+cost，不存對話內容）；60/80/100% inline 檢測寄 email（同月同水位一次，UTC 月曆）；老師＋管理員（#146） |
+| Mock          | `LLM_PROVIDER=mock`：離線 faux 模型（測試預設）                                                                                                                                                           |
 
-詳細規則與查證：[`providers.md`](./providers.md)、[`architecture.md`](./architecture.md) §5
+詳細規則與查證：[`providers.md`](./providers.md)、[`architecture/overview.md`](../architecture/overview.md) §5
 
 ## 平台與基礎建設
 
 | 能力        | 說明                                                                                                                                                                                                                                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 單一 Worker | Hono API + SPA 靜態資產 + 兩個 DO，同一部署單位                                                                                                                                                                                                                                                         |
+| 單一 Worker | Hono API + SPA 靜態資產 + 6 個 DO（Chat／SoloChat／ClassroomEvents／ReportRunner／RateLimiter／RoutingLedger），同一部署單位                                                                                                                                                                            |
 | D1          | 應用資料（users／classrooms／topics／activities／members／activity_participants／reports／pseudonyms／teacher_keys）；migrations 走 `cf d1 migrations apply`                                                                                                                                            |
-| i18n        | 介面三語（zh-TW/en/es，typed dictionary 由 tsc 強制完備）；後端訊息 (`src/messages.ts`) 同步三語                                                                                                                                                                                                        |
+| i18n        | 介面三語（zh-TW/en/es，typed dictionary 由 tsc 強制完備）；後端訊息 (`packages/lib/src/messages.ts`) 同步三語                                                                                                                                                                                           |
 | 登入前故事  | 捲動驅動漫畫故事頁：47 張 WebP sprite sheet 於 `<canvas>` 播放（視差、人群氣球、眼睛虹彩切換）；資產 repo 外產出，更換時 bump `ASSET_VERSION`                                                                                                                                                           |
 | 殼層        | AppShell side rail（品牌塊、Home/Classrooms、admin 桿、主題方鈕、頭像）；compact 帳號選單（TrapDialog）；focus/visibility 重查 session 與跨 tab 同步（`SESSION_SIGNAL_KEY` announce，#179）；`ht-theme` 內頁效果層接線                                                                                  |
 | 設定頁      | 分類導覷（一般／對話體驗／API keys，`?section=` deep link）；對話偏好（3D 模型、朗讀、音量、聲線——companion store 純 client-side）；BYOK 金鑰與月配額管理（#153/#146）                                                                                                                                  |
 | 新手教學    | 帳號第一次進入登入後的頁面時自動出現，逐一亮起左側導覽列的按鈕（首頁、提問、教室、通知、深淺色、帳號）並附說明，可上一步／下一步／略過；設定頁「一般」可重新觀看（#487）。已看過的紀錄存 localStorage（`tour-seen:<userId>`），換裝置會再出現一次（`OnboardingTour`、`lib/tour.ts`）                    |
 | 更新紀錄    | 建置期直讀 `docs/changelog.md` 版本區段；登入後若版本高於 `localStorage`（`changelog-seen:<userId>`）則自動彈出 `(lastSeen, current]` 更新視窗（首登與新手教學期間不打擾），並於帳號選單與設定頁「一般」顯示目前版號徽章、歷史版本與 GitHub Release 連結（#547，`ChangelogDialog`、`lib/changelog.ts`） |
-| CI/CD       | GitHub Actions：PR lint/test（server＋web）/build/dry-run；main 自動 migrations + deploy（見 [`cf.md`](./cf.md)）                                                                                                                                                                                       |
+| CI/CD       | GitHub Actions：PR lint/test（server＋web）/build/dry-run；main 自動 migrations + dev deploy，Release PR 核准部署正式站（見 [`guides/deployment.md`](../guides/deployment.md)）                                                                                                                         |
 | 觀測        | Worker observability 開啟；AI Gateway log/cache 關閉（ZDR）；log 不含學生對話內容                                                                                                                                                                                                                       |
