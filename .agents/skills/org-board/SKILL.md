@@ -5,6 +5,9 @@ description: >-
   labels, hierarchy/dependencies, and Project #2 (ntnu-swe-team4-kanban) state
   for ntnu-swe-2026-team4/socrates-classroom. Use when creating, triaging,
   updating, querying, auditing, or closing issues, or managing the org board.
+compatibility: >-
+  Requires Node.js >= 26.12 and authenticated GitHub CLI (gh) with repo and
+  project scopes.
 ---
 
 # Org Board Management (`ntnu-swe-team4-kanban`)
@@ -132,35 +135,37 @@ Do not conflate the two "waiting on decision" layers: the decision itself (`Deci
 
 ## 6. CLI Playbook ([`scripts/board.ts`](./scripts/board.ts))
 
-Requires `gh` authenticated with `repo` + `project` scopes and Node >= 26.12.
+Invoke [`scripts/board.ts`](./scripts/board.ts) relative to this skill directory (from the repo root, `.agents/skills/org-board/scripts/board.ts`). Every command supports `--help`, structured `--json` output, and non-destructive `--dry-run` on state-changing operations (`set`, `block`, `unblock`).
 
 ```bash
-BOARD="node .agents/skills/org-board/scripts/board.ts"
+# Run from this skill directory (or prefix with .agents/skills/org-board/ from repo root)
+node scripts/board.ts --help
+node scripts/board.ts set --help
 
 # Inspect live resolved IDs (Project #2, Issue Types, Priority/Size, Status/Team)
-$BOARD meta
+node scripts/board.ts meta
 
 # Query open board items (with optional filters or --json)
-$BOARD list
-$BOARD list --status "Needs Decision"
-$BOARD list --team Backend --json
+node scripts/board.ts list
+node scripts/board.ts list --status "Needs Decision"
+node scripts/board.ts list --team Backend --json
 
 # Audit full board hygiene (exits 1 if any drift is found; --json for machine output)
-$BOARD audit
+node scripts/board.ts audit
 
 # Create an issue, then register on Project #2 & populate all fields by name
 URL=$(gh issue create --repo ntnu-swe-2026-team4/socrates-classroom \
   --title "<concise title without prefix>" --type "Technical Story" --label "管理" --body-file /tmp/body.md)
 NUM=${URL##*/}
-$BOARD set "$NUM" --status Ready --team Backend --priority Medium --size S
+node scripts/board.ts set "$NUM" --status Ready --team Backend --priority Medium --size S
 
-# Update fields, clear Size (e.g. when converting to Decision/Chore), or edit labels
-$BOARD set 532 --type Decision --status "Needs Decision" --clear-size
-$BOARD set 612 --status Pending --add-label "管理"
+# Preview or update fields, clear Size (e.g. when converting to Decision/Chore), or edit labels
+node scripts/board.ts set 532 --type Decision --status "Needs Decision" --clear-size --dry-run
+node scripts/board.ts set 612 --status Pending --add-label "管理"
 
-# Link / unlink blocked-by dependencies (issue N is blocked by blockerN)
-$BOARD block 569 516
-$BOARD unblock 569 516
+# Link / unlink blocked-by dependencies (idempotent; supports --dry-run)
+node scripts/board.ts block 569 516
+node scripts/board.ts unblock 569 516
 ```
 
 ## 7. Board Audit Checks (`board.ts audit`)

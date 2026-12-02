@@ -39,12 +39,102 @@ interface BoardIssue {
   prs: Array<{ number: number; state: string }>;
 }
 
+const HELP: Record<string, string> = {
+  root: [
+    "Usage: node scripts/board.ts <command> [args] [--help]",
+    "",
+    "Manage GitHub issues and Project #2 (ntnu-swe-team4-kanban) using live GraphQL IDs.",
+    "",
+    "Commands:",
+    "  meta       Resolve live Project #2, Issue Type, Priority/Size, and Status/Team IDs",
+    "  list       List open issues on Project #2 with optional filters",
+    "  audit      Run all 9 board hygiene checks (exits 1 if any drift is found)",
+    "  set        Update issue type, labels, Project #2 Status/Team, and org Priority/Size",
+    "  block      Add a blocked-by dependency (idempotent)",
+    "  unblock    Remove a blocked-by dependency (idempotent)",
+    "",
+    "Run `node scripts/board.ts <command> --help` for command-specific options.",
+  ].join("\n"),
+  meta: [
+    "Usage: node scripts/board.ts meta",
+    "",
+    "Resolve and print live JSON mapping for Project #2 ID, org Issue Types,",
+    "org Issue Fields (Priority/Size), and Project #2 fields (Status/Team).",
+  ].join("\n"),
+  list: [
+    "Usage: node scripts/board.ts list [--status <S>] [--type <T>] [--team <M>] [--json]",
+    "",
+    "Options:",
+    "  --status <S>   Filter by Project #2 Status (e.g. 'Needs Decision', Pending, Ready)",
+    "  --type <T>     Filter by org Issue Type (e.g. Decision, Bug, 'User Story')",
+    "  --team <M>     Filter by Project #2 Team (Frontend, Backend, LLM, Common)",
+    "  --json         Emit structured JSON to stdout",
+    "  -h, --help     Show this help",
+  ].join("\n"),
+  audit: [
+    "Usage: node scripts/board.ts audit [--json]",
+    "",
+    "Run all 9 board hygiene checks against live repo issues and Project #2.",
+    "Exits 0 when drift is 0; exits 1 when any drift is detected.",
+    "",
+    "Options:",
+    "  --json         Emit structured JSON report to stdout",
+    "  -h, --help     Show this help",
+  ].join("\n"),
+  set: [
+    "Usage: node scripts/board.ts set <issue-number> [options]",
+    "",
+    "Validate option names against live GitHub schema, auto-add to Project #2 if needed,",
+    "and update org Issue Fields (Priority/Size) and Project #2 fields (Status/Team).",
+    "",
+    "Options:",
+    "  --status <S>         Set Project #2 Status",
+    "  --team <M>           Set Project #2 Team",
+    "  --priority <P>       Set org Issue Field Priority (Urgent, High, Medium, Low)",
+    "  --clear-priority     Clear org Issue Field Priority",
+    "  --size <Z>           Set org Issue Field Size (XS, S, M, L, XL)",
+    "  --clear-size         Clear org Issue Field Size",
+    "  --type <T>           Set org Issue Type",
+    "  --add-label <L>      Add a repo label (repeatable)",
+    "  --remove-label <L>   Remove a repo label (repeatable)",
+    "  --add-to-board       Ensure issue is added to Project #2",
+    "  --dry-run            Validate options and preview planned mutations without writing",
+    "  --json               Emit structured JSON summary to stdout",
+    "  -h, --help           Show this help",
+  ].join("\n"),
+  block: [
+    "Usage: node scripts/board.ts block <issue-number> <blocker-number> [--dry-run] [--json]",
+    "",
+    "Mark <issue-number> as blocked by <blocker-number>. Idempotent if already linked.",
+    "",
+    "Options:",
+    "  --dry-run      Validate issues and check current state without writing",
+    "  --json         Emit structured JSON summary to stdout",
+    "  -h, --help     Show this help",
+  ].join("\n"),
+  unblock: [
+    "Usage: node scripts/board.ts unblock <issue-number> <blocker-number> [--dry-run] [--json]",
+    "",
+    "Remove the blocked-by dependency from <issue-number> to <blocker-number>. Idempotent.",
+    "",
+    "Options:",
+    "  --dry-run      Validate issues and check current state without writing",
+    "  --json         Emit structured JSON summary to stdout",
+    "  -h, --help     Show this help",
+  ].join("\n"),
+};
+
+function hasHelpFlag(argv: string[]): boolean {
+  return argv.includes("-h") || argv.includes("--help");
+}
+
 function gh(args: string[]): string {
   try {
     return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   } catch (err) {
     const e = err as { stderr?: string; message?: string };
-    throw new Error(`gh ${args.slice(0, 3).join(" ")} failed: ${(e.stderr ?? e.message ?? "").trim()}`);
+    const detail = (e.stderr ?? e.message ?? "").trim();
+    throw new Error(`gh ${args.slice(0, 3).join(" ")} failed: ${detail}`);
   }
 }
 
@@ -245,14 +335,15 @@ function fetchOpenRepoIssueNumbers(): number[] {
   return pages.flatMap((p) => p.data.repository.issues.nodes.map((n) => n.number)).sort((a, b) => a - b);
 }
 
-function fetchIssueRef(num: number): { issueId: string; itemId: string | null } {
+function fetchIssueRef(num: number): { issueId: string; itemId: string | null; blockedByNumbers: number[] } {
   interface Raw {
     data: {
       repository: {
         issue: {
           id: string;
+          blockedBy: { nodes: Array<{ number: number }> };
           projectItems: { nodes: Array<{ id: string; project: { number: number } }> };
-        };
+        } | null;
       };
     };
   }
@@ -261,6 +352,7 @@ function fetchIssueRef(num: number): { issueId: string; itemId: string | null } 
       repository(owner: $owner, name: $repo) {
         issue(number: $num) {
           id
+          blockedBy(first: 50) { nodes { number } }
           projectItems(first: 10) { nodes { id project { number } } }
         }
       }
@@ -268,11 +360,20 @@ function fetchIssueRef(num: number): { issueId: string; itemId: string | null } 
     { owner: ORG, repo: REPO, num },
   );
   const issue = raw.data.repository.issue;
+  if (!issue) throw new Error(`Issue #${num} not found in ${FULL_REPO}`);
   const item = issue.projectItems.nodes.find((n) => n.project.number === PROJECT_NUM);
-  return { issueId: issue.id, itemId: item?.id ?? null };
+  return {
+    issueId: issue.id,
+    itemId: item?.id ?? null,
+    blockedByNumbers: issue.blockedBy.nodes.map((n) => n.number),
+  };
 }
 
-function requireOption(field: SingleSelectMeta | undefined, fieldName: string, optionName: string): { fieldId: string; optionId: string } {
+function requireOption(
+  field: SingleSelectMeta | undefined,
+  fieldName: string,
+  optionName: string,
+): { fieldId: string; optionId: string } {
   if (!field) throw new Error(`Field "${fieldName}" not found on live board`);
   const optionId = field.options[optionName];
   if (!optionId) {
@@ -282,11 +383,19 @@ function requireOption(field: SingleSelectMeta | undefined, fieldName: string, o
   return { fieldId: field.id, optionId };
 }
 
-function cmdMeta(): void {
+function cmdMeta(argv: string[]): void {
+  if (hasHelpFlag(argv)) {
+    process.stdout.write(`${HELP.meta}\n`);
+    return;
+  }
   process.stdout.write(`${JSON.stringify(fetchMeta(), null, 2)}\n`);
 }
 
 function cmdList(argv: string[]): void {
+  if (hasHelpFlag(argv)) {
+    process.stdout.write(`${HELP.list}\n`);
+    return;
+  }
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -306,7 +415,10 @@ function cmdList(argv: string[]): void {
     return;
   }
   for (const i of openIssues) {
-    const blockers = i.blockedBy.filter((b) => b.state === "OPEN").map((b) => `#${b.number}`).join(",");
+    const blockers = i.blockedBy
+      .filter((b) => b.state === "OPEN")
+      .map((b) => `#${b.number}`)
+      .join(",");
     const extra = blockers ? ` [blockedBy:${blockers}]` : "";
     process.stdout.write(
       `#${String(i.number).padStart(3)} | ${(i.status ?? "-").padEnd(14)} | ${(i.type ?? "-").padEnd(15)} | P:${(i.priority ?? "-").padEnd(6)} | S:${(i.size ?? "-").padEnd(2)} | T:${(i.team ?? "-").padEnd(8)} | ${i.title}${extra}\n`,
@@ -315,6 +427,10 @@ function cmdList(argv: string[]): void {
 }
 
 function cmdAudit(argv: string[]): void {
+  if (hasHelpFlag(argv)) {
+    process.stdout.write(`${HELP.audit}\n`);
+    return;
+  }
   const { values } = parseArgs({ args: argv, options: { json: { type: "boolean", default: false } } });
   const repoOpen = fetchOpenRepoIssueNumbers();
   const { openIssues, closedNotDone } = fetchBoardItems();
@@ -323,7 +439,9 @@ function cmdAudit(argv: string[]): void {
   const findings = {
     openNotOnBoard: repoOpen.filter((n) => !onBoard.has(n)),
     closedNotDone,
-    openInDoneOrEmpty: openIssues.filter((i) => !i.status || i.status === "Done").map((i) => ({ number: i.number, status: i.status })),
+    openInDoneOrEmpty: openIssues
+      .filter((i) => !i.status || i.status === "Done")
+      .map((i) => ({ number: i.number, status: i.status })),
     missingType: openIssues.filter((i) => !i.type).map((i) => i.number),
     missingTeam: openIssues.filter((i) => i.status !== "Backlog" && !i.team).map((i) => i.number),
     missingDomainLabel: openIssues
@@ -378,7 +496,9 @@ function cmdAudit(argv: string[]): void {
 
   const totalDrift = Object.values(findings).reduce((sum, list) => sum + list.length, 0);
   if (values.json) {
-    process.stdout.write(`${JSON.stringify({ openRepo: repoOpen.length, openOnBoard: openIssues.length, countsByStatus, totalDrift, findings }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ openRepo: repoOpen.length, openOnBoard: openIssues.length, countsByStatus, totalDrift, findings }, null, 2)}\n`,
+    );
   } else {
     process.stdout.write(`Board audit: ${openIssues.length}/${repoOpen.length} open issues on Project #${PROJECT_NUM}\n`);
     process.stdout.write(`Status counts: ${JSON.stringify(countsByStatus)}\n`);
@@ -394,6 +514,10 @@ function cmdAudit(argv: string[]): void {
 }
 
 function cmdSet(argv: string[]): void {
+  if (hasHelpFlag(argv)) {
+    process.stdout.write(`${HELP.set}\n`);
+    return;
+  }
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -408,103 +532,184 @@ function cmdSet(argv: string[]): void {
       "add-label": { type: "string", multiple: true },
       "remove-label": { type: "string", multiple: true },
       "add-to-board": { type: "boolean", default: false },
+      "dry-run": { type: "boolean", default: false },
+      json: { type: "boolean", default: false },
     },
   });
 
   const num = Number(positionals[0]);
-  if (!Number.isInteger(num) || num <= 0) throw new Error("Usage: board.ts set <issue-number> [options]");
+  if (!Number.isInteger(num) || num <= 0) {
+    throw new Error("Missing or invalid <issue-number>. Run `board.ts set --help` for usage.");
+  }
+  if (values.priority && values["clear-priority"]) throw new Error("Cannot combine --priority and --clear-priority");
+  if (values.size && values["clear-size"]) throw new Error("Cannot combine --size and --clear-size");
 
   const meta = fetchMeta();
   const ref = fetchIssueRef(num);
-  let itemId = ref.itemId;
+  const dryRun = Boolean(values["dry-run"]);
 
-  const needBoard = Boolean(values["add-to-board"] || values.status || values.team);
-  if (needBoard && !itemId) {
-    const added = JSON.parse(
-      gh(["project", "item-add", String(PROJECT_NUM), "--owner", ORG, "--url", `https://github.com/${FULL_REPO}/issues/${num}`, "--format", "json"]),
-    ) as { id: string };
-    itemId = added.id;
+  // Validate ALL requested options before performing any mutation
+  if (values.type && !meta.issueTypes[values.type]) {
+    throw new Error(`Invalid Type "${values.type}". Valid types: ${Object.keys(meta.issueTypes).join(", ")}`);
+  }
+  const statusTarget = values.status ? requireOption(meta.projectFields.Status, "Status", values.status) : null;
+  const teamTarget = values.team ? requireOption(meta.projectFields.Team, "Team", values.team) : null;
+  const priorityTarget = values.priority ? requireOption(meta.issueFields.Priority, "Priority", values.priority) : null;
+  const sizeTarget = values.size ? requireOption(meta.issueFields.Size, "Size", values.size) : null;
+
+  const needBoard = Boolean(values["add-to-board"] || statusTarget || teamTarget);
+  const willAddToBoard = needBoard && !ref.itemId;
+  const actions: string[] = [];
+
+  if (willAddToBoard) actions.push(`add-to-project #${PROJECT_NUM}`);
+  if (values.type) actions.push(`type=${values.type}`);
+  for (const l of values["add-label"] ?? []) actions.push(`+label=${l}`);
+  for (const l of values["remove-label"] ?? []) actions.push(`-label=${l}`);
+  if (values.status) actions.push(`status=${values.status}`);
+  if (values.team) actions.push(`team=${values.team}`);
+  if (values.priority) actions.push(`priority=${values.priority}`);
+  if (values["clear-priority"]) actions.push("clear-priority");
+  if (values.size) actions.push(`size=${values.size}`);
+  if (values["clear-size"]) actions.push("clear-size");
+
+  if (actions.length === 0) {
+    throw new Error("No changes specified. Run `board.ts set --help` for options.");
   }
 
-  if (values.type) {
-    if (!meta.issueTypes[values.type]) {
-      throw new Error(`Invalid Type "${values.type}". Valid types: ${Object.keys(meta.issueTypes).join(", ")}`);
+  if (!dryRun) {
+    let itemId = ref.itemId;
+    if (willAddToBoard) {
+      const added = JSON.parse(
+        gh([
+          "project",
+          "item-add",
+          String(PROJECT_NUM),
+          "--owner",
+          ORG,
+          "--url",
+          `https://github.com/${FULL_REPO}/issues/${num}`,
+          "--format",
+          "json",
+        ]),
+      ) as { id: string };
+      itemId = added.id;
     }
-    gh(["issue", "edit", String(num), "--repo", FULL_REPO, "--type", values.type]);
+
+    if (values.type) {
+      gh(["issue", "edit", String(num), "--repo", FULL_REPO, "--type", values.type]);
+    }
+
+    const labelArgs: string[] = [];
+    for (const l of values["add-label"] ?? []) labelArgs.push("--add-label", l);
+    for (const l of values["remove-label"] ?? []) labelArgs.push("--remove-label", l);
+    if (labelArgs.length > 0) {
+      gh(["issue", "edit", String(num), "--repo", FULL_REPO, ...labelArgs]);
+    }
+
+    if (statusTarget && itemId) {
+      gql(
+        `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){
+          updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}
+        }`,
+        { p: meta.projectId, i: itemId, f: statusTarget.fieldId, o: statusTarget.optionId },
+      );
+    }
+
+    if (teamTarget && itemId) {
+      gql(
+        `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){
+          updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}
+        }`,
+        { p: meta.projectId, i: itemId, f: teamTarget.fieldId, o: teamTarget.optionId },
+      );
+    }
+
+    const issueFieldInputs: string[] = [];
+    if (priorityTarget) {
+      issueFieldInputs.push(`{fieldId:"${priorityTarget.fieldId}",singleSelectOptionId:"${priorityTarget.optionId}"}`);
+    } else if (values["clear-priority"] && meta.issueFields.Priority) {
+      issueFieldInputs.push(`{fieldId:"${meta.issueFields.Priority.id}",delete:true}`);
+    }
+    if (sizeTarget) {
+      issueFieldInputs.push(`{fieldId:"${sizeTarget.fieldId}",singleSelectOptionId:"${sizeTarget.optionId}"}`);
+    } else if (values["clear-size"] && meta.issueFields.Size) {
+      issueFieldInputs.push(`{fieldId:"${meta.issueFields.Size.id}",delete:true}`);
+    }
+
+    if (issueFieldInputs.length > 0) {
+      gql(
+        `mutation($i:ID!){setIssueFieldValue(input:{issueId:$i,issueFields:[${issueFieldInputs.join(",")}]}){clientMutationId}}`,
+        { i: ref.issueId },
+      );
+    }
   }
 
-  const labelArgs: string[] = [];
-  for (const l of values["add-label"] ?? []) labelArgs.push("--add-label", l);
-  for (const l of values["remove-label"] ?? []) labelArgs.push("--remove-label", l);
-  if (labelArgs.length > 0) {
-    gh(["issue", "edit", String(num), "--repo", FULL_REPO, ...labelArgs]);
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify({ issue: num, dryRun, actions }, null, 2)}\n`);
+  } else {
+    process.stdout.write(`${dryRun ? "[dry-run] Would update" : "Updated"} #${num}: ${actions.join(", ")}\n`);
   }
-
-  if (values.status && itemId) {
-    const { fieldId, optionId } = requireOption(meta.projectFields.Status, "Status", values.status);
-    gql(
-      `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){
-        updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}
-      }`,
-      { p: meta.projectId, i: itemId, f: fieldId, o: optionId },
-    );
-  }
-
-  if (values.team && itemId) {
-    const { fieldId, optionId } = requireOption(meta.projectFields.Team, "Team", values.team);
-    gql(
-      `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){
-        updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}
-      }`,
-      { p: meta.projectId, i: itemId, f: fieldId, o: optionId },
-    );
-  }
-
-  const issueFieldInputs: string[] = [];
-  if (values.priority) {
-    const { fieldId, optionId } = requireOption(meta.issueFields.Priority, "Priority", values.priority);
-    issueFieldInputs.push(`{fieldId:"${fieldId}",singleSelectOptionId:"${optionId}"}`);
-  } else if (values["clear-priority"] && meta.issueFields.Priority) {
-    issueFieldInputs.push(`{fieldId:"${meta.issueFields.Priority.id}",delete:true}`);
-  }
-  if (values.size) {
-    const { fieldId, optionId } = requireOption(meta.issueFields.Size, "Size", values.size);
-    issueFieldInputs.push(`{fieldId:"${fieldId}",singleSelectOptionId:"${optionId}"}`);
-  } else if (values["clear-size"] && meta.issueFields.Size) {
-    issueFieldInputs.push(`{fieldId:"${meta.issueFields.Size.id}",delete:true}`);
-  }
-
-  if (issueFieldInputs.length > 0) {
-    gql(
-      `mutation($i:ID!){setIssueFieldValue(input:{issueId:$i,issueFields:[${issueFieldInputs.join(",")}]}){clientMutationId}}`,
-      { i: ref.issueId },
-    );
-  }
-
-  process.stdout.write(`Updated #${num}\n`);
 }
 
 function cmdBlock(argv: string[], remove: boolean): void {
-  const issueNum = Number(argv[0]);
-  const blockerNum = Number(argv[1]);
-  if (!Number.isInteger(issueNum) || !Number.isInteger(blockerNum)) {
-    throw new Error(`Usage: board.ts ${remove ? "unblock" : "block"} <issue-number> <blocker-number>`);
+  const cmdName = remove ? "unblock" : "block";
+  if (hasHelpFlag(argv)) {
+    process.stdout.write(`${HELP[cmdName]}\n`);
+    return;
   }
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      "dry-run": { type: "boolean", default: false },
+      json: { type: "boolean", default: false },
+    },
+  });
+  const issueNum = Number(positionals[0]);
+  const blockerNum = Number(positionals[1]);
+  if (!Number.isInteger(issueNum) || !Number.isInteger(blockerNum) || issueNum <= 0 || blockerNum <= 0) {
+    throw new Error(`Usage: board.ts ${cmdName} <issue-number> <blocker-number> [--dry-run]`);
+  }
+  if (issueNum === blockerNum) throw new Error("An issue cannot block itself");
+
   const issueRef = fetchIssueRef(issueNum);
   const blockerRef = fetchIssueRef(blockerNum);
-  const mutation = remove ? "removeBlockedBy" : "addBlockedBy";
-  gql(
-    `mutation($i:ID!,$b:ID!){${mutation}(input:{issueId:$i,blockingIssueId:$b}){issue{number}}}`,
-    { i: issueRef.issueId, b: blockerRef.issueId },
-  );
-  process.stdout.write(`${remove ? "Unblocked" : "Blocked"} #${issueNum} ${remove ? "from" : "by"} #${blockerNum}\n`);
+  const alreadyBlocked = issueRef.blockedByNumbers.includes(blockerNum);
+  const dryRun = Boolean(values["dry-run"]);
+
+  const noop = remove ? !alreadyBlocked : alreadyBlocked;
+  if (!noop && !dryRun) {
+    const mutation = remove ? "removeBlockedBy" : "addBlockedBy";
+    gql(`mutation($i:ID!,$b:ID!){${mutation}(input:{issueId:$i,blockingIssueId:$b}){issue{number}}}`, {
+      i: issueRef.issueId,
+      b: blockerRef.issueId,
+    });
+  }
+
+  if (values.json) {
+    process.stdout.write(
+      `${JSON.stringify({ action: cmdName, issue: issueNum, blocker: blockerNum, dryRun, noop }, null, 2)}\n`,
+    );
+  } else if (noop) {
+    process.stdout.write(
+      `No-op: #${issueNum} is ${remove ? "not" : "already"} blocked by #${blockerNum}\n`,
+    );
+  } else {
+    const verb = dryRun ? `[dry-run] Would ${cmdName}` : remove ? "Unblocked" : "Blocked";
+    const prep = remove ? "from" : "by";
+    process.stdout.write(`${verb} #${issueNum} ${prep} #${blockerNum}\n`);
+  }
 }
 
 function main(): void {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
+    process.stdout.write(`${HELP.root}\n`);
+    return;
+  }
   switch (cmd) {
     case "meta":
-      cmdMeta();
+      cmdMeta(rest);
       break;
     case "list":
       cmdList(rest);
@@ -522,23 +727,14 @@ function main(): void {
       cmdBlock(rest, true);
       break;
     default:
-      process.stderr.write(
-        [
-          "Usage: node .agents/skills/org-board/scripts/board.ts <command> [args]",
-          "",
-          "Commands:",
-          "  meta                                        Resolve live Project #2, Type, Priority/Size, Status/Team IDs",
-          "  list [--status S] [--type T] [--team M]     List open issues on Project #2 (--json supported)",
-          "  audit [--json]                              Run all board hygiene checks (exits 1 on drift)",
-          "  set <N> [--status S] [--team M] [--priority P|--clear-priority] [--size Z|--clear-size]",
-          "          [--type T] [--add-label L] [--remove-label L] [--add-to-board]",
-          "  block <N> <blockerN>                        Add blocked-by dependency",
-          "  unblock <N> <blockerN>                      Remove blocked-by dependency",
-          "",
-        ].join("\n"),
-      );
-      process.exit(cmd ? 1 : 0);
+      throw new Error(`Unknown command "${cmd}". Run \`board.ts --help\` for available commands.`);
   }
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`Error: ${msg}\n`);
+  process.exit(1);
+}
