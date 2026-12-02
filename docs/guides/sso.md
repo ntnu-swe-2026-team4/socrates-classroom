@@ -1,6 +1,6 @@
 # 第三方登入（SSO）設定
 
-本文件擁有 SSO 設定域：目前支援 **Google**（#124，§1–§5）與 **Facebook**（#207，§6）；**Apple 拍板退場**（見 [`accounts.md`](./accounts.md) §7——僅 Apple Developer Program 會員可設定，且 web 流程要求原生 App ID）。
+本文件擁有 SSO 設定域：目前支援 **Google**（§1–§5）與 **Facebook**（§6）；**Apple 登入已退場**（理由見 [`decisions/README.md`](../decisions/README.md)）。
 
 Google 登入需要兩個值：
 
@@ -31,7 +31,7 @@ Google 登入需要兩個值：
 
 ## 2. 本機開發
 
-在 `apps/web/.env.local` 填入以下內容（這個檔案已在 gitignore 中，不會進版控；本地若存在 `.dev.vars`，dev 整檔以該檔為準、請改填該檔——見 [`cf.md`](./cf.md) §Secrets）：
+在 `apps/web/.env.local` 填入以下內容（這個檔案已在 gitignore 中，不會進版控；本地若存在 `.dev.vars`，dev 整檔以該檔為準、請改填該檔——見 [`deployment.md`](./deployment.md) §Secrets）：
 
 ```dotenv
 PUBLIC_BASE_URL=http://localhost:5173
@@ -43,7 +43,7 @@ GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
 
 ## 3. 正式環境
 
-- **`GOOGLE_CLIENT_SECRET`**：寫進 GitHub Actions 的 repo secret `GOOGLE_CLIENT_SECRET`（Deploy workflow 部署時組裝進 secrets file 以 `--secrets-file` 上傳，見 [`cf.md`](./cf.md#secrets)）。
+- **`GOOGLE_CLIENT_SECRET`**：寫進 GitHub Actions 的 repo secret `GOOGLE_CLIENT_SECRET`（Deploy workflow 部署時組裝進 secrets file 以 `--secrets-file` 上傳，見 [`deployment.md`](./deployment.md#secrets)）。
 - **`GOOGLE_CLIENT_ID`**：這是 text binding。正式環境不會讀 `.env*`，值來自 GitHub Actions 的 repo variable `GOOGLE_CLIENT_ID`，由 Deploy workflow 於 build 時帶入。未設定＝空字串＝Google 登入停用，部署照常進行（`GOOGLE_CLIENT_SECRET` 也不會被要求）。Client ID 本來就是公開的。
 - **`PUBLIC_BASE_URL`**：預設是正式網域，要確認和 Google Console 登錄的 redirect URI 一致。
 
@@ -98,7 +98,7 @@ secret 外洩（例如出現在截圖或訊息裡），或定期更換時，照�
    - 本機：`http://localhost:5173/api/auth/oauth/facebook/callback`
    - 遠端 dev：`https://dev.socrates.g36maid.dev/api/auth/oauth/facebook/callback`
    - 正式站：`https://socrates.g36maid.dev/api/auth/oauth/facebook/callback`
-3. Graph API 版本 pin **`v27.0`**（官方現行 latest；升版時改 `apps/server/src/oauth.ts` 三個常數＋本節）。
+3. Graph API 版本 pin **`v27.0`**（官方現行 latest；升版時改 `packages/auth/src/oauth.ts` 三個常數＋本節）。
 4. 正式環境帶入：`FACEBOOK_APP_ID` 設 GitHub repo variable（Deploy workflow 於 build 時帶入，與 `GOOGLE_CLIENT_ID` 同通道）；`FACEBOOK_APP_SECRET` 設同名 repo secret（未設定＝留空＝Facebook 登入停用）。
 
 ### 6.3 流程與身分
@@ -109,13 +109,13 @@ secret 外洩（例如出現在截圖或訊息裡），或定期更換時，照�
 
 ### 6.4 資料保留查證（2026-11-21，#207 驗收）
 
-| 事實                 | 內容                                                                                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 我們儲存什麼         | `users` 一列（name、lang）＋`user_identities` 一列（`(provider, sub)`、email informational）。**不儲存** Meta access token、不拉取 email 以外的 Graph 資料、無內容流量——純 auth 用途。         |
-| Meta 側保留          | Meta 依其平台條款保留 app 相關活動紀錄（我們不接觸）。access token 生命週期由 Meta 管理，我們不持有。                                                                                          |
-| 使用者刪除權         | Meta 平台條款要求提供 **Data Deletion Instructions URL**（App Dashboard 設定）。⚠️ 上線前需於 App Dashboard 填寫本站帳號刪除說明——目前未做，列為上線前待辦（帳號刪除功能本身在 §9 未定範圍）。 |
-| 學生資料（ZDR 考量） | Facebook 登入只提供身分，不進對話鏈——對話內容只走 `providers.md` 的 ZDR-reviewed chain，與 SSO 無涉。                                                                                          |
+| 事實                 | 內容                                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 我們儲存什麼         | `users` 一列（name、lang）＋`user_identities` 一列（`(provider, sub)`、email informational）。**不儲存** Meta access token、不拉取 email 以外的 Graph 資料、無內容流量——純 auth 用途。 |
+| Meta 側保留          | Meta 依其平台條款保留 app 相關活動紀錄（我們不接觸）。access token 生命週期由 Meta 管理，我們不持有。                                                                                  |
+| 使用者刪除權         | Meta 平台條款要求提供 **Data Deletion Instructions URL**（於 Meta App Dashboard 設定對應本站帳號刪除說明頁面）。                                                                       |
+| 學生資料（ZDR 考量） | Facebook 登入只提供身分，不進對話鏈——對話內容只走 [`reference/providers.md`](../reference/providers.md) 的 ZDR-reviewed chain，與 SSO 無涉。                                           |
 
-## 7. Apple 登入：拍板退場
+## 7. Apple 登入：已退場
 
-Apple 登入已拍板退場（2026-11-21，理由與查證見 [`accounts.md`](./accounts.md) §7）。`OAUTH_PROVIDERS` 不含 `apple`；若日後由學校法人營運（fee waiver 條件成立）可重開評估。
+Apple 登入已退場（2026-11-21，理由見 [`decisions/README.md`](../decisions/README.md)）。`OAUTH_PROVIDERS` 不含 `apple`。

@@ -26,7 +26,7 @@ body:
   - type: input
     id: feature-row
     attributes:
-      label: docs/feature.md 預定列名
+      label: docs/reference/features.md 預定列名
       description: 這個能力上線後在功能總覽裡叫什麼（對應「功能 ↔ 路由 ↔ 頁面」的一列）
       placeholder: 教室行事曆
     validations:

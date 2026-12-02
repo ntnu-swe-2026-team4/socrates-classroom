@@ -1,8 +1,8 @@
 # API 契約
 
 > 日期：2026-11-06 ｜ 分支：`experiment/web-next` ｜ 狀態：定案
-> 型別單一真相：`packages/contract`（zod schema + TypeScript）；本文件描述形狀，shared 是可編譯的同一份。
-> 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/pi.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
+> 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
+> 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
 
 ## 1. 慣例
 
@@ -18,7 +18,7 @@
 | 限流     | per-IP 限流走 `RateLimiter` DO（key＝`scope:ip`，60 秒 sliding window；跨 isolate 一致，計數只存 DO 記憶體、idle eviction 後歸零；DO 不可用時 fail-open；無 `CF-Connecting-IP` 一律放行）：login 30、register 10、email-verify 30、email-verify-resend 5、password-forgot 5、password-reset 10、join-code 60、join 30、invite-preview 60、invite-join 30、lookup 20、topics-generate 10、stt 20、tts 30、activity-finish 6。per-identifier 限流走同一 `RateLimiter` DO（`sha256(lowercase(email))` 分片，同為記憶體計數、idle eviction 歸零、fail-open，不依賴 `CF-Connecting-IP`，#393）：`POST /auth/login` 同一 email 15 分鐘內失敗達 10 次後回 `429 rate_limited`（不附 `Retry-After`，存在與不存在的 email 採同一門檻防列舉，登入成功或 `POST /auth/password/reset` 成功歸零，密碼正確但停用之 `403 account_disabled` 不計失敗）；`POST /auth/password/forgot` 同一 email 5 分鐘內只寄一封（重複請求靜默回 `204`）。集中式 per-user 限流為 #103 待辦，非現行行為 |
 | 冪等     | 自然鍵冪等：重複 `POST /api/join`（同身分）＝200 冪等、`finish` 重試安全、`PUT settings/*` 天然冪等                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 版本     | `/api` 無版本前綴（單一消費者）；外部消費者出現時才評版本化＋OpenAPI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| 型別共享 | `RpcApp = ReturnType<typeof createApp>`＋`RpcApi = ReturnType<typeof createApi>`（`apps/server/src/app.ts`）；web 端消費 declaration 產物 `hc<RpcApi>("/api")`（R6）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 型別共享 | `createApi`（`apps/server/src/app.ts`）→ `AppEnv`-erased `RpcApi`（`apps/server/src/rpc.ts`）；web 端消費 declaration 產物 `hc<RpcApi>("/api")`（R6）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 登入方式變更另有短效 sudo cookie `socrates_reauth`（`HttpOnly`、`SameSite=Lax`、`Secure`、path `/api`、10 分鐘；#138，§2.4），一般登入不核發，登出清除，`session_version` 變更即失效。登入方式管理的 per-IP 限流為 `oauth` 30、`reauth` 10、`identity-bind` 10、`identity-unbind` 10 次／分鐘。
 
@@ -27,7 +27,7 @@
 ### 1.1 授權矩陣
 
 > 「訪客」＝沒有帳號的活動參與者：持 `socrates_participant` cookie，**不建 `users` 列**，只存在於那一個活動（#133）。
-> 「老師」不是帳號屬性，而是班級的擁有關係（無 mode 定稿，#210、[`accounts.md`](./accounts.md) §7）：伺服器不記錄任何 mode/capability——**任何登入 user 皆可建班與開活動**，建班即成為該班 teacher（`classrooms.teacher_id`）；同一帳號可以同時是 A 班老師、B 班學生。`isAdmin` 只解鎖 `/admin/*`（seed 建立，API 不可授予）。
+> 「老師」不是帳號屬性，而是班級的擁有關係（無 mode 定稿，#210、[`accounts.md`](../architecture/accounts.md) §7）：伺服器不記錄任何 mode/capability——**任何登入 user 皆可建班與開活動**，建班即成為該班 teacher（`classrooms.teacher_id`）；同一帳號可以同時是 A 班老師、B 班學生。`isAdmin` 只解鎖 `/admin/*`（seed 建立，API 不可授予）。
 > 自行註冊（`POST /auth/signup`）與 Google／Facebook OAuth（#124/#207）建立的獨立帳號：未加入任何教室前權利同「已登入」欄（無班級關係，多數班級操作本就需成員或 owner）。
 
 | Operation                                                                                                                               | 訪客                                          | 已登入                                                             |
@@ -73,7 +73,7 @@ interface User {
 ```
 
 - `users.role` 欄位已隨 migration 010 移除（無 mode 定稿，#210）：帳號表不再攜帶任何角色字樣——關係層的 `classroomAccess`／`members` 承載師生關係，帳號層只有 `user`（＋管理用 `isAdmin`）
-- 未登入者**不再建立 `users` 列**：班級碼（`POST /join`）與活動邀請（`POST /invites/:token/join`）的匿名加入都取得 `socrates_participant` cookie 與 `kind = 'guest'` participant（#133）；訪客紀錄認領合併已裁 NOT_PLANNED（#60——帳號設計重新討論；無帳號訪客與任何新帳號之間不做紀錄連結，模型見 [`accounts.md`](./accounts.md)）
+- 未登入者**不再建立 `users` 列**：班級碼（`POST /join`）與活動邀請（`POST /invites/:token/join`）的匿名加入都取得 `socrates_participant` cookie 與 `kind = 'guest'` participant（#133）；訪客紀錄認領合併已裁 NOT_PLANNED（#60——帳號設計重新討論；無帳號訪客與任何新帳號之間不做紀錄連結，模型見 [`accounts.md`](../architecture/accounts.md)）
 - `GET /me` → `User | null`；停用或 `session_version` 過期的 cookie 回 `null`（視同未登入），其他端點則分別回 403 `account_disabled`／401 `unauthorized`
 
 ### 2.1 活動層身分（`activity_participants`，#132）
@@ -103,13 +103,13 @@ interface User {
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/auth/login` `{email, password}` → `User`                           | 驗 email＋PBKDF2 密碼，發 30 天 session。帳號不存在或密碼錯 → 401 `unauthorized`（同一回應防列舉；per-identifier 失敗限流見 §1）；停用 → 403 `account_disabled`；**email 未驗證（`email_verified_at IS NULL`）且帳號另有 SSO identity → 403 `email_unverified`（#138 方式層：未驗證的 email＋密碼不可作為登入憑證，請改用已綁 SSO 或先完成驗證；不發 session）**；email-only 未驗證帳號照常發 session，交 hard gate（§2.3）接手                                                                                                                                                                                                                                                                               |
 | `POST /api/auth/signup` `{email, password, name, tosAccepted}` → `User`       | 不需邀請碼；建獨立帳號（無能力，未屬任何教室）並發 session，同時寄出 email 驗證信（§2.3），回傳的 `emailVerified` 為 `false`。email 已被 email 帳號使用 → 409 `email_taken`，但**stale takeover 例外**（§2.3）；`tosAccepted` 非 true → 422 `tos_required`；限流與 register 共用（register 10）                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `GET /api/auth/providers` → `{providers: ("google" \| "facebook")[]}`（#207） | 能力探測：回傳**已設定環境變數而啟用**的 SSO provider（`GOOGLE_CLIENT_ID`／`GOOGLE_CLIENT_SECRET`、`FACEBOOK_APP_ID`／`FACEBOOK_APP_SECRET` 任一對齊才算啟用）；未設定的不列出——前端（#178）據此決定顯示哪些按鈕。免 session、不讀 DB。**`apple` 永不回傳**（拍板退場，[`accounts.md`](./accounts.md) §7）；回應帶 `Cache-Control: public, max-age=300`——内容常數（僅隨 deploy／env 變動），瀏覽器可快取，Cloudflare edge 對 JSON 預設不快取（全域 Cache-Control 策略另由 #245 拍板）                                                                                                                                                                                                                         |
+| `GET /api/auth/providers` → `{providers: ("google" \| "facebook")[]}`（#207） | 能力探測：回傳**已設定環境變數而啟用**的 SSO provider（`GOOGLE_CLIENT_ID`／`GOOGLE_CLIENT_SECRET`、`FACEBOOK_APP_ID`／`FACEBOOK_APP_SECRET` 任一對齊才算啟用）；未設定的不列出——前端（#178）據此決定顯示哪些按鈕。免 session、不讀 DB。**`apple` 永不回傳**（拍板退場，[`accounts.md`](../architecture/accounts.md) §7）；回應帶 `Cache-Control: public, max-age=300`——内容常數（僅隨 deploy／env 變動），瀏覽器可快取，Cloudflare edge 對 JSON 預設不快取（全域 Cache-Control 策略另由 #245 拍板）                                                                                                                                                                                                           |
 | `GET /api/auth/oauth/:provider/start`（`provider` = `google`｜`facebook`）    | 302 至 provider 授權頁；state＋nonce＋PKCE（S256）封入 10 分鐘 httpOnly cookie `socrates_oauth`（HMAC 簽章，path `/api/auth/oauth`）。Google：PKCE S256＋nonce；Facebook：state only（Meta 無 nonce／PKCE，`verifier` 欄位存在但不送）。未設定該 provider 的環境變數 → 302 `/login?error=oauth_unavailable`；未知 provider → 404                                                                                                                                                                                                                                                                                                                                                                              |
 | `GET /api/auth/oauth/:provider/callback?code&state`                           | 驗 state cookie → 換 token → 取身分 → 以 `(provider, sub)` 找或建獨立帳號 → 發 session → 302 `/home`。失敗一律 302 `/login?error=<code>`，不發 session；**帳號已停用 → 302 `/login?error=account_disabled`（與密碼登入同一閘門，不發 session）**。**Google**：PKCE verifier 換 ID token，驗 JWKS 簽章／`iss`／`aud`／`exp`／`nonce`／`email_verified`（未驗證 → `oauth_email_unverified`）。**Facebook**（#207）：code 換 access token（server-side）→ `GET /me?fields=id,name,email`；身分一律 `(facebook, id)`，**email 焺 informational**（Meta 無 `email_verified` 信號，不參與身分判定；缺 email 照常建帳，`user_identities.email` 為 NULL）；access token 用完即棄，**不落庫**（Graph API pin `v27.0`） |
 
 - 一個帳號可以有**多種**登入方式（email＋密碼、各 SSO provider），但**至少保留一種**；綁定／解綁、重驗與原子性規則見 §2.4。同一個 email 經 email 註冊與 Google／Facebook 登入仍是**各自獨立的帳號**（第三方登入不以 email 認身分，也不自動合併——合併的 use case 由 §2.4＋#233 二件套覆蓋）
 - Google 帳號的 email 存於 `user_identities.email`，`users.email` 為 NULL（`users.email` 只承載 email 密碼登入）；Facebook 帳號同理，且其 email 可能缺席（informational）
-- callback redirect URI＝`PUBLIC_BASE_URL`（未設則用請求 origin）＋`/api/auth/oauth/<provider>/callback`；Google 需登錄於 Google Cloud Console，Facebook 需登錄於 Meta App Dashboard（設定見 [`google-oauth.md`](./google-oauth.md) §6）
+- callback redirect URI＝`PUBLIC_BASE_URL`（未設則用請求 origin）＋`/api/auth/oauth/<provider>/callback`；Google 需登錄於 Google Cloud Console，Facebook 需登錄於 Meta App Dashboard（設定見 [`sso.md`](../guides/sso.md) §6）
 
 ### 2.2 密碼找回（#230）
 
@@ -132,7 +132,7 @@ interface User {
 
 - `signup`／`register` 建立 email 帳號後寄出驗證信（語言依 `users.lang`），連結為 `PUBLIC_BASE_URL`（未設則用請求 origin）＋`/verify-email#token=<token>`；寄信走 `waitUntil`，寄送失敗只記 log（fail-open，不阻擋註冊）
 - token 對 client 是不透明字串；有效 24 小時（`EMAIL_VERIFY_TTL_HOURS`）。伺服器不存 token：簽章用途為 `email_verify`（與 `password_reset` 互不通用，見 §2.2），綁定目前的 `users.email`——email 一改舊連結即失效。單次使用由寫入端保證：`UPDATE … WHERE email_verified_at IS NULL`，重放只會是 no-op
-- **hard gate（#437，取代 #259 的 soft 模型；#138 對齊為 verified method）**：gate 的鈔匙是「帳號至少一種 **verified method**」——有任一 `user_identities`（SSO 登入由 provider 端驗證）或 `email_verified_at` 非 NULL 即放行；一種都沒有的 session（＝未驗證的 email-only 帳號）只能存取驗證流程相關端點（`/api/me`、login、logout、register、signup、providers、password forgot/reset、email verify、verify/resend），其餘 API 一律 `403 email_unverified`；WS authorize（chat／solo／classroom-events）同樣拒絕。設計語意見 [`accounts.md`](./accounts.md) §8
+- **hard gate（#437，取代 #259 的 soft 模型；#138 對齊為 verified method）**：gate 的鈔匙是「帳號至少一種 **verified method**」——有任一 `user_identities`（SSO 登入由 provider 端驗證）或 `email_verified_at` 非 NULL 即放行；一種都沒有的 session（＝未驗證的 email-only 帳號）只能存取驗證流程相關端點（`/api/me`、login、logout、register、signup、providers、password forgot/reset、email verify、verify/resend），其餘 API 一律 `403 email_unverified`；WS authorize（chat／solo／classroom-events）同樣拒絕。設計語意見 [`accounts.md`](../architecture/accounts.md) §8
 - **方式層（#138 拍板：未驗證一律影響登入）**：未驗證的 email＋密碼不可作為登入憑證——`POST /auth/login` 對「`email_verified_at IS NULL` 且帳號另有 SSO identity」回 403 `email_unverified`（不發 session）；email-only 未驗證帳號維持發 session＋VerifyGate（否則重寄驗證信沒有入口）。SSO 登入本身即 verified method，不受其綁定的未驗證 email 影響
 - **stale takeover**：超過 `EMAIL_VERIFY_TTL_HOURS` 仍未驗證的帳號，其地址視同無主——以該 email 重新 `signup`／`register` 覆寫 name／password／lang／`created_at` 並 `session_version + 1`（舊 session 全滅），帳號維持未驗證；已驗證的地址不適用，照回 409。`register` 對「stale 帳號已是該教室成員」的情形視為冪等：member row 改名為請求的 name 並更新 `tos_accepted_at`，照回 200（同一 user id）
 - 同一個 `users.email` 只能屬於一個帳號（UNIQUE，stale takeover 為唯一例外）；驗證狀態決定 hard gate（見上），也用於判斷「這個信箱是否已被本人確認」
@@ -188,7 +188,7 @@ interface User {
 | `POST /api/auth/email/change/verify` `{token}` → 204 | 免 session（信箱連結）；`email_verify` token 驗 `emailVerifyBinding(pending_email)` → **單句原子 promote**：`email = pending_email`、pending 清空、`email_verified_at = now`；併發期間被他人註冊 → UNIQUE 撞 → 409 `email_taken`；`session_version` 不 bump。無效／過期／已用 → 400 `verify_token_invalid`。限流 `email-change-verify` 10/min                                                                                                                                                                                       |
 
 - 信件連結：新址驗證 `PUBLIC_BASE_URL/verify-email#change=<token>`、舊址取消 `PUBLIC_BASE_URL/verify-email#cancel=<token>`（與 §2.3 註冊驗證同一頁，fragment 鍵區分）
-- **佔用窗口**：`signup`／`register`／`/me/identities/email` 的 `email_taken` 判斷含「他人 `pending_email` 在 30 分鐘窗口内」，窗口過后佔用失效（模型語意見 [`accounts.md`](./accounts.md) §8）
+- **佔用窗口**：`signup`／`register`／`/me/identities/email` 的 `email_taken` 判斷含「他人 `pending_email` 在 30 分鐘窗口内」，窗口過后佔用失效（模型語意見 [`accounts.md`](../architecture/accounts.md) §8）
 
 ## 3. 入場（唯一閘門，#66/#70）
 
@@ -246,7 +246,7 @@ interface User {
 | `GET/POST C/posts/:postId/replies`                                 | 單層回覆。parent MUST 是同一班的根貼文，否則 404。讀取與建立形狀同貼文。                                                                                                                                              |
 | `DELETE C/announcements/:announcementId`、`DELETE C/posts/:postId` | 公告由 owner 刪除，貼文與回覆由作者或 owner 刪除。刪除根貼文 CASCADE 回覆（#158）。成功回 204。                                                                                                                       |
 | `GET C/members`                                                    | `{teacher: {id, name}, items: {id, name, joinedAt}[], nextCursor}`。班級成員可讀。                                                                                                                                    |
-| `DELETE C/members/:userId`                                         | owner 可移除成員，成員可自行離開。移除 owner 回 403。成功回 204。資料與授權語義見 [帳號與權限模型](./accounts.md#4-詞彙)。                                                                                            |
+| `DELETE C/members/:userId`                                         | owner 可移除成員，成員可自行離開。移除 owner 回 403。成功回 204。資料與授權語義見 [帳號與權限模型](../architecture/accounts.md#2-詞彙與實體模型)。                                                                    |
 | `GET C/activities`                                                 | `{id, mode, topicTitle, createdAt, finishedAt}` 的分頁。owner 可讀 live 與 test，成員只可讀 live。                                                                                                                    |
 | `POST C/invites`                                                   | owner 專屬。接收 `{scope: "classroom"}` 或 `{scope: "activity_guest" \| "classroom_activity", activityId}`。回 201 與邀請 metadata、token、`url`。邀請預設七天到期。活動 MUST 屬於該班且是進行中的 live 活動。        |
 | `GET C/invites`、`DELETE C/invites/:inviteId`                      | owner 專屬。列表 item 為 `{id, classroomId, activityId, scope, createdAt, expiresAt, revokedAt}`。撤銷回 204，阻止之後接受此邀請。                                                                                    |
@@ -257,7 +257,7 @@ interface User {
 
 公告、根貼文與回覆的 `POST` MAY 帶 `Idempotency-Key`（1–128 個可見 ASCII 字元）。相同帳號、班級、操作與 key 的同內容重試回 200 及原 item，內容不同回 409。已刪除的 item 保留 request key 的 deduplication 效果。
 
-新邀請 token 僅建立時回傳，`url` 為 `PUBLIC_BASE_URL/join/i/{token}`，邀請頁面見 [前端 route map](./frontend.md#2-route-map)。班級邀請可在沒有活動時使用，組合邀請以同一 D1 transaction 寫入 membership 與 participant。既有六碼與活動邀請維持 §3 的相容契約。
+新邀請 token 僅建立時回傳，`url` 為 `PUBLIC_BASE_URL/join/i/{token}`，邀請頁面見 [前端 route map](../architecture/frontend.md#2-route-map)。班級邀請可在沒有活動時使用，組合邀請以同一 D1 transaction 寫入 membership 與 participant。既有六碼與活動邀請維持 §3 的相容契約。
 
 ### 4.2 教室事件（#324）
 
@@ -284,7 +284,7 @@ interface User {
 
 ### 5.1 通道
 
-- `GET /agents/chat/:name?lang=<介面語言>`（WebSocket 升級）——**對話唯一通道**（先前的 SSE 端點已退役）。`lang`：學生目前的介面語言（前端送 `zh-TW`／`en`／`es`；WebSocket 無法帶自訂的 Accept-Language）。語言碼為 `zh`／`en`／`es`（可帶 `-地區`，如 `zh-TW`、`en-US`）才採用，其他值不改它；只採用學生本人連線帶來的值，老師旁觀的連線不改它；沒帶過時為中文。蘇格拉底如何依語言取 prompt 見 `docs/pi.md`
+- `GET /agents/chat/:name?lang=<介面語言>`（WebSocket 升級）——**對話唯一通道**（先前的 SSE 端點已退役）。`lang`：學生目前的介面語言（前端送 `zh-TW`／`en`／`es`；WebSocket 無法帶自訂的 Accept-Language）。語言碼為 `zh`／`en`／`es`（可帶 `-地區`，如 `zh-TW`、`en-US`）才採用，其他值不改它；只採用學生本人連線帶來的值，老師旁觀的連線不改它；沒帶過時為中文。蘇格拉底如何依語言取 prompt 見 `docs/architecture/pi-durable.md`
 - thread name 協定：`{activityId}:{participantId}`（**一人一 thread 已不再是規則**——同一帳號在同一活動可以有多個 participant，#132／#134；DO name 即路由鍵）
 - 授權：升級請求帶 cookie，`socrates_session` 與 `socrates_participant` **兩顆都接受**（#133）。onConnect 以登入 session 驗班級資格或本人活動訪客資格。匿名訪客以 participant cookie 驗證（簽章 `aid`／`pid` MUST 等於 thread 名）；**`submit` 的擁有者規則是「該 participant slot 屬於這條連線」**：participant 帶 `user_id` 時 MUST 等於 session 的 uid，`user_id = null` 的訪客則靠 participant cookie 證明持有（`ChatSockets` 每次 submit 重讀 participant；老師在自己班代打 → error frame code `SubmitForbidden`），班級 owner 可觀察全班（watch/entries/abort）；未通過 → close 1008（無 hello）；hibernation 喚醒後 reverify 確定撤權（ApiError）→ close 1008；reverify 暫時性錯誤（D1 失敗等）或 watch 遺失（session 驅逐）→ close 1011（客戶端重連即重試）
 - 每則 client message 先做一次**身分重驗**：帳號 session 核對 `disabled_at`／`session_version`、班級資格或本人活動訪客資格，匿名訪客核對 participant 是否仍存在——不符 → close 1008（停用與撤銷即刻生效，含已建立連線）
@@ -353,7 +353,7 @@ type ServerMessage =
 - `GET /agents/solo-chat/:name?lang=<介面語言>`（WebSocket 升級）
 - thread name 協定：`{userId}:{threadId}`（DO name 即路由鍵，由獨立的 `SoloChat` DO 服務）
 - 連線時驗證 `socrates_session` 和 D1 thread ownership，喚醒及收到指令時重新驗證。驗證失敗以 close 1008 結束連線。
-- 對話的 credential owner 和 fallback 見 [Gateway](./architecture.md#5-gatewayappsserversrcgateway)。
+- 對話的 credential owner 和 fallback 見 [Gateway](../architecture/overview.md#5-gateway)。
 - `DELETE` 後拒絕新連線與既有連線的後續指令。D1 刪除不會清除 Durable Object transcript。
 - 通訊協定：完全維持既有 WebSocket chord protocol（§5.2、§5.3、§5.4 BTW side session 均支援），既有客戶端邏輯可 100% 複用
 
@@ -391,7 +391,7 @@ type ServerMessage =
 | `rounds`, `lastActiveAt` | 已 commit 的學生發言數、最後一次學生發言的 ISO 8601 timestamp。未發言時分別為 `0` 與 `null`，摘要未知時兩者為 `null`。                        |
 | `flags`                  | 每種類別保留最新一筆 `{id, type}`。ID 在同一 participant 內穩定。沒有已記錄的標記為 `[]`，摘要未知為 `null`。標記是供老師確認的訊號。         |
 
-老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `finishedAt` 後可停止輪詢。實作採用 [D1 projection](./architecture.md#135-d13-event-layer)。
+老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `finishedAt` 後可停止輪詢。實作採用 [D1 projection](../decisions/scale-design-v2.md#6-d13event-layer已落地之-d1-projection)。
 
 ## 7. 活動結束與報告（#74/#78/#79/#72）
 
@@ -497,7 +497,7 @@ interface ViolationSlice {
 | `GET /api/settings/keys/providers` → `{id, name}[]`                                                                                                                              | 可選 provider 清單（pi builtin catalog，api-key 類）                                                                                                                                                                                                                                                                                                                                                     |
 | `GET /api/settings/keys/providers/:provider/models` → `{id, name}[]`                                                                                                             | 該 provider 的 model catalog（設定頁選單）                                                                                                                                                                                                                                                                                                                                                               |
 
-- BYOK 設定屬於登入帳戶。各對話模式的 credential owner 見 [Gateway](./architecture.md#5-gatewayappsserversrcgateway)。
+- BYOK 設定屬於登入帳戶。各對話模式的 credential owner 見 [Gateway](../architecture/overview.md#5-gateway)。
 - **teacher keys 服務語意**（2026-11-09 定案）：老師 keys 的教室流量**老師鏈在前、平台鏈墊後**；teacher leg 的 provider/model 資料責任由 ToS 移轉給教師（平台僅保證平台鏈 ZDR）；ledger 以 `teacher:<userId>` credential 獨立記帳；within-turn fallback 僅存在於平台 binding 鏈（pi 機制限制），跨輪失敗由 ledger cooldown 接手
 
 ## 9.1 管理員：帳號與系統設定（#131、#159）

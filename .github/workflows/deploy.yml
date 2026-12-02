@@ -82,7 +82,7 @@ jobs:
           for k in AUTH_SECRET BYOK_ENC_KEY; do
             if [ -z "${!k}" ]; then
               echo "::error::$k secret is not set in GitHub Environment '$DEPLOY_MODE'"
-              echo "::error::secrets ride only via --secrets-file (docs/cf.md §Secrets)"
+              echo "::error::secrets ride only via --secrets-file (docs/guides/deployment.md §Secrets)"
               exit 1
             fi
           done

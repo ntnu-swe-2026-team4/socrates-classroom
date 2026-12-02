@@ -1,6 +1,6 @@
 # 貢獻指南（Contributing）
 
-本文件定義團隊協作流程：issue 慣例、PR 前置討論（issue-first）與文件同步義務。開發環境與指令見 [docs/development.md](docs/development.md)；commit message 規範見 [AGENTS.md](AGENTS.md) § Language；文件維護規則（SSOT map）見 [docs/AGENTS.md](docs/AGENTS.md)。
+本文件定義團隊協作流程：issue 慣例、PR 前置討論（issue-first）與文件同步義務。開發環境與指令見 [docs/guides/development.md](docs/guides/development.md)；commit message 規範見 [AGENTS.md](AGENTS.md) § Language & style；文件維護規則（SSOT map）見 [docs/AGENTS.md](docs/AGENTS.md)。
 
 ## Issue
 
@@ -8,17 +8,17 @@
 
 每個 issue 有一個 type，由 [issue form](.github/ISSUE_TEMPLATE/) 自動設定；**標題不加前綴**，標題就是一句話描述。
 
-| type              | 定義                                                 | 完成時的證據                                                 | template                                                      |
-| ----------------- | ---------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `chore`           | 不改變使用者可見行為、也不改動程式邏輯的非決策型工作 | 修正本身（文件、設定、版控狀態），不動契約                   | [Chore](.github/ISSUE_TEMPLATE/chore.yml)                     |
-| `bug`             | 預期外的行為或實作缺陷                               | 程式回到 `feature.md` 描述的行為                             | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
-| `feature`         | 新的產品能力                                         | `docs/feature.md` 新增一列                                   | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
-| `user story`      | 從使用者角度敘述的行為要求                           | `docs/feature.md` 既有那一列的行為改變                       | [User Story](.github/ISSUE_TEMPLATE/user-story.yml)           |
-| `technical story` | 從程式碼或維運角度描述的行為要求                     | `docs/api-contract.md`、`AGENTS.md` 非妥協項或行為不變的測試 | [Technical Story](.github/ISSUE_TEMPLATE/technical-story.yml) |
-| `decision`        | 需要拍板定案的決策                                   | `docs/architecture.md`／`docs/providers.md` 的決議段落       | [Decision](.github/ISSUE_TEMPLATE/decision.yml)               |
-| `epic`            | 涉及多項任務的進度追蹤與安排                         | 子單全部關閉                                                 | [Epic](.github/ISSUE_TEMPLATE/epic.yml)                       |
-| `request`         | 尚未整理的需求                                       | 已換成正式 type（本單關閉）                                  | [Request](.github/ISSUE_TEMPLATE/request.yml)                 |
-| `user flow`       | 從使用者的一系列使用流程來敘述的要求                 | 整條流程可從 `feature.md`／`frontend.md` 追溯                | [User Flow](.github/ISSUE_TEMPLATE/user-flow.yml)             |
+| type              | 定義                                                 | 完成時的證據                                                                    | template                                                      |
+| ----------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `chore`           | 不改變使用者可見行為、也不改動程式邏輯的非決策型工作 | 修正本身（文件、設定、版控狀態），不動契約                                      | [Chore](.github/ISSUE_TEMPLATE/chore.yml)                     |
+| `bug`             | 預期外的行為或實作缺陷                               | 程式回到 `docs/reference/features.md` 描述的行為                                | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
+| `feature`         | 新的產品能力                                         | `docs/reference/features.md` 新增一列                                           | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
+| `user story`      | 從使用者角度敘述的行為要求                           | `docs/reference/features.md` 既有那一列的行為改變                               | [User Story](.github/ISSUE_TEMPLATE/user-story.yml)           |
+| `technical story` | 從程式碼或維運角度描述的行為要求                     | `docs/reference/api-contract.md`、`AGENTS.md` 邊界或行為不變的測試              | [Technical Story](.github/ISSUE_TEMPLATE/technical-story.yml) |
+| `decision`        | 需要拍板定案的決策                                   | `docs/decisions/README.md` 或對應架構／規格文件的決議段落                       | [Decision](.github/ISSUE_TEMPLATE/decision.yml)               |
+| `epic`            | 涉及多項任務的進度追蹤與安排                         | 子單全部關閉                                                                    | [Epic](.github/ISSUE_TEMPLATE/epic.yml)                       |
+| `request`         | 尚未整理的需求                                       | 已換成正式 type（本單關閉）                                                     | [Request](.github/ISSUE_TEMPLATE/request.yml)                 |
+| `user flow`       | 從使用者的一系列使用流程來敘述的要求                 | 整條流程可從 `docs/reference/features.md`／`docs/architecture/frontend.md` 追溯 | [User Flow](.github/ISSUE_TEMPLATE/user-flow.yml)             |
 
 Type 在 organization 層定義，不能 per-repo 自訂；用 gh CLI 開單時加 `--type`。名稱與定義以 organization 上的設定為準（`Chore`、`Bug`、`Feature`、`User Story`、`Technical Story`、`Decision`、`Epic`、`Request`、`User Flow`），上表是它的鏡像：改定義時 MUST 同步 org 設定、template `description` 與本表三處。org 設定不進版控，用 `PUT /orgs/{org}/issue-types/{id}`（需要 `admin:org`）更新。
 
@@ -37,9 +37,9 @@ Type 在 organization 層定義，不能 per-repo 自訂；用 gh CLI 開單時�
 first-match，由上而下第一個符合的就是它，不再往下找：
 
 1. 需要拍板、拍板前不能動工 → `decision`
-2. 預期外的行為或實作缺陷（含實作偏離 `feature.md`／`api-contract.md` 的描述）→ `bug`
+2. 預期外的行為或實作缺陷（含實作偏離 `docs/reference/features.md`／`docs/reference/api-contract.md` 的描述）→ `bug`
 3. 還沒整理的需求 → `request`
-4. 新增一項產品能力（`feature.md` 要新增一列）→ `feature`
+4. 新增一項產品能力（`docs/reference/features.md` 要新增一列）→ `feature`
 5. 既有能力內、使用者可觀察的行為要求 → `user story`
 6. 驗收是一串跨頁面或跨角色的流程 → `user flow`
 7. 程式碼或維運角度的行為要求 → `technical story`
@@ -181,16 +181,16 @@ issue 開完後必須加入 GitHub Project [`ntnu-swe-team4-kanban`](https://git
 2. PR 標題依 Conventional Commits（例：`feat(web): add stance map export`）；merge 採 squash，PR 標題即最終 commit message。
 3. 描述填齊 [PR template](.github/PULL_REQUEST_TEMPLATE.md) 每個 section：「關聯 Issue」附上討論過的 issue；「文件更新」列出本次更新了哪些文件（沒有就寫「無」）。
 4. PR body 必須含 closing keyword（`Closes #NN`）：`In review` 與 `Done` 的狀態轉移、issue 的自動關閉都靠這個連結，只把編號寫進標題不算。
-5. CI（`pnpm lint`、`pnpm typecheck`、`pnpm test`）綠燈後請隊友 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
+5. CI（`pnpm lint`、`pnpm docs:check`、`pnpm typecheck`、`pnpm test`）綠燈後請隊友 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
 6. Review 意見處理完，由 reviewer merge。
 
 ## 文件同步
 
 文件是 SSOT 制：一個事實只寫在一個地方（規則與 SSOT map 見 [docs/AGENTS.md](docs/AGENTS.md)）。改程式時同時問：哪份文件的哪個事實變了？
 
-- 功能合併進 `main` 後三步驟：`docs/roadmap.md` 移除條目 → 於 `docs/changelog.d/` 新增獨立 fragment 檔（`pnpm changelog:new <category> <slug> "<摘要>"`）→ `docs/feature.md` 加功能列。**日常 PR 不得直接編輯 `docs/changelog.md`**，該檔由發版時執行 `pnpm changelog:release <version>` 統一彙整並刪除已消費 fragment（零 merge conflict）。
-- Issue Type 決定這三個步驟落在哪份文件：見 [§ Type](#type分類) 的「完成時的證據」欄，不在此重複。
-- API 請求／回覆變更 → `docs/api-contract.md`；系統決策變更 → `docs/architecture.md`。
+- 功能合併進 `main` 後兩步驟：於 `docs/changelog.d/` 新增獨立 fragment 檔（`pnpm changelog:new <category> <slug> "<摘要>"`）→ `docs/reference/features.md` 加功能列（規劃與進度統一由 GitHub Issues / Project Kanban 追蹤，不另維護 roadmap 檔）。**日常 PR 不得直接編輯 `docs/changelog.md`**，該檔由發版時執行 `pnpm changelog:release <version>` 統一彙整並刪除已消費 fragment（零 merge conflict）。
+- Issue Type 決定變更落在哪份文件：見 [§ Type](#type分類) 的「完成時的證據」欄，不在此重複。
+- API 請求／回覆變更 → `docs/reference/api-contract.md`；系統架構變更 → `docs/architecture/overview.md`；重大決策紀錄 → `docs/decisions/README.md`。
 - 文件與程式矛盾時先判定錯在哪一側：程式錯開 `bug`，文件錯開 `chore`（修文件本身）。兩者都併入相關 PR，或另開一個 `docs: …` 標題的 PR。
 - PR template 的「文件更新」填寫與 self-review 的「文件無偏移」checkbox 就是在驗證這件事。
 

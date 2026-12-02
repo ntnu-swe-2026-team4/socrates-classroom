@@ -24,7 +24,7 @@ body:
     id: expected
     attributes:
       label: 期望行為（Expected）
-      description: 對照 docs/feature.md 的哪一列、那裡寫的行為長什麼樣
+      description: 對照 docs/reference/features.md 的哪一列、那裡寫的行為長什麼樣
     validations:
       required: true
   - type: textarea

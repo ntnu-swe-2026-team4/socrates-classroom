@@ -1,32 +1,35 @@
-# AGENTS.md — apps/server
+# AGENTS.md — apps/server (Worker Composition Root & Integration Tests)
 
-We use pi. pi **really** handles everything: transcript, admission, runs, retries, crash recovery, streaming, tasks, docs. If you are about to write any of that, you are wrong — it already exists in pi-durable. Verify against its source (`node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts`), never from memory.
+`apps/server` is the **thin composition root** for the Cloudflare Worker: it wires ports from `Env`, mounts domain routers into Hono, exports Durable Object classes, owns D1 SQL migrations and `providers.config.yaml`, and hosts Worker-runtime integration tests.
 
-Everything is an extension. All behavior — prompts, tools, hooks, tasks — lives in pi extensions installed on the registry. DOs only host; transport only moves. If logic isn't in an extension, it's in the wrong place. When a change is needed, the first attempt is an extension; only genuinely non-behavioral work (data plumbing, pure SQL/REST) goes in routes, DOs, or transport.
+Domain logic, extensions, prompts, gateway internals, and DO implementations live in `packages/*` — read `packages/AGENTS.md` and the relevant package `AGENTS.md` before editing domain code.
 
-Non-negotiables: no queue feature (`whenBusy: "reject"` — a busy thread refuses, never queues); platform-credential traffic only on the ZDR-reviewed chain, teacher-keyed legs are ToS-shifted to the teacher (`docs/providers.md`); version-pair lock `agents` 0.33 ↔ pi 1.5 (`docs/pi.md`); tests are real DO + real WebSocket + faux model (`tests/chat.test.ts` is the pattern); no hardcoded model ids — everything routes through `providers.config.yaml`; files over ~200 lines mean you are re-implementing pi; one migration per schema change — never split it across numbered files within a PR just because an earlier file was already pushed, only append a new file when the earlier migration has actually shipped (applied on `main`).
+## Composition root layout (`apps/server/src/`)
 
-Find all of the implicit state machines in the code.
+| File            | Responsibility                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index.ts`      | Worker `fetch` entry (`/api/*` & `/health` -> Hono, `/agents/*` -> `routeAgentRequest`; SPA static assets are served by the `assets` binding), DO class re-exports, and composition wiring |
+| `app.ts`        | Hono app assembly (`createApi` / `createApp`) mounting `@socrates/{auth,classroom,dialogue}` routes                                                                                        |
+| `rpc.ts`        | `AppEnv`-erased `RpcApi` declaration exported for frontend `hc<RpcApi>` (`build:types` -> `dist/types`)                                                                                    |
+| `env.ts`        | Composed Worker `Env` interface aggregating package env slices                                                                                                                             |
+| `routes/dev.ts` | Dev-only endpoints (`/api/dev/*`), gated by `ENVIRONMENT === "dev"`                                                                                                                        |
+| `seed.ts`       | Idempotent local/dev fixture SSOT (`pnpm seed`)                                                                                                                                            |
 
-## Module map
+## Boundaries & invariants
 
-7-package strict DAG per #498 / #527: `contract ← lib ← gateway ← agent ← { auth, classroom, dialogue } ← apps/server`. `apps/server` is the thin composition root; domains own their prompts/extensions/profiles/routes and have zero horizontal imports.
+- **Zero domain logic in `apps/server/src/`**: keep this package limited to wiring, transport entry, dev routes, and fixture seeding. Business rules belong in `packages/*`.
+- **Single config point**: all model IDs and provider chains live in `apps/server/providers.config.yaml`. After any edit, run `pnpm --filter @socrates/server run gen-config` and commit `packages/gateway/src/gateway/config.gen.ts` together (CI enforces zero drift).
+- **Migrations (`apps/server/migrations/`)**: production is live — schema changes are forward-only SQL migrations. One migration per schema change: never split across numbered files inside one PR just because an earlier file was pushed; only append a new file when the prior migration has already shipped on `main`. Remember D1 enforces foreign keys (`DROP TABLE` triggers `ON DELETE CASCADE` — back up, drop leaf-first, recreate, backfill; verified by `tests/migrations.test.ts`).
+- **RPC types**: whenever route signatures change, run `pnpm --filter @socrates/server run build:types` (covered by root `pnpm typecheck`) so `apps/web` compiles against the fresh `RpcApi` declaration.
 
-| Package / Module     | Responsibility                                                                                                                                                                                                                                                                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/server/src/`   | Thin composition root: `index.ts` (Worker entry + DO exports + port wiring), `app.ts` (Hono assembly), `rpc.ts` (`AppEnv`-erased `RpcApi` for frontend `hc`), `env.ts` (composed `Env`), `routes/dev.ts`, `seed.ts`                                                                                                                                                                                        |
-| `packages/contract`  | Shared API & WebSocket contract types + Zod schemas + `parseServerMessage` (consumed by both server and `apps/web`)                                                                                                                                                                                                                                                                                        |
-| `packages/lib`       | Primitives: `d1.ts` (the only D1 access, `one/all/run/batch`, atomicity = `batch` only), `http.ts` (request helpers/guards), `session.ts` (HMAC session, PBKDF2, tokens), `mail.ts` / `mail-types.ts`, `messages.ts`, `pagination.ts`, `audit.ts`, `crypto.ts`                                                                                                                                             |
-| `packages/gateway`   | Layer 1a AI gateway, de-businessified (0 Hono, 0 classroom SQL): `endpoint/` (`createEndpoint` contract + adapter — sync `groupOf(teacherId, trafficClass)`), `endpoint.ts` (`portsOf`/`sharedEndpoint`), `gateway/` (YAML config, ledger/cooldown, router, usage + alerts), `credentials.ts`, `routing-ledger.ts` DO, `secret-box.ts`, `ai-run.ts` (`aiRunOf`, `websearchPortOf`), `keyable-providers.ts` |
-| `packages/agent`     | Layer 1b Pi runtime (0 Hono, 0 Workers types): `agents/profiles.ts` (`runProfile`, `AgentProfile`), `extensions/websearch/`, `clef-prompt.ts` (`ClassifierRun`, `clefChoicePrompt`, `readChoiceResult`), `faux-replay.ts`                                                                                                                                                                                  |
-| `packages/auth`      | Account domain: `oauth.ts`, `rate-limiter.ts` DO (interim → native Rate Limiting binding), `routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                                                                                                                                                  |
-| `packages/dialogue`  | Socratic engine: `chat.ts` (ports-injected) / `solo-chat.ts` DOs, `dialogue-core.ts`, `live-progress.ts`, `ws/` (protocol + sockets), `extensions/{socrates,avatar,judgment,btw}`, `prompts/` (`*.md` + `assemble.ts`), `profiles.ts`, `routes/{solo,voice,lookup}.ts`                                                                                                                                     |
-| `packages/classroom` | Classroom domain: `classroom-events.ts` DO, `report-runner.ts` DO, `services/{members,topic-visibility,settings,activity-live}.ts`, `extensions/report-submit.ts`, `prompts/` (`*.md` + `inputs.ts`), `profiles.ts`, `routes/` (classrooms/invites/join/topics/activity/community/calendar)                                                                                                                |
+## Commands & testing layers
 
-Two boundaries worth restating: gateway decides _which_ members / _whose money_ / _whose ledger_ — pi natively owns member trial-and-error and retry backoff, never re-implement either side. Since #523 that boundary is written as `packages/gateway/src/endpoint/contract.ts`: call sites get a group model synchronously, never a route decision. And extensions consume narrow functional ports (`ClassifierRun`, `WebsearchPort`), never `Env` or `Ai`.
+```bash
+pnpm --filter @socrates/server test                   # vitest-pool-workers (real workerd + local D1 + real DOs)
+pnpm --filter @socrates/server exec vitest run -t "<name>"
+pnpm --filter @socrates/server run gen-config         # compile providers.config.yaml -> packages/gateway
+pnpm --filter @socrates/server run build:types        # emit dist/types for @server/rpc
+```
 
-Prompt `*.md` assets under `packages/{classroom,dialogue}/src/prompts` are model inputs, not docs: the biome formatter is disabled for them (`biome.jsonc` `files.includes`), and moving them must be byte-preserving.
-
-## Testing
-
-Real DO + real WebSocket + faux model — no fetch interception, no mocked DOs. Assertions check shape only, never content. See `tests/chat.test.ts` for the pattern; details in `docs/pi.md` §測試.
+- **Keep tests in the right layer**: place pure business-rule, parser, and state-machine unit tests alongside their owning package under `packages/*` (fast, runtime-independent); reserve `apps/server/tests/` for Worker-runtime integration tests (real Durable Objects, real WebSocket upgrades via `routeAgentRequest`, local D1, and the pi-ai faux provider — no fetch interception and no mocked DOs).
+- Assertions verify protocol shape and invariants, never generated LLM prose. Follow `tests/chat.test.ts` for WebSocket tests; mechanics and caveats are documented in `docs/architecture/pi-durable.md` (Testing section).

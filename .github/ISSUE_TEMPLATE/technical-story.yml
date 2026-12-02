@@ -32,4 +32,4 @@ body:
     id: contract
     attributes:
       label: 影響的契約或文件
-      description: docs/api-contract.md、AGENTS.md 的非妥協項、providers.config.yaml；沒有就寫「無」
+      description: docs/reference/api-contract.md、AGENTS.md 邊界、providers.config.yaml；沒有就寫「無」
