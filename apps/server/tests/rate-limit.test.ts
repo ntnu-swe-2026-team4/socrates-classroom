@@ -215,7 +215,6 @@ describe("per-identifier lockout (#393)", () => {
       "password_reset",
       id,
       passwordResetBinding(row.password_hash, row.email),
-      30 * 60_000,
     );
     const resetRes = await call("/api/auth/password/reset", {
       method: "POST",

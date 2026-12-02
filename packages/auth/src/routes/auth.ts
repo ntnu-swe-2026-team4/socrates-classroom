@@ -239,13 +239,7 @@ async function takeoverStaleUnverified(
 }
 
 async function sendVerificationMail(c: Context<AppEnv>, account: VerifyAccount): Promise<void> {
-  const token = await sealAccountToken(
-    { env: c.env },
-    "email_verify",
-    account.id,
-    emailVerifyBinding(account.email),
-    EMAIL_VERIFY_TTL_HOURS * 3_600_000,
-  );
+  const token = await sealAccountToken({ env: c.env }, "email_verify", account.id, emailVerifyBinding(account.email));
   await sendEmailVerificationEmail(c.env, {
     to: account.email,
     lang: account.lang,
@@ -468,17 +462,15 @@ export function authRoutes(ports: IdentityPorts) {
       });
       const token = await sealAccountToken(
         { env: c.env },
-        "email_verify",
+        "email_change_verify",
         user.id,
         emailVerifyBinding(input.email),
-        EMAIL_CHANGE_TTL_MINUTES * 60_000,
       );
       const cancelToken = await sealAccountToken(
         { env: c.env },
         "email_change_cancel",
         user.id,
         emailChangeCancelBinding(row.email, input.email),
-        EMAIL_CHANGE_TTL_MINUTES * 60_000,
       );
       const base = publicBase(c);
       c.executionCtx.waitUntil(
@@ -544,7 +536,7 @@ export function authRoutes(ports: IdentityPorts) {
       validateJson(EmailVerifyInputSchema),
       async (c) => {
         const input = c.req.valid("json");
-        const claims = await openAccountToken({ env: c.env }, "email_verify", input.token, async (uid) => {
+        const claims = await openAccountToken({ env: c.env }, "email_change_verify", input.token, async (uid) => {
           const row = await one<{ email: string | null; pending_email: string | null }>(
             c.env.DB,
             "SELECT email, pending_email FROM users WHERE id = $id",
@@ -975,7 +967,6 @@ export function authRoutes(ports: IdentityPorts) {
           "password_reset",
           account?.id ?? "",
           passwordResetBinding(account?.password_hash ?? DUMMY_HASH, account?.email ?? null),
-          PASSWORD_RESET_TTL_MINUTES * 60_000,
         );
         if (account?.email) {
           const allowed = await allowIdentifier(c, FORGOT_EMAIL_SCOPE, account.email, 1, FORGOT_EMAIL_COOLDOWN_MS);

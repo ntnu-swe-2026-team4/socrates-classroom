@@ -21,7 +21,7 @@ import { SUBMIT_STUDENT_INDICATORS } from "@socrates/classroom/extensions/report
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
-import { sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
+import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
@@ -433,7 +433,27 @@ export function probeStudentIndicators(
 
 // The purpose-mismatch probe signs a claim outside the AccountTokenPurpose
 // union — the whole point is that no legitimate caller can mint it.
-export function foreignPurposeToken(uid: string, ttlMs: number): Promise<string> {
+export function foreignPurposeToken(uid: string): Promise<string> {
   const foreign = "email_verify" as AccountTokenPurpose;
-  return sealAccountToken({ env }, foreign, uid, "binding", ttlMs);
+  return sealAccountToken({ env }, foreign, uid, "binding");
+}
+
+/** Hand-sealed account token with an explicit `exp` — for states the sealing
+ * API refuses to mint, such as an already-expired link. Signs with the
+ * purpose key exactly as `sealAccountToken` does. */
+export async function expiredAccountToken(purpose: AccountTokenPurpose, uid: string, binding: string): Promise<string> {
+  const secret = env.AUTH_SECRET ?? "";
+  const hmac = async (payload: string, key: string): Promise<string> => {
+    const material = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(key),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", material, new TextEncoder().encode(payload))));
+  };
+  const purposeKey = await hmac(`socrates:${purpose}`, secret);
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ purpose, uid, exp: Date.now() - 1 })));
+  return `${payload}.${await hmac(`${payload}.${binding}`, purposeKey)}`;
 }

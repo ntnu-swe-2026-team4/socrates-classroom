@@ -1,7 +1,12 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { User } from "@socrates/contract";
-import { REAUTH_TTL_SECONDS } from "@socrates/contract";
+import {
+  EMAIL_CHANGE_TTL_MINUTES,
+  EMAIL_VERIFY_TTL_HOURS,
+  PASSWORD_RESET_TTL_MINUTES,
+  REAUTH_TTL_SECONDS,
+} from "@socrates/contract";
 import { timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
 import { fail, type RequestVars } from "./http";
@@ -154,8 +159,21 @@ export async function openPayload(ctx: SecretCtx, token: string | undefined): Pr
   );
 }
 
-export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_cancel";
+export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_verify" | "email_change_cancel";
 type SignedPurpose = AccountTokenPurpose | "reauth";
+
+/** Single source of truth for account-token lifetimes, keyed by purpose:
+ * `sealAccountToken` derives `exp` from it and `openAccountToken` verifies the
+ * `exp` ceiling against it, so a minted token can never outlive the ceiling
+ * its purpose is checked against. Signup email verification gets the 24h
+ * window; the email-change flow keeps its 30-minute one under a purpose of
+ * its own, so the two links are not even signature-compatible. */
+export const ACCOUNT_TOKEN_TTL_MS: Record<AccountTokenPurpose, number> = {
+  password_reset: PASSWORD_RESET_TTL_MINUTES * 60_000,
+  email_verify: EMAIL_VERIFY_TTL_HOURS * 3_600_000,
+  email_change_verify: EMAIL_CHANGE_TTL_MINUTES * 60_000,
+  email_change_cancel: EMAIL_CHANGE_TTL_MINUTES * 60_000,
+};
 
 function purposeSecret(ctx: SecretCtx, purpose: SignedPurpose): Promise<string> {
   return sign(`socrates:${purpose}`, secretOf(ctx));
@@ -248,9 +266,8 @@ export async function sealAccountToken(
   purpose: AccountTokenPurpose,
   uid: string,
   binding: string,
-  ttlMs: number,
 ): Promise<string> {
-  const claims: AccountTokenClaims = { purpose, uid, exp: Date.now() + ttlMs };
+  const claims: AccountTokenClaims = { purpose, uid, exp: Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose] };
   const payload = b64url(encoder.encode(JSON.stringify(claims)));
   return `${payload}.${await sign(`${payload}.${binding}`, await purposeSecret(ctx, purpose))}`;
 }
@@ -260,11 +277,6 @@ export interface AccountTokenClaims {
   uid: string;
   exp: number;
 }
-
-/** Cheap upper bound on the `exp` claim: the longest purpose TTL issued today
- * is `EMAIL_VERIFY_TTL_HOURS` (24h), so anything beyond this was not minted by
- * `sealAccountToken` and cannot become valid by waiting. */
-const ACCOUNT_TOKEN_MAX_TTL_MS = 7 * 864e5;
 
 /** Account ids are bounded-length opaque strings (fixture ids included), so a
  * longer `uid` claim cannot be minted by `sealAccountToken` and must not reach
@@ -287,9 +299,10 @@ function isB64urlSegment(text: string): boolean {
  * (unknown account or unusable state) rejects the token.
  *
  * Everything decidable without account state — segment count, canonical
- * base64url, claim shape, exact purpose match, expiry, and the TTL ceiling —
- * is checked BEFORE the resolver runs, so `bindingOf` only ever sees a
- * syntactically valid uid. "Unknown account" and "bad signature" both return
+ * base64url, claim shape, exact purpose match, expiry, and the `exp` ceiling
+ * (the purpose's own TTL, so a token cannot outlive the lifetime it was
+ * sealed with) — is checked BEFORE the resolver runs, so `bindingOf` only
+ * ever sees a syntactically valid uid. "Unknown account" and "bad signature" both return
  * plain null (callers render one shared 400 code), and the DB lookup result is
  * only ever consumed as verification material, so the residual timing
  * difference between the two rejections leaks nothing actionable.
@@ -314,7 +327,7 @@ export async function openAccountToken<C>(
       return null;
     }
     if (typeof decoded.exp !== "number") return null;
-    if (!notExpired(decoded.exp) || decoded.exp > Date.now() + ACCOUNT_TOKEN_MAX_TTL_MS) return null;
+    if (!notExpired(decoded.exp) || decoded.exp > Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose]) return null;
     claims = { uid: decoded.uid, exp: decoded.exp };
   } catch {
     return null;

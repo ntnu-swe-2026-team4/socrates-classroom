@@ -63,16 +63,15 @@ beforeAll(async () => {
 });
 
 describe("account token verify-and-read (#587)", () => {
-  const purposes: AccountTokenPurpose[] = ["password_reset", "email_verify", "email_change_cancel"];
+  const purposes: AccountTokenPurpose[] = [
+    "password_reset",
+    "email_verify",
+    "email_change_verify",
+    "email_change_cancel",
+  ];
 
   it("returns the claims when signature, purpose, binding, and exp all hold", async () => {
-    const token = await sealAccountToken(
-      { env: { AUTH_SECRET: SECRET } },
-      "email_verify",
-      "u_victim",
-      "binding",
-      60_000,
-    );
+    const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, "email_verify", "u_victim", "binding");
     const claims = await openAccountToken({ env: { AUTH_SECRET: SECRET } }, "email_verify", token, async () => [
       "binding",
       { email: "a@b.c" },
@@ -90,21 +89,22 @@ describe("account token verify-and-read (#587)", () => {
     });
 
     it(`rejects a ${purpose} token signed with the right secret but the wrong binding`, async () => {
-      const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, "u_victim", "expected", 60_000);
+      const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, "u_victim", "expected");
       expect(
         await openAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, token, async () => ["wrong", {}]),
       ).toBeNull();
     });
 
     it(`rejects an expired ${purpose} token even when everything else matches`, async () => {
-      const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, "u_victim", "binding", -1);
+      const purposeKey = await hmac(`socrates:${purpose}`, SECRET);
+      const token = await sealed({ purpose, uid: "u_victim", exp: expiredExp }, purposeKey);
       expect(
         await openAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, token, async () => ["binding", {}]),
       ).toBeNull();
     });
 
     it(`rejects a ${purpose} token with extra segments`, async () => {
-      const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, "u_victim", "binding", 60_000);
+      const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, "u_victim", "binding");
       expect(
         await openAccountToken({ env: { AUTH_SECRET: SECRET } }, purpose, `${token}.junk`, async () => ["binding", {}]),
       ).toBeNull();
@@ -112,13 +112,7 @@ describe("account token verify-and-read (#587)", () => {
   }
 
   it("rejects a purpose-mismatched token", async () => {
-    const token = await sealAccountToken(
-      { env: { AUTH_SECRET: SECRET } },
-      "email_verify",
-      "u_victim",
-      "binding",
-      60_000,
-    );
+    const token = await sealAccountToken({ env: { AUTH_SECRET: SECRET } }, "email_verify", "u_victim", "binding");
     expect(
       await openAccountToken({ env: { AUTH_SECRET: SECRET } }, "password_reset", token, async () => ["binding", {}]),
     ).toBeNull();
@@ -134,7 +128,7 @@ describe("account token verify-and-read (#587)", () => {
 
     it("never invokes the resolver for structurally invalid tokens", async () => {
       const before = resolverCalls;
-      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding", 60_000);
+      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding");
       const [payload = "", sig = ""] = token.split(".");
       // non-canonical base64url: padding in the payload, `+` in the signature
       expect(await openAccountToken(envCtx, "email_verify", `${payload}=.${sig}`, countingResolver)).toBeNull();
@@ -165,7 +159,7 @@ describe("account token verify-and-read (#587)", () => {
     });
 
     it("still accepts a legitimate token through the resolver", async () => {
-      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding", 60_000);
+      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding");
       const before = resolverCalls;
       const claims = await openAccountToken(envCtx, "email_verify", token, countingResolver);
       expect(claims).toMatchObject({ purpose: "email_verify", uid: "u_victim" });
