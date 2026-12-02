@@ -108,7 +108,7 @@ flowchart LR
     SERVER -. "dist/types（import type）" .-> WEB
 ```
 
-7-package 垂直邊界（#498 修訂，#527 拍板）：`contract ← lib（kernel 原語）← gateway（模型閘道）← agent（pi runtime）← { auth, classroom, dialogue }`，`apps/server` 為唯一 composition root。
+7-package 垂直邊界（#498 修訂，#527 拍板）：`contract ← lib（kernel 原語）← gateway（模型閘道）← { auth, agent（pi runtime）← { classroom, dialogue } }`，`apps/server` 為唯一 composition root。
 
 - 單一 transport 通道（#264）：所有 method 走 `hc<RpcApi>`＋`unwrap`——param 路由的 request 驗證在 server 端為 `zValidator`（envelope 同 `fail(422, "validation")`），手寫 `raw()` fetch 已移除
 - RPC：web 只 `import type`（零 runtime 依賴），契約變更於編譯期反映

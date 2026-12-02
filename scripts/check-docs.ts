@@ -44,11 +44,11 @@ const MARKDOWN_LINK_RE = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
 
 export function slugifyGithubHeading(raw: string): string {
   const withoutInlineLinks = raw.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-  const withoutFormatting = withoutInlineLinks.replace(/[`*_~<>]/g, "");
+  const withoutFormatting = withoutInlineLinks.replace(/[`*~<>]/g, "").replace(/(?<!\w)_|_(?!\w)/g, "");
   return withoutFormatting
     .trim()
     .toLowerCase()
-    .replace(/[^\p{Letter}\p{Number}\s-]/gu, "")
+    .replace(/[^\p{Letter}\p{Number}\s_-]/gu, "")
     .replace(/ /g, "-");
 }
 
@@ -123,6 +123,15 @@ function listManagedDocs(dir: string = DOCS_DIR, acc: string[] = []): string[] {
     }
   }
   return acc.sort((a, b) => a.localeCompare(b));
+}
+
+function listChangelogFragments(): string[] {
+  const fragmentsDir = join(DOCS_DIR, "changelog.d");
+  if (!existsSync(fragmentsDir)) return [];
+  return readdirSync(fragmentsDir)
+    .filter((name) => name.endsWith(".md") && !name.startsWith("."))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => join(fragmentsDir, name));
 }
 
 function parseSsotMapEntries(docsAgentsPath: string): string[] {
@@ -214,6 +223,7 @@ function main(): void {
     }
   }
 
+  const changelogFragments = listChangelogFragments();
   const markdownFilesToCheck = Array.from(
     new Set([
       readmePath,
@@ -221,13 +231,15 @@ function main(): void {
       docsReadmePath,
       ...agentsFiles,
       ...managedDocs.map((docRel) => join(DOCS_DIR, docRel)),
+      ...changelogFragments,
     ]),
   ).sort((a, b) => a.localeCompare(b));
 
   for (const filePath of markdownFilesToCheck) {
     const content = readFileSync(filePath, "utf8");
     const visibleLines = stripFencedCodeBlocks(content);
-    const isHistoryChangelog = filePath === join(DOCS_DIR, "changelog.md");
+    const isHistoryChangelog =
+      filePath === join(DOCS_DIR, "changelog.md") || filePath.startsWith(`${join(DOCS_DIR, "changelog.d")}/`);
 
     for (const { lineNumber, text } of visibleLines) {
       if (!isHistoryChangelog) {
