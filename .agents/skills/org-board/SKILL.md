@@ -1,10 +1,10 @@
 ---
 name: org-board
 description: >-
-  Manage GitHub issues, org issue types, org issue fields (Priority/Size),
-  labels, hierarchy/dependencies, and Project #2 (ntnu-swe-team4-kanban) state
-  for ntnu-swe-2026-team4/socrates-classroom. Use when creating, triaging,
-  updating, querying, auditing, or closing issues, or managing the org board.
+  Manage GitHub issues and the ntnu-swe-team4-kanban (Project #2) board for
+  ntnu-swe-2026-team4/socrates-classroom via scripts/board.ts. Use when
+  creating, classifying, triaging, querying, auditing, or closing issues, or
+  updating Type, Status, Team, Priority/Size, labels, or blocked-by relations.
 compatibility: >-
   Requires Node.js >= 26.12 and authenticated GitHub CLI (gh) with repo and
   project scopes.
@@ -166,6 +166,10 @@ node scripts/board.ts set 612 --status Pending --add-label "管理"
 # Link / unlink blocked-by dependencies (idempotent; supports --dry-run)
 node scripts/board.ts block 569 516
 node scripts/board.ts unblock 569 516
+
+# Parent / sub-issue hierarchy uses native gh CLI directly
+gh issue edit 569 --parent 556
+gh issue edit 556 --add-sub-issue 569
 ```
 
 ## 7. Board Audit Checks (`board.ts audit`)
