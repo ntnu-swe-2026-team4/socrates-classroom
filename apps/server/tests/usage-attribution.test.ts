@@ -899,6 +899,140 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(recorded).toEqual([]);
   }, 20_000);
 
+  // Characterization: pi's lazyStream/forwardStream pump drains groupStream eagerly, so the
+  // generator's finally runs even when the consumer stops after the terminal event — a shared
+  // (long-lived) caller AbortSignal is never pinned by an abandoned stream.
+  it("a consumer that never resumes after done does not leak the caller-abort listener", async () => {
+    const settleCalls: Array<{ lease: string; verdict: string }> = [];
+    const attached: unknown[] = [];
+    const detached: unknown[] = [];
+    // A real signal wrapped to record (de)registrations: groupStream only reads `aborted` and
+    // (de)registers the abort listener, so this observes both without private listener APIs.
+    const controller = new AbortController();
+    const fakeSignal: AbortSignal = new Proxy(controller.signal, {
+      get(target, prop) {
+        if (prop === "addEventListener") {
+          return (
+            type: string,
+            listener: EventListenerOrEventListenerObject,
+            options?: boolean | AddEventListenerOptions,
+          ): void => {
+            attached.push(listener);
+            target.addEventListener(type, listener, options);
+          };
+        }
+        if (prop === "removeEventListener") {
+          return (
+            type: string,
+            listener: EventListenerOrEventListenerObject,
+            options?: boolean | EventListenerOptions,
+          ): void => {
+            detached.push(listener);
+            target.removeEventListener(type, listener, options);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    const testProvider = createProvider({
+      id: "test-listener",
+      name: "test-listener",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "unused", resolve: async () => ({ auth: {}, source: "routed" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-listener",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield {
+                  type: "text_delta",
+                  contentIndex: 0,
+                  delta: "hi",
+                  partial: assistantResult("test-listener", "m-1", "hi"),
+                };
+                yield { type: "done", reason: "stop", message: assistantResult("test-listener", "m-1", "done") };
+              })(),
+            ),
+          streamSimple: (model: Model<"openai-completions">) =>
+            lazyStream(model, async () =>
+              (async function* (): AsyncGenerator<AssistantMessageEvent> {
+                yield {
+                  type: "text_delta",
+                  contentIndex: 0,
+                  delta: "hi",
+                  partial: assistantResult("test-listener", "m-1", "hi"),
+                };
+                yield { type: "done", reason: "stop", message: assistantResult("test-listener", "m-1", "done") };
+              })(),
+            ),
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        ledger: {
+          getByName: () => ({
+            reserve: async () => ({ index: 0, lease: "lease-listener" }),
+            admit: async () => [true],
+            release: async () => {},
+            settle: async (lease: string, verdict: string) => {
+              settleCalls.push({ lease, verdict });
+            },
+          }),
+        },
+        keyedMembersOf: async () => [
+          {
+            provider: "test-listener",
+            model: "m-1",
+            credential: "teacher:u_listener",
+            maxConcurrency: 4,
+            providerMaxConcurrency: null,
+            priority: 0,
+          },
+        ],
+        keyOf: async () => "sk-listener",
+        recordKeyedUsage: async () => {},
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const model = endpoint.groupOf("u_listener", "interactive");
+    const stream = endpoint.models.streamSimple(
+      model,
+      { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] },
+      { signal: fakeSignal },
+    );
+    const iterator = stream[Symbol.asyncIterator]();
+    await iterator.next();
+    const terminal = await iterator.next();
+    expect(terminal.value?.type).toBe("done");
+    // the consumer never resumes the generator again and never calls iterator.return():
+    // the groupStream finally never runs, yet its listener must already be gone (detached at settle).
+    // pi's own auth path registers a transient listener on the same signal, so assert on the
+    // groupStream listener specifically (the last one attached).
+    const groupListener = attached.at(-1);
+    expect(groupListener).toBeDefined();
+    expect(detached).toContain(groupListener);
+    expect(settleCalls).toEqual([{ lease: "lease-listener", verdict: "ok" }]);
+  });
+
   it("a provider that never emits settles error at the stall ceiling and unblocks the consumer (#590)", async () => {
     const settleCalls: Array<{ lease: string; verdict: string }> = [];
     const testProvider = createProvider({
