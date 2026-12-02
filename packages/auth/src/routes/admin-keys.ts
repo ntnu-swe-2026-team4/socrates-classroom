@@ -27,6 +27,7 @@ import {
   validateJson,
 } from "@socrates/lib";
 import type { AppEnv } from "../env";
+import { patched } from "../patch";
 
 interface AdminKeyRow {
   id: string;
@@ -46,6 +47,23 @@ interface ModelRow {
   model: string;
   max_concurrency: number | null;
   sort_order: number;
+}
+
+export type DisableState = { kind: "enabled" } | { kind: "disabled"; by: string; at: string };
+
+/** `disabled_by` and `disabled_at` are only ever written together; any mixed
+ * shape is an illegal half-write and fails loudly instead of rendering as an
+ * enabled (or owner-less disabled) key. */
+export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
+  if (row.disabled_by === null && row.disabled_at === null) return { kind: "enabled" };
+  if (row.disabled_by !== null && row.disabled_at !== null) {
+    return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
+  }
+  throw new Error("teacher_keys.disabled_by/disabled_at pairing violated");
+}
+
+function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
+  return state.kind === "disabled" ? { disabled: true, disabledAt: state.at } : { disabled: false, disabledAt: null };
 }
 
 async function loadAdminKey(db: D1Database, id: string): Promise<AdminKeyRow | null> {
@@ -97,22 +115,22 @@ export function adminKeyRoutes() {
         legMap.set(key, list);
       }
       return c.json(
-        rows.map(
-          (row): AdminTeacherKeyStatus => ({
+        rows.map((row) => {
+          const state = disableStateOf(row);
+          return {
             userId: row.user_id,
             userName: row.user_name,
             userEmail: row.user_email,
             provider: row.provider_id,
             last4: row.last4,
-            disabled: row.disabled_by !== null,
-            disabledAt: row.disabled_at,
+            ...disableFieldsOf(state),
             monthlyQuotaUsd: row.monthly_quota_usd,
             monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
             monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
             updatedAt: row.updated_at,
             models: legMap.get(usageKey(row.user_id, row.provider_id)) ?? [],
-          }),
-        ),
+          } satisfies AdminTeacherKeyStatus;
+        }),
       );
     })
     .patch(
@@ -138,12 +156,7 @@ export function adminKeyRoutes() {
             { uid: userId, pid: provider },
           );
           if (!unchanged) fail(500, "internal_error");
-          return c.json({
-            userId,
-            provider,
-            disabled: unchanged.disabled_by !== null,
-            disabledAt: unchanged.disabled_at,
-          });
+          return c.json({ userId, provider, ...disableFieldsOf(disableStateOf(unchanged)) });
         }
         if (input.disabled) {
           await batchWithAdminAction(
@@ -186,12 +199,7 @@ export function adminKeyRoutes() {
           { uid: userId, pid: provider },
         );
         if (!updated) fail(500, "internal_error");
-        return c.json({
-          userId,
-          provider,
-          disabled: updated.disabled_by !== null,
-          disabledAt: updated.disabled_at,
-        });
+        return c.json({ userId, provider, ...disableFieldsOf(disableStateOf(updated)) });
       },
     )
     .get("/admin/platform-chain", async (c) => {
@@ -363,24 +371,24 @@ export function adminKeyRoutes() {
         const target = await loadAdminKey(c.env.DB, c.req.param("id"));
         if (!target) fail(404, "not_found");
         const input = c.req.valid("json");
-        const keyEnc = input.key === undefined ? null : await encryptKey(c.env, input.key);
-        const last4 = input.key === undefined ? null : input.key.slice(-4);
-        const maxConcurrency = ("maxConcurrency" in input ? input.maxConcurrency : target.max_concurrency) ?? null;
-        const monthlyQuotaUsd = ("monthlyQuotaUsd" in input ? input.monthlyQuotaUsd : target.monthly_quota_usd) ?? null;
+        const keyPatch =
+          input.key === undefined ? null : { enc: await encryptKey(c.env, input.key), last4: input.key.slice(-4) };
+        const maxConcurrency = patched(input.maxConcurrency, target.max_concurrency);
+        const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, target.monthly_quota_usd);
+        const assignments = [
+          ...(keyPatch ? ["key_enc = $enc", "last4 = $last4"] : []),
+          "max_concurrency = $maxConcurrency",
+          "monthly_quota_usd = $quota",
+          "updated_at = $at",
+        ];
         await batchWithAdminAction(
           c.env.DB,
           [
             {
-              sql: `UPDATE admin_keys SET
-                  key_enc = COALESCE($enc, key_enc),
-                  last4 = COALESCE($last4, last4),
-                  max_concurrency = $maxConcurrency,
-                  monthly_quota_usd = $quota,
-                  updated_at = $at
-                WHERE id = $id`,
+              sql: `UPDATE admin_keys SET ${assignments.join(", ")} WHERE id = $id`,
               params: {
-                enc: keyEnc,
-                last4,
+                enc: keyPatch?.enc,
+                last4: keyPatch?.last4,
                 maxConcurrency,
                 quota: monthlyQuotaUsd,
                 at: nowIso(),
@@ -398,7 +406,12 @@ export function adminKeyRoutes() {
               maxConcurrency: target.max_concurrency,
               monthlyQuotaUsd: target.monthly_quota_usd,
             },
-            after: { provider: target.provider_id, last4: last4 ?? target.last4, maxConcurrency, monthlyQuotaUsd },
+            after: {
+              provider: target.provider_id,
+              last4: keyPatch?.last4 ?? target.last4,
+              maxConcurrency,
+              monthlyQuotaUsd,
+            },
           },
         );
         const updated = await loadAdminKey(c.env.DB, target.id);
@@ -479,8 +492,7 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
-      const maxConcurrency =
-        ("maxConcurrency" in input ? input.maxConcurrency : (existing?.max_concurrency ?? null)) ?? null;
+      const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing
         ? {
             sql: "UPDATE admin_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE admin_key_id = $id AND model = $model",

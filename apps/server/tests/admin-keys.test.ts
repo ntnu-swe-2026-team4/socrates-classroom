@@ -4,7 +4,8 @@ import { AdminKeyEchoSchema, AdminKeyModelEchoSchema, AdminKeyStatusSchema } fro
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
-import { call, cookieOf, rows, str } from "./helpers";
+import { one, run } from "@socrates/lib/d1";
+import { call, cookieOf, must, rows, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -19,6 +20,14 @@ function jsonInit(body: unknown, cookie?: string): RequestInit {
 function putInit(body: unknown, cookie: string): RequestInit {
   return {
     method: "PUT",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify(body),
+  };
+}
+
+function patchInit(body: unknown, cookie: string): RequestInit {
+  return {
+    method: "PATCH",
     headers: { "Content-Type": "application/json", Cookie: cookie },
     body: JSON.stringify(body),
   };
@@ -191,5 +200,71 @@ describe("admin BYOK credential layer (#354)", () => {
     const denied = await call("/api/admin/keys/providers", { headers: { Cookie: student } });
     expect(denied.status).toBe(403);
     expect(str(await denied.json(), "code")).toBe("forbidden");
+  });
+});
+
+describe("teacher-key disable pairing (#603)", () => {
+  async function seedTeacherKey(): Promise<{ userId: string; provider: string }> {
+    const res = await call("/api/settings/keys/openrouter", putInit({ key: "sk-or-v1-pairing123" }, student));
+    expect(res.status).toBe(200);
+    const row = must(
+      await one<{ user_id: string; provider_id: string }>(
+        env.DB,
+        "SELECT user_id, provider_id FROM teacher_keys WHERE last4 = $last4 ORDER BY updated_at DESC LIMIT 1",
+        { last4: "g123" },
+      ),
+      "seeded teacher key",
+    );
+    return { userId: row.user_id, provider: row.provider_id };
+  }
+
+  test("toggle disable/enable keeps disabled_by and disabled_at paired", async () => {
+    const key = await seedTeacherKey();
+    const disable = await call(
+      `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
+      patchInit({ disabled: true }, admin),
+    );
+    expect(disable.status).toBe(200);
+    expect(await disable.json()).toMatchObject({ userId: key.userId, disabled: true });
+    const disabledRow = await one<{ disabled_by: string | null; disabled_at: string | null }>(
+      env.DB,
+      "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    expect(disabledRow?.disabled_by).not.toBeNull();
+    expect(disabledRow?.disabled_at).not.toBeNull();
+
+    const enable = await call(
+      `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
+      patchInit({ disabled: false }, admin),
+    );
+    expect(enable.status).toBe(200);
+    expect(await enable.json()).toMatchObject({ userId: key.userId, disabled: false, disabledAt: null });
+    const enabledRow = await one<{ disabled_by: string | null; disabled_at: string | null }>(
+      env.DB,
+      "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    expect(enabledRow?.disabled_by).toBeNull();
+    expect(enabledRow?.disabled_at).toBeNull();
+  });
+
+  test("a half-written disable state fails loudly instead of rendering enabled", async () => {
+    const key = await seedTeacherKey();
+    await run(
+      env.DB,
+      "UPDATE teacher_keys SET disabled_at = $at, disabled_by = NULL WHERE user_id = $uid AND provider_id = $pid",
+      { at: new Date().toISOString(), uid: key.userId, pid: key.provider },
+    );
+
+    const list = await call("/api/admin/teacher-keys", { headers: { Cookie: admin } });
+    expect(list.status).toBe(500);
+    expect(str(await list.json(), "code")).toBe("internal_error");
+
+    const noop = await call(
+      `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
+      patchInit({ disabled: false }, admin),
+    );
+    expect(noop.status).toBe(500);
   });
 });
