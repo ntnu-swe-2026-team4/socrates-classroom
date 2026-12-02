@@ -34,8 +34,6 @@ import {
 
 export { readTranscript, type TranscriptReadout };
 
-export { emptyTopicCache, topicCached, type TopicCache };
-
 class ActivityFinishedError extends Error {
   constructor() {
     super("activity_finished");
