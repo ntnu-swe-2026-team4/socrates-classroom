@@ -164,6 +164,39 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     expect(clefScoreOf(must(missing, "missing choice").confidence, 1)).toBe(1);
   });
 
+  it("clefScoreOf decodes malformed numbers to the fallback instead of leaking NaN/Infinity/out-of-range (#594)", () => {
+    const reported = (value: number) => ({ kind: "reported", value }) as const;
+    expect(clefScoreOf(reported(Number.NaN))).toBe(0);
+    expect(clefScoreOf(reported(Number.POSITIVE_INFINITY))).toBe(0);
+    expect(clefScoreOf(reported(Number.NEGATIVE_INFINITY), 0.5)).toBe(0.5);
+    expect(clefScoreOf(reported(1.5), 0.5)).toBe(0.5);
+    expect(clefScoreOf(reported(-0.1), 0.5)).toBe(0.5);
+    expect(clefScoreOf(reported(0))).toBe(0);
+    expect(clefScoreOf(reported(1))).toBe(1);
+    expect(clefScoreOf(reported(0.42))).toBe(0.42);
+  });
+
+  it("readChoiceResult drops non-finite probability entries instead of storing NaN/Infinity (#594)", () => {
+    const choice = must(
+      readChoiceResult(
+        {
+          answers: {
+            emotion: {
+              choice: "happy",
+              probabilities: { happy: Number.NaN, angry: Infinity, neutral: 0.3 },
+              confidence: 0.9,
+            },
+          },
+        },
+        "emotion",
+      ),
+      "choice",
+    );
+    expect(choice.probabilities).toEqual({ neutral: 0.3 });
+    expect(choice.probability).toEqual({ kind: "missing" });
+    expect(choice.confidence).toEqual({ kind: "reported", value: 0.9 });
+  });
+
   it("report prompt assets hold {{lang}} and no other placeholder", () => {
     for (const raw of [
       STUDENT_REPORT_RAW,
