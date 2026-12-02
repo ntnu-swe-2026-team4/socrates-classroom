@@ -53,7 +53,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     this.#ledger.record(candidate.key);
     this.#ledger.begin(candidate.key);
     this.#leases.set(lease, { kind: "active", key: candidate.key, expiresAt: Date.now() + ttlMs });
-    await this.#arm();
+    await this.#schedule();
     return { index, lease };
   }
 
@@ -66,13 +66,17 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
   async status(
     key: LedgerKey,
   ): Promise<{ inFlight: number; inFlightProvider: number; cooldown: boolean; leases: number; tombstones: number }> {
+    let leases = 0;
     let tombstones = 0;
-    for (const entry of this.#leases.values()) if (entry.kind === "swept") tombstones += 1;
+    for (const entry of this.#leases.values()) {
+      if (entry.kind === "active") leases += 1;
+      else tombstones += 1;
+    }
     return {
       inFlight: this.#ledger.inFlight(key),
       inFlightProvider: this.#ledger.inFlightProvider(key),
       cooldown: this.#ledger.inCooldown(key),
-      leases: [...this.#leases.values()].filter((lease) => lease.kind === "active").length,
+      leases,
       tombstones,
     };
   }
@@ -82,7 +86,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     if (entry === undefined || entry.kind !== "active") return;
     this.#leases.delete(lease);
     this.#ledger.end(entry.key);
-    await this.#disarmWhenIdle();
+    await this.#schedule();
   }
 
   async settle(lease: string, kind: SettleKind): Promise<void> {
@@ -95,12 +99,14 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     }
     this.#leases.delete(lease);
     this.#ledger.settle(entry.key, kind);
-    await this.#disarmWhenIdle();
+    await this.#schedule();
   }
 
   async alarm(): Promise<void> {
     this.#sweep(Date.now());
-    await this.#rearm();
+    // The fired alarm consumed itself: re-arm from the surviving active leases.
+    this.#alarm = { kind: "disarmed" };
+    await this.#schedule();
   }
 
   #sweep(now: number): void {
@@ -136,32 +142,24 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     return earliest;
   }
 
-  async #arm(): Promise<void> {
+  /**
+   * Sole home of the armed ⇔ setAlarm invariant: schedule at the earliest active expiry, keep the
+   * current alarm while it is not later than that, and delete it once no active lease survives.
+   * A discharge can only ever find `armed.at <= earliest` (the armed time was a minimum that
+   * included the discharged lease), so it here reduces to a pure disarm-on-idle. The fired alarm
+   * marks itself disarmed before scheduling — a consumed alarm must re-arm even when the
+   * surviving earliest expiry equals the fired time.
+   */
+  async #schedule(): Promise<void> {
     const earliest = this.#earliestExpiry();
     if (earliest === null) {
-      await this.#disarmWhenIdle();
+      if (this.#alarm.kind !== "armed") return;
+      this.#alarm = { kind: "disarmed" };
+      await this.ctx.storage.deleteAlarm();
       return;
     }
     if (this.#alarm.kind === "armed" && this.#alarm.at <= earliest) return;
     this.#alarm = { kind: "armed", at: earliest };
     await this.ctx.storage.setAlarm(earliest);
-  }
-
-  /** The alarm fired and consumed itself: sweep, then re-arm on the surviving active leases. */
-  async #rearm(): Promise<void> {
-    const earliest = this.#earliestExpiry();
-    if (earliest === null) {
-      this.#alarm = { kind: "disarmed" };
-      await this.ctx.storage.deleteAlarm();
-      return;
-    }
-    this.#alarm = { kind: "armed", at: earliest };
-    await this.ctx.storage.setAlarm(earliest);
-  }
-
-  async #disarmWhenIdle(): Promise<void> {
-    if (this.#earliestExpiry() !== null || this.#alarm.kind !== "armed") return;
-    this.#alarm = { kind: "disarmed" };
-    await this.ctx.storage.deleteAlarm();
   }
 }

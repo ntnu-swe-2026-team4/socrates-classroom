@@ -264,20 +264,19 @@ export class Router {
   }
 
   /** Per-Router-instance de-duplication: module-level state leaked across Env/endpoint instances. */
-  #warnOnce(shard: string, what: string, error: unknown): unknown {
+  #warnOnce(shard: string, what: string, error: unknown): void {
     const flavor = error instanceof Error && error.name === "LedgerDeadlineError" ? "deadline" : "rpc";
     const warned = `${shard}:${what}:${flavor}`;
-    if (this.#warned.has(warned)) return undefined;
+    if (this.#warned.has(warned)) return;
     this.#warned.add(warned);
     if (flavor === "deadline") {
       console.warn(`[gateway] ledger ${shard} ${what} blew its ${this.#deadlineMs}ms deadline — outcome unknown`);
-      return undefined;
+      return;
     }
     console.warn(
       `[gateway] ledger ${shard} unavailable — routing without accounting`,
       error instanceof Error ? error.message : typeof error,
     );
-    return undefined;
   }
 }
 

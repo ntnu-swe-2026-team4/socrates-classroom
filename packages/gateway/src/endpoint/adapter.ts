@@ -84,6 +84,8 @@ interface GroupContext {
   ports: LlmEndpointPorts;
   fallback: Model<Api>;
   faux: FauxProviderHandle | null;
+  /** Provider-silence ceiling for group streams: thinking TTFT included, lease-TTL-scale. */
+  stallMs: number;
 }
 
 export function authContextOf(ports: Pick<LlmEndpointPorts, "envSecretOf">) {
@@ -269,7 +271,7 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
  * attribution-only (the DO records the verdict without a slot and the other polarity only
  * resets/re-arms cooldown counters).
  */
-type StreamSettle = { kind: "open" } | { kind: "settled"; verdict: LlmVerdict };
+type StreamSettle = { kind: "open" } | { kind: "settled" };
 
 /** Provider-silence ceiling, aligned with the lease TTL: the resource horizon, not an aggressive
  * short timeout that kills 65s thinking models. */
@@ -283,7 +285,6 @@ async function* groupStream(
     apiKey: string | undefined,
     signal: AbortSignal,
   ) => AsyncIterable<AssistantMessageEvent>,
-  stallMs: number,
   callerSignal: AbortSignal | undefined,
 ): AsyncGenerator<AssistantMessageEvent> {
   const picked = await pickOf(context, scope);
@@ -300,7 +301,7 @@ async function* groupStream(
   };
   const settleOnce = async (verdict: LlmVerdict): Promise<void> => {
     if (settled.kind === "settled") return;
-    settled = { kind: "settled", verdict };
+    settled = { kind: "settled" };
     disarm();
     if (decision) await context.router.settle(decision, verdict);
   };
@@ -321,12 +322,12 @@ async function* groupStream(
 
   // The pick RPCs before the guard are deadline-bounded or fail-open at the router and are not
   // the stall guard's concern.
-  timer = setTimeout(fireStall, stallMs);
+  timer = setTimeout(fireStall, context.stallMs);
   try {
     const apiKey = await resolveApiKey(context, decided);
     for await (const event of delegate(picked.member, apiKey, stall.signal)) {
       disarm();
-      timer = setTimeout(fireStall, stallMs);
+      timer = setTimeout(fireStall, context.stallMs);
       if (event.type === "done") {
         if (decided) await recordKeyedUsageSafe(context, decided, event.message);
         await settleOnce("ok");
@@ -338,7 +339,6 @@ async function* groupStream(
       }
       yield event;
     }
-    await settleOnce("error");
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
@@ -376,7 +376,7 @@ function makeGroupModel(id: string, fallback: Model<Api>): Model<Api> {
   };
 }
 
-function groupProviderOf(context: GroupContext, materialized: Map<string, Model<Api>>, stallMs: number): Provider {
+function groupProviderOf(context: GroupContext, materialized: Map<string, Model<Api>>): Provider {
   const base = createProvider({
     id: GROUP_PROVIDER_ID,
     name: GROUP_PROVIDER_ID,
@@ -396,7 +396,6 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
             scopeOf(model),
             (target, apiKey, signal) =>
               context.models.stream(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
-            stallMs,
             options?.signal,
           ),
         ),
@@ -407,7 +406,6 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
             scopeOf(model),
             (target, apiKey, signal) =>
               context.models.streamSimple(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
-            stallMs,
             options?.signal,
           ),
         ),
@@ -470,7 +468,6 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     secretOf: ports.envSecretOf,
     settleDeadlineMs: ports.settleDeadlineMs,
   });
-  const stallMs = ports.streamProviderStallMs ?? STREAM_PROVIDER_STALL_MS;
   const bundle = modelsBundleOf(ports);
   const context: GroupContext = {
     models: bundle.models,
@@ -478,6 +475,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     ports,
     fallback: bundle.default,
     faux: bundle.faux,
+    stallMs: ports.streamProviderStallMs ?? STREAM_PROVIDER_STALL_MS,
   };
   const materialized = new Map<string, Model<Api>>();
   const ensureGroupModel = (id: string): Model<Api> | undefined => {
@@ -489,7 +487,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     return created;
   };
   for (const trafficClass of TRAFFIC_CLASSES) ensureGroupModel(trafficClass);
-  bundle.models.setProvider(groupProviderOf(context, materialized, stallMs));
+  bundle.models.setProvider(groupProviderOf(context, materialized));
   const models = readonlyModelsFacade(bundle.models, ensureGroupModel);
 
   const endpoint: LlmEndpoint = {
