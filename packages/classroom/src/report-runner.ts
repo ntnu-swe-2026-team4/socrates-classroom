@@ -235,10 +235,29 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       await this.ctx.storage.setAlarm(Date.now() + delayMs);
       return;
     }
-    const row = await one<{ status: string }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
-      id: activityId,
-    });
+    const row = await one<{ status: string; run_episode: number }>(
+      db,
+      "SELECT status, run_episode FROM reports WHERE activity_id = $id",
+      {
+        id: activityId,
+      },
+    );
     if (row && isTerminalReportStatus(row.status)) return;
+    // startReport bumps the DO episode before resetReport stamps D1; an
+    // eviction or D1 failure between the two leaves a pending row whose
+    // run_episode lags the episode this alarm is about to run. Re-stamp it, or
+    // every completion CAS of this run would miss and strand the report in
+    // pending forever. Safe because the DO is the activity's single report
+    // writer and its episode is monotonic, so a pending row's run_episode can
+    // only lag — and only pending rows are touched, so terminal rows and the
+    // stale-episode CAS rejection are unaffected.
+    if (row && row.run_episode < episode) {
+      await run(
+        db,
+        "UPDATE reports SET run_episode = $episode WHERE activity_id = $id AND status = 'pending' AND run_episode < $episode",
+        { id: activityId, episode },
+      );
+    }
     if (!row) {
       await run(
         db,

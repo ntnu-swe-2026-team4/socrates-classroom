@@ -340,6 +340,31 @@ describe("ReportRunner run state machine", () => {
     expect(await reportRow(created.activityId)).toEqual(before);
   }, 60_000);
 
+  it("alarm repairs a pending row whose run_episode lags the DO episode (startReport crash window)", async () => {
+    // startReport bumped the DO episode to 2, then crashed (eviction / D1
+    // failure) before resetReport stamped D1, leaving run_episode 1 in D1.
+    // Without the lag repair, every episode-2 completion CAS misses and the
+    // report is stranded in pending forever.
+    const created = await classroomWithActivity(teacherCookie, "集數修復班");
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
+       VALUES ($id, 'pending', 1, $at, $at)`,
+      { id: created.activityId, at: nowIso() },
+    );
+    const stub = env.ReportRunner.getByName(created.activityId);
+    await runInDurableObject(stub, (_runner, state) =>
+      state.storage.put({ [EPISODE_KEY]: 2, [ATTEMPTS_KEY]: 0 }).then(() => state.storage.setAlarm(Date.now())),
+    );
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    await expect
+      .poll(async () => reportRow(created.activityId), { timeout: 30_000 })
+      .toMatchObject({
+        status: "ready",
+        run_episode: 2,
+      });
+  }, 60_000);
+
   it("recovers generation after DO eviction from the persisted episode", async () => {
     const created = await classroomWithActivity(teacherCookie, "驅逐復原班");
     const stub = env.ReportRunner.getByName(created.activityId);
