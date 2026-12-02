@@ -252,6 +252,69 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(answer.items.length).toBeGreaterThan(0);
   });
 
+  it("runProfile lifecycle: concurrent configure calls on one handle cannot both pass the phase check (#593)", async () => {
+    let configureCalls = 0;
+    const stubConversation = {
+      async configure(): Promise<void> {
+        configureCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      },
+    };
+    const stubHarness = forgedAs<Harness>({ createConversation: async () => stubConversation });
+    const created = await createProfileConversation(stubHarness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    // Both calls pass the phase check before either resolves: without a synchronous busy claim,
+    // the conversation would be configured twice (the second silently winning).
+    const attempts = await Promise.allSettled([
+      created.configure({ provider: "a", modelId: "x" }, BACKGROUND_CONTEXT),
+      created.configure({ provider: "b", modelId: "y" }, BACKGROUND_CONTEXT),
+    ]);
+    expect(configureCalls).toBe(1);
+    expect(attempts[0]?.status).toBe("fulfilled");
+    expect(attempts[1]?.status).toBe("rejected");
+    if (attempts[1]?.status === "rejected") {
+      expect(String(attempts[1].reason)).toMatch(/already in progress/);
+    }
+    // The concurrent loser is rejected, the winner completed the transition: a further configure
+    // fails loud on the phase (single-shot), not with a stale busy claim.
+    await expect(created.configure({ provider: "c", modelId: "z" }, BACKGROUND_CONTEXT)).rejects.toThrow(
+      /expected phase "created", got "configured"/,
+    );
+    expect(configureCalls).toBe(1);
+  });
+
+  it("runProfile lifecycle: concurrent submitAndWait calls cannot double-submit one conversation (#593)", async () => {
+    let submitCalls = 0;
+    const settled = forgedAs<SettledSubmissionRecord>({
+      id: "s1",
+      conversationId: "c1",
+      type: "input",
+      status: "done",
+      entry: "e0",
+      answer: "e1",
+    });
+    const stubConversation = {
+      async configure(): Promise<void> {},
+      async submit(): Promise<{ wait(context: Context): Promise<SettledSubmissionRecord> }> {
+        submitCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return { wait: async () => settled };
+      },
+    };
+    const stubHarness = forgedAs<Harness>({ createConversation: async () => stubConversation });
+    const created = await createProfileConversation(stubHarness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    const configured = await created.configure({ provider: "a", modelId: "x" }, BACKGROUND_CONTEXT);
+    const attempts = await Promise.allSettled([
+      configured.submitAndWait("first", BACKGROUND_CONTEXT),
+      forgedAs<ConfiguredConversation>(configured).submitAndWait("second", BACKGROUND_CONTEXT),
+    ]);
+    expect(submitCalls).toBe(1);
+    expect(attempts[0]?.status).toBe("fulfilled");
+    expect(attempts[1]?.status).toBe("rejected");
+    if (attempts[1]?.status === "rejected") {
+      expect(String(attempts[1].reason)).toMatch(/already in progress/);
+    }
+  });
+
   it("runProfile lifecycle: a rejected configure leaves the handle retryable — the phase records completed transitions only (#593)", async () => {
     let configureCalls = 0;
     const stubConversation = {
@@ -284,6 +347,22 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     if (result.kind !== "failed") return;
     expect(result.reason).toBe("empty_answer");
     expect(() => profileTextOf(result)).toThrow(/^profile_empty_answer$/);
+  });
+
+  it("runProfile: whitespace-only assistant text settles as failed empty_answer, not text (#593)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([fauxAssistantMessage([fauxText("   ")])]);
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const result = await runProfile(harness, endpoint, DIALOGUE_PROFILES.lookup, "什麼是功利主義？", null);
+    expect(result.kind).toBe("failed");
+    if (result.kind !== "failed") return;
+    expect(result.reason).toBe("empty_answer");
   });
 
   it("every profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {

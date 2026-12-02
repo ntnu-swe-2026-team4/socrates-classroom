@@ -112,31 +112,47 @@ type ProfileHandle = CreatedConversation & ConfiguredConversation & SettledConve
 
 interface PhaseBox {
   kind: ProfilePhase;
+  busy: boolean;
   conversation: Conversation;
 }
 
 // The phase records only completed transitions: it moves on after the underlying
 // call resolves, so a rejected call leaves the handle retryable and the guard
-// never claims a transition that did not happen.
+// never claims a transition that did not happen. `busy` is claimed synchronously
+// before the first await, so a concurrent call on the same handle fails loud
+// instead of racing past the phase check and double-driving the conversation.
 function profileHandle(box: PhaseBox): ProfileHandle {
   const expectPhase = (kind: ProfilePhase): void => {
     if (box.kind !== kind) {
       throw new Error(`profile lifecycle: expected phase "${kind}", got "${box.kind}"`);
     }
   };
+  const beginTransition = (kind: ProfilePhase): void => {
+    expectPhase(kind);
+    if (box.busy) throw new Error(`profile lifecycle: "${kind}" transition already in progress`);
+    box.busy = true;
+  };
   const handle: ProfileHandle = {
     async configure(model, context) {
-      expectPhase("created");
-      await box.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
-      box.kind = "configured";
+      beginTransition("created");
+      try {
+        await box.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
+        box.kind = "configured";
+      } finally {
+        box.busy = false;
+      }
       return handle;
     },
     async submitAndWait(input, context) {
-      expectPhase("configured");
-      const submission = await box.conversation.submit({ type: "input", content: input }, context);
-      box.kind = "settled";
-      const settled = await submission.wait(context);
-      return { settled, conversation: box.conversation, entries: handle.entries };
+      beginTransition("configured");
+      try {
+        const submission = await box.conversation.submit({ type: "input", content: input }, context);
+        box.kind = "settled";
+        const settled = await submission.wait(context);
+        return { settled, conversation: box.conversation, entries: handle.entries };
+      } finally {
+        box.busy = false;
+      }
     },
     async entries(settled, context) {
       expectPhase("settled");
@@ -156,7 +172,7 @@ export async function createProfileConversation(
     { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, lang) },
     context,
   );
-  return profileHandle({ kind: "created", conversation });
+  return profileHandle({ kind: "created", busy: false, conversation });
 }
 
 export type ProfileResult =
@@ -205,7 +221,7 @@ export async function runProfile(
         ? message.content
         : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
       : "";
-  if (text === "") {
+  if (text.trim() === "") {
     return { kind: "failed", reason: "empty_answer", conversation: run.conversation };
   }
   return { kind: "text", text, conversation: run.conversation };
