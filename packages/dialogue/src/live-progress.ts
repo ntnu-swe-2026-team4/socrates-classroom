@@ -3,6 +3,7 @@ import { type Harness, ROOT_CONVERSATION_ID } from "@earendil-works/pi-durable";
 import type { LifecycleJobOutcome, LifecycleJobs } from "agents/lifecycle";
 import type { Db } from "@socrates/lib";
 import type { LiveProgress, LiveProgressSink } from "./live-progress-types";
+import { parseChatThreadName } from "./thread-name";
 import { entryIdOf } from "./ws/protocol";
 
 export const LIVE_PROGRESS_JOB = "activity-live-progress";
@@ -51,8 +52,8 @@ export class LiveProgressProjection {
   }
 
   private async project(): Promise<boolean> {
-    const [activityId, participantId] = this.state.id.name?.split(":") ?? [];
-    if (!activityId || !participantId) return false;
+    const name = parseChatThreadName(this.state.id.name);
+    if (!name) return false;
     const pi = await this.pi();
     const isRootBusy = async () => {
       const inspection = await pi.inspect(BACKGROUND_CONTEXT);
@@ -84,13 +85,15 @@ export class LiveProgressProjection {
       next.rounds !== published.rounds ||
       next.flags.some((flag) => !published.flags.some(({ id }) => id === flag.id))
     ) {
-      await this.sink.save(this.db, activityId, participantId, next);
+      await this.sink.save(this.db, name.activityId, name.participantId, next);
     }
-    if (!published || next.lastEntryId !== published.lastEntryId) {
+    if (scanning) {
       this.state.storage.transactionSync(() => {
         this.state.storage.kv.put(LIVE_PROGRESS_KEY, next);
-        if (scanning) this.state.storage.kv.delete(LIVE_PROGRESS_SCAN_KEY);
+        this.state.storage.kv.delete(LIVE_PROGRESS_SCAN_KEY);
       });
+    } else if (!published || next.lastEntryId !== published.lastEntryId) {
+      this.state.storage.kv.put(LIVE_PROGRESS_KEY, next);
     }
     return this.#admissions > 0 || rootBusy || (await isRootBusy());
   }

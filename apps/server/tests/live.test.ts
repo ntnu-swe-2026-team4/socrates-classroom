@@ -115,6 +115,40 @@ it("recovers committed dialogue and flags after a D1 write failure and DO evicti
     });
 }, 30_000);
 
+it("clears the scan key when a scan finishes even with an identical lastEntryId (#596)", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Scan boundary");
+  const guest = await joinGuest(code, "Scan guest");
+  const thread = `${activityId}:${guest.participantId}`;
+  const stub = env.Chat.getByName(thread);
+  await speak(thread, guest.cookie, "先講一句");
+  await expect
+    .poll(
+      () =>
+        runInDurableObject(stub, (_instance, state) => {
+          const published: { lastEntryId?: number } | undefined = state.storage.kv.get("activity-live-progress");
+          return published?.lastEntryId ?? 0;
+        }),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThan(0);
+
+  await runInDurableObject(stub, async (instance, state) => {
+    const job = instance.lifecycle.jobs.get("activity-live-progress");
+    if (job) await instance.lifecycle.jobs.cancel(job.id);
+    const published = state.storage.kv.get("activity-live-progress");
+    await state.storage.kv.put("activity-live-progress-scan", published);
+  });
+  await runInDurableObject(stub, (instance) => instance.liveProgress.dispatch());
+
+  const [scan, published] = await runInDurableObject(
+    stub,
+    (_instance, state) =>
+      [state.storage.kv.get("activity-live-progress-scan"), state.storage.kv.get("activity-live-progress")] as const,
+  );
+  expect(scan).toBeUndefined();
+  expect(published).toMatchObject({ rounds: 1, lastEntryId: expect.any(Number) });
+}, 20_000);
+
 it("backfills existing participants from all pages and distinguishes an empty thread", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Legacy activity");
   const quiet = await joinGuest(code, "Quiet guest");

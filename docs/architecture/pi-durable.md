@@ -86,7 +86,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 
 本專案已裝：
 
-- `socrates`（`packages/dialogue/src/extensions/socrates.ts`）：preamble section，依學生的介面語言取 `packages/dialogue/src/prompts/socrates.md`（zh）／`socrates.en.md`／`socrates.es.md`；語言來自學生連線的 `?lang=`（語意見 [`reference/api-contract.md`](../reference/api-contract.md)）。其後接 `topic` section：Chat DO 依 `ctx.id.name` 的 activityId 從 D1 載入該活動的 topic（title＋statement，per-instance memo），以 `topicBlock()` 輸出（#162）；載入失敗或查無 topic 時該 section 省略、只剩 preamble。另有 `beforeRequest` hook（`replyLanguageHook`）：每次請求把 `REPLY_LANGUAGE_LINES[lang]`（`packages/dialogue/src/prompts/assemble.ts`）接在最後一則 user message 尾端，只改該次請求、不寫入 transcript，用來壓過學生簡體／他語輸入與舊對話的 recency bias（#429）。放在 user message 而非尾端 `role: "system"`：pi-ai 預設 `supportsMidConvoSystemMessages: false`，尾端 system 會被 `collapseSystemMessages()` 折回最前面，跨 provider 只有 user message 尾端穩定生效；prompt 註明這行由平台加上、只決定回覆語言，與防 prompt-injection 規則不衝突
+- `socrates`（`packages/dialogue/src/extensions/socrates.ts`）：preamble section，依學生的介面語言取 `packages/dialogue/src/prompts/socrates.md`（zh）／`socrates.en.md`／`socrates.es.md`；語言來自學生連線的 `?lang=`（語意見 [`reference/api-contract.md`](../reference/api-contract.md)）。其後接 `topic` section：Chat DO 依 `ctx.id.name`（typed parser `parseChatThreadName`）從 D1 載入該活動的 topic（title＋statement），以 explicit 三態 `TopicCache`（`empty`／`loaded(topic｜null)`／`failed(retryAt)`）快取：載入成功後不再查 D1（查無 topic 亦為 cached `loaded(null)`），載入失敗快取 `failed` 並於 `TOPIC_RETRY_MS` 後允許重試，期間與查無 topic 同樣省略 section、只剩 preamble（#162，#598）。另有 `beforeRequest` hook（`replyLanguageHook`）：每次請求把 `REPLY_LANGUAGE_LINES[lang]`（`packages/dialogue/src/prompts/assemble.ts`）接在最後一則 user message 尾端，只改該次請求、不寫入 transcript，用來壓過學生簡體／他語輸入與舊對話的 recency bias（#429）。放在 user message 而非尾端 `role: "system"`：pi-ai 預設 `supportsMidConvoSystemMessages: false`，尾端 system 會被 `collapseSystemMessages()` 折回最前面，跨 provider 只有 user message 尾端穩定生效；prompt 註明這行由平台加上、只決定回覆語言，與防 prompt-injection 規則不衝突
 - `avatar`（`packages/dialogue/src/extensions/avatar/`，#111）：afterRun hook → 透過注入的 `ClassifierRun` port 跑 Clef choice 題 → 寫 `app.emotion` entry（`{emotion, probabilities, confidence}`）
 - `judgment`（`packages/dialogue/src/extensions/judgment/`，#71）：afterRun 分類 task＋`report_violation` tool → 寫 `app.violation` entry。分類時 Clef `state` 帶 `topicBlock()`，`on_topic`＝本活動辯題及由它延伸的哲學討論，與辯題無關的哲學話題記為 `other`；無 topic 時退回泛哲學定義（#162）
 - `websearch`（`packages/agent/src/extensions/websearch/`，#112）：`web_search` / `fetch_content` / `get_search_content` 三 tool（形制參考 pi-web-access，裁剪至 Workers 環境，透過 `WebsearchPort` 注入）
@@ -97,7 +97,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 寫 extension 的要點：
 
 - custom entry 用 `defineEntry("app.xxx")`：不進 model context，隨 transcript 與 view 流動。情緒與違規走這個，不污染對話文字
-- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `runEndTask(Task, input)`，在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等
+- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `runEndTask(Task, input)`，在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等。avatar／judgment 對 run window 內**每一筆** `pi.user` entry 各生一個 task（單 run 多筆 user input 不再只判最後一筆），judgment 的 task 在寫 `app.violation` entry 前以 deterministic key（conversation＋run window＋text hash）掃描近期 entries，已存在同 key 的 entry 就不再重複寫（entry 寫入與 memo 之間 crash 的重試不再產生重複違規，#598）
 - tool 用 `defineTool` + `pi-schema`（`obj` / `str` / `oneOf`）；`replay: "safe"` 的 tool 在 crash 後會重跑，其他回中斷結果
 
 ## Agent profile
@@ -138,6 +138,14 @@ const model = ai(head, { fallback: [leg1, leg2] });
 ## 設定與恢復
 
 `Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`。
+
+### Run deadline（#148/#597）
+
+每個被受理的 run 在 submit 成功**之後**才 push deadline job（`RUN_TIMEOUT_MS` 120 秒），job 只在 `receipt.accepted` 後存在，所以孤兒 job（從未 submit 的 operationId）不會被創造。同一 session 的 submit 與 deadline 判定經 per-session gate 序列化：deadline job 觸發時 `settleRun` 先 `wait`（鎖外），再於鎖內以 job 仍存在為前提做判定——`done`／`aborted` 清除 failure 記錄，逾時或其他 unanswered 寫入 failure 並廣播 `llm_unavailable`，`not_found`（run 從未提交，例如升級前殘留的舊格式 job）直接取消 job、**不**發假 failure。settle 判定本身是純函數 `settlementOf(result)`。
+
+### Socket 生命週期（#595/#598）
+
+`ws/sockets.ts` 以單一 in-memory `ConnectionState`（identity × `SessionBinding` × watch generation）取代三個平行 Map。`SessionBinding` 是 tagged union：`unbound`／`root`／`btw(session)`，唯一的轉移是 `bindBtw`（任何狀態可進 btw，永不回到 unbound/root）。refuse／revoked／unavailable／close／error 全部走同一 teardown：停 watch、刪 record、清 persisted attachment。每個 watch 帶 monotonic generation，被取代的舊 watch listener 不再送 ops、其自然結束也不觸發 re-watch（亂序與殘留 watch 都不可能）。綁定的 btw session 消失後（dispatch 前以 `sessions.list()` 驗證），訊息回 `UnknownSession`，不會轉投 root；hibernation 喚醒（`reattach`）時同樣驗證，死綁定保留、只跳過首個 watch。
 
 睡覺中的任務靠 `onWake` 喚醒，`PiHarness` 把它接上 DO alarm（`Lifecycle.install(this).use(this.harness)`），物件其他時間可休眠。
 

@@ -1,0 +1,1 @@
+- 對話引擎：socket 拒絕路徑完整清理 watch／session 綁定、已刪除 side session 乾淨拒絕（#595）；LiveProgress 掃描完成必清掃描鍵（#596）；deadline job 改為 submit 受理後才排程、孤兒 job 不再誤報 llm_unavailable，並以 per-session gate 消除 submit／settle 競態（#597）；packages/dialogue 隱式狀態機顯式化——ConnectionState、SessionBinding、watch generation、三態 TopicCache、judgment 冪等鍵、typed DO-name parser（#598）
