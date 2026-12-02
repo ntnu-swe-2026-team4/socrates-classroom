@@ -717,17 +717,19 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
         "openai-completions": {
           stream: (model: Model<"openai-completions">) =>
             lazyStream(model, async () => ({
-              // biome-ignore lint/correctness/useYield: a generator that rejects before any event
-              async *[Symbol.asyncIterator](): AsyncGenerator<AssistantMessageEvent> {
-                throw new Error("must not reach the provider with a blank key");
-              },
+              [Symbol.asyncIterator]: (): AsyncIterator<AssistantMessageEvent> => ({
+                next: async (): Promise<IteratorResult<AssistantMessageEvent>> => {
+                  throw new Error("must not reach the provider with a blank key");
+                },
+              }),
             })),
           streamSimple: (model: Model<"openai-completions">) =>
             lazyStream(model, async () => ({
-              // biome-ignore lint/correctness/useYield: a generator that rejects before any event
-              async *[Symbol.asyncIterator](): AsyncGenerator<AssistantMessageEvent> {
-                throw new Error("must not reach the provider with a blank key");
-              },
+              [Symbol.asyncIterator]: (): AsyncIterator<AssistantMessageEvent> => ({
+                next: async (): Promise<IteratorResult<AssistantMessageEvent>> => {
+                  throw new Error("must not reach the provider with a blank key");
+                },
+              }),
             })),
         },
       },
