@@ -1,0 +1,1 @@
+- ReportRunner 重跑改以 episode 取代進行中的生成:過期 run 的寫入被 episode 檢查與 `status='pending'` 條件寫入雙重攔截,DO eviction 後由持久化 episode 復原,`partial`/`failed` 由顯式轉移表決定而非反推 nullable 欄位(#599)
