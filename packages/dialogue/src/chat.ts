@@ -19,6 +19,8 @@ import { one } from "@socrates/lib";
 import { ApiError, type Lang } from "@socrates/contract";
 import { normalizeLang } from "@socrates/lib";
 import type { Topic } from "./prompts/assemble";
+import { parseChatThreadName } from "./thread-name";
+import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import {
   createDialogueCore,
@@ -31,6 +33,8 @@ import {
 } from "./dialogue-core";
 
 export { readTranscript, type TranscriptReadout };
+
+export { emptyTopicCache, topicCached, type TopicCache };
 
 class ActivityFinishedError extends Error {
   constructor() {
@@ -50,7 +54,7 @@ export interface ChatPorts {
 
 export class Chat extends DurableObject<DialogueEnv> {
   #teacherId: string | null | undefined;
-  #topic: Topic | null | undefined;
+  #topicCache: TopicCache = emptyTopicCache();
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
 
   readonly core = createDialogueCore(this.env, {
@@ -134,28 +138,34 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   private async teacherId(): Promise<string | null> {
     if (this.#teacherId === undefined) {
-      const activityId = this.ctx.id.name?.split(":")[0] ?? "";
-      this.#teacherId = activityId ? await this.#teacherOfActivity(this.env.DB, activityId) : null;
+      const name = parseChatThreadName(this.ctx.id.name);
+      this.#teacherId = name ? await this.#teacherOfActivity(this.env.DB, name.activityId) : null;
     }
     return this.#teacherId;
   }
 
   private async topic(): Promise<Topic | null> {
-    if (this.#topic !== undefined) return this.#topic;
-    const activityId = this.ctx.id.name?.split(":")[0] ?? "";
-    if (!activityId) return null;
+    const cached = topicCached(this.#topicCache, Date.now());
+    if (!cached.stale) return cached.topic;
+    const name = parseChatThreadName(this.ctx.id.name);
+    if (!name) {
+      this.#topicCache = { kind: "loaded", topic: null };
+      return null;
+    }
     try {
-      this.#topic =
+      const topic =
         (await one<Topic>(
           this.env.DB,
           "SELECT t.title, t.statement FROM activities a JOIN topics t ON t.id = a.topic_id WHERE a.id = $id",
-          { id: activityId },
+          { id: name.activityId },
         )) ?? null;
+      this.#topicCache = { kind: "loaded", topic };
+      return topic;
     } catch (error) {
       console.warn("[chat] topic load failed", error instanceof Error ? error.name : typeof error);
+      this.#topicCache = { kind: "failed", retryAt: Date.now() + TOPIC_RETRY_MS };
       return null;
     }
-    return this.#topic;
   }
 
   private async studentLang(): Promise<Lang> {
@@ -169,12 +179,14 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
-    const activityId = this.ctx.id.name?.split(":")[0] ?? "";
-    const activity = await one<{ finished_at: string | null; mode: string }>(
-      this.env.DB,
-      "SELECT finished_at, mode FROM activities WHERE id = $id",
-      { id: activityId },
-    );
+    const name = parseChatThreadName(this.ctx.id.name);
+    const activity = name
+      ? await one<{ finished_at: string | null; mode: string }>(
+          this.env.DB,
+          "SELECT finished_at, mode FROM activities WHERE id = $id",
+          { id: name.activityId },
+        )
+      : null;
     if (activity?.finished_at) throw new ActivityFinishedError();
 
     return submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
@@ -193,47 +205,52 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async canSubmit(identity: SocketIdentity): Promise<boolean> {
-    const [activityId, participantId] = this.ctx.id.name?.split(":") ?? [];
-    if (!activityId || !participantId || identity.participantId !== participantId) return false;
-    const participant = await this.participantPort(this.env.DB, activityId, participantId);
+    const name = parseChatThreadName(this.ctx.id.name);
+    if (!name || identity.participantId !== name.participantId) return false;
+    const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
     if (!participant) return false;
-    return participant.user_id === identity.userId;
+    return identity.kind === "member" ? participant.user_id === identity.userId : participant.user_id === null;
   }
 
   private async authorize(request: Request): Promise<SocketIdentity | null> {
-    const name = decodeURIComponent(new URL(request.url).pathname.split("/chat/").at(-1) ?? "");
-    const [activityId, participantId] = name.split(":");
-    if (!activityId || !participantId) return null;
+    const raw = decodeURIComponent(new URL(request.url).pathname.split("/chat/").at(-1) ?? "");
+    const name = parseChatThreadName(raw);
+    if (!name) return null;
     const cookie = request.headers.get("Cookie") ?? "";
     const lookup = await lookupSession(this.env, cookieValue(cookie, SESSION_COOKIE));
     if (lookup.kind === "ok") {
       if (!lookup.session.user.emailVerified) return null;
       const identity: SocketIdentity = {
+        kind: "member",
         userId: lookup.session.user.id,
-        participantId,
+        participantId: name.participantId,
         version: lookup.session.version,
       };
-      return (await this.activityPermitsThread(activityId, participantId, lookup.session.user.id)) ? identity : null;
+      return (await this.activityPermitsThread(name.activityId, name.participantId, lookup.session.user.id))
+        ? identity
+        : null;
     }
     if (lookup.kind !== "missing") return null;
     const held = await lookupParticipant(this.env, cookieValue(cookie, PARTICIPANT_COOKIE));
-    if (!held || held.activityId !== activityId || held.participantId !== participantId) return null;
-    const participant = await this.participantPort(this.env.DB, activityId, participantId);
+    if (!held || held.activityId !== name.activityId || held.participantId !== name.participantId) return null;
+    const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
     if (participant?.kind !== "guest" || participant.user_id !== null) return null;
-    return { userId: null, participantId, version: null };
+    return { kind: "guest", participantId: name.participantId };
   }
 
   private async reverify(identity: SocketIdentity): Promise<ReverifyOutcome> {
-    const [activityId, participantId] = this.ctx.id.name?.split(":") ?? [];
-    if (!activityId || !participantId || identity.participantId !== participantId) return "revoked";
+    const name = parseChatThreadName(this.ctx.id.name);
+    if (!name || identity.participantId !== name.participantId) return "revoked";
     try {
-      if (identity.userId === null) {
-        const participant = await this.participantPort(this.env.DB, activityId, participantId);
+      if (identity.kind === "guest") {
+        const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
         return participant?.kind === "guest" && participant.user_id === null ? "member" : "revoked";
       }
       const state = await accountState(this.env.DB, identity.userId);
       if (!state || state.disabled || state.version !== identity.version) return "revoked";
-      return (await this.activityPermitsThread(activityId, participantId, identity.userId)) ? "member" : "revoked";
+      return (await this.activityPermitsThread(name.activityId, name.participantId, identity.userId))
+        ? "member"
+        : "revoked";
     } catch (error) {
       return error instanceof ApiError ? "revoked" : "error";
     }

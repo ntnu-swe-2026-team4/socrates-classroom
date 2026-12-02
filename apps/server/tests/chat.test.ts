@@ -398,8 +398,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     socket.close();
   }, 20_000);
 
-  it("reports and replays an orphaned dialogue run after eviction without a transcript entry", async () => {
-    const student = await joinStudent("失聯後重試");
+  it("an orphaned deadline job for a never-submitted run fires silently after eviction (#597)", async () => {
+    const student = await joinStudent("孤兒任務");
     const thread = `${activityId}:${student.participantId}`;
     const stub = env.Chat.get(env.Chat.idFromName(thread));
     const socket = await connect(thread, student.cookie);
@@ -418,22 +418,21 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       });
       await evictDurableObject(stub);
       expect(await runDurableObjectAlarm(stub)).toBe(true);
+      await expect
+        .poll(
+          () =>
+            runInDurableObject(stub, (instance) =>
+              instance.lifecycle.jobs.list().some((job) => job.fn === "dialogue-run-deadline"),
+            ),
+          { timeout: 5_000 },
+        )
+        .toBe(false);
       socket.send(JSON.stringify({ type: "watch", id: "after-alarm" }));
       await rx.until((f) => f.some((m) => m.type === "result" && m.id === "after-alarm"));
-      expect(rx.list.filter(isFailure)).toHaveLength(1);
+      expect(rx.list.filter(isFailure)).toHaveLength(0);
       expect(latestView(rx.list)?.entries).toHaveLength(0);
     } finally {
       socket.close();
-    }
-
-    const reconnected = await connect(thread, student.cookie);
-    try {
-      const rx = frames(reconnected);
-      reconnected.send(JSON.stringify({ type: "watch", id: "reconnect" }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === "reconnect"));
-      expect(rx.list.filter(isFailure)).toHaveLength(1);
-    } finally {
-      reconnected.close();
     }
   }, 20_000);
 
@@ -526,6 +525,18 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     } finally {
       socket.close();
       await runInDurableObject(stub, (instance) => instance.harness.session(ROOT_SESSION).abort());
+    }
+
+    const reconnected = await connect(thread, student.cookie);
+    try {
+      const replayed = frames(reconnected);
+      reconnected.send(JSON.stringify({ type: "watch", id: "replay" }));
+      await replayed.until((f) => f.some((m) => m.type === "result" && m.id === "replay"));
+      expect(
+        replayed.list.filter((m) => m.type === "error" && m.code === "llm_unavailable" && m.id === undefined),
+      ).toHaveLength(1);
+    } finally {
+      reconnected.close();
     }
   }, 20_000);
 
@@ -824,6 +835,42 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     expect(userTexts(latestView(main.rx.list))).not.toContain("電車難題是什麼");
     expect(await rootUserTexts(thread)).toEqual(["主對話第一句"]);
 
+    main.socket.close();
+    side.socket.close();
+  }, 20_000);
+
+  it("a bound side session that no longer exists rejects messages as UnknownSession instead of forwarding (#595)", async () => {
+    const student = await joinStudent("消失的副視窗");
+    const thread = `${activityId}:${student.participantId}`;
+    const main = await opened(thread, student.cookie);
+    main.socket.send(JSON.stringify({ type: "watch" }));
+    await main.rx.until((f) => f.some((m) => m.type === "view"));
+    main.socket.send(JSON.stringify({ type: "submit", id: "m1", input: "主對話第一句" }));
+    await main.rx.until((f) => f.some((m) => m.type === "result" && m.id === "m1"));
+
+    const side = await opened(thread, student.cookie);
+    side.socket.send(JSON.stringify({ type: "btw", id: "b1" }));
+    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b1"));
+    const bound = str(must(resultFrameOf(side.rx.list, "b1"), "btw result frame").result, "session");
+
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    await runInDurableObject(stub, (instance) => {
+      for (const connection of instance.webSockets.getConnections()) {
+        const state: Record<string, unknown> =
+          typeof connection.state === "object" && connection.state !== null ? { ...connection.state } : {};
+        if (state.session === bound) {
+          connection.setState({ ...state, session: "999" });
+        }
+      }
+    });
+    await evictDurableObject(stub);
+
+    side.socket.send(JSON.stringify({ type: "submit", id: "s2", input: "不存在的副視窗" }));
+    await side.rx.until((f) => f.some((m) => m.type === "error" && m.id === "s2"));
+    expect(side.rx.list.find((m) => m.type === "error" && m.id === "s2")).toMatchObject({
+      code: "UnknownSession",
+    });
+    expect(await rootUserTexts(thread)).toEqual(["主對話第一句"]);
     main.socket.close();
     side.socket.close();
   }, 20_000);

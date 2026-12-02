@@ -8,17 +8,22 @@ import type {
 } from "@earendil-works/pi-durable";
 import type { Connection, ConnectionContext } from "agents/lifecycle";
 import type { WebSocketMessage, WebSocketsOptions } from "agents/websockets";
-import { type PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } from "agents/harness/pi";
+import { ROOT_SESSION, type PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions } from "agents/harness/pi";
 import type { UserInput } from "@earendil-works/pi-durable";
 import { DialogueInputSchema } from "@socrates/contract";
 import { entryIdOf, isEntryId, parseClientMessage } from "./protocol";
 import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import {
+  type SessionBinding,
+  type SocketIdentity,
+  UNBOUND,
+  bindBtw,
+  parseSocketAttachment,
+  serializeAttachment,
+  sessionOf,
+} from "./connection-state";
 
-export interface SocketIdentity {
-  userId: string | null;
-  participantId: string;
-  version: number | null;
-}
+export type { SocketIdentity } from "./connection-state";
 
 export type Authorize = (request: Request) => Promise<SocketIdentity | null>;
 export type ReverifyOutcome = "member" | "revoked" | "error";
@@ -44,18 +49,6 @@ export class UnknownSessionError extends Error {
 
 const OPEN = 1;
 
-function isSocketIdentity(value: unknown): value is SocketIdentity {
-  if (typeof value !== "object" || value === null) return false;
-  const userId = Reflect.get(value, "userId");
-  const participantId = Reflect.get(value, "participantId");
-  const version = Reflect.get(value, "version");
-  return (
-    (typeof userId === "string" || userId === null) &&
-    typeof participantId === "string" &&
-    (version === null || Number.isInteger(version))
-  );
-}
-
 const KNOWN_ERROR_NAMES = new Set([
   "ConversationBusy",
   "ActivityFinished",
@@ -65,18 +58,15 @@ const KNOWN_ERROR_NAMES = new Set([
   "UnknownSession",
 ]);
 
-type SocketState = { auth?: SocketIdentity; session?: string; notifiedRunFailure?: string };
+interface ActiveWatch {
+  readonly generation: number;
+  readonly handle: ConversationWatch;
+}
 
-function readSocketState(value: unknown): SocketState {
-  if (typeof value !== "object" || value === null) return {};
-  const auth = Reflect.get(value, "auth");
-  const session = Reflect.get(value, "session");
-  const notifiedRunFailure = Reflect.get(value, "notifiedRunFailure");
-  const state: SocketState = {};
-  if (isSocketIdentity(auth)) state.auth = auth;
-  if (typeof session === "string") state.session = session;
-  if (typeof notifiedRunFailure === "string") state.notifiedRunFailure = notifiedRunFailure;
-  return state;
+interface ConnectionState {
+  readonly identity: SocketIdentity;
+  binding: SessionBinding;
+  watch: ActiveWatch | null;
 }
 
 function resumeAfter(view: ConversationView): ConversationWindow {
@@ -105,10 +95,9 @@ export class ChatSockets {
   readonly #canSubmit?: CanSubmit;
   readonly #openBtw?: OpenBtw;
   readonly #revalidate?: Revalidate;
-  readonly #watches = new Map<WebSocket, ConversationWatch>();
-  readonly #authorized = new Map<Connection, SocketIdentity>();
-  readonly #sessions = new Map<WebSocket, string>();
   readonly #recentRunFailure?: (session: string) => string | undefined;
+  readonly #connections = new Map<Connection, ConnectionState>();
+  #watchGeneration = 0;
 
   constructor(
     harness: PiHarness,
@@ -135,104 +124,111 @@ export class ChatSockets {
       handlers: {
         onConnect: (connection, ctx) => this.#onConnect(connection, ctx),
         onMessage: (connection, message) => this.#onMessage(connection, message),
-        onClose: (connection) => void this.#unwatch(connection),
-        onError: (connection) => void this.#unwatch(connection),
+        onClose: (connection) => void this.#dropped(connection),
+        onError: (connection) => void this.#dropped(connection),
       },
     };
   }
 
   async reattach(connections: Iterable<Connection>, reverify?: Reverify): Promise<void> {
     for (const connection of connections) {
-      const { auth, session } = readSocketState(connection.state);
-      const identity = isSocketIdentity(auth) ? auth : null;
-      if (identity === null) {
+      const attachment = parseSocketAttachment(connection.state);
+      if (attachment === null) {
         this.#refuse(connection);
         continue;
       }
-      const verify = reverify;
-      let outcome: ReverifyOutcome = "member";
-      if (verify) {
-        outcome = await verify(identity);
-        if (outcome === "revoked") {
-          this.#refuse(connection);
-          continue;
-        }
-      }
-      if (outcome === "error") {
-        this.#unavailable(connection);
+      const outcome = reverify ? await reverify(attachment.identity) : "member";
+      if (outcome === "revoked") {
+        this.#refuse(connection);
         continue;
       }
-      this.#authorized.set(connection, identity);
-      if (session !== undefined) this.#sessions.set(connection, session);
+      if (outcome === "error") {
+        void this.#unavailable(connection);
+        continue;
+      }
+      this.#connections.set(connection, { identity: attachment.identity, binding: attachment.binding, watch: null });
+      if (attachment.binding.kind === "btw" && !(await this.#isBtwSession(attachment.binding.session))) continue;
       await this.#watchOrClose(connection);
     }
   }
 
-  #unavailable(socket: Connection): void {
-    this.#authorized.delete(socket);
-    void this.#unwatch(socket);
+  async #shutdown(socket: Connection, code: 1008 | 1011, reason: string): Promise<void> {
+    const record = this.#connections.get(socket);
+    this.#connections.delete(socket);
+    if (record?.watch) {
+      const watch = record.watch;
+      record.watch = null;
+      await watch.handle.stop();
+    }
     try {
-      socket.close(1011, "verification unavailable");
+      socket.setState(null);
+    } catch {
+      // The socket already went away.
+    }
+    try {
+      socket.close(code, reason);
     } catch {
       // Already closed.
     }
   }
 
   #refuse(socket: Connection): void {
-    this.#authorized.delete(socket);
-    try {
-      socket.close(1008, "unauthorized");
-    } catch {
-      // Already closed.
+    void this.#shutdown(socket, 1008, "unauthorized");
+  }
+
+  #unavailable(socket: Connection): void {
+    void this.#shutdown(socket, 1011, "verification unavailable");
+  }
+
+  async #dropped(socket: Connection): Promise<void> {
+    const record = this.#connections.get(socket);
+    if (!record) return;
+    this.#connections.delete(socket);
+    if (record.watch) {
+      const watch = record.watch;
+      record.watch = null;
+      await watch.handle.stop();
     }
   }
 
   async disconnectUser(userId: string): Promise<void> {
-    for (const [socket, identity] of this.#authorized) {
-      if (identity.userId !== userId) continue;
-      this.#refuse(socket);
-      await this.#unwatch(socket);
+    for (const [socket, record] of [...this.#connections]) {
+      if (!(record.identity.kind === "member" && record.identity.userId === userId)) continue;
+      await this.#shutdown(socket, 1008, "unauthorized");
     }
   }
 
   notifyRunFailure(session: string, failureId: string): void {
-    for (const socket of this.#authorized.keys()) {
-      if (this.#sessionOf(socket) !== session) continue;
-      this.#sendRunFailure(socket, failureId);
+    for (const [socket, record] of this.#connections) {
+      if (sessionOf(record.binding) !== session) continue;
+      this.#sendRunFailure(socket, record, failureId);
     }
   }
 
-  #sendRunFailure(socket: Connection, failureId: string): void {
-    const state = readSocketState(socket.state);
-    if (socket.readyState !== OPEN || state.notifiedRunFailure === failureId) return;
+  #sendRunFailure(socket: Connection, record: ConnectionState, failureId: string): void {
+    if (socket.readyState !== OPEN) return;
+    if (parseSocketAttachment(socket.state)?.notifiedRunFailure === failureId) return;
     send(socket, { type: "error", message: "The model run failed", code: "llm_unavailable" });
-    socket.setState({ ...state, notifiedRunFailure: failureId } satisfies SocketState);
-  }
-
-  #sessionOf(socket: WebSocket): string {
-    return this.#sessions.get(socket) ?? ROOT_SESSION;
-  }
-
-  async #isBtwSession(session: string): Promise<boolean> {
-    const sessions = await this.#harness.sessions.list();
-    return sessions.some((info) => info.id === session && info.parent === ROOT_SESSION);
-  }
-
-  #bind(connection: Connection, session: string): void {
-    this.#sessions.set(connection, session);
-    connection.setState({ ...readSocketState(connection.state), session } satisfies SocketState);
+    try {
+      socket.setState(
+        serializeAttachment({ identity: record.identity, binding: record.binding, notifiedRunFailure: failureId }),
+      );
+    } catch {
+      // The socket already went away.
+    }
   }
 
   async #onConnect(connection: Connection, ctx: ConnectionContext): Promise<void> {
     const authorize = this.#authorize;
     if (authorize) {
       const identity = await authorize(ctx.request);
-      if (!identity) {
+      if (identity === null) {
         this.#refuse(connection);
         return;
       }
-      connection.setState({ auth: identity } satisfies SocketState);
-      this.#authorized.set(connection, identity);
+      const record: ConnectionState = { identity, binding: UNBOUND, watch: null };
+      connection.setState(serializeAttachment(record));
+      this.#connections.set(connection, record);
     }
     send(connection, {
       type: "hello",
@@ -244,34 +240,42 @@ export class ChatSockets {
   }
 
   async #watch(socket: Connection, window: ConversationWindow = {}): Promise<void> {
-    const watch = await this.#harness.session(this.#sessionOf(socket)).watch(window);
+    const record = this.#connections.get(socket);
+    if (!record) return;
+    const generation = ++this.#watchGeneration;
+    const handle = await this.#harness.session(sessionOf(record.binding)).watch(window);
     if (socket.readyState !== OPEN) {
-      await watch.stop();
+      await handle.stop();
       return;
     }
-    const previous = this.#watches.get(socket);
-    this.#watches.set(socket, watch);
-    void previous?.stop();
-    let last = watch.value;
+    const previous = record.watch;
+    record.watch = { generation, handle };
+    void previous?.handle.stop();
+    let last = handle.value;
     send(socket, { type: "view", view: last });
-    const failureId = this.#recentRunFailure?.(this.#sessionOf(socket));
-    if (failureId) this.#sendRunFailure(socket, failureId);
-    watch.start(async (call) => {
+    const failureId = this.#recentRunFailure?.(sessionOf(record.binding));
+    if (failureId) this.#sendRunFailure(socket, record, failureId);
+    handle.start(async (call) => {
       if (call.kind !== "value") return;
       if (socket.readyState !== OPEN) {
-        void this.#unwatch(socket);
+        void this.#dropped(socket);
+        return;
+      }
+      if (record.watch?.generation !== generation) {
+        void handle.stop();
         return;
       }
       last = call.value;
       send(socket, { type: "ops", ops: call.ops });
     });
-    void watch.closed.then((end) => this.#ended(socket, watch, end, last));
+    void handle.closed.then((end) => this.#ended(socket, generation, end, last));
   }
 
-  async #ended(socket: Connection, watch: ConversationWatch, end: WatchEnd, last: ConversationView): Promise<void> {
+  async #ended(socket: Connection, generation: number, end: WatchEnd, last: ConversationView): Promise<void> {
     if (end.kind === "stopped" || end.kind === "aborted") return;
-    if (this.#watches.get(socket) !== watch) return;
-    this.#watches.delete(socket);
+    const record = this.#connections.get(socket);
+    if (!record || record.watch?.generation !== generation) return;
+    record.watch = null;
     if (socket.readyState !== OPEN) return;
     await this.#watchOrClose(socket, resumeAfter(last));
   }
@@ -289,25 +293,31 @@ export class ChatSockets {
     }
   }
 
-  async #unwatch(socket: Connection): Promise<void> {
-    this.#authorized.delete(socket);
-    this.#sessions.delete(socket);
-    const watch = this.#watches.get(socket);
-    if (!watch) return;
-    this.#watches.delete(socket);
-    await watch.stop();
+  #persist(socket: Connection, record: ConnectionState): void {
+    const notified = parseSocketAttachment(socket.state)?.notifiedRunFailure;
+    try {
+      socket.setState(
+        serializeAttachment({
+          identity: record.identity,
+          binding: record.binding,
+          ...(notified === undefined ? {} : { notifiedRunFailure: notified }),
+        }),
+      );
+    } catch {
+      // The socket already went away.
+    }
   }
 
   async #onMessage(connection: Connection, raw: WebSocketMessage): Promise<void> {
     if (typeof raw !== "string") return;
-    const identity = this.#authorized.get(connection);
-    if (this.#authorize && !identity) {
+    const record = this.#connections.get(connection);
+    if (this.#authorize && !record) {
       this.#refuse(connection);
       return;
     }
     const revalidate = this.#revalidate;
-    if (revalidate && identity) {
-      const outcome = await revalidate(identity);
+    if (revalidate && record) {
+      const outcome = await revalidate(record.identity);
       if (outcome === "error") {
         this.#unavailable(connection);
         return;
@@ -340,11 +350,14 @@ export class ChatSockets {
   }
 
   async #dispatch(socket: Connection, message: ClientMessage) {
-    const handle = this.#harness.session(this.#sessionOf(socket));
+    const record = this.#connections.get(socket);
+    const identity = record?.identity;
+    const binding = record?.binding ?? UNBOUND;
+    if (binding.kind === "btw" && !(await this.#isBtwSession(binding.session))) throw new UnknownSessionError();
+    const handleOf = () => this.#harness.session(sessionOf(binding));
     switch (message.type) {
       case "submit": {
         if (typeof message.input !== "string") throw new Error("Invalid input");
-        const identity = this.#authorized.get(socket);
         if (identity === undefined) throw new SubmitForbiddenError();
         const canSubmit = this.#canSubmit;
         if (canSubmit) {
@@ -353,22 +366,21 @@ export class ChatSockets {
         const input = DialogueInputSchema.parse({ text: message.input });
         const submitRoute = this.#submitRoute;
         if (submitRoute) {
-          return await submitRoute(handle, input.text, {
+          return await submitRoute(handleOf(), input.text, {
             ...(message.operationId ? { operationId: message.operationId } : {}),
             whenBusy: "reject",
           });
         }
-        return await handle.submit(input.text, {
+        return await handleOf().submit(input.text, {
           ...(message.operationId ? { operationId: message.operationId } : {}),
           whenBusy: "reject",
         });
       }
       case "abort":
-        return await handle.abort();
+        return await handleOf().abort();
       case "btw": {
         let session: string;
         if (message.session === undefined) {
-          const identity = this.#authorized.get(socket);
           if (identity === undefined) throw new SubmitForbiddenError();
           const openBtw = this.#openBtw;
           if (!openBtw) throw new SubmitForbiddenError();
@@ -383,7 +395,10 @@ export class ChatSockets {
           }
           session = message.session;
         }
-        this.#bind(socket, session);
+        if (record) {
+          record.binding = bindBtw(session);
+          this.#persist(socket, record);
+        }
         await this.#watchOrClose(socket);
         return { session };
       }
@@ -395,11 +410,16 @@ export class ChatSockets {
       case "entries": {
         if (!Number.isSafeInteger(message.limit) || message.limit < 1) throw new Error("Invalid limit");
         const query = entryQuery(message.query);
-        return await handle.entries(query, Math.min(message.limit, 100));
+        return await handleOf().entries(query, Math.min(message.limit, 100));
       }
       default:
         throw new Error(`Unknown message type ${String(Reflect.get(message, "type"))}`);
     }
+  }
+
+  async #isBtwSession(session: string): Promise<boolean> {
+    const sessions = await this.#harness.sessions.list();
+    return sessions.some((info) => info.id === session && info.parent === ROOT_SESSION);
   }
 }
 

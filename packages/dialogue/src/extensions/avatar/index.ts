@@ -60,22 +60,20 @@ export function emotionOf(raw: unknown): EmotionJudgment | null {
   return { emotion, probabilities, confidence: clefScoreOf(answer.confidence) };
 }
 
-function lastStudentTextOf(run: RunSummary, api: HookApi, context: Context): Promise<string> {
+function studentTextsOf(run: RunSummary, api: HookApi, context: Context): Promise<string[]> {
   return api
     .entries({ minEntryId: run.first, maxEntryId: run.last, order: "ascending" }, 1000, undefined, context)
-    .then(
-      ({ items }) =>
-        items
-          .filter((entry) => entry.kind === "pi.user")
-          .flatMap((entry) => entry.model ?? [])
-          .map((message) => {
-            if (message.role !== "user") return "";
-            const content = message.content;
-            if (typeof content === "string") return content;
-            return content.map((part) => (part.type === "text" ? part.text : "")).join("");
-          })
-          .filter(Boolean)
-          .at(-1) ?? "",
+    .then(({ items }) =>
+      items
+        .filter((entry) => entry.kind === "pi.user")
+        .flatMap((entry) => entry.model ?? [])
+        .map((message) => {
+          if (message.role !== "user") return "";
+          const content = message.content;
+          if (typeof content === "string") return content;
+          return content.map((part) => (part.type === "text" ? part.text : "")).join("");
+        })
+        .filter(Boolean),
     );
 }
 
@@ -117,9 +115,10 @@ export function createAvatarExtension(run: ClassifierRun | undefined) {
       hook(GenerationTask, {
         afterRun: async (run, api, context) => {
           if (!classifier || run.reason !== "answer") return undefined;
-          const text = await lastStudentTextOf(run, api, context);
-          if (!text.trim()) return undefined;
-          return { tasks: [runEndTask(EmotionTask, { text })] };
+          const texts = await studentTextsOf(run, api, context);
+          const spoken = texts.filter((text) => text.trim());
+          if (spoken.length === 0) return undefined;
+          return { tasks: spoken.map((text) => runEndTask(EmotionTask, { text })) };
         },
       }),
     ],

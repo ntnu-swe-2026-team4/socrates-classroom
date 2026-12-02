@@ -1,0 +1,303 @@
+import { ROOT_SESSION, type PiHarness } from "agents/harness/pi";
+import type { Connection } from "agents/lifecycle";
+import type { RegistryReader } from "@earendil-works/pi-durable";
+import { describe, expect, it } from "vitest";
+import { ChatSockets, type SocketIdentity } from "../src/ws/sockets";
+
+const OPEN = 1;
+
+type Frame = { type: string; code?: string; id?: string; ops?: unknown; view?: unknown };
+
+class FakeSocket {
+  readyState = OPEN;
+  sent: Frame[] = [];
+  closes: Array<{ code: number; reason: string }> = [];
+  constructor(public attachment: Record<string, unknown> | null = null) {}
+  get state(): unknown {
+    return this.attachment;
+  }
+  setState(next: unknown): unknown {
+    this.attachment = next as Record<string, unknown> | null;
+    return next;
+  }
+  send(data: string): void {
+    this.sent.push(JSON.parse(data) as Frame);
+  }
+  close(code: number, reason: string): void {
+    this.readyState = 3;
+    this.closes.push({ code, reason });
+  }
+  frames(...types: string[]): Frame[] {
+    return this.sent.filter((frame) => types.includes(frame.type));
+  }
+  asConnection(): Connection {
+    return this as unknown as Connection;
+  }
+}
+
+function deferredEnd(): { promise: Promise<{ kind: string }>; resolve: (end: { kind: string }) => void } {
+  let resolve!: (end: { kind: string }) => void;
+  const promise = new Promise<{ kind: string }>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+class FakeWatch {
+  stopped = false;
+  stopCount = 0;
+  listener: ((call: { kind: string; value: unknown; ops: unknown[] }) => void) | null = null;
+  readonly #resolveClosed: (end: { kind: string }) => void;
+  readonly closed: Promise<{ kind: string }>;
+  constructor(public value: unknown = { entries: [], before: 0 }) {
+    const deferred = deferredEnd();
+    this.closed = deferred.promise;
+    this.#resolveClosed = deferred.resolve;
+  }
+  start(listener: (call: { kind: string; value: unknown; ops: unknown[] }) => void): void {
+    this.listener = listener;
+  }
+  async stop(): Promise<void> {
+    this.stopCount++;
+    this.stopped = true;
+    this.#resolveClosed({ kind: "stopped" });
+  }
+  emit(value: unknown, ops: unknown[]): void {
+    this.listener?.({ kind: "value", value, ops });
+  }
+  end(kind: "ended" | "aborted" = "ended"): void {
+    this.#resolveClosed({ kind });
+  }
+}
+
+interface HarnessOptions {
+  readonly listed?: Array<{ id: string; parent?: string; busy: boolean }>;
+  onWatch?: (session: string, watch: FakeWatch) => void;
+}
+
+class FakeHarness {
+  readonly visited: string[] = [];
+  readonly watches = new Map<string, FakeWatch>();
+  readonly listed: Array<{ id: string; parent?: string; busy: boolean }>;
+  readonly onWatch: HarnessOptions["onWatch"];
+  constructor(options: HarnessOptions = {}) {
+    this.listed = options.listed ?? [];
+    this.onWatch = options.onWatch;
+  }
+  sessions = {
+    list: () => Promise.resolve(this.listed),
+  };
+  session(id: string) {
+    this.visited.push(id);
+    return {
+      watch: () => {
+        const watch = new FakeWatch();
+        this.watches.set(id, watch);
+        this.onWatch?.(id, watch);
+        return Promise.resolve(watch);
+      },
+      submit: () => Promise.resolve({ operationId: "op", session: id, accepted: true }),
+      abort: () => Promise.resolve(true),
+      entries: () => Promise.resolve({ items: [] }),
+    };
+  }
+  asHarness(): PiHarness {
+    return this as unknown as PiHarness;
+  }
+}
+
+const REGISTRY = { snapshot: () => ({ tools: () => [] }) } as unknown as RegistryReader;
+
+const MEMBER: SocketIdentity = { kind: "member", userId: "u1", participantId: "p1", version: 3 };
+const GUEST: SocketIdentity = { kind: "guest", participantId: "p1" };
+
+type Handlers = {
+  onConnect: (connection: Connection, ctx: { request: Request }) => Promise<void>;
+  onMessage: (connection: Connection, message: unknown) => Promise<void>;
+  onClose: (connection: Connection) => Promise<void>;
+};
+
+function handlersOf(sockets: ChatSockets): Handlers {
+  return sockets.options().handlers as Handlers;
+}
+
+async function connect(sockets: ChatSockets): Promise<FakeSocket> {
+  const socket = new FakeSocket();
+  await handlersOf(sockets).onConnect(socket.asConnection(), { request: new Request("https://chat.example/") });
+  return socket;
+}
+
+async function deliver(sockets: ChatSockets, socket: FakeSocket, message: Record<string, unknown>): Promise<void> {
+  await handlersOf(sockets).onMessage(socket.asConnection(), JSON.stringify(message));
+}
+
+describe("ChatSockets connection lifecycle", () => {
+  it("refuses an unauthorized connect with 1008 and never says hello", async () => {
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, async () => null);
+    const socket = await connect(sockets);
+    expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(socket.frames("hello")).toHaveLength(0);
+    expect(socket.attachment).toBeNull();
+  });
+
+  it("a member connect says hello and persists an unbound tagged attachment", async () => {
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    expect(socket.frames("hello")).toHaveLength(1);
+    expect(socket.attachment).toEqual({ auth: MEMBER });
+  });
+
+  it("watch sends the view once and forwards only the active watch's ops", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "watch" });
+    expect(socket.frames("view")).toHaveLength(1);
+    expect(harness.visited).toEqual([ROOT_SESSION]);
+    const watch = harness.watches.get(ROOT_SESSION);
+    expect(watch).toBeDefined();
+    watch?.emit({ entries: [] }, ["op-1"]);
+    expect(socket.frames("ops")).toHaveLength(1);
+  });
+
+  it("a revalidate-revoked message tears down the watch, the binding, and the record (#595)", async () => {
+    const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
+    let revoked = false;
+    const sockets = new ChatSockets(
+      harness.asHarness(),
+      REGISTRY,
+      async () => MEMBER,
+      undefined,
+      undefined,
+      () => Promise.resolve("42"),
+      async () => (revoked ? "revoked" : "member"),
+    );
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "btw", id: "b1" });
+    expect(socket.frames("result", "view")).toHaveLength(2);
+    const watch = harness.watches.get("42");
+    expect(watch).toBeDefined();
+
+    revoked = true;
+    await deliver(sockets, socket, { type: "submit", id: "s1", input: "還能送嗎" });
+    expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(socket.frames("error")).toHaveLength(0);
+    expect(socket.sent.some((frame) => frame.type === "result" && frame.id === "s1")).toBe(false);
+    expect(watch?.stopped).toBe(true);
+    expect(socket.attachment).toBeNull();
+    watch?.emit({ entries: [] }, ["late-op"]);
+    expect(socket.frames("ops")).toHaveLength(0);
+  });
+
+  it("notifyRunFailure skips detached sockets", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "watch" });
+    expect(socket.frames("view")).toHaveLength(1);
+    handlersOf(sockets).onClose(socket.asConnection());
+    await Promise.resolve();
+    sockets.notifyRunFailure(ROOT_SESSION, "job-1");
+    expect(socket.frames("error")).toHaveLength(0);
+  });
+
+  it("messages to a bound-but-deleted btw session are rejected as UnknownSession (#595)", async () => {
+    const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "btw", id: "b1", session: "42" });
+    expect(socket.frames("error")).toHaveLength(0);
+
+    harness.listed.length = 0;
+    await deliver(sockets, socket, { type: "submit", id: "s1", input: "副視窗還活著嗎" });
+    const error = socket.frames("error").at(-1);
+    expect(error).toMatchObject({ type: "error", id: "s1", code: "UnknownSession" });
+    expect(harness.visited.filter((id) => id === "42")).toHaveLength(1);
+  });
+
+  it("a superseded watch cannot clobber the newer watch's stream (#598)", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "watch" });
+    const first = harness.watches.get(ROOT_SESSION);
+    expect(first).toBeDefined();
+    await deliver(sockets, socket, { type: "watch", from: 2 });
+    const second = harness.watches.get(ROOT_SESSION);
+    expect(second).toBeDefined();
+    expect(first?.stopped).toBe(true);
+    expect(socket.frames("view")).toHaveLength(2);
+
+    first?.emit({ entries: [] }, ["stale-op"]);
+    expect(socket.frames("ops")).toHaveLength(0);
+
+    second?.emit({ entries: [] }, ["fresh-op"]);
+    expect(socket.frames("ops")).toHaveLength(1);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
+
+    first?.end("ended");
+    await Promise.resolve();
+    expect(socket.frames("view")).toHaveLength(2);
+    expect(harness.watches.size).toBe(1);
+  });
+
+  it("disconnectUser shuts down only that member's sockets", async () => {
+    const harness = new FakeHarness();
+    const identities: SocketIdentity[] = [];
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => {
+      const identity = identities.length === 0 ? MEMBER : identities.length === 1 ? { ...MEMBER, userId: "u2" } : GUEST;
+      identities.push(identity);
+      return identity;
+    });
+    const mine = await connect(sockets);
+    const other = await connect(sockets);
+    const guest = await connect(sockets);
+    await deliver(sockets, mine, { type: "watch" });
+    const watch = harness.watches.get(ROOT_SESSION);
+    await sockets.disconnectUser("u1");
+    expect(mine.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(watch?.stopped).toBe(true);
+    expect(other.closes).toHaveLength(0);
+    expect(guest.closes).toHaveLength(0);
+  });
+
+  it("reattach restores identity and binding from the persisted attachment", async () => {
+    const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = new FakeSocket({
+      auth: { userId: "u1", participantId: "p1", version: 3 },
+      session: "42",
+    });
+    await sockets.reattach([socket.asConnection()], async () => "member");
+    expect(harness.visited).toEqual(["42"]);
+    expect(socket.frames("view")).toHaveLength(1);
+  });
+
+  it("reattach refuses revoked sockets and sockets without a parsable attachment", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const revoked = new FakeSocket({ auth: MEMBER });
+    const anonymous = new FakeSocket(null);
+    await sockets.reattach([revoked.asConnection(), anonymous.asConnection()], async () => "revoked");
+    expect(revoked.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(anonymous.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(harness.visited).toHaveLength(0);
+  });
+
+  it("notifyRunFailure reaches exactly the sockets bound to the session and dedupes per failure", async () => {
+    const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const root = await connect(sockets);
+    const side = await connect(sockets);
+    await deliver(sockets, side, { type: "btw", id: "b1", session: "42" });
+
+    sockets.notifyRunFailure(ROOT_SESSION, "job-1");
+    expect(root.frames("error")).toHaveLength(1);
+    expect(side.frames("error")).toHaveLength(0);
+
+    sockets.notifyRunFailure(ROOT_SESSION, "job-1");
+    expect(root.frames("error")).toHaveLength(1);
+    sockets.notifyRunFailure(ROOT_SESSION, "job-2");
+    expect(root.frames("error")).toHaveLength(2);
+  });
+});

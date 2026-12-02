@@ -10,6 +10,7 @@ import { one, run } from "@socrates/lib";
 import type { Lang } from "@socrates/contract";
 import { normalizeLang, nowIso } from "@socrates/lib";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
+import { parseSoloThreadName } from "./thread-name";
 import {
   createDialogueCore,
   RunDeadlineTracker,
@@ -85,7 +86,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   #ownerId(): string | null {
-    return this.ctx.id.name?.split(":")[0] || null;
+    return parseSoloThreadName(this.ctx.id.name)?.userId ?? null;
   }
 
   private async studentLang(): Promise<Lang> {
@@ -102,11 +103,11 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     const receipt = await submitOnGroup(this.core, this.#sessionModels, handle, input, options, (h, inp, opt) =>
       this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
     );
-    const [userId, threadId] = this.ctx.id.name?.split(":") ?? [];
-    if (receipt.accepted && userId && threadId) {
+    const name = parseSoloThreadName(this.ctx.id.name);
+    if (receipt.accepted && name) {
       await run(this.env.DB, "UPDATE solo_threads SET updated_at = $now WHERE id = $id AND user_id = $uid", {
-        id: threadId,
-        uid: userId,
+        id: name.threadId,
+        uid: name.userId,
         now: nowIso(),
       }).catch((error) => console.warn("[solo-chat] failed to touch thread updated_at", error));
     }
@@ -118,7 +119,13 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   private canSubmit(identity: SocketIdentity): boolean {
-    return identity.userId !== null && this.ctx.id.name === `${identity.userId}:${identity.participantId}`;
+    const name = parseSoloThreadName(this.ctx.id.name);
+    return (
+      identity.kind === "member" &&
+      name !== null &&
+      name.userId === identity.userId &&
+      name.threadId === identity.participantId
+    );
   }
 
   private async threadExists(userId: string, threadId: string): Promise<boolean> {
@@ -134,24 +141,25 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   private async authorize(request: Request): Promise<SocketIdentity | null> {
-    const [userId, threadId] = this.ctx.id.name?.split(":") ?? [];
-    if (!userId || !threadId || this.ctx.id.name !== `${userId}:${threadId}`) return null;
+    const name = parseSoloThreadName(this.ctx.id.name);
+    if (!name) return null;
 
     const cookie = request.headers.get("Cookie") ?? "";
     const lookup = await lookupSession(this.env, cookieValue(cookie, SESSION_COOKIE));
-    if (lookup.kind !== "ok" || lookup.session.user.id !== userId) return null;
+    if (lookup.kind !== "ok" || lookup.session.user.id !== name.userId) return null;
     if (!lookup.session.user.emailVerified) return null;
-    if (!(await this.threadExists(userId, threadId))) return null;
+    if (!(await this.threadExists(name.userId, name.threadId))) return null;
 
     return {
+      kind: "member",
       userId: lookup.session.user.id,
-      participantId: threadId,
+      participantId: name.threadId,
       version: lookup.session.version,
     };
   }
 
   private async revalidate(identity: SocketIdentity): Promise<ReverifyOutcome> {
-    if (identity.userId === null || !this.canSubmit(identity)) return "revoked";
+    if (identity.kind !== "member" || !this.canSubmit(identity)) return "revoked";
     try {
       const [state, exists] = await Promise.all([
         accountState(this.env.DB, identity.userId),
