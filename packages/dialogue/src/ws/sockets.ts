@@ -249,6 +249,12 @@ export class ChatSockets {
       await handle.stop();
       return;
     }
+    if (record.watch !== null && record.watch.generation > generation) {
+      // Two concurrent watch creations resolved out of order: the newer watch is already installed and
+      // streaming, so this stale handle stops instead of clobbering it.
+      await handle.stop();
+      return;
+    }
     const previous = record.watch;
     record.watch = { generation, handle };
     void previous?.handle.stop();

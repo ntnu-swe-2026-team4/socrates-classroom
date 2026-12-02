@@ -74,6 +74,8 @@ interface HarnessOptions {
   readonly listed?: Array<{ id: string; parent?: string; busy: boolean }>;
   onWatch?: (session: string, watch: FakeWatch) => void;
   watchGate?: Promise<void>;
+  /** Consumed in creation order: the nth watch creation awaits the nth gate. */
+  watchGates?: Promise<void>[];
 }
 
 class FakeHarness {
@@ -82,10 +84,12 @@ class FakeHarness {
   readonly listed: Array<{ id: string; parent?: string; busy: boolean }>;
   readonly onWatch: HarnessOptions["onWatch"];
   readonly watchGate: HarnessOptions["watchGate"];
+  readonly watchGates: HarnessOptions["watchGates"];
   constructor(options: HarnessOptions = {}) {
     this.listed = options.listed ?? [];
     this.onWatch = options.onWatch;
     this.watchGate = options.watchGate;
+    this.watchGates = options.watchGates;
   }
   sessions = {
     list: () => Promise.resolve(this.listed),
@@ -94,7 +98,7 @@ class FakeHarness {
     this.visited.push(id);
     return {
       watch: async () => {
-        await this.watchGate;
+        await (this.watchGates ? this.watchGates.shift() : this.watchGate);
         const watch = new FakeWatch();
         this.watches.set(id, watch);
         this.onWatch?.(id, watch);
@@ -278,6 +282,35 @@ describe("ChatSockets connection lifecycle", () => {
     release();
     await watching;
     expect(harness.watches.get(ROOT_SESSION)?.stopCount).toBe(1);
+  });
+
+  it("an out-of-order watch creation cannot clobber the newer watch's stream (#598)", async () => {
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    const created: FakeWatch[] = [];
+    const harness = new FakeHarness({
+      watchGates: [new Promise<void>((res) => (releaseFirst = res)), new Promise<void>((res) => (releaseSecond = res))],
+      onWatch: (_session, watch) => created.push(watch),
+    });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    const first = deliver(sockets, socket, { type: "watch", id: "w1" });
+    const second = deliver(sockets, socket, { type: "watch", id: "w2" });
+    await Promise.resolve();
+    releaseSecond();
+    releaseFirst();
+    await Promise.all([first, second]);
+
+    expect(created).toHaveLength(2);
+    // The newer creation's shorter gate resolves first, so creation order is [current, late].
+    const [current, late] = created as [FakeWatch, FakeWatch];
+    expect(late.stopCount).toBe(1);
+    expect(current.stopCount).toBe(0);
+    expect(socket.frames("view").at(-1)).toMatchObject({ type: "view" });
+
+    late.emit({ entries: [] }, ["stale-op"]);
+    current.emit({ entries: [] }, ["fresh-op"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
   });
 
   it("disconnectUser shuts down only that member's sockets", async () => {
