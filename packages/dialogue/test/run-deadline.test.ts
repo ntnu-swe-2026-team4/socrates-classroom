@@ -55,6 +55,7 @@ class FakeKv {
 class FakeSession {
   readonly id = ROOT_SESSION;
   #submittedCount = 0;
+  #waitCount = 0;
   readonly #waits = new Map<string, (result: PiOperationResult) => void>();
   async submit(): Promise<{ operationId: string; session: string; accepted: boolean }> {
     this.#submittedCount++;
@@ -63,7 +64,11 @@ class FakeSession {
   get submitCount(): number {
     return this.#submittedCount;
   }
+  get waitCount(): number {
+    return this.#waitCount;
+  }
   wait(operationId: string): Promise<PiOperationResult> {
+    this.#waitCount++;
     return new Promise((resolve) => {
       this.#waits.set(operationId, resolve);
     });
@@ -222,6 +227,71 @@ describe("RunDeadlineTracker", () => {
     await checking;
     expect(kv.map.has(failureKey(ROOT_SESSION))).toBe(false);
     expect(jobs.canceled).toEqual([job.id]);
+  });
+
+  it("concurrent checks of one job coalesce into a single settle (#598)", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const session = new FakeSession();
+    const tracker = trackerOf(jobs, kv, () => session);
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const first = tracker.checkRun(job);
+    const second = tracker.checkRun(job);
+    expect(session.waitCount).toBe(1);
+    await settleWhenRegistered(session, { operationId: "op-1", session: ROOT_SESSION, status: "done" });
+    await Promise.all([first, second]);
+    expect(session.waitCount).toBe(1);
+    expect(jobs.canceled).toEqual([job.id]);
+    expect(kv.map.size).toBe(0);
+  });
+
+  it("a rejected check cleans up and never poisons the next check (#598)", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const notified: string[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      (s, id) => notified.push(`${s}:${id}`),
+    );
+    const originalCancel = jobs.cancel.bind(jobs);
+    let failCancel = true;
+    jobs.cancel = async (id: string) => {
+      if (failCancel) {
+        failCancel = false;
+        throw new Error("cancel failed");
+      }
+      return originalCancel(id);
+    };
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const first = tracker.checkRun(job);
+    await settleWhenRegistered(session, {
+      operationId: "op-1",
+      session: ROOT_SESSION,
+      status: "unanswered",
+      reason: "timeout",
+    });
+    await expect(first).rejects.toThrow("cancel failed");
+    expect(jobs.canceled).toEqual([]);
+    expect(kv.map.has(failureKey(ROOT_SESSION))).toBe(true);
+
+    const second = tracker.checkRun(job);
+    await settleWhenRegistered(session, { operationId: "op-1", session: ROOT_SESSION, status: "done" });
+    await second;
+    expect(session.waitCount).toBe(2);
+    expect(jobs.canceled).toEqual([job.id]);
+    expect(kv.map.has(failureKey(ROOT_SESSION))).toBe(false);
+    expect(notified).toEqual([`${ROOT_SESSION}:${job.id}`]);
   });
 
   it("concurrent submits serialize per session: an earlier submit never cancels a later push (#597)", async () => {
