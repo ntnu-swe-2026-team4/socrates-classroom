@@ -35,7 +35,6 @@ import {
   one,
   run,
   DUMMY_HASH,
-  accountState,
   emailVerifyBinding,
   emailChangeCancelBinding,
   endReauth,
@@ -47,6 +46,7 @@ import {
   passwordResetBinding,
   readReauth,
   requireReauth,
+  requireAccountState,
   resumeSession,
   sealAccountToken,
   sealPayload,
@@ -64,8 +64,8 @@ import {
   allowIdentifier,
   clearIdentifierLimit,
   enforceIpLimit,
-  failLimited,
   fail,
+  failLimited,
   langOf,
   newId,
   nowIso,
@@ -344,10 +344,12 @@ async function failUnbind(db: ParticipantDb, userId: string, method: "email" | O
 
 /** Unbind must rotate the session to the bumped version before reissuing the
  * reauth window against that same version; this helper is the only way the
- * pair is issued. */
-async function resumeSessionWithReauth(c: Ctx, user: User, version: number, expiresAt: number): Promise<void> {
-  await resumeSession(c, user, version);
-  await issueReauth(c, user.id, version, expiresAt);
+ * pair is issued, and the version always comes from the persisted account
+ * row (requireAccountState), never a defaulted read. */
+async function resumeSessionWithReauth(c: Ctx, user: User, expiresAt: number): Promise<void> {
+  const state = await requireAccountState(c.env.DB, user.id);
+  await resumeSession(c, user, state.version);
+  await issueReauth(c, user.id, state.version, expiresAt);
 }
 
 export function authRoutes(ports: IdentityPorts) {
@@ -453,8 +455,8 @@ export function authRoutes(ports: IdentityPorts) {
         { id: user.id, next: await hashPassword(input.newPassword), current: row.password_hash },
       );
       if (!updated.meta.changes) fail(409, "conflict");
-      const state = await accountState(c.env.DB, user.id);
-      await resumeSession(c, user, state?.version ?? 0);
+      const state = await requireAccountState(c.env.DB, user.id);
+      await resumeSession(c, user, state.version);
       endReauth(c);
       return c.body(null, 204);
     })
@@ -987,9 +989,7 @@ export function authRoutes(ports: IdentityPorts) {
         if (!removed.meta.changes) await failUnbind(c.env.DB, user.id, method);
         await run(c.env.DB, "UPDATE users SET session_version = session_version + 1 WHERE id = $id", { id: user.id });
       }
-      const state = await accountState(c.env.DB, user.id);
-      const version = state?.version ?? 0;
-      await resumeSessionWithReauth(c, user, version, exp);
+      await resumeSessionWithReauth(c, user, exp);
       return c.body(null, 204);
     })
     .post(

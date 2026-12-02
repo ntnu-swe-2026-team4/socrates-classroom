@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { one, run } from "@socrates/lib/d1";
-import { call, cookieOf, must, rows, str } from "./helpers";
+import { call, cookieOf, field, must, rows, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -249,22 +249,111 @@ describe("teacher-key disable pairing (#603)", () => {
     expect(enabledRow?.disabled_at).toBeNull();
   });
 
-  test("a half-written disable state fails loudly instead of rendering enabled", async () => {
+  test("a half-written disable state renders fail-closed without taking down the admin console", async () => {
     const key = await seedTeacherKey();
+    // Simulate a legacy row written before the pairing triggers existed: the
+    // triggers are dropped only for the corruption write, then restored.
+    await run(env.DB, "DROP TRIGGER teacher_keys_disable_pairing_update");
     await run(
       env.DB,
       "UPDATE teacher_keys SET disabled_at = $at, disabled_by = NULL WHERE user_id = $uid AND provider_id = $pid",
       { at: new Date().toISOString(), uid: key.userId, pid: key.provider },
     );
+    await run(
+      env.DB,
+      "CREATE TRIGGER teacher_keys_disable_pairing_update BEFORE UPDATE ON teacher_keys WHEN (NEW.disabled_by IS NULL) != (NEW.disabled_at IS NULL) BEGIN SELECT RAISE(ABORT, 'teacher_keys.disabled_by/disabled_at pairing violated'); END",
+    );
 
+    // One corrupted row must not 500 the whole list nor block healthy-key
+    // mutations; the corrupted key itself renders as disabled, never enabled.
     const list = await call("/api/admin/teacher-keys", { headers: { Cookie: admin } });
-    expect(list.status).toBe(500);
-    expect(str(await list.json(), "code")).toBe("internal_error");
+    expect(list.status).toBe(200);
+    const statuses = rows(await list.json());
+    const corrupted = statuses.find(
+      (row) => str(row, "userId") === key.userId && str(row, "provider") === key.provider,
+    );
+    expect(field(corrupted, "disabled")).toBe(true);
 
-    const noop = await call(
+    // The corrupted key also reads as disabled to the toggle (fail-closed), so
+    // a re-enable is a real mutation, not a "no change" no-op.
+    const reenable = await call(
       `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
       patchInit({ disabled: false }, admin),
     );
-    expect(noop.status).toBe(500);
+    expect(reenable.status).toBe(200);
+    expect(await reenable.json()).toMatchObject({ userId: key.userId, provider: key.provider, disabled: false });
+    const repaired = await one<{ disabled_by: string | null; disabled_at: string | null }>(
+      env.DB,
+      "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    expect(repaired?.disabled_by).toBeNull();
+    expect(repaired?.disabled_at).toBeNull();
+  });
+
+  test("the DB pairing trigger blocks half-written disable states at the boundary", async () => {
+    const key = await seedTeacherKey();
+    await expect(
+      run(
+        env.DB,
+        "UPDATE teacher_keys SET disabled_at = $at, disabled_by = NULL WHERE user_id = $uid AND provider_id = $pid",
+        { at: new Date().toISOString(), uid: key.userId, pid: key.provider },
+      ),
+    ).rejects.toThrow(/pairing violated/);
+    await expect(
+      run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
+        actor: "u_fx_admin",
+        uid: key.userId,
+        pid: key.provider,
+      }),
+    ).rejects.toThrow(/pairing violated/);
+    await expect(
+      run(
+        env.DB,
+        "INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, disabled_at) VALUES ($uid, 'openrouter', 'enc', '0000', $at)",
+        {
+          uid: `u_${crypto.randomUUID()}`,
+          at: new Date().toISOString(),
+        },
+      ),
+    ).rejects.toThrow(/pairing violated/);
+    // The trigger also fires for the implicit write ON DELETE SET NULL would
+    // perform, so deleting the disabling user cannot silently unpair a row.
+    const disabler = `u_${crypto.randomUUID()}`;
+    await run(
+      env.DB,
+      "INSERT INTO users (id, name, lang, created_at) VALUES ($id, 'disabler', 'zh', $at)",
+      {
+        id: disabler,
+        at: new Date().toISOString(),
+      },
+    );
+    await run(
+      env.DB,
+      "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
+      { actor: disabler, at: new Date().toISOString(), uid: key.userId, pid: key.provider },
+    );
+    await expect(run(env.DB, "DELETE FROM users WHERE id = $id", { id: disabler })).rejects.toThrow(/pairing violated/);
+  });
+
+  test("paired writes stay legal under the trigger", async () => {
+    const key = await seedTeacherKey();
+    await run(
+      env.DB,
+      "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
+      { actor: "u_fx_admin", at: new Date().toISOString(), uid: key.userId, pid: key.provider },
+    );
+    await run(
+      env.DB,
+      "UPDATE teacher_keys SET disabled_by = NULL, disabled_at = NULL WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    const row = await one<{ disabled_by: string | null; disabled_at: string | null }>(
+      env.DB,
+      "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      { uid: key.userId, pid: key.provider },
+    );
+    expect(row?.disabled_by).toBeNull();
+    expect(row?.disabled_at).toBeNull();
   });
 });

@@ -49,21 +49,37 @@ interface ModelRow {
   sort_order: number;
 }
 
-export type DisableState = { kind: "enabled" } | { kind: "disabled"; by: string; at: string };
+export type DisableState = { kind: "enabled" } | { kind: "disabled"; by: string; at: string } | { kind: "corrupted" };
 
-/** `disabled_by` and `disabled_at` are only ever written together; any mixed
- * shape is an illegal half-write and fails loudly instead of rendering as an
- * enabled (or owner-less disabled) key. */
+/** Total parser for the `disabled_by`/`disabled_at` pair. The pair is only ever
+ * written together, and migration 028 enforces that at the DB boundary
+ * (BEFORE INSERT/UPDATE triggers abort any half-write, including the implicit
+ * write `ON DELETE SET NULL` would perform) — so `corrupted` is unreachable
+ * for every writer going through D1. It is kept as a parsed outcome (not a
+ * throw) so a legacy or out-of-band half-write degrades fail-closed instead
+ * of failing every request that merely lists keys. */
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
   if (row.disabled_by === null && row.disabled_at === null) return { kind: "enabled" };
   if (row.disabled_by !== null && row.disabled_at !== null) {
     return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
   }
-  throw new Error("teacher_keys.disabled_by/disabled_at pairing violated");
+  return { kind: "corrupted" };
 }
 
+/** Fail-closed projection for the admin console: a corrupted row renders as
+ * disabled (never as enabled), with `warnDisableCorruption` supplying the
+ * observability the old throw gave — without letting one bad row take down
+ * the whole key list or block healthy-key mutations. */
 function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
-  return state.kind === "disabled" ? { disabled: true, disabledAt: state.at } : { disabled: false, disabledAt: null };
+  if (state.kind === "enabled") return { disabled: false, disabledAt: null };
+  if (state.kind === "disabled") return { disabled: true, disabledAt: state.at };
+  return { disabled: true, disabledAt: null };
+}
+
+function warnDisableCorruption(where: string, target: string): void {
+  console.warn(
+    `[admin-keys] teacher_keys ${target}: disabled_by/disabled_at pairing violated in ${where}; rendering fail-closed`,
+  );
 }
 
 async function loadAdminKey(db: D1Database, id: string): Promise<AdminKeyRow | null> {
@@ -117,6 +133,8 @@ export function adminKeyRoutes() {
       return c.json(
         rows.map((row) => {
           const state = disableStateOf(row);
+          if (state.kind === "corrupted")
+            warnDisableCorruption("GET /admin/teacher-keys", `${row.user_id}/${row.provider_id}`);
           return {
             userId: row.user_id,
             userName: row.user_name,
@@ -143,13 +161,23 @@ export function adminKeyRoutes() {
         const userId = c.req.param("userId");
         const provider = c.req.param("provider");
         const input = c.req.valid("json");
-        const target = await one<{ last4: string; disabled_by: string | null }>(
+        const target = await one<{ last4: string; disabled_by: string | null; disabled_at: string | null }>(
           c.env.DB,
-          "SELECT last4, disabled_by FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+          "SELECT last4, disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
           { uid: userId, pid: provider },
         );
         if (!target) fail(404, "not_found");
-        if ((target.disabled_by !== null) === input.disabled) {
+        const targetState = disableStateOf(target);
+        if (targetState.kind === "corrupted") {
+          warnDisableCorruption("PATCH /admin/teacher-keys", `${userId}/${provider}`);
+        }
+        // Only a row whose parsed state exactly matches the request is a no-op;
+        // a corrupted row falls through to the paired write below, which
+        // repairs it.
+        if (
+          (targetState.kind === "disabled" && input.disabled) ||
+          (targetState.kind === "enabled" && !input.disabled)
+        ) {
           const unchanged = await one<{ disabled_by: string | null; disabled_at: string | null }>(
             c.env.DB,
             "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
@@ -171,7 +199,7 @@ export function adminKeyRoutes() {
               actorId: actor.id,
               action: "teacher_key.disable",
               target: `teacher_key:${userId}/${provider}`,
-              before: { last4: target.last4, disabled: target.disabled_by !== null },
+              before: { last4: target.last4, disabled: targetState.kind !== "enabled" },
               after: { last4: target.last4, disabled: true },
             },
           );
@@ -188,7 +216,7 @@ export function adminKeyRoutes() {
               actorId: actor.id,
               action: "teacher_key.enable",
               target: `teacher_key:${userId}/${provider}`,
-              before: { last4: target.last4, disabled: target.disabled_by !== null },
+              before: { last4: target.last4, disabled: targetState.kind !== "enabled" },
               after: { last4: target.last4, disabled: false },
             },
           );

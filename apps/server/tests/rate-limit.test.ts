@@ -1,6 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
+import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
+import { ApiError } from "@socrates/contract";
+import { fail, sha256Hex, withIdentifierGate, type GateVerdict } from "@socrates/lib";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
@@ -268,5 +271,101 @@ describe("per-identifier lockout (#393)", () => {
       loginRequest(email, "valid-pass-1", "203.0.113.201"),
     );
     expect(ok.status).toBe(200);
+  });
+
+  describe("withIdentifierGate settles every exit path", () => {
+    const json = (body: unknown, status: number): Response =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    const gateApp = new Hono<{ Bindings: Env }>().post("/attempt", async (c) => {
+      const body = await c.req.json<{
+        identifier: string;
+        limit?: number;
+        behavior: "count" | "release" | "clear" | "apiError" | "unexpected";
+      }>();
+      try {
+        const value = await withIdentifierGate(
+          c,
+          "test-scope",
+          body.identifier,
+          body.limit ?? 1,
+          60_000,
+          async (): Promise<GateVerdict<{ ok: boolean }>> => {
+            if (body.behavior === "count")
+              return { outcome: "count_failure", failWith: { status: 401, code: "unauthorized" } };
+            if (body.behavior === "release")
+              return { outcome: "release", failWith: { status: 403, code: "account_disabled" } };
+            if (body.behavior === "clear") return { outcome: "clear", value: { ok: true } };
+            if (body.behavior === "apiError") fail(401, "unauthorized");
+            throw new Error("boom");
+          },
+        );
+        return c.json(value);
+      } catch (error) {
+        if (error instanceof ApiError) return json({ code: error.code }, error.status);
+        return json({ code: "unexpected" }, 500);
+      }
+    });
+
+    async function attempt(behavior: "count" | "release" | "clear" | "apiError" | "unexpected") {
+      const identifier = `wg-${crypto.randomUUID()}`;
+      const key = await sha256Hex(identifier.toLowerCase());
+      const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
+      const res = await gateApp.request(
+        "/attempt",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, behavior }),
+        },
+        env,
+      );
+      return { res, stub, key };
+    }
+
+    it("count_failure keeps the reservation and fails with the carried response", async () => {
+      const { res, stub, key } = await attempt("count");
+      expect(res.status).toBe(401);
+      expect(str(await res.json(), "code")).toBe("unauthorized");
+      expect(await stub.gate(key, 1, 60_000)).toEqual({ kind: "blocked" });
+    });
+
+    it("release withdraws the reservation and fails with the carried response", async () => {
+      const { res, stub, key } = await attempt("release");
+      expect(res.status).toBe(403);
+      expect(str(await res.json(), "code")).toBe("account_disabled");
+      expect((await stub.gate(key, 1, 60_000)).kind).toBe("allowed");
+    });
+
+    it("clear wipes prior failures for the identifier and returns the value", async () => {
+      const identifier = `wg-${crypto.randomUUID()}`;
+      const key = await sha256Hex(identifier.toLowerCase());
+      const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
+      // Seed one prior failure directly, then let the gated attempt clear it.
+      expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
+      const res = await gateApp.request(
+        "/attempt",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, limit: 2, behavior: "clear" }),
+        },
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
+    });
+
+    it("an ApiError escaping the attempt counts as the attempt's failure", async () => {
+      const { res, stub, key } = await attempt("apiError");
+      expect(res.status).toBe(401);
+      expect(str(await res.json(), "code")).toBe("unauthorized");
+      expect(await stub.gate(key, 1, 60_000)).toEqual({ kind: "blocked" });
+    });
+
+    it("an unexpected exception releases the reservation (fail-open) and rethrows", async () => {
+      const { res, stub, key } = await attempt("unexpected");
+      expect(res.status).toBe(500);
+      expect((await stub.gate(key, 1, 60_000)).kind).toBe("allowed");
+    });
   });
 });

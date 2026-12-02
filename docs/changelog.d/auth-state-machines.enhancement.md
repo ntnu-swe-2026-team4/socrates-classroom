@@ -1,1 +1,2 @@
-- 收斂 packages/auth 的隱式狀態機：identity 方法集集中判斷、三態 patch helper、RateLimiter gate/release 原子化與 LRU 淘汰契約、JWKS singleflight、disabled 成對 invariant、notifications 已讀以 epoch 比較（#603）
+- 收斂 packages/auth 的隱式狀態機：identity 方法集集中判斷、三態 patch helper、RateLimiter gate/release 原子化與 `withIdentifierGate` scoped settlement（意外例外一律 release、ApiError 一律計入）、JWKS singleflight、notifications 已讀以 epoch 比較、所有 session 發行改經 `requireAccountState`（移除 `state?.version ?? 0` 靜默 fallback）（#603）
+- teacher_keys 的 `disabled_by`/`disabled_at` 成對 invariant 下沉至 DB 邊界（migration 028 trigger 擋下任何半寫，含 `ON DELETE SET NULL` 的隱式寫入）；管理列表對既有半寫 row 改為 fail-closed 顯示 disabled 並 `console.warn` 觀測，不再讓單一 corrupted row 500 整個 admin console，toggle 可修復該 row（#603）
