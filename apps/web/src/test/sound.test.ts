@@ -120,9 +120,12 @@ describe("UX sound engine", () => {
     stopAllSounds();
 
     expect(instances.length).toBe(4);
-    const [, swipeClone, , turnPageClone] = instances;
-    expect(swipeClone.pause).toHaveBeenCalled();
-    expect(turnPageClone.pause).not.toHaveBeenCalled();
+    const swipeClone = instances[1];
+    const turnPageClone = instances[3];
+    expect(swipeClone).toBeDefined();
+    expect(turnPageClone).toBeDefined();
+    expect(swipeClone?.pause).toHaveBeenCalled();
+    expect(turnPageClone?.pause).not.toHaveBeenCalled();
   });
 
   it("fades out BGM smoothly and stops at volume 0", () => {
