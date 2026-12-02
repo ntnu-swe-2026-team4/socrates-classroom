@@ -202,11 +202,13 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     if (row?.status === "ready") return "ready";
     const episode = ((await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0) + 1;
     this.#inFlight = null;
-    await this.ctx.storage.put({ [EPISODE_KEY]: episode, [ATTEMPTS_KEY]: 0 });
+    // The axes plan ships atomically with the episode: a generation the alarm
+    // chain launches for this episode must never observe the previous run's
+    // plan, even if a crash between this put and the D1 reset lets the alarm
+    // fire early.
+    await this.ctx.storage.put({ [EPISODE_KEY]: episode, [ATTEMPTS_KEY]: 0, [AXES_PLAN_KEY]: axes ?? null });
     const reset = await resetReport(this.env.DB, input.activityId, episode, nowIso());
     if (reset === "already_ready") return "ready";
-    if (axes) await this.ctx.storage.put(AXES_PLAN_KEY, axes);
-    else await this.ctx.storage.delete(AXES_PLAN_KEY);
     await this.ctx.storage.setAlarm(Date.now() + 50);
     return "started";
   }
@@ -326,7 +328,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       { id: activityId },
     );
     if (!activity) throw new Error("activity_missing");
-    const axesPlan = await this.ctx.storage.get<ReportAxesPlan>(AXES_PLAN_KEY);
+    const axesPlan = (await this.ctx.storage.get<ReportAxesPlan | null>(AXES_PLAN_KEY)) ?? undefined;
     if (this.endpoint.faux && activity.statement.includes(FAUX_GENERATE_FAILURE_MARKER)) {
       throw new Error("faux_report_generate_failure");
     }
@@ -822,7 +824,7 @@ function textOf(content: string | readonly unknown[]): string {
   return parts.join("");
 }
 
-const AXES_PLAN_KEY = "axesPlan";
+export const AXES_PLAN_KEY = "axesPlan";
 const FAUX_CLASS_FAILURE_MARKER = "FORCE-CLASS-REPORT-FAILURE";
 const FAUX_GENERATE_FAILURE_MARKER = "FORCE-REPORT-GENERATE-FAILURE";
 const FAUX_UNSPOKEN_TURN_MARKER = "FORCE-UNSPOKEN-TURN";

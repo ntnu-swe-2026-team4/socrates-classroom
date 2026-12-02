@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
+import { z } from "zod";
 import { one, run } from "@socrates/lib/d1";
 import { nowIso } from "@socrates/lib";
 import type { EntryRecord } from "@earendil-works/pi-durable";
@@ -14,7 +15,7 @@ import {
   REPORT_STATUSES,
   resetReport,
 } from "@socrates/classroom/report-store";
-import { ATTEMPTS_KEY, EPISODE_KEY, ReportRunSuperseded } from "@socrates/classroom/report-runner";
+import { ATTEMPTS_KEY, AXES_PLAN_KEY, EPISODE_KEY, ReportRunSuperseded } from "@socrates/classroom/report-runner";
 import {
   createGuestParticipant,
   displayKindOf,
@@ -35,8 +36,10 @@ import {
   call,
   classroomWithActivity,
   cookieOf,
+  dbThatFailsReportReset,
   dbThatFinishesBeforeParticipantInsert,
   dbThatResetsBeforeReportWrite,
+  pointRunnerDb,
   field,
   joinGuest,
   probeReportGenerate,
@@ -363,6 +366,56 @@ describe("ReportRunner run state machine", () => {
         status: "ready",
         run_episode: 2,
       });
+  }, 60_000);
+
+  it("a generation the alarm chain launches uses the axes plan shipped with the bumped episode", async () => {
+    // startReport crashes (eviction / D1 outage) at the D1 reset — after the DO
+    // episode bump, before the run's own alarm is scheduled. The old run's
+    // rearm/backoff alarm then fires for the new episode; the generation it
+    // launches must use the NEW plan, not the plan still left over from the
+    // previous run.
+    const created = await classroomWithActivity(teacherCookie, "axesPlanCrashClass");
+    const guest = await joinGuest(created.code, "axesCrashGuest");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    const stub = env.ReportRunner.getByName(created.activityId);
+    await resetReport(env.DB, created.activityId, 1, nowIso());
+    await runInDurableObject(stub, (_runner, state) =>
+      state.storage.put({ [EPISODE_KEY]: 1, [ATTEMPTS_KEY]: 0, [AXES_PLAN_KEY]: { count: 1, teacher: [] } }),
+    );
+    await runInDurableObject(stub, (runner) => {
+      pointRunnerDb(runner, dbThatFailsReportReset(env.DB));
+    });
+    await expect(
+      runInDurableObject(stub, (runner) =>
+        runner.startReport({
+          activityId: created.activityId,
+          axes: { count: 1, teacher: [{ name: "New teacher axis", left: "a", right: "b" }] },
+        }),
+      ),
+    ).rejects.toThrow("d1_unavailable");
+    await runInDurableObject(stub, (runner, state) => {
+      pointRunnerDb(runner, env.DB);
+      return state.storage.setAlarm(Date.now());
+    });
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    await expect
+      .poll(async () => reportRow(created.activityId), { timeout: 30_000 })
+      .toMatchObject({
+        status: "ready",
+        run_episode: 2,
+      });
+    const row = await one<{ teacher_report: string | null }>(
+      env.DB,
+      "SELECT teacher_report FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    const parsed: unknown = JSON.parse(row?.teacher_report ?? "null");
+    const teacherReport = z
+      .object({ classReport: z.object({ axes: z.array(z.object({ name: z.string() })) }).nullable() })
+      .nullable()
+      .catch(null)
+      .parse(parsed);
+    expect(teacherReport?.classReport?.axes.map((axis) => axis.name)).toEqual(["New teacher axis"]);
   }, 60_000);
 
   it("recovers generation after DO eviction from the persisted episode", async () => {

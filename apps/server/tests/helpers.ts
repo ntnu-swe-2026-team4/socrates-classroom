@@ -24,6 +24,7 @@ import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-d
 import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { resetReport } from "@socrates/classroom/report-store";
+import type { ClassroomEnv } from "@socrates/classroom/env";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
@@ -522,6 +523,48 @@ export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string
       return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
     },
   });
+}
+
+// Deterministic startReport crash: the D1 reset (resetReport) throws at the
+// exact point an eviction or D1 outage would abort it — after the DO episode
+// bump, before the run's alarm is scheduled.
+export function dbThatFailsReportReset(db: D1Database): D1Database {
+  let armed = true;
+  const mutating = ["first", "all", "run", "raw"];
+  const wrapStatement = (statement: D1PreparedStatement, sql: string): D1PreparedStatement =>
+    new Proxy(statement, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        const name = String(prop);
+        if (name === "bind") {
+          const bind = value as (...args: unknown[]) => D1PreparedStatement;
+          return (...args: unknown[]): D1PreparedStatement => wrapStatement(bind.apply(target, args), sql);
+        }
+        if (!mutating.includes(name)) return value;
+        const original = value as (...args: unknown[]) => Promise<unknown>;
+        return async (...args: unknown[]) => {
+          if (armed && sql.includes("ON CONFLICT(activity_id) DO UPDATE")) {
+            armed = false;
+            throw new Error("d1_unavailable");
+          }
+          return original.apply(target, args);
+        };
+      },
+    });
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "prepare") return Reflect.get(target, prop, receiver);
+      const prepare = Reflect.get(target, prop, receiver) as (sql: string) => D1PreparedStatement;
+      return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
+    },
+  });
+}
+
+// Point a live ReportRunner instance's (protected) env at another D1 handle —
+// used to inject a D1 outage into startReport and to restore the real one.
+export function pointRunnerDb(runner: object, db: D1Database): void {
+  const classroomEnv = Reflect.get(runner, "env") as ClassroomEnv;
+  Reflect.set(runner, "env", { ...classroomEnv, DB: db });
 }
 
 // The purpose-mismatch probe signs a claim outside the AccountTokenPurpose
