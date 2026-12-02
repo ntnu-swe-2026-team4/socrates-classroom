@@ -239,13 +239,16 @@ export class RunDeadlineTracker {
       const olderJobs = this.runDeadlineJobs(handle.id);
       const receipt = await handle.submit(input, { ...options, operationId });
       if (!receipt.accepted) return receipt;
-      this.#storage.kv.delete(failureKey(handle.id));
-      await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id)));
       const job = await this.lifecycle.jobs.push({
         fn: RUN_DEADLINE_JOB,
         time: Date.now() + RUN_TIMEOUT_MS,
         payload: { session: handle.id, operationId } satisfies DialogueRun,
       });
+      // The accepted run is now tracked before any cleanup can fail: a canceled-with-error stale job stays in the
+      // list, but its own settle is the fallback that reaps it (it serializes behind this gate and decides only
+      // while its job still exists).
+      await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id).catch(() => undefined)));
+      this.#storage.kv.delete(failureKey(handle.id));
       waitUntil(this.checkRun(job));
       return receipt;
     });

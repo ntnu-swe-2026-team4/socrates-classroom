@@ -152,6 +152,39 @@ describe("RunDeadlineTracker", () => {
     expect(kv.map.size).toBe(0);
   });
 
+  it("an accepted run keeps its deadline job even when stale-job cleanup fails (#597/#598)", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const session = new FakeSession();
+    const stale = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-stale" },
+    });
+    const originalCancel = jobs.cancel.bind(jobs);
+    jobs.cancel = async (id: string) => {
+      if (id === stale.id) throw new Error("cancel failed");
+      return originalCancel(id);
+    };
+    const tracker = trackerOf(jobs, kv, () => session);
+    const { collected, waitUntil } = waitUntilCollector();
+    const receipt = await tracker.submitWithDeadline(
+      session as unknown as PiSession,
+      "b",
+      { whenBusy: "reject", operationId: "op-1" },
+      waitUntil,
+    );
+    expect(receipt.accepted).toBe(true);
+    expect(jobs.pushed).toHaveLength(2);
+    const tracked = jobs.pushed[1];
+    expect(jobs.get(tracked?.id ?? "")).toBeDefined();
+    expect(collected).toHaveLength(1);
+    await settleWhenRegistered(session, { operationId: "op-1", session: ROOT_SESSION, status: "done" });
+    await Promise.all(collected);
+    expect(jobs.canceled).toEqual([tracked?.id]);
+    expect(kv.map.size).toBe(0);
+  });
+
   it("an orphan job for a never-submitted run is canceled silently (#597)", async () => {
     const jobs = new FakeJobs();
     const kv = new FakeKv();
