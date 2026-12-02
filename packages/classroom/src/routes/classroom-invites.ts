@@ -17,13 +17,14 @@ import {
   nowIso,
   rateLimit,
   requireUser,
+  sessionUserOf,
   uniqueViolationColumns,
   validateJson,
   validateQuery,
 } from "@socrates/lib";
 import type { AppEnv, Ctx } from "../env";
 import { classroomAccess, topicOf } from "../services/members";
-import { pageBounds, pageOf } from "@socrates/lib";
+import { fetchPage } from "@socrates/lib";
 
 interface InviteRow {
   id: string;
@@ -110,7 +111,8 @@ async function redeem(c: Ctx, token: string, input: InviteJoinInput) {
   const invite = await resolve(db, token);
   if (invite.finished_at) fail(409, "activity_finished");
   const guest = invite.scope === "activity_guest";
-  const user = guest && !c.get("sessionIssue") ? c.get("user") : requireUser(c);
+  const lookup = c.get("session");
+  const user = guest && (lookup.kind === "ok" || lookup.kind === "missing") ? sessionUserOf(c) : requireUser(c);
   const held = user ? null : await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
   const heldId = held?.activityId === invite.activity_id ? held?.participantId : null;
   const name = user?.name ?? input.name;
@@ -236,15 +238,20 @@ export function classroomInviteRoutes() {
     .get("/classrooms/:id/invites", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const { classroom, isTeacher } = await classroomAccess(c.env.DB, c.req.param("id"), requireUser(c));
       if (!isTeacher) fail(403, "forbidden");
-      const { limit, at, after } = pageBounds(c.req.valid("query"));
-      const rows = await all<InviteRow>(
-        c.env.DB,
-        `SELECT id, classroom_id, activity_id, scope, created_at, expires_at, revoked_at
-         FROM classroom_invites WHERE classroom_id = $cid AND ($at IS NULL OR (created_at, id) < ($at, $after))
-         ORDER BY created_at DESC, id DESC LIMIT $limit`,
-        { cid: classroom.id, at, after, limit: limit + 1 },
+      const page = await fetchPage(
+        (limit, at, after) =>
+          all<InviteRow>(
+            c.env.DB,
+            `SELECT id, classroom_id, activity_id, scope, created_at, expires_at, revoked_at
+             FROM classroom_invites WHERE classroom_id = $cid AND ($at IS NULL OR (created_at, id) < ($at, $after))
+             ORDER BY created_at DESC, id DESC LIMIT $limit`,
+            { cid: classroom.id, at, after, limit },
+          ),
+        c.req.valid("query"),
+        (row) => [row.created_at, row.id],
+        metadata,
       );
-      return c.json(pageOf(rows, limit, (row) => [row.created_at, row.id], metadata));
+      return c.json(page);
     })
     .delete("/classrooms/:id/invites/:inviteId", async (c) => {
       const { classroom, isTeacher } = await classroomAccess(c.env.DB, c.req.param("id"), requireUser(c));

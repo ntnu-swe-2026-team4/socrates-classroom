@@ -2,9 +2,9 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { one, run } from "@socrates/lib/d1";
-import { emailVerifyBinding, issueSessionToken, sealAccountToken } from "@socrates/lib/session";
+import { emailVerifyBinding, issueSessionToken } from "@socrates/lib/session";
 import { EMAIL_VERIFY_TTL_HOURS } from "@socrates/contract";
-import { cookieOf, field, must, scopedEnv, str, workerFetch } from "./helpers";
+import { cookieOf, expiredAccountToken, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
   to: string;
@@ -101,14 +101,6 @@ async function sessionCookie(userId: string): Promise<string> {
   return `socrates_session=${token}`;
 }
 
-async function sealVerifyToken(userId: string, ttlMs: number): Promise<string> {
-  const row = must(
-    await one<{ email: string }>(env.DB, "SELECT email FROM users WHERE id = $id", { id: userId }),
-    "user",
-  );
-  return sealAccountToken({ env }, "email_verify", userId, emailVerifyBinding(row.email), ttlMs);
-}
-
 async function classroomCode(m: Mailbox): Promise<{ code: string; cookie: string }> {
   const teacher = await signup(m, freshEmail());
   expect((await verify(m, tokenOf(must(teacher.mail, "verification mail")))).status).toBe(204);
@@ -194,7 +186,11 @@ describe("email verification (#259)", () => {
     const email = freshEmail();
     const account = await signup(m, email);
     const token = tokenOf(must(account.mail, "verification mail"));
-    const expired = await sealVerifyToken(account.id, -60_000);
+    const row = must(
+      await one<{ email: string }>(env.DB, "SELECT email FROM users WHERE id = $id", { id: account.id }),
+      "user",
+    );
+    const expired = await expiredAccountToken("email_verify", account.id, emailVerifyBinding(row.email));
     const [payload = "", signature = ""] = token.split(".");
     const flipped = `${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
 

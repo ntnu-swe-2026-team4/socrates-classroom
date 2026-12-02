@@ -27,6 +27,7 @@ import {
   type Profile,
   type ReauthResult,
   type User,
+  ApiError,
 } from "@socrates/contract";
 import {
   all,
@@ -41,9 +42,9 @@ import {
   endSession,
   hashPassword,
   issueReauth,
+  openAccountToken,
   openPayload,
   passwordResetBinding,
-  readAccountToken,
   readReauth,
   requireReauth,
   resumeSession,
@@ -56,22 +57,22 @@ import {
   startReauth,
   startSession,
   toUser,
-  verifyAccountToken,
   verifyPassword,
   type Db,
 } from "@socrates/lib";
 import {
   allowIdentifier,
   clearIdentifierLimit,
-  enforceIdentifierLimit,
   enforceIpLimit,
+  failLimited,
   fail,
   langOf,
   newId,
   nowIso,
   rateLimit,
-  recordIdentifierHit,
   requireUser,
+  sessionUserOf,
+  sessionVersionOf,
   validateJson,
   uniqueViolationColumns,
 } from "@socrates/lib";
@@ -238,13 +239,7 @@ async function takeoverStaleUnverified(
 }
 
 async function sendVerificationMail(c: Context<AppEnv>, account: VerifyAccount): Promise<void> {
-  const token = await sealAccountToken(
-    { env: c.env },
-    "email_verify",
-    account.id,
-    emailVerifyBinding(account.email),
-    EMAIL_VERIFY_TTL_HOURS * 3_600_000,
-  );
+  const token = await sealAccountToken({ env: c.env }, "email_verify", account.id, emailVerifyBinding(account.email));
   await sendEmailVerificationEmail(c.env, {
     to: account.email,
     lang: account.lang,
@@ -333,7 +328,7 @@ export function authRoutes(ports: IdentityPorts) {
       c.header("Cache-Control", "public, max-age=300");
       return c.json({ providers: oauthProviders(c.env) });
     })
-    .get("/me", (c) => c.json(c.get("user")))
+    .get("/me", (c) => c.json(sessionUserOf(c)))
     .get("/me/profile", async (c) => {
       const user = requireUser(c);
       const row = await one<ProfileRow>(c.env.DB, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
@@ -467,17 +462,15 @@ export function authRoutes(ports: IdentityPorts) {
       });
       const token = await sealAccountToken(
         { env: c.env },
-        "email_verify",
+        "email_change_verify",
         user.id,
         emailVerifyBinding(input.email),
-        EMAIL_CHANGE_TTL_MINUTES * 60_000,
       );
       const cancelToken = await sealAccountToken(
         { env: c.env },
         "email_change_cancel",
         user.id,
         emailChangeCancelBinding(row.email, input.email),
-        EMAIL_CHANGE_TTL_MINUTES * 60_000,
       );
       const base = publicBase(c);
       c.executionCtx.waitUntil(
@@ -508,24 +501,19 @@ export function authRoutes(ports: IdentityPorts) {
       async (c) => {
         const input = c.req.valid("json");
         if (input.token) {
-          const claims = readAccountToken(input.token, "email_change_cancel");
-          const row = claims
-            ? await one<{ email: string | null; pending_email: string | null }>(
-                c.env.DB,
-                "SELECT email, pending_email FROM users WHERE id = $id",
-                { id: claims.uid },
-              )
-            : null;
-          const valid =
-            row?.email &&
-            row.pending_email &&
-            (await verifyAccountToken(
-              { env: c.env },
-              "email_change_cancel",
-              input.token,
-              emailChangeCancelBinding(row.email, row.pending_email),
-            ));
-          if (!claims || !row?.email || !row.pending_email || !valid) fail(400, "cancel_token_invalid");
+          const claims = await openAccountToken({ env: c.env }, "email_change_cancel", input.token, async (uid) => {
+            const row = await one<{ email: string | null; pending_email: string | null }>(
+              c.env.DB,
+              "SELECT email, pending_email FROM users WHERE id = $id",
+              { id: uid },
+            );
+            return [
+              row?.email && row.pending_email ? emailChangeCancelBinding(row.email, row.pending_email) : null,
+              row,
+            ];
+          });
+          const row = claims?.context;
+          if (!claims || !row?.email || !row.pending_email) fail(400, "cancel_token_invalid");
           const cleared = await run(
             c.env.DB,
             "UPDATE users SET pending_email = NULL, pending_email_at = NULL WHERE id = $id AND pending_email = $pending",
@@ -548,23 +536,16 @@ export function authRoutes(ports: IdentityPorts) {
       validateJson(EmailVerifyInputSchema),
       async (c) => {
         const input = c.req.valid("json");
-        const claims = readAccountToken(input.token, "email_verify");
-        const row = claims
-          ? await one<{ email: string | null; pending_email: string | null }>(
-              c.env.DB,
-              "SELECT email, pending_email FROM users WHERE id = $id",
-              { id: claims.uid },
-            )
-          : null;
-        const valid =
-          row?.pending_email &&
-          (await verifyAccountToken(
-            { env: c.env },
-            "email_verify",
-            input.token,
-            emailVerifyBinding(row.pending_email),
-          ));
-        if (!claims || !row?.pending_email || !valid) fail(400, "verify_token_invalid");
+        const claims = await openAccountToken({ env: c.env }, "email_change_verify", input.token, async (uid) => {
+          const row = await one<{ email: string | null; pending_email: string | null }>(
+            c.env.DB,
+            "SELECT email, pending_email FROM users WHERE id = $id",
+            { id: uid },
+          );
+          return [row?.pending_email ? emailVerifyBinding(row.pending_email) : null, row];
+        });
+        const row = claims?.context;
+        if (!claims || !row?.pending_email) fail(400, "verify_token_invalid");
         const promoted = await run(
           c.env.DB,
           `UPDATE users
@@ -583,24 +564,30 @@ export function authRoutes(ports: IdentityPorts) {
     )
     .post("/auth/login", rateLimit("login", 30), validateJson(LoginInputSchema), async (c) => {
       const input = c.req.valid("json");
-      await enforceIdentifierLimit(c, LOGIN_FAIL_SCOPE, input.email, LOGIN_FAIL_LIMIT, LOGIN_FAIL_WINDOW_MS);
-      const row = await one<UserRow>(
-        c.env.DB,
-        `SELECT *, EXISTS(SELECT 1 FROM user_identities WHERE user_id = users.id) AS has_identity
-         FROM users WHERE email = $email`,
-        { email: input.email },
+      return failLimited(
+        c,
+        async () => {
+          const row = await one<UserRow>(
+            c.env.DB,
+            `SELECT *, EXISTS(SELECT 1 FROM user_identities WHERE user_id = users.id) AS has_identity
+             FROM users WHERE email = $email`,
+            { email: input.email },
+          );
+          const ok = await verifyPassword(input.password, row?.password_hash ?? DUMMY_HASH);
+          if (!row || !ok) fail(401, "unauthorized");
+          if (row.disabled_at !== null) fail(403, "account_disabled");
+          if (row.email_verified_at === null && row.has_identity === 1) fail(403, "email_unverified");
+          const user = toUser(row);
+          const start = await startSession(c, user);
+          if (start.kind === "user_missing") fail(401, "unauthorized");
+          return c.json(user);
+        },
+        (error) => error instanceof ApiError && error.status === 401,
+        LOGIN_FAIL_SCOPE,
+        input.email,
+        LOGIN_FAIL_LIMIT,
+        LOGIN_FAIL_WINDOW_MS,
       );
-      const ok = await verifyPassword(input.password, row?.password_hash ?? DUMMY_HASH);
-      if (!row || !ok) {
-        await recordIdentifierHit(c, LOGIN_FAIL_SCOPE, input.email, LOGIN_FAIL_WINDOW_MS);
-        fail(401, "unauthorized");
-      }
-      if (row.disabled_at !== null) fail(403, "account_disabled");
-      if (row.email_verified_at === null && row.has_identity === 1) fail(403, "email_unverified");
-      await clearIdentifierLimit(c, LOGIN_FAIL_SCOPE, input.email);
-      const user = toUser(row);
-      await startSession(c, user);
-      return c.json(user);
     })
     .post("/auth/register", rateLimit("register", 10), validateJson(RegisterInputSchema), async (c) => {
       const input = c.req.valid("json");
@@ -672,7 +659,7 @@ export function authRoutes(ports: IdentityPorts) {
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       await ports.ensureParticipant(c.env.DB, classroom.current_activity_id, user, at);
-      await startSession(c, user);
+      if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
       return c.json(user);
     })
     .post("/auth/signup", rateLimit("register", 10), validateJson(SignupInputSchema), async (c) => {
@@ -701,23 +688,22 @@ export function authRoutes(ports: IdentityPorts) {
       }
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
-      await startSession(c, user);
+      if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
       return c.json(user);
     })
     .post("/auth/email/verify", rateLimit("email-verify", 30), validateJson(EmailVerifyInputSchema), async (c) => {
       const input = c.req.valid("json");
-      const claims = readAccountToken(input.token, "email_verify");
-      const row = claims
-        ? await one<{ id: string; email: string | null; email_verified_at: string | null; disabled_at: string | null }>(
-            c.env.DB,
-            "SELECT id, email, email_verified_at, disabled_at FROM users WHERE id = $id",
-            { id: claims.uid },
-          )
-        : null;
-      if (!row || row.email === null || row.disabled_at !== null) fail(400, "verify_token_invalid");
-      if (!(await verifyAccountToken({ env: c.env }, "email_verify", input.token, emailVerifyBinding(row.email)))) {
-        fail(400, "verify_token_invalid");
-      }
+      const claims = await openAccountToken({ env: c.env }, "email_verify", input.token, async (uid) => {
+        const row = await one<{
+          id: string;
+          email: string | null;
+          email_verified_at: string | null;
+          disabled_at: string | null;
+        }>(c.env.DB, "SELECT id, email, email_verified_at, disabled_at FROM users WHERE id = $id", { id: uid });
+        return [row?.email ? emailVerifyBinding(row.email) : null, row];
+      });
+      const row = claims?.context;
+      if (!claims || !row || row.email === null || row.disabled_at !== null) fail(400, "verify_token_invalid");
       if (row.email_verified_at === null) {
         await run(
           c.env.DB,
@@ -774,11 +760,11 @@ export function authRoutes(ports: IdentityPorts) {
       if (pending.intent === "login") {
         const user = await userForIdentity(c, provider, profile);
         if (!user) return failed("account_disabled");
-        await startSession(c, user);
+        if ((await startSession(c, user)).kind === "user_missing") return failed("oauth_failed");
         return c.redirect(OAUTH_SUCCESS_PATH, 302);
       }
-      const sessionUser = c.get("user");
-      const version = c.get("sessionVersion");
+      const sessionUser = sessionUserOf(c);
+      const version = sessionVersionOf(c);
       if (!sessionUser || version === null || sessionUser.id !== pending.uid || version !== pending.ver) {
         return failed("reauth_identity_mismatch");
       }
@@ -816,7 +802,7 @@ export function authRoutes(ports: IdentityPorts) {
     })
     .post("/auth/reauth/password", rateLimit("reauth", 10), validateJson(ReauthPasswordInputSchema), async (c) => {
       const user = requireUser(c);
-      const version = c.get("sessionVersion");
+      const version = sessionVersionOf(c);
       if (version === null) fail(401, "unauthorized");
       const row = await one<{ password_hash: string | null }>(
         c.env.DB,
@@ -834,7 +820,7 @@ export function authRoutes(ports: IdentityPorts) {
       validateJson(OAuthStartInputSchema),
       async (c) => {
         const user = requireUser(c);
-        const version = c.get("sessionVersion");
+        const version = sessionVersionOf(c);
         if (version === null) fail(401, "unauthorized");
         const provider = c.req.param("provider");
         if (!isOAuthProvider(provider)) fail(404, "not_found");
@@ -859,7 +845,7 @@ export function authRoutes(ports: IdentityPorts) {
     )
     .get("/me/identities", async (c) => {
       const user = requireUser(c);
-      const version = c.get("sessionVersion");
+      const version = sessionVersionOf(c);
       const row = await one<{ email: string | null; email_verified_at: string | null; pending_email: string | null }>(
         c.env.DB,
         "SELECT email, email_verified_at, pending_email FROM users WHERE id = $id",
@@ -981,7 +967,6 @@ export function authRoutes(ports: IdentityPorts) {
           "password_reset",
           account?.id ?? "",
           passwordResetBinding(account?.password_hash ?? DUMMY_HASH, account?.email ?? null),
-          PASSWORD_RESET_TTL_MINUTES * 60_000,
         );
         if (account?.email) {
           const allowed = await allowIdentifier(c, FORGOT_EMAIL_SCOPE, account.email, 1, FORGOT_EMAIL_COOLDOWN_MS);
@@ -1009,25 +994,16 @@ export function authRoutes(ports: IdentityPorts) {
       validateJson(PasswordResetInputSchema),
       async (c) => {
         const input = c.req.valid("json");
-        const claims = readAccountToken(input.token, "password_reset");
-        const row = claims
-          ? await one<ResetAccountRow>(
-              c.env.DB,
-              "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
-              { id: claims.uid },
-            )
-          : null;
-        const valid =
-          row?.password_hash &&
-          row.email &&
-          row.disabled_at === null &&
-          (await verifyAccountToken(
-            { env: c.env },
-            "password_reset",
-            input.token,
-            passwordResetBinding(row.password_hash, row.email),
-          ));
-        if (!row?.password_hash || !row.email || !valid) fail(400, "reset_token_invalid");
+        const claims = await openAccountToken({ env: c.env }, "password_reset", input.token, async (uid) => {
+          const row = await one<ResetAccountRow>(
+            c.env.DB,
+            "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
+            { id: uid },
+          );
+          return [row?.password_hash && row.email ? passwordResetBinding(row.password_hash, row.email) : null, row];
+        });
+        const row = claims?.context;
+        if (!claims || !row?.password_hash || !row.email || row.disabled_at !== null) fail(400, "reset_token_invalid");
         const result = await run(
           c.env.DB,
           `UPDATE users SET password_hash = $next, session_version = session_version + 1

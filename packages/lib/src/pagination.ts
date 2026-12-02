@@ -26,3 +26,19 @@ export function pageOf<Row, Item>(
     nextCursor: last ? btoa(JSON.stringify(cursorOf(last))) : null,
   };
 }
+
+/**
+ * Single pagination entry point: the loader receives the `limit + 1` bound and
+ * the cursor bounds from this function, so the has-next derivation in `pageOf`
+ * can only be correct — the query limit is never chosen by the caller.
+ */
+export async function fetchPage<Row, Item>(
+  load: (limit: number, at: string | null, after: string | null) => Promise<Row[]>,
+  input: { limit?: number; cursor?: string },
+  cursorOf: (row: Row) => [string, string],
+  itemOf: (row: Row) => Item,
+) {
+  const { limit, at, after } = pageBounds(input);
+  const rows = await load(limit + 1, at, after);
+  return pageOf(rows, limit, cursorOf, itemOf);
+}

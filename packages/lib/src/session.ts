@@ -1,10 +1,16 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { User } from "@socrates/contract";
-import { REAUTH_TTL_SECONDS } from "@socrates/contract";
+import {
+  EMAIL_CHANGE_TTL_MINUTES,
+  EMAIL_VERIFY_TTL_HOURS,
+  PASSWORD_RESET_TTL_MINUTES,
+  REAUTH_TTL_SECONDS,
+} from "@socrates/contract";
 import { timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
-import { fail, type RequestVars } from "./http";
+import { fail, sessionUserOf, sessionVersionOf, type RequestVars } from "./http";
+import type { SessionLookup, SessionStart } from "./session-types";
 
 type SessionCtxBase = RequestVars & { Bindings: SessionEnv };
 
@@ -16,6 +22,8 @@ export const PARTICIPANT_COOKIE = "socrates_participant";
 const SESSION_DAYS = 30;
 const PARTICIPANT_DAYS = 7;
 const REAUTH_PATH = "/api";
+
+export type { Session, SessionLookup, SessionStart } from "./session-types";
 
 export function cookieValue(header: string, name: string): string | undefined {
   return header
@@ -30,18 +38,6 @@ interface TokenClaims {
   ver: number;
   exp: number;
 }
-
-export interface Session {
-  user: User;
-  version: number;
-  expiresAt: number;
-}
-
-export type SessionLookup =
-  | { kind: "ok"; session: Session }
-  | { kind: "missing" }
-  | { kind: "stale" }
-  | { kind: "disabled" };
 
 export interface SessionEnv {
   AUTH_SECRET?: string;
@@ -67,11 +63,16 @@ export function toUser(row: {
   is_admin: number;
   has_identity: number;
 }): User {
+  const emailOnly = row.email === null;
+  const emailVerified = row.email !== null && row.email_verified_at !== null;
+  const hasIdentity = row.has_identity === 1;
   return {
     id: row.id,
     name: row.name,
     isAdmin: row.is_admin === 1,
-    emailVerified: row.email === null || row.email_verified_at !== null || row.has_identity === 1,
+    // emailVerified means "gate key present" (accounts.md §8): an SSO-only
+    // account, a verified email, or any SSO identity counts as verified.
+    emailVerified: emailOnly || emailVerified || hasIdentity,
   };
 }
 
@@ -125,12 +126,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function openPayload(ctx: SecretCtx, token: string | undefined): Promise<unknown> {
-  if (!token) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const expected = await sign(payload, secretOf(ctx));
-  if (!timingSafeEqual(expected, sig)) return null;
+function decodePayload(payload: string): Record<string, unknown> | null {
   try {
     const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
     return isRecord(decoded) ? decoded : null;
@@ -139,14 +135,48 @@ export async function openPayload(ctx: SecretCtx, token: string | undefined): Pr
   }
 }
 
-export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_cancel";
+export function notExpired(exp: number): boolean {
+  return Number.isFinite(exp) && exp > Date.now();
+}
+
+async function openToken<T>(
+  token: string | undefined,
+  macOf: (payload: string) => Promise<string>,
+  claimsOf: (decoded: Record<string, unknown>) => T | null,
+): Promise<T | null> {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+  if (!timingSafeEqual(await macOf(payload), sig)) return null;
+  const decoded = decodePayload(payload);
+  return decoded ? claimsOf(decoded) : null;
+}
+
+export async function openPayload(ctx: SecretCtx, token: string | undefined): Promise<unknown> {
+  return openToken(
+    token,
+    (payload) => sign(payload, secretOf(ctx)),
+    (decoded) => decoded,
+  );
+}
+
+export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_verify" | "email_change_cancel";
 type SignedPurpose = AccountTokenPurpose | "reauth";
 
-interface AccountTokenClaims {
-  purpose: AccountTokenPurpose;
-  uid: string;
-  exp: number;
-}
+/** Single source of truth for account-token lifetimes, keyed by purpose:
+ * `sealAccountToken` derives `exp` from it and `openAccountToken` verifies the
+ * `exp` ceiling against it, so a minted token can never outlive the ceiling
+ * its purpose is checked against. Signup email verification gets the 24h
+ * window; the email-change flow keeps its 30-minute one under a purpose of
+ * its own, so the two links are not even signature-compatible. */
+export const ACCOUNT_TOKEN_TTL_MS: Record<AccountTokenPurpose, number> = {
+  password_reset: PASSWORD_RESET_TTL_MINUTES * 60_000,
+  email_verify: EMAIL_VERIFY_TTL_HOURS * 3_600_000,
+  email_change_verify: EMAIL_CHANGE_TTL_MINUTES * 60_000,
+  email_change_cancel: EMAIL_CHANGE_TTL_MINUTES * 60_000,
+};
 
 function purposeSecret(ctx: SecretCtx, purpose: SignedPurpose): Promise<string> {
   return sign(`socrates:${purpose}`, secretOf(ctx));
@@ -196,29 +226,24 @@ export async function readReauth<E extends SessionCtxBase>(
   c: Context<E>,
 ): Promise<{ uid: string; ver: number; exp: number } | null> {
   const token = getCookie(c, REAUTH_COOKIE);
-  if (!token) return null;
-  const [payload, sig, extra] = token.split(".");
-  if (!payload || !sig || extra !== undefined) return null;
-  const expected = await sign(payload, await purposeSecret(c, "reauth"));
-  if (!timingSafeEqual(expected, sig)) return null;
-  try {
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    if (decoded.purpose !== "reauth" || typeof decoded.uid !== "string" || typeof decoded.ver !== "number") {
-      return null;
-    }
-    if (typeof decoded.exp !== "number" || decoded.exp <= Date.now()) return null;
-    return { uid: decoded.uid, ver: decoded.ver, exp: decoded.exp };
-  } catch {
-    return null;
-  }
+  return openToken(
+    token,
+    async (payload) => sign(payload, await purposeSecret(c, "reauth")),
+    (decoded) => {
+      if (decoded.purpose !== "reauth" || typeof decoded.uid !== "string" || typeof decoded.ver !== "number") {
+        return null;
+      }
+      if (typeof decoded.exp !== "number" || !notExpired(decoded.exp)) return null;
+      return { uid: decoded.uid, ver: decoded.ver, exp: decoded.exp };
+    },
+  );
 }
 
 export async function requireReauth<E extends SessionCtxBase>(
   c: Context<E>,
 ): Promise<{ exp: number; version: number }> {
-  const user = c.get("user");
-  const version = c.get("sessionVersion");
+  const user = sessionUserOf(c);
+  const version = sessionVersionOf(c);
   const claims = await readReauth(c);
   if (!user || version === null || !claims || claims.uid !== user.id || claims.ver !== version) {
     fail(403, "reauth_required");
@@ -243,39 +268,67 @@ export async function sealAccountToken(
   purpose: AccountTokenPurpose,
   uid: string,
   binding: string,
-  ttlMs: number,
 ): Promise<string> {
-  const claims: AccountTokenClaims = { purpose, uid, exp: Date.now() + ttlMs };
+  const claims: AccountTokenClaims = { purpose, uid, exp: Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose] };
   const payload = b64url(encoder.encode(JSON.stringify(claims)));
   return `${payload}.${await sign(`${payload}.${binding}`, await purposeSecret(ctx, purpose))}`;
 }
 
-export function readAccountToken(token: string, purpose: AccountTokenPurpose): { uid: string } | null {
-  const [payload, sig, extra] = token.split(".");
-  if (!payload || !sig || extra !== undefined) return null;
-  try {
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    if (decoded.purpose !== purpose || typeof decoded.uid !== "string" || typeof decoded.exp !== "number") {
-      return null;
-    }
-    if (decoded.exp <= Date.now()) return null;
-    return { uid: decoded.uid };
-  } catch {
-    return null;
-  }
+export interface AccountTokenClaims {
+  purpose: AccountTokenPurpose;
+  uid: string;
+  exp: number;
 }
 
-export async function verifyAccountToken(
+/** Account ids are bounded-length opaque strings (fixture ids included), so a
+ * longer `uid` claim cannot be minted by `sealAccountToken` and must not reach
+ * the binding resolver's DB lookup. Deliberately NOT a strict `u_<hex>` shape:
+ * fixture accounts use other forms and tokens are only ever minted from real
+ * account rows. */
+const MAX_UID_LENGTH = 64;
+
+/** Canonical base64url only — exactly what `b64url` emits. Anything else fails
+ * before the DB lookup instead of inside it. */
+function isB64urlSegment(text: string): boolean {
+  return /^[A-Za-z0-9_-]+$/.test(text);
+}
+
+/**
+ * Verify-and-read: the returned claims are signature-verified against the
+ * purpose key and the binding resolved from live account state, so no API
+ * exists that reads claims without verification. The resolver returns the
+ * binding together with the account row it was derived from; a null binding
+ * (unknown account or unusable state) rejects the token.
+ *
+ * Everything decidable without account state — segment count, canonical
+ * base64url, claim shape, exact purpose match, expiry, and the `exp` ceiling
+ * (the purpose's own TTL, so a token cannot outlive the lifetime it was
+ * sealed with) — is checked BEFORE the resolver runs, so `bindingOf` only
+ * ever sees a syntactically valid uid. "Unknown account" and "bad signature" both return
+ * plain null (callers render one shared 400 code), and the DB lookup result is
+ * only ever consumed as verification material, so the residual timing
+ * difference between the two rejections leaks nothing actionable.
+ */
+export async function openAccountToken<C>(
   ctx: SecretCtx,
   purpose: AccountTokenPurpose,
   token: string,
-  binding: string,
-): Promise<boolean> {
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return false;
+  bindingOf: (uid: string) => Promise<[binding: string | null, context: C]>,
+): Promise<(AccountTokenClaims & { context: C }) | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig || !isB64urlSegment(payload) || !isB64urlSegment(sig)) return null;
+  const decoded = decodePayload(payload);
+  if (!decoded || decoded.purpose !== purpose) return null;
+  const { uid, exp } = decoded;
+  if (typeof uid !== "string" || uid.length === 0 || uid.length > MAX_UID_LENGTH) return null;
+  if (typeof exp !== "number" || !notExpired(exp) || exp > Date.now() + ACCOUNT_TOKEN_TTL_MS[purpose]) return null;
+  const [binding, context] = await bindingOf(uid);
+  if (binding === null) return null;
   const expected = await sign(`${payload}.${binding}`, await purposeSecret(ctx, purpose));
-  return timingSafeEqual(expected, sig);
+  if (!timingSafeEqual(expected, sig)) return null;
+  return { purpose, uid, exp, context };
 }
 
 export async function issueSessionToken(ctx: SecretCtx, user: User, version: number): Promise<string> {
@@ -290,23 +343,17 @@ export async function issueSessionToken(ctx: SecretCtx, user: User, version: num
 }
 
 async function tokenClaims(ctx: SecretCtx, token: string | undefined): Promise<TokenClaims | null> {
-  if (!token) return null;
-  try {
-    const [payload, sig] = token.split(".");
-    if (!payload || !sig) return null;
-    const expected = await sign(payload, secretOf(ctx));
-    if (!timingSafeEqual(expected, sig)) return null;
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    if (typeof decoded.uid !== "string" || typeof decoded.ver !== "number" || typeof decoded.exp !== "number") {
-      return null;
-    }
-    const claims: TokenClaims = { uid: decoded.uid, ver: decoded.ver, exp: decoded.exp };
-    if (claims.exp < Date.now()) return null;
-    return claims;
-  } catch {
-    return null;
-  }
+  return openToken(
+    token,
+    (payload) => sign(payload, secretOf(ctx)),
+    (decoded) => {
+      if (typeof decoded.uid !== "string" || typeof decoded.ver !== "number" || typeof decoded.exp !== "number") {
+        return null;
+      }
+      if (!notExpired(decoded.exp)) return null;
+      return { uid: decoded.uid, ver: decoded.ver, exp: decoded.exp };
+    },
+  );
 }
 
 export async function lookupSession(env: SessionEnv, token: string | undefined): Promise<SessionLookup> {
@@ -354,9 +401,11 @@ export async function resumeSession<E extends SessionCtxBase>(
   });
 }
 
-export async function startSession<E extends SessionCtxBase>(c: Context<E>, user: User): Promise<void> {
+export async function startSession<E extends SessionCtxBase>(c: Context<E>, user: User): Promise<SessionStart> {
   const state = await accountState(c.env.DB, user.id);
-  await resumeSession(c, user, state?.version ?? 0);
+  if (!state) return { kind: "user_missing" };
+  await resumeSession(c, user, state.version);
+  return { kind: "started", version: state.version };
 }
 
 export function endSession<E extends SessionCtxBase>(c: Context<E>): void {
@@ -399,28 +448,24 @@ export async function lookupParticipant(
   env: { AUTH_SECRET?: string },
   token: string | undefined,
 ): Promise<ParticipantIdentity | null> {
-  if (!token) return null;
-  try {
-    const [payload, sig] = token.split(".");
-    if (!payload || !sig) return null;
-    const expected = await sign(payload, secretOf({ env }));
-    if (!timingSafeEqual(expected, sig)) return null;
-    const decoded: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
-    if (!isRecord(decoded)) return null;
-    if (typeof decoded.aid !== "string" || typeof decoded.pid !== "string" || typeof decoded.exp !== "number") {
-      return null;
-    }
-    if (decoded.exp < Date.now()) return null;
-    return { activityId: decoded.aid, participantId: decoded.pid };
-  } catch {
-    return null;
-  }
+  return openToken(
+    token,
+    (payload) => sign(payload, secretOf({ env })),
+    (decoded) => {
+      if (typeof decoded.aid !== "string" || typeof decoded.pid !== "string" || typeof decoded.exp !== "number") {
+        return null;
+      }
+      if (!notExpired(decoded.exp)) return null;
+      return { activityId: decoded.aid, participantId: decoded.pid };
+    },
+  );
 }
 
 // OWASP recommends 600k PBKDF2-SHA256 iterations; Workers CPU limits make
 // that cost prohibitive per login. 100k with per-user salt is the deliberate
 // compromise — revisit if Workers CPU budgets change.
 const PBKDF2_ITERATIONS = 100_000;
+const MIN_PBKDF2_ITERATIONS = 100_000;
 
 async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>): Promise<string> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
@@ -444,9 +489,11 @@ export async function verifyPassword(password: string, stored: string | null): P
   if (!stored) return false;
   const [scheme, iterations, salt, hash] = stored.split("$");
   if (scheme !== "pbkdf2" || !iterations || !salt || !hash) return false;
+  const count = Number(iterations);
+  if (!Number.isInteger(count) || count < MIN_PBKDF2_ITERATIONS) return false;
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: fromB64url(salt), iterations: Number(iterations), hash: "SHA-256" },
+    { name: "PBKDF2", salt: fromB64url(salt), iterations: count, hash: "SHA-256" },
     key,
     256,
   );

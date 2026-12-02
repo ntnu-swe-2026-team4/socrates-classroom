@@ -81,9 +81,7 @@ export function createApp() {
       c.header("Cache-Control", "private, no-store");
       c.set("lang", normalizeLang(c.req.header("Accept-Language")));
       const lookup = await lookupSession(c.env, getCookie(c, SESSION_COOKIE));
-      c.set("user", lookup.kind === "ok" ? lookup.session.user : null);
-      c.set("sessionVersion", lookup.kind === "ok" ? lookup.session.version : null);
-      c.set("sessionIssue", lookup.kind === "ok" || lookup.kind === "missing" ? null : lookup.kind);
+      c.set("session", lookup);
       if (
         lookup.kind === "ok" &&
         !lookup.session.user.emailVerified &&

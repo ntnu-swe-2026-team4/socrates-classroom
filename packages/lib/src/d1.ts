@@ -35,6 +35,7 @@ export function prepare(sql: string, params?: Record<string, unknown>): { sql: s
     }
     out += char;
   }
+  if (quoted) throw new Error("d1: unterminated string literal in SQL");
   return { sql: out, values };
 }
 

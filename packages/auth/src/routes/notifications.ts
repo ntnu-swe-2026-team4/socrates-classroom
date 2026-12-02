@@ -1,7 +1,17 @@
 import { Hono } from "hono";
 import { NotificationInputSchema, type Notification, type NotificationFeed } from "@socrates/contract";
 import { all, one, run } from "@socrates/lib";
-import { fail, guardAdmin, newId, nowIso, rateLimit, requireAdmin, requireUser, validateJson } from "@socrates/lib";
+import {
+  fail,
+  guardAdmin,
+  newId,
+  nowIso,
+  rateLimit,
+  requireAdmin,
+  requireUser,
+  sessionUserOf,
+  validateJson,
+} from "@socrates/lib";
 import type { AppEnv } from "../env";
 
 const FEED_LIMIT = 30;
@@ -23,7 +33,7 @@ const toNotification = (row: NotificationRow): Notification => ({
 export function notificationRoutes() {
   return new Hono<AppEnv>()
     .get("/notifications", async (c) => {
-      const user = c.get("user");
+      const user = sessionUserOf(c);
       const rows = await all<NotificationRow>(
         c.env.DB,
         "SELECT id, title, body, created_at FROM notifications ORDER BY created_at DESC, id DESC LIMIT $limit",

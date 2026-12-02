@@ -3,7 +3,7 @@ import { ApiError, AxisSchema, type ActivityMode, type Axis, type ReportAxes, ty
 import type { Db, SqlEntry } from "@socrates/lib";
 import { batch, one, run } from "@socrates/lib";
 import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "@socrates/lib";
-import { fail, newId, nowIso } from "@socrates/lib";
+import { fail, newId, nowIso, sessionUserOf } from "@socrates/lib";
 import type { Ctx } from "../env";
 import { topicVisibleTo } from "./topic-visibility";
 
@@ -373,7 +373,7 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
 }
 
 export async function activityAccessOf(c: Ctx, activityId: string): Promise<ActivityAccess> {
-  const user = c.get("user");
+  const user = sessionUserOf(c);
   const participant = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
   if (user) {
     try {

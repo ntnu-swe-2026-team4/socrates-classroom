@@ -6,7 +6,7 @@ import { publishClassroom } from "../classroom-events";
 import { fail, guardUser, requireUser, validateQuery } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import { classroomAccess } from "../services/members";
-import { pageBounds, pageOf } from "@socrates/lib";
+import { fetchPage } from "@socrates/lib";
 
 interface RosterMember {
   id: string;
@@ -45,27 +45,24 @@ export function classroomCommunityRoutes() {
   return new Hono<AppEnv>()
     .get("/classrooms/:id/members", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const { classroom } = await classroomAccess(c.env.DB, c.req.param("id"), requireUser(c));
-      const { limit, at, after } = pageBounds(c.req.valid("query"));
       const teacher = await one<{ id: string; name: string }>(c.env.DB, "SELECT id, name FROM users WHERE id = $id", {
         id: classroom.teacher_id,
       });
       if (!teacher) fail(404, "not_found");
-      const rows = await all<RosterMember>(
-        c.env.DB,
-        `SELECT user_id AS id, name, joined_at FROM members
-         WHERE classroom_id = $cid AND user_id <> $teacher AND ($at IS NULL OR (joined_at, user_id) > ($at, $after))
-         ORDER BY joined_at, user_id LIMIT $limit`,
-        { cid: classroom.id, teacher: teacher.id, at, after, limit: limit + 1 },
+      const page = await fetchPage(
+        (limit, at, after) =>
+          all<RosterMember>(
+            c.env.DB,
+            `SELECT user_id AS id, name, joined_at FROM members
+             WHERE classroom_id = $cid AND user_id <> $teacher AND ($at IS NULL OR (joined_at, user_id) > ($at, $after))
+             ORDER BY joined_at, user_id LIMIT $limit`,
+            { cid: classroom.id, teacher: teacher.id, at, after, limit },
+          ),
+        c.req.valid("query"),
+        (row) => [row.joined_at, row.id],
+        (row) => ({ id: row.id, name: row.name, joinedAt: row.joined_at }),
       );
-      return c.json({
-        teacher,
-        ...pageOf(
-          rows,
-          limit,
-          (row) => [row.joined_at, row.id],
-          (row) => ({ id: row.id, name: row.name, joinedAt: row.joined_at }),
-        ),
-      });
+      return c.json({ teacher, ...page });
     })
     .delete("/classrooms/:id/members/:userId", async (c) => {
       const user = requireUser(c);
@@ -85,30 +82,28 @@ export function classroomCommunityRoutes() {
     })
     .get("/classrooms/:id/activities", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const { classroom, isTeacher } = await classroomAccess(c.env.DB, c.req.param("id"), requireUser(c));
-      const { limit, at, after } = pageBounds(c.req.valid("query"));
-      const rows = await all<ListedActivity>(
-        c.env.DB,
-        `SELECT a.id, a.mode, a.created_at, a.finished_at, t.title AS topic_title
-         FROM activities a JOIN topics t ON t.id = a.topic_id
-         WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
-           AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
-         ORDER BY a.created_at DESC, a.id DESC LIMIT $limit`,
-        { cid: classroom.id, teacher: isTeacher ? 1 : 0, at, after, limit: limit + 1 },
+      const page = await fetchPage(
+        (limit, at, after) =>
+          all<ListedActivity>(
+            c.env.DB,
+            `SELECT a.id, a.mode, a.created_at, a.finished_at, t.title AS topic_title
+             FROM activities a JOIN topics t ON t.id = a.topic_id
+             WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
+               AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
+             ORDER BY a.created_at DESC, a.id DESC LIMIT $limit`,
+            { cid: classroom.id, teacher: isTeacher ? 1 : 0, at, after, limit },
+          ),
+        c.req.valid("query"),
+        (row) => [row.created_at, row.id],
+        (row) => ({
+          id: row.id,
+          mode: row.mode,
+          topicTitle: row.topic_title,
+          createdAt: row.created_at,
+          finishedAt: row.finished_at,
+        }),
       );
-      return c.json(
-        pageOf(
-          rows,
-          limit,
-          (row) => [row.created_at, row.id],
-          (row) => ({
-            id: row.id,
-            mode: row.mode,
-            topicTitle: row.topic_title,
-            createdAt: row.created_at,
-            finishedAt: row.finished_at,
-          }),
-        ),
-      );
+      return c.json(page);
     })
     .get("/classrooms/:id/events", guardUser(), (c) =>
       c.env.ClassroomEvents.getByName(c.req.param("id")).fetch(c.req.raw),

@@ -3,14 +3,25 @@ import type { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
+import type { SessionLookup } from "./session-types";
+
+export type { Session, SessionLookup, SessionStart } from "./session-types";
 
 export interface RequestVars {
   Variables: {
-    user: User | null;
+    session: SessionLookup;
     lang: Lang;
-    sessionIssue: "stale" | "disabled" | null;
-    sessionVersion: number | null;
   };
+}
+
+export function sessionUserOf<E extends RequestVars>(c: Context<E>): User | null {
+  const lookup = c.get("session");
+  return lookup.kind === "ok" ? lookup.session.user : null;
+}
+
+export function sessionVersionOf<E extends RequestVars>(c: Context<E>): number | null {
+  const lookup = c.get("session");
+  return lookup.kind === "ok" ? lookup.session.version : null;
 }
 
 export interface RateLimiterStub {
@@ -97,9 +108,9 @@ export function guardAdmin<E extends RequestVars>(): MiddlewareHandler<E> {
 }
 
 export function requireUser<E extends RequestVars>(c: Context<E>): User {
-  const user = c.get("user");
-  if (user) return user;
-  if (c.get("sessionIssue") === "disabled") fail(403, "account_disabled");
+  const lookup = c.get("session");
+  if (lookup.kind === "ok") return lookup.session.user;
+  if (lookup.kind === "disabled") fail(403, "account_disabled");
   fail(401, "unauthorized");
 }
 
@@ -136,19 +147,33 @@ export async function enforceIpLimit<E extends RateLimitEnv>(c: Context<E>, scop
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
+function unavailable(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function failOpen<T>(what: string, action: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    console.warn(`[rate-limit] unavailable, ${what}`, unavailable(error));
+    return fallback;
+  }
+}
+
 async function allowIp<E extends RateLimitEnv>(
   c: Context<E>,
   ip: string,
   scope: string,
   limit: number,
 ): Promise<boolean> {
-  try {
-    const limiter = c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${ip}`));
-    return await limiter.allow(limit, RATE_LIMIT_WINDOW_MS);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, allowing request", error instanceof Error ? error.message : error);
-    return true;
-  }
+  return failOpen(
+    "allowing request",
+    async () => {
+      const limiter = c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${ip}`));
+      return await limiter.allow(limit, RATE_LIMIT_WINDOW_MS);
+    },
+    true,
+  );
 }
 
 async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: string, identifier: string) {
@@ -160,37 +185,6 @@ async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: st
   };
 }
 
-export async function enforceIdentifierLimit<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  limit: number,
-  windowMs: number,
-): Promise<void> {
-  let allowed = true;
-  try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
-    allowed = await limiter.check(key, limit, windowMs);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, allowing request", error instanceof Error ? error.message : error);
-  }
-  if (!allowed) fail(429, "rate_limited");
-}
-
-export async function recordIdentifierHit<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  windowMs: number,
-): Promise<void> {
-  try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
-    await limiter.record(key, windowMs);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, skipping record", error instanceof Error ? error.message : error);
-  }
-}
-
 export async function allowIdentifier<E extends RateLimitEnv>(
   c: Context<E>,
   scope: string,
@@ -198,13 +192,14 @@ export async function allowIdentifier<E extends RateLimitEnv>(
   limit: number,
   windowMs: number,
 ): Promise<boolean> {
-  try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
-    return await limiter.allowKey(key, limit, windowMs);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, allowing request", error instanceof Error ? error.message : error);
-    return true;
-  }
+  return failOpen(
+    "allowing request",
+    async () => {
+      const { key, limiter } = await identifierTarget(c, scope, identifier);
+      return await limiter.allowKey(key, limit, windowMs);
+    },
+    true,
+  );
 }
 
 export async function clearIdentifierLimit<E extends RateLimitEnv>(
@@ -216,6 +211,55 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
     const { key, limiter } = await identifierTarget(c, scope, identifier);
     await limiter.clear(key);
   } catch (error) {
-    console.warn("[rate-limit] unavailable, skipping clear", error instanceof Error ? error.message : error);
+    console.warn("[rate-limit] unavailable, skipping clear", unavailable(error));
+  }
+}
+
+async function recordIdentifierHit<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  windowMs: number,
+): Promise<void> {
+  try {
+    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    await limiter.record(key, windowMs);
+  } catch (error) {
+    console.warn("[rate-limit] unavailable, skipping record", unavailable(error));
+  }
+}
+
+/**
+ * One guarded attempt under a per-identifier failure limit: the limit is
+ * enforced up front, then the attempt runs and the SAME call site either
+ * records the hit (failure) or clears the count (success) — check and record
+ * cannot drift apart across code paths. The guarded callback comes first and
+ * the limiter config last, so the attempt reads as the subject of the call.
+ */
+export async function failLimited<E extends RateLimitEnv, T>(
+  c: Context<E>,
+  attempt: () => Promise<T>,
+  isFailure: (error: unknown) => boolean,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<T> {
+  const allowed = await failOpen(
+    "allowing request",
+    async () => {
+      const { key, limiter } = await identifierTarget(c, scope, identifier);
+      return await limiter.check(key, limit, windowMs);
+    },
+    true,
+  );
+  if (!allowed) fail(429, "rate_limited");
+  try {
+    const result = await attempt();
+    await clearIdentifierLimit(c, scope, identifier);
+    return result;
+  } catch (error) {
+    if (isFailure(error)) await recordIdentifierHit(c, scope, identifier, windowMs);
+    throw error;
   }
 }

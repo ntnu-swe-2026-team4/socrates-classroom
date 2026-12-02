@@ -4,7 +4,15 @@ import { getCookie } from "hono/cookie";
 import { JoinInputSchema, type JoinResult } from "@socrates/contract";
 import { one, run } from "@socrates/lib";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
-import { enforceIpLimit, fail, nowIso, rateLimit, uniqueViolationColumns, validateJson } from "@socrates/lib";
+import {
+  enforceIpLimit,
+  fail,
+  nowIso,
+  rateLimit,
+  sessionUserOf,
+  uniqueViolationColumns,
+  validateJson,
+} from "@socrates/lib";
 import type { AppEnv } from "../env";
 import {
   createGuestParticipant,
@@ -44,7 +52,7 @@ export function joinRoutes() {
         { id: activityId },
       );
       const finished = Boolean(activity?.finished_at);
-      const user = c.get("user");
+      const user = sessionUserOf(c);
 
       if (user) {
         const existing = await one<MemberRow>(

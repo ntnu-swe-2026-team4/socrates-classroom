@@ -25,6 +25,7 @@ import {
   newId,
   nowIso,
   requireUser,
+  sessionUserOf,
   uniqueViolationColumns,
   validateJson,
   validateQuery,
@@ -42,7 +43,7 @@ import {
   topicOf,
 } from "../services/members";
 import { publishClassroom } from "../classroom-events";
-import { pageBounds, pageOf } from "@socrates/lib";
+import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot } from "../services/activity-live";
 
 const LIVE_BACKFILL_PER_POLL = 8;
@@ -272,48 +273,46 @@ export function activityRoutes() {
     })
     .get("/me/reports", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const user = requireUser(c);
-      const { limit, at, after } = pageBounds(c.req.valid("query"));
-      const rows = await all<{
-        id: string;
-        classroom_id: string;
-        classroom_name: string;
-        topic_title: string;
-        finished_at: string | null;
-        report_created_at: string;
-      }>(
-        c.env.DB,
-        `SELECT a.id, a.classroom_id, c.name AS classroom_name, t.title AS topic_title, a.finished_at, r.created_at AS report_created_at
-         FROM activity_participants p
-         JOIN activities a ON a.id = p.activity_id
-         JOIN classrooms c ON c.id = a.classroom_id
-         JOIN topics t ON t.id = a.topic_id
-         JOIN reports r ON r.activity_id = a.id
-         WHERE p.user_id = $uid AND a.mode = 'live' AND r.status IN ('partial', 'ready')
-           AND ($at IS NULL OR (r.created_at, a.id) < ($at, $after))
-           AND EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(r.student_reports) THEN r.student_reports END)
-                       WHERE key = p.id)
-         GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
-        { uid: user.id, at, after, limit: limit + 1 },
+      const page = await fetchPage(
+        (limit, at, after) =>
+          all<{
+            id: string;
+            classroom_id: string;
+            classroom_name: string;
+            topic_title: string;
+            finished_at: string | null;
+            report_created_at: string;
+          }>(
+            c.env.DB,
+            `SELECT a.id, a.classroom_id, c.name AS classroom_name, t.title AS topic_title, a.finished_at, r.created_at AS report_created_at
+             FROM activity_participants p
+             JOIN activities a ON a.id = p.activity_id
+             JOIN classrooms c ON c.id = a.classroom_id
+             JOIN topics t ON t.id = a.topic_id
+             JOIN reports r ON r.activity_id = a.id
+             WHERE p.user_id = $uid AND a.mode = 'live' AND r.status IN ('partial', 'ready')
+               AND ($at IS NULL OR (r.created_at, a.id) < ($at, $after))
+               AND EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(r.student_reports) THEN r.student_reports END)
+                           WHERE key = p.id)
+             GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
+            { uid: user.id, at, after, limit },
+          ),
+        c.req.valid("query"),
+        (row) => [row.report_created_at, row.id],
+        (row) => ({
+          activityId: row.id,
+          classroomId: row.classroom_id,
+          classroomName: row.classroom_name,
+          topicTitle: row.topic_title,
+          finishedAt: row.finished_at,
+        }),
       );
-      return c.json(
-        pageOf(
-          rows,
-          limit,
-          (row) => [row.report_created_at, row.id],
-          (row) => ({
-            activityId: row.id,
-            classroomId: row.classroom_id,
-            classroomName: row.classroom_name,
-            topicTitle: row.topic_title,
-            finishedAt: row.finished_at,
-          }),
-        ),
-      );
+      return c.json(page);
     })
     .get("/activities/:id/report", async (c) => {
       c.header("Cache-Control", "no-store");
       const activityId = c.req.param("id");
-      const user = c.get("user");
+      const user = sessionUserOf(c);
       if (!user) {
         await activityAccessOf(c, activityId);
         fail(403, "forbidden");

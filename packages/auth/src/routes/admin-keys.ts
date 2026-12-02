@@ -11,8 +11,8 @@ import {
   type AdminKeyStatus,
   type AdminTeacherKeyStatus,
 } from "@socrates/contract";
-import { all, batch, one } from "@socrates/lib";
-import { adminActionEntry } from "@socrates/lib";
+import { all, one } from "@socrates/lib";
+import { batchWithAdminAction } from "@socrates/lib";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
@@ -146,33 +146,39 @@ export function adminKeyRoutes() {
           });
         }
         if (input.disabled) {
-          await batch(c.env.DB, [
+          await batchWithAdminAction(
+            c.env.DB,
+            [
+              {
+                sql: "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
+                params: { actor: actor.id, at: nowIso(), uid: userId, pid: provider },
+              },
+            ],
             {
-              sql: "UPDATE teacher_keys SET disabled_by = $actor, disabled_at = $at WHERE user_id = $uid AND provider_id = $pid",
-              params: { actor: actor.id, at: nowIso(), uid: userId, pid: provider },
-            },
-            adminActionEntry({
               actorId: actor.id,
               action: "teacher_key.disable",
               target: `teacher_key:${userId}/${provider}`,
               before: { last4: target.last4, disabled: target.disabled_by !== null },
               after: { last4: target.last4, disabled: true },
-            }),
-          ]);
-        } else {
-          await batch(c.env.DB, [
-            {
-              sql: "UPDATE teacher_keys SET disabled_by = NULL, disabled_at = NULL WHERE user_id = $uid AND provider_id = $pid",
-              params: { uid: userId, pid: provider },
             },
-            adminActionEntry({
+          );
+        } else {
+          await batchWithAdminAction(
+            c.env.DB,
+            [
+              {
+                sql: "UPDATE teacher_keys SET disabled_by = NULL, disabled_at = NULL WHERE user_id = $uid AND provider_id = $pid",
+                params: { uid: userId, pid: provider },
+              },
+            ],
+            {
               actorId: actor.id,
               action: "teacher_key.enable",
               target: `teacher_key:${userId}/${provider}`,
               before: { last4: target.last4, disabled: target.disabled_by !== null },
               after: { last4: target.last4, disabled: false },
-            }),
-          ]);
+            },
+          );
         }
         const updated = await one<{ disabled_by: string | null; disabled_at: string | null }>(
           c.env.DB,
@@ -269,21 +275,24 @@ export function adminKeyRoutes() {
         const enc = await encryptKey(c.env, input.key);
         const id = newId("ak_");
         try {
-          await batch(c.env.DB, [
-            {
-              sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd)
-                    SELECT $id, $pid, $enc, $last4, COALESCE((SELECT MAX(sort_order) FROM admin_keys), -1) + 1, $at, $maxConcurrency, $quota`,
-              params: {
-                id,
-                pid: input.provider,
-                enc,
-                last4: input.key.slice(-4),
-                at: nowIso(),
-                maxConcurrency: input.maxConcurrency ?? null,
-                quota: input.monthlyQuotaUsd ?? null,
+          await batchWithAdminAction(
+            c.env.DB,
+            [
+              {
+                sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd)
+                      SELECT $id, $pid, $enc, $last4, COALESCE((SELECT MAX(sort_order) FROM admin_keys), -1) + 1, $at, $maxConcurrency, $quota`,
+                params: {
+                  id,
+                  pid: input.provider,
+                  enc,
+                  last4: input.key.slice(-4),
+                  at: nowIso(),
+                  maxConcurrency: input.maxConcurrency ?? null,
+                  quota: input.monthlyQuotaUsd ?? null,
+                },
               },
-            },
-            adminActionEntry({
+            ],
+            {
               actorId: actor.id,
               action: "admin_key.create",
               target: `admin_key:${id}`,
@@ -293,8 +302,8 @@ export function adminKeyRoutes() {
                 maxConcurrency: input.maxConcurrency ?? null,
                 monthlyQuotaUsd: input.monthlyQuotaUsd ?? null,
               },
-            }),
-          ]);
+            },
+          );
         } catch (error) {
           if (
             uniqueViolationColumns(error).some(([table, column]) => table === "admin_keys" && column === "provider_id")
@@ -325,22 +334,23 @@ export function adminKeyRoutes() {
       if (input.keys.some((id) => !ownedIds.has(id))) fail(422, "validation");
       const ordered = new Set(input.keys);
       let unlisted = 0;
-      await batch(c.env.DB, [
-        ...owned.map((row) => {
+      await batchWithAdminAction(
+        c.env.DB,
+        owned.map((row) => {
           const order = ordered.has(row.id) ? input.keys.indexOf(row.id) : input.keys.length + unlisted++;
           return {
             sql: "UPDATE admin_keys SET sort_order = $order, updated_at = $at WHERE id = $id",
             params: { order, at: nowIso(), id: row.id },
           };
         }),
-        adminActionEntry({
+        {
           actorId: actor.id,
           action: "admin_key.order",
           target: "admin_keys",
           before: { order: Object.fromEntries(owned.map((row) => [row.id, row.sort_order])) },
           after: { keys: input.keys },
-        }),
-      ]);
+        },
+      );
       return c.json({ keys: input.keys });
     })
     .put(
@@ -357,25 +367,28 @@ export function adminKeyRoutes() {
         const last4 = input.key === undefined ? null : input.key.slice(-4);
         const maxConcurrency = ("maxConcurrency" in input ? input.maxConcurrency : target.max_concurrency) ?? null;
         const monthlyQuotaUsd = ("monthlyQuotaUsd" in input ? input.monthlyQuotaUsd : target.monthly_quota_usd) ?? null;
-        await batch(c.env.DB, [
-          {
-            sql: `UPDATE admin_keys SET
-                key_enc = COALESCE($enc, key_enc),
-                last4 = COALESCE($last4, last4),
-                max_concurrency = $maxConcurrency,
-                monthly_quota_usd = $quota,
-                updated_at = $at
-              WHERE id = $id`,
-            params: {
-              enc: keyEnc,
-              last4,
-              maxConcurrency,
-              quota: monthlyQuotaUsd,
-              at: nowIso(),
-              id: target.id,
+        await batchWithAdminAction(
+          c.env.DB,
+          [
+            {
+              sql: `UPDATE admin_keys SET
+                  key_enc = COALESCE($enc, key_enc),
+                  last4 = COALESCE($last4, last4),
+                  max_concurrency = $maxConcurrency,
+                  monthly_quota_usd = $quota,
+                  updated_at = $at
+                WHERE id = $id`,
+              params: {
+                enc: keyEnc,
+                last4,
+                maxConcurrency,
+                quota: monthlyQuotaUsd,
+                at: nowIso(),
+                id: target.id,
+              },
             },
-          },
-          adminActionEntry({
+          ],
+          {
             actorId: actor.id,
             action: "admin_key.update",
             target: `admin_key:${target.id}`,
@@ -386,8 +399,8 @@ export function adminKeyRoutes() {
               monthlyQuotaUsd: target.monthly_quota_usd,
             },
             after: { provider: target.provider_id, last4: last4 ?? target.last4, maxConcurrency, monthlyQuotaUsd },
-          }),
-        ]);
+          },
+        );
         const updated = await loadAdminKey(c.env.DB, target.id);
         if (!updated) fail(500, "internal_error");
         return c.json({
@@ -403,9 +416,10 @@ export function adminKeyRoutes() {
       const actor = requireAdmin(c);
       const target = await loadAdminKey(c.env.DB, c.req.param("id"));
       if (!target) fail(404, "not_found");
-      await batch(c.env.DB, [
-        { sql: "DELETE FROM admin_keys WHERE id = $id", params: { id: target.id } },
-        adminActionEntry({
+      await batchWithAdminAction(
+        c.env.DB,
+        [{ sql: "DELETE FROM admin_keys WHERE id = $id", params: { id: target.id } }],
+        {
           actorId: actor.id,
           action: "admin_key.delete",
           target: `admin_key:${target.id}`,
@@ -415,8 +429,8 @@ export function adminKeyRoutes() {
             maxConcurrency: target.max_concurrency,
             monthlyQuotaUsd: target.monthly_quota_usd,
           },
-        }),
-      ]);
+        },
+      );
       return c.body(null, 204);
     })
     .put("/admin/keys/:id/models/order", guardAdmin(), validateJson(AdminKeyModelOrderInputSchema), async (c) => {
@@ -433,22 +447,23 @@ export function adminKeyRoutes() {
       if (input.models.some((model) => !ownedModels.has(model))) fail(422, "validation");
       const ordered = new Set(input.models);
       let unlisted = 0;
-      await batch(c.env.DB, [
-        ...owned.map((row) => {
+      await batchWithAdminAction(
+        c.env.DB,
+        owned.map((row) => {
           const order = ordered.has(row.model) ? input.models.indexOf(row.model) : input.models.length + unlisted++;
           return {
             sql: "UPDATE admin_key_models SET sort_order = $order, updated_at = $at WHERE admin_key_id = $id AND model = $model",
             params: { order, at: nowIso(), id: key.id, model: row.model },
           };
         }),
-        adminActionEntry({
+        {
           actorId: actor.id,
           action: "admin_key_model.order",
           target: `admin_key:${key.id}`,
           before: { order: Object.fromEntries(owned.map((row) => [row.model, row.sort_order])) },
           after: { models: input.models },
-        }),
-      ]);
+        },
+      );
       return c.json({ models: input.models });
     })
     .put("/admin/keys/:id/models", guardAdmin(), validateJson(AdminKeyModelInputSchema), async (c) => {
@@ -478,16 +493,13 @@ export function adminKeyRoutes() {
                   ), -1) + 1, $at`,
             params: { id: key.id, model: input.model, maxConcurrency, at: nowIso() },
           };
-      await batch(c.env.DB, [
-        write,
-        adminActionEntry({
-          actorId: actor.id,
-          action: "admin_key_model.upsert",
-          target: `admin_key:${key.id}`,
-          before: existing ? { model: input.model, maxConcurrency: existing.max_concurrency } : null,
-          after: { model: input.model, maxConcurrency },
-        }),
-      ]);
+      await batchWithAdminAction(c.env.DB, [write], {
+        actorId: actor.id,
+        action: "admin_key_model.upsert",
+        target: `admin_key:${key.id}`,
+        before: existing ? { model: input.model, maxConcurrency: existing.max_concurrency } : null,
+        after: { model: input.model, maxConcurrency },
+      });
       const payload = AdminKeyModelEchoSchema.parse({
         id: key.id,
         provider: key.provider_id,
@@ -513,13 +525,16 @@ export function adminKeyRoutes() {
         );
         if (legs.length === 0) fail(422, "validation");
         const models = legs.map((leg) => leg.model);
-        await batch(c.env.DB, [
+        await batchWithAdminAction(
+          c.env.DB,
+          [
+            {
+              sql: `UPDATE admin_keys SET zdr_status = 'approved', zdr_retention_source = $source, zdr_verified_at = $verified, updated_at = $at
+                WHERE id = $id`,
+              params: { source: input.retentionSource, verified: input.verifiedAt, at: nowIso(), id: key.id },
+            },
+          ],
           {
-            sql: `UPDATE admin_keys SET zdr_status = 'approved', zdr_retention_source = $source, zdr_verified_at = $verified, updated_at = $at
-              WHERE id = $id`,
-            params: { source: input.retentionSource, verified: input.verifiedAt, at: nowIso(), id: key.id },
-          },
-          adminActionEntry({
             actorId: actor.id,
             action: "admin_key.zdr_approve",
             target: `admin_key:${key.id}`,
@@ -534,8 +549,8 @@ export function adminKeyRoutes() {
               zdrVerifiedAt: input.verifiedAt,
               models,
             },
-          }),
-        ]);
+          },
+        );
         const approved = await loadAdminKey(c.env.DB, key.id);
         if (!approved) fail(500, "internal_error");
         return c.json({
@@ -561,18 +576,21 @@ export function adminKeyRoutes() {
         { id: key.id, model },
       );
       if (!existing) fail(404, "not_found");
-      await batch(c.env.DB, [
+      await batchWithAdminAction(
+        c.env.DB,
+        [
+          {
+            sql: "DELETE FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
+            params: { id: key.id, model },
+          },
+        ],
         {
-          sql: "DELETE FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
-          params: { id: key.id, model },
-        },
-        adminActionEntry({
           actorId: actor.id,
           action: "admin_key_model.delete",
           target: `admin_key:${key.id}`,
           before: { model, maxConcurrency: existing.max_concurrency },
-        }),
-      ]);
+        },
+      );
       return c.body(null, 204);
     });
 }
