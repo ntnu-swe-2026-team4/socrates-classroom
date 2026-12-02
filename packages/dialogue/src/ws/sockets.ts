@@ -293,6 +293,13 @@ export class ChatSockets {
     const record = this.#connections.get(socket);
     if (!record || record.watch?.generation !== generation) return;
     record.watch = null;
+    if (record.requestedGeneration !== generation) {
+      // A newer watch was requested on this record while this one was installed — possibly on a session rebound
+      // in the meantime, or with a client-specified window. Re-watching here would create a duplicate that
+      // resumes the CURRENT binding from THIS watch's last view (another conversation's entry ids after a
+      // rebind) and would strip the in-flight request's generation, so leave the newer request to install.
+      return;
+    }
     if (socket.readyState !== OPEN) return;
     await this.#watchOrClose(socket, resumeAfter(last));
   }

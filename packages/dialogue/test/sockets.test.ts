@@ -65,7 +65,7 @@ class FakeWatch {
   emit(value: unknown, ops: unknown[]): void {
     this.listener?.({ kind: "value", value, ops });
   }
-  end(kind: "ended" | "aborted" = "ended"): void {
+  end(kind: "ended" | "failed" | "aborted" = "ended"): void {
     this.#resolveClosed({ kind });
   }
 }
@@ -80,6 +80,7 @@ interface HarnessOptions {
 
 class FakeHarness {
   readonly visited: string[] = [];
+  readonly watchRequests: Array<{ session: string; window: unknown }> = [];
   readonly watches = new Map<string, FakeWatch>();
   readonly listed: Array<{ id: string; parent?: string; busy: boolean }>;
   readonly onWatch: HarnessOptions["onWatch"];
@@ -97,7 +98,8 @@ class FakeHarness {
   session(id: string) {
     this.visited.push(id);
     return {
-      watch: async () => {
+      watch: async (window: unknown = {}) => {
+        this.watchRequests.push({ session: id, window });
         await (this.watchGates ? this.watchGates.shift() : this.watchGate);
         const watch = new FakeWatch();
         this.watches.set(id, watch);
@@ -342,6 +344,42 @@ describe("ChatSockets connection lifecycle", () => {
     expect(btwWatch?.stopped).toBe(false);
     harness.watches.get(ROOT_SESSION)?.emit({ entries: [] }, ["stale-op"]);
     btwWatch?.emit({ entries: [] }, ["fresh-op"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
+  });
+
+  it("an installed watch ending while a newer watch is in flight does not re-watch (#598)", async () => {
+    let releaseSecond!: () => void;
+    const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const harness = new FakeHarness({
+      listed: [{ id: "42", parent: ROOT_SESSION, busy: false }],
+      watchGates: [Promise.resolve(), new Promise<void>((res) => (releaseSecond = res))],
+    });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "watch" });
+    const rootWatch = harness.watches.get(ROOT_SESSION);
+    expect(rootWatch).toBeDefined();
+    const rebind = deliver(sockets, socket, { type: "btw", id: "b1", session: "42" });
+    await flush();
+    expect(harness.watchRequests).toEqual([
+      { session: ROOT_SESSION, window: {} },
+      { session: "42", window: {} },
+    ]);
+    // The root watch fails while the rebinding watch is still being created: its end must not spawn a duplicate
+    // re-watch (which would resume session "42" from the root session's entry ids and strip the in-flight
+    // request's generation), and nothing may install until the newer watch resolves.
+    rootWatch?.end("failed");
+    await flush();
+    expect(harness.watchRequests).toHaveLength(2);
+    expect(socket.frames("view")).toHaveLength(1);
+    releaseSecond();
+    await Promise.all([rebind]);
+    expect(harness.watchRequests).toHaveLength(2);
+    expect(harness.watches.get("42")?.stopped).toBe(false);
+    // One install view from the original root watch, one from the rebinding watch.
+    expect(socket.frames("view")).toHaveLength(2);
+    expect(socket.frames("result").some((frame) => frame.id === "b1")).toBe(true);
+    harness.watches.get("42")?.emit({ entries: [] }, ["fresh-op"]);
     expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
   });
 
