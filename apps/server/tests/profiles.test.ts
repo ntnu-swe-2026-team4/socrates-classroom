@@ -4,7 +4,14 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import { describe, expect, it } from "vitest";
-import { runProfile } from "@socrates/agent/agents/profiles";
+import {
+  configureProfileModel,
+  createProfileConversation,
+  readProfileAnswer,
+  runProfile,
+  settleProfileSubmission,
+  submitProfileInput,
+} from "@socrates/agent/agents/profiles";
 import {
   reportSubmitAxesExtension,
   reportSubmitEngagementExtension,
@@ -105,15 +112,13 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       { models: endpoint.models, registry: createRegistry() },
       BACKGROUND_CONTEXT,
     );
-    const { text, conversation } = await runProfile(
-      harness,
-      endpoint,
-      DIALOGUE_PROFILES.lookup,
-      "什麼是功利主義？",
-      null,
-      { lang: "es" },
-    );
-    expect(text).toContain("功利主義");
+    const result = await runProfile(harness, endpoint, DIALOGUE_PROFILES.lookup, "什麼是功利主義？", null, {
+      lang: "es",
+    });
+    expect(result.kind).toBe("text");
+    if (result.kind !== "text") return;
+    expect(result.text).toContain("功利主義");
+    const { conversation } = result;
     const agent = await conversation.agent(BACKGROUND_CONTEXT);
     expect(agent.thinkingLevel).toBe(DIALOGUE_PROFILES.lookup.thinkingLevel);
     expect(agent.instructions).not.toMatch(/\{\{/);
@@ -168,17 +173,74 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
       ),
     ]);
     const harness = await Harness.open(new MemoryStorage(), { models: endpoint.models, registry }, BACKGROUND_CONTEXT);
-    const { payload, text } = await runProfile(
-      harness,
-      endpoint,
-      CLASSROOM_PROFILES["class-report"],
-      "## Roster: 1",
-      null,
-      { submitTool: SUBMIT_CLASS_REPORT },
-    );
-    expect(text).toBe("");
-    expect(payload).toMatchObject({ overview: ["全班立場一致"] });
+    const result = await runProfile(harness, endpoint, CLASSROOM_PROFILES["class-report"], "## Roster: 1", null, {
+      submitTool: SUBMIT_CLASS_REPORT,
+    });
+    expect(result.kind).toBe("payload");
+    if (result.kind !== "payload") return;
+    expect(result.payload).toMatchObject({ overview: ["全班立場一致"] });
   }, 20_000);
+
+  it("runProfile failure: a run without an answer settles as the failed variant, not an empty text (#593)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const result = await runProfile(harness, endpoint, DIALOGUE_PROFILES.lookup, "什麼是功利主義？", null);
+    expect(result.kind).toBe("failed");
+    if (result.kind !== "failed") return;
+    expect(result.reason).toContain("unanswered");
+  }, 20_000);
+
+  it("runProfile lifecycle: submit before configure fails loud — never a silent default model (#593)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const created = await createProfileConversation(harness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    expect(created.kind).toBe("created");
+    await expect(submitProfileInput(created, "什麼是功利主義？", BACKGROUND_CONTEXT)).rejects.toThrow(
+      /expected phase "configured", got "created"/,
+    );
+  });
+
+  it("runProfile lifecycle: configure is single-shot and entries wait for the settled phase (#593)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([fauxAssistantMessage([fauxText("answer")])]);
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const created = await createProfileConversation(harness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    const group = endpoint.groupOf(null, DIALOGUE_PROFILES.lookup.trafficClass);
+    const configured = await configureProfileModel(
+      created,
+      { provider: group.provider, modelId: group.id },
+      BACKGROUND_CONTEXT,
+    );
+    await expect(
+      configureProfileModel(configured, { provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT),
+    ).rejects.toThrow(/expected phase "created", got "configured"/);
+    const { submission } = await submitProfileInput(configured, "什麼是功利主義？", BACKGROUND_CONTEXT);
+    const { phase: settled, settled: record } = await settleProfileSubmission(
+      configured,
+      submission,
+      BACKGROUND_CONTEXT,
+    );
+    if (record.status !== "done" || record.type !== "input") throw new Error("expected an answered input submission");
+    await expect(readProfileAnswer(configured, record, BACKGROUND_CONTEXT)).rejects.toThrow(
+      /expected phase "settled", got "configured"/,
+    );
+    const answer = await readProfileAnswer(settled, record, BACKGROUND_CONTEXT);
+    expect(answer.items.length).toBeGreaterThan(0);
+  });
 
   it("every profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {
     expect(SOCRATES_THINKING_LEVEL).toBe("low");

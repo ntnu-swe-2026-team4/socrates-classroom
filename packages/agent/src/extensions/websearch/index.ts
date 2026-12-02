@@ -2,7 +2,15 @@ import { defineExtension, defineTool } from "@earendil-works/pi-durable";
 import { arr, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { createWebSearch, formatAnswer, type SearchRun } from "./search";
 import type { MarkdownConversion } from "./fetch";
-import { createResponseStore, findPassages, serialize, slicePage, type StoredSearch } from "./store";
+import {
+  createResponseStore,
+  findPassages,
+  parsePageCursor,
+  serialize,
+  slicePage,
+  type FetchCacheMode,
+  type StoredSearch,
+} from "./store";
 import { fetchPage } from "./fetch";
 
 export function webContentBlock(text: string): string {
@@ -41,14 +49,20 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
       const inline: string[] = [];
       for (const query of queryList) {
         const outcome = await search(query, numResults);
-        if (outcome.error) {
+        if (outcome.kind === "failed") {
           console.warn("[websearch]", outcome.error);
           executed.push({ query, answer: "", error: outcome.error, results: [] });
           inline.push(`[${query}] Error: ${outcome.error}`);
           continue;
         }
-        executed.push({ query, answer: formatAnswer(outcome.hits), error: null, results: outcome.hits });
-        inline.push(`[${query}]\n${formatAnswer(outcome.hits)}`);
+        const answer = outcome.kind === "found" ? formatAnswer(outcome.hits) : formatAnswer([]);
+        executed.push({
+          query,
+          answer,
+          error: null,
+          results: outcome.kind === "found" ? outcome.hits : [],
+        });
+        inline.push(`[${query}]\n${answer}`);
       }
       const responseId = responses.storeSearch(executed);
       return {
@@ -81,14 +95,8 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
       if (args.findMode !== undefined && args.findText === undefined) {
         return { output: [{ type: "text", text: "findMode requires findText; provide findText or omit findMode." }] };
       }
-      const searchRecord = responses.getStored(args.responseId);
-      const fetchRecord = searchRecord ? null : responses.getStoredFetch(args.responseId);
-      let content: string;
-      if (searchRecord) {
-        content = serialize(searchRecord);
-      } else if (fetchRecord) {
-        content = fetchRecord.urls.map((url) => `## ${url.title || url.url}\n${url.content}`).join("\n\n") || "";
-      } else {
+      const resolved = responses.resolve(args.responseId);
+      if (!resolved) {
         return {
           output: [
             {
@@ -97,6 +105,12 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
             },
           ],
         };
+      }
+      let content: string;
+      if (resolved.kind === "search") {
+        content = serialize(resolved.record);
+      } else {
+        content = resolved.record.urls.map((url) => `## ${url.title || url.url}\n${url.content}`).join("\n\n") || "";
       }
       if (args.findText !== undefined) {
         const queries = args.query ? [...args.findText, args.query] : args.findText;
@@ -109,9 +123,7 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
           ],
         };
       }
-      const offset = args.offset ?? 0;
-      const limit = args.limit ?? 20_000;
-      const page = slicePage(content, offset, limit, args.responseId);
+      const page = slicePage(content, parsePageCursor(args.offset, args.limit), args.responseId);
       return { output: [{ type: "text", text: webContentBlock(page.text) }] };
     },
   });
@@ -126,7 +138,7 @@ export function createWebSearchExtension(ai: WebsearchPort | undefined) {
     }),
     replay: "safe",
     async execute(args) {
-      const mode = args.mode ?? "readable";
+      const mode: FetchCacheMode = args.mode ?? "readable";
       const cached = responses.getCachedFetch(args.url, mode);
       let outcome: { url: string; title: string; content: string; error: string | null };
       const toMarkdown = ai ? (doc: { name: string; blob: Blob }) => ai.toMarkdown(doc) : undefined;

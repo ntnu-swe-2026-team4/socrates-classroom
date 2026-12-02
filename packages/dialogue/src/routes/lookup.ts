@@ -30,14 +30,17 @@ export function lookupRoutes() {
       let markdown = "";
       try {
         const { harness, endpoint } = await openDialogueHarness(c.env, "lookup");
-        const { text } = await runProfile(
+        const result = await runProfile(
           harness,
           endpoint,
           DIALOGUE_PROFILES.lookup,
           lookupInput(input.term, langOf(c)),
           null,
         );
-        markdown = text.trim();
+        if (result.kind !== "text") {
+          throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
+        }
+        markdown = result.text.trim();
       } catch (error) {
         console.error("[lookup] pipeline failed", error instanceof Error ? error.name : typeof error);
         fail(502, "llm_unavailable");

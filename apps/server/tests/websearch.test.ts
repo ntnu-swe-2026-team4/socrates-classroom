@@ -77,16 +77,19 @@ describe("websearch extension (web_search + get_search_content)", () => {
   }, 30_000);
 
   it("store/find/slice unit semantics: bounded slice with a continuation hint, findText with surrounding context", async () => {
-    const { createResponseStore, slicePage, findPassages } = await import("@socrates/agent/extensions/websearch/store");
+    const { createResponseStore, parsePageCursor, slicePage, findPassages } = await import(
+      "@socrates/agent/extensions/websearch/store"
+    );
     const responses = createResponseStore();
     const id = responses.storeSearch([
       { query: "正義", answer: "a", error: null, results: [{ title: "T", url: "https://u", snippet: "s" }] },
     ]);
-    const stored = responses.getStored(id);
-    expect(stored).not.toBeNull();
+    const resolved = responses.resolve(id);
+    expect(resolved?.kind).toBe("search");
+    if (resolved?.kind !== "search") return;
 
-    const content = JSON.stringify(stored, null, 2);
-    const page = slicePage(content, 0, 50, id);
+    const content = JSON.stringify(resolved.record, null, 2);
+    const page = slicePage(content, parsePageCursor(0, 50), id);
     expect(page.text.length).toBeLessThanOrEqual(50 + 220);
     expect(page.text).toContain("get_search_content");
 
@@ -255,12 +258,16 @@ describe("fetch_content (readable/raw + cache + SSRF)", () => {
       expect(first.content).toContain("hello body");
       expect(requests).toBe(1);
 
-      const { createResponseStore, slicePage } = await import("@socrates/agent/extensions/websearch/store");
+      const { createResponseStore, parsePageCursor, slicePage } = await import(
+        "@socrates/agent/extensions/websearch/store"
+      );
       const responses = createResponseStore();
       const fid = responses.storeFetched([{ url: first.url, title: first.title, content: first.content, error: null }]);
-      const stored = responses.getStoredFetch(fid);
-      expect(stored?.urls[0]?.title).toBe("Cache Test");
-      const page = slicePage(JSON.stringify(stored), 0, 40, fid);
+      const resolved = responses.resolve(fid);
+      expect(resolved?.kind).toBe("fetch");
+      if (resolved?.kind !== "fetch") return;
+      expect(resolved.record.urls[0]?.title).toBe("Cache Test");
+      const page = slicePage(JSON.stringify(resolved.record), parsePageCursor(0, 40), fid);
       expect(page.text).toContain("get_search_content");
     } finally {
       globalThis.fetch = origFetch;
@@ -318,16 +325,20 @@ describe("get_search_content for fetch records + paging continuity", () => {
   });
 
   it("slicePage hint offsets follow the delivered length — concatenating pages reproduces the original", async () => {
-    const { slicePage } = await import("@socrates/agent/extensions/websearch/store");
+    const { parsePageCursor, slicePage } = await import("@socrates/agent/extensions/websearch/store");
     const content = "x".repeat(30_000);
     let offset = 0;
     const delivered: string[] = [];
     for (let guard = 0; offset < content.length && guard < 10; guard += 1) {
-      const page = slicePage(content, offset, 20_000, "example");
+      const page = slicePage(content, parsePageCursor(offset, 20_000), "example");
       const chunk = must(page.text.split("\n\n---\n")[0], "delivered chunk");
       delivered.push(chunk);
-      expect(page.endOffset).toBe(offset + chunk.length);
-      offset = page.endOffset;
+      if (page.kind === "end") {
+        offset += chunk.length;
+        break;
+      }
+      expect(page.cursor.offset).toBe(offset + chunk.length);
+      offset = page.cursor.offset;
     }
     expect(delivered.join("")).toBe(content);
   });
@@ -340,7 +351,7 @@ describe("websearch binding receiver seam (#442)", () => {
 
   function bindingToMarkdown(this: BindingState, doc: { name: string; blob: Blob }) {
     if (this.closed !== false) throw new TypeError("binding state unreachable");
-    return Promise.resolve({ name: doc.name, markdown: "converted: justice" });
+    return Promise.resolve({ name: doc.name, format: "markdown" as const, data: "converted: justice" });
   }
 
   function withHtmlFetch(body: () => Promise<void>): Promise<void> {
@@ -412,6 +423,100 @@ describe("websearch binding receiver seam (#442)", () => {
       expect(warn).toHaveBeenCalledWith("[websearch]", "websearch_402");
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe("websearch explicit state contracts (#594)", () => {
+  it("MarkdownConversion branches by the format discriminator; error and unknown shapes fail loud, never silently raw", async () => {
+    const { fetchPage } = await import("@socrates/agent/extensions/websearch/fetch");
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response("<html><title>T</title><body>raw body</body></html>", {
+        headers: { "content-type": "text/html" },
+      });
+    try {
+      const markdown = await fetchPage("https://example.com/a", "readable", async () => ({
+        format: "markdown",
+        data: "# converted",
+      }));
+      expect(markdown.error).toBeNull();
+      expect(markdown.content).toBe("# converted");
+
+      const failed = await fetchPage("https://example.com/a", "readable", async () => ({
+        format: "error",
+        error: "upstream broken",
+      }));
+      expect(failed.error).toBe("toMarkdown failed: upstream broken");
+      expect(failed.content).toBe("");
+
+      const malformedShape = JSON.parse('{"format":"bogus"}');
+      const shapeError = await fetchPage("https://example.com/a", "readable", async () => malformedShape);
+      expect(shapeError.error).toContain("unknown shape");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("SearchOutcome separates found / empty success / failure", async () => {
+    const { createWebSearch } = await import("@socrates/agent/extensions/websearch/search");
+    const found = await createWebSearch({
+      websearch: async () =>
+        new Response(JSON.stringify({ items: [{ url: "https://example.com/a", title: "A", description: "d" }] }), {
+          headers: { "content-type": "application/json" },
+        }),
+    })("justice");
+    expect(found).toEqual({ kind: "found", hits: [{ title: "A", url: "https://example.com/a", snippet: "d" }] });
+
+    const empty = await createWebSearch({
+      websearch: async () =>
+        new Response(JSON.stringify({ items: [] }), { headers: { "content-type": "application/json" } }),
+    })("justice");
+    expect(empty).toEqual({ kind: "empty" });
+
+    const failed = await createWebSearch({
+      websearch: async () => new Response("payment required", { status: 402 }),
+    })("justice");
+    expect(failed).toEqual({ kind: "failed", error: "websearch_402" });
+  });
+
+  it("responseId store dispatch is explicit and TTL/eviction/cursor states are pure contracts", async () => {
+    const { admissionPlan, createResponseStore, parsePageCursor, slicePage, ttlLookup } = await import(
+      "@socrates/agent/extensions/websearch/store"
+    );
+    const responses = createResponseStore();
+    const searchId = responses.storeSearch([{ query: "q", answer: "a", error: null, results: [] }]);
+    const fetchId = responses.storeFetched([{ url: "https://u", title: "T", content: "c", error: null }]);
+    expect(responses.resolve(searchId)).toMatchObject({ kind: "search" });
+    expect(responses.resolve(fetchId)).toMatchObject({ kind: "fetch" });
+    expect(responses.resolve("unknown-id")).toBeNull();
+
+    const now = 1_000_000;
+    expect(ttlLookup(undefined, now)).toEqual({ kind: "miss" });
+    expect(ttlLookup({ storedAt: now, expiresAt: now + 100 }, now)).toEqual({
+      kind: "hit",
+      record: { storedAt: now, expiresAt: now + 100 },
+    });
+    expect(ttlLookup({ storedAt: now, expiresAt: now }, now)).toEqual({ kind: "expired" });
+    expect(admissionPlan(49, 50)).toEqual({ kind: "admit" });
+    expect(admissionPlan(50, 50)).toEqual({ kind: "evict-first" });
+
+    expect(parsePageCursor(undefined, undefined)).toEqual({ offset: 0, limit: 20_000 });
+    expect(parsePageCursor(5, 40)).toEqual({ offset: 5, limit: 40 });
+    expect(slicePage("abc", parsePageCursor(0, 10), "id")).toEqual({ kind: "end", text: "abc" });
+  });
+
+  it("stored responses expire after their TTL — resolve returns null instead of a stale record", async () => {
+    const { createResponseStore } = await import("@socrates/agent/extensions/websearch/store");
+    vi.useFakeTimers();
+    try {
+      const responses = createResponseStore();
+      const id = responses.storeSearch([{ query: "q", answer: "a", error: null, results: [] }]);
+      expect(responses.resolve(id)).not.toBeNull();
+      vi.advanceTimersByTime(15 * 60_000);
+      expect(responses.resolve(id)).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

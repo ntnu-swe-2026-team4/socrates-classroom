@@ -1,5 +1,5 @@
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
-import { type ClassifierRun, clefChoicePrompt, readChoiceResult } from "@socrates/agent/clef-prompt";
+import { type ClassifierRun, clefChoicePrompt, clefProbabilityOf, readChoiceResult } from "@socrates/agent/clef-prompt";
 import { type Topic, topicBlock } from "../../prompts/assemble";
 import VIOLATION_RAW from "../../prompts/violation-classify.md?raw";
 import VIOLATION_TOPIC_RAW from "../../prompts/violation-classify-topic.md?raw";
@@ -33,7 +33,7 @@ export function createClefViolationClassifier(run: ClassifierRun): ViolationClas
       if (answer === null) return null;
       const type = VIOLATION_TYPES.find((candidate) => candidate === answer.choice);
       if (type === undefined) return null;
-      return { type, probability: answer.probability };
+      return { type, probability: clefProbabilityOf(answer) };
     } catch {
       return null;
     }

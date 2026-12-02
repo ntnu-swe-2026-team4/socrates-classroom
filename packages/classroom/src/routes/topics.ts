@@ -93,14 +93,17 @@ export function topicsRoutes() {
       try {
         const user = requireUser(c);
         const { harness, endpoint } = await openClassroomHarness(c.env, "topic-gen");
-        const { text } = await runProfile(
+        const result = await runProfile(
           harness,
           endpoint,
           CLASSROOM_PROFILES["topic-gen"],
           topicGenInput(input.direction, langOf(c)),
           user.id,
         );
-        const parsed = TopicGenSchema.safeParse(JSON.parse(text));
+        if (result.kind !== "text") {
+          throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
+        }
+        const parsed = TopicGenSchema.safeParse(JSON.parse(result.text));
         if (!parsed.success) throw new Error("schema_mismatch");
         return c.json(withGeneratedTopicIds(parsed.data.topics));
       } catch (error) {

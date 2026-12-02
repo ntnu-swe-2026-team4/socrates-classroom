@@ -1,0 +1,1 @@
+- Enforce the runProfile conversation lifecycle (configure before submit, settle before entries) with fail-loud guards and replace the empty-string {text, payload} encoding with an explicit text/payload/failed result union (#593)

@@ -5,9 +5,15 @@ export interface ClefChoicePrompt {
   readonly criteria: Record<string, string>;
 }
 
+export type ClefProbability = { kind: "reported"; value: number } | { kind: "missing" };
+
+export function clefProbabilityOf(choice: ClefChoice): number {
+  return choice.probability.kind === "reported" ? choice.probability.value : 0;
+}
+
 export interface ClefChoice {
   readonly choice: string;
-  readonly probability: number;
+  readonly probability: ClefProbability;
   readonly confidence: number;
   readonly probabilities: Record<string, number>;
 }
@@ -49,10 +55,11 @@ export function readChoiceResult(raw: unknown, question: string): ClefChoice | n
       if (typeof value === "number") probabilities[key] = value;
     }
   }
+  const reported = probabilities[choice];
   const confidence = Reflect.get(answer, "confidence");
   return {
     choice,
-    probability: probabilities[choice] ?? 0,
+    probability: typeof reported === "number" ? { kind: "reported", value: reported } : { kind: "missing" },
     confidence: typeof confidence === "number" ? confidence : 0,
     probabilities,
   };

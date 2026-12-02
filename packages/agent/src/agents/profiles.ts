@@ -1,5 +1,5 @@
 import { isJsonValue } from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import {
   type AgentChange,
@@ -7,6 +7,7 @@ import {
   Harness,
   type JsonObject,
   type Registry,
+  type SettledSubmissionRecord,
   type Submission,
 } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
@@ -77,6 +78,92 @@ function toolCallPayload(entry: { model?: readonly unknown[] }, toolName: string
   return null;
 }
 
+export interface ProfileModelRef {
+  readonly provider: string;
+  readonly modelId: string;
+}
+
+export type ProfilePhase =
+  | { readonly kind: "created"; readonly conversation: Conversation }
+  | { readonly kind: "configured"; readonly conversation: Conversation }
+  | { readonly kind: "settled"; readonly conversation: Conversation };
+
+export type CreatedProfilePhase = Extract<ProfilePhase, { kind: "created" }>;
+export type ConfiguredProfilePhase = Extract<ProfilePhase, { kind: "configured" }>;
+export type SettledProfilePhase = Extract<ProfilePhase, { kind: "settled" }>;
+
+function phaseOf(phase: ProfilePhase, kind: "created"): CreatedProfilePhase;
+function phaseOf(phase: ProfilePhase, kind: "configured"): ConfiguredProfilePhase;
+function phaseOf(phase: ProfilePhase, kind: "settled"): SettledProfilePhase;
+function phaseOf(phase: ProfilePhase, kind: ProfilePhase["kind"]): ProfilePhase {
+  if (phase.kind !== kind) {
+    throw new Error(`profile lifecycle: expected phase "${kind}", got "${phase.kind}"`);
+  }
+  return phase;
+}
+
+export async function createProfileConversation(
+  harness: Harness,
+  profile: AgentProfile,
+  lang: Lang,
+  context: Context,
+): Promise<CreatedProfilePhase> {
+  const conversation = await harness.createConversation(
+    { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, lang) },
+    context,
+  );
+  return { kind: "created", conversation };
+}
+
+export async function configureProfileModel(
+  phase: ProfilePhase,
+  model: ProfileModelRef,
+  context: Context,
+): Promise<ConfiguredProfilePhase> {
+  const created = phaseOf(phase, "created");
+  await created.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
+  return { kind: "configured", conversation: created.conversation };
+}
+
+export async function submitProfileInput(
+  phase: ProfilePhase,
+  input: string,
+  context: Context,
+): Promise<{ phase: ConfiguredProfilePhase; submission: Submission }> {
+  const configured = phaseOf(phase, "configured");
+  const submission = await configured.conversation.submit({ type: "input", content: input }, context);
+  return { phase: configured, submission };
+}
+
+export async function settleProfileSubmission(
+  phase: ProfilePhase,
+  submission: Submission,
+  context: Context,
+): Promise<{ phase: SettledProfilePhase; settled: SettledSubmissionRecord }> {
+  const configured = phaseOf(phase, "configured");
+  const settled = await submission.wait(context);
+  return { phase: { kind: "settled", conversation: configured.conversation }, settled };
+}
+
+export type SettledInputSubmission = SettledSubmissionRecord & {
+  readonly type: "input";
+  readonly status: "done";
+};
+
+export async function readProfileAnswer(
+  phase: ProfilePhase,
+  settled: SettledInputSubmission,
+  context: Context,
+): Promise<ReturnType<Conversation["entries"]>> {
+  const settledPhase = phaseOf(phase, "settled");
+  return settledPhase.conversation.entries({ maxEntryId: settled.answer, order: "descending" }, 20, undefined, context);
+}
+
+export type ProfileResult =
+  | { readonly kind: "text"; readonly text: string; readonly conversation: Conversation }
+  | { readonly kind: "payload"; readonly payload: JsonObject; readonly conversation: Conversation }
+  | { readonly kind: "failed"; readonly reason: string; readonly conversation: Conversation };
+
 export async function runProfile(
   harness: Harness,
   endpoint: LlmEndpoint,
@@ -84,29 +171,27 @@ export async function runProfile(
   input: string,
   teacherId: string | null,
   options: RunProfileOptions = {},
-): Promise<{ text: string; payload: JsonObject | null; conversation: Conversation }> {
-  const conversation = await harness.createConversation(
-    { ownership: { kind: "ownerless" }, agent: agentChangeFor(profile, options.lang ?? "zh") },
+): Promise<ProfileResult> {
+  const created = await createProfileConversation(harness, profile, options.lang ?? "zh", BACKGROUND_CONTEXT);
+  const group = endpoint.groupOf(teacherId, profile.trafficClass);
+  const configured = await configureProfileModel(
+    created,
+    { provider: group.provider, modelId: group.id },
     BACKGROUND_CONTEXT,
   );
-  const model = endpoint.groupOf(teacherId, profile.trafficClass);
-  await conversation.configure({ model: { provider: model.provider, modelId: model.id } }, BACKGROUND_CONTEXT);
-  const submission: Submission = await conversation.submit({ type: "input", content: input }, BACKGROUND_CONTEXT);
-  const settled = await submission.wait(BACKGROUND_CONTEXT);
+  const { submission } = await submitProfileInput(configured, input, BACKGROUND_CONTEXT);
+  const { phase: settledPhase, settled } = await settleProfileSubmission(configured, submission, BACKGROUND_CONTEXT);
   if (settled.status !== "done" || settled.type !== "input") {
-    return { text: "", payload: null, conversation };
+    const reason =
+      settled.status === "done" ? `submission_type_${settled.type}` : `submission_${settled.status}:${settled.reason}`;
+    return { kind: "failed", reason, conversation: settledPhase.conversation };
   }
-  const answer = await conversation.entries(
-    { maxEntryId: settled.answer, order: "descending" },
-    20,
-    undefined,
-    BACKGROUND_CONTEXT,
-  );
+  const answer = await readProfileAnswer(settledPhase, settled, BACKGROUND_CONTEXT);
   if (options.submitTool) {
     for (const entry of answer.items) {
       const payload = toolCallPayload(entry, options.submitTool);
       if (payload) {
-        return { text: "", payload, conversation };
+        return { kind: "payload", payload, conversation: settledPhase.conversation };
       }
     }
   }
@@ -117,5 +202,5 @@ export async function runProfile(
         ? message.content
         : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
       : "";
-  return { text, payload: null, conversation };
+  return { kind: "text", text, conversation: settledPhase.conversation };
 }
