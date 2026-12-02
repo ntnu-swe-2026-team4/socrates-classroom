@@ -10,14 +10,22 @@ import {
 import type { LedgerKey } from "./gateway/gateway-schema";
 
 /**
- * Lease lifecycle, one tagged state per outcome: only `active` holds a slot; `released` and
- * `settled` ended by their holder; `swept` was reclaimed by the TTL alarm. Terminal entries keep
- * their key (so a late verdict stays attributable) and an `endedAt` horizon (so the map purges
- * itself one TTL later) — a run failing after a 600s sweep still feeds the cooldown counter (#590).
+ * Lease lifecycle: `active` holds an in-flight slot until its holder discharges it — release
+ * (no verdict; the run never reached the provider) or settle (frees the slot and records the
+ * verdict) — or the TTL alarm sweeps it. A discharge deletes the entry at once: DO calls are
+ * serialized, so a second settle finding nothing is exactly the first-verdict-wins guarantee,
+ * and normally-completed leases never linger in the map. Only a sweep leaves a tombstone, the
+ * sole terminal state that survives: a late `settle` after the sweep still attributes its
+ * verdict to cooldown (#590). Tombstones are consumed by the first late verdict, purged by
+ * age, and hard-capped so sustained sweep traffic cannot bloat DO state.
  */
 type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number };
-type TerminalLease = { kind: "released" | "settled" | "swept"; key: LedgerKey; endedAt: number };
-type LeaseState = ActiveLease | TerminalLease;
+type SweptTombstone = { kind: "swept"; key: LedgerKey; endedAt: number };
+type LeaseState = ActiveLease | SweptTombstone;
+
+/** How long a swept lease stays attributable, and how many tombstones may exist at once. */
+export const LEDGER_TOMBSTONE_TTL_MS = LEDGER_LEASE_TTL_MS;
+export const LEDGER_TOMBSTONE_CAP = 64;
 
 /**
  * Alarm lifecycle: `armed` while a storage alarm is scheduled (at the earliest active expiry),
@@ -57,33 +65,37 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
   /** Read-only: unlike reserve/admit it never sweeps, so an expired slot is visible until the alarm. */
   async status(
     key: LedgerKey,
-  ): Promise<{ inFlight: number; inFlightProvider: number; cooldown: boolean; leases: number }> {
+  ): Promise<{ inFlight: number; inFlightProvider: number; cooldown: boolean; leases: number; tombstones: number }> {
+    let tombstones = 0;
+    for (const entry of this.#leases.values()) if (entry.kind === "swept") tombstones += 1;
     return {
       inFlight: this.#ledger.inFlight(key),
       inFlightProvider: this.#ledger.inFlightProvider(key),
       cooldown: this.#ledger.inCooldown(key),
       leases: [...this.#leases.values()].filter((lease) => lease.kind === "active").length,
+      tombstones,
     };
   }
 
   async release(lease: string): Promise<void> {
     const entry = this.#leases.get(lease);
     if (entry === undefined || entry.kind !== "active") return;
-    this.#leases.set(lease, { kind: "released", key: entry.key, endedAt: Date.now() });
+    this.#leases.delete(lease);
     this.#ledger.end(entry.key);
     await this.#disarmWhenIdle();
   }
 
   async settle(lease: string, kind: SettleKind): Promise<void> {
     const entry = this.#leases.get(lease);
-    if (entry === undefined || entry.kind === "settled") return;
-    if (entry.kind === "active") {
-      this.#leases.set(lease, { kind: "settled", key: entry.key, endedAt: Date.now() });
-      this.#ledger.settle(entry.key, kind);
-      await this.#disarmWhenIdle();
+    if (entry === undefined) return;
+    if (entry.kind === "swept") {
+      this.#leases.delete(lease);
+      this.#ledger.recordVerdict(entry.key, kind);
       return;
     }
-    this.#ledger.recordVerdict(entry.key, kind);
+    this.#leases.delete(lease);
+    this.#ledger.settle(entry.key, kind);
+    await this.#disarmWhenIdle();
   }
 
   async alarm(): Promise<void> {
@@ -92,15 +104,26 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
   }
 
   #sweep(now: number): void {
-    for (const [lease, entry] of [...this.#leases]) {
+    for (const [lease, entry] of this.#leases) {
       if (entry.kind === "active") {
         if (entry.expiresAt <= now) {
-          this.#leases.set(lease, { kind: "swept", key: entry.key, endedAt: now });
+          this.#tombstone(lease, entry.key, now);
           this.#ledger.end(entry.key);
         }
         continue;
       }
-      if (now - entry.endedAt > LEDGER_LEASE_TTL_MS) this.#leases.delete(lease);
+      if (now - entry.endedAt > LEDGER_TOMBSTONE_TTL_MS) this.#leases.delete(lease);
+    }
+  }
+
+  /** Sweep a dead lease into a bounded tombstone: the late-verdict attribution window (#590). */
+  #tombstone(lease: string, key: LedgerKey, now: number): void {
+    this.#leases.set(lease, { kind: "swept", key, endedAt: now });
+    let count = 0;
+    for (const [id, entry] of this.#leases) {
+      if (entry.kind !== "swept") continue;
+      count += 1;
+      if (count > LEDGER_TOMBSTONE_CAP) this.#leases.delete(id);
     }
   }
 

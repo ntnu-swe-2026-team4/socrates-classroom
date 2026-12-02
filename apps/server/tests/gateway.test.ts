@@ -13,6 +13,7 @@ import {
   inCooldownState,
   transitionCooldown,
 } from "@socrates/gateway/gateway/ledger";
+import { LEDGER_TOMBSTONE_CAP, LEDGER_TOMBSTONE_TTL_MS } from "@socrates/gateway/routing-ledger";
 import { run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import type { LedgerKey } from "@socrates/gateway/gateway/gateway-schema";
@@ -656,7 +657,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     expect(await stub.reserve(candidate, 60_000)).toBeNull();
   });
 
-  it("the first verdict wins; later verdicts on the same lease are attribution-only", async () => {
+  it("a second settle of the same lease is a no-op: the first verdict wins", async () => {
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_once" };
     const candidate = [{ key, maxConcurrency: 1 }];
     const stub = ledgerShard("teacher:t_once");
@@ -667,7 +668,50 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const { lease } = must(await stub.reserve(candidate, 60_000), "guard reservation");
     await stub.settle(lease, "ok");
     await stub.settle(lease, "error");
-    expect(await stub.status(key)).toMatchObject({ cooldown: false });
+    expect(await stub.status(key)).toMatchObject({ cooldown: false, leases: 0, tombstones: 0 });
+  });
+
+  it("a settle after release is a no-op: a released run never reached the provider, so it counts no failure", async () => {
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_rel" };
+    const candidate = [{ key, maxConcurrency: 1 }];
+    const stub = ledgerShard("teacher:t_rel");
+    const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
+    await stub.release(lease);
+    await stub.settle(lease, "error");
+    expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0, tombstones: 0, cooldown: false });
+  });
+
+  it("only swept leases linger, as tombstones bounded by age and a hard cap (#590)", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_tomb" };
+    const candidate = [{ key, maxConcurrency: 1000 }];
+    const stub = ledgerShard("teacher:t_tomb");
+    const settled = must(await stub.reserve(candidate, 60_000), "settled reservation");
+    await stub.settle(settled.lease, "ok");
+    const swept: Array<{ index: number; lease: string }> = [];
+    for (let i = 0; i < LEDGER_TOMBSTONE_CAP + 6; i += 1) {
+      swept.push(must(await stub.reserve(candidate, 60_000), "swept reservation"));
+    }
+    expect(await stub.status(key)).toMatchObject({ leases: LEDGER_TOMBSTONE_CAP + 6, tombstones: 0 });
+
+    now += 60_000;
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP });
+
+    const late = must(await stub.reserve(candidate, 60_000), "late reservation");
+    expect(await stub.status(key)).toMatchObject({ leases: 1, tombstones: LEDGER_TOMBSTONE_CAP });
+    await stub.settle(late.lease, "error");
+    await stub.settle(swept[LEDGER_TOMBSTONE_CAP - 1]?.lease ?? "missing", "error");
+    expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP - 1 });
+
+    now += LEDGER_TOMBSTONE_TTL_MS + 1;
+    // tombstone age purge is lazy housekeeping: no alarm of its own, it runs on the next RPC
+    expect(await runDurableObjectAlarm(stub)).toBe(false);
+    expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
+    expect(await stub.status(key)).toMatchObject({ leases: 1, tombstones: 0 });
   });
 
   it("releasing the last lease disarms the alarm; a new reservation arms it again", async () => {
