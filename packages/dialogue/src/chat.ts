@@ -87,6 +87,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     conclude: () => this.conclusion.conclude(),
+    conclusionOf: async () => (await this.conclusion.state()).kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());

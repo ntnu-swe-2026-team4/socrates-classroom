@@ -1,9 +1,7 @@
 import { defineEntry, defineExtension, defineTool, type Entry } from "@earendil-works/pi-durable";
 import { obj } from "@earendil-works/pi-schema";
+import { CONCLUDED_KIND, CONCLUSION_PROPOSED_KIND } from "@socrates/contract";
 import { conclusionToolReply } from "../prompts/assemble";
-
-export const CONCLUSION_PROPOSED_KIND = "app.conclusion_proposed";
-export const CONCLUDED_KIND = "app.concluded";
 
 export const ConclusionProposedEntry: Entry<{ [key: string]: never }> = defineEntry(CONCLUSION_PROPOSED_KIND);
 export const ConcludedEntry: Entry<{ [key: string]: never }> = defineEntry(CONCLUDED_KIND);

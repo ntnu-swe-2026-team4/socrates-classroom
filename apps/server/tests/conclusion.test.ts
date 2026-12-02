@@ -3,13 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import type { ServerMessage } from "@socrates/contract";
-import {
-  type ConclusionState,
-  conclusionOf,
-  NoConclusionProposalError,
-  transition,
-} from "@socrates/dialogue/conclusion";
+import { type ConclusionState, conclusionOf, type ServerMessage, transition } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf, str } from "./helpers";
 
@@ -37,6 +31,11 @@ async function open(path: string, cookie: string) {
   socket.send(JSON.stringify({ type: "watch" }));
   await rx.until((f) => f.some((m) => m.type === "view"));
   return { socket, rx };
+}
+
+function helloConclusion(list: ServerMessage[]): string | undefined {
+  const hello = list.find((m) => m.type === "hello");
+  return hello?.type === "hello" ? hello.conclusion : undefined;
 }
 
 function outcomeOf(list: ServerMessage[], id: string): ServerMessage | undefined {
@@ -119,7 +118,7 @@ describe("conclusion state machine (open → proposed → concluded)", () => {
 
   it("covers every state × event", () => {
     expect(transition(openState, { kind: "proposed" })).toEqual(proposedState);
-    expect(() => transition(openState, { kind: "concluded", at: 2 })).toThrow(NoConclusionProposalError);
+    expect(transition(openState, { kind: "concluded", at: 2 })).toBeNull();
     expect(transition(proposedState, { kind: "proposed" })).toEqual(proposedState);
     expect(transition(proposedState, { kind: "concluded", at: 2 })).toEqual({ kind: "concluded", at: 2 });
     expect(transition(concludedState, { kind: "proposed" })).toEqual(concludedState);
@@ -146,6 +145,7 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     const { socket, rx } = await open(must(threads[0], "thread 0"), must(cookies[0], "cookie 0"));
     const hello = rx.list.find((m) => m.type === "hello");
     expect(hello?.type === "hello" ? hello.tools.map((tool) => tool.name) : []).toContain("propose_conclusion");
+    expect(helloConclusion(rx.list)).toBe("open");
 
     expect(errorCode(await send(rx, socket, { type: "conclude" }, "c1"))).toBe("NoConclusionProposal");
     expect(outcomeOf(rx.list, "c1")?.type).toBe("error");
@@ -167,6 +167,7 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     socket.close();
 
     const again = await open(must(threads[1], "thread 1"), must(cookies[1], "cookie 1"));
+    expect(helloConclusion(again.rx.list)).toBe("concluded");
     expect(hasEntry(again.rx.list, "app.concluded")).toBe(true);
     expect(errorCode(await send(again.rx, again.socket, { type: "submit", input: "重新連線" }, "s3"))).toBe(
       "DialogueConcluded",
@@ -177,6 +178,9 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
   it("the proposal stays valid while the student keeps talking", async () => {
     const { socket, rx } = await open(must(threads[2], "thread 2"), must(cookies[2], "cookie 2"));
     await propose(rx, socket, "s1");
+    const second = await open(must(threads[2], "thread 2"), must(cookies[2], "cookie 2"));
+    expect(helloConclusion(second.rx.list)).toBe("proposed");
+    second.socket.close();
     expect((await submitWhenIdle(rx, socket, "等等，我還有理由", "s2"))?.type).toBe("result");
     await rx.until((f) => latestView(f)?.entries.at(-1)?.kind !== "pi.user");
 

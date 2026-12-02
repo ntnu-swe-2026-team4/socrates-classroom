@@ -83,6 +83,8 @@ export function DialogueView({
     retryLast,
     replay,
     interrupt,
+    conclusion,
+    conclude,
   } = useDialogue(threadId, userId, {
     agent,
     autoSend,
@@ -94,6 +96,9 @@ export function DialogueView({
   });
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
+  const concluded = conclusion === "concluded";
+  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : undefined);
+  if (concluded && sidePanel !== null) setSidePanel(null);
   const panelOpen = sidePanel === "term";
   const setPanelOpen = (open: boolean) => setSidePanel(open ? "term" : null);
   const togglePanel = (panel: Exclude<SidePanel, null>) =>
@@ -137,7 +142,7 @@ export function DialogueView({
     node.focus();
   }, []);
 
-  const voiceOverlay = voiceMode && ready && !closedNotice;
+  const voiceOverlay = voiceMode && ready && !closed;
   const footerRef = useRef<HTMLElement>(null);
   const [overlayHeight, setOverlayHeight] = useState(0);
   useLayoutEffect(() => {
@@ -250,11 +255,12 @@ export function DialogueView({
           <button
             type="button"
             onClick={() => togglePanel("btw")}
+            disabled={concluded}
             aria-label={t("btw_panel")}
             aria-pressed={sidePanel === "btw"}
             title={t("btw_slash_hint")}
             className={cn(
-              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               sidePanel === "btw"
                 ? "border-ember bg-ember-wash text-ember"
                 : "border-line-strong text-ink-soft hover:border-ember-deep hover:text-ink",
@@ -266,11 +272,12 @@ export function DialogueView({
           <button
             type="button"
             onClick={() => togglePanel("term")}
+            disabled={concluded}
             aria-label={t("term_panel")}
             aria-pressed={panelOpen}
             title={t("term_panel")}
             className={cn(
-              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               panelOpen
                 ? "border-ember bg-ember-wash text-ember"
                 : "border-line-strong text-ink-soft hover:border-ember-deep hover:text-ink",
@@ -300,7 +307,7 @@ export function DialogueView({
                         <button
                           type="button"
                           key={prompt}
-                          disabled={awaitingReply || !viewReady || Boolean(closedNotice)}
+                          disabled={awaitingReply || !viewReady || Boolean(closed)}
                           onClick={() => void submit(prompt)}
                           className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
                         >
@@ -347,7 +354,7 @@ export function DialogueView({
           </div>
         </div>
 
-        {selection && (
+        {selection && !concluded && (
           <button
             type="button"
             onClick={lookupSelection}
@@ -402,11 +409,14 @@ export function DialogueView({
             {ttsSkipped && !ttsFailed && !error && (
               <Notice text={t("dlg_tts_skipped")} action={{ label: t("dlg_replay"), onClick: replay }} />
             )}
-            {text.trimStart().startsWith("/") && !closedNotice && ready && (
+            {text.trimStart().startsWith("/") && !closed && ready && (
               <p className="truncate px-4 text-[12.5px] text-ink-faint">{t("btw_slash_hint")}</p>
             )}
-            {closedNotice ? (
-              <Notice text={closedNotice} />
+            {conclusion === "proposed" && !closed && ready && (
+              <Notice text={t("dlg_conclude_hint")} action={{ label: t("dlg_conclude"), onClick: () => conclude() }} />
+            )}
+            {closed ? (
+              <Notice text={closed} />
             ) : !ready ? (
               <Notice
                 text={connectGraceOver ? t("dlg_offline") : t("dlg_connecting")}

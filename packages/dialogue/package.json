@@ -5,7 +5,6 @@
   "version": "0.1.0",
   "exports": {
     "./chat": "./src/chat.ts",
-    "./conclusion": "./src/conclusion.ts",
     "./dialogue-core": "./src/dialogue-core.ts",
     "./env": "./src/env.ts",
     "./extensions/avatar/index": "./src/extensions/avatar/index.ts",

@@ -637,3 +637,64 @@ describe("useDialogue (session callbacks)", () => {
     expect(result.current.ttsFailed).toBe(false);
   });
 });
+
+describe("useDialogue: discussion conclusion (#433)", () => {
+  function markerEntry(id: number, kind: string, data: JsonObject = {}): EntryRecord {
+    return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind, data };
+  }
+
+  function concludeId(): string | undefined {
+    const frame = clientFrames(agent.sent).find((sent) => sent.type === "conclude");
+    return frame?.type === "conclude" ? frame.id : undefined;
+  }
+
+  it("takes the state from hello even when the proposal is outside the view window", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(viewFrame([userEntry(80, "繼續"), assistantEntry(81, "好")], 79));
+    expect(result.current.conclusion).toBe("proposed");
+  });
+
+  it("folds live entries: a proposal then an end", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit({ type: "hello", tools: [], conclusion: "open" });
+    emit(viewFrame([userEntry(1, "我說完了")]));
+    expect(result.current.conclusion).toBe("open");
+    emit(opsFrame([userEntry(1, "我說完了"), markerEntry(2, "app.conclusion_proposed")]));
+    expect(result.current.conclusion).toBe("proposed");
+    emit(
+      opsFrame([
+        userEntry(1, "我說完了"),
+        markerEntry(2, "app.conclusion_proposed"),
+        markerEntry(3, "app.concluded", { at: 1 }),
+      ]),
+    );
+    expect(result.current.conclusion).toBe("concluded");
+  });
+
+  it("sends conclude once and treats its result as the end", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(viewFrame([markerEntry(1, "app.conclusion_proposed")]));
+    act(() => {
+      expect(result.current.conclude()).toBe(true);
+      expect(result.current.conclude()).toBe(false);
+    });
+    const id = must(concludeId(), "conclude id");
+    emit({ type: "result", id, result: true });
+    expect(result.current.conclusion).toBe("concluded");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("a DialogueConcluded refusal ends the discussion instead of raising an error notice", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit({ type: "hello", tools: [], conclusion: "open" });
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      result.current.send("還有一件事");
+    });
+    emit({ type: "error", id: must(submitId(), "submit id"), message: "ended", code: "DialogueConcluded" });
+    expect(result.current.conclusion).toBe("concluded");
+    expect(result.current.error).toBeNull();
+  });
+});

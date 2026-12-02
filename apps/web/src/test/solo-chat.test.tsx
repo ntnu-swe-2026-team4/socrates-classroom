@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
-import { must } from "./helpers";
+import { clientFrames, must } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import type { SoloThread, User } from "@socrates/contract";
 
@@ -282,4 +282,26 @@ test("requires a signed-in account on direct links to a solo thread", async () =
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   expect(router.state.location.search).toMatchObject({ next: `/chat/${thread.id}` });
   expect(fetch.mock.calls.some(([url]) => String(url).includes("/api/solo/threads"))).toBe(false);
+});
+
+test("ends a discussion from the proposal notice and locks the dialogue (#433)", async () => {
+  mountChat(`/chat/${thread.id}`);
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat" }));
+  const frame = (data: unknown) => act(() => socket.options?.onMessage({ data: JSON.stringify(data) }));
+  frame({ type: "hello", tools: [], conclusion: "proposed" });
+  frame({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
+
+  expect(await screen.findByRole("textbox", { name: "or type…" })).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "End discussion" }));
+  const sent = clientFrames(socket.send.mock.calls.map(([raw]) => String(raw)));
+  const conclude = sent.find((message) => message.type === "conclude");
+  const concludeId = conclude?.type === "conclude" ? conclude.id : undefined;
+  expect(concludeId).toBeTypeOf("string");
+
+  frame({ type: "result", id: concludeId, result: true });
+  expect(await screen.findByText("The discussion has ended; the dialogue is closed.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "End discussion" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "or type…" })).toBeNull();
+  expect(screen.getByRole("button", { name: "By the way" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Lookup" })).toHaveProperty("disabled", true);
 });

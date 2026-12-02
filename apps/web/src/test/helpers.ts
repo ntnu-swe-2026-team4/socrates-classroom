@@ -42,6 +42,8 @@ export function clientFrames(sent: readonly string[]): ClientMessage[] {
     const id: unknown = Reflect.get(frame, "id");
     if (type === "abort" && (id === undefined || typeof id === "string")) {
       frames.push({ type: "abort", ...(typeof id === "string" ? { id } : {}) });
+    } else if (type === "conclude" && (id === undefined || typeof id === "string")) {
+      frames.push({ type: "conclude", ...(typeof id === "string" ? { id } : {}) });
     } else if (type === "btw" && (id === undefined || typeof id === "string")) {
       frames.push({ type: "btw", ...(typeof id === "string" ? { id } : {}) });
     } else if (type === "submit" && typeof Reflect.get(frame, "input") !== "undefined") {

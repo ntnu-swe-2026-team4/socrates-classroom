@@ -54,6 +54,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     revalidate: (identity) => this.revalidate(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     conclude: () => this.conclusion.conclude(),
+    conclusionOf: async () => (await this.conclusion.state()).kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
