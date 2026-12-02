@@ -189,6 +189,28 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.frames("ops")).toHaveLength(0);
   });
 
+  it("a socket torn down while its submit is re-checked cannot start a run (#595/#598)", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, {
+      authorize: async () => MEMBER,
+      canSubmit: () => gate.then(() => true),
+    });
+    const socket = await connect(sockets);
+    const delivering = deliver(sockets, socket, { type: "submit", id: "s1", input: "被登出後還送得出嗎" });
+    await Promise.resolve();
+    expect(harness.visited).toEqual([]);
+    await sockets.disconnectUser("u1");
+    release();
+    await delivering;
+    expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(harness.visited).toEqual([]);
+    expect(socket.sent.some((frame) => frame.type === "result" && frame.id === "s1")).toBe(false);
+  });
+
   it("notifyRunFailure skips detached sockets", async () => {
     const harness = new FakeHarness();
     const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });

@@ -353,9 +353,13 @@ export class ChatSockets {
   async #dispatch(socket: Connection, message: ClientMessage) {
     const record = this.#connections.get(socket);
     const identity = record?.identity;
-    const binding = record?.binding ?? UNBOUND;
-    if (binding.kind === "btw" && !(await this.#isBtwSession(binding.session))) throw new UnknownSessionError();
-    const handleOf = () => this.#harness.session(sessionOf(binding));
+    if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
+      throw new UnknownSessionError();
+    }
+    // Teardown (refuse, revoke, disconnect, close) can happen during the awaits below; the session is resolved from
+    // the live binding, and submits and forks may only proceed while the record that revalidated is still attached.
+    const handleOf = () => this.#harness.session(sessionOf(this.#connections.get(socket)?.binding ?? UNBOUND));
+    const detached = () => record !== undefined && this.#connections.get(socket) !== record;
     switch (message.type) {
       case "submit": {
         if (typeof message.input !== "string") throw new Error("Invalid input");
@@ -364,6 +368,7 @@ export class ChatSockets {
         if (canSubmit) {
           if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
         }
+        if (detached()) throw new SubmitForbiddenError();
         const input = DialogueInputSchema.parse({ text: message.input });
         const submitRoute = this.#submitRoute;
         if (submitRoute) {
@@ -389,6 +394,7 @@ export class ChatSockets {
           if (canSubmit) {
             if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
           }
+          if (detached()) throw new SubmitForbiddenError();
           session = await openBtw();
         } else {
           if (typeof message.session !== "string" || !(await this.#isBtwSession(message.session))) {
