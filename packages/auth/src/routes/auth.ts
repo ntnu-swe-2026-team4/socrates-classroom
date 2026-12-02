@@ -35,7 +35,6 @@ import {
   one,
   run,
   DUMMY_HASH,
-  accountState,
   emailVerifyBinding,
   emailChangeCancelBinding,
   endReauth,
@@ -47,6 +46,7 @@ import {
   passwordResetBinding,
   readReauth,
   requireReauth,
+  requireAccountState,
   resumeSession,
   sealAccountToken,
   sealPayload,
@@ -64,8 +64,8 @@ import {
   allowIdentifier,
   clearIdentifierLimit,
   enforceIpLimit,
-  failLimited,
   fail,
+  failLimited,
   langOf,
   newId,
   nowIso,
@@ -76,6 +76,15 @@ import {
   validateJson,
   uniqueViolationColumns,
 } from "@socrates/lib";
+import {
+  HAS_EMAIL_LOGIN_METHOD,
+  LACKS_EMAIL_LOGIN_METHOD,
+  OAUTH_UNBIND_ALLOWED,
+  type MethodSetRow,
+  emailMethodOf,
+  identityPresence,
+  unbindDecision,
+} from "../identity-state";
 import type { AppEnv, Ctx } from "../env";
 import type { Context } from "hono";
 import type { ClassroomEventResource } from "@socrates/contract";
@@ -191,12 +200,28 @@ function previousImageKey(userId: string, token: string | null): string | null {
   return avatarKey(userId, token.slice("image:".length));
 }
 
+/** Single cutoff judgment for the `pending_email` claim window: a pending
+ * address older than `EMAIL_CHANGE_TTL_MINUTES` is released (signup may claim
+ * it) and MUST be treated as absent everywhere it surfaces — identity
+ * overview, claim checks, and the promote UPDATE guard. */
+function pendingEmailOf(
+  row: { pending_email: string | null; pending_email_at: string | null },
+  now = Date.now(),
+): string | null {
+  if (row.pending_email === null || row.pending_email_at === null) return null;
+  const at = Date.parse(row.pending_email_at);
+  return Number.isFinite(at) && at > now - EMAIL_CHANGE_TTL_MINUTES * 60_000 ? row.pending_email : null;
+}
+
+function pendingEmailCutoff(now = Date.now()): string {
+  return new Date(now - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
+}
+
 async function emailPendingClaimed(db: Db, email: string, excludeId = ""): Promise<boolean> {
-  const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
   const row = await one<{ id: string }>(
     db,
     "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id != $id",
-    { email, cutoff, id: excludeId },
+    { email, cutoff: pendingEmailCutoff(), id: excludeId },
   );
   return row !== null;
 }
@@ -292,34 +317,28 @@ async function beginOAuth(c: Ctx, provider: OAuthProvider, draft: OAuthPendingDr
   return runtime.authorizeUrl(pending);
 }
 
-async function identityPresence(c: Ctx, userId: string, method: string): Promise<boolean> {
-  if (method === "email") {
-    const row = await one<{ ok: number }>(
-      c.env.DB,
-      "SELECT 1 AS ok FROM users WHERE id = $id AND email IS NOT NULL AND password_hash IS NOT NULL",
-      { id: userId },
-    );
-    return row !== null;
-  }
-  const row = await one<{ ok: number }>(
-    c.env.DB,
-    "SELECT 1 AS ok FROM user_identities WHERE user_id = $id AND provider = $provider",
-    { id: userId, provider: method },
+async function failUnbind(db: ParticipantDb, userId: string, method: "email" | OAuthProvider): Promise<never> {
+  const row = await one<MethodSetRow>(
+    db,
+    `SELECT email, password_hash, email_verified_at,
+            (SELECT COUNT(*) FROM user_identities WHERE user_id = users.id) AS oauth_identities
+     FROM users WHERE id = $id`,
+    { id: userId },
   );
-  return row !== null;
+  const providerBound = method === "email" ? false : await identityPresence(db, userId, method);
+  const decision = row ? unbindDecision(row, method, providerBound) : { kind: "identity_not_found" as const };
+  if (decision.kind === "allowed") fail(409, "conflict");
+  fail(decision.kind === "identity_not_found" ? 404 : 409, decision.kind);
 }
 
-async function failUnbind(c: Ctx, userId: string, method: string): Promise<never> {
-  if (!(await identityPresence(c, userId, method))) fail(404, "identity_not_found");
-  if (method !== "email") {
-    const fallback = await one<{ ok: number }>(
-      c.env.DB,
-      "SELECT 1 AS ok FROM users WHERE id = $id AND email IS NOT NULL AND password_hash IS NOT NULL",
-      { id: userId },
-    );
-    if (fallback) fail(409, "last_verified_method");
-  }
-  fail(409, "last_login_method");
+/** Unbind must rotate the session to the bumped version before reissuing the
+ * reauth window against that same version; this helper is the only way the
+ * pair is issued, and the version always comes from the persisted account
+ * row (requireAccountState), never a defaulted read. */
+async function resumeSessionWithReauth(c: Ctx, user: User, expiresAt: number): Promise<void> {
+  const state = await requireAccountState(c.env.DB, user.id);
+  await resumeSession(c, user, state.version);
+  await issueReauth(c, user.id, state.version, expiresAt);
 }
 
 export function authRoutes(ports: IdentityPorts) {
@@ -425,8 +444,8 @@ export function authRoutes(ports: IdentityPorts) {
         { id: user.id, next: await hashPassword(input.newPassword), current: row.password_hash },
       );
       if (!updated.meta.changes) fail(409, "conflict");
-      const state = await accountState(c.env.DB, user.id);
-      await resumeSession(c, user, state?.version ?? 0);
+      const state = await requireAccountState(c.env.DB, user.id);
+      await resumeSession(c, user, state.version);
       endReauth(c);
       return c.body(null, 204);
     })
@@ -442,11 +461,10 @@ export function authRoutes(ports: IdentityPorts) {
       if (row.email === null) fail(409, "email_not_set");
       await requireReauth(c);
       if (input.email === row.email) return c.body(null, 204);
-      const cutoff = new Date(Date.now() - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
       const claimed = await one<{ id: string }>(
         c.env.DB,
         "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id != $id",
-        { email: input.email, cutoff, id: user.id },
+        { email: input.email, cutoff: pendingEmailCutoff(), id: user.id },
       );
       if (claimed) fail(409, "email_taken");
       const at = nowIso();
@@ -537,21 +555,23 @@ export function authRoutes(ports: IdentityPorts) {
       async (c) => {
         const input = c.req.valid("json");
         const claims = await openAccountToken({ env: c.env }, "email_change_verify", input.token, async (uid) => {
-          const row = await one<{ email: string | null; pending_email: string | null }>(
-            c.env.DB,
-            "SELECT email, pending_email FROM users WHERE id = $id",
-            { id: uid },
-          );
-          return [row?.pending_email ? emailVerifyBinding(row.pending_email) : null, row];
+          const row = await one<{
+            email: string | null;
+            pending_email: string | null;
+            pending_email_at: string | null;
+          }>(c.env.DB, "SELECT email, pending_email, pending_email_at FROM users WHERE id = $id", { id: uid });
+          const pending = row ? pendingEmailOf(row) : null;
+          return [pending === null ? null : emailVerifyBinding(pending), row];
         });
         const row = claims?.context;
-        if (!claims || !row?.pending_email) fail(400, "verify_token_invalid");
+        const pending = row ? pendingEmailOf(row) : null;
+        if (!claims || pending === null) fail(400, "verify_token_invalid");
         const promoted = await run(
           c.env.DB,
           `UPDATE users
            SET email = pending_email, pending_email = NULL, pending_email_at = NULL, email_verified_at = $at
-           WHERE id = $id AND pending_email = $pending AND email IS NOT NULL`,
-          { id: claims.uid, pending: row.pending_email, at: nowIso() },
+           WHERE id = $id AND pending_email = $pending AND email IS NOT NULL AND pending_email_at > $cutoff`,
+          { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff() },
         ).catch((error: unknown) => {
           if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
             fail(409, "email_taken");
@@ -576,7 +596,7 @@ export function authRoutes(ports: IdentityPorts) {
           const ok = await verifyPassword(input.password, row?.password_hash ?? DUMMY_HASH);
           if (!row || !ok) fail(401, "unauthorized");
           if (row.disabled_at !== null) fail(403, "account_disabled");
-          if (row.email_verified_at === null && row.has_identity === 1) fail(403, "email_unverified");
+          if (emailMethodOf(row).kind === "unverified" && row.has_identity === 1) fail(403, "email_unverified");
           const user = toUser(row);
           const start = await startSession(c, user);
           if (start.kind === "user_missing") fail(401, "unauthorized");
@@ -621,15 +641,15 @@ export function authRoutes(ports: IdentityPorts) {
       );
       if (clash) fail(409, "name_taken");
       if (emailTaken && !reclaiming) fail(409, "conflict");
-      const takenId = reclaiming
+      const taken = reclaiming
         ? await takeoverStaleUnverified(c.env.DB, input.email, { name: input.name, hash, lang: langOf(c) })
         : null;
-      if (reclaiming && !takenId) fail(409, "conflict");
-      const id = takenId ?? newId("u_");
+      if (reclaiming && !taken) fail(409, "conflict");
+      const id = taken ?? newId("u_");
       const at = nowIso();
       try {
         const statements: Array<{ sql: string; params: Record<string, unknown> }> = [];
-        if (!takenId) {
+        if (!taken) {
           statements.push({
             sql: "INSERT INTO users (id, name, email, password_hash, lang, created_at) VALUES ($id, $name, $email, $hash, $lang, $at)",
             params: { id, name: input.name, email: input.email, hash, at, lang: langOf(c) },
@@ -643,7 +663,7 @@ export function authRoutes(ports: IdentityPorts) {
       } catch (error) {
         const pairs = uniqueViolationColumns(error);
         if (pairs.length === 0) throw error;
-        if (takenId && pairs.some(([table]) => table === "members")) {
+        if (taken && pairs.some(([table]) => table === "members")) {
           await run(
             c.env.DB,
             "UPDATE members SET name = $name, tos_accepted_at = $at WHERE classroom_id = $cid AND user_id = $uid",
@@ -659,6 +679,8 @@ export function authRoutes(ports: IdentityPorts) {
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       await ports.ensureParticipant(c.env.DB, classroom.current_activity_id, user, at);
+      // startSession reads the version fresh from the account row (after the
+      // takeover bump), so a concurrent bump can never invalidate the token.
       if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
       return c.json(user);
     })
@@ -678,13 +700,13 @@ export function authRoutes(ports: IdentityPorts) {
       } catch (error) {
         if (!uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email"))
           throw error;
-        const takenId = await takeoverStaleUnverified(c.env.DB, input.email, {
+        const overtook = await takeoverStaleUnverified(c.env.DB, input.email, {
           name: input.name,
           hash,
           lang: langOf(c),
         });
-        if (!takenId) fail(409, "email_taken");
-        id = takenId;
+        if (!overtook) fail(409, "email_taken");
+        id = overtook;
       }
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
@@ -846,9 +868,15 @@ export function authRoutes(ports: IdentityPorts) {
     .get("/me/identities", async (c) => {
       const user = requireUser(c);
       const version = sessionVersionOf(c);
-      const row = await one<{ email: string | null; email_verified_at: string | null; pending_email: string | null }>(
+      const row = await one<{
+        email: string | null;
+        password_hash: string | null;
+        email_verified_at: string | null;
+        pending_email: string | null;
+        pending_email_at: string | null;
+      }>(
         c.env.DB,
-        "SELECT email, email_verified_at, pending_email FROM users WHERE id = $id",
+        "SELECT email, email_verified_at, password_hash, pending_email, pending_email_at FROM users WHERE id = $id",
         { id: user.id },
       );
       const linked = await all<{ provider: string; email: string | null; created_at: string }>(
@@ -858,9 +886,13 @@ export function authRoutes(ports: IdentityPorts) {
       );
       const reauth = await readReauth(c);
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
+      const emailMethod = row ? emailMethodOf(row) : null;
       return c.json({
-        email: row?.email ? { email: row.email, verified: row.email_verified_at !== null } : null,
-        pendingEmail: row?.pending_email ?? null,
+        email:
+          emailMethod && emailMethod.kind !== "none"
+            ? { email: emailMethod.email, verified: emailMethod.kind === "verified" }
+            : null,
+        pendingEmail: row ? pendingEmailOf(row) : null,
         oauth: linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
             ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
@@ -878,7 +910,7 @@ export function authRoutes(ports: IdentityPorts) {
         const { version } = await requireReauth(c);
         const provider = c.req.param("provider");
         if (!isOAuthProvider(provider)) fail(404, "not_found");
-        if (await identityPresence(c, user.id, provider)) fail(409, "provider_already_linked");
+        if (await identityPresence(c.env.DB, user.id, provider)) fail(409, "provider_already_linked");
         const returnTo = safeReturnTo(c.req.valid("json").returnTo);
         const url = await beginOAuth(c, provider, { provider, intent: "bind", uid: user.id, ver: version, returnTo });
         if (!url) fail(409, "oauth_unavailable");
@@ -901,7 +933,7 @@ export function authRoutes(ports: IdentityPorts) {
       const updated = await run(
         c.env.DB,
         `UPDATE users SET email = $email, password_hash = $hash, email_verified_at = NULL
-         WHERE id = $id AND email IS NULL AND password_hash IS NULL`,
+         WHERE id = $id AND ${LACKS_EMAIL_LOGIN_METHOD}`,
         { id: user.id, email: input.email, hash },
       ).catch((error: unknown) => {
         if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
@@ -917,37 +949,35 @@ export function authRoutes(ports: IdentityPorts) {
       const user = requireUser(c);
       const { exp } = await requireReauth(c);
       const method = c.req.param("method");
+      if (method !== "email" && !isOAuthProvider(method)) fail(404, "not_found");
       if (method === "email") {
         const updated = await run(
           c.env.DB,
           `UPDATE users
            SET email = NULL, password_hash = NULL, email_verified_at = NULL, session_version = session_version + 1
            WHERE id = $id
-             AND email IS NOT NULL AND password_hash IS NOT NULL
+             AND ${HAS_EMAIL_LOGIN_METHOD}
              AND EXISTS (SELECT 1 FROM user_identities WHERE user_id = $id)`,
           { id: user.id },
         );
-        if (!updated.meta.changes) await failUnbind(c, user.id, method);
-      } else if (isOAuthProvider(method)) {
-        const removed = await run(
-          c.env.DB,
-          `DELETE FROM user_identities
-           WHERE user_id = $id AND provider = $provider
-             AND (EXISTS (SELECT 1 FROM users
-                          WHERE id = $id AND email IS NOT NULL AND password_hash IS NOT NULL
-                            AND email_verified_at IS NOT NULL)
-                  OR (SELECT COUNT(*) FROM user_identities WHERE user_id = $id) > 1)`,
-          { id: user.id, provider: method },
-        );
-        if (!removed.meta.changes) await failUnbind(c, user.id, method);
-        await run(c.env.DB, "UPDATE users SET session_version = session_version + 1 WHERE id = $id", { id: user.id });
+        if (!updated.meta.changes) await failUnbind(c.env.DB, user.id, method);
       } else {
-        fail(404, "not_found");
+        // One atomic batch, both statements gated by the same pre-delete
+        // guard: a refused unbind bumps nothing, and a successful one can
+        // never leave the session-version bump behind if the batch aborts.
+        const results = await batch(c.env.DB, [
+          {
+            sql: `UPDATE users SET session_version = session_version + 1 WHERE id = $id AND ${OAUTH_UNBIND_ALLOWED}`,
+            params: { id: user.id, provider: method },
+          },
+          {
+            sql: `DELETE FROM user_identities WHERE user_id = $id AND provider = $provider AND ${OAUTH_UNBIND_ALLOWED}`,
+            params: { id: user.id, provider: method },
+          },
+        ]);
+        if (!results[0]?.meta.changes) await failUnbind(c.env.DB, user.id, method);
       }
-      const state = await accountState(c.env.DB, user.id);
-      const version = state?.version ?? 0;
-      await resumeSession(c, user, version);
-      await issueReauth(c, user.id, version, exp);
+      await resumeSessionWithReauth(c, user, exp);
       return c.body(null, 204);
     })
     .post(
@@ -971,8 +1001,11 @@ export function authRoutes(ports: IdentityPorts) {
         if (account?.email) {
           const allowed = await allowIdentifier(c, FORGOT_EMAIL_SCOPE, account.email, 1, FORGOT_EMAIL_COOLDOWN_MS);
           if (allowed) {
-            const base = c.env.PUBLIC_BASE_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
-            const mail = { to: account.email, lang: account.lang, link: `${base}/reset-password#token=${token}` };
+            const mail = {
+              to: account.email,
+              lang: account.lang,
+              link: `${publicBase(c)}/reset-password#token=${token}`,
+            };
             c.executionCtx.waitUntil(
               sendPasswordResetEmail(c.env, { ...mail, minutes: PASSWORD_RESET_TTL_MINUTES }).catch(
                 (error: unknown) => {
@@ -1023,7 +1056,7 @@ interface ProviderRuntime {
 }
 
 function providerRuntime(c: Ctx, provider: OAuthProvider): ProviderRuntime | null {
-  const base = c.env.PUBLIC_BASE_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
+  const base = publicBase(c);
   if (provider === "google") {
     const clientId = c.env.GOOGLE_CLIENT_ID;
     const clientSecret = c.env.GOOGLE_CLIENT_SECRET;

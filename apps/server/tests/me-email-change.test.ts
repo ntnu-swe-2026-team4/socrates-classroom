@@ -314,4 +314,56 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     expect(res.status).toBe(204);
     expect(sent.length).toBe(0);
   });
+
+  test("an expired pending email is displayed as no pending (#602)", async () => {
+    const { request } = mailbox();
+    const oldEmail = `expired-old-${crypto.randomUUID()}@example.com`;
+    const newEmail = `expired-new-${crypto.randomUUID()}@example.com`;
+    const { id, session } = await signupAt(oldEmail);
+    const reauth = await reauthOf(session);
+    await requestChange(request, session, newEmail, reauth);
+
+    const fresh = await request("/api/me/identities", { headers: { Cookie: `${session}; ${reauth}` } });
+    expect(str(await fresh.json(), "pendingEmail")).toBe(newEmail);
+
+    await run(env.DB, "UPDATE users SET pending_email_at = $at WHERE id = $id", {
+      id,
+      at: new Date(Date.now() - 31 * 60_000).toISOString(),
+    });
+    const lapsed = await request("/api/me/identities", { headers: { Cookie: `${session}; ${reauth}` } });
+    expect(field(await lapsed.json(), "pendingEmail")).toBeNull();
+  });
+
+  test("a lapsed pending claim cannot be promoted even while its token is still alive (#602)", async () => {
+    const { request, sent } = mailbox();
+    const oldEmail = `lapse-old-${crypto.randomUUID()}@example.com`;
+    const newEmail = `lapse-new-${crypto.randomUUID()}@example.com`;
+    const { id, session } = await signupAt(oldEmail);
+    const reauth = await reauthOf(session);
+    await requestChange(request, session, newEmail, reauth);
+    const verifyMail = must(
+      sent.find((mail) => mail.to === newEmail),
+      "verify mail",
+    );
+
+    await run(env.DB, "UPDATE users SET pending_email_at = $at WHERE id = $id", {
+      id,
+      at: new Date(Date.now() - 31 * 60_000).toISOString(),
+    });
+    const lapsed = await request("/api/auth/email/change/verify", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ token: tokenOf(verifyMail, "#change") }),
+    });
+    expect(lapsed.status).toBe(400);
+    expect(str(await lapsed.json(), "code")).toBe("verify_token_invalid");
+
+    const row = await one<{ email: string | null; pending_email: string | null }>(
+      env.DB,
+      "SELECT email, pending_email FROM users WHERE id = $id",
+      { id },
+    );
+    expect(row?.email).toBe(oldEmail);
+    expect(row?.pending_email).toBe(newEmail);
+  });
 });

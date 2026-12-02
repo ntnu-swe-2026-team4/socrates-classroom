@@ -27,6 +27,7 @@ import {
   validateJson,
 } from "@socrates/lib";
 import type { AppEnv } from "../env";
+import { patched } from "../patch";
 
 interface AdminKeyRow {
   id: string;
@@ -46,6 +47,40 @@ interface ModelRow {
   model: string;
   max_concurrency: number | null;
   sort_order: number;
+}
+
+export type DisableState =
+  | { kind: "enabled" }
+  | { kind: "disabled"; by: string | null; at: string }
+  | { kind: "orphan_author"; by: string };
+
+/** Total parser for the managed-disable state. `disabled_at` is the state
+ * carrier: a timestamp means the key is disabled, and `disabled_by` is author
+ * metadata that `ON DELETE SET NULL` may clear independently when the author
+ * account is deleted (the key must stay disabled — migration 028 aborts only
+ * the one illegal shape, an author without a timestamp, and the gateway
+ * enables a key on `disabled_at IS NULL`). The parser stays total (not a
+ * throw) so a legacy orphan-author row degrades fail-closed instead of
+ * failing every request that merely lists keys. */
+export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
+  if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
+  if (row.disabled_by !== null) return { kind: "orphan_author", by: row.disabled_by };
+  return { kind: "enabled" };
+}
+
+/** Fail-closed projection for the admin console: an orphan-author row renders
+ * as disabled (never as enabled), with `warnDisableCorruption` supplying the
+ * observability the old throw gave — without letting one bad row take down
+ * the whole key list or block healthy-key mutations. */
+function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
+  if (state.kind === "enabled") return { disabled: false, disabledAt: null };
+  return { disabled: true, disabledAt: state.kind === "disabled" ? state.at : null };
+}
+
+function warnDisableCorruption(where: string, target: string): void {
+  console.warn(
+    `[admin-keys] teacher_keys ${target}: disabled_by without disabled_at in ${where}; rendering fail-closed`,
+  );
 }
 
 async function loadAdminKey(db: D1Database, id: string): Promise<AdminKeyRow | null> {
@@ -97,22 +132,24 @@ export function adminKeyRoutes() {
         legMap.set(key, list);
       }
       return c.json(
-        rows.map(
-          (row): AdminTeacherKeyStatus => ({
+        rows.map((row) => {
+          const state = disableStateOf(row);
+          if (state.kind === "orphan_author")
+            warnDisableCorruption("GET /admin/teacher-keys", `${row.user_id}/${row.provider_id}`);
+          return {
             userId: row.user_id,
             userName: row.user_name,
             userEmail: row.user_email,
             provider: row.provider_id,
             last4: row.last4,
-            disabled: row.disabled_by !== null,
-            disabledAt: row.disabled_at,
+            ...disableFieldsOf(state),
             monthlyQuotaUsd: row.monthly_quota_usd,
             monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
             monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
             updatedAt: row.updated_at,
             models: legMap.get(usageKey(row.user_id, row.provider_id)) ?? [],
-          }),
-        ),
+          } satisfies AdminTeacherKeyStatus;
+        }),
       );
     })
     .patch(
@@ -125,25 +162,30 @@ export function adminKeyRoutes() {
         const userId = c.req.param("userId");
         const provider = c.req.param("provider");
         const input = c.req.valid("json");
-        const target = await one<{ last4: string; disabled_by: string | null }>(
+        const target = await one<{ last4: string; disabled_by: string | null; disabled_at: string | null }>(
           c.env.DB,
-          "SELECT last4, disabled_by FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+          "SELECT last4, disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
           { uid: userId, pid: provider },
         );
         if (!target) fail(404, "not_found");
-        if ((target.disabled_by !== null) === input.disabled) {
+        const targetState = disableStateOf(target);
+        if (targetState.kind === "orphan_author") {
+          warnDisableCorruption("PATCH /admin/teacher-keys", `${userId}/${provider}`);
+        }
+        // Only a row whose parsed state exactly matches the request is a no-op;
+        // an orphan-author row falls through to the paired write below, which
+        // repairs it.
+        if (
+          (targetState.kind === "disabled" && input.disabled) ||
+          (targetState.kind === "enabled" && !input.disabled)
+        ) {
           const unchanged = await one<{ disabled_by: string | null; disabled_at: string | null }>(
             c.env.DB,
             "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
             { uid: userId, pid: provider },
           );
           if (!unchanged) fail(500, "internal_error");
-          return c.json({
-            userId,
-            provider,
-            disabled: unchanged.disabled_by !== null,
-            disabledAt: unchanged.disabled_at,
-          });
+          return c.json({ userId, provider, ...disableFieldsOf(disableStateOf(unchanged)) });
         }
         if (input.disabled) {
           await batchWithAdminAction(
@@ -158,7 +200,7 @@ export function adminKeyRoutes() {
               actorId: actor.id,
               action: "teacher_key.disable",
               target: `teacher_key:${userId}/${provider}`,
-              before: { last4: target.last4, disabled: target.disabled_by !== null },
+              before: { last4: target.last4, disabled: targetState.kind !== "enabled" },
               after: { last4: target.last4, disabled: true },
             },
           );
@@ -175,7 +217,7 @@ export function adminKeyRoutes() {
               actorId: actor.id,
               action: "teacher_key.enable",
               target: `teacher_key:${userId}/${provider}`,
-              before: { last4: target.last4, disabled: target.disabled_by !== null },
+              before: { last4: target.last4, disabled: targetState.kind !== "enabled" },
               after: { last4: target.last4, disabled: false },
             },
           );
@@ -186,12 +228,7 @@ export function adminKeyRoutes() {
           { uid: userId, pid: provider },
         );
         if (!updated) fail(500, "internal_error");
-        return c.json({
-          userId,
-          provider,
-          disabled: updated.disabled_by !== null,
-          disabledAt: updated.disabled_at,
-        });
+        return c.json({ userId, provider, ...disableFieldsOf(disableStateOf(updated)) });
       },
     )
     .get("/admin/platform-chain", async (c) => {
@@ -363,24 +400,24 @@ export function adminKeyRoutes() {
         const target = await loadAdminKey(c.env.DB, c.req.param("id"));
         if (!target) fail(404, "not_found");
         const input = c.req.valid("json");
-        const keyEnc = input.key === undefined ? null : await encryptKey(c.env, input.key);
-        const last4 = input.key === undefined ? null : input.key.slice(-4);
-        const maxConcurrency = ("maxConcurrency" in input ? input.maxConcurrency : target.max_concurrency) ?? null;
-        const monthlyQuotaUsd = ("monthlyQuotaUsd" in input ? input.monthlyQuotaUsd : target.monthly_quota_usd) ?? null;
+        const keyPatch =
+          input.key === undefined ? null : { enc: await encryptKey(c.env, input.key), last4: input.key.slice(-4) };
+        const maxConcurrency = patched(input.maxConcurrency, target.max_concurrency);
+        const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, target.monthly_quota_usd);
+        const assignments = [
+          ...(keyPatch ? ["key_enc = $enc", "last4 = $last4"] : []),
+          "max_concurrency = $maxConcurrency",
+          "monthly_quota_usd = $quota",
+          "updated_at = $at",
+        ];
         await batchWithAdminAction(
           c.env.DB,
           [
             {
-              sql: `UPDATE admin_keys SET
-                  key_enc = COALESCE($enc, key_enc),
-                  last4 = COALESCE($last4, last4),
-                  max_concurrency = $maxConcurrency,
-                  monthly_quota_usd = $quota,
-                  updated_at = $at
-                WHERE id = $id`,
+              sql: `UPDATE admin_keys SET ${assignments.join(", ")} WHERE id = $id`,
               params: {
-                enc: keyEnc,
-                last4,
+                enc: keyPatch?.enc,
+                last4: keyPatch?.last4,
                 maxConcurrency,
                 quota: monthlyQuotaUsd,
                 at: nowIso(),
@@ -398,7 +435,12 @@ export function adminKeyRoutes() {
               maxConcurrency: target.max_concurrency,
               monthlyQuotaUsd: target.monthly_quota_usd,
             },
-            after: { provider: target.provider_id, last4: last4 ?? target.last4, maxConcurrency, monthlyQuotaUsd },
+            after: {
+              provider: target.provider_id,
+              last4: keyPatch?.last4 ?? target.last4,
+              maxConcurrency,
+              monthlyQuotaUsd,
+            },
           },
         );
         const updated = await loadAdminKey(c.env.DB, target.id);
@@ -479,8 +521,7 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
-      const maxConcurrency =
-        ("maxConcurrency" in input ? input.maxConcurrency : (existing?.max_concurrency ?? null)) ?? null;
+      const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing
         ? {
             sql: "UPDATE admin_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE admin_key_id = $id AND model = $model",

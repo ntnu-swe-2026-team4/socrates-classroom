@@ -26,11 +26,13 @@ export function sessionVersionOf<E extends RequestVars>(c: Context<E>): number |
 
 export interface RateLimiterStub {
   allow(limit: number, windowMs: number): Promise<boolean>;
-  check(key: string, limit: number, windowMs: number): Promise<boolean>;
-  record(key: string, windowMs: number): Promise<void>;
   allowKey(key: string, limit: number, windowMs: number): Promise<boolean>;
+  gate(key: string, limit: number, windowMs: number): Promise<KeyedGate>;
+  release(key: string, token: number): Promise<void>;
   clear(key: string): Promise<void>;
 }
+
+export type KeyedGate = { kind: "allowed"; token: number } | { kind: "blocked" };
 
 export interface RateLimiterBindings {
   RateLimiter: {
@@ -151,10 +153,14 @@ function unavailable(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Limiter unavailability must fail open rather than block legitimate
+ * traffic; a deliberate `ApiError` (e.g. the 429 raised by a gate) is never
+ * swallowed. */
 async function failOpen<T>(what: string, action: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await action();
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     console.warn(`[rate-limit] unavailable, ${what}`, unavailable(error));
     return fallback;
   }
@@ -183,6 +189,105 @@ async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: st
     key,
     limiter: c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${shard}`)),
   };
+}
+
+export interface IdentifierAttempt {
+  limiter: RateLimiterStub;
+  key: string;
+  token: number;
+}
+
+/** Gates one identifier-scoped attempt atomically: the gate decision and the
+ * hit reservation are a single RateLimiter operation. Returns the reserved
+ * attempt, or null when the limiter is unavailable (fail-open) and there is
+ * nothing to settle. Callers keep the reservation for outcomes that must
+ * count (failed login) and discard it via `discardIdentifierAttempt` for
+ * outcomes that must not. */
+export async function gateIdentifier<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<IdentifierAttempt | null> {
+  try {
+    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    const gate = await limiter.gate(key, limit, windowMs);
+    if (gate.kind === "blocked") fail(429, "rate_limited");
+    return { limiter, key, token: gate.token };
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    console.warn("[rate-limit] unavailable, allowing request", unavailable(error));
+    return null;
+  }
+}
+
+export async function discardIdentifierAttempt(attempt: IdentifierAttempt | null): Promise<void> {
+  if (!attempt) return;
+  try {
+    await attempt.limiter.release(attempt.key, attempt.token);
+  } catch (error) {
+    console.warn("[rate-limit] unavailable, skipping discard", unavailable(error));
+  }
+}
+
+/** How a gated attempt settles its reservation: `count_failure` keeps it (the
+ * attempt counts toward the lockout), `release` withdraws it, `clear` wipes
+ * the whole key (the attempt succeeded and resets prior failures). */
+export type GateOutcome = "count_failure" | "release" | "clear";
+
+/** A gated attempt's verdict. Failure outcomes carry the response to fail with
+ * after the reservation is settled; the `clear` outcome carries the success
+ * value. Every exit path of the attempt MUST be one of these — that is what
+ * makes an unsettled reservation unrepresentable. */
+export type GateVerdict<T> =
+  | { outcome: "count_failure" | "release"; failWith: { status: FailStatus; code: ErrorCode } }
+  | { outcome: "clear"; value: T };
+
+async function settleIdentifierGate<E extends RateLimitEnv>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  reserved: IdentifierAttempt | null,
+  outcome: GateOutcome,
+): Promise<void> {
+  if (outcome === "release" && reserved) await discardIdentifierAttempt(reserved);
+  if (outcome === "clear") await clearIdentifierLimit(c, scope, identifier);
+}
+
+/** Runs `attempt` inside a settled gate: reserves one identifier-scoped hit up
+ * front (failing 429 when blocked), requires the attempt to return an explicit
+ * `GateVerdict`, and settles the reservation before returning or rethrowing —
+ * a caller structurally cannot forget to settle. Exit-path defaults:
+ * `count_failure`/`release`/`clear` verdicts settle as declared, then failure
+ * verdicts fail with their carried response; an `ApiError` escaping the
+ * attempt counts as the attempt's failure (the reservation stays); any
+ * unexpected exception releases the reservation (fail-open — an internal
+ * error must not push a user toward lockout) and rethrows. */
+export async function withIdentifierGate<E extends RateLimitEnv, T>(
+  c: Context<E>,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+  attempt: () => Promise<GateVerdict<T>>,
+): Promise<T> {
+  const reserved = await gateIdentifier(c, scope, identifier, limit, windowMs);
+  let settled = false;
+  const settle = async (outcome: GateOutcome): Promise<void> => {
+    if (settled) return;
+    settled = true;
+    await settleIdentifierGate(c, scope, identifier, reserved, outcome);
+  };
+  try {
+    const verdict = await attempt();
+    await settle(verdict.outcome);
+    if (verdict.outcome === "clear") return verdict.value;
+    fail(verdict.failWith.status, verdict.failWith.code);
+  } catch (error) {
+    await settle(error instanceof ApiError ? "count_failure" : "release");
+    throw error;
+  }
 }
 
 export async function allowIdentifier<E extends RateLimitEnv>(
@@ -215,26 +320,15 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
   }
 }
 
-async function recordIdentifierHit<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  windowMs: number,
-): Promise<void> {
-  try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
-    await limiter.record(key, windowMs);
-  } catch (error) {
-    console.warn("[rate-limit] unavailable, skipping record", unavailable(error));
-  }
-}
-
 /**
- * One guarded attempt under a per-identifier failure limit: the limit is
- * enforced up front, then the attempt runs and the SAME call site either
- * records the hit (failure) or clears the count (success) — check and record
- * cannot drift apart across code paths. The guarded callback comes first and
- * the limiter config last, so the attempt reads as the subject of the call.
+ * One guarded attempt under a per-identifier failure limit, with the classic
+ * callback contract (`isFailure` decides which throws count) expressed over
+ * `withIdentifierGate`, so check and record are a single atomic RateLimiter
+ * operation and every exit path settles through the gate. The guarded
+ * callback comes first and the limiter config last, so the attempt reads as
+ * the subject of the call. A failing `ApiError` is rethrown as-is (counted by
+ * the gate); any other exit withdraws the reservation without touching prior
+ * failures, and success clears the count.
  */
 export async function failLimited<E extends RateLimitEnv, T>(
   c: Context<E>,
@@ -245,21 +339,17 @@ export async function failLimited<E extends RateLimitEnv, T>(
   limit: number,
   windowMs: number,
 ): Promise<T> {
-  const allowed = await failOpen(
-    "allowing request",
-    async () => {
-      const { key, limiter } = await identifierTarget(c, scope, identifier);
-      return await limiter.check(key, limit, windowMs);
-    },
-    true,
-  );
-  if (!allowed) fail(429, "rate_limited");
-  try {
-    const result = await attempt();
-    await clearIdentifierLimit(c, scope, identifier);
-    return result;
-  } catch (error) {
-    if (isFailure(error)) await recordIdentifierHit(c, scope, identifier, windowMs);
-    throw error;
-  }
+  return withIdentifierGate(c, scope, identifier, limit, windowMs, async (): Promise<GateVerdict<T>> => {
+    try {
+      return { outcome: "clear", value: await attempt() };
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const status = httpStatusOf(error.status);
+        if (status !== undefined && !isFailure(error)) {
+          return { outcome: "release", failWith: { status, code: error.code } };
+        }
+      }
+      throw error;
+    }
+  });
 }

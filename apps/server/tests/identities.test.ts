@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { afterEach, beforeAll, describe, expect, inject, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, inject, onTestFinished, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
-import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache } from "@socrates/auth/oauth";
+import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache, verifyGoogleIdToken } from "@socrates/auth/oauth";
 import { call, cookieOf, field, must, rows, str, verifyUserEmail } from "./helpers";
 import { run } from "@socrates/lib/d1";
 
@@ -38,8 +38,8 @@ async function rsaPair(): Promise<CryptoKeyPair> {
   return pair;
 }
 
-async function idToken(claims: Record<string, unknown>): Promise<string> {
-  const head = encodeJson({ alg: "RS256", kid: "kid-1", typ: "JWT" });
+async function idToken(claims: Record<string, unknown>, kid = "kid-1"): Promise<string> {
+  const head = encodeJson({ alg: "RS256", kid, typ: "JWT" });
   const body = encodeJson(claims);
   const sig = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
@@ -192,6 +192,61 @@ beforeAll(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   resetGoogleKeyCache();
+});
+
+describe("google JWKS cache (#603)", () => {
+  function mockJwks(publicJwk: object, delayMs = 0): { fetches(): number } {
+    let fetches = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (href === GOOGLE_JWKS_URL) {
+        fetches += 1;
+        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return Response.json(
+          { keys: [{ ...publicJwk, kid: "kid-1", alg: "RS256", use: "sig" }] },
+          { headers: { "Cache-Control": "max-age=60" } },
+        );
+      }
+      return new Response("unexpected", { status: 500 });
+    });
+    return { fetches: () => fetches };
+  }
+
+  test("concurrent misses share a single in-flight JWKS fetch", async () => {
+    const publicJwk = await crypto.subtle.exportKey("jwk", signingKey.publicKey);
+    const jwks = mockJwks(publicJwk, 25);
+    const token = await idToken(validClaims("id-jwks-singleflight")("nonce-single"));
+    const results = await Promise.all([
+      verifyGoogleIdToken(token, CLIENT_ID, "nonce-single").catch(() => null),
+      verifyGoogleIdToken(token, CLIENT_ID, "nonce-single").catch(() => null),
+      verifyGoogleIdToken(token, CLIENT_ID, "nonce-single").catch(() => null),
+    ]);
+    expect(results.every((profile) => profile !== null)).toBe(true);
+    expect(jwks.fetches()).toBe(1);
+  });
+
+  test("an expired cache is refreshed before the next verification", async () => {
+    const publicJwk = await crypto.subtle.exportKey("jwk", signingKey.publicKey);
+    const jwks = mockJwks(publicJwk);
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    await verifyGoogleIdToken(await idToken(validClaims("id-jwks-exp")("nonce-exp")), CLIENT_ID, "nonce-exp");
+    expect(jwks.fetches()).toBe(1);
+
+    now += 61_000;
+    await verifyGoogleIdToken(await idToken(validClaims("id-jwks-exp")("nonce-exp2")), CLIENT_ID, "nonce-exp2");
+    expect(jwks.fetches()).toBe(2);
+  });
+
+  test("an unknown kid forces one refetch before failing", async () => {
+    const publicJwk = await crypto.subtle.exportKey("jwk", signingKey.publicKey);
+    const jwks = mockJwks(publicJwk);
+    const token = await idToken(validClaims("id-jwks-rotated")("nonce-rot"), "kid-rotated");
+    await expect(verifyGoogleIdToken(token, CLIENT_ID, "nonce-rot")).rejects.toThrow();
+    expect(jwks.fetches()).toBe(2);
+  });
 });
 
 describe("verified-method gate alignment (#138 × #437)", () => {

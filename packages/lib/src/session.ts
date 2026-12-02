@@ -386,6 +386,17 @@ export async function accountState(db: Db, userId: string): Promise<AccountState
   return row ? { disabled: row.disabled_at !== null, version: row.session_version } : null;
 }
 
+/** The account state is a precondition for issuing any session: a missing row
+ * is an internal error, never a silent fallback to version 0 (which would mint
+ * a token no lookup can accept and hide the real fault). Every session issuer
+ * MUST take its version from here or from a guarded read-modify-write, never
+ * from a defaulted read. */
+export async function requireAccountState(db: Db, userId: string): Promise<AccountState> {
+  const state = await accountState(db, userId);
+  if (!state) fail(500, "internal_error");
+  return state;
+}
+
 export async function resumeSession<E extends SessionCtxBase>(
   c: Context<E>,
   user: User,

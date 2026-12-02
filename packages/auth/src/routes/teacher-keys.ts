@@ -4,6 +4,7 @@ import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@soc
 import { all, batch, one, run } from "@socrates/lib";
 import { fail, guardUser, nowIso, requireUser, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
+import { patched } from "../patch";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 
@@ -168,8 +169,7 @@ export function teacherKeyRoutes() {
         "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
         { uid: user.id, pid: provider, model: input.model },
       );
-      const maxConcurrency =
-        ("maxConcurrency" in input ? input.maxConcurrency : (existing?.max_concurrency ?? null)) ?? null;
+      const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       if (existing) {
         await run(
           c.env.DB,
@@ -211,9 +211,8 @@ export function teacherKeyRoutes() {
           { uid: user.id, pid: provider },
         );
         if (!existing) fail(404, "not_found");
-        const maxConcurrency = ("maxConcurrency" in input ? input.maxConcurrency : existing.max_concurrency) ?? null;
-        const monthlyQuotaUsd =
-          ("monthlyQuotaUsd" in input ? input.monthlyQuotaUsd : existing.monthly_quota_usd) ?? null;
+        const maxConcurrency = patched(input.maxConcurrency, existing.max_concurrency);
+        const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, existing.monthly_quota_usd);
         await run(
           c.env.DB,
           "UPDATE teacher_keys SET max_concurrency = $maxConcurrency, monthly_quota_usd = $quota, updated_at = $at WHERE user_id = $uid AND provider_id = $pid",
@@ -238,10 +237,8 @@ export function teacherKeyRoutes() {
         { uid: user.id, pid: provider },
       );
       const order = existing?.sort_order ?? (last?.n ?? -1) + 1;
-      const maxConcurrency =
-        ("maxConcurrency" in input ? input.maxConcurrency : (existing?.max_concurrency ?? null)) ?? null;
-      const monthlyQuotaUsd =
-        ("monthlyQuotaUsd" in input ? input.monthlyQuotaUsd : (existing?.monthly_quota_usd ?? null)) ?? null;
+      const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
+      const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, existing?.monthly_quota_usd ?? null);
       await run(
         c.env.DB,
         `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd)

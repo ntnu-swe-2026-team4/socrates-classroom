@@ -58,7 +58,7 @@ flowchart LR
 - **方式層閘門**：未驗證的 email＋密碼 MUST NOT 作為登入憑證。若帳號已綁定 SSO 且 `email_verified_at IS NULL`，`POST /api/auth/login` 回 `403 email_unverified`（不發 session，引導改用已綁 SSO 或先完成驗證）。
 - **解綁保護**：移除登入方式前須通過 re-auth，且帳號 MUST 至少保留一種 verified 方式（僅剩未驗證 email＋密碼時回 `409 last_verified_method`）；解綁或變更密碼會遞增 `session_version` 登出其他裝置。
 - **Stale Takeover**：超過 `EMAIL_VERIFY_TTL_HOURS`（24 小時）仍未驗證的 email-only 帳號視同未證明信箱所有權，該地址可由他人重新註冊並覆寫（同步遞增 `session_version` 使舊 session 失效）。已驗證地址永不適用。
-- **Email 變更（`pending_email`）**：採單一 `pending_email` 欄位（部分 UNIQUE）與 30 分鐘佔用窗口，先驗證新址再原子切換 `users.email`（期間原登入與密碼找回不受影響），並同步寄送附 token 化取消連結之通知信至舊址。切換不遞增 `session_version`。
+- **Email 變更（`pending_email`）**：採單一 `pending_email` 欄位（部分 UNIQUE）與 30 分鐘佔用窗口，先驗證新址再原子切換 `users.email`（期間原登入與密碼找回不受影響），並同步寄送附 token 化取消連結之通知信至舊址。切換不遞增 `session_version`。窗口以 `EMAIL_CHANGE_TTL_MINUTES` 單一 cutoff 判斷：過期的 pending 對外（`/me/identities`）一律顯示為無 pending，且無法再 promote——不依賴 account token TTL 是否同步。
 - **用途隔離 Token**：驗證信、密碼重設信與換信取消信共用 `packages/lib/src/mail.ts` 與帳號 token 機制，但以不同用途金鑰（`email_verify`、`email_change_verify`、`password_reset`、`email_change_cancel`）隔離，互不可混用；每個用途的有效期由 `packages/lib` 的 `ACCOUNT_TOKEN_TTL_MS` 單一來源決定（簽發與驗證上限同源，token 無法超過其所屬用途的壽命）。
 
 > 歷史設計拍板紀錄（Discord 式無 mode 模型、Apple SSO 退場）見 [`decisions/README.md`](../decisions/README.md)。
