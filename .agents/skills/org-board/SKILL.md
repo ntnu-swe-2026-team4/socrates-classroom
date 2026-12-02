@@ -156,10 +156,10 @@ Do not conflate the two "waiting on decision" layers:
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Domain        | `教室`, `對話`, `查詢`, `防濫用`, `成本`, `報告`, `管理`                                                                                              | Product area (multi-select). Independent of `Epic`.                            |
 | Cross-cutting | `accessibility`                                                                                                                                     | Accessibility work (`apps/web/AGENTS.md` quality gate).                        |
-| Triage/state  | `good first issue`, `question`, `需要決策`                                                                                                           | `需要決策`: implementation issue conflicts with a prior decision; hold until decided. |
+| Triage/state  | `good first issue`, `question`                                                                                                                      | Onboarding or open clarification.                                              |
 | Release / PR  | `release`, `changelog:{breaking-change,deprecated,security,feature,enhancement,bugfix,documentation,translation}`                                     | PR labels only (`release` triggers `release.yml`; `changelog:*` feeds `.github/release.yml`). |
 
-- Do NOT create type labels (`bug`, `enhancement`, `documentation`, `實作`, `設計決策`, `removal`) — Issue Type owns classification.
+- Do NOT create type labels (`bug`, `enhancement`, `documentation`, `實作`, `設計決策`, `removal`) or workflow/status labels (`需要決策`, `in-progress`, etc.) — Org Issue Type and Project #2 `Status` own those dimensions.
 - Close duplicate/obsolete issues with `gh issue close <N> --reason duplicate`, comment/body `Superseded by #NN`, and link both ways.
 
 ## 6. CLI & GraphQL Playbook
