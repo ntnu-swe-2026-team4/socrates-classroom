@@ -21,8 +21,8 @@ Verified against live GitHub org settings on `2026-12-02`.
 - **Enabled built-in workflows**:
   - `Auto-add sub-issues to project`
   - `Item added to project`
-  - `Pull request linked to issue` → moves item to `In review` (requires closing keyword such as `Closes #NN` in PR body, not just the PR title)
-  - `Pull request merged` / `Item closed` / `Auto-close issue` → moves item to `Done`
+  - `Pull request linked to issue` (does **not** reliably transition items to `In review` — ready-for-review PRs frequently remain in `In progress`, and issues whose PR merged without closing them stay stuck in `In review`; explicitly sync `In review` / `Ready` when opening or merging PRs)
+  - `Pull request merged` / `Item closed` / `Auto-close issue` → moves item to `Done` (requires closing keyword such as `Closes #NN` in PR body, not just the PR title)
 - **Saved views**: `Backlog` (#1, board), `Priority board` (#2, board), `Team items` (#3, table), `Roadmap` (#4, roadmap), `My items` (#5, table `assignee:@me`), `Types` (#7, board), `Overview` (#8, table `-Status:Done`), `View 10` (#10, table `-Status:Done`).
 - **Enforcement reality**: GitHub issue fields have no native `required` flag, and CI (`ci.yml`) does not currently enforce board fields. Agents and humans maintain field completeness during creation and triage.
 
@@ -133,9 +133,9 @@ When uncertain between two levels, pick the lower one. Never default to `Urgent`
 | `Needs Decision` | `5b1c058c` | Unresolved decision (primarily `Decision` issues)                  | Resolution pending; close with landing path once decided          |
 | `Ready`          | `61e4505c` | Scheduled, ready to pick up                                        | Required fields complete                                          |
 | `Pending`        | `6959eee5` | Waiting on external input or another issue; cannot start           | Must have `blocked-by`; move back to `Ready` once unblocked       |
-| `In progress`    | `47fc9ee4` | Actively being worked on                                           | Must have assignee                                                |
-| `In review`      | `df73e18b` | PR open and linked                                                 | Auto-set via `Closes #NN` in PR body                              |
-| `Done`           | `98236657` | Delivered / closed                                                 | Auto-set on issue close / PR merge                                |
+| `In progress`    | `47fc9ee4` | Actively being worked on                                           | Leaf work items must have an assignee; parent `Feature`/`Epic` containers reflect active children |
+| `In review`      | `df73e18b` | PR open and ready for review                                       | Set explicitly when opening a ready PR; return to `Ready` if PR merges with open follow-ups       |
+| `Done`           | `98236657` | Delivered / closed                                                 | Auto-set on issue close / PR merge with `Closes #NN`                                              |
 
 Do not conflate the two "waiting on decision" layers:
 - The decision itself (`Decision` type) → `Needs Decision`.
@@ -199,6 +199,22 @@ gh api graphql -f i="$ISSUE_ID" -f query='mutation($i:ID!){
 
 To clear an org issue field, pass `{fieldId:"<fieldId>",delete:true}`. Writing org issue fields requires `repo` + `project` scopes.
 
+### Link / Unlink `blocked-by` Dependencies
+
+```bash
+# Add blocked-by (ISSUE_ID is blocked by BLOCKER_ID)
+gh api graphql -f i="$ISSUE_ID" -f b="$BLOCKER_ID" -f query='
+mutation($i:ID!, $b:ID!) {
+  addBlockedBy(input: {issueId: $i, blockingIssueId: $b}) { issue { number } }
+}'
+
+# Remove blocked-by once resolved
+gh api graphql -f i="$ISSUE_ID" -f b="$BLOCKER_ID" -f query='
+mutation($i:ID!, $b:ID!) {
+  removeBlockedBy(input: {issueId: $i, blockingIssueId: $b}) { issue { number } }
+}'
+```
+
 ### Query Full Board State (Including Org Issue Fields & Blockers)
 
 ```bash
@@ -256,8 +272,11 @@ gh api graphql -f query='query{organization(login:"ntnu-swe-2026-team4"){issueFi
 
 When auditing or triaging the board, check for:
 1. Open repo issues missing from Project #2.
-2. Issues outside `Backlog` missing `Type`, `Team`, domain label, `Priority` (non-`Epic`), or `Size` (non-`Epic`/`Decision`/`Request`/`Chore`).
-3. `Decision` issues sitting in `Ready` instead of `Needs Decision` (or already decided and ready to close).
-4. Implementation issues in `Needs Decision` that should instead be `Pending` + `blocked-by` a `Decision` issue.
-5. `Pending` issues whose `blockedBy` targets are all `CLOSED` (stale blocks ready to move back to `Ready`).
-6. `Request` issues that left `Backlog` without being converted to a formal type.
+2. Closed issues not in `Done`, or open issues stuck in `Done` / missing `Status`.
+3. Issues outside `Backlog` missing `Type`, `Team`, domain label, `Priority` (non-`Epic`), or `Size` (non-`Epic`/`Decision`/`Request`/`Chore`), or carrying an unexpected `Size` (`Epic`/`Decision`/`Request`/`Chore`) or `Priority` (`Epic`).
+4. `Decision` issues outside `Needs Decision` (or already decided with all landing paths complete and ready to close), or `Decision` issues illegally holding open sub-issues.
+5. Non-`Decision` stories in `Needs Decision` — move them to `Pending` + `addBlockedBy` pointing to the owning `Decision` issue.
+6. `Pending` issues with no `OPEN` `blockedBy` target — move back to `Ready`.
+7. Leaf work items in `In progress` with no assignee, or `In progress` issues that already have an open ready-for-review closing PR (move to `In review`).
+8. `In review` issues with no open PR — either close as completed if all AC landed, or move back to `Ready` if documented follow-up work remains.
+9. `Request` issues that left `Backlog` without being converted to a formal type.

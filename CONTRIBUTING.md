@@ -51,7 +51,7 @@
 1. Branch 從最新 `main` 切出。
 2. PR 標題採英文 Conventional Commits（例：`feat(web): add stance map export`）；merge 採 squash，PR 標題即最終 commit message。
 3. 填寫 [PR template](.github/PULL_REQUEST_TEMPLATE.md) 各區段：「關聯 Issue」附上討論單，「文件更新」列出本次同步的文件（無則填「無」）。
-4. PR body MUST 包含 closing keyword（如 `Closes #NN`）：看板會據此自動轉為 `In review` 並在 merge 後轉 `Done` 與自動關單，僅寫在標題無效。
+4. PR body MUST 包含 closing keyword（如 `Closes #NN`）：merge 後看板會據此自動關單並轉 `Done`（僅寫在標題無效）；開 PR 送審時請同步將對應 issue 移至 `In review`。
 5. 確認 CI（`pnpm lint`、`pnpm docs:check`、`pnpm typecheck`、`pnpm test`）綠燈後指派 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
 6. Review 意見處理完畢後，由 reviewer merge。
 
