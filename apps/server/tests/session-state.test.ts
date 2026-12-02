@@ -123,6 +123,55 @@ describe("account token verify-and-read (#587)", () => {
       await openAccountToken({ env: { AUTH_SECRET: SECRET } }, "password_reset", token, async () => ["binding", {}]),
     ).toBeNull();
   });
+
+  describe("cheap-first validation before the binding lookup (#589)", () => {
+    const envCtx = { env: { AUTH_SECRET: SECRET } };
+    let resolverCalls = 0;
+    const countingResolver = async (uid: string): Promise<[binding: string | null, context: { uid: string }]> => {
+      resolverCalls += 1;
+      return ["binding", { uid }];
+    };
+
+    it("never invokes the resolver for structurally invalid tokens", async () => {
+      const before = resolverCalls;
+      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding", 60_000);
+      const [payload = "", sig = ""] = token.split(".");
+      // non-canonical base64url: padding in the payload, `+` in the signature
+      expect(await openAccountToken(envCtx, "email_verify", `${payload}=.${sig}`, countingResolver)).toBeNull();
+      expect(
+        await openAccountToken(envCtx, "email_verify", `${payload}.${sig.slice(0, -1)}+`, countingResolver),
+      ).toBeNull();
+      // three segments
+      expect(await openAccountToken(envCtx, "email_verify", `${token}.junk`, countingResolver)).toBeNull();
+      // uid beyond the bounded-id ceiling
+      expect(
+        await openAccountToken(
+          envCtx,
+          "email_verify",
+          await sealed({ purpose: "email_verify", uid: `u_${"x".repeat(64)}`, exp: liveExp }),
+          countingResolver,
+        ),
+      ).toBeNull();
+      // exp beyond the TTL ceiling even with a perfect signature
+      expect(
+        await openAccountToken(
+          envCtx,
+          "email_verify",
+          await sealed({ purpose: "email_verify", uid: "u_victim", exp: Date.now() + 30 * 864e5 }),
+          countingResolver,
+        ),
+      ).toBeNull();
+      expect(resolverCalls).toBe(before);
+    });
+
+    it("still accepts a legitimate token through the resolver", async () => {
+      const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding", 60_000);
+      const before = resolverCalls;
+      const claims = await openAccountToken(envCtx, "email_verify", token, countingResolver);
+      expect(claims).toMatchObject({ purpose: "email_verify", uid: "u_victim" });
+      expect(resolverCalls).toBe(before + 1);
+    });
+  });
 });
 
 describe("unified token parsing (#589): two segments only, exp <= now is expired", () => {
