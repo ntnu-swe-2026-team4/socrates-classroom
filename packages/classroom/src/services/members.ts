@@ -58,6 +58,37 @@ export interface ParticipantRow {
   joined_at: string;
 }
 
+export type ParticipantKind = "member" | "guest";
+
+export function effectiveParticipantKind(requested: ParticipantKind, isClassroomMember: boolean): ParticipantKind {
+  return requested === "member" || isClassroomMember ? "member" : "guest";
+}
+
+export function displayKindOf(kind: ParticipantRow["kind"]): ParticipantKind {
+  return kind === "guest" ? "guest" : "member";
+}
+
+export function memberOfClassroomSql(classroomColumn: string, uidParam: string): string {
+  return `EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = ${classroomColumn} AND m.user_id = ${uidParam})`;
+}
+
+export function participantKindCaseSql(memberExistsSql: string, requestedKindParam: string): string {
+  return `CASE WHEN ${requestedKindParam} = 'member' OR ${memberExistsSql} THEN 'member' ELSE 'guest' END`;
+}
+
+export function activityOpenSql(activityIdParam: string): string {
+  return `EXISTS (SELECT 1 FROM activities WHERE id = ${activityIdParam} AND finished_at IS NULL)`;
+}
+
+async function activityFinished(db: Db, activityId: string): Promise<boolean> {
+  const row = await one<{ finished: number }>(
+    db,
+    "SELECT finished_at IS NOT NULL AS finished FROM activities WHERE id = $id",
+    { id: activityId },
+  );
+  return (row?.finished ?? 0) === 1;
+}
+
 export function parsePrompts(row: TopicRow) {
   return {
     id: row.id,
@@ -248,41 +279,56 @@ async function participantOfUser(db: Db, activityId: string, userId: string): Pr
   );
 }
 
+async function adoptParticipant(
+  db: Db,
+  activityId: string,
+  user: Pick<User, "id" | "name">,
+  kind: ParticipantKind,
+  upgradeCase: string,
+): Promise<ParticipantRow | null> {
+  const existing = await participantOfUser(db, activityId, user.id);
+  if (!existing) return null;
+  if (existing.kind !== kind && existing.kind !== "teacher") {
+    const updated = await one<ParticipantRow>(
+      db,
+      `UPDATE activity_participants SET kind = ${upgradeCase}
+       WHERE activity_id = $aid AND id = $pid AND user_id = $uid RETURNING *`,
+      { kind, aid: activityId, pid: existing.id, uid: user.id },
+    );
+    if (updated) return updated;
+  }
+  return existing;
+}
+
 export async function ensureParticipant(
   db: Db,
   activityId: string,
   user: Pick<User, "id" | "name">,
   tosAcceptedAt: string,
-  kind: "member" | "guest" = "member",
+  kind: ParticipantKind = "member",
 ): Promise<ParticipantRow> {
-  const effectiveKind = `CASE WHEN $kind = 'member' OR EXISTS (
-    SELECT 1 FROM activities a JOIN members m ON m.classroom_id = a.classroom_id
-    WHERE a.id = $aid AND m.user_id = $uid
-  ) THEN 'member' ELSE 'guest' END`;
+  const upgradeCase = participantKindCaseSql(
+    memberOfClassroomSql("(SELECT classroom_id FROM activities WHERE id = $aid)", "$uid"),
+    "$kind",
+  );
+  const openGuard = activityOpenSql("$aid");
   let candidate = user.name;
   for (let attempt = 1; attempt <= 8; attempt++) {
-    const existing = await participantOfUser(db, activityId, user.id);
-    if (existing) {
-      if (existing.kind !== kind && existing.kind !== "teacher") {
-        const updated = await one<ParticipantRow>(
-          db,
-          `UPDATE activity_participants SET kind = ${effectiveKind}
-           WHERE activity_id = $aid AND id = $pid AND user_id = $uid RETURNING *`,
-          { kind, aid: activityId, pid: existing.id, uid: user.id },
-        );
-        if (updated) return updated;
-      }
-      return existing;
-    }
+    const adopted = await adoptParticipant(db, activityId, user, kind, upgradeCase);
+    if (adopted) return adopted;
     const created = await one<ParticipantRow>(
       db,
       `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-       SELECT $aid, $pid, $uid, ${effectiveKind}, $name, $tos, $at
+       SELECT $aid, $pid, $uid, ${upgradeCase}, $name, $tos, $at
        WHERE NOT EXISTS (SELECT 1 FROM activity_participants WHERE activity_id = $aid AND user_id = $uid)
+         AND ${openGuard}
        ON CONFLICT DO NOTHING RETURNING *`,
       { aid: activityId, pid: newId("p_"), uid: user.id, kind, name: candidate, tos: tosAcceptedAt, at: nowIso() },
     );
     if (created) return created;
+    const lostRace = await adoptParticipant(db, activityId, user, kind, upgradeCase);
+    if (lostRace) return lostRace;
+    if (await activityFinished(db, activityId)) fail(409, "activity_finished");
     const holder = await one<ParticipantRow>(
       db,
       "SELECT * FROM activity_participants WHERE activity_id = $aid AND display_name = $name",
@@ -319,12 +365,14 @@ export async function createGuestParticipant(
   const created = await one<ParticipantRow>(
     db,
     `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-     VALUES ($aid, $pid, NULL, 'guest', $name, $tos, $at)
+     SELECT $aid, $pid, NULL, 'guest', $name, $tos, $at
+     WHERE ${activityOpenSql("$aid")}
      ON CONFLICT DO NOTHING RETURNING *`,
     { aid: activityId, pid: newId("p_"), name: displayName, tos: tosAcceptedAt, at: nowIso() },
   );
-  if (!created) fail(409, "name_taken");
-  return created;
+  if (created) return created;
+  if (await activityFinished(db, activityId)) fail(409, "activity_finished");
+  fail(409, "name_taken");
 }
 
 export interface ActivityAccess {

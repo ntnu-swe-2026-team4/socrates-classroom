@@ -35,6 +35,13 @@ import {
 } from "./extensions/report-submit";
 import { all, one, run } from "@socrates/lib";
 import { nowIso } from "@socrates/lib";
+import {
+  completeReport,
+  failPendingReport,
+  isTerminalReportStatus,
+  resetReport,
+  type ReportOutcome,
+} from "./report-store";
 import { classReportInput, studentReportInput } from "./prompts/inputs";
 import {
   ClassReportSubmissionSchema,
@@ -73,6 +80,26 @@ export type ReportAlarmPlan =
   | { action: "terminal" }
   | { action: "rearm"; delayMs: number }
   | { action: "generate"; backoffMs: number };
+
+export const EPISODE_KEY = "episode";
+export const ATTEMPTS_KEY = "attempts";
+
+export class ReportRunSuperseded extends Error {
+  readonly from: number;
+  readonly to: number;
+
+  constructor(from: number, to: number) {
+    super(`report_run_superseded:${from}->${to}`);
+    this.name = "ReportRunSuperseded";
+    this.from = from;
+    this.to = to;
+  }
+}
+
+interface ReportRun {
+  episode: number;
+  promise: Promise<void>;
+}
 
 type LeveledProfile = "student-indicators" | "student-engagement";
 
@@ -145,7 +172,7 @@ export function reportAlarmPlan(input: {
 }
 
 export class ReportRunner extends DurableObject<ClassroomEnv> {
-  #inFlight: Promise<void> | null = null;
+  #inFlight: ReportRun | null = null;
   readonly endpoint = createEndpoint(portsOf(this.env));
   readonly registry = createRegistry();
   readonly axesRegistry = createRegistry();
@@ -169,35 +196,17 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
 
   async startReport(input: { activityId: string; axes?: ReportAxesPlan }): Promise<"started" | "ready"> {
     const axes = input.axes === undefined ? undefined : ReportAxesPlanSchema.parse(input.axes);
-    const db = this.env.DB;
-    const row = await one<{ status: string }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
+    const row = await one<{ status: string }>(this.env.DB, "SELECT status FROM reports WHERE activity_id = $id", {
       id: input.activityId,
     });
     if (row?.status === "ready") return "ready";
-    if (!row) {
-      await run(
-        db,
-        `INSERT INTO reports (activity_id, status, created_at, updated_at)
-         VALUES ($id, 'pending', $at, $at)
-         ON CONFLICT(activity_id) DO UPDATE SET status = 'pending', teacher_report = NULL, student_reports = NULL, updated_at = $at`,
-        {
-          id: input.activityId,
-          at: nowIso(),
-        },
-      );
-    } else {
-      await run(
-        db,
-        "UPDATE reports SET status = 'pending', teacher_report = NULL, student_reports = NULL, updated_at = $at WHERE activity_id = $id",
-        {
-          id: input.activityId,
-          at: nowIso(),
-        },
-      );
-    }
+    const episode = ((await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0) + 1;
+    this.#inFlight = null;
+    await this.ctx.storage.put({ [EPISODE_KEY]: episode, [ATTEMPTS_KEY]: 0 });
+    const reset = await resetReport(this.env.DB, input.activityId, nowIso());
+    if (reset === "already_ready") return "ready";
     if (axes) await this.ctx.storage.put(AXES_PLAN_KEY, axes);
     else await this.ctx.storage.delete(AXES_PLAN_KEY);
-    if (!this.#inFlight) await this.ctx.storage.put("attempts", 0);
     await this.ctx.storage.setAlarm(Date.now() + 50);
     return "started";
   }
@@ -206,9 +215,10 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     const { report } = gatewayConfig;
     const activityId = this.ctx.id.name ?? "";
     const db = this.env.DB;
-    if (this.#inFlight) {
-      const attempts = ((await this.ctx.storage.get<number>("attempts")) ?? 0) + 1;
-      await this.ctx.storage.put("attempts", attempts);
+    const episode = (await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0;
+    if (this.#inFlight?.episode === episode) {
+      const attempts = ((await this.ctx.storage.get<number>(ATTEMPTS_KEY)) ?? 0) + 1;
+      await this.ctx.storage.put(ATTEMPTS_KEY, attempts);
       const plan = reportAlarmPlan({
         attempts,
         cap: report.alarmAttempts,
@@ -217,7 +227,8 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
         backoffMs: report.alarmBackoffMs,
       });
       if (plan.action === "terminal") {
-        await this.#markTerminal(db, activityId);
+        this.#inFlight = null;
+        await failPendingReport(db, activityId, nowIso());
         return;
       }
       const delayMs = plan.action === "rearm" ? plan.delayMs : report.alarmTimeoutMs;
@@ -227,7 +238,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     const row = await one<{ status: string }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
       id: activityId,
     });
-    if (row?.status === "ready" || row?.status === "partial" || row?.status === "failed") return;
+    if (row && isTerminalReportStatus(row.status)) return;
     if (!row) {
       await run(
         db,
@@ -237,8 +248,8 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
         { id: activityId, at: nowIso() },
       );
     }
-    const attempts = ((await this.ctx.storage.get<number>("attempts")) ?? 0) + 1;
-    await this.ctx.storage.put("attempts", attempts);
+    const attempts = ((await this.ctx.storage.get<number>(ATTEMPTS_KEY)) ?? 0) + 1;
+    await this.ctx.storage.put(ATTEMPTS_KEY, attempts);
     const plan = reportAlarmPlan({
       attempts,
       cap: report.alarmAttempts,
@@ -247,35 +258,30 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       backoffMs: report.alarmBackoffMs,
     });
     if (plan.action === "terminal") {
-      await this.#markTerminal(db, activityId);
+      await failPendingReport(db, activityId, nowIso());
       return;
     }
-    this.#inFlight = this.generate(activityId).finally(() => {
-      this.#inFlight = null;
+    const promise = this.generate(activityId, episode).finally(() => {
+      if (this.#inFlight?.episode === episode) this.#inFlight = null;
     });
+    this.#inFlight = { episode, promise };
+    promise.catch(() => {});
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
-        this.#inFlight,
+        promise,
         new Promise<never>((_, reject) => {
           watchdog = setTimeout(() => reject(new Error("report_generation_timeout")), report.alarmTimeoutMs);
         }),
       ]);
     } catch (error) {
+      if (error instanceof ReportRunSuperseded) return;
       console.error("[report] generation failed", error instanceof Error ? error.name : typeof error);
       const backoffMs = plan.action === "generate" ? plan.backoffMs : report.alarmBackoffMs;
       await this.ctx.storage.setAlarm(Date.now() + backoffMs);
     } finally {
       clearTimeout(watchdog);
     }
-  }
-
-  async #markTerminal(db: D1Database, activityId: string): Promise<void> {
-    await run(
-      db,
-      "UPDATE reports SET status = CASE WHEN student_reports IS NOT NULL THEN 'partial' ELSE 'failed' END, updated_at = $at WHERE activity_id = $id",
-      { id: activityId, at: nowIso() },
-    );
   }
 
   async status(activityId: string): Promise<{ status: string }> {
@@ -285,9 +291,15 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     return { status: row?.status ?? "none" };
   }
 
-  async generate(activityId: string): Promise<void> {
+  private async checkSuperseded(episode: number): Promise<void> {
+    const current = (await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0;
+    if (current !== episode) throw new ReportRunSuperseded(episode, current);
+  }
+
+  private async generate(activityId: string, episode: number): Promise<void> {
     const { report } = gatewayConfig;
     const db = this.env.DB;
+    await this.checkSuperseded(episode);
     const activity = await one<{ title: string; statement: string }>(
       db,
       `SELECT t.title, t.statement
@@ -309,6 +321,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     );
 
     const teacherId = await this.#activityTeacherId();
+    await this.checkSuperseded(episode);
     const batch = await this.batchSize(participants.length, teacherId);
     const transcripts = new Map<string, RawTranscript>();
     for (let i = 0; i < participants.length; i += batch) {
@@ -371,14 +384,19 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       await this.persist(
         activityId,
         activity.title,
-        { students: [], unstated: [], axes: [], overview: [EMPTY_CLASS_OVERVIEW[teacherLang]] },
+        {
+          kind: "ready",
+          classReport: { students: [], unstated: [], axes: [], overview: [EMPTY_CLASS_OVERVIEW[teacherLang]] },
+        },
         roster,
         judgments,
         pseudonyms,
         rendered,
+        episode,
       );
       return;
     }
+    await this.checkSuperseded(episode);
 
     const harness = await this.openHarness();
     for (let i = 0; i < roster.length; i += batch) {
@@ -453,6 +471,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     };
     await judge(INDICATORS_JUDGMENT, this.indicatorsRegistry, judgments.indicators);
     await judge(ENGAGEMENT_JUDGMENT, this.engagementRegistry, judgments.engagement);
+    await this.checkSuperseded(episode);
 
     const classRoster = roster.map((p) => pseudonyms.get(p.id) ?? "").filter(Boolean);
     const classInput = classReportInput(
@@ -465,10 +484,29 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       const classReport = axesPlan
         ? await this.plannedClassReport(axesPlan, classRoster, classInput, teacherId, teacherLang)
         : await this.openClassReport(harness, classInput, teacherId, teacherLang);
-      await this.persist(activityId, activity.title, classReport, roster, judgments, pseudonyms, rendered);
+      await this.persist(
+        activityId,
+        activity.title,
+        { kind: "ready", classReport },
+        roster,
+        judgments,
+        pseudonyms,
+        rendered,
+        episode,
+      );
     } catch (error) {
+      if (error instanceof ReportRunSuperseded) throw error;
       console.error("[report] class report failed", error instanceof Error ? error.name : typeof error);
-      await this.persist(activityId, activity.title, null, roster, judgments, pseudonyms, rendered);
+      await this.persist(
+        activityId,
+        activity.title,
+        { kind: "partial" },
+        roster,
+        judgments,
+        pseudonyms,
+        rendered,
+        episode,
+      );
       throw error;
     }
   }
@@ -600,11 +638,12 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
   private async persist(
     activityId: string,
     topicTitle: string,
-    classReport: ClassReport | null,
+    outcome: ReportOutcome,
     roster: Array<{ id: string; display_name: string }>,
     judgments: StudentJudgments,
     pseudonyms: Map<string, string>,
     transcripts: Map<string, { text: string; violations: ViolationSlice[] }>,
+    episode: number,
   ): Promise<void> {
     const students: Record<string, unknown> = {};
     for (const participant of roster) {
@@ -617,22 +656,17 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
         indicators: judgments.indicators.get(participantId) ?? null,
         engagement: judgments.engagement.get(participantId) ?? null,
         violations: transcripts.get(participantId)?.violations ?? [],
-        positions: positionsOf(classReport, pseudonym),
+        positions: positionsOf(outcome.kind === "ready" ? outcome.classReport : null, pseudonym),
       };
     }
 
-    await run(
+    await this.checkSuperseded(episode);
+    await completeReport(
       this.env.DB,
-      `UPDATE reports SET status = $status,
-        teacher_report = $teacher, student_reports = $students, updated_at = $at
-       WHERE activity_id = $id`,
-      {
-        id: activityId,
-        status: classReport ? "ready" : "partial",
-        teacher: JSON.stringify({ topicTitle, classReport }),
-        students: JSON.stringify(students),
-        at: nowIso(),
-      },
+      activityId,
+      outcome,
+      { topicTitle, students: JSON.stringify(students) },
+      nowIso(),
     );
   }
 }
