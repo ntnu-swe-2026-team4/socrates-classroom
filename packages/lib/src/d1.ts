@@ -97,15 +97,13 @@ export async function namedBatch<T = Record<string, unknown>>(
     db,
     entries.map(({ name: _name, ...entry }) => entry),
   );
-  const indexOf = (name: string) => entries.findIndex((entry) => entry.name === name);
+  const indexByName = new Map(entries.map((entry, index) => [entry.name, index]));
+  const resultAt = (name: string): D1Result<T> | undefined => {
+    const index = indexByName.get(name);
+    return index === undefined ? undefined : results[index];
+  };
   return {
-    result: (name) => {
-      const index = indexOf(name);
-      return index === -1 ? undefined : results[index];
-    },
-    changed: (name) => {
-      const index = indexOf(name);
-      return index !== -1 && (results[index]?.meta.changes ?? 0) > 0;
-    },
+    result: resultAt,
+    changed: (name) => (resultAt(name)?.meta.changes ?? 0) > 0,
   };
 }
