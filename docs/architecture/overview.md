@@ -200,7 +200,8 @@ flowchart LR
 以 credential 為 shard key（`teacher:<id>` 一個老師一個 instance、platform pool 一個固定 instance），把 teacher 鏈與平台鏈的 in-flight／cooldown 從 isolate 內存搬到單點記帳（#196）：同一老師的 Chat DOs＋ReportRunner 散在多個 isolate 時，限額仍是 vendor 真正看到的那一份（先前 per-isolate 各自放行，overshoot ×isolate 數）。
 
 - **協定**：`Router` 保留 env 相依判斷（`AI` binding、`baseUrlEnv`、`canServe`、build-time config），排序後的 candidate 清單一次 RPC 交給 DO——`reserve(candidates)` 原子 check-and-increment 回傳選中者＋lease；`admit(candidates)` 是 `chain()`／`budget()` 用的唯讀版本；跑完 `settle(lease, ok|error)` 釋放並記成敗（cooldown 住 DO 內），`ConversationBusy` 走 `release(lease)`（不記失敗）。候選跨 shard 時依 priority 順序逐段 RPC：teacher 鏈吃滿才落到平台鏈。
-- **lease**：reserve 帶 10 分鐘 lease（`report.alarmTimeoutMs` 5 分鐘的兩倍——比任何一次 LLM call 都長）；DO alarm sweeper 收割過期未釋放的 slot，caller 崩潰不會永久吃掉額度。settle 以 lease 為鍵，重複 settle 是 no-op。
+- **lease**：reserve 帶 10 分鐘 lease（`report.alarmTimeoutMs` 5 分鐘的兩倍——比任何一次 LLM call 都長）；DO alarm sweeper 收割過期未釋放的 slot，caller 崩潰不會永久吃掉額度。lease 生命週期在 DO 內是顯式狀態機（`active`／`released`／`settled`／`swept`，terminal entry 保留 key 與一個 TTL 的 purge 期限）：settle 以 lease 為鍵，重複 settle 是 no-op；**sweep 後的遲到 verdict 仍計入 cooldown 計數**（`recordVerdict` 只落帳不復活 slot）——長時間 run 的失敗不再漏出熔斷（#590）。
+- **結算保底**：`Router` 對每次 ledger RPC 加 5 秒 deadline（`LEDGER_SETTLE_DEADLINE_MS`）——DO hang（不丢錯）時 settle 回報「結果未知」（`settle` 回 `false`），terminal stream event 不被無限 await 卡住，交由 lease TTL sweep＋遲到 verdict 兜底；`groupStream` 另有 inactivity guard（預設 60s，收到 event 即續期）——consumer 中止 iterate 而未 `.return()` 或 provider 永不終止時，lease 結為 `error` 而非懸掛至 TTL（#590）。verdict 單調：先到者勝，後到的反向 verdict 僅作歸因（落帳不復活 slot）。
 - **fail-open**：DO 不可用（binding 缺失或 RPC 失敗）時照常路由、不計帳、log 一次——限額是保護性上限不是安全邊界，可用性優先；此時 `budget()` 回 0，report-runner 退化為固定 8 併發的 batch。
 - **狀態在記憶體**：計數與 lease 不落地，instance 重啟等同歸零（限額變鬆、不會卡死）；cooldown 也跟著消失，代價是多挨一次供應商 429。
 - **binding**：`RoutingLedger`（`cloudflare.config.ts` 的 export＋sqlite storage；`wrangler.vitest.jsonc` 同步，測試直接打真 DO）。選 DO 而非 KV／D1：記帳要的是單點序列化（check-and-increment）與 alarm，兩者都是 DO 的原生能力，KV 最終一致、D1 每次寫入都是一次 round-trip 且無 alarm 可依附
@@ -209,13 +210,13 @@ flowchart LR
 
 provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoint/`（`createEndpoint` 契約與 adapter，詳見 [`reference/providers.md`](../reference/providers.md#9-createendpoint-契約)）。**單一配置點**：`apps/server/providers.config.yaml`（build-time 編譯成 Zod 驗證的 `packages/gateway/src/gateway/config.gen.ts`）。
 
-| 檔案                                           | 職責                                                                                                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `endpoint/contract.ts` & `endpoint/adapter.ts` | `createEndpoint` 單一出口：同步 `groupOf(teacherId, trafficClass)`、`capacityOf`、`oneShot`、`faux`，內化三層 chain、per-attempt API key 注入與 keyed usage 歸因                     |
-| `gateway/gateway-schema.ts`                    | YAML 的 Zod schema：provider 實例（endpoint+model）×credential 分離；classifiers；availability（priority/maxConcurrency）；trafficClasses                                            |
-| `gateway/config.gen.ts`                        | `apps/server/scripts/gen-config.mjs` 產出（Workers 無檔案系統）                                                                                                                      |
-| `gateway/ledger.ts`                            | `(provider, model, credential)` 記帳＋cooldown 的狀態機（pi 無結構化錯誤狀態→只記 ok/error；連續 5 error 開 60s、ok 重置、過期自然回無 probe）；instances 由 `RoutingLedger` DO 持有 |
-| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin legs 前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用時 fail-open       |
+| 檔案                                           | 職責                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint/contract.ts` & `endpoint/adapter.ts` | `createEndpoint` 單一出口：同步 `groupOf(teacherId, trafficClass)`、`capacityOf`、`oneShot`、`faux`，內化三層 chain、per-attempt API key 注入與 keyed usage 歸因                                                                                                          |
+| `gateway/gateway-schema.ts`                    | YAML 的 Zod schema：provider 實例（endpoint+model）×credential 分離；classifiers；availability（priority/maxConcurrency）；trafficClasses                                                                                                                                 |
+| `gateway/config.gen.ts`                        | `apps/server/scripts/gen-config.mjs` 產出（Workers 無檔案系統）                                                                                                                                                                                                           |
+| `gateway/ledger.ts`                            | `(provider, model, credential)` 記帳＋cooldown 的狀態機（pi 無結構化錯誤狀態→只記 ok/error；連續 5 error 開 60s、ok 重置、過期自然回無 probe；進出規則集中於純函數 `transitionCooldown`）；instances 由 `RoutingLedger` DO 持有                                           |
+| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin legs 前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用或 RPC 超時時 fail-open 為 `routed-untracked`（`RouteDecision` 判別，不再是 `lease: null` nullability） |
 
 **請求層 vs 決策層**：fallback legs 的試錯、retry 退避由 pi 原生（`streamWithFallback`／`settings.retry`）；gateway 只決定「誰該拿到哪條 legs、誰的錢、記誰的帳」。調查過 LiteLLM Router／pi-router／pi-fallback-provider（#98 留言，2026-11-06）——結論：不引入，pi 原生＋三個小件已涵蓋。
 
@@ -280,19 +281,19 @@ flowchart LR
 
 ## 9. 測試策略（vitest-pool-workers）
 
-| 檔案                        | 內容                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `tests/chat.test.ts`        | 主流程（WS 升級→hello→watch→submit→回答）、evict 重連恢復、ConversationBusy                                              |
-| `tests/avatar.test.ts`      | 情緒 entry 形狀、文字零污染                                                                                              |
-| `tests/judgment.test.ts`    | tool 註冊、agent 自報 entry                                                                                              |
-| `tests/websearch.test.ts`   | 三 tool 註冊、SSRF 矩陣、cache、store/find/slice                                                                         |
-| `tests/profiles.test.ts`    | profile 表零 model hardcode、真 prompt 資產接線、runProfile 全路徑                                                       |
-| `tests/gateway.test.ts`     | cooldown 語意矩陣、config 形狀、分開記帳；真 RoutingLedger DO：跨 isolate 限額精確、cooldown 全局、lease 收割、fail-open |
-| `tests/rest.test.ts`        | 真 Worker 入口：seed guard/ToS join/歷史/finish→report/授權矩陣/teacher keys CRUD                                        |
-| `tests/report.test.ts`      | 報告管線端到端：ready/partial 形狀（§7）、pseudonym integrity、IDOR                                                      |
-| `tests/auth-crypto.test.ts` | AES-GCM/HKDF 加密、版本前綴、timing-safe 比對                                                                            |
-| `tests/d1.test.ts`          | `$named` 轉 positional——字串常數內 `$` 不替換                                                                            |
-| `tests/helpers.ts`          | 共享 WS 測試原語：frames/latestView/assistantText                                                                        |
+| 檔案                        | 內容                                                                                                                                                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/chat.test.ts`        | 主流程（WS 升級→hello→watch→submit→回答）、evict 重連恢復、ConversationBusy                                                                                                                                                                         |
+| `tests/avatar.test.ts`      | 情緒 entry 形狀、文字零污染                                                                                                                                                                                                                         |
+| `tests/judgment.test.ts`    | tool 註冊、agent 自報 entry                                                                                                                                                                                                                         |
+| `tests/websearch.test.ts`   | 三 tool 註冊、SSRF 矩陣、cache、store/find/slice                                                                                                                                                                                                    |
+| `tests/profiles.test.ts`    | profile 表零 model hardcode、真 prompt 資產接線、runProfile 全路徑                                                                                                                                                                                  |
+| `tests/gateway.test.ts`     | cooldown 語意矩陣（含 `transitionCooldown` 純函數與 sweep 後遲到 verdict 進 cooldown）、config 形狀、分開記帳；真 RoutingLedger DO：跨 isolate 限額精確、cooldown 全局、lease 收割、settle-after-sweep 歸因、alarm 解除、settle deadline、fail-open |
+| `tests/rest.test.ts`        | 真 Worker 入口：seed guard/ToS join/歷史/finish→report/授權矩陣/teacher keys CRUD                                                                                                                                                                   |
+| `tests/report.test.ts`      | 報告管線端到端：ready/partial 形狀（§7）、pseudonym integrity、IDOR                                                                                                                                                                                 |
+| `tests/auth-crypto.test.ts` | AES-GCM/HKDF 加密、版本前綴、timing-safe 比對                                                                                                                                                                                                       |
+| `tests/d1.test.ts`          | `$named` 轉 positional——字串常數內 `$` 不替換                                                                                                                                                                                                       |
+| `tests/helpers.ts`          | 共享 WS 測試原語：frames/latestView/assistantText                                                                                                                                                                                                   |
 
 原則：真 DO＋真 WebSocket＋faux model（無 fetch 攔截、無 mock DO）；斷言只驗形狀不驗內容。web 端另有 vitest（jsdom）＋review overlay。
 

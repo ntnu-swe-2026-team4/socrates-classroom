@@ -7,7 +7,12 @@ import {
   runDurableObjectAlarm,
   runInDurableObject,
 } from "cloudflare:test";
-import { GatewayLedger } from "@socrates/gateway/gateway/ledger";
+import {
+  GatewayLedger,
+  initialCooldownState,
+  inCooldownState,
+  transitionCooldown,
+} from "@socrates/gateway/gateway/ledger";
 import { run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import type { LedgerKey } from "@socrates/gateway/gateway/gateway-schema";
@@ -75,6 +80,78 @@ describe("gateway ledger (pi has no structured error state → records ok/error 
     ledger.settle(key, "ok");
     expect(ledger.inFlight(key)).toBe(1);
     ledger.settle(key, "error");
+    expect(ledger.inFlight(key)).toBe(0);
+  });
+});
+
+describe("cooldown state machine (transitionCooldown is the sole entry/exit rule)", () => {
+  const at = (ms: number) => ({ verdict: "error" as const, at: ms });
+
+  it("healthy accumulates failures until the threshold opens a window", () => {
+    let state = initialCooldownState();
+    expect(state).toEqual({ kind: "healthy", failures: 0 });
+    for (let i = 0; i < 4; i += 1) state = transitionCooldown(state, at(1_000));
+    expect(state).toEqual({ kind: "healthy", failures: 4 });
+    expect(inCooldownState(state, 2_000)).toBe(false);
+    state = transitionCooldown(state, at(5_000));
+    expect(state).toEqual({ kind: "cooling", failures: 5, until: 5_000 + 60_000 });
+    expect(inCooldownState(state, 64_999)).toBe(true);
+    expect(inCooldownState(state, 65_000)).toBe(false);
+  });
+
+  it("ok resets to healthy from anywhere", () => {
+    const cooled = { kind: "cooling" as const, failures: 7, until: 999_999 }; // hypothetical long window
+    expect(transitionCooldown(cooled, { verdict: "ok", at: 1_000 })).toEqual({ kind: "healthy", failures: 0 });
+    expect(transitionCooldown(initialCooldownState(), { verdict: "ok", at: 1_000 })).toEqual({
+      kind: "healthy",
+      failures: 0,
+    });
+  });
+
+  it("an error inside an open window re-arms it: sustained failure stays down instead of probing on expiry", () => {
+    const cooled = { kind: "cooling" as const, failures: 5, until: 61_000 };
+    // at 60_999 still inside the window: the window slides instead of admitting at 61_000
+    const next = transitionCooldown(cooled, at(60_999));
+    expect(next).toEqual({ kind: "cooling", failures: 6, until: 120_999 });
+    expect(inCooldownState(next, 61_000)).toBe(true);
+  });
+
+  it("a post-expiry error re-opens from the healthy branch (old behavior preserved)", () => {
+    // expiry only affects reads (inCooldownState), never the stored state: the machine has no timer
+    const cooled = { kind: "cooling" as const, failures: 5, until: 1_000 };
+    const next = transitionCooldown(cooled, at(70_000));
+    expect(next).toEqual({ kind: "cooling", failures: 6, until: 130_000 });
+  });
+
+  it("a swept lease's late error verdict still counts toward cooldown (#590)", () => {
+    const ledger = new GatewayLedger();
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_late_unit" };
+    for (let i = 0; i < 4; i += 1) {
+      ledger.record(key);
+      ledger.begin(key);
+      ledger.settle(key, "error");
+    }
+    // lease swept by the TTL alarm: the slot is reclaimed without a settle call
+    ledger.record(key);
+    ledger.begin(key);
+    ledger.end(key);
+    ledger.recordVerdict(key, "error");
+    expect(ledger.inCooldown(key)).toBe(true);
+    expect(ledger.inFlight(key)).toBe(0);
+  });
+
+  it("a late ok after a sweep resets the count but never resurrects a slot", () => {
+    const ledger = new GatewayLedger();
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_late_ok" };
+    for (let i = 0; i < 5; i += 1) {
+      ledger.record(key);
+      ledger.begin(key);
+      ledger.settle(key, "error");
+    }
+    ledger.begin(key);
+    ledger.end(key);
+    ledger.recordVerdict(key, "ok");
+    expect(ledger.inCooldown(key)).toBe(false);
     expect(ledger.inFlight(key)).toBe(0);
   });
 });
@@ -557,16 +634,64 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
   });
 
-  it("fail-open: an unreachable ledger routes unaccounted instead of failing", async () => {
+  it("a settle after the TTL sweep still records the verdict: the failure reaches cooldown (#590)", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_late" };
+    const candidate = [{ key, maxConcurrency: 1 }];
+    const stub = ledgerShard("teacher:t_late");
+    for (let i = 0; i < 4; i += 1) {
+      const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
+      await stub.settle(lease, "error");
+    }
+    const { lease } = must(await stub.reserve(candidate, 60_000), "swept reservation");
+    now += 60_000;
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0, cooldown: false });
+
+    await stub.settle(lease, "error");
+    expect(await stub.status(key)).toMatchObject({ inFlight: 0, cooldown: true });
+    expect(await stub.reserve(candidate, 60_000)).toBeNull();
+  });
+
+  it("the first verdict wins; later verdicts on the same lease are attribution-only", async () => {
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_once" };
+    const candidate = [{ key, maxConcurrency: 1 }];
+    const stub = ledgerShard("teacher:t_once");
+    for (let i = 0; i < 4; i += 1) {
+      const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
+      await stub.settle(lease, "error");
+    }
+    const { lease } = must(await stub.reserve(candidate, 60_000), "guard reservation");
+    await stub.settle(lease, "ok");
+    await stub.settle(lease, "error");
+    expect(await stub.status(key)).toMatchObject({ cooldown: false });
+  });
+
+  it("releasing the last lease disarms the alarm; a new reservation arms it again", async () => {
+    const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_disarm" };
+    const candidate = [{ key, maxConcurrency: 1 }];
+    const stub = ledgerShard("teacher:t_disarm");
+    const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
+    await stub.release(lease);
+    expect(await runDurableObjectAlarm(stub)).toBe(false);
+    expect(await stub.status(key)).toMatchObject({ leases: 0 });
+    expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+  });
+
+  it("fail-open: an unreachable ledger routes untracked instead of failing", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const down = () => Promise.reject(new Error("ledger down"));
     const broken = { getByName: () => ({ admit: down, reserve: down }) };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
     const legs = leg("z-ai/glm-4.7-flash", 1);
     const decision = must(await router.pick("interactive", own, legs), "fail-open decision");
-    expect(decision.lease).toBeNull();
+    expect(decision.kind).toBe("routed-untracked");
     expect(await router.pick("interactive", own, legs)).not.toBeNull();
-    await expect(router.settle(decision, "error")).resolves.toBeUndefined();
+    await expect(router.settle(decision, "error")).resolves.toBe(true);
     await expect(router.chain("interactive", own, legs)).resolves.toHaveLength(1);
   });
 
@@ -583,9 +708,37 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const legs = leg("z-ai/glm-4.7-flash", 1);
     await expect(router.budget("batch", legs, own)).resolves.toBe(0);
     const decision = must(await router.pick("batch", own, legs), "batch decision");
-    expect(decision.lease).toBe("l1");
-    await expect(router.settle(decision, "error")).resolves.toBeUndefined();
+    expect(decision).toMatchObject({ kind: "leased", lease: "l1" });
+    await expect(router.settle(decision, "error")).resolves.toBe(false);
   });
+
+  it("a hanging settle RPC never stalls past its deadline; the verdict outcome is reported unknown", async () => {
+    const { getRouter, LEDGER_SETTLE_DEADLINE_MS } = await import("@socrates/gateway/gateway/router");
+    let resolveSettleStarted!: () => void;
+    const settleStarted = new Promise<void>((resolve) => {
+      resolveSettleStarted = resolve;
+    });
+    const broken = {
+      getByName: () => ({
+        admit: () => Promise.resolve([true]),
+        reserve: () => Promise.resolve({ index: 0, lease: "l-hang" }),
+        settle: () =>
+          new Promise<void>(() => {
+            resolveSettleStarted();
+          }),
+      }),
+    };
+    const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
+    const legs = leg("z-ai/glm-4.7-flash", 1);
+    const decision = must(await router.pick("batch", own, legs), "hung ledger decision");
+    expect(decision).toMatchObject({ kind: "leased", lease: "l-hang" });
+
+    const settled = router.settle(decision, "error");
+    await settleStarted;
+    const at = Date.now();
+    await expect(settled).resolves.toBe(false);
+    expect(Date.now() - at).toBeLessThan(LEDGER_SETTLE_DEADLINE_MS + 2_000);
+  }, 20_000);
 });
 
 describe("authContextOf (platform env backs only config-declared provider names)", () => {

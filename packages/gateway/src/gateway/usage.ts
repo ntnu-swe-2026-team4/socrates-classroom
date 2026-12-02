@@ -5,7 +5,7 @@ import type { LlmEnv } from "../env";
 import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
-import { claimQuotaThresholds, monthWindow } from "./quota-alerts";
+import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./quota-alerts";
 
 export interface UsageSample {
   provider: string;
@@ -15,6 +15,12 @@ export interface UsageSample {
 
 const money = (value: number) => value.toFixed(2);
 
+/**
+ * Unconfigured email path is a configuration gap, not a delivery: log-and-park as
+ * `undeliverable` keeps the pending claim without ever marking the threshold sent (#591).
+ */
+const EMAIL_PATH_UNCONFIGURED: QuotaAnnounceOutcome = { kind: "undeliverable", reason: "email-path-unconfigured" };
+
 async function announce(
   env: LlmEnv,
   teacherId: string,
@@ -23,10 +29,10 @@ async function announce(
   threshold: number,
   spend: number,
   quota: number,
-): Promise<boolean> {
+): Promise<QuotaAnnounceOutcome> {
   if (!env.SEND_EMAIL || !env.ALERT_FROM_EMAIL) {
     console.warn("[quota]", provider, label, threshold, "crossed without an email path");
-    return true;
+    return EMAIL_PATH_UNCONFIGURED;
   }
   try {
     const teacher = await one<{ name: string; email: string | null; lang: Lang }>(
@@ -41,6 +47,7 @@ async function announce(
     if (env.ADMIN_ALERT_EMAIL) {
       recipients.push({ to: env.ADMIN_ALERT_EMAIL, lang: "zh", teacherName: teacher?.name ?? teacherId });
     }
+    if (recipients.length === 0) return { kind: "undeliverable", reason: "no-recipients" };
     for (const recipient of recipients) {
       await sendQuotaAlertEmail(env, {
         to: recipient.to,
@@ -52,7 +59,7 @@ async function announce(
         quota: money(quota),
       });
     }
-    return true;
+    return { kind: "sent" };
   } catch (error) {
     console.warn(
       "[quota]",
@@ -62,7 +69,7 @@ async function announce(
       "announce failed:",
       error instanceof Error ? error.message : typeof error,
     );
-    return false;
+    return { kind: "failed", error };
   }
 }
 
@@ -116,14 +123,14 @@ async function announceAdmin(
   threshold: number,
   spend: number,
   quota: number,
-): Promise<boolean> {
+): Promise<QuotaAnnounceOutcome> {
   if (!env.SEND_EMAIL || !env.ALERT_FROM_EMAIL) {
     console.warn("[quota]", "admin", provider, threshold, "crossed without an email path");
-    return true;
+    return EMAIL_PATH_UNCONFIGURED;
   }
   if (!env.ADMIN_ALERT_EMAIL) {
     console.warn("[quota]", "admin", provider, threshold, "crossed without an admin alert address");
-    return true;
+    return { kind: "undeliverable", reason: "no-recipients" };
   }
   try {
     await sendAdminQuotaAlertEmail(env, {
@@ -133,7 +140,7 @@ async function announceAdmin(
       spend: money(spend),
       quota: money(quota),
     });
-    return true;
+    return { kind: "sent" };
   } catch (error) {
     console.warn(
       "[quota]",
@@ -143,7 +150,7 @@ async function announceAdmin(
       "announce failed:",
       error instanceof Error ? error.message : typeof error,
     );
-    return false;
+    return { kind: "failed", error };
   }
 }
 

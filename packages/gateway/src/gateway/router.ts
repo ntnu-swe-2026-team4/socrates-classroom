@@ -1,6 +1,6 @@
 import type { Ai } from "@cloudflare/workers-types";
 import type { LlmEnv } from "../env";
-import type { LlmLedgerCandidate, LlmLedgerNamespace } from "../endpoint/contract";
+import type { LlmLedgerCandidate, LlmLedgerNamespace, LlmLedgerShard } from "../endpoint/contract";
 import { providerModelOf, type ProviderSchema, type AvailabilityEntry, type LedgerKey } from "./gateway-schema";
 import { gatewayConfig } from "./config.gen";
 import type { z } from "zod";
@@ -13,12 +13,24 @@ export interface ResolvedLeg {
   model: string;
 }
 
-export interface RouteDecision {
+interface RoutedLeg {
   entry: AvailabilityEntry;
   model: string;
   key: LedgerKey;
-  lease: string | null;
 }
+
+/**
+ * Routing outcome of `Router.pick`: `leased` holds a DO lease that a settle/release discharges;
+ * `routed-untracked` is the fail-open path (no ledger binding, or the shard RPC failed or blew
+ * its deadline) — nothing is owed to the ledger, by construction instead of by nullability.
+ */
+export type RouteDecision = RoutedLeg & ({ kind: "leased"; lease: string } | { kind: "routed-untracked" });
+
+/**
+ * Ceiling on one ledger RPC. A hang must never delay a terminal stream event: settle calls that
+ * blow it report "outcome unknown" and lean on the lease TTL sweep + late-verdict attribution.
+ */
+export const LEDGER_SETTLE_DEADLINE_MS = 5_000;
 
 export const TEACHER_CREDENTIAL_PREFIX = "teacher:";
 export const ADMIN_CREDENTIAL_PREFIX = "admin:";
@@ -41,14 +53,14 @@ export function isKeyedCredential(credential: string): boolean {
   return isTeacherCredential(credential) || isAdminCredential(credential);
 }
 
-const sharedByLlmEnv = new WeakMap<LlmEnv, Router>();
-const warnedShards = new Set<string>();
-
 export interface RouterDeps {
   ai: Ai | null;
   ledger: LlmLedgerNamespace | null;
   secretOf: (name: string) => string | undefined;
+  settleDeadlineMs?: number;
 }
+
+const sharedByLlmEnv = new WeakMap<LlmEnv, Router>();
 
 export function getRouter(env: LlmEnv): Router {
   let router = sharedByLlmEnv.get(env);
@@ -66,11 +78,27 @@ export function getRouter(env: LlmEnv): Router {
   return router;
 }
 
+type CallOutcome<T> = { kind: "ok"; value: T } | { kind: "failed" };
+
+const deadlineError = (what: string): Error => {
+  const error = new Error(`${what} deadline exceeded`);
+  error.name = "LedgerDeadlineError";
+  return error;
+};
+
+const deadlineRejection = (ms: number, what: string): Promise<never> =>
+  new Promise((_, reject) => {
+    setTimeout(() => reject(deadlineError(what)), ms);
+  });
+
 export class Router {
   readonly #deps: RouterDeps;
+  readonly #deadlineMs: number;
+  readonly #warned = new Set<string>();
 
   constructor(deps: RouterDeps) {
     this.#deps = deps;
+    this.#deadlineMs = deps.settleDeadlineMs ?? LEDGER_SETTLE_DEADLINE_MS;
   }
 
   async chain(
@@ -89,11 +117,16 @@ export class Router {
     keyedLegs?: readonly AvailabilityEntry[],
   ): Promise<RouteDecision | null> {
     for (const group of shardGroups(this.#candidates(trafficClass, canServe, keyedLegs))) {
-      const reservation = await this.#reserve(group);
-      if (!reservation) continue;
-      const candidate = group[reservation.index];
+      const head = group[0];
+      if (!head) continue;
+      const outcome = await this.#call(head.key.credential, "reserve", (stub) =>
+        stub.reserve(group.map(ledgerCandidate), LEDGER_LEASE_TTL_MS),
+      );
+      if (outcome.kind === "failed") return { ...head, kind: "routed-untracked" };
+      if (outcome.value === null) continue;
+      const candidate = group[outcome.value.index];
       if (!candidate) return null;
-      return { entry: candidate.entry, model: candidate.model, key: candidate.key, lease: reservation.lease };
+      return { ...candidate, kind: "leased", lease: outcome.value.lease };
     }
     return null;
   }
@@ -122,27 +155,22 @@ export class Router {
 
   /** Drops the reservation without a verdict — the run never reached the provider. */
   async release(decision: RouteDecision): Promise<void> {
-    if (!decision.lease) return;
-    const stub = this.#stub(decision.key.credential);
-    if (!stub) return;
-    try {
-      await stub.release(decision.lease);
-    } catch (error) {
-      warnOnce(decision.key.credential, error);
-    }
+    if (decision.kind !== "leased") return;
+    await this.#call(decision.key.credential, "release", (stub) => stub.release(decision.lease));
   }
 
-  async settle(decision: RouteDecision, kind: SettleKind): Promise<void> {
-    if (!decision.lease) return;
-    const stub = this.#stub(decision.key.credential);
-    if (!stub) return;
-    try {
-      await stub.settle(decision.lease, kind);
-    } catch (error) {
-      warnOnce(decision.key.credential, error);
-    }
+  /**
+   * Discharges the lease with a verdict. Returns whether the ledger durably recorded it: `true`
+   * for untracked routes (nothing owed) and confirmed RPCs, `false` when the outcome is unknown
+   * (binding vanished, rejection, deadline) and the TTL sweep + late-verdict path takes over.
+   */
+  async settle(decision: RouteDecision, kind: SettleKind): Promise<boolean> {
+    if (decision.kind === "routed-untracked") return true;
+    const outcome = await this.#call(decision.key.credential, "settle", (stub) => stub.settle(decision.lease, kind));
+    return outcome.kind === "ok";
   }
 
+  /** ConversationBusy must not count as a failure: release the slot without a verdict. */
   async withRoute<T>(decision: RouteDecision, operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
@@ -153,28 +181,15 @@ export class Router {
     }
   }
 
-  #stub(shard: string) {
+  #call<T>(shard: string, what: string, operation: (stub: LlmLedgerShard) => Promise<T>): Promise<CallOutcome<T>> {
     const namespace = this.#deps.ledger;
-    if (!namespace) return null;
-    return namespace.getByName(shard);
-  }
-
-  /**
-   * Fail-open: the ledger is a protective ceiling, not a safety boundary, so an unreachable shard
-   * must never stop traffic. The first candidate of the failing shard routes unaccounted.
-   */
-  async #reserve(group: Candidate[]): Promise<{ index: number; lease: string | null } | null> {
-    const head = group[0];
-    if (!head) return null;
-    const stub = this.#stub(head.key.credential);
-    if (!stub) return { index: 0, lease: null };
-    try {
-      const reservation = await stub.reserve(group.map(ledgerCandidate), LEDGER_LEASE_TTL_MS);
-      return reservation ? { index: reservation.index, lease: reservation.lease } : null;
-    } catch (error) {
-      warnOnce(head.key.credential, error);
-      return { index: 0, lease: null };
-    }
+    if (!namespace) return Promise.resolve({ kind: "failed" });
+    return Promise.race([operation(namespace.getByName(shard)), deadlineRejection(this.#deadlineMs, what)])
+      .then((value): CallOutcome<T> => ({ kind: "ok", value }))
+      .catch((error: unknown): CallOutcome<T> => {
+        this.#warnOnce(shard, what, error);
+        return { kind: "failed" };
+      });
   }
 
   async #admit(candidates: Candidate[]): Promise<{ admitted: boolean[]; degraded: boolean }> {
@@ -184,19 +199,13 @@ export class Router {
     for (const group of shardGroups(candidates)) {
       const head = group[0];
       if (!head) continue;
-      const stub = this.#stub(head.key.credential);
-      if (!stub) {
+      const outcome = await this.#call(head.key.credential, "admit", (stub) => stub.admit(group.map(ledgerCandidate)));
+      if (outcome.kind === "failed") {
         degraded = true;
       } else {
-        try {
-          const verdicts = await stub.admit(group.map(ledgerCandidate));
-          verdicts.forEach((value, index) => {
-            admitted[offset + index] = value;
-          });
-        } catch (error) {
-          warnOnce(head.key.credential, error);
-          degraded = true;
-        }
+        outcome.value.forEach((value, index) => {
+          admitted[offset + index] = value;
+        });
       }
       offset += group.length;
     }
@@ -243,6 +252,23 @@ export class Router {
       credential: entry.credential,
     };
   }
+
+  /** Per-Router-instance de-duplication: module-level state leaked across Env/endpoint instances. */
+  #warnOnce(shard: string, what: string, error: unknown): unknown {
+    const flavor = error instanceof Error && error.name === "LedgerDeadlineError" ? "deadline" : "rpc";
+    const warned = `${shard}:${what}:${flavor}`;
+    if (this.#warned.has(warned)) return undefined;
+    this.#warned.add(warned);
+    if (flavor === "deadline") {
+      console.warn(`[gateway] ledger ${shard} ${what} blew its ${this.#deadlineMs}ms deadline — outcome unknown`);
+      return undefined;
+    }
+    console.warn(
+      `[gateway] ledger ${shard} unavailable — routing without accounting`,
+      error instanceof Error ? error.message : typeof error,
+    );
+    return undefined;
+  }
 }
 
 const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
@@ -260,13 +286,4 @@ function shardGroups(candidates: Candidate[]): Candidate[][] {
     else groups.push([candidate]);
   }
   return groups;
-}
-
-function warnOnce(shard: string, error: unknown): void {
-  if (warnedShards.has(shard)) return;
-  warnedShards.add(shard);
-  console.warn(
-    `[gateway] ledger ${shard} unavailable — routing without accounting`,
-    error instanceof Error ? error.message : typeof error,
-  );
 }

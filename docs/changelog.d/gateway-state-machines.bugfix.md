@@ -1,0 +1,4 @@
+- Lease 結算保底：sweep 後的遲到 verdict 仍計入 cooldown（RoutingLedger 顯式 active/released/settled/swept 生命週期）、ledger RPC 加 5s deadline（DO hang 不再卡住 terminal stream event）、groupStream 加 inactivity guard（consumer 未 .return() 的 lease 不懸掛至 TTL）（#590）
+- Quota alert 的「無法送出」與「已送出」分離：email path 未綁定（或無收件人）時門檻保持 pending（undeliverable），不再誤標 sent_at 終態（#591）
+- resolveApiKey 對純空白 key 快速失敗為 credential_unavailable，不再把空白 credential 送上 wire（#606）
+- gateway 隱式狀態機顯式化：cooldown 純函數 transitionCooldown（單一進出規則）、RouteDecision 改 leased/routed-untracked 判別、#alarmAt 改 tagged alarm state、pickOf 改 availability 判別（routed lease 無 member 時 release 後誠實失敗，不再靜默落 fallback）；error 事件帶 token usage 時比照 done 落帳；月度 quota 併發行為以測試文件化（#592）

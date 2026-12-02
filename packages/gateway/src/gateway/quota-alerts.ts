@@ -12,12 +12,20 @@ export const QUOTA_ALERT_THRESHOLDS: readonly number[] = THRESHOLDS;
 
 export type QuotaAlertTable = "teacher_quota_alerts" | "admin_quota_alerts";
 
+/** Outcome of one announce attempt: only `sent` may close a threshold out for the window. */
+export type QuotaAnnounceOutcome =
+  | { kind: "sent" }
+  | { kind: "undeliverable"; reason: "email-path-unconfigured" | "no-recipients" }
+  | { kind: "failed"; error: unknown };
+
 /**
  * Claim-and-announce for the 60/80/100% quota watermarks, shared by the
  * teacher and admin credential pools. The alerts table dedupes one announce
  * per (scope, window, threshold); a claim younger than the lease is left
- * alone, an orphaned stale claim is stolen, and a failed announce re-arms the
- * threshold by deleting its claim.
+ * alone, an orphaned stale claim is stolen, and a `failed` announce re-arms
+ * the threshold by deleting its claim. `sent` writes the terminal `sent_at`;
+ * `undeliverable` keeps a pending claim but must never mark the threshold
+ * sent — a missing email path is not a delivered alert (#591).
  */
 export async function claimQuotaThresholds(
   db: D1Database,
@@ -25,7 +33,7 @@ export async function claimQuotaThresholds(
   scope: Record<string, string>,
   spend: number,
   quota: number,
-  announce: (threshold: number) => Promise<boolean>,
+  announce: (threshold: number) => Promise<QuotaAnnounceOutcome>,
 ): Promise<void> {
   const columns = Object.keys(scope);
   const columnList = columns.join(", ");
@@ -58,20 +66,22 @@ export async function claimQuotaThresholds(
       owned = steal.meta.changes === 1;
     }
     if (!owned) continue;
-    const delivered = await announce(threshold);
-    if (!delivered) {
+    const outcome = await announce(threshold);
+    if (outcome.kind === "sent") {
+      await run(db, `UPDATE ${table} SET sent_at = $at WHERE window = $win AND threshold = $threshold AND ${where}`, {
+        ...scope,
+        win: label,
+        threshold,
+        at: claimedAt,
+      });
+      continue;
+    }
+    if (outcome.kind === "failed") {
       await run(db, `DELETE FROM ${table} WHERE window = $win AND threshold = $threshold AND ${where}`, {
         ...scope,
         win: label,
         threshold,
       });
-      continue;
     }
-    await run(db, `UPDATE ${table} SET sent_at = $at WHERE window = $win AND threshold = $threshold AND ${where}`, {
-      ...scope,
-      win: label,
-      threshold,
-      at: claimedAt,
-    });
   }
 }
