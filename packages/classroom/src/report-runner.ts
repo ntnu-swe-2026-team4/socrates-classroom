@@ -203,7 +203,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     const episode = ((await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0) + 1;
     this.#inFlight = null;
     await this.ctx.storage.put({ [EPISODE_KEY]: episode, [ATTEMPTS_KEY]: 0 });
-    const reset = await resetReport(this.env.DB, input.activityId, nowIso());
+    const reset = await resetReport(this.env.DB, input.activityId, episode, nowIso());
     if (reset === "already_ready") return "ready";
     if (axes) await this.ctx.storage.put(AXES_PLAN_KEY, axes);
     else await this.ctx.storage.delete(AXES_PLAN_KEY);
@@ -228,7 +228,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       });
       if (plan.action === "terminal") {
         this.#inFlight = null;
-        await failPendingReport(db, activityId, nowIso());
+        await failPendingReport(db, activityId, episode, nowIso());
         return;
       }
       const delayMs = plan.action === "rearm" ? plan.delayMs : report.alarmTimeoutMs;
@@ -242,10 +242,10 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     if (!row) {
       await run(
         db,
-        `INSERT INTO reports (activity_id, status, created_at, updated_at)
-         VALUES ($id, 'pending', $at, $at)
+        `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
+         VALUES ($id, 'pending', $episode, $at, $at)
          ON CONFLICT(activity_id) DO NOTHING`,
-        { id: activityId, at: nowIso() },
+        { id: activityId, episode, at: nowIso() },
       );
     }
     const attempts = ((await this.ctx.storage.get<number>(ATTEMPTS_KEY)) ?? 0) + 1;
@@ -258,7 +258,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       backoffMs: report.alarmBackoffMs,
     });
     if (plan.action === "terminal") {
-      await failPendingReport(db, activityId, nowIso());
+      await failPendingReport(db, activityId, episode, nowIso());
       return;
     }
     const promise = this.generate(activityId, episode).finally(() => {
@@ -664,6 +664,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     await completeReport(
       this.env.DB,
       activityId,
+      episode,
       outcome,
       { topicTitle, students: JSON.stringify(students) },
       nowIso(),

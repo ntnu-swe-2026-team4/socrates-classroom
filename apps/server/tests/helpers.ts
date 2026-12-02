@@ -23,6 +23,7 @@ import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
 import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
+import { resetReport } from "@socrates/classroom/report-store";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
@@ -472,6 +473,44 @@ export function dbThatFinishesBeforeParticipantInsert(db: D1Database, activityId
         const original = value as (...args: unknown[]) => Promise<unknown>;
         return async (...args: unknown[]) => {
           if (sql.includes("INSERT INTO activity_participants")) await finishNow();
+          return original.apply(target, args);
+        };
+      },
+    });
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "prepare") return Reflect.get(target, prop, receiver);
+      const prepare = Reflect.get(target, prop, receiver) as (sql: string) => D1PreparedStatement;
+      return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
+    },
+  });
+}
+
+// Deterministic episode-CAS interleave: the rerun (DO episode bump + D1 reset
+// to pending under the new run_episode) commits at the exact moment a stale
+// episode's completion write reaches D1, so only the run_episode guard can
+// reject it — the status guard alone still matches 'pending'.
+export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string, rerunEpisode: number): D1Database {
+  let armed = true;
+  const rerunNow = async (): Promise<void> => {
+    if (!armed) return;
+    armed = false;
+    await resetReport(db, activityId, rerunEpisode, new Date().toISOString());
+  };
+  const mutating = ["first", "all", "run", "raw"];
+  const wrapStatement = (statement: D1PreparedStatement, sql: string): D1PreparedStatement =>
+    new Proxy(statement, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        const name = String(prop);
+        if (name === "bind") {
+          const bind = value as (...args: unknown[]) => D1PreparedStatement;
+          return (...args: unknown[]): D1PreparedStatement => wrapStatement(bind.apply(target, args), sql);
+        }
+        if (!mutating.includes(name)) return value;
+        const original = value as (...args: unknown[]) => Promise<unknown>;
+        return async (...args: unknown[]) => {
+          if (sql.includes("UPDATE reports SET status")) await rerunNow();
           return original.apply(target, args);
         };
       },

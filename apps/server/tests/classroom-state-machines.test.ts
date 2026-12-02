@@ -36,6 +36,7 @@ import {
   classroomWithActivity,
   cookieOf,
   dbThatFinishesBeforeParticipantInsert,
+  dbThatResetsBeforeReportWrite,
   field,
   joinGuest,
   probeReportGenerate,
@@ -61,13 +62,14 @@ beforeAll(async () => {
 
 async function reportRow(activityId: string): Promise<{
   status: string;
+  run_episode: number;
   teacher_report: string | null;
   student_reports: string | null;
   updated_at: string;
 } | null> {
   return await one(
     env.DB,
-    "SELECT status, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
+    "SELECT status, run_episode, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
     {
       id: activityId,
     },
@@ -113,11 +115,12 @@ describe("reports.status transition table", () => {
 describe("report store conditional writes", () => {
   it("resetReport inserts pending for a fresh activity and never resets a ready row", async () => {
     const fresh = await classroomWithActivity(teacherCookie, "報告狀態班 A");
-    expect(await resetReport(env.DB, fresh.activityId, nowIso())).toBe("reset");
+    expect(await resetReport(env.DB, fresh.activityId, 1, nowIso())).toBe("reset");
     expect(await reportRow(fresh.activityId)).toMatchObject({
       status: "pending",
       teacher_report: null,
       student_reports: null,
+      run_episode: 1,
     });
 
     const ready = await classroomWithActivity(teacherCookie, "報告狀態班 B");
@@ -128,21 +131,21 @@ describe("report store conditional writes", () => {
       { id: ready.activityId, at: nowIso() },
     );
     const before = await reportRow(ready.activityId);
-    expect(await resetReport(env.DB, ready.activityId, nowIso())).toBe("already_ready");
+    expect(await resetReport(env.DB, ready.activityId, 1, nowIso())).toBe("already_ready");
     expect(await reportRow(ready.activityId)).toEqual(before);
   });
 
-  it("failPendingReport flips only pending rows and clears their data", async () => {
+  it("failPendingReport flips only pending rows of the same episode and clears their data", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 C");
-    await resetReport(env.DB, created.activityId, nowIso());
+    await resetReport(env.DB, created.activityId, 1, nowIso());
     await run(env.DB, "UPDATE reports SET student_reports = '{}' WHERE activity_id = $id", { id: created.activityId });
-    expect(await failPendingReport(env.DB, created.activityId, nowIso())).toBe(true);
+    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(true);
     expect(await reportRow(created.activityId)).toMatchObject({
       status: "failed",
       teacher_report: null,
       student_reports: null,
     });
-    expect(await failPendingReport(env.DB, created.activityId, nowIso())).toBe(false);
+    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed" });
   });
 
@@ -155,6 +158,7 @@ describe("report store conditional writes", () => {
       await completeReport(
         env.DB,
         created.activityId,
+        1,
         { kind: "ready", classReport },
         { topicTitle: "t", students },
         nowIso(),
@@ -162,11 +166,12 @@ describe("report store conditional writes", () => {
     ).toBe(false);
     expect(await reportRow(created.activityId)).toBeNull();
 
-    await resetReport(env.DB, created.activityId, nowIso());
+    await resetReport(env.DB, created.activityId, 1, nowIso());
     expect(
       await completeReport(
         env.DB,
         created.activityId,
+        1,
         { kind: "ready", classReport },
         { topicTitle: "t", students },
         nowIso(),
@@ -178,23 +183,62 @@ describe("report store conditional writes", () => {
     expect(readyRow?.student_reports).toBe(students);
 
     expect(
-      await completeReport(env.DB, created.activityId, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
+      await completeReport(env.DB, created.activityId, 1, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(false);
     expect((await reportRow(created.activityId))?.status).toBe("ready");
-    expect(await failPendingReport(env.DB, created.activityId, nowIso())).toBe(false);
-    expect(await resetReport(env.DB, created.activityId, nowIso())).toBe("already_ready");
+    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await resetReport(env.DB, created.activityId, 1, nowIso())).toBe("already_ready");
     expect(await reportRow(created.activityId)).toEqual(readyRow);
 
     const rerun = await classroomWithActivity(teacherCookie, "報告狀態班 E");
-    await resetReport(env.DB, rerun.activityId, nowIso());
-    expect(await failPendingReport(env.DB, rerun.activityId, nowIso())).toBe(true);
-    expect(await resetReport(env.DB, rerun.activityId, nowIso())).toBe("reset");
+    await resetReport(env.DB, rerun.activityId, 1, nowIso());
+    expect(await failPendingReport(env.DB, rerun.activityId, 1, nowIso())).toBe(true);
+    expect(await resetReport(env.DB, rerun.activityId, 2, nowIso())).toBe("reset");
     expect(
-      await completeReport(env.DB, rerun.activityId, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
+      await completeReport(env.DB, rerun.activityId, 2, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(true);
     const partialRow = await reportRow(rerun.activityId);
     expect(partialRow).toMatchObject({ status: "partial", student_reports: students });
     expect(JSON.parse(partialRow?.teacher_report ?? "{}")).toEqual({ topicTitle: "t", classReport: null });
+  });
+
+  it("a stale episode loses the D1 CAS even after a rerun resets status back to pending", async () => {
+    const created = await classroomWithActivity(teacherCookie, "集數CAS班");
+    expect(await resetReport(env.DB, created.activityId, 1, nowIso())).toBe("reset");
+
+    // Episode 1 finishes generating and its completion write reaches D1 — but
+    // at that exact moment a rerun (startReport: DO episode bump + resetReport)
+    // lands, leaving status 'pending' under run_episode 2. Only the
+    // run_episode guard can reject the stale write; a status guard alone
+    // would still match 'pending' and overwrite episode 2's report.
+    const stale = {
+      kind: "ready" as const,
+      classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+    };
+    expect(
+      await completeReport(
+        dbThatResetsBeforeReportWrite(env.DB, created.activityId, 2),
+        created.activityId,
+        1,
+        stale,
+        { topicTitle: "t", students: '{"p1":{}}' },
+        nowIso(),
+      ),
+    ).toBe(false);
+    expect(await reportRow(created.activityId)).toMatchObject({
+      status: "pending",
+      run_episode: 2,
+      teacher_report: null,
+      student_reports: null,
+    });
+
+    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
+
+    expect(
+      await completeReport(env.DB, created.activityId, 2, stale, { topicTitle: "t", students: '{"p1":{}}' }, nowIso()),
+    ).toBe(true);
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "ready", run_episode: 2 });
   });
 });
 
