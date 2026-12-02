@@ -390,6 +390,7 @@ type ServerMessage =
 | `status`                 | `not_started` 表示 snapshot 內尚無已同步的發言。最近 120 秒曾發言為 `active`，其餘已發言者為 `idle`。摘要尚未初始化（legacy 活動未回填，或已發言但缺最後發言時間）時為 `unknown`，由即時端點的回填掃描收斂，不會永久停留在其他狀態。 |
 | `rounds`, `lastActiveAt` | 已 commit 的學生發言數、最後一次學生發言的 ISO 8601 timestamp。未發言時分別為 `0` 與 `null`，摘要未知時兩者為 `null`。                                                                                                               |
 | `flags`                  | 每種類別保留最新一筆 `{id, type}`。ID 在同一 participant 內穩定。沒有已記錄的標記為 `[]`，摘要未知為 `null`。標記是供老師確認的訊號。                                                                                                |
+| `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`。                                                                                             |
 
 老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `finishedAt` 後可停止輪詢。實作採用 [D1 projection](../decisions/scale-design-v2.md#6-d13event-layer已落地之-d1-projection)。
 
