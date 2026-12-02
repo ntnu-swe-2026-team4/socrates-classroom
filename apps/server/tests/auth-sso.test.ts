@@ -10,7 +10,7 @@ import {
   GOOGLE_TOKEN_URL,
   oauthProviders,
   resetGoogleKeyCache,
-} from "../src/oauth";
+} from "@socrates/auth/oauth";
 import {
   bool,
   call,
@@ -23,7 +23,7 @@ import {
   str,
   verifyUserEmail,
 } from "./helpers";
-import { one, run } from "../src/db/d1";
+import { one, run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
 const CLIENT_ID = "test-google-client-id";

@@ -5,19 +5,22 @@ import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
-import { conversationIdOf, type ServerMessage } from "../src/ws/protocol";
+import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
+import type { ServerMessage } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 
 vi.setConfig({ testTimeout: 15_000 });
 import { seedFixture } from "../src/seed";
-import { encryptKey } from "../src/auth-crypto";
-import { all, batch, one, run } from "../src/db/d1";
-import type { Chat } from "../src/do/chat";
-import { BTW_THINKING_LEVEL, PROFILES } from "../src/pi/agents/profiles";
-import { SOCRATES_PROMPTS, socratesExtension } from "../src/pi/extensions/socrates";
-import { topicBlock, type Topic } from "../src/prompts/assemble";
+import { encryptKey } from "@socrates/gateway/secret-box";
+
+import { all, batch, one, run } from "@socrates/lib/d1";
+import type { Chat } from "@socrates/dialogue/chat";
+import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
+import { SOCRATES_PROMPTS, socratesExtension } from "@socrates/dialogue/extensions/socrates";
+import { topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import {
   assistantText,
   call,
@@ -202,11 +205,12 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await registerStudent(classroomCode, "額度生");
     const provider = "activity-gateway";
     if (teacher === undefined) throw new Error("fixture teacher missing");
-    const params = { teacher: teacher.id, student: student.userId, provider, now: new Date().toISOString() };
+    const enc = await encryptKey(env, "sk-test-teacher");
+    const params = { teacher: teacher.id, student: student.userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {
         sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-              VALUES ($teacher, $provider, 'enc', 'xxxx', 0, $now), ($student, $provider, 'enc', 'xxxx', 0, $now)`,
+              VALUES ($teacher, $provider, $enc, 'xxxx', 0, $now), ($student, $provider, $enc, 'xxxx', 0, $now)`,
         params,
       },
       {
@@ -221,7 +225,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "teacher-model" }, { id: "student-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      registerTestProvider(instance.core.endpoint, faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
@@ -262,7 +266,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "admin-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      registerTestProvider(instance.core.endpoint, faux.provider);
     });
     const socket = await connect(thread, student.cookie);
     try {
@@ -474,14 +478,19 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     });
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
-    const closed = await new Promise<{ code: number; reason: string; wasClean: boolean } | null>((resolve) => {
-      socket.addEventListener("close", (event) =>
-        resolve({ code: event.code, reason: event.reason, wasClean: event.wasClean }),
+    const closeCode = new Promise<number | null>((resolve) => {
+      const bail = setTimeout(() => resolve(null), 8_000);
+      socket.addEventListener(
+        "close",
+        (event) => {
+          clearTimeout(bail);
+          resolve(event.code);
+        },
+        { once: true },
       );
-      setTimeout(() => resolve(null), 8000);
     });
-    expect(closed?.code).toBe(1008);
+    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
+    expect(await closeCode).toBe(1008);
     expect(rx.list.some((m) => m.type === "result" && m.id === "revoked")).toBe(false);
   }, 20_000);
 
@@ -732,7 +741,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
         (await (await pi.conversation(id, BACKGROUND_CONTEXT))?.agent(BACKGROUND_CONTEXT))?.thinkingLevel;
       return { root: await levelOf(ROOT_CONVERSATION_ID), btw: await levelOf(conversationIdOf(session)) };
     });
-    expect(levels).toEqual({ root: PROFILES.socrates.thinkingLevel, btw: BTW_THINKING_LEVEL });
+    expect(levels).toEqual({ root: SOCRATES_THINKING_LEVEL, btw: BTW_THINKING_LEVEL });
 
     side.socket.send(JSON.stringify({ type: "submit", id: "b2", input: "電車難題是什麼" }));
     await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b2"));

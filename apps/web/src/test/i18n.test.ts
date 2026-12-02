@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byCodeUnit } from "@socrates/shared";
+import { byCodeUnit } from "@socrates/contract";
 import { dictionaries, translate } from "@/i18n";
 
 describe("i18n", () => {

@@ -1,4 +1,4 @@
-import type { ClassReport } from "@socrates/shared";
+import type { ClassReport } from "@socrates/contract";
 
 export type StanceAxis = ClassReport["axes"][number];
 export type Vec3 = readonly [number, number, number];

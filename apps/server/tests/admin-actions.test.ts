@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminActionSchema } from "@socrates/shared";
+import { AdminActionSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { z } from "zod";
-import { all } from "../src/db/d1";
+import { all } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, field, str } from "./helpers";
 

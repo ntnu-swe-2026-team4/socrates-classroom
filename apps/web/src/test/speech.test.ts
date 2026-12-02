@@ -9,7 +9,7 @@ vi.mock("@/api", () => ({
   },
 }));
 
-import { TTS_MAX_CHARS } from "@socrates/shared";
+import { TTS_MAX_CHARS } from "@socrates/contract";
 import { companion, getCompanion } from "@/lib/companion";
 import { speak, speakableText, stopSpeech } from "@/lib/speech";
 

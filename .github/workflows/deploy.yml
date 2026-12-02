@@ -3,53 +3,106 @@ name: Deploy
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+  workflow_call:
+    inputs:
+      target:
+        description: Target deployment environment (dev or production)
+        required: true
+        type: string
+      release_tag:
+        description: SemVer release tag (e.g. v0.3.0) for Worker Version metadata
+        required: false
+        type: string
+        default: ""
+      release_message:
+        description: Message attached to the Cloudflare Worker Version
+        required: false
+        type: string
+        default: ""
+      ref:
+        description: Git ref or tag to checkout and deploy
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: >-
+    deploy-${{ inputs.target || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'dev') }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: >-
+        ${{ inputs.target || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'dev') }}
+      url: >-
+        ${{ (inputs.target == 'production' || (inputs.target == '' && startsWith(github.ref, 'refs/tags/v')))
+          && 'https://socrates.g36maid.dev'
+          || 'https://dev.socrates.g36maid.dev' }}
     env:
       CF_SEND_TELEMETRY: "false"
+      DEPLOY_MODE: >-
+        ${{ inputs.target || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'dev') }}
+      RELEASE_TAG: >-
+        ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
+      RELEASE_MESSAGE: ${{ inputs.release_message }}
+      APP_VERSION: >-
+        ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Shared gate (install / lint / yamllint / config-drift / typecheck / test / cf build)
         uses: ./.github/actions/gate
-      - name: D1 migrations
-        run: pnpm exec cf d1 migrations apply $D1_DATABASE_ID --dir ../server/migrations
+        with:
+          mode: ${{ env.DEPLOY_MODE }}
+      - name: D1 migrations (derived from built worker manifest to prevent cross-env drift)
+        run: |
+          D1_ID=$(node -e '
+            const cfg = JSON.parse(require("node:fs").readFileSync(".cloudflare/output/v0/workers/default/worker.config.json", "utf8"));
+            if (!cfg?.env?.DB?.id) throw new Error("Missing DB.id in worker.config.json");
+            process.stdout.write(cfg.env.DB.id);
+          ')
+          echo "Applying migrations to mode=$DEPLOY_MODE D1=$D1_ID"
+          pnpm exec cf d1 migrations apply "$D1_ID" --dir ../server/migrations
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
       - name: cf deploy (same build artifact)
         run: |
-          # fail-fast bindings（缺任一顆即中止；docs/cf.md §Secrets）
           for k in AUTH_SECRET BYOK_ENC_KEY; do
             if [ -z "${!k}" ]; then
-              echo "::error::$k repo secret is not set"
-              echo "::error::secrets ride only via --secrets-file (docs/cf.md §Secrets); deploying without AUTH_SECRET ships a broken production"
+              echo "::error::$k secret is not set in GitHub Environment '$DEPLOY_MODE'"
+              echo "::error::secrets ride only via --secrets-file (docs/guides/deployment.md §Secrets)"
               exit 1
             fi
           done
-          trap 'rm -f .env.production.local' EXIT
-          # 逐顆 repo secrets 組裝成 secrets file——輪替一顆只動一顆，
-          # conditional secret（值留空）自動跳過，對齊 cloudflare.config.ts 的條件宣告
-          : > .env.production.local
+          SECRETS_FILE=".env.${DEPLOY_MODE}.local"
+          trap 'rm -f "$SECRETS_FILE"' EXIT
+          : > "$SECRETS_FILE"
           for k in AUTH_SECRET BYOK_ENC_KEY SEED_TOKEN GOOGLE_CLIENT_SECRET FACEBOOK_APP_SECRET; do
             if [ -n "${!k}" ]; then
-              printf '%s=%s\n' "$k" "${!k}" >> .env.production.local
+              printf '%s=%s\n' "$k" "${!k}" >> "$SECRETS_FILE"
             fi
           done
-          pnpm exec cf deploy --prebuilt --mode production --secrets-file .env.production.local
+          SHORT_SHA="${GITHUB_SHA::7}"
+          VERSION_TAG="${RELEASE_TAG:-dev-${SHORT_SHA}}"
+          VERSION_MSG="${RELEASE_MESSAGE:-Deploy ${DEPLOY_MODE} from ${SHORT_SHA}}"
+          pnpm exec cf deploy \
+            --prebuilt \
+            --mode "$DEPLOY_MODE" \
+            --secrets-file "$SECRETS_FILE" \
+            --tag "$VERSION_TAG" \
+            --message "$VERSION_MSG"
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -1,0 +1,29 @@
+name: Chore
+description: 提出不改變使用者可見行為、也不改動程式邏輯的非決策型工作。
+type: Chore
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 要改什麼
+      description: 具體到檔案、設定位置或動作；一段話能講完就不要列清單
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: 完成定義（Definition of Done）
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 為什麼是現在
+      description: 觸發點（順手的修正、review 待決項、已知不一致）；沒有就寫「無」。只有需要團隊知道的事才開單
+  - type: textarea
+    id: verified
+    attributes:
+      label: 驗證方式
+      description: 如何確認完成：指令、檢查步驟或人工確認（例如設定頁的現值）

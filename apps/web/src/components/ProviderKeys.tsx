@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { keyProviderModelsOptions, keyProvidersOptions, teacherKeysOptions } from "@/api/queries";
-import type { TeacherKeyStatus } from "@socrates/shared";
+import type { TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "@/api";

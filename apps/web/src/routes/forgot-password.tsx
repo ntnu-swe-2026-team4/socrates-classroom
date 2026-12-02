@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PASSWORD_RESET_TTL_MINUTES } from "@socrates/shared";
+import { PASSWORD_RESET_TTL_MINUTES } from "@socrates/contract";
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "@/api";
 import { Button, Field, Input } from "@/components/ui";

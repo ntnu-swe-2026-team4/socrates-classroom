@@ -6,9 +6,12 @@ import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
-import { parseServerMessage, type ClientMessage, type ServerMessage } from "../src/ws/protocol";
-import { SoloThreadSchema } from "@socrates/shared";
-import { all, batch } from "../src/db/d1";
+import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
+import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import { SoloThreadSchema } from "@socrates/contract";
+import { all, batch } from "@socrates/lib/d1";
+import { encryptKey } from "@socrates/gateway/secret-box";
+import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { z } from "zod";
 import { frames, latestView, str } from "./helpers";
 
@@ -307,11 +310,12 @@ describe("Solo chat WebSocket communication", () => {
     const { id } = SoloThreadSchema.parse(await created.json());
     const thread = `${ownerId}:${id}`;
     const provider = "account-gateway";
-    const params = { owner: ownerId, other: userId, provider, now: new Date().toISOString() };
+    const enc = await encryptKey(env, "sk-test-solo");
+    const params = { owner: ownerId, other: userId, provider, enc, now: new Date().toISOString() };
     await batch(env.DB, [
       {
         sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-              VALUES ($owner, $provider, 'enc', 'xxxx', 0, $now), ($other, $provider, 'enc', 'xxxx', 0, $now)`,
+              VALUES ($owner, $provider, $enc, 'xxxx', 0, $now), ($other, $provider, $enc, 'xxxx', 0, $now)`,
         params,
       },
       {
@@ -324,7 +328,7 @@ describe("Solo chat WebSocket communication", () => {
     await runInDurableObject(stub, (instance) => {
       const faux = fauxProvider({ provider, models: [{ id: "owner-model" }, { id: "other-model" }] });
       faux.setResponses([fauxAssistantMessage("Why?")]);
-      instance.models.models.setProvider(faux.provider);
+      registerTestProvider(instance.core.endpoint, faux.provider);
     });
 
     const socket = await connectSolo(thread, cookie);

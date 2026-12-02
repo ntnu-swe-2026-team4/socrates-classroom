@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prepare } from "../src/db/d1";
+import { prepare } from "@socrates/lib/d1";
 
 describe("d1 prepare (named → positional; $ inside string literals is not replaced)", () => {
   it("named params become positional", () => {
@@ -22,5 +22,12 @@ describe("d1 prepare (named → positional; $ inside string literals is not repl
 
   it("missing param throws", () => {
     expect(() => prepare("SELECT * FROM t WHERE id = $id")).toThrow("missing bind param");
+  });
+
+  it("unbalanced quotes fail fast instead of silently disabling $param replacement", () => {
+    expect(() => prepare("SELECT 'it''s $id FROM t WHERE id = $id", { id: "u_1" })).toThrow(
+      "unterminated string literal",
+    );
+    expect(() => prepare("SELECT * FROM t WHERE name = 'unterminated")).toThrow("unterminated string literal");
   });
 });

@@ -1,4 +1,4 @@
-import type { CalendarEvent, Topic } from "@socrates/shared";
+import type { CalendarEvent, Topic } from "@socrates/contract";
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

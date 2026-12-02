@@ -21,7 +21,8 @@
       "!.agents",
       "!.claude",
       "!.playwright-cli",
-      "!apps/server/src/prompts"
+      "!packages/classroom/src/prompts/*.md",
+      "!packages/dialogue/src/prompts/*.md"
     ]
   },
   "formatter": {
@@ -73,6 +74,7 @@
       },
       "suspicious": {
         "noExplicitAny": "error",
+        "noImportCycles": "error",
         "useArraySortCompare": "error",
         "noArrayIndexKey": "error",
         "noConsole": "error",
@@ -101,8 +103,30 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/server/src/**", "@socrates/server"],
-                    "message": "the server contract channel is @server/* (dist/types) only — never import server source (R6)"
+                    "group": [
+                      "**/server/src/**",
+                      "@socrates/server",
+                      "@socrates/server/**",
+                      "@socrates/lib",
+                      "@socrates/lib/**",
+                      "@socrates/gateway",
+                      "@socrates/gateway/**",
+                      "@socrates/agent",
+                      "@socrates/agent/**",
+                      "@socrates/auth",
+                      "@socrates/auth/**",
+                      "@socrates/classroom",
+                      "@socrates/classroom/**",
+                      "@socrates/dialogue",
+                      "@socrates/dialogue/**",
+                      "**/packages/lib/**",
+                      "**/packages/gateway/**",
+                      "**/packages/agent/**",
+                      "**/packages/auth/**",
+                      "**/packages/classroom/**",
+                      "**/packages/dialogue/**"
+                    ],
+                    "message": "the frontend contract channel is @socrates/contract and @server/* (dist/types) only — never import backend packages or server source (R6)"
                   }
                 ]
               }
@@ -112,7 +136,27 @@
       }
     },
     {
-      "includes": ["apps/server/**"],
+      "includes": ["packages/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../../../**", "**/packages/**", "**/apps/**"],
+                    "message": "cross-package imports must go through @socrates/* package exports, never relative filesystem paths"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/server/**", "packages/**"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -133,12 +177,11 @@
     },
     {
       "includes": [
-        "apps/server/src/pi/ai-run.ts",
-        "apps/server/src/ws/protocol.ts",
+        "packages/contract/src/ws.ts",
+        "packages/dialogue/src/ws/protocol.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
-        "apps/web/src/lib/wsProtocol.ts",
         "apps/server/tests/helpers.ts",
         "apps/web/src/test/helpers.ts"
       ],

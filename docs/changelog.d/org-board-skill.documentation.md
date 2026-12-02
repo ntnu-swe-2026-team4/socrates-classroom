@@ -1,0 +1,1 @@
+- 精簡 CONTRIBUTING.md 為人類導向協作指南，將組織看板管理規格與 CLI/GraphQL 流程抽離為 repo skill（.agents/skills/org-board）並於 AGENTS.md 連結

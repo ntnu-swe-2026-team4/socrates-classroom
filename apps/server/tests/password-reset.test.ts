@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { one, run } from "../src/db/d1";
-import { type AccountTokenPurpose, hashPassword, passwordResetBinding, sealAccountToken } from "../src/auth";
-import { cookieOf, must, scopedEnv, str, workerFetch } from "./helpers";
+import { one, run } from "@socrates/lib/d1";
+import { type AccountTokenPurpose, hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
+import { cookieOf, expiredAccountToken, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
   to: string;
@@ -103,8 +103,8 @@ async function bindingOf(id: string): Promise<string> {
   return passwordResetBinding(record.password_hash, record.email);
 }
 
-async function sealedToken(purpose: AccountTokenPurpose, uid: string, ttlMs: number): Promise<string> {
-  return sealAccountToken({ env }, purpose, uid, await bindingOf(uid), ttlMs);
+async function sealedToken(purpose: AccountTokenPurpose, uid: string): Promise<string> {
+  return sealAccountToken({ env }, purpose, uid, await bindingOf(uid));
 }
 
 describe("password reset (#230)", () => {
@@ -166,7 +166,7 @@ describe("password reset (#230)", () => {
     const email = freshEmail();
     const account = await signup(m, email, "old-password-1");
     const first = await requestLink(m, email);
-    const second = await sealedToken("password_reset", account.id, 29 * 60_000);
+    const second = await sealedToken("password_reset", account.id);
 
     expect((await reset(m, first, "new-password-1")).status).toBe(204);
     const stale = await reset(m, second, "other-password-1");
@@ -200,7 +200,7 @@ describe("password reset (#230)", () => {
   test("expired link → 400 reset_token_invalid", async () => {
     const m = mailbox();
     const account = await signup(m, freshEmail(), "old-password-1");
-    const token = await sealedToken("password_reset", account.id, -60_000);
+    const token = await expiredAccountToken("password_reset", account.id, await bindingOf(account.id));
 
     const res = await reset(m, token, "new-password-1");
 
@@ -234,7 +234,7 @@ describe("password reset (#230)", () => {
   test("link signed for another purpose → 400 reset_token_invalid", async () => {
     const m = mailbox();
     const account = await signup(m, freshEmail(), "old-password-1");
-    const token = await sealedToken("email_verify", account.id, 30 * 60_000);
+    const token = await sealedToken("email_verify", account.id);
 
     const res = await reset(m, token, "new-password-1");
 

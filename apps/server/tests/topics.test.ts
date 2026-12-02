@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { all, one, run } from "../src/db/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import {
   call,

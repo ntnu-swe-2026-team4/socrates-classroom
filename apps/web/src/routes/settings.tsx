@@ -1,11 +1,24 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { meOf } from "@/api/me";
-import { Card, PageHeader, Segmented, cn } from "@/components/ui";
+import { Button, Card, PageHeader, Segmented, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
+import { PasswordCard } from "@/components/PasswordCard";
+import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
-import { KeyRound, MessagesSquare, ShieldCheck, SlidersHorizontal, Volume1, Volume2, VolumeX } from "lucide-react";
+import { CURRENT_VERSION, openChangelog, releasesPageUrl } from "@/lib/changelog";
+import { startTour } from "@/lib/tour";
+import {
+  ExternalLink,
+  KeyRound,
+  MessagesSquare,
+  ShieldCheck,
+  SlidersHorizontal,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 
 const SECTIONS = [
   { id: "account", label: "settings_nav_account", icon: ShieldCheck },
@@ -142,6 +155,8 @@ function SettingsPage() {
           {section === "account" && (
             <>
               <SettingsNotice />
+              <ProfileCard />
+              <PasswordCard />
               <LoginMethods />
             </>
           )}
@@ -164,6 +179,40 @@ function SettingsPage() {
                 ))}
               </div>
             </Card>
+          )}
+          {section === "general" && (
+            <>
+              <Card className="flex flex-col items-start gap-3 p-5">
+                <p className="font-serif text-[15.5px] text-ink">{t("settings_tour_title")}</p>
+                <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_tour_desc")}</p>
+                <Button variant="outline" onClick={startTour}>
+                  {t("settings_tour_replay")}
+                </Button>
+              </Card>
+              <Card className="flex flex-col items-start gap-3 p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-serif text-[15.5px] text-ink">{t("settings_changelog_title")}</p>
+                  <span className="rounded-full border border-line-strong bg-paper-deep px-2.5 py-0.5 font-mono text-[11.5px] text-ink-soft">
+                    v{CURRENT_VERSION}
+                  </span>
+                </div>
+                <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_changelog_desc")}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="outline" onClick={openChangelog}>
+                    {t("settings_changelog_open")}
+                  </Button>
+                  <a
+                    href={releasesPageUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[13px] text-ember underline decoration-ember/40 underline-offset-2 hover:decoration-ember"
+                  >
+                    {t("changelog_all_releases")}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                </div>
+              </Card>
+            </>
           )}
           {section === "dialogue" && (
             <>

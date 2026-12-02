@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import type { ActivityLive, LiveFlag, StudentLive } from "@socrates/shared";
+import type { ActivityLive, LiveFlag, StudentLive } from "@socrates/contract";
 import { Flag } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";

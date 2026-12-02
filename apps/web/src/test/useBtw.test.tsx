@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBtw } from "@/hooks/useBtw";
-import type { ServerMessage } from "@server/ws/protocol";
+import type { ServerMessage } from "@socrates/contract";
 import { must } from "./helpers";
 
 type AgentOptions = {

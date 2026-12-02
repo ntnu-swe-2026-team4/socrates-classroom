@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { GripVertical, ShieldCheck } from "lucide-react";
-import type { AdminKeyStatus, AdminTeacherKeyStatus } from "@socrates/shared";
+import type { AdminKeyStatus, AdminTeacherKeyStatus } from "@socrates/contract";
 import { api, ApiError } from "@/api";
 import {
   adminKeyProviderModelsOptions,

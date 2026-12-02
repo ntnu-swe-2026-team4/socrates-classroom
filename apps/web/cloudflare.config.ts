@@ -6,34 +6,55 @@
 import { loadEnv } from "vite";
 import { bindings, defineConfig, exports } from "cf/config";
 
+const TARGETS = {
+  dev: {
+    workerName: "socrates-classroom-dev",
+    d1Name: "socrates-dev",
+    d1Id: "e4fed291-86f6-4d49-a505-ee0b736fac0c",
+    r2Name: "socrates-avatars-dev",
+    domain: "dev.socrates.g36maid.dev",
+    environment: "dev",
+  },
+  production: {
+    workerName: "socrates-classroom",
+    d1Name: "socrates",
+    d1Id: "722c35f0-eceb-4ce4-9fea-a265852d71ac",
+    r2Name: "socrates-avatars",
+    domain: "socrates.g36maid.dev",
+    environment: "production",
+  },
+} as const;
+
 export default defineConfig(({ mode }) => {
-  const local: Record<string, string | undefined> =
-    mode === "development" ? loadEnv(mode, import.meta.dirname, "") : {};
+  const isLocalDev = mode === "development";
+  const target = mode === "dev" ? TARGETS.dev : TARGETS.production;
+  const local: Record<string, string | undefined> = isLocalDev ? loadEnv(mode, import.meta.dirname, "") : {};
   const text = (key: string, fallback: string) => bindings.text(local[key] ?? fallback);
   const googleClientId = local.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID ?? "";
   const facebookAppId = local.FACEBOOK_APP_ID ?? process.env.FACEBOOK_APP_ID ?? "";
 
   return {
     worker: {
-      name: "socrates-classroom",
+      name: target.workerName,
       entrypoint: "../server/src/index.ts",
       compatibilityDate: "2026-11-01",
       compatibilityFlags: ["nodejs_compat"],
       observability: { enabled: true },
       env: {
-        DB: bindings.d1({ name: "socrates", id: "722c35f0-eceb-4ce4-9fea-a265852d71ac" }),
+        DB: bindings.d1({ name: target.d1Name, id: target.d1Id }),
+        AVATARS: bindings.r2({ name: target.r2Name }),
         ...(local.CF_REMOTE_AI === "true" || process.env.CF_REMOTE_AI === "true"
           ? { AI: bindings.ai({ dev: { remote: true } }) }
           : { AI: bindings.ai({}) }),
-        Chat: bindings.durableObject({ worker: "socrates-classroom", exportName: "Chat" }),
-        SoloChat: bindings.durableObject({ worker: "socrates-classroom", exportName: "SoloChat" }),
-        ClassroomEvents: bindings.durableObject({ worker: "socrates-classroom", exportName: "ClassroomEvents" }),
-        ReportRunner: bindings.durableObject({ worker: "socrates-classroom", exportName: "ReportRunner" }),
-        RateLimiter: bindings.durableObject({ worker: "socrates-classroom", exportName: "RateLimiter" }),
-        RoutingLedger: bindings.durableObject({ worker: "socrates-classroom", exportName: "RoutingLedger" }),
-        PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", "https://socrates.g36maid.dev"),
-        ENVIRONMENT: bindings.text(local.ENVIRONMENT || (mode === "development" ? "dev" : "production")),
-        LLM_PROVIDER: bindings.text(local.LLM_PROVIDER ?? (mode === "development" ? "mock" : "")),
+        Chat: bindings.durableObject({ worker: target.workerName, exportName: "Chat" }),
+        SoloChat: bindings.durableObject({ worker: target.workerName, exportName: "SoloChat" }),
+        ClassroomEvents: bindings.durableObject({ worker: target.workerName, exportName: "ClassroomEvents" }),
+        ReportRunner: bindings.durableObject({ worker: target.workerName, exportName: "ReportRunner" }),
+        RateLimiter: bindings.durableObject({ worker: target.workerName, exportName: "RateLimiter" }),
+        RoutingLedger: bindings.durableObject({ worker: target.workerName, exportName: "RoutingLedger" }),
+        PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
+        ENVIRONMENT: bindings.text(local.ENVIRONMENT || (isLocalDev ? "dev" : target.environment)),
+        LLM_PROVIDER: bindings.text(local.LLM_PROVIDER ?? (isLocalDev ? "mock" : "")),
         DGX_BASE_URL: text("DGX_BASE_URL", ""),
         SEED_TOKEN: bindings.secret(),
         TTS_MODEL: text("TTS_MODEL", "xai/grok-tts"),
@@ -42,13 +63,13 @@ export default defineConfig(({ mode }) => {
         GOOGLE_CLIENT_ID: bindings.text(googleClientId),
         ...(googleClientId
           ? {
-              GOOGLE_CLIENT_SECRET: mode === "development" ? text("GOOGLE_CLIENT_SECRET", "") : bindings.secret(),
+              GOOGLE_CLIENT_SECRET: isLocalDev ? text("GOOGLE_CLIENT_SECRET", "") : bindings.secret(),
             }
           : {}),
         FACEBOOK_APP_ID: bindings.text(facebookAppId),
         ...(facebookAppId
           ? {
-              FACEBOOK_APP_SECRET: mode === "development" ? text("FACEBOOK_APP_SECRET", "") : bindings.secret(),
+              FACEBOOK_APP_SECRET: isLocalDev ? text("FACEBOOK_APP_SECRET", "") : bindings.secret(),
             }
           : {}),
         ALERT_FROM_EMAIL: text("ALERT_FROM_EMAIL", "noreply@socrates.g36maid.dev"),
@@ -59,7 +80,7 @@ export default defineConfig(({ mode }) => {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/api/*", "/agents/*", "/health"],
       },
-      domains: ["socrates.g36maid.dev"],
+      domains: [target.domain],
       exports: {
         Chat: exports.durableObject({ storage: "sqlite" }),
         SoloChat: exports.durableObject({ storage: "sqlite" }),

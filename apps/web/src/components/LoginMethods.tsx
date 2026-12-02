@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
-import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/shared";
+import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
@@ -39,10 +39,14 @@ export function LoginMethods() {
   const [bindConfirm, setBindConfirm] = useState("");
   const [confirmUnbind, setConfirmUnbind] = useState<LoginMethod | null>(null);
   const [resent, setResent] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [changeEmail, setChangeEmail] = useState("");
+  const [changeRequested, setChangeRequested] = useState(false);
 
   const data = identities.data;
   const email = data?.email ?? null;
   const oauth = data?.oauth ?? [];
+  const pendingEmail = data?.pendingEmail ?? null;
   const reauthActive = data?.reauthExpiresAt != null;
   const methodCount = (email === null ? 0 : 1) + oauth.length;
   const lastVerifiedProvider = email !== null && !email.verified && oauth.length === 1;
@@ -111,6 +115,22 @@ export function LoginMethods() {
     run("resend", async () => {
       await api.resendEmailVerification();
       setResent(true);
+    });
+
+  const submitChangeEmail = () =>
+    run("change-email", async () => {
+      await api.requestEmailChange({ email: changeEmail.trim() });
+      setChangeEmail("");
+      setChangeOpen(false);
+      setChangeRequested(true);
+      await refresh();
+    });
+
+  const cancelPendingEmail = () =>
+    run("cancel-email", async () => {
+      await api.cancelEmailChange({});
+      setChangeRequested(false);
+      await refresh();
     });
 
   const methodName = (method: LoginMethod): string =>
@@ -201,6 +221,71 @@ export function LoginMethods() {
             )}
           </section>
 
+          {pendingEmail && (
+            <div className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5">
+              <div className="flex flex-col gap-1">
+                <p className="text-[13.5px] font-semibold text-ink">{t("identity_pending_title")}</p>
+                <p className="text-[12.5px] leading-relaxed text-ink-soft">
+                  {t("identity_pending_hint", { email: pendingEmail })}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy !== null || !reauthActive}
+                  aria-busy={busy === "cancel-email"}
+                  onClick={() => void cancelPendingEmail()}
+                >
+                  {t("identity_pending_cancel")}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {changeOpen && email !== null && (
+            <form
+              aria-label={t("identity_change_title")}
+              className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (changeEmail.trim().length > 0 && busy === null) void submitChangeEmail();
+              }}
+            >
+              <div className="flex flex-col gap-1">
+                <p className="text-[13.5px] font-semibold text-ink">{t("identity_change_title")}</p>
+                <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("identity_change_hint")}</p>
+              </div>
+              <Field label={t("identity_email_label")}>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  maxLength={320}
+                  value={changeEmail}
+                  onChange={(event) => setChangeEmail(event.target.value)}
+                />
+              </Field>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="submit"
+                  disabled={changeEmail.trim().length === 0 || busy !== null || !reauthActive}
+                  aria-busy={busy === "change-email"}
+                >
+                  {t("identity_change_submit")}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setChangeOpen(false)}>
+                  {t("common_cancel")}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {changeRequested && !pendingEmail && (
+            <p role="status" className="text-[13px] text-ink-soft">
+              {t("identity_change_sent")}
+            </p>
+          )}
+
           <ul className="flex flex-col divide-y divide-line">
             <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
               <span
@@ -246,6 +331,16 @@ export function LoginMethods() {
                   onClick={() => setConfirmUnbind("email")}
                 >
                   {t("identity_unbind")}
+                </Button>
+              )}
+              {email && !pendingEmail && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy !== null}
+                  onClick={() => setChangeOpen((open) => !open)}
+                >
+                  {t("identity_change")}
                 </Button>
               )}
             </li>

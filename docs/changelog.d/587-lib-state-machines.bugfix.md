@@ -1,0 +1,1 @@
+- 修正 account token 讀取未驗簽章、startSession 對不存在帳號仍簽發 session 的缺陷，並收斂 packages/lib 的隱式內部狀態機（#587 #588 #589）

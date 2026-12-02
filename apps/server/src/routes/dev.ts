@@ -1,9 +1,10 @@
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
-import { DevLoginInputSchema, type DevAccount, type User } from "@socrates/shared";
-import { all, one, run } from "../db/d1";
-import { startSession } from "../auth";
-import { fail, validateJson, type AppEnv, type Ctx } from "../http";
+import { DevLoginInputSchema, type DevAccount, type User } from "@socrates/contract";
+import { all, one, run } from "@socrates/lib/d1";
+import { startSession } from "@socrates/lib/session";
+import { fail, validateJson } from "@socrates/lib/http";
+import type { AppEnv, Ctx } from "../env";
 import { FIXTURE_ACCOUNTS, FIXTURE_PASSWORD } from "../seed";
 
 export function isDev(env: { ENVIRONMENT?: string }): boolean {

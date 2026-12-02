@@ -1,37 +1,43 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { ApiError, type ClientConfig } from "@socrates/shared";
-import { localize } from "./messages";
-import { fail, httpStatusOf, normalizeLang, type AppEnv } from "./http";
-import { reportAxesPolicyOf } from "./services/settings";
+import { ApiError, type ClientConfig } from "@socrates/contract";
+import { localize } from "@socrates/lib/messages";
+import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
-import { lookupSession, SESSION_COOKIE } from "./auth";
+import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { getCookie } from "hono/cookie";
-import { authRoutes } from "./routes/auth";
-import { joinRoutes } from "./routes/join";
-import { classroomInviteRoutes } from "./routes/classroom-invites";
-import { inviteRoutes } from "./routes/invites";
-import { topicsRoutes } from "./routes/topics";
-import { classroomCommunityRoutes } from "./routes/classroom-community";
-import { classroomCalendarRoutes } from "./routes/classroom-calendar";
-import { communityContentRoutes } from "./routes/community-content";
-import { classroomsRoutes } from "./routes/classrooms";
-import { activityRoutes } from "./routes/activity";
-import { voiceRoutes } from "./routes/voice";
-import { lookupRoutes } from "./routes/lookup";
-import { teacherKeyRoutes } from "./routes/teacher-keys";
-import { adminKeyRoutes } from "./routes/admin-keys";
-import { adminRoutes } from "./routes/admin";
-import { notificationRoutes } from "./routes/notifications";
-import { soloRoutes } from "./routes/solo";
+import { authRoutes } from "@socrates/auth/routes/auth";
+import { joinRoutes } from "@socrates/classroom/routes/join";
+import { classroomInviteRoutes } from "@socrates/classroom/routes/classroom-invites";
+import { inviteRoutes } from "@socrates/classroom/routes/invites";
+import { topicsRoutes } from "@socrates/classroom/routes/topics";
+import { classroomCommunityRoutes } from "@socrates/classroom/routes/classroom-community";
+import { classroomCalendarRoutes } from "@socrates/classroom/routes/classroom-calendar";
+import { communityContentRoutes } from "@socrates/classroom/routes/community-content";
+import { classroomsRoutes } from "@socrates/classroom/routes/classrooms";
+import { activityRoutes } from "@socrates/classroom/routes/activity";
+import { voiceRoutes } from "@socrates/dialogue/routes/voice";
+import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
+import { teacherKeyRoutes } from "@socrates/auth/routes/teacher-keys";
+import { adminKeyRoutes } from "@socrates/auth/routes/admin-keys";
+import { adminRoutes } from "@socrates/auth/routes/admin";
+import { notificationRoutes } from "@socrates/auth/routes/notifications";
+import { soloRoutes } from "@socrates/dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
-import { FAIL_FAST_SECRETS } from "./env";
-import { timingSafeEqual } from "./auth-crypto";
+import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
+import { timingSafeEqual } from "@socrates/lib/crypto";
+import type { IdentityPorts } from "@socrates/auth/routes/auth";
+import type { AdminPorts } from "@socrates/auth/routes/admin";
+import { publishClassroom } from "@socrates/classroom/classroom-events";
+import { ensureParticipant } from "@socrates/classroom/services/members";
+import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 
 export function createApi() {
+  const identityPorts: IdentityPorts = { publishClassroom, ensureParticipant };
+  const adminPorts: AdminPorts = { reportAxesPolicyOf, setReportAxesPolicy };
   return new Hono<AppEnv>()
     .get("/config", async (c) => c.json({ reportAxes: await reportAxesPolicyOf(c.env.DB) } satisfies ClientConfig))
-    .route("/", authRoutes())
+    .route("/", authRoutes(identityPorts))
     .route("/", joinRoutes())
     .route("/", inviteRoutes())
     .route("/", classroomInviteRoutes())
@@ -45,7 +51,7 @@ export function createApi() {
     .route("/", lookupRoutes())
     .route("/", teacherKeyRoutes())
     .route("/", adminKeyRoutes())
-    .route("/", adminRoutes())
+    .route("/", adminRoutes(adminPorts))
     .route("/", notificationRoutes())
     .route("/", soloRoutes())
     .route("/", devRoutes());
@@ -53,28 +59,34 @@ export function createApi() {
 export type RpcApi = ReturnType<typeof createApi>;
 
 const VERIFICATION_BYPASS = new Set([
-  "/api/me",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/register",
-  "/api/auth/signup",
-  "/api/auth/providers",
-  "/api/auth/password/forgot",
-  "/api/auth/password/reset",
-  "/api/auth/email/verify",
-  "/api/auth/email/verify/resend",
+  "GET /api/me",
+  "POST /api/auth/login",
+  "POST /api/auth/logout",
+  "POST /api/auth/register",
+  "POST /api/auth/signup",
+  "GET /api/auth/providers",
+  "POST /api/auth/password/forgot",
+  "POST /api/auth/password/reset",
+  "POST /api/auth/email/verify",
+  "POST /api/auth/email/verify/resend",
 ]);
 
 export function createApp() {
   return new Hono<AppEnv>()
+    .use("*", async (c, next) => {
+      if (isDev(c.env)) c.header("X-Robots-Tag", "noindex, nofollow");
+      await next();
+    })
     .use("/api/*", async (c, next) => {
       c.header("Cache-Control", "private, no-store");
       c.set("lang", normalizeLang(c.req.header("Accept-Language")));
       const lookup = await lookupSession(c.env, getCookie(c, SESSION_COOKIE));
-      c.set("user", lookup.kind === "ok" ? lookup.session.user : null);
-      c.set("sessionVersion", lookup.kind === "ok" ? lookup.session.version : null);
-      c.set("sessionIssue", lookup.kind === "ok" || lookup.kind === "missing" ? null : lookup.kind);
-      if (lookup.kind === "ok" && !lookup.session.user.emailVerified && !VERIFICATION_BYPASS.has(c.req.path)) {
+      c.set("session", lookup);
+      if (
+        lookup.kind === "ok" &&
+        !lookup.session.user.emailVerified &&
+        !VERIFICATION_BYPASS.has(`${c.req.method} ${c.req.path}`)
+      ) {
         fail(403, "email_unverified");
       }
       await next();

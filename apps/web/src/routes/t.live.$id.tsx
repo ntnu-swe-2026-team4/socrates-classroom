@@ -9,7 +9,7 @@ import {
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
-import { ACTIVITY_SLOT_MAX } from "@socrates/shared";
+import { ACTIVITY_SLOT_MAX } from "@socrates/contract";
 import { ApiError, api } from "@/api";
 import { meOf } from "@/api/me";
 import {

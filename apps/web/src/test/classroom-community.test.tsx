@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
+import { parseJoinTarget } from "@/lib/joinCode";
 import { routeTree } from "@/routeTree.gen";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
@@ -88,6 +89,48 @@ test("deep-links to announcements and hides publishing controls for students", a
   expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: "Discussion" }));
   await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=board"));
+});
+
+test("#486: any reply can be answered from inside its thread, carrying an @mention", async () => {
+  const sent: string[] = [];
+  let replies = [
+    { ...post("I disagree"), id: "r1", authorId: "other", authorName: "Mei Lin" },
+    { ...post("@Mei Lin why?"), id: "r2" },
+  ];
+  mount("/classrooms/room?tab=board", (url, init) => {
+    if (url.pathname.endsWith("/posts/post/replies")) {
+      if (init?.method !== "POST") return Response.json(page(replies));
+      const body: unknown = JSON.parse(String(init.body));
+      const text = typeof body === "object" && body !== null && "body" in body ? String(body.body) : "";
+      sent.push(text);
+      const created = { ...post(text), id: `r${replies.length + 1}` };
+      replies = [...replies, created];
+      return Response.json(created, { status: 201 });
+    }
+    if (url.pathname.endsWith("/posts")) return Response.json(page([post("Is lying ever right?")]));
+    return undefined;
+  });
+  expect(await screen.findByText("Is lying ever right?")).toBeTruthy();
+  const toggle = screen.getByRole("button", { name: "Reply" });
+  expect(toggle.textContent).toBe("");
+  fireEvent.click(toggle);
+  expect(await screen.findByText("I disagree")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Hide replies" }).textContent).toBe("");
+  expect(screen.getByText("@Mei Lin").tagName).toBe("STRONG");
+
+  fireEvent.click(screen.getByRole("button", { name: "Reply @Mei Lin" }));
+  const input = screen.getByRole("textbox", { name: "Write a reply…" });
+  expect(document.activeElement).toBe(input);
+  fireEvent.change(input, { target: { value: "Because trust matters" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText(/Because trust matters/)).toBeTruthy();
+  expect(sent).toEqual(["@Mei Lin Because trust matters"]);
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Reply @Student" })[0] ?? toggle);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.change(input, { target: { value: "A plain reply" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(sent).toEqual(["@Mei Lin Because trust matters", "A plain reply"]));
 });
 
 test("retries the same draft with the original idempotency key and reloads after a classroom event", async () => {
@@ -250,4 +293,140 @@ test("a student uses the same calendar event to join and later find the report",
   );
   const report = await screen.findByRole("link", { name: "View report" });
   expect(report.getAttribute("href")).toBe("/report/activity");
+});
+
+test("#459: teacher sees the 6-character invite code in the classroom header and members tab with empty-activity warning", async () => {
+  const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const { router } = mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
+    if (url.pathname.endsWith("/members"))
+      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname.endsWith("/invites")) return Response.json(page([]));
+  });
+  expect(await screen.findByText("abc234")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc234"));
+  fireEvent.click(screen.getByRole("link", { name: "QR & links" }));
+  await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=members"));
+  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
+  expect(screen.getByText(`${window.location.origin}/join/abc234`)).toBeTruthy();
+  expect(screen.getByText("No topic has started yet, so students can’t join with the code.")).toBeTruthy();
+});
+
+test("#459: active live classroom hides the empty-activity warning and students never see the invite code", async () => {
+  const activeTeacherRoom = {
+    ...room,
+    role: "teacher",
+    code: "abc234",
+    url: "/join/abc234",
+    current: {
+      activityId: "act-1",
+      topicId: "t-1",
+      topicTitle: "Trolley",
+      topicStatement: "Pull the lever?",
+      finished: false,
+    },
+  };
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([activeTeacherRoom]);
+    if (url.pathname.endsWith("/members"))
+      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname.endsWith("/invites")) return Response.json(page([]));
+  });
+  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
+  expect(screen.queryByText("No topic has started yet, so students can’t join with the code.")).toBeNull();
+
+  cleanup();
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, code: null, url: null }]);
+    if (url.pathname.endsWith("/members"))
+      return Response.json({ teacher: { id: "t", name: "Socrates" }, ...page([]) });
+  });
+  expect(await screen.findByText("Socrates")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Classroom invite code" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copy code" })).toBeNull();
+});
+
+test("#459: classroom management cards show the classroom invite code for teachers", async () => {
+  mount("/classrooms?view=teaching", (url) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", code: "abc234", url: "/join/abc234" }]);
+    }
+  });
+  expect(await screen.findByText("abc234")).toBeTruthy();
+  expect(screen.getByText("Invite code")).toBeTruthy();
+});
+
+test("#459: header and members invite code copy buttons surface an alert when clipboard fails", async () => {
+  const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
+  const writeText = vi.fn(async () => {
+    throw new Error("denied");
+  });
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
+    if (url.pathname.endsWith("/members"))
+      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname.endsWith("/invites")) return Response.json(page([]));
+  });
+  const copyButtons = await screen.findAllByRole("button", { name: "Copy code" });
+  fireEvent.click(must(copyButtons[0], "header copy code button"));
+  expect(await screen.findByText("Couldn’t copy the code. Select it on screen to copy it manually.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  expect(await screen.findByText("Couldn’t copy the link. Select it above to copy it manually.")).toBeTruthy();
+});
+
+test("#459: invite code form routes pasted invitation URLs and spaced codes to the right join route", async () => {
+  const { router } = mount("/classrooms?view=enrolled", (url) => {
+    if (url.pathname === `/api/classroom-invites/${token}`) {
+      return Response.json({
+        classroomId: "room",
+        classroomName: room.name,
+        activityId: null,
+        scope: "classroom",
+        expiresAt: timestamp,
+        finishedAt: null,
+        topic: null,
+      });
+    }
+  });
+  const input = await screen.findByRole("textbox", { name: "Enter your invite code" });
+  fireEvent.change(input, { target: { value: `https://example.com/join/i/${token}` } });
+  fireEvent.click(screen.getByRole("button", { name: "Join classroom" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/join/i/${token}`));
+
+  cleanup();
+  const direct = mount("/classrooms?view=enrolled", (url) => {
+    if (url.pathname === "/api/join/abc234") {
+      return Response.json({
+        code: "abc234",
+        classroomName: room.name,
+        topic: { id: "t", classroomId: "room", title: "T", statement: "S", prompts: [], axes: [] },
+      });
+    }
+  });
+  const secondInput = await screen.findByRole("textbox", { name: "Enter your invite code" });
+  fireEvent.change(secondInput, { target: { value: "https://example.com/join/ABC234" } });
+  fireEvent.click(screen.getByRole("button", { name: "Join classroom" }));
+  await waitFor(() => expect(direct.router.state.location.pathname).toBe("/join/abc234"));
+
+  expect(parseJoinTarget("  AB C 234 ")).toEqual({ to: "/join/$code", params: { code: "abc234" } });
+  expect(parseJoinTarget(`/join/i/${token}`)).toEqual({ to: "/join/i/$token", params: { token } });
+  expect(parseJoinTarget(`example.com/join/i/${token}`)).toEqual({ to: "/join/i/$token", params: { token } });
+  expect(parseJoinTarget("https://example.com/join/ABC%20234")).toEqual({
+    to: "/join/$code",
+    params: { code: "abc234" },
+  });
+  expect(parseJoinTarget(`https://example.com/join/a/${token}?x=1`)).toEqual({
+    to: "/join/a/$token",
+    params: { token },
+  });
+  expect(parseJoinTarget("   ")).toBeNull();
+  expect(parseJoinTarget("join/x/abc")).toBeNull();
+  expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
 });

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { all, run } from "../src/db/d1";
+import { all, run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
 const legacyMigrations = migrations.filter((migration) => migration.name < "014");

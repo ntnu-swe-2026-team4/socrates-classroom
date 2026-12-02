@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { setLocale } from "@/i18n";
-import type { TeacherKeyStatus } from "@socrates/shared";
+import type { TeacherKeyStatus } from "@socrates/contract";
 
 const calls = vi.hoisted(() => ({
   deleteTeacherKey: vi.fn().mockResolvedValue(undefined),

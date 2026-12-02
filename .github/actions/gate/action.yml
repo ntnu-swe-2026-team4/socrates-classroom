@@ -4,6 +4,12 @@ description: >-
   config drift check, typecheck, tests, cf build. Callers MUST run
   actions/checkout first: local action resolution requires a populated workspace.
 
+inputs:
+  mode:
+    description: Build mode passed to cf build (dev or production)
+    required: false
+    default: production
+
 runs:
   using: composite
   steps:
@@ -25,7 +31,13 @@ runs:
     - name: Config drift (regen config.gen.ts and diff)
       run: |
         pnpm --filter @socrates/server run gen-config
-        git diff --exit-code -- apps/server/src/gateway/config.gen.ts
+        git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
+      shell: bash
+    - name: Changelog check (fragments and version headings)
+      run: pnpm changelog:check
+      shell: bash
+    - name: Docs check (SSOT map, links/anchors, retired paths, AGENTS.md)
+      run: pnpm docs:check
       shell: bash
     - name: Typecheck
       run: pnpm typecheck
@@ -34,6 +46,6 @@ runs:
       run: pnpm test
       shell: bash
     - name: cf build (client + worker into Build Output)
-      run: pnpm exec cf build
+      run: pnpm exec cf build --mode "${{ inputs.mode }}"
       shell: bash
       working-directory: apps/web

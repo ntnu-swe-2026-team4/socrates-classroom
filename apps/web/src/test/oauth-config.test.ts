@@ -26,6 +26,16 @@ describe("cloudflare.config google oauth bindings", () => {
     expect(worker.env.GOOGLE_CLIENT_SECRET).toMatchObject({ type: "secret" });
   });
 
+  it("dev mode with GOOGLE_CLIENT_ID declares GOOGLE_CLIENT_SECRET as a secret", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "dev-cid.apps.googleusercontent.com");
+    const { worker } = config({ mode: "dev", isPreview: false });
+    expect(worker.env.GOOGLE_CLIENT_ID).toMatchObject({
+      type: "text",
+      value: "dev-cid.apps.googleusercontent.com",
+    });
+    expect(worker.env.GOOGLE_CLIENT_SECRET).toMatchObject({ type: "secret" });
+  });
+
   it("development with GOOGLE_CLIENT_ID keeps GOOGLE_CLIENT_SECRET optional text", () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "cid.apps.googleusercontent.com");
     const { worker } = config({ mode: "development", isPreview: false });

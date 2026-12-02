@@ -1,74 +1,46 @@
-# AGENTS.md — Socrates Classroom (詰問 · 蘇格拉底對話教室)
+# AGENTS.md — Socrates Classroom
 
-A classroom debate platform: Socratic one-on-one dialogue, teacher-run classrooms with per-student reports, and a stance star-map — running on **Cloudflare Workers** (Hono API + React SPA as static assets) with D1 and a Pi Durable dialogue engine.
+A classroom debate platform: Socratic one-on-one dialogue, teacher-run classrooms with per-student reports, and a stance star-map — running on **Cloudflare Workers** (Hono API + React SPA static assets + Durable Objects) with D1, R2, and a Pi Durable dialogue engine.
 
-## Language
+This root file holds workspace routing, global commands, and repo-wide workflow conventions. Layer-specific rules live in nested `AGENTS.md` files (nearest file wins).
 
-- The project's docs and UI copy are in **Traditional Chinese (zh-TW)**. Match that when writing docs.
-- **Commit messages: English Conventional Commits** (`type(scope): imperative summary` — e.g. `feat(server): add classroom list endpoint`). Use zh-TW in the subject or body only when the content is inherently zh-TW (product-level rationale, user-facing wording); never mix languages within one line.
-- **All technical terms in docs stay English** (failover, affinity, circuit breaker, ledger, tiering, traffic class, …). zh-TW is for product-level content (features, rationale, spec decisions); never coin Chinese translations for technical terms. Full policy: `docs/AGENTS.md` § Language.
-- **No comments in code or config files.** Code must be self-describing; knowledge that doesn't fit the code belongs in `docs/` or the AGENTS.md files. When a comment is unavoidable (config/YAML), it must be **English only**.
-- UI copy is i18n'd (`apps/web/src/i18n/index.ts`, typed dictionary): zh-TW / en / es. New user-facing strings need all three.
-- This file (and other AGENTS.md files) are in English for agent legibility; everything else is zh-TW.
+## Workspace routing map
 
-## Setup commands
+| Path              | Role                                                                                                | Local instructions      |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)             | `apps/web/AGENTS.md`    |
+| `apps/server`     | Thin Worker composition root, DO exports, D1 migrations, `providers.config.yaml`, integration tests | `apps/server/AGENTS.md` |
+| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)   | `packages/AGENTS.md`    |
+| `docs/`           | Single-source-of-truth (SSOT) documentation tree and changelog fragments (`docs/changelog.d/`)      | `docs/AGENTS.md`        |
+| `.agents/skills/` | Agent Skills: third-party skills (`skills-lock.json`) and repo-local workflow skills                | —                       |
+
+## Global commands
 
 ```bash
-pnpm install                        # pnpm ≥ 12, Node ≥ 26.12 (the cf CLI does not support Bun)
-prek install                        # git pre-commit hooks (biome / yamllint / whitespace); needs prek
-pnpm dev                        # full-stack dev (vite + workerd + local D1) → http://localhost:5173
-pnpm test                           # vitest-pool-workers (real Worker runtime, mock LLM)
-pnpm lint && pnpm typecheck         # must be green before any PR
+pnpm install                        # pnpm >= 12, Node >= 26.12 (cf CLI does not support Bun)
+prek install                        # optional git pre-commit hooks (biome / yamllint / whitespace)
+pnpm dev                            # single full-stack dev server (SPA HMR + workerd + local D1) -> :5173
+pnpm test                           # server (vitest-pool-workers, real runtime, mock LLM) + web (vitest)
+pnpm lint && pnpm typecheck         # Biome (incl. noImportCycles) + TS across workspace
+pnpm docs:check                     # SSOT map, internal links/anchors, retired-path ban, pure-English AGENTS.md
 ```
 
-`pnpm dev` is the **single dev server**: React SPA (HMR) + Worker API + Durable Objects all on :5173 — no separate backend process or /api proxy.
+- Single server test: `pnpm --filter @socrates/server exec vitest run -t "<name>"`
+- Use the **cf CLI** inside `apps/web` (`cloudflare.config.ts` lives there); never create wrangler config files (`wrangler` stays only as cf's build backend and for `wrangler tail`).
 
-## Structure & data flow
+## Language & style
 
-- `apps/web` — **the deployable full-stack project**: React SPA + `cloudflare.config.ts` + Vite config; `cf dev/build/deploy` run from here (dev secrets in `apps/web/.env.local`)
-- `apps/server` — Worker source (Hono REST + Chat/ReportRunner Durable Objects + pi-durable extensions + gateway) and the vitest setup (`wrangler.vitest.jsonc`); bundled by the build in `apps/web` via `entrypoint: ../server/src/index.ts`
-- `packages/shared` — API contract types (single source of truth; changing a type means syncing server and web)
-- `apps/server/src/prompts/` — prompt assets (`socrates.md` injected at build time as the system prompt; edit → redeploy takes effect); provider config lives in `apps/server/providers.config.yaml` (build-time compiled)
-- `.agents/skills/` — third-party Agent Skills (sources pinned in `skills-lock.json`; update with `npx skills update`, add with `npx skills add … -p`). Project-specific knowledge belongs in `docs/` and the AGENTS.md files — not new skills
-- Data: D1 (`apps/server/migrations/`)
+- **All `AGENTS.md` files are English-only** (agent-facing).
+- **Docs (`docs/*.md`)**: Traditional Chinese (zh-TW) prose for product concepts and rationale, **English for all technical terms** (identifiers, mechanisms, config keys, RFC 2119 ALL CAPS keywords). Full policy: `docs/AGENTS.md`.
+- **Commit messages**: English Conventional Commits (`type(scope): imperative summary`). Use zh-TW in subject or body only when content is inherently zh-TW; never mix languages on one line.
+- **UI copy**: typed i18n dictionary (`apps/web/src/i18n/index.ts`, zh-TW / en / es); every new user-facing string needs all three.
+- **Comments**: no organizational or summary comments in code or config. Only explain non-obvious _why_ when unavoidable; comments in config/YAML must be English-only.
+- **Formatting & linting**: Biome (`pnpm lint` / `pnpm format`) and `yamllint` (`.yamllint.yaml`) must pass before any PR.
 
-## Engineering priorities
+## Engineering workflow
 
-- Prioritize code correctness and clarity. Speed and efficiency are secondary priorities unless otherwise specified.
-- Do not write organizational or summary comments. Comments only explain **why** the code is written in some way, and only when the reason is tricky / non-obvious.
-- Prefer implementing functionality in existing files unless it is a new logical component. Avoid creating many small files.
-
-## Design research (before implementing)
-
-- For every feature or significant change, investigate the domain **before writing code** and settle on the industry-recognized best design, not the fastest acceptable one.
-- "Industry best practice" must be **verified with the staying-current skill (`/stay-current`)** against current upstream docs; claims recalled from training data do not count.
-- Keep the investigation result — chosen design, alternatives considered, rejection reasons — it feeds the PR template's 設計審查（Design Review）answers.
-- When no industry consensus exists for the problem, say so in the PR and justify the closest recognized pattern instead.
-- Scale depth to change size: a one-line fix needs a truthful design-review answer, not a survey.
-
-## Code style
-
-- Biome owns formatting and linting: `pnpm lint` must pass before PRs; `pnpm format` auto-fixes
-- YAML (workflows / `pnpm-workspace.yaml`) is linted by **yamllint** (config: `.yamllint.yaml`)
-- TypeScript strict; all D1 access goes through `src/db/d1.ts` (`one/all/run/batch`) — `$named` params are auto-converted to positional binds
-
-## Testing
-
-- `pnpm test` = vitest-pool-workers (real runtime + local D1/DO; LLM mocked)
-- The WebSocket dialogue protocol (`ws/protocol.ts`: view + chord ops) asserted in `tests/chat.test.ts` must never break; REST shapes follow `docs/api-contract.md`
-- Single test: `pnpm --filter @socrates/server exec vitest run -t "<name>"`
-
-## Boundaries
-
-- **Platform-credential traffic stays on the ZDR-reviewed chain** (`providers.config.yaml`); teacher-keyed legs are the teacher's contractual responsibility (ToS shift, 2026-11-09 — see `docs/providers.md`)
-- **Never** enable logging/caching on AI Gateway (it would retain student dialogue content, breaking ZDR)
-- **Never** put any API key under `apps/web` (bundled into the browser)
-- **Ask first** before: changing API shapes covered by `docs/api-contract.md`, adding Cloudflare bindings, touching `PiHarness` settings
-- Deploys run through CI (`deploy.yml`) only — do not deploy manually
-- Issues and PRs **must** follow `CONTRIBUTING.md` (issue types, project registration with properties set, issue-first discussion, docs sync) and use the GitHub templates it points to (`.github/`)
-
-## Deploy & CLI
-
-- Use the **cf CLI** (`cloudflare.config.ts` lives in `apps/web`); do not create wrangler config files
-- cf commands need **Node ≥ 26.12** and **do not support Bun**; run them inside `apps/web` (the full-stack Vite project where `.cloudflare/` output lives)
-- `wrangler` exists only as cf's build backend and for `wrangler tail`
+- **Root-cause fixes & illegal-state elimination**: solve problems at their root rather than patching symptoms or hacking around tests. Prefer structural and type-level guarantees — make illegal states unrepresentable (discriminated unions, parse-don't-validate at boundaries, single source of truth) — so an entire bug class cannot recur by construction. Refactor the owning module cleanly when the design is the flaw; if the true fix crosses unrelated boundaries outside the task scope, surface the root cause and propose a scoped refactor rather than silently landing a band-aid patch.
+- Prioritize correctness and clarity over premature optimization; prefer extending existing modules over scattering tiny files.
+- **Design research before implementing**: for any feature or non-trivial change, verify current industry best practices against live upstream sources (use the `staying-current` skill — never rely on training memory) and record the chosen design + rejected alternatives for the PR template's Design Review section.
+- **Issues & PRs**: manage issues and the org board via the [`org-board` skill](.agents/skills/org-board/SKILL.md); follow [`CONTRIBUTING.md`](CONTRIBUTING.md) (issue-first discussion, PRs, docs sync, `docs/changelog.d/` fragments via `pnpm changelog:new`) and `.github/` templates.
+- **Operational guardrails**: never place API keys or secrets under `apps/web` or `VITE_*` variables (browser bundle); keep deploys going through CI (`deploy.yml` / `release.yml`) rather than manual local deploys.

@@ -1,5 +1,5 @@
 name: Epic
-description: 跨 feature 的交付批次。不填 Size 與 Priority；不是主題標籤。
+description: 規劃涉及多項任務的進度追蹤與安排。
 type: Epic
 body:
   - type: textarea
@@ -13,6 +13,7 @@ body:
     id: scope
     attributes:
       label: 範圍（in / out）
+      description: 能力與交付邊界；不寫實作方案、端點或檔案清單
       value: |
         包含：
         不包含：
@@ -29,6 +30,6 @@ body:
     id: children
     attributes:
       label: 子單清單
-      description: 以 sub-issue 建立；這裡只列標題與順序供對照
+      description: 以 sub-issue 建立；這裡只列標題與順序供對照，盤點期可以先留空
       value: |
         - [ ]

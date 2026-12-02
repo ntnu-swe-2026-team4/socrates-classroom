@@ -1,4 +1,4 @@
-import type { ClassroomInviteScope } from "@socrates/shared";
+import type { ClassroomInviteScope } from "@socrates/contract";
 
 export const inviteScopeLabels = {
   classroom: "room_invite_classroom",

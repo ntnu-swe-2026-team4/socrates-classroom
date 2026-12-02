@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { reportOptions } from "@/api/queries";
-import type { StudentReport, User } from "@socrates/shared";
+import type { StudentReport, User } from "@socrates/contract";
 import { meQueryOptions } from "@/api/me";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminKeyEchoSchema, AdminKeyStatusSchema } from "@socrates/shared";
+import { AdminKeyEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, inject, test } from "vitest";
-import { all } from "../src/db/d1";
+import { all } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, field, str } from "./helpers";
 
@@ -56,7 +56,7 @@ beforeAll(async () => {
 
 describe("admin BYOK ZDR gate (#357)", () => {
   test("an unapproved key never enters the chain; the approval endpoint is admin-only", async () => {
-    const { adminLegsOf } = await import("../src/pi/credentials");
+    const { adminLegsOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdrcheck-01");
     await addLeg(admin, key.id, GLM_FLASH);
     expect(await adminLegsOf(env)).toEqual([]);
@@ -110,7 +110,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
   });
 
   test("an attested key enters the chain with the checklist snapshot in the audit log", async () => {
-    const { adminLegsOf } = await import("../src/pi/credentials");
+    const { adminLegsOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdropass-002");
     await addLeg(admin, key.id, GLM_FLASH);
 
@@ -136,7 +136,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
         provider: CF_WORKERS_AI,
         model: GLM_FLASH,
         credential: `admin:${key.id}`,
-        maxConcurrency: (await import("../src/gateway/config.gen")).gatewayConfig.adminChain.maxConcurrency,
+        maxConcurrency: (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig.adminChain.maxConcurrency,
         providerMaxConcurrency: null,
         priority: 0,
       },
@@ -154,7 +154,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
   });
 
   test("re-approval is idempotent and refreshes the leg snapshot; malformed or future dates are rejected", async () => {
-    const { adminLegsOf } = await import("../src/pi/credentials");
+    const { adminLegsOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, "openrouter", "sk-or-v1-zdrrepeat1");
     const firstModel = "z-ai/glm-5.3-flash";
     await addLeg(admin, key.id, firstModel);

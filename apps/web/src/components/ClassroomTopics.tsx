@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { classroomTopicsOptions, classroomsOptions, clientConfigOptions, topicsOptions } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ActivityMode, ActivityStarted, ClassroomSummary, ReportAxes, Topic } from "@socrates/shared";
+import type { ActivityMode, ActivityStarted, ClassroomSummary, ReportAxes, Topic } from "@socrates/contract";
 import { ApiError, api } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn } from "@/components/ui";

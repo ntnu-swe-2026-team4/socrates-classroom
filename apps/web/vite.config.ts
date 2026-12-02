@@ -1,11 +1,12 @@
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { changelogVirtualPlugin } from "./dev/changelog-plugin.ts";
 
 function autoMigrate(): Plugin {
   return {
@@ -38,7 +39,7 @@ function devSecretWarning(): Plugin {
         warn(
           parseDotenv(readFileSync(devVarsPath, "utf8")),
           ".dev.vars",
-          ' (it wholesale replaces the .env files — see docs/cf.md "Secrets")',
+          ' (it wholesale replaces the .env files — see docs/guides/deployment.md "Secrets")',
         );
         return;
       }
@@ -57,14 +58,34 @@ function parseDotenv(text: string): Record<string, string> {
   return env;
 }
 
+function devNoIndexHeaders(): Plugin {
+  let isRemoteDevBuild = false;
+  return {
+    name: "dev-noindex-headers",
+    configResolved(config) {
+      isRemoteDevBuild = config.command === "build" && config.mode === "dev";
+    },
+    writeBundle(options) {
+      if (!isRemoteDevBuild || this.environment.name !== "client" || !options.dir) return;
+      const headersPath = path.join(options.dir, "_headers");
+      const current = existsSync(headersPath) ? readFileSync(headersPath, "utf8").trimEnd() : "";
+      if (current.includes("X-Robots-Tag:")) return;
+      const rule = "/*\n  X-Robots-Tag: noindex, nofollow\n";
+      writeFileSync(headersPath, current ? `${current}\n\n${rule}` : rule);
+    },
+  };
+}
+
 export default defineConfig({
   assetsInclude: ["**/*.glb"],
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react({ compiler: true }),
     tailwindcss(),
+    changelogVirtualPlugin(),
     devSecretWarning(),
     autoMigrate(),
+    devNoIndexHeaders(),
     cloudflare(),
   ],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },

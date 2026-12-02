@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, expect, inject, it } from "vitest";
 import { z } from "zod";
-import { CalendarEventSchema } from "@socrates/shared";
+import { CalendarEventSchema } from "@socrates/contract";
 import {
   call,
   classroomWithActivity,

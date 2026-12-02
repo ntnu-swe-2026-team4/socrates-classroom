@@ -1,6 +1,8 @@
 import { Suspense, lazy, useRef, useState } from "react";
 import { classroomsOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
+import { ProfileAvatar } from "@/components/ProfileCard";
+import { AVATAR_CLASS, useProfile } from "@/lib/profile";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,20 +19,63 @@ import {
   Presentation,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { api, type User } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { NotificationBell } from "@/components/Notifications";
+import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
+import { useSound } from "@/hooks/useSound";
+import { UX_SOUND_STORAGE_KEY, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
+import {
+  CURRENT_VERSION,
+  dismissChangelog,
+  openChangelog,
+  seedChangelogBaseline,
+  useChangelogModal,
+} from "@/lib/changelog";
+import { useTourActive } from "@/lib/tour";
 import { toggleTheme, useTheme } from "@/theme";
 
 const SocratesCompanion = lazy(() =>
   import("@/components/SocratesCompanion").then((module) => ({ default: module.SocratesCompanion })),
 );
+const ChangelogDialog = lazy(() =>
+  import("@/components/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
+);
+
+export function ChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
+  const state = useChangelogModal(userId, tourActive);
+  return (
+    <>
+      <span
+        aria-hidden
+        className="hidden"
+        ref={(node) => {
+          if (node) seedChangelogBaseline(userId);
+        }}
+      />
+      {state.open && (
+        <Suspense fallback={null}>
+          <ChangelogDialog
+            key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
+            mode={state.mode}
+            releases={state.releases}
+            hasMoreHistory={state.hasMoreHistory}
+            onClose={() => dismissChangelog(userId)}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
 
 const BARE_ROUTES = [/^\/$/, /^\/login\/?$/];
 
@@ -50,10 +95,11 @@ const RAIL_SQUARE_BTN = cn(
 );
 
 const NAV = [
-  { to: "/home", label: "nav_home", icon: Home, match: ["/home"] },
-  { to: "/chat", label: "nav_chat", icon: MessageCircle, match: ["/chat"] },
+  { to: "/home", label: "nav_home", icon: Home, match: ["/home"], tour: "home" },
+  { to: "/chat", label: "nav_chat", icon: MessageCircle, match: ["/chat"], tour: "chat" },
   {
     to: "/classrooms",
+    tour: "classrooms",
     label: "nav_classrooms",
     icon: GraduationCap,
     match: ["/classrooms", "/join", "/dialogue", "/t/", "/report"],
@@ -109,10 +155,66 @@ function useSessionSync() {
   });
 }
 
+function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string }) {
+  const { t } = useI18n();
+  const { enabled, setEnabled } = useSound();
+  const label = enabled ? t("sound_off") : t("sound_on");
+
+  return (
+    <button
+      type="button"
+      data-sound-toggle="true"
+      onClick={() => {
+        const next = !enabled;
+        // hook 的 play() 讀的是 render 當下的 enabled，切換方向永遠差一步；
+        // 切換音改直接呼叫 lib 層 playSound()（即時讀 localStorage），
+        // 關閉方向需在寫入 "0" 之前播，才會通過 canPlaySound() 檢查。
+        if (next) {
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+          setEnabled(true);
+          playSound("toggleOn");
+          resumeDesiredBgm();
+        } else {
+          // 靜音瞬間 stopAllSounds() 會 pause 掉同 task 內剛 play 的 clone（AbortError），
+          // 切換音需 exempt 才能完整播出
+          playSound("toggleOff", 0.5, { survivesStopAll: true });
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "0");
+          setEnabled(false);
+          stopAllSounds();
+        }
+      }}
+      aria-label={label}
+      title={label}
+      className={className}
+    >
+      {enabled ? <Volume2 className="size-[17px]" /> : <VolumeX className="size-[17px]" />}
+    </button>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useSessionSync();
-  if (BARE_ROUTES.some((re) => re.test(pathname))) return <>{children}</>;
+
+  useDomEvent(document, "click", (event: MouseEvent) => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const clickable = target?.closest("button, [role='button'], a[href]");
+    if (!clickable) return;
+    if (clickable instanceof HTMLElement && clickable.dataset.soundToggle) return;
+    if (clickable instanceof HTMLElement && clickable.dataset.noClickSound) return;
+    playSound("click");
+  });
+
+  if (BARE_ROUTES.some((re) => re.test(pathname))) {
+    return (
+      <>
+        {children}
+        <div className="fixed right-4 bottom-4 z-50">
+          <SoundToggleButton />
+        </div>
+      </>
+    );
+  }
   return <RailShell pathname={pathname}>{children}</RailShell>;
 }
 
@@ -183,6 +285,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const [classroomsOpen, setClassroomsOpen] = useState(pathname.startsWith("/classrooms"));
 
   const me = useQuery(meQueryOptions);
+  const profile = useProfile(me.data);
   const logout = useMutation({
     mutationFn: () => api.logout(),
     onSuccess: async () => {
@@ -209,6 +312,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   }
 
   const gateRequired = Boolean(me.data && !me.data.emailVerified) && !VERIFICATION_EXEMPT.test(pathname);
+  const touring = useTourActive(me.data?.id) && !gateRequired;
 
   const inAdmin = pathname.startsWith("/admin");
   const halftone = HALFTONE_MATCH.some((prefix) => pathname.startsWith(prefix));
@@ -238,7 +342,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           const Icon = item.icon;
           if (item.to === "/classrooms" && me.data) {
             return (
-              <div key={item.to} className="flex flex-col items-center gap-1">
+              <div key={item.to} data-tour={item.tour} className="flex flex-col items-center gap-1">
                 <button
                   type="button"
                   data-rail="classrooms"
@@ -276,7 +380,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             );
           }
           return (
-            <Link key={item.to} to={item.to} className={cn(NAV_BTN, active && NAV_ACTIVE)}>
+            <Link key={item.to} to={item.to} data-tour={item.tour} className={cn(NAV_BTN, active && NAV_ACTIVE)}>
               <Icon className="size-[19px]" />
               <span className="max-w-full text-center leading-tight wrap-anywhere">{t(item.label)}</span>
             </Link>
@@ -297,8 +401,20 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         </div>
       )}
       <div className="mb-3.5 flex flex-col items-center gap-2 pt-3">
-        {me.data && <NotificationBell key={me.data.id} userId={me.data.id} className={RAIL_SQUARE_BTN} />}
-        <button type="button" onClick={toggleTheme} aria-label={themeTip} title={themeTip} className={RAIL_SQUARE_BTN}>
+        {me.data && (
+          <div data-tour="notifications" className="flex">
+            <NotificationBell key={me.data.id} userId={me.data.id} className={RAIL_SQUARE_BTN} />
+          </div>
+        )}
+        <SoundToggleButton />
+        <button
+          type="button"
+          data-tour="theme"
+          onClick={toggleTheme}
+          aria-label={themeTip}
+          title={themeTip}
+          className={RAIL_SQUARE_BTN}
+        >
           {theme === "dark" ? <Moon className="size-[17px]" /> : <Sun className="size-[17px]" />}
         </button>
       </div>
@@ -313,17 +429,25 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           aria-haspopup="dialog"
           aria-expanded={account.open}
           aria-label={t("account_title")}
+          data-tour="account"
           className={cn(
             "flex w-full shrink-0 cursor-pointer flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
             RAIL_FOCUS,
           )}
         >
-          <Initial
-            name={me.data?.name}
-            className="size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid"
-          />
+          {profile.image ? (
+            <ProfileAvatar profile={profile} className="size-8 rounded-none" />
+          ) : (
+            <Initial
+              name={profile.name}
+              className={cn(
+                "size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid",
+                profile.avatar !== "ink" && AVATAR_CLASS[profile.avatar],
+              )}
+            />
+          )}
           <span className="line-clamp-1 max-w-[76px] break-all text-center text-[11px] leading-tight">
-            {me.data?.name}
+            {profile.name}
           </span>
         </button>
       ) : (
@@ -350,7 +474,15 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         <VerifyGate />
       ) : (
         <>
-          <aside className="relative hidden h-dvh shrink-0 md:block">{rail("rail-classrooms-menu")}</aside>
+          <aside
+            {...{ [TOUR_RAIL_ATTR]: "" }}
+            className={cn(
+              "relative hidden h-dvh shrink-0 md:block",
+              touring && "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:block",
+            )}
+          >
+            {rail("rail-classrooms-menu")}
+          </aside>
 
           <button
             type="button"
@@ -361,7 +493,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <Menu className="size-[17px]" />
           </button>
 
-          {drawerOpen && (
+          {drawerOpen && !touring && (
             <TrapDialog className="absolute inset-y-0 left-0" onClose={() => setDrawerOpen(false)}>
               {rail("drawer-classrooms-menu")}
             </TrapDialog>
@@ -377,6 +509,18 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <SocratesCompanion />
           </Suspense>
 
+          {touring && me.data && (
+            <OnboardingTour
+              key={me.data.id}
+              userId={me.data.id}
+              onStep={(step) => {
+                if (step === "classrooms") setClassroomsOpen(true);
+              }}
+            />
+          )}
+
+          {me.data && <ChangelogHost userId={me.data.id} tourActive={touring} />}
+
           <HoverPopoverPanel
             popover={account}
             ariaLabelledBy="account-title"
@@ -390,9 +534,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             </h2>
             {me.data && (
               <div className="flex items-center gap-3 px-2.5 py-2.5">
-                <Initial name={me.data.name} className="size-9 text-[14px]" />
+                <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium text-ink">{me.data.name}</div>
+                  <div className="truncate text-[14px] font-medium text-ink">{profile.name}</div>
                 </div>
               </div>
             )}
@@ -405,6 +549,21 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               <Settings className="size-4 text-ink-soft" />
               <span className="flex-1">{t("settings_title")}</span>
             </Link>
+            <button
+              type="button"
+              data-menu="changelog"
+              onClick={() => {
+                account.close();
+                openChangelog();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep"
+            >
+              <Sparkles className="size-4 text-ink-soft" />
+              <span className="flex-1">{t("changelog_history_title")}</span>
+              <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+                v{CURRENT_VERSION}
+              </span>
+            </button>
             <div className="my-1 h-px bg-line" aria-hidden />
             <button
               type="button"

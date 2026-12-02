@@ -10,7 +10,7 @@ import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { setLocale } from "@/i18n";
-import type { User } from "@socrates/shared";
+import type { User } from "@socrates/contract";
 
 const calls = vi.hoisted(() => ({
   me: vi.fn(),
@@ -31,7 +31,12 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/lib/socrates/scene", () => ({
-  createSocratesScene: () => ({ setSpeaking: vi.fn(), setExpression: vi.fn(), dispose: vi.fn() }),
+  createSocratesScene: () => ({
+    setSpeaking: vi.fn(),
+    setAmplitude: vi.fn(),
+    setExpression: vi.fn(),
+    dispose: vi.fn(),
+  }),
 }));
 
 const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
@@ -51,6 +56,7 @@ function mountShell(user: User | null = teacher, pathname = calls.pathname, page
 beforeEach(() => {
   setLocale("en");
   localStorage.clear();
+  for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
   vi.stubGlobal("fetch", async () => Response.json({ items: [], unread: 0 }));
 });
 
@@ -89,15 +95,16 @@ test("opening the rail bell shows notices and clears the unread count through th
 
 test("a public feed with a null unread count opens without sending a read request", async () => {
   const user = userEvent.setup();
-  const fetch = vi.fn(async () => Response.json({ items: [], unread: null }));
+  const fetch = vi.fn(async (_path: string, _init?: RequestInit) => Response.json({ items: [], unread: null }));
   vi.stubGlobal("fetch", fetch);
   const client = mountShell(teacher, "/home");
   try {
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(await within(panel).findByText("No notices yet.")).toBeTruthy();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith("/api/notifications", expect.objectContaining({ method: "GET" }));
+    const noticeCalls = fetch.mock.calls.filter((args) => String(args[0]) === "/api/notifications");
+    expect(noticeCalls.length).toBe(1);
+    expect(noticeCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "GET" }));
   } finally {
     client.clear();
   }
@@ -334,4 +341,23 @@ test("#437: an unverified account is gated out of the shell with resend and logo
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {
+  const user = userEvent.setup();
+  mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
+  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  const rail = document.querySelector("[data-tour-rail]");
+  expect(rail?.className).toContain("max-md:fixed");
+  expect(rail?.querySelector('[data-tour="account"]')).not.toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByRole("dialog", { name: "Classrooms" })).toBeTruthy();
+  expect(rail?.querySelector('[data-rail="classrooms"]')?.getAttribute("aria-expanded")).toBe("true");
+
+  await user.click(screen.getByRole("button", { name: "Skip" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(rail?.className).not.toContain("max-md:fixed");
+  expect(localStorage.getItem("tour-seen:fresh")).toBe("1");
 });

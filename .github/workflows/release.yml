@@ -1,0 +1,92 @@
+name: Release
+
+permissions:
+  contents: write
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: SemVer release version (e.g. v0.3.0)
+        required: true
+        type: string
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+jobs:
+  tag-and-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.merged == true &&
+        (
+          contains(github.event.pull_request.labels.*.name, 'release') ||
+          startsWith(github.event.pull_request.head.ref, 'release/') ||
+          startsWith(github.event.pull_request.title, 'chore(release):')
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Resolve SemVer release tag
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            RAW="$INPUT_VERSION"
+          elif [[ "$PR_TITLE" =~ v?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?) ]]; then
+            RAW="${BASH_REMATCH[1]}"
+          else
+            RAW=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("apps/web/package.json", "utf8")).version)')
+          fi
+          CLEAN="${RAW#v}"
+          if ! [[ "$CLEAN" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid SemVer version '$RAW'"
+            exit 1
+          fi
+          TAG="v${CLEAN}"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::Tag '${TAG}' already exists"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+      - name: Create annotated SemVer tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+          if [ -f scripts/changelog.ts ] && node scripts/changelog.ts notes "$TAG" > /tmp/release-notes.md 2>/dev/null; then
+            gh release create "$TAG" --title "$TAG" --notes-file /tmp/release-notes.md
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+
+  deploy-production:
+    needs: tag-and-release
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: production
+      ref: ${{ needs.tag-and-release.outputs.tag }}
+      release_tag: ${{ needs.tag-and-release.outputs.tag }}
+      release_message: "Release ${{ needs.tag-and-release.outputs.tag }}"
+    secrets: inherit

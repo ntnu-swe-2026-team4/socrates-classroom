@@ -11,25 +11,31 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
-    "@earendil-works/chord": "~1.5.0",
-    "@earendil-works/pi-ai": "~1.5.0",
-    "@earendil-works/pi-durable": "~1.5.0",
-    "@earendil-works/pi-schema": "~1.5.0",
-    "@hono/zod-validator": "^0.9.1",
-    "@socrates/shared": "workspace:*",
-    "agents": "^0.33.0",
-    "hono": "^4.11.2",
-    "zod": "^4.6.6"
+    "@socrates/auth": "workspace:*",
+    "@socrates/classroom": "workspace:*",
+    "@socrates/contract": "workspace:*",
+    "@socrates/dialogue": "workspace:*",
+    "@socrates/gateway": "workspace:*",
+    "@socrates/lib": "workspace:*",
+    "agents": "catalog:",
+    "hono": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-beta.v.9",
     "@cloudflare/vitest-plugin": "^1.4.12",
-    "@cloudflare/workers-types": "^5.20261101.1",
+    "@cloudflare/workers-types": "catalog:",
+    "@earendil-works/chord": "catalog:",
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-durable": "catalog:",
+    "@earendil-works/pi-schema": "catalog:",
+    "@hono/zod-validator": "catalog:",
+    "@socrates/agent": "workspace:*",
     "cf": "1.0.0-beta.26",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "^4.156.1",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "catalog:"
   }
 }

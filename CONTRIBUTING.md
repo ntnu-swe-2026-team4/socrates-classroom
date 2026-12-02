@@ -1,128 +1,70 @@
 # 貢獻指南（Contributing）
 
-本文件定義團隊協作流程：issue 慣例、PR 前置討論（issue-first）與文件同步義務。開發環境與指令見 [README](README.md)；commit message 規範見 [AGENTS.md](AGENTS.md) § Language；文件維護規則（SSOT map）見 [docs/AGENTS.md](docs/AGENTS.md)。
+本文件說明團隊日常協作方式：開 issue、PR 前置討論（issue-first）、提 PR、文件同步與發佈流程。
 
-## Issue
+- 開發環境與指令：[docs/guides/development.md](docs/guides/development.md)
+- Commit message 與程式風格：[AGENTS.md](AGENTS.md)
+- 文件 SSOT 規範：[docs/AGENTS.md](docs/AGENTS.md)
+- 組織看板（[`ntnu-swe-team4-kanban`](https://github.com/orgs/ntnu-swe-2026-team4/projects/2)）完整欄位規格、triage 與 CLI／GraphQL 操作：[`org-board` skill](.agents/skills/org-board/SKILL.md)
 
-### Type（分類）
+## 開 Issue
 
-每個 issue 有一個 type，由 [issue form](.github/ISSUE_TEMPLATE/) 自動設定；**標題不加前綴**，標題就是一句話描述。
+透過 GitHub [Issue Form](.github/ISSUE_TEMPLATE/) 開單，表單會自動帶入對應的 org Issue Type。
 
-| type              | 定義                   | 完成時改變的 SSOT                             | template                                                      |
-| ----------------- | ---------------------- | --------------------------------------------- | ------------------------------------------------------------- |
-| `epic`            | 跨 feature 的交付批次  | 子單全關                                      | [Epic](.github/ISSUE_TEMPLATE/epic.yml)                       |
-| `feature`         | 新能力                 | `docs/feature.md` 新增一列                    | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
-| `user story`      | 使用者可觀察的行為增量 | `docs/feature.md` 既有那一列的行為改變        | [User Story](.github/ISSUE_TEMPLATE/user-story.yml)           |
-| `technical story` | 內部技術工作，行為不變 | `docs/api-contract.md` 或 AGENTS.md 非妥協項  | [Technical Story](.github/ISSUE_TEMPLATE/technical-story.yml) |
-| `bug`             | 實作偏離文件描述       | 程式回到 `feature.md` 既有描述                | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
-| `task`            | 可直接實作的工程工作   | 什麼文件都不變                                | [Task](.github/ISSUE_TEMPLATE/task.yml)                       |
-| `decision`        | 決策，不改程式         | `docs/architecture.md` 或 `docs/providers.md` | [Decision](.github/ISSUE_TEMPLATE/decision.yml)               |
+- **標題不加前綴**：直接一句話寫出頁面、模組或觀察到的症狀（例如「切換議題後訊息未清空」，不寫 `[Bug]` 或猜測成因）。
+- **一張單只寫一件事**：混合多種性質或多個症狀請拆單。
 
-Type 在 organization 層定義，不能 per-repo 自訂；用 gh CLI 開單時加 `--type`。名稱以 organization 上的定義為準（`Task`、`Bug`、`Feature`、`User Story`、`Technical Story`、`Decision`、`Epic`）。
+| Type              | 何時使用                                               | Template                                                      |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| `Decision`        | 需要先拍板定案，拍板前不能動工（不產生 PR）            | [Decision](.github/ISSUE_TEMPLATE/decision.yml)               |
+| `Bug`             | 預期外的行為或偏離 `docs/reference/` 描述的缺陷        | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
+| `Feature`         | 新的產品能力（`docs/reference/features.md` 新增一列）  | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
+| `User Story`      | 既有能力內、從使用者角度可觀察的行為要求               | [User Story](.github/ISSUE_TEMPLATE/user-story.yml)           |
+| `User Flow`       | 跨頁面或跨角色的完整使用流程要求                       | [User Flow](.github/ISSUE_TEMPLATE/user-flow.yml)             |
+| `Technical Story` | 程式碼、架構或維運管線的行為要求                       | [Technical Story](.github/ISSUE_TEMPLATE/technical-story.yml) |
+| `Chore`           | 不動程式邏輯與契約、但需要團隊知道的維護（文件／設定） | [Chore](.github/ISSUE_TEMPLATE/chore.yml)                     |
+| `Request`         | 尚未整理的原始需求（進排程前改為正式 type）            | [Request](.github/ISSUE_TEMPLATE/request.yml)                 |
+| `Epic`            | 交付批次的進度追蹤容器（由子單承載實作）               | [Epic](.github/ISSUE_TEMPLATE/epic.yml)                       |
 
-從 blank issue 開的單不經過 form，type 會是空的：這種情況要事後補 type（`gh issue edit <N> --type <name>`），否則它不屬於任何一類、也不會被 § Status 的必要欄位檢查涵蓋。
+### 加入看板
 
-- `task` 與 `decision` 的分界：task 可以直接實作，decision 不會改程式。**兩者混合時不屬於這兩種**，拆成 decision 加另一張，不要挑「比較像的」硬塞。
-- `feature` 與 `User Story` 的先後：承諾在 feature（要不要做）、切法在 User Story（怎麼交付）。**一個 User Story 就能完成的能力不開 feature**；第 2 個 story 出現時才補開 feature 當容器。
-- `epic` 是交付批次，不是大 feature；主題由 domain label 表達，epic 不承擔主題。
-- `epic` 不填 `Size` 與 `Priority`；`decision` 不填 `Size`（Size 的單位是 PR 數，決策不產生 PR）。
-- decision 的〈決議〉是 PR〈設計審查〉段的來源：決策不在 issue 與 PR 各寫一次。關單前必須填落地方式（docs 條目／後續 issue／No-go 理由）。
+開單後請在右側欄將 issue 加入 [`ntnu-swe-team4-kanban`](https://github.com/orgs/ntnu-swe-2026-team4/projects/2)，離開 `Backlog` 前補齊：
 
-### 撰寫慣例
+- **Domain label**（可複選）：`教室` / `對話` / `查詢` / `防濫用` / `成本` / `報告` / `管理`（無障礙相關另加 `accessibility`）
+- **Team**：`Frontend` / `Backend` / `LLM` / `Common`
+- **Priority**：`Urgent`（正式站不可用／阻塞上線）→ `High`（使用者有感錯誤／擋住他單）→ `Medium`（體驗改善／可繞過缺口）→ `Low`（清理／文件／重構）；`Epic` 免填
+- **Size**（以 PR 數估算）：`XS` / `S` / `M` / `L` / `XL`（`L` 以上建議拆子單）；`Epic`、`Decision`、`Request`、`Chore` 免填
+- **Status**：`Backlog`（未排程）→ `Needs Decision`（待拍板決策）或 `Ready`（可開工）→ `Pending`（被他單阻塞，設 `blocked-by`）→ `In progress`（認領開發）→ `In review`（PR 已連結）→ `Done`（已關閉）
 
-- 描述**觀察到的症狀**，不是猜測的成因：寫「切換議題後訊息未清空」，不寫「WebSocket state 沒清」。
-- 一個 issue 一件事；多個症狀分開開。
-- 標題要能不點開就懂範圍：寫出頁面或模組名，不寫「壞掉了」「不能動」。
-
-### Fields
-
-Backlog 的 issue 可以缺任何欄位；**離開 Backlog 時下列欄位要齊備**（填寫建議與語意檢查，不硬性阻擋）：
-
-| field        | 規則                                                                          |
-| ------------ | ----------------------------------------------------------------------------- |
-| `Type`       | 必填，由 template 帶入                                                        |
-| `Team`       | 必填 — `Frontend` / `Backend` / `LLM` / `Common`                              |
-| `Size`       | 必填（`epic` 與 `decision` 除外），單位是 PR 數，見下表                       |
-| domain label | 必填 — `教室` / `對話` / `查詢` / `防濫用` / `成本` / `報告` / `管理`，可多重 |
-| 驗收段       | 必填，body 要有可驗證的驗收條件                                               |
-| `Priority`   | 必填 — `Urgent` / `High` / `Medium` / `Low`；值由開發者判斷，agent 不代填     |
-
-`Priority` 與 `Size` 都是 organization 層的 **issue field**，不是 project item field：值存在 issue 上、建立 issue 時就看得到、可經 REST／GraphQL 讀寫（`gh api /orgs/{org}/issue-fields`、`setIssueFieldValue`），因此 CI 驗得動。代價是 pinning 只能在組織設定（Planning → Issue fields）操作，沒有 API，所以設定不可版控。兩種欄位的完整差異與取捨見 #436 的附錄。
-
-issue fields 沒有 required 屬性（官方 [Managing issue fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields) 只提供 pinning 與 visibility），所以「必填」靠三層落實：
-
-1. **Pin 到對應的 type 加「Issues without a type」**：建立畫面與 issue 側欄才看得到（pinning 無 API）
-2. **saved view**：`Status != Backlog AND <field> is empty` 當作每日 triage 清單；Backlog 的單不計入
-3. **CI**：用 issue field 的 API 驗證——`gh project item-list` 讀不到 issue field 的值，用錯來源會得到「全部為空」的假訊號
-
-`Size` 的錨點是「幾個 PR」：
-
-| Size | 定義                                                | 對應動作                         |
-| ---- | --------------------------------------------------- | -------------------------------- |
-| `XS` | 單檔或單段文字                                      | —                                |
-| `S`  | 1 個 PR，單層（一條 route 或一個 component 加測試） | —                                |
-| `M`  | 1 個 PR，一個 vertical slice（API + UI + 測試）     | —                                |
-| `L`  | 需要拆 2–3 個 PR                                    | 先開 sub-issue                   |
-| `XL` | 拆分波母單                                          | 必須是 `epic`，且已列 sub-issues |
-
-`Estimate` 已移除（與 `Size` 重複計量）；`Start date` / `Target date` 目前不使用。
-
-### Labels
-
-- **domain label**（產品面，可多重）：`教室` / `對話` / `查詢` / `防濫用` / `成本` / `報告` / `管理`。不必與 epic 對齊——epic 是交付批次，domain 是領域。
-- **跨領域**：`accessibility`（對應 `apps/web/AGENTS.md` 的 quality gate 4）。
-- **狀態類**：`good first issue`、`question`。
-- type 不再用 label 表達：`實作` / `設計決策` / `bug` / `enhancement` / `removal` / `documentation` 已由 Issue Type 取代，不要再新增。
-- 重複或作廢的 issue 用 `gh issue close --reason duplicate` 關閉，body 寫 `Superseded by #NN` 並雙向連結，不要靠 label。
-- 上線後清理的工作是 `task` 加 milestone `P2 removal`，不是一種 type。
-
-### Status
-
-| 狀態             | 語意                                     | 進入條件          |
-| ---------------- | ---------------------------------------- | ----------------- |
-| `Backlog`        | 尚未排程                                 | 任何欄位可缺      |
-| `Needs Decision` | 這張單本身是尚未拍板的決策（`decision`） | 決議未定          |
-| `Ready`          | 已排定、可開工                           | 必要欄位齊備      |
-| `Pending`        | 在等別人，不可開工                       | 已建立 blocked-by |
-| `In progress`    | 有人在做                                 | 有 assignee       |
-| `In review`      | PR 已開                                  | PR 已連結         |
-| `Done`           | 已交付                                   | issue 已關閉      |
-
-「needs decision」分兩層，不要混用：**決策本身的單**用 `Needs Decision`；**在等決策的實作單**用 `Pending` 加 blocked-by 關係。決策拍板後，被它擋住的 issue 要解除 blocked-by 並回到 `Ready`，否則等待會無聲延續。
-
-### 加入 Project
-
-issue 開完後必須加入 GitHub Project [`ntnu-swe-team4-kanban`](https://github.com/orgs/ntnu-swe-2026-team4/projects/2)，properties 不留空（在 issue 側欄填寫，或用 gh CLI 設定）：
-
-- `Status`：轉移規則見 [§ Status](#status)。
-- `Team`：負責模組 — `Frontend` / `Backend` / `LLM` / `Common`。
-- `Size` 與 assignee 的填寫時機見 [§ Fields](#fields)；欄位與 option 以 project 上的定義為準。
-
-用 gh CLI 時分兩步：`gh project item-add 2 --owner ntnu-swe-2026-team4 --url <issue-url>` 把 issue 加進板，再用 `gh project item-edit` 設定 `Status` 與 `Team`（欄位與 option id 用 `gh project field-list 2 --owner ntnu-swe-2026-team4` 查詢）。
+> 決策本身放 `Needs Decision`；等待決策的實作單放 `Pending` 並設定 `blocked-by`。完整判定順序、欄位細節與自動化規則見 [`org-board` skill](.agents/skills/org-board/SKILL.md)。
 
 ## PR 前置討論（issue-first）
 
-借鏡 Next.js（新功能先開 discussion 收 feedback 再實作）與 Django（除 docs／tests 外，PR 需先有 accepted ticket）的慣例：**預計實作的新功能或重大變更，先開 issue 與團隊討論、達成共識後才開始實作**。
+新功能與重大變更須先開 issue 討論並達成共識再動工：
 
-- 需要 issue-first 的變更：新功能、既有行為變更、API 契約（`packages/shared`）變更、D1 schema migration、新增 Cloudflare binding 或 LLM provider。
-- 流程：開 `feature` 或 `User Story` issue → 在 issue 內討論並留下決議 → 團隊同意後實作 → PR 連結該 issue（`Closes #NN`）。
-- bug fix 與 docs 可直接開 PR（有對應 issue 就連結）；拿不準算不算「重大」時，先開 issue 問。
+- **需要 issue-first**：新功能、既有行為變更、API 契約（`packages/contract`）變更、D1 schema migration、新增 Cloudflare binding 或 LLM provider。
+- **流程**：開 `Feature` / `User Story` / `Decision` issue → 討論並留下決議 → 實作並開 PR 以 `Closes #NN` 連結。
+- **例外**：bug fix 與純文件修訂可直接開 PR（若有對應 issue 仍須連結）；拿不準是否重大時，先開 issue 問。
 
 ## Pull Request
 
 1. Branch 從最新 `main` 切出。
-2. PR 標題依 Conventional Commits（例：`feat(web): add stance map export`）；merge 採 squash，PR 標題即最終 commit message。
-3. 描述填齊 [PR template](.github/PULL_REQUEST_TEMPLATE.md) 每個 section：「關聯 Issue」附上討論過的 issue；「文件更新」列出本次更新了哪些文件（沒有就寫「無」）。
-4. PR body 必須含 closing keyword（`Closes #NN`）：`In review` 與 `Done` 的狀態轉移、issue 的自動關閉都靠這個連結，只把編號寫進標題不算。
-5. CI（`pnpm lint`、`pnpm typecheck`、`pnpm test`）綠燈後請隊友 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
-6. Review 意見處理完，由 reviewer merge。
+2. PR 標題採英文 Conventional Commits（例：`feat(web): add stance map export`）；merge 採 squash，PR 標題即最終 commit message。
+3. 填寫 [PR template](.github/PULL_REQUEST_TEMPLATE.md) 各區段：「關聯 Issue」附上討論單，「文件更新」列出本次同步的文件（無則填「無」）。
+4. PR body MUST 包含 closing keyword（如 `Closes #NN`）：merge 後看板會據此自動關單並轉 `Done`（僅寫在標題無效）；開 PR 送審時請同步將對應 issue 移至 `In review`。
+5. 確認 CI（`pnpm lint`、`pnpm docs:check`、`pnpm typecheck`、`pnpm test`）綠燈後指派 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
+6. Review 意見處理完畢後，由 reviewer merge。
 
 ## 文件同步
 
-文件是 SSOT 制：一個事實只寫在一個地方（規則與 SSOT map 見 [docs/AGENTS.md](docs/AGENTS.md)）。改程式時同時問：哪份文件的哪個事實變了？
+文件採 SSOT 制（規則與對應表見 [docs/AGENTS.md](docs/AGENTS.md)）。每次改動請確認對應文件是否同步：
 
-- 功能合併進 `main` 後三步驟：`docs/roadmap.md` 移除條目 → `docs/changelog.md` 加條目 → `docs/feature.md` 加功能列。
-- Issue Type 與文件的對應（見 [§ Type](#type分類)）就是這三步驟的判準：`Feature` 完成要新增一列、`User Story` 完成要改既有列、`Bug` 完成要讓程式回到文件描述、`Decision` 完成要在 `architecture.md`／`providers.md` 留下決議段落。
-- API 請求／回覆變更 → `docs/api-contract.md`；系統決策變更 → `docs/architecture.md`。
-- 文件與程式碼矛盾視同 bug，看到就修（併入相關 PR，或另開一個 `docs: …` 標題的 PR）。
-- PR template 的「文件更新」填寫與 self-review 的「文件無偏移」checkbox 就是在驗證這件事。
+- **Changelog fragment**：有使用者或維運可見變更的 PR，執行 `pnpm changelog:new <category> <slug> "<摘要>"` 在 `docs/changelog.d/` 新增獨立檔。**日常 PR MUST NOT 直接編輯 `docs/changelog.md`**，發版時由 `pnpm changelog:release <version>` 統一彙整。
+- **對應文件**：新功能或行為變更 → `docs/reference/features.md`；API 請求／回覆變更 → `docs/reference/api-contract.md`；系統架構變更 → `docs/architecture/overview.md`；重大決策 → `docs/decisions/README.md`。
+- **文件與程式矛盾**：先判定錯在哪一側——程式錯開 `Bug`，文件錯開 `Chore`（或直接以 `docs: …` PR 修正）。
+
+## 發佈流程（Release）
+
+1. **日常合併（遠端 dev server）**：PR 合併進 `main` 後，[deploy.yml](.github/workflows/deploy.yml) 自動執行 dev D1 migrations 並部署至 `dev.socrates.g36maid.dev`（Cloudflare Access 限 `ntnu-swe-2026-team4` org 成員存取）。
+2. **正式站發佈（Release PR → SemVer tag）**：於 dev 站驗收通過後，切 `release/vX.Y.Z` 執行切版並開 PR（標題 `chore(release): vX.Y.Z` 或加 `release` label）；合併進 `main` 後，[release.yml](.github/workflows/release.yml) 自動建立 tag `vX.Y.Z` 與 GitHub Release，經 `production` environment 核准後部署至 `socrates.g36maid.dev`。
+3. **緊急 hotfix**：若 `main` 已有未驗收改動但正式站需急修，從線上 tag 切一次性分支 `hotfix/vX.Y.Z+1`，修完推 `vX.Y.Z+1` tag 觸發部署，再將修正 cherry-pick 回 `main` 並刪除該分支。

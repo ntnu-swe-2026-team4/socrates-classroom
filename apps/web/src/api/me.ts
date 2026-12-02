@@ -1,10 +1,16 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
-import type { User } from "@socrates/shared";
+import type { User } from "@socrates/contract";
 
 export const meQueryOptions = queryOptions({
   queryKey: ["me"],
   queryFn: () => api.me(),
+  staleTime: Infinity,
+});
+
+export const profileQueryOptions = queryOptions({
+  queryKey: ["me", "profile"],
+  queryFn: () => api.meProfile(),
   staleTime: Infinity,
 });
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
 import { must } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
-import type { SoloThread, User } from "@socrates/shared";
+import type { SoloThread, User } from "@socrates/contract";
 
 type AgentOptions = {
   agent: string;
