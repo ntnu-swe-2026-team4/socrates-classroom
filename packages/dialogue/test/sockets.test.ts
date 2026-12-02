@@ -383,6 +383,37 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
   });
 
+  it("an installed watch streams no ops while a newer rebinding watch is in flight (#598)", async () => {
+    let releaseSecond!: () => void;
+    const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const harness = new FakeHarness({
+      listed: [{ id: "42", parent: ROOT_SESSION, busy: false }],
+      watchGates: [Promise.resolve(), new Promise<void>((res) => (releaseSecond = res))],
+    });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, { type: "watch" });
+    const rootWatch = harness.watches.get(ROOT_SESSION);
+    expect(rootWatch).toBeDefined();
+    const rebind = deliver(sockets, socket, { type: "btw", id: "b1", session: "42" });
+    await flush();
+    expect(harness.watchRequests).toEqual([
+      { session: ROOT_SESSION, window: {} },
+      { session: "42", window: {} },
+    ]);
+    // The installed root watch keeps streaming while the rebinding watch is being created: its ops must not reach
+    // a socket the client has already bound to "42" — the requested-generation guard stops it instead.
+    rootWatch?.emit({ entries: [] }, ["stale-op"]);
+    expect(socket.frames("ops")).toHaveLength(0);
+    expect(rootWatch?.stopped).toBe(true);
+    releaseSecond();
+    await Promise.all([rebind]);
+    expect(socket.frames("view")).toHaveLength(2);
+    expect(harness.watches.get("42")?.stopped).toBe(false);
+    harness.watches.get("42")?.emit({ entries: [] }, ["fresh-op"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
+  });
+
   it("disconnectUser shuts down only that member's sockets", async () => {
     const harness = new FakeHarness();
     const identities: SocketIdentity[] = [];

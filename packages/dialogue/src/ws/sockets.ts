@@ -159,14 +159,16 @@ export class ChatSockets {
     }
   }
 
+  async #releaseWatch(record: ConnectionState): Promise<void> {
+    const watch = record.watch;
+    record.watch = null;
+    await watch?.handle.stop();
+  }
+
   async #shutdown(socket: Connection, code: 1008 | 1011, reason: string): Promise<void> {
     const record = this.#connections.get(socket);
     this.#connections.delete(socket);
-    if (record?.watch) {
-      const watch = record.watch;
-      record.watch = null;
-      await watch.handle.stop();
-    }
+    if (record) await this.#releaseWatch(record);
     try {
       socket.setState(null);
     } catch {
@@ -191,11 +193,7 @@ export class ChatSockets {
     const record = this.#connections.get(socket);
     if (!record) return;
     this.#connections.delete(socket);
-    if (record.watch) {
-      const watch = record.watch;
-      record.watch = null;
-      await watch.handle.stop();
-    }
+    await this.#releaseWatch(record);
   }
 
   async disconnectUser(userId: string): Promise<void> {
@@ -278,7 +276,9 @@ export class ChatSockets {
         void this.#dropped(socket);
         return;
       }
-      if (record.watch?.generation !== generation) {
+      if (record.requestedGeneration !== generation) {
+        // Superseded — a newer watch has been requested on this record, possibly on a session rebound in the
+        // meantime, so this handle must not keep streaming (and will be stopped on its next callback or end).
         void handle.stop();
         return;
       }
