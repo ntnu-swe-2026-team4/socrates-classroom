@@ -244,7 +244,8 @@ export class ChatSockets {
     if (!record) return;
     const generation = ++this.#watchGeneration;
     const handle = await this.#harness.session(sessionOf(record.binding)).watch(window);
-    if (socket.readyState !== OPEN) {
+    if (this.#connections.get(socket) !== record || socket.readyState !== OPEN) {
+      // The socket was torn down while the watch was being created; the record we captured is detached.
       await handle.stop();
       return;
     }

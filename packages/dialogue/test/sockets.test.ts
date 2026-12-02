@@ -73,6 +73,7 @@ class FakeWatch {
 interface HarnessOptions {
   readonly listed?: Array<{ id: string; parent?: string; busy: boolean }>;
   onWatch?: (session: string, watch: FakeWatch) => void;
+  watchGate?: Promise<void>;
 }
 
 class FakeHarness {
@@ -80,9 +81,11 @@ class FakeHarness {
   readonly watches = new Map<string, FakeWatch>();
   readonly listed: Array<{ id: string; parent?: string; busy: boolean }>;
   readonly onWatch: HarnessOptions["onWatch"];
+  readonly watchGate: HarnessOptions["watchGate"];
   constructor(options: HarnessOptions = {}) {
     this.listed = options.listed ?? [];
     this.onWatch = options.onWatch;
+    this.watchGate = options.watchGate;
   }
   sessions = {
     list: () => Promise.resolve(this.listed),
@@ -90,11 +93,12 @@ class FakeHarness {
   session(id: string) {
     this.visited.push(id);
     return {
-      watch: () => {
+      watch: async () => {
+        await this.watchGate;
         const watch = new FakeWatch();
         this.watches.set(id, watch);
         this.onWatch?.(id, watch);
-        return Promise.resolve(watch);
+        return watch;
       },
       submit: () => Promise.resolve({ operationId: "op", session: id, accepted: true }),
       abort: () => Promise.resolve(true),
@@ -239,6 +243,23 @@ describe("ChatSockets connection lifecycle", () => {
     await Promise.resolve();
     expect(socket.frames("view")).toHaveLength(2);
     expect(harness.watches.size).toBe(1);
+  });
+
+  it("a watch created after its socket was dropped is stopped instead of leaked (#598)", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((res) => {
+      release = res;
+    });
+    const harness = new FakeHarness({ watchGate: gate });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, async () => MEMBER);
+    const socket = await connect(sockets);
+    const watching = deliver(sockets, socket, { type: "watch" });
+    await Promise.resolve();
+    handlersOf(sockets).onClose(socket.asConnection());
+    await Promise.resolve();
+    release();
+    await watching;
+    expect(harness.watches.get(ROOT_SESSION)?.stopCount).toBe(1);
   });
 
   it("disconnectUser shuts down only that member's sockets", async () => {
