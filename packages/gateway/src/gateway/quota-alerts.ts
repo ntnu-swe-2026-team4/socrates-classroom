@@ -25,7 +25,11 @@ export type QuotaAnnounceOutcome =
  * alone, an orphaned stale claim is stolen, and a `failed` announce re-arms
  * the threshold by deleting its claim. `sent` writes the terminal `sent_at`;
  * `undeliverable` keeps a pending claim but must never mark the threshold
- * sent — a missing email path is not a delivered alert (#591).
+ * sent — a missing email path is not a delivered alert (#591). The `sent`
+ * write and the `failed` delete are guarded by `claimed_at` ownership: if the
+ * claim lease expired mid-announce and another recorder stole the claim, a
+ * late announcer must neither overwrite the new owner's terminal `sent_at`
+ * nor delete a claim that is being announced right now.
  */
 export async function claimQuotaThresholds(
   db: D1Database,
@@ -68,20 +72,22 @@ export async function claimQuotaThresholds(
     if (!owned) continue;
     const outcome = await announce(threshold);
     if (outcome.kind === "sent") {
-      await run(db, `UPDATE ${table} SET sent_at = $at WHERE window = $win AND threshold = $threshold AND ${where}`, {
-        ...scope,
-        win: label,
-        threshold,
-        at: claimedAt,
-      });
+      // sent_at = claimedAt doubles as the ownership check: the write lands only
+      // while the claim this announce started from is still ours.
+      await run(
+        db,
+        `UPDATE ${table} SET sent_at = $at
+         WHERE window = $win AND threshold = $threshold AND claimed_at = $at AND ${where}`,
+        { ...scope, win: label, threshold, at: claimedAt },
+      );
       continue;
     }
     if (outcome.kind === "failed") {
-      await run(db, `DELETE FROM ${table} WHERE window = $win AND threshold = $threshold AND ${where}`, {
-        ...scope,
-        win: label,
-        threshold,
-      });
+      await run(
+        db,
+        `DELETE FROM ${table} WHERE window = $win AND threshold = $threshold AND claimed_at = $claimed AND ${where}`,
+        { ...scope, win: label, threshold, claimed: claimedAt },
+      );
     }
   }
 }

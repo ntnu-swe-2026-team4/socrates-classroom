@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, inject } from "vitest";
-import { all, run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import { recordAdminUsage, recordTeacherUsage } from "@socrates/gateway/gateway/usage";
 
@@ -291,6 +291,75 @@ describe("teacher usage recording and quota alerts", () => {
     ]);
 
     expect(await monthSpend("u_qa12")).toBeCloseTo(0.12, 6);
+  });
+
+  // The claim lease can expire while an announce is still in flight (slow send, D1 hiccup);
+  // the stolen claim must stay the winner: a late announcer owns nothing anymore.
+  it("a late failed announce cannot delete a claim stolen mid-send; the new owner's sent state survives", async () => {
+    await seedTeacher("u_qa13", 0.1, "qa13@example.com");
+    let stolen = false;
+    const racing: Env = {
+      ...mailEnv([]),
+      SEND_EMAIL: {
+        send: async () => {
+          if (!stolen) {
+            stolen = true;
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa13'",
+            );
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET sent_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa13'",
+            );
+          }
+          throw new Error("send failed after losing the claim");
+        },
+      },
+    };
+
+    await expect(recordTeacherUsage(racing, "u_qa13", sample("openrouter", 0.06))).resolves.toBeUndefined();
+    expect(await alertedThresholds("u_qa13")).toEqual([60]);
+
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_qa13", sample("openrouter", 0.01));
+    expect(sent).toHaveLength(0);
+  });
+
+  it("a late sent announce cannot overwrite a claim stolen mid-send; the new owner's sent_at wins", async () => {
+    await seedTeacher("u_qa14", 0.1, "qa14@example.com");
+    let stolen = false;
+    const racing: Env = {
+      ...mailEnv([]),
+      SEND_EMAIL: {
+        send: async () => {
+          if (!stolen) {
+            stolen = true;
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa14'",
+            );
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET sent_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa14'",
+            );
+          }
+          return { messageId: "m1" };
+        },
+      },
+    };
+
+    await expect(recordTeacherUsage(racing, "u_qa14", sample("openrouter", 0.06))).resolves.toBeUndefined();
+    const row = await one<{ sent_at: string; claimed_at: string }>(
+      env.DB,
+      "SELECT sent_at, claimed_at FROM teacher_quota_alerts WHERE user_id = 'u_qa14' AND threshold = 60",
+    );
+    expect(row?.sent_at).toEqual("2026-11-01T00:00:00.000Z");
+    expect(row?.claimed_at).toEqual("2026-11-01T00:00:00.000Z");
+
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_qa14", sample("openrouter", 0.01));
+    expect(sent).toHaveLength(0);
   });
 });
 
