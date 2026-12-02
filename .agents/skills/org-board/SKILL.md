@@ -11,13 +11,13 @@ description: >-
 
 Authoritative runbook for managing issues and the organization kanban board for `ntnu-swe-2026-team4/socrates-classroom`. Human-facing contribution workflow (issue-first discussion, PRs, docs sync, releases) lives in `CONTRIBUTING.md`.
 
-Verified against live GitHub org settings on `2026-12-02`.
+**Never hardcode GitHub GraphQL node/field/option IDs** — always resolve them dynamically from the live organization and Project #2 using the single-query lookup in [§ 6](#6-cli--graphql-playbook).
 
 ## 1. Board Identity & Built-in Automation
 
 - **Organization**: `ntnu-swe-2026-team4`
 - **Repository**: `ntnu-swe-2026-team4/socrates-classroom`
-- **Project**: `ntnu-swe-team4-kanban` — Number `2`, Node ID `PVT_kwDOE5qv384Bjep7`, URL `https://github.com/orgs/ntnu-swe-2026-team4/projects/2`
+- **Project**: `ntnu-swe-team4-kanban` — Number `2`, URL `https://github.com/orgs/ntnu-swe-2026-team4/projects/2`
 - **Enabled built-in workflows**:
   - `Auto-add sub-issues to project`
   - `Item added to project`
@@ -30,17 +30,17 @@ Verified against live GitHub org settings on `2026-12-02`.
 
 Types are defined at the organization level (not per-repo). Never infer conventions from closed issues (renaming `Task` → `Chore` retroactively rewrote `#1–#29`).
 
-| Type              | Node ID               | Definition                                               | Evidence when done                                                                    |
-| ----------------- | --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `Decision`        | `IT_kwDOE5qv3844mXWh` | 需要拍板定案的決策                                       | Decision recorded in `docs/decisions/README.md` or owning spec/architecture doc       |
-| `Bug`             | `IT_kwDOE5qv384zzrSB` | 預期外的行為或實作缺陷                                   | Behavior restored to `docs/reference/features.md` / `docs/reference/api-contract.md`  |
-| `Request`         | `IT_kwDOE5qv3844-v5y` | 尚未整理的需求                                           | Converted into a formal type (or closed) before leaving `Backlog`                     |
-| `Feature`         | `IT_kwDOE5qv384zzrSC` | 新的產品能力                                             | New row added to `docs/reference/features.md`                                         |
-| `User Story`      | `IT_kwDOE5qv3844mXPL` | 從使用者角度敘述的行為要求                               | Existing row behavior updated in `docs/reference/features.md`                         |
-| `User Flow`       | `IT_kwDOE5qv3844_5_a` | 從使用者的一系列使用流程來敘述的要求                     | End-to-end flow traceable in `docs/reference/features.md` & `architecture/frontend.md`|
-| `Technical Story` | `IT_kwDOE5qv3844mXTj` | 從程式碼或維運角度描述的行為要求                         | `docs/reference/api-contract.md`, `AGENTS.md` boundary, or behavior-preserving tests  |
-| `Chore`           | `IT_kwDOE5qv384zzrSA` | 不改變使用者可見行為、也不改動程式邏輯的非決策型工作     | The fix itself (docs, config, VCS hygiene) without changing contracts                 |
-| `Epic`            | `IT_kwDOE5qv3844mXkg` | 涉及多項任務的進度追蹤與安排                             | All child issues closed (or closing criteria met)                                     |
+| Type              | Definition                                               | Evidence when done                                                                     |
+| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Decision`        | 需要拍板定案的決策                                       | Decision recorded in `docs/decisions/README.md` or owning spec/architecture doc        |
+| `Bug`             | 預期外的行為或實作缺陷                                   | Behavior restored to `docs/reference/features.md` / `docs/reference/api-contract.md`   |
+| `Request`         | 尚未整理的需求                                           | Converted into a formal type (or closed) before leaving `Backlog`                      |
+| `Feature`         | 新的產品能力                                             | New row added to `docs/reference/features.md`                                          |
+| `User Story`      | 從使用者角度敘述的行為要求                               | Existing row behavior updated in `docs/reference/features.md`                          |
+| `User Flow`       | 從使用者的一系列使用流程來敘述的要求                     | End-to-end flow traceable in `docs/reference/features.md` & `architecture/frontend.md` |
+| `Technical Story` | 從程式碼或維運角度描述的行為要求                         | `docs/reference/api-contract.md`, `AGENTS.md` boundary, or behavior-preserving tests   |
+| `Chore`           | 不改變使用者可見行為、也不改動程式邏輯的非決策型工作     | The fix itself (docs, config, VCS hygiene) without changing contracts                  |
+| `Epic`            | 涉及多項任務的進度追蹤與安排                             | All child issues closed (or closing criteria met)                                      |
 
 ### Classification Order (First-Match)
 
@@ -64,7 +64,7 @@ Evaluate top-to-bottom and stop at the first match:
 - `Request` is transient: convert it to a formal type before leaving `Backlog`.
 - `Chore` threshold is "someone needs to know", not effort. Pure doc/CI/dep maintenance is `Chore`; new operational behavior is `Technical Story`; anything needing sign-off is `Decision`.
 - Blank issues have no type; set it immediately via `gh issue edit <N> --type "<Name>"`.
-- Editing org type definitions requires `admin:org` (`PUT /orgs/ntnu-swe-2026-team4/issue-types/{id}`) and keeping org settings, `.github/ISSUE_TEMPLATE/*.yml`, and this skill in sync.
+- Editing org type definitions requires `admin:org` (`PUT /orgs/ntnu-swe-2026-team4/issue-types/{id}`, resolving numeric `{id}` via `gh api /orgs/ntnu-swe-2026-team4/issue-types`) and keeping org settings, `.github/ISSUE_TEMPLATE/*.yml`, and this skill in sync.
 
 ## 3. Hierarchy & Dependencies (`parent` / `blocked-by`)
 
@@ -82,14 +82,14 @@ Rules:
 
 `Backlog` items may omit fields. Before moving an issue out of `Backlog`, populate:
 
-| Field        | Storage layer      | Required when leaving `Backlog`                                |
-| ------------ | ------------------ | -------------------------------------------------------------- |
-| `Type`       | Org Issue Type     | Always                                                         |
-| `Team`       | Project #2 field   | Always (`Frontend` / `Backend` / `LLM` / `Common`)             |
-| `Priority`   | Org Issue Field    | All except `Epic`                                              |
-| `Size`       | Org Issue Field    | All except `Epic`, `Decision`, `Request`, `Chore`              |
-| Domain label | Repo label         | At least one of the 7 domain labels                            |
-| Acceptance   | Issue body         | Verifiable acceptance criteria section                         |
+| Field        | Storage layer    | Required when leaving `Backlog`                                |
+| ------------ | ---------------- | -------------------------------------------------------------- |
+| `Type`       | Org Issue Type   | Always                                                         |
+| `Team`       | Project #2 field | Always (`Frontend` / `Backend` / `LLM` / `Common`)             |
+| `Priority`   | Org Issue Field  | All except `Epic`                                              |
+| `Size`       | Org Issue Field  | All except `Epic`, `Decision`, `Request`, `Chore`              |
+| Domain label | Repo label       | At least one of the 7 domain labels                            |
+| Acceptance   | Issue body       | Verifiable acceptance criteria section                         |
 
 ### Critical API Boundary
 
@@ -98,71 +98,97 @@ Rules:
 - `gh project item-edit` **cannot write** `Priority` or `Size`.
 - Always read them via GraphQL `issueFieldValues` and write them via GraphQL `setIssueFieldValue`.
 
-### Org Issue Field IDs & Rubrics
+### Org Issue Field Rubrics
 
-**`Priority`** — Field ID: `IFSS_kgDOAsu2bg`
+**`Priority`**
 
-| Option   | Option ID          | Rubric                                                                |
-| -------- | ------------------ | --------------------------------------------------------------------- |
-| `Urgent` | `IFSSO_kgDOBOTVKA` | Production feature unusable or release-blocking                       |
-| `High`   | `IFSSO_kgDOBOTVKQ` | User-visible defect, or blocking other issues (`blocked-by` source)   |
-| `Medium` | `IFSSO_kgDOBOTVKg` | UX improvement or workaround-able feature gap                         |
-| `Low`    | `IFSSO_kgDOBOTVKw` | No user impact: cleanup, docs, internal refactor                      |
+| Option   | Rubric                                                             |
+| -------- | ------------------------------------------------------------------ |
+| `Urgent` | Production feature unusable or release-blocking                    |
+| `High`   | User-visible defect, or blocking other issues (`blocked-by` source) |
+| `Medium` | UX improvement or workaround-able feature gap                      |
+| `Low`    | No user impact: cleanup, docs, internal refactor                   |
 
 When uncertain between two levels, pick the lower one. Never default to `Urgent`.
 
-**`Size`** — Field ID: `IFSS_kgDOAsu2cQ` (unit: PR count)
+**`Size`** (unit: PR count)
 
-| Option | Option ID          | Definition                                               | Action                |
-| ------ | ------------------ | -------------------------------------------------------- | --------------------- |
-| `XS`   | `IFSSO_kgDOBUMilg` | Single file or text edit                                 | —                     |
-| `S`    | `IFSSO_kgDOBOTVLg` | 1 PR, single layer (one route or one component + tests)  | —                     |
-| `M`    | `IFSSO_kgDOBOTVLQ` | 1 PR, one vertical slice (API + UI + tests)              | —                     |
-| `L`    | `IFSSO_kgDOBOTVLA` | 2–3 PRs                                                  | SHOULD split children |
-| `XL`   | `IFSSO_kgDOBUMilQ` | Multi-wave split parent                                  | SHOULD split children |
+| Option | Definition                                              | Action                |
+| ------ | ------------------------------------------------------- | --------------------- |
+| `XS`   | Single file or text edit                                | —                     |
+| `S`    | 1 PR, single layer (one route or one component + tests) | —                     |
+| `M`    | 1 PR, one vertical slice (API + UI + tests)             | —                     |
+| `L`    | 2–3 PRs                                                 | SHOULD split children |
+| `XL`   | Multi-wave split parent                                 | SHOULD split children |
 
-`Start date` (`IFD_kgDOAsu2bw`) and `Target date` (`IFD_kgDOAsu2cA`) exist at the org level but are currently unused.
+`Start date` and `Target date` exist at the org level but are currently unused.
 
-### Project #2 Item Field IDs
+### Project #2 Item Fields
 
-**`Status`** — Field ID: `PVTSSF_lADOE5qv384Bjep7zhiSz6Q`
+**`Status`**
 
-| Option           | Option ID  | Meaning                                                            | Entry / exit rules                                                |
-| ---------------- | ---------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `Backlog`        | `f75ad846` | Unscheduled                                                        | Fields may be incomplete                                          |
-| `Needs Decision` | `5b1c058c` | Unresolved decision (primarily `Decision` issues)                  | Resolution pending; close with landing path once decided          |
-| `Ready`          | `61e4505c` | Scheduled, ready to pick up                                        | Required fields complete                                          |
-| `Pending`        | `6959eee5` | Waiting on external input or another issue; cannot start           | Must have `blocked-by`; move back to `Ready` once unblocked       |
-| `In progress`    | `47fc9ee4` | Actively being worked on                                           | Leaf work items must have an assignee; parent `Feature`/`Epic` containers reflect active children |
-| `In review`      | `df73e18b` | PR open and ready for review                                       | Set explicitly when opening a ready PR; return to `Ready` if PR merges with open follow-ups       |
-| `Done`           | `98236657` | Delivered / closed                                                 | Auto-set on issue close / PR merge with `Closes #NN`                                              |
+| Option           | Meaning                                                  | Entry / exit rules                                                                                |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Backlog`        | Unscheduled                                              | Fields may be incomplete                                                                          |
+| `Needs Decision` | Unresolved decision (`Decision` issues only)             | Resolution pending; close with landing path once decided                                          |
+| `Ready`          | Scheduled, ready to pick up                              | Required fields complete                                                                          |
+| `Pending`        | Waiting on external input or another issue; cannot start | Must have `blocked-by`; move back to `Ready` once unblocked                                       |
+| `In progress`    | Actively being worked on                                 | Leaf work items must have an assignee; parent `Feature`/`Epic` containers reflect active children |
+| `In review`      | PR open and ready for review                             | Set explicitly when opening a ready PR; return to `Ready` if PR merges with open follow-ups       |
+| `Done`           | Delivered / closed                                       | Auto-set on issue close / PR merge with `Closes #NN`                                              |
 
 Do not conflate the two "waiting on decision" layers:
 - The decision itself (`Decision` type) → `Needs Decision`.
 - An implementation story blocked by a separate `Decision` issue → `Pending` + `blocked-by` pointing to that decision issue. When the decision lands, clear `blocked-by` and move the story to `Ready`.
 
-**`Team`** — Field ID: `PVTSSF_lADOE5qv384Bjep7zhjvqy4`
-
-| Option     | Option ID  | Scope        |
-| ---------- | ---------- | ------------ |
-| `Frontend` | `46c5c6a5` | 前端 team    |
-| `Backend`  | `e8629a7c` | 後端 team    |
-| `LLM`      | `325dd6af` | LLM team     |
-| `Common`   | `d773122b` | 共用         |
+**`Team`**: `Frontend` (前端 team), `Backend` (後端 team), `LLM` (LLM team), `Common` (共用).
 
 ## 5. Labels
 
-| Category      | Labels                                                                                                                                              | Usage                                                                          |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Domain        | `教室`, `對話`, `查詢`, `防濫用`, `成本`, `報告`, `管理`                                                                                              | Product area (multi-select). Independent of `Epic`.                            |
-| Cross-cutting | `accessibility`                                                                                                                                     | Accessibility work (`apps/web/AGENTS.md` quality gate).                        |
-| Triage/state  | `good first issue`, `question`                                                                                                                      | Onboarding or open clarification.                                              |
-| Release / PR  | `release`, `changelog:{breaking-change,deprecated,security,feature,enhancement,bugfix,documentation,translation}`                                     | PR labels only (`release` triggers `release.yml`; `changelog:*` feeds `.github/release.yml`). |
+| Category      | Labels                                                                                                           | Usage                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Domain        | `教室`, `對話`, `查詢`, `防濫用`, `成本`, `報告`, `管理`                                                         | Product area (multi-select). Independent of `Epic`.                                          |
+| Cross-cutting | `accessibility`                                                                                                  | Accessibility work (`apps/web/AGENTS.md` quality gate).                                      |
+| Triage/state  | `good first issue`, `question`                                                                                   | Onboarding or open clarification.                                                            |
+| Release / PR  | `release`, `changelog:{breaking-change,deprecated,security,feature,enhancement,bugfix,documentation,translation}` | PR labels only (`release` triggers `release.yml`; `changelog:*` feeds `.github/release.yml`). |
 
 - Do NOT create type labels (`bug`, `enhancement`, `documentation`, `實作`, `設計決策`, `removal`) or workflow/status labels (`需要決策`, `in-progress`, etc.) — Org Issue Type and Project #2 `Status` own those dimensions.
 - Close duplicate/obsolete issues with `gh issue close <N> --reason duplicate`, comment/body `Superseded by #NN`, and link both ways.
 
 ## 6. CLI & GraphQL Playbook
+
+### Step 0: Resolve Live Project, Field, Option, and Type IDs (Single Query)
+
+Run this once per session/script to resolve all IDs by name — avoids stale hardcoded IDs and automatically filters out ProjectV2's empty shell columns (`Priority`/`Size` with `options: []`):
+
+```bash
+META=$(gh api graphql -f org=ntnu-swe-2026-team4 -F num=2 -f query='
+query($org: String!, $num: Int!) {
+  organization(login: $org) {
+    issueTypes(first: 20) { nodes { id name } }
+    issueFields(first: 30) {
+      nodes { ... on IssueFieldSingleSelect { id name options { id name } } }
+    }
+    projectV2(number: $num) {
+      id
+      fields(first: 30) {
+        nodes { ... on ProjectV2SingleSelectField { id name options { id name } } }
+      }
+    }
+  }
+}' | jq '{
+  projectId: .data.organization.projectV2.id,
+  issueTypes: (.data.organization.issueTypes.nodes | map({(.name): .id}) | add),
+  issueFields: (.data.organization.issueFields.nodes | map(select(.id) | {(.name): {id, options: (.options | map({(.name): .id}) | add)}}) | add),
+  projectFields: (.data.organization.projectV2.fields.nodes | map(select(.id and (.options | length > 0)) | {(.name): {id, options: (.options | map({(.name): .id}) | add)}}) | add)
+}')
+```
+
+Helper accessors on `$META`:
+- Project ID: `jq -r '.projectId' <<< "$META"`
+- Project field / option ID: `jq -r '.projectFields.Status.id'` / `.projectFields.Status.options["Ready"]` (same for `Team`)
+- Org issue field / option ID: `jq -r '.issueFields.Priority.id'` / `.issueFields.Priority.options["Medium"]` (same for `Size`)
+- REST numeric org issue type IDs (for `PUT /orgs/.../issue-types/{id}`): `gh api /orgs/ntnu-swe-2026-team4/issue-types`
 
 ### Create Issue, Add to Board, and Populate All Fields
 
@@ -179,27 +205,38 @@ NUM=${URL##*/}
 # 2. Add to Project #2 and capture item ID
 ITEM_ID=$(gh project item-add 2 --owner ntnu-swe-2026-team4 --url "$URL" --format json | jq -r '.id')
 
-# 3. Set Project #2 Status and Team (example: Ready + Backend)
-gh project item-edit --id "$ITEM_ID" --project-id PVT_kwDOE5qv384Bjep7 \
-  --field-id PVTSSF_lADOE5qv384Bjep7zhiSz6Q --single-select-option-id 61e4505c
-gh project item-edit --id "$ITEM_ID" --project-id PVT_kwDOE5qv384Bjep7 \
-  --field-id PVTSSF_lADOE5qv384Bjep7zhjvqy4 --single-select-option-id e8629a7c
+# 3. Set Project #2 Status and Team using resolved IDs from $META (example: Ready + Backend)
+PROJECT_ID=$(jq -r '.projectId' <<< "$META")
+gh project item-edit --id "$ITEM_ID" --project-id "$PROJECT_ID" \
+  --field-id "$(jq -r '.projectFields.Status.id' <<< "$META")" \
+  --single-select-option-id "$(jq -r '.projectFields.Status.options["Ready"]' <<< "$META")"
+gh project item-edit --id "$ITEM_ID" --project-id "$PROJECT_ID" \
+  --field-id "$(jq -r '.projectFields.Team.id' <<< "$META")" \
+  --single-select-option-id "$(jq -r '.projectFields.Team.options["Backend"]' <<< "$META")"
 
-# 4. Set Org Issue Fields (Priority + Size) via GraphQL (example: Medium + S)
-ISSUE_ID=$(gh api graphql -q '.data.repository.issue.id' \
-  -f query="query{repository(owner:\"ntnu-swe-2026-team4\",name:\"socrates-classroom\"){issue(number:$NUM){id}}}")
+# 4. Resolve issue node ID and set Org Issue Fields (Priority + Size) via GraphQL (example: Medium + S)
+ISSUE_ID=$(gh api graphql -F num="$NUM" -q '.data.repository.issue.id' -f query='
+  query($num: Int!) { repository(owner: "ntnu-swe-2026-team4", name: "socrates-classroom") { issue(number: $num) { id } } }')
 
-gh api graphql -f i="$ISSUE_ID" -f query='mutation($i:ID!){
-  setIssueFieldValue(input:{issueId:$i,issueFields:[
-    {fieldId:"IFSS_kgDOAsu2bg",singleSelectOptionId:"IFSSO_kgDOBOTVKg"},
-    {fieldId:"IFSS_kgDOAsu2cQ",singleSelectOptionId:"IFSSO_kgDOBOTVLg"}
-  ]}){clientMutationId}
-}'
+gh api graphql \
+  -f i="$ISSUE_ID" \
+  -f pf="$(jq -r '.issueFields.Priority.id' <<< "$META")" \
+  -f po="$(jq -r '.issueFields.Priority.options["Medium"]' <<< "$META")" \
+  -f sf="$(jq -r '.issueFields.Size.id' <<< "$META")" \
+  -f so="$(jq -r '.issueFields.Size.options["S"]' <<< "$META")" \
+  -f query='mutation($i:ID!,$pf:ID!,$po:ID!,$sf:ID!,$so:ID!) {
+    setIssueFieldValue(input:{issueId:$i,issueFields:[
+      {fieldId:$pf,singleSelectOptionId:$po},
+      {fieldId:$sf,singleSelectOptionId:$so}
+    ]}){clientMutationId}
+  }'
 ```
 
-To clear an org issue field, pass `{fieldId:"<fieldId>",delete:true}`. Writing org issue fields requires `repo` + `project` scopes.
+To clear an org issue field, pass `{fieldId:$fieldId,delete:true}`. Writing org issue fields requires `repo` + `project` scopes. When batching `setIssueFieldValue` mutations across many issues, keep batch size ≤ 5 to avoid GitHub GraphQL 502 timeouts.
 
 ### Link / Unlink `blocked-by` Dependencies
+
+Resolve both `ISSUE_ID` and `BLOCKER_ID` via `repository.issue(number: ...){ id }`, then:
 
 ```bash
 # Add blocked-by (ISSUE_ID is blocked by BLOCKER_ID)
@@ -215,7 +252,7 @@ mutation($i:ID!, $b:ID!) {
 }'
 ```
 
-### Query Full Board State (Including Org Issue Fields & Blockers)
+### Query Full Board State (Including Org Issue Fields, Blockers & Linked PRs)
 
 ```bash
 gh api graphql --paginate -f query='
@@ -243,6 +280,8 @@ query($endCursor: String) {
               assignees(first: 10) { nodes { login } }
               blockedBy(first: 20) { nodes { number state title } }
               blocking(first: 20) { nodes { number state title } }
+              subIssuesSummary { total completed }
+              closedByPullRequestsReferences(first: 10) { nodes { number state } }
               issueFieldValues(first: 20) {
                 nodes {
                   ... on IssueFieldSingleSelectValue {
@@ -258,14 +297,6 @@ query($endCursor: String) {
     }
   }
 }'
-```
-
-### Refresh Live Field / Type IDs (If Org Settings Change)
-
-```bash
-gh api /orgs/ntnu-swe-2026-team4/issue-types
-gh project field-list 2 --owner ntnu-swe-2026-team4 --format json
-gh api graphql -f query='query{organization(login:"ntnu-swe-2026-team4"){issueFields(first:30){nodes{... on IssueFieldSingleSelect{name id options{name id}}}}}}'
 ```
 
 ## 7. Board Audit Checklist
