@@ -157,7 +157,7 @@ function useSessionSync() {
 
 function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string }) {
   const { t } = useI18n();
-  const { enabled, setEnabled, play } = useSound();
+  const { enabled, setEnabled } = useSound();
   const label = enabled ? t("sound_off") : t("sound_on");
 
   return (
@@ -166,15 +166,18 @@ function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string
       data-sound-toggle="true"
       onClick={() => {
         const next = !enabled;
-        // 先同步寫入 localStorage，確保接下來的 play() 與 resumeDesiredBgm() 讀到最新狀態
-        localStorage.setItem(UX_SOUND_STORAGE_KEY, next ? "1" : "0");
-        setEnabled(next);
-
+        // hook 的 play() 讀的是 render 當下的 enabled，切換方向永遠差一步；
+        // 切換音改直接呼叫 lib 層 playSound()（即時讀 localStorage），
+        // 關閉方向需在寫入 "0" 之前播，才會通過 canPlaySound() 檢查。
         if (next) {
-          play("toggleOn");
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+          setEnabled(true);
+          playSound("toggleOn");
           resumeDesiredBgm();
         } else {
-          play("toggleOff");
+          playSound("toggleOff");
+          localStorage.setItem(UX_SOUND_STORAGE_KEY, "0");
+          setEnabled(false);
           stopAllSounds();
         }
       }}
