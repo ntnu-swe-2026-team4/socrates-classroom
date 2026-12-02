@@ -147,8 +147,8 @@ function profileHandle(box: PhaseBox): ProfileHandle {
       beginTransition("configured");
       try {
         const submission = await box.conversation.submit({ type: "input", content: input }, context);
-        box.kind = "settled";
         const settled = await submission.wait(context);
+        box.kind = "settled";
         return { settled, conversation: box.conversation, entries: handle.entries };
       } finally {
         box.busy = false;

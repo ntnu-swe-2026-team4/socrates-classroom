@@ -332,6 +332,45 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expect(configureCalls).toBe(2);
   });
 
+  it("runProfile lifecycle: a rejected submit wait leaves the handle retryable for configure-then-submit-again (#593)", async () => {
+    let waitCalls = 0;
+    const settled = forgedAs<SettledSubmissionRecord>({
+      id: "s1",
+      conversationId: "c1",
+      type: "input",
+      status: "done",
+      entry: "e0",
+      answer: "e1",
+    });
+    const stubConversation = {
+      async configure(): Promise<void> {},
+      async submit(): Promise<{ wait(context: Context): Promise<SettledSubmissionRecord> }> {
+        return {
+          async wait(): Promise<SettledSubmissionRecord> {
+            waitCalls += 1;
+            if (waitCalls === 1) throw new Error("DO runtime dropped the wait");
+            return settled;
+          },
+        };
+      },
+    };
+    const stubHarness = forgedAs<Harness>({ createConversation: async () => stubConversation });
+    const created = await createProfileConversation(stubHarness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    const configured = await created.configure({ provider: "a", modelId: "x" }, BACKGROUND_CONTEXT);
+    await expect(configured.submitAndWait("first", BACKGROUND_CONTEXT)).rejects.toThrow("DO runtime dropped the wait");
+    // The rejected wait must not advance the phase to "settled": entries still fails loud on the phase,
+    // proving the handle did not get stuck past the submitAndWait gate.
+    await expect(
+      forgedAs<{ entries(settled: unknown, context: Context): Promise<unknown> }>(configured).entries(
+        settled,
+        BACKGROUND_CONTEXT,
+      ),
+    ).rejects.toThrow(/expected phase "settled", got "configured"/);
+    // And the same handle can resubmit: the phase is back to "configured", not stuck.
+    await expect(configured.submitAndWait("second", BACKGROUND_CONTEXT)).resolves.toBeDefined();
+    expect(waitCalls).toBe(2);
+  });
+
   it("runProfile: an answered run whose answer carries no assistant text settles as failed, not empty text (#593)", async () => {
     const endpoint = buildFauxEndpoint();
     const faux = endpoint.faux;
