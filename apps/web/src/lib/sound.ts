@@ -13,7 +13,7 @@ export const SOUND_EFFECTS = {
   comic4: "/sounds/comic_4.mp3",
   comic5: "/sounds/comic_5.mp3",
   comic6: "/sounds/comic_6.mp3",
-  bgm: "/sounds/sound_track_30s_1123.mp3",
+  bgm: "/sounds/bgm_story_loop.mp3",
   walk: "/sounds/walk.mp3",
   whispering: "/sounds/whispering.mp3",
   rockMove: "/sounds/rock_move.mp3",
