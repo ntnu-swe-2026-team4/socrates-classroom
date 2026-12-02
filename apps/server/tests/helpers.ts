@@ -437,6 +437,54 @@ export function probeStudentIndicators(
   ) as Promise<ThinkingIndicators | null>;
 }
 
+// The ReportRunner generation pipeline is private; the probe drives the same
+// entry the alarm path uses, with the episode under test supplied explicitly.
+export function probeReportGenerate(runner: object, activityId: string, episode: number): Promise<void> {
+  const generate = Reflect.get(runner, "generate") as ReportRunner["generate"] | undefined;
+  if (typeof generate !== "function") throw new Error("runner has no generate");
+  return generate.call(runner, activityId, episode) as Promise<void>;
+}
+
+// Deterministic join/finish interleave: the finish commits the instant the
+// statement under test tries to insert a participant, so only an atomic
+// `finished_at IS NULL` guard can keep the roster clean.
+export function dbThatFinishesBeforeParticipantInsert(db: D1Database, activityId: string): D1Database {
+  let armed = true;
+  const finishNow = async (): Promise<void> => {
+    if (!armed) return;
+    armed = false;
+    await run(db, "UPDATE activities SET finished_at = $at WHERE id = $id AND finished_at IS NULL", {
+      id: activityId,
+      at: new Date().toISOString(),
+    });
+  };
+  const mutating = ["first", "all", "run", "raw"];
+  const wrapStatement = (statement: D1PreparedStatement, sql: string): D1PreparedStatement =>
+    new Proxy(statement, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        const name = String(prop);
+        if (name === "bind") {
+          const bind = value as (...args: unknown[]) => D1PreparedStatement;
+          return (...args: unknown[]): D1PreparedStatement => wrapStatement(bind.apply(target, args), sql);
+        }
+        if (!mutating.includes(name)) return value;
+        const original = value as (...args: unknown[]) => Promise<unknown>;
+        return async (...args: unknown[]) => {
+          if (sql.includes("INSERT INTO activity_participants")) await finishNow();
+          return original.apply(target, args);
+        };
+      },
+    });
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "prepare") return Reflect.get(target, prop, receiver);
+      const prepare = Reflect.get(target, prop, receiver) as (sql: string) => D1PreparedStatement;
+      return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
+    },
+  });
+}
+
 // The purpose-mismatch probe signs a claim outside the AccountTokenPurpose
 // union — the whole point is that no legitimate caller can mint it.
 export function foreignPurposeToken(uid: string): Promise<string> {
