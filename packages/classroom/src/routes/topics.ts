@@ -12,7 +12,7 @@ import { fail, guardUser, langOf, newId, rateLimit, requireUser, validateJson } 
 import type { AppEnv } from "../env";
 import { classroomAccess, createOrGetTopic, parsePrompts, type TopicRow } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
-import { runProfile } from "@socrates/agent/agents/profiles";
+import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { topicGenInput } from "../prompts/inputs";
 
@@ -100,10 +100,7 @@ export function topicsRoutes() {
           topicGenInput(input.direction, langOf(c)),
           user.id,
         );
-        if (result.kind !== "text") {
-          throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
-        }
-        const parsed = TopicGenSchema.safeParse(JSON.parse(result.text));
+        const parsed = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
         if (!parsed.success) throw new Error("schema_mismatch");
         return c.json(withGeneratedTopicIds(parsed.data.topics));
       } catch (error) {

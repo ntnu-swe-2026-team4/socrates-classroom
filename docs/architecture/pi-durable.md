@@ -116,7 +116,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 
 準則：功能升格為 agent（有工具迴圈或長任務）；單發的分類（violation / 情緒）用 oneshot。profile 不寫 model——model 由 `@socrates/gateway` 依 traffic class 解析（`apps/server/providers.config.yaml`，#98）。
 
-驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，不得靜默走 default model（ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
+驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，且 phase 只記錄已完成的 transition——`configure` 被 reject 後 handle 仍停在 created 可重試，不會讓後續 submit 走在未配置的 model 上（不得靜默走 default model，ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼——有答案但無 assistant 文字時 settle 為 `failed`（`empty_answer`），route shell 一律經 `profileTextOf` 解碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
 
 ## Fallback legs
 

@@ -115,31 +115,35 @@ interface PhaseBox {
   conversation: Conversation;
 }
 
+// The phase records only completed transitions: it moves on after the underlying
+// call resolves, so a rejected call leaves the handle retryable and the guard
+// never claims a transition that did not happen.
 function profileHandle(box: PhaseBox): ProfileHandle {
   const expectPhase = (kind: ProfilePhase): void => {
     if (box.kind !== kind) {
       throw new Error(`profile lifecycle: expected phase "${kind}", got "${box.kind}"`);
     }
   };
-  return {
+  const handle: ProfileHandle = {
     async configure(model, context) {
       expectPhase("created");
-      box.kind = "configured";
       await box.conversation.configure({ model: { provider: model.provider, modelId: model.modelId } }, context);
-      return profileHandle(box);
+      box.kind = "configured";
+      return handle;
     },
     async submitAndWait(input, context) {
       expectPhase("configured");
-      box.kind = "settled";
       const submission = await box.conversation.submit({ type: "input", content: input }, context);
+      box.kind = "settled";
       const settled = await submission.wait(context);
-      return { settled, conversation: box.conversation, entries: profileHandle(box).entries };
+      return { settled, conversation: box.conversation, entries: handle.entries };
     },
     async entries(settled, context) {
       expectPhase("settled");
       return box.conversation.entries({ maxEntryId: settled.answer, order: "descending" }, 20, undefined, context);
     },
   };
+  return handle;
 }
 
 export async function createProfileConversation(
@@ -159,6 +163,12 @@ export type ProfileResult =
   | { readonly kind: "text"; readonly text: string; readonly conversation: Conversation }
   | { readonly kind: "payload"; readonly payload: JsonObject; readonly conversation: Conversation }
   | { readonly kind: "failed"; readonly reason: string; readonly conversation: Conversation };
+
+/** Decode a text-profile result for route shells: a failed or payload run is an error, never an empty string. */
+export function profileTextOf(result: ProfileResult): string {
+  if (result.kind === "text") return result.text;
+  throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
+}
 
 export async function runProfile(
   harness: Harness,
@@ -195,5 +205,8 @@ export async function runProfile(
         ? message.content
         : message.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("")
       : "";
+  if (text === "") {
+    return { kind: "failed", reason: "empty_answer", conversation: run.conversation };
+  }
   return { kind: "text", text, conversation: run.conversation };
 }

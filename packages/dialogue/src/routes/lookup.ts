@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { LookupInputSchema } from "@socrates/contract";
 import { fail, guardUser, langOf, rateLimit, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
-import { runProfile } from "@socrates/agent/agents/profiles";
+import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
 
@@ -37,10 +37,7 @@ export function lookupRoutes() {
           lookupInput(input.term, langOf(c)),
           null,
         );
-        if (result.kind !== "text") {
-          throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
-        }
-        markdown = result.text.trim();
+        markdown = profileTextOf(result).trim();
       } catch (error) {
         console.error("[lookup] pipeline failed", error instanceof Error ? error.name : typeof error);
         fail(502, "llm_unavailable");

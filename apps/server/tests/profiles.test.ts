@@ -11,6 +11,7 @@ import {
   type CreatedConversation,
   type SettledConversation,
   createProfileConversation,
+  profileTextOf,
   runProfile,
 } from "@socrates/agent/agents/profiles";
 import {
@@ -28,6 +29,7 @@ import { CLASSROOM_PROFILES, classroomProfileRegistry } from "@socrates/classroo
 import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
 import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
+import { forgedAs } from "./helpers";
 
 function buildFauxEndpoint() {
   return createEndpoint({
@@ -209,15 +211,11 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expectTypeOf(created).not.toHaveProperty("entries");
     expectTypeOf(created.configure).toBeFunction();
     // Runtime defense-in-depth: bypassing the typestate via a cast still fails loud.
-    const forged = created as unknown as {
-      submitAndWait(input: string, context: Context): Promise<unknown>;
-    };
+    const forged = forgedAs<{ submitAndWait(input: string, context: Context): Promise<unknown> }>(created);
     await expect(forged.submitAndWait("什麼是功利主義？", BACKGROUND_CONTEXT)).rejects.toThrow(
       /expected phase "configured", got "created"/,
     );
-    const forgedReader = created as unknown as {
-      entries(settled: unknown, context: Context): Promise<unknown>;
-    };
+    const forgedReader = forgedAs<{ entries(settled: unknown, context: Context): Promise<unknown> }>(created);
     await expect(forgedReader.entries({ answer: "e1" }, BACKGROUND_CONTEXT)).rejects.toThrow(
       /expected phase "settled", got "created"/,
     );
@@ -240,7 +238,7 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expectTypeOf(configured).not.toMatchTypeOf<CreatedConversation>();
     // Runtime defense-in-depth: double-configure on a configured handle fails loud.
     await expect(
-      (configured as unknown as CreatedConversation).configure(
+      forgedAs<CreatedConversation>(configured).configure(
         { provider: group.provider, modelId: group.id },
         BACKGROUND_CONTEXT,
       ),
@@ -252,6 +250,40 @@ describe("agent profiles (#113: role definitions, models resolved by gateway)", 
     expectTypeOf(run).toMatchTypeOf<SettledConversation>();
     const answer = await run.entries(record, BACKGROUND_CONTEXT);
     expect(answer.items.length).toBeGreaterThan(0);
+  });
+
+  it("runProfile lifecycle: a rejected configure leaves the handle retryable — the phase records completed transitions only (#593)", async () => {
+    let configureCalls = 0;
+    const stubConversation = {
+      async configure(): Promise<void> {
+        configureCalls += 1;
+        if (configureCalls === 1) throw new Error("gateway refused the model");
+      },
+    };
+    const stubHarness = forgedAs<Harness>({ createConversation: async () => stubConversation });
+    const created = await createProfileConversation(stubHarness, DIALOGUE_PROFILES.lookup, "zh", BACKGROUND_CONTEXT);
+    await expect(created.configure({ provider: "bogus", modelId: "x" }, BACKGROUND_CONTEXT)).rejects.toThrow(
+      "gateway refused the model",
+    );
+    await expect(created.configure({ provider: "ok", modelId: "y" }, BACKGROUND_CONTEXT)).resolves.toBeDefined();
+    expect(configureCalls).toBe(2);
+  });
+
+  it("runProfile: an answered run whose answer carries no assistant text settles as failed, not empty text (#593)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([fauxAssistantMessage([fauxText("")])]);
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: endpoint.models, registry: createRegistry() },
+      BACKGROUND_CONTEXT,
+    );
+    const result = await runProfile(harness, endpoint, DIALOGUE_PROFILES.lookup, "什麼是功利主義？", null);
+    expect(result.kind).toBe("failed");
+    if (result.kind !== "failed") return;
+    expect(result.reason).toBe("empty_answer");
+    expect(() => profileTextOf(result)).toThrow(/^profile_empty_answer$/);
   });
 
   it("every profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {
