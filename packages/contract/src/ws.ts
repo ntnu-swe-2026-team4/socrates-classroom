@@ -9,6 +9,7 @@ export type ClientMessage =
       readonly operationId?: string;
     }
   | { readonly type: "abort"; readonly id?: string }
+  | { readonly type: "conclude"; readonly id?: string }
   | { readonly type: "btw"; readonly id?: string; readonly session?: string }
   | { readonly type: "watch"; readonly id?: string; readonly from?: EntryId }
   | {

@@ -32,6 +32,7 @@ export type Revalidate = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
 export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>;
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
+export type Conclude = () => Promise<number>;
 
 export interface ChatSocketsPorts {
   readonly authorize?: Authorize;
@@ -40,6 +41,7 @@ export interface ChatSocketsPorts {
   readonly openBtw?: OpenBtw;
   readonly revalidate?: Revalidate;
   readonly recentRunFailure?: (session: string) => string | undefined;
+  readonly conclude?: Conclude;
 }
 
 export class SubmitForbiddenError extends Error {
@@ -61,6 +63,8 @@ const OPEN = 1;
 const KNOWN_ERROR_NAMES = new Set([
   "ConversationBusy",
   "ActivityFinished",
+  "DialogueConcluded",
+  "NoConclusionProposal",
   "SubmitForbidden",
   "no_available_model",
   "NothingToFork",
@@ -106,6 +110,7 @@ export class ChatSockets {
   readonly #canSubmit?: CanSubmit;
   readonly #openBtw?: OpenBtw;
   readonly #revalidate?: Revalidate;
+  readonly #conclude?: Conclude;
   readonly #recentRunFailure?: (session: string) => string | undefined;
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
@@ -119,6 +124,7 @@ export class ChatSockets {
     this.#openBtw = ports.openBtw;
     this.#revalidate = ports.revalidate;
     this.#recentRunFailure = ports.recentRunFailure;
+    this.#conclude = ports.conclude;
   }
 
   options(): WebSocketsOptions {
@@ -407,6 +413,17 @@ export class ChatSockets {
       }
       case "abort":
         return await handleOf().abort();
+      case "conclude": {
+        const conclude = this.#conclude;
+        if (identity === undefined || !conclude) throw new SubmitForbiddenError();
+        const canSubmit = this.#canSubmit;
+        if (canSubmit) {
+          if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
+        }
+        if (detached()) throw new SubmitForbiddenError();
+        await conclude();
+        return true;
+      }
       case "btw": {
         let session: string;
         if (message.session === undefined) {

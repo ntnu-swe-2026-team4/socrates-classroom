@@ -1,0 +1,195 @@
+import { env } from "cloudflare:workers";
+import { applyD1Migrations } from "cloudflare:test";
+import { routeAgentRequest } from "agents";
+import { beforeAll, describe, expect, it } from "vitest";
+import { inject } from "vitest";
+import type { ServerMessage } from "@socrates/contract";
+import {
+  type ConclusionState,
+  conclusionOf,
+  NoConclusionProposalError,
+  transition,
+} from "@socrates/dialogue/conclusion";
+import { seedFixture } from "../src/seed";
+import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf, str } from "./helpers";
+
+const migrations = inject("d1Migrations");
+let threads: string[];
+let cookies: string[];
+let soloThread: string;
+let soloCookie: string;
+
+async function connect(path: string, cookie: string): Promise<WebSocket> {
+  const response = await routeAgentRequest(
+    new Request(`https://example.com/agents/${path}`, { headers: { Upgrade: "websocket", Cookie: cookie } }),
+    env,
+  );
+  expect(response?.status).toBe(101);
+  const socket = must(response?.webSocket, "dialogue websocket");
+  socket.accept();
+  return socket;
+}
+
+async function open(path: string, cookie: string) {
+  const socket = await connect(path, cookie);
+  const rx = frames(socket);
+  await rx.until((f) => f.some((m) => m.type === "hello"));
+  socket.send(JSON.stringify({ type: "watch" }));
+  await rx.until((f) => f.some((m) => m.type === "view"));
+  return { socket, rx };
+}
+
+function outcomeOf(list: ServerMessage[], id: string): ServerMessage | undefined {
+  return list.find((m) => (m.type === "result" || m.type === "error") && m.id === id);
+}
+
+function errorCode(message: ServerMessage | undefined): string | undefined {
+  return message?.type === "error" ? message.code : undefined;
+}
+
+function hasEntry(list: ServerMessage[], kind: string): boolean {
+  return latestView(list)?.entries.some((entry) => entry.kind === kind) ?? false;
+}
+
+async function send(rx: ReturnType<typeof frames>, socket: WebSocket, message: Record<string, unknown>, id: string) {
+  socket.send(JSON.stringify({ ...message, id }));
+  await rx.until((f) => outcomeOf(f, id) !== undefined);
+  return outcomeOf(rx.list, id);
+}
+
+async function propose(rx: ReturnType<typeof frames>, socket: WebSocket, id: string) {
+  await send(rx, socket, { type: "submit", input: "我說完了" }, id);
+  await rx.until((f) => {
+    const entries = latestView(f)?.entries ?? [];
+    const proposed = entries.findIndex((entry) => entry.kind === "app.conclusion_proposed");
+    return proposed !== -1 && entries.slice(proposed + 1).some((entry) => entry.kind === "pi.assistant");
+  });
+}
+
+async function submitWhenIdle(rx: ReturnType<typeof frames>, socket: WebSocket, input: string, id: string) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const outcome = await send(rx, socket, { type: "submit", input }, `${id}-${attempt}`);
+    if (errorCode(outcome) !== "ConversationBusy") return outcome;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error("conversation stayed busy");
+}
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, migrations);
+  await seedFixture(env.DB);
+  const login = await call("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "demo@socrates.tw", password: "demo-demo" }),
+  });
+  const teacher = cookieOf(login);
+  const created = await classroomWithActivity(teacher, "收尾班");
+  threads = [];
+  cookies = [];
+  for (const name of ["甲", "乙", "丙"]) {
+    const joined = await call("/api/join", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: created.code, name, tosAccepted: true }),
+    });
+    const cookie = cookieOf(joined);
+    cookies.push(cookie);
+    threads.push(`chat/${created.activityId}:${await participantIdOf(created.activityId, cookie)}`);
+  }
+  const student = await call("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "student-a@socrates.tw", password: "demo-demo" }),
+  });
+  soloCookie = cookieOf(student);
+  const userId = str(await (await call("/api/me", { headers: { Cookie: soloCookie } })).json(), "id");
+  const thread = await call("/api/solo/threads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: soloCookie },
+    body: JSON.stringify({ title: "收尾" }),
+  });
+  soloThread = `solo-chat/${userId}:${str(await thread.json(), "id")}`;
+});
+
+describe("conclusion state machine (open → proposed → concluded)", () => {
+  const openState: ConclusionState = { kind: "open" };
+  const proposedState: ConclusionState = { kind: "proposed" };
+  const concludedState: ConclusionState = { kind: "concluded", at: 1 };
+
+  it("covers every state × event", () => {
+    expect(transition(openState, { kind: "proposed" })).toEqual(proposedState);
+    expect(() => transition(openState, { kind: "concluded", at: 2 })).toThrow(NoConclusionProposalError);
+    expect(transition(proposedState, { kind: "proposed" })).toEqual(proposedState);
+    expect(transition(proposedState, { kind: "concluded", at: 2 })).toEqual({ kind: "concluded", at: 2 });
+    expect(transition(concludedState, { kind: "proposed" })).toEqual(concludedState);
+    expect(transition(concludedState, { kind: "concluded", at: 2 })).toEqual(concludedState);
+  });
+
+  it("folds transcript entries, ignoring unrelated kinds and an end without a proposal", () => {
+    expect(conclusionOf([{ kind: "pi.user" }, { kind: "app.concluded", data: { at: 3 } }])).toEqual(openState);
+    expect(conclusionOf([{ kind: "app.conclusion_proposed" }, { kind: "pi.user" }, { kind: "app.emotion" }])).toEqual(
+      proposedState,
+    );
+    expect(
+      conclusionOf([
+        { kind: "app.conclusion_proposed" },
+        { kind: "pi.user" },
+        { kind: "app.concluded", data: { at: 4 } },
+      ]),
+    ).toEqual({ kind: "concluded", at: 4 });
+  });
+});
+
+describe("dialogue conclusion (#433: the model proposes, the student ends, the thread locks)", () => {
+  it("registers propose_conclusion and refuses to conclude without a pending proposal", async () => {
+    const { socket, rx } = await open(must(threads[0], "thread 0"), must(cookies[0], "cookie 0"));
+    const hello = rx.list.find((m) => m.type === "hello");
+    expect(hello?.type === "hello" ? hello.tools.map((tool) => tool.name) : []).toContain("propose_conclusion");
+
+    expect(errorCode(await send(rx, socket, { type: "conclude" }, "c1"))).toBe("NoConclusionProposal");
+    expect(outcomeOf(rx.list, "c1")?.type).toBe("error");
+    const submitted = await send(rx, socket, { type: "submit", input: "我覺得要看情況" }, "s1");
+    expect(submitted?.type).toBe("result");
+    socket.close();
+  }, 30_000);
+
+  it("after the proposal the student concludes: app.concluded is written and every later write is refused", async () => {
+    const { socket, rx } = await open(must(threads[1], "thread 1"), must(cookies[1], "cookie 1"));
+    await propose(rx, socket, "s1");
+
+    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await rx.until((f) => hasEntry(f, "app.concluded"));
+    expect(await send(rx, socket, { type: "conclude" }, "c2")).toMatchObject({ type: "result", result: true });
+
+    expect(errorCode(await send(rx, socket, { type: "submit", input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
+    expect(errorCode(await send(rx, socket, { type: "btw" }, "b1"))).toBe("DialogueConcluded");
+    socket.close();
+
+    const again = await open(must(threads[1], "thread 1"), must(cookies[1], "cookie 1"));
+    expect(hasEntry(again.rx.list, "app.concluded")).toBe(true);
+    expect(errorCode(await send(again.rx, again.socket, { type: "submit", input: "重新連線" }, "s3"))).toBe(
+      "DialogueConcluded",
+    );
+    again.socket.close();
+  }, 30_000);
+
+  it("the proposal stays valid while the student keeps talking", async () => {
+    const { socket, rx } = await open(must(threads[2], "thread 2"), must(cookies[2], "cookie 2"));
+    await propose(rx, socket, "s1");
+    expect((await submitWhenIdle(rx, socket, "等等，我還有理由", "s2"))?.type).toBe("result");
+    await rx.until((f) => latestView(f)?.entries.at(-1)?.kind !== "pi.user");
+
+    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    expect(errorCode(await submitWhenIdle(rx, socket, "還有一件事", "s3"))).toBe("DialogueConcluded");
+    socket.close();
+  }, 30_000);
+
+  it("solo threads conclude and lock the same way", async () => {
+    const { socket, rx } = await open(soloThread, soloCookie);
+    await propose(rx, socket, "s1");
+    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    expect(errorCode(await send(rx, socket, { type: "submit", input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
+    socket.close();
+  }, 30_000);
+});

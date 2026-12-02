@@ -13,6 +13,7 @@ import { PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions } from 
 import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { DialogueEnv } from "./env";
 import { createAvatarExtension } from "./extensions/avatar";
+import { conclusionExtension } from "./extensions/conclusion";
 import { createJudgmentExtension } from "./extensions/judgment";
 import type { Extension } from "@earendil-works/pi-durable";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
@@ -95,6 +96,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
         ),
       );
       registry.install(createWebSearchExtension(websearchPortOf(env.AI)));
+      registry.install(conclusionExtension());
       registry.install(btw);
 
       const btwName = btw.name;
@@ -284,6 +286,9 @@ export async function fauxSocraticReply(
     return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
       stopReason: "toolUse",
     });
+  }
+  if (/我說完了|I'm done/.test(said)) {
+    return fauxAssistantMessage([fauxToolCall("propose_conclusion", {})], { stopReason: "toolUse" });
   }
   const lang = await (langOf?.() ?? "zh");
   return lang === "en"
