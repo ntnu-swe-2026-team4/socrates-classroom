@@ -23,7 +23,8 @@ import { createAI } from "agents/models/pi-ai";
 import { aiRunOf } from "../ai-run";
 import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
-import { isKeyedCredential, Router } from "../gateway/router";
+import { LEDGER_LEASE_TTL_MS } from "../gateway/ledger";
+import { isKeyedCredential, Router, type RouteDecision } from "../gateway/router";
 import type {
   LlmCredentialRef,
   LlmEndpoint,
@@ -83,6 +84,8 @@ interface GroupContext {
   ports: LlmEndpointPorts;
   fallback: Model<Api>;
   faux: FauxProviderHandle | null;
+  /** Provider-silence ceiling for group streams: thinking TTFT included, lease-TTL-scale. */
+  stallMs: number;
 }
 
 export function authContextOf(ports: Pick<LlmEndpointPorts, "envSecretOf">) {
@@ -199,24 +202,33 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf().default, faux: null };
 }
 
-async function pickOf(context: GroupContext, scope: GroupScope) {
+/** How a group turn can start: routed through the ledger, on the faux/fallback leg, or not at all. */
+type PickAvailability =
+  | { kind: "routed"; decision: RouteDecision; member: Model<Api> }
+  | { kind: "fallback"; member: Model<Api> }
+  | { kind: "none" };
+
+async function pickOf(context: GroupContext, scope: GroupScope): Promise<PickAvailability> {
   const members = await context.ports.keyedMembersOf(scope.teacherId);
   const canServe = (entry: { provider: string; model: string }): boolean =>
     entry.provider !== GROUP_PROVIDER_ID && context.models.getModel(entry.provider, entry.model) !== undefined;
   const decision = await context.router.pick(scope.trafficClass, canServe, members);
-  if (!decision && !context.faux) throw new NoAvailableModelError();
-  const decided: LlmCredentialRef | null =
-    decision && isKeyedCredential(decision.entry.credential)
-      ? { provider: decision.entry.provider, credential: decision.entry.credential }
-      : null;
-  const member = decision ? context.models.getModel(decision.entry.provider, decision.model) : undefined;
-  return { decision, decided, target: member ?? context.fallback };
+  if (decision) {
+    const member = context.models.getModel(decision.entry.provider, decision.model);
+    if (!member) {
+      await context.router.release(decision);
+      return { kind: "none" };
+    }
+    return { kind: "routed", decision, member };
+  }
+  if (!context.faux) return { kind: "none" };
+  return { kind: "fallback", member: context.fallback };
 }
 
 async function resolveApiKey(context: GroupContext, decided: LlmCredentialRef | null): Promise<string | undefined> {
   if (!decided) return undefined;
   const resolved = await context.ports.keyOf(decided);
-  if (!resolved) throw new Error(`credential_unavailable:${decided.provider}`);
+  if (!resolved?.trim()) throw new Error(`credential_unavailable:${decided.provider}`);
   return resolved;
 }
 
@@ -236,30 +248,100 @@ async function recordKeyedUsageSafe(
   }
 }
 
+const decidedOf = (decision: RouteDecision): LlmCredentialRef => ({
+  provider: decision.entry.provider,
+  credential: decision.entry.credential,
+});
+
+const carriesUsage = (message: AssistantMessage): boolean => message.usage.totalTokens > 0;
+
+/**
+ * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
+ * transition. Terminal events settle in event order (done→ok, error→error/ok-for-abort); the
+ * finally covers every other exit (throw, consumer `.return()`, stream ending without a
+ * terminal event). One stall guard covers the remaining way a stream dies: no event — before
+ * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
+ * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing settles
+ * `error` once and aborts the provider request, so a consumer's pending `next()` unwinds
+ * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
+ * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
+ * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
+ * the same abort source, the explicit channel) or as provider silence above. Verdicts are
+ * monotonic: first terminator wins, later settles of the opposite polarity are
+ * attribution-only (the DO records the verdict without a slot and the other polarity only
+ * resets/re-arms cooldown counters).
+ */
+type StreamSettle = { kind: "open" } | { kind: "settled" };
+
+/** Provider-silence ceiling, aligned with the lease TTL: the resource horizon, not an aggressive
+ * short timeout that kills 65s thinking models. */
+export const STREAM_PROVIDER_STALL_MS = LEDGER_LEASE_TTL_MS;
+
 async function* groupStream(
   context: GroupContext,
   scope: GroupScope,
-  delegate: (target: Model<Api>, apiKey: string | undefined) => AsyncIterable<AssistantMessageEvent>,
+  delegate: (
+    target: Model<Api>,
+    apiKey: string | undefined,
+    signal: AbortSignal,
+  ) => AsyncIterable<AssistantMessageEvent>,
+  callerSignal: AbortSignal | undefined,
 ): AsyncGenerator<AssistantMessageEvent> {
-  const { decision, decided, target } = await pickOf(context, scope);
-  let settled = false;
-  const settleOnce = async (verdict: LlmVerdict) => {
-    if (settled || !decision) return;
-    settled = true;
-    await context.router.settle(decision, verdict);
+  const picked = await pickOf(context, scope);
+  if (picked.kind === "none") throw new NoAvailableModelError();
+  const decision = picked.kind === "routed" ? picked.decision : null;
+  const decided = decision && isKeyedCredential(decision.entry.credential) ? decidedOf(decision) : null;
+  let settled: StreamSettle = { kind: "open" };
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const disarm = (): void => {
+    if (timer === null) return;
+    clearTimeout(timer);
+    timer = null;
   };
+  const settleOnce = async (verdict: LlmVerdict): Promise<void> => {
+    if (settled.kind === "settled") return;
+    settled = { kind: "settled" };
+    disarm();
+    if (decision) await context.router.settle(decision, verdict);
+  };
+
+  /** One abort source for the provider request: the caller's signal plus the stall guard. */
+  const stall = new AbortController();
+  const abortFromCaller = (): void => stall.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) stall.abort();
+    else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
+  }
+  const fireStall = (): void => {
+    timer = null;
+    if (settled.kind === "settled") return;
+    void settleOnce("error");
+    stall.abort();
+  };
+
+  // The pick RPCs before the guard are deadline-bounded or fail-open at the router and are not
+  // the stall guard's concern.
+  timer = setTimeout(fireStall, context.stallMs);
   try {
     const apiKey = await resolveApiKey(context, decided);
-    for await (const event of delegate(target, apiKey)) {
+    for await (const event of delegate(picked.member, apiKey, stall.signal)) {
+      disarm();
+      timer = setTimeout(fireStall, context.stallMs);
       if (event.type === "done") {
         if (decided) await recordKeyedUsageSafe(context, decided, event.message);
         await settleOnce("ok");
       } else if (event.type === "error") {
+        if (decided && event.reason === "error" && carriesUsage(event.error)) {
+          await recordKeyedUsageSafe(context, decided, event.error);
+        }
         await settleOnce(event.reason === "aborted" ? "ok" : "error");
       }
       yield event;
     }
   } finally {
+    disarm();
+    callerSignal?.removeEventListener("abort", abortFromCaller);
     await settleOnce("error");
   }
 }
@@ -309,14 +391,22 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
     api: {
       stream: (model: Model<Api>, ctx: TranscriptContext, options?: StreamOptions) =>
         lazyStream(model, async () =>
-          groupStream(context, scopeOf(model), (target, apiKey) =>
-            context.models.stream(target, ctx, forwardApiKey(options, apiKey)),
+          groupStream(
+            context,
+            scopeOf(model),
+            (target, apiKey, signal) =>
+              context.models.stream(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
+            options?.signal,
           ),
         ),
       streamSimple: (model: Model<Api>, ctx: TranscriptContext, options?: SimpleStreamOptions) =>
         lazyStream(model, async () =>
-          groupStream(context, scopeOf(model), (target, apiKey) =>
-            context.models.streamSimple(target, ctx, forwardApiKey(options, apiKey)),
+          groupStream(
+            context,
+            scopeOf(model),
+            (target, apiKey, signal) =>
+              context.models.streamSimple(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
+            options?.signal,
           ),
         ),
     },
@@ -372,7 +462,12 @@ export function registerTestProvider(endpoint: LlmEndpoint, provider: Provider):
 }
 
 export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
-  const router = new Router({ ai: ports.ai ?? null, ledger: ports.ledger ?? null, secretOf: ports.envSecretOf });
+  const router = new Router({
+    ai: ports.ai ?? null,
+    ledger: ports.ledger ?? null,
+    secretOf: ports.envSecretOf,
+    settleDeadlineMs: ports.settleDeadlineMs,
+  });
   const bundle = modelsBundleOf(ports);
   const context: GroupContext = {
     models: bundle.models,
@@ -380,6 +475,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     ports,
     fallback: bundle.default,
     faux: bundle.faux,
+    stallMs: ports.streamProviderStallMs ?? STREAM_PROVIDER_STALL_MS,
   };
   const materialized = new Map<string, Model<Api>>();
   const ensureGroupModel = (id: string): Model<Api> | undefined => {

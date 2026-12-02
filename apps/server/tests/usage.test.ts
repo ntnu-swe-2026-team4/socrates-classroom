@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, inject } from "vitest";
-import { all, run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import { recordAdminUsage, recordTeacherUsage } from "@socrates/gateway/gateway/usage";
 
@@ -140,12 +140,23 @@ describe("teacher usage recording and quota alerts", () => {
     expect(sent).toHaveLength(4);
   });
 
-  it("keeps the claim but skips the email path when the binding is absent", async () => {
+  it("binding absence parks the claim as unsent undeliverable; a later configured send completes it (#591)", async () => {
     await seedTeacher("u_qa4", 0.1, "qa4@example.com");
     const { SEND_EMAIL: _omitted, ...withoutBinding } = env;
 
     await expect(recordTeacherUsage(withoutBinding, "u_qa4", sample("openrouter", 0.06))).resolves.toBeUndefined();
     expect(await alertedThresholds("u_qa4")).toEqual([60]);
+    expect(await pendingThresholds("u_qa4")).toEqual([60]);
+
+    await run(
+      env.DB,
+      "UPDATE teacher_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa4'",
+    );
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_qa4", sample("openrouter", 0.01));
+    expect(await alertedThresholds("u_qa4")).toEqual([60]);
+    expect(await pendingThresholds("u_qa4")).toEqual([]);
+    expect(sent.map((message) => message.to)).toEqual(["qa4@example.com", "admin@socrates.g36maid.dev"]);
   });
 
   it("re-arms the threshold when the send fails", async () => {
@@ -226,6 +237,34 @@ describe("teacher usage recording and quota alerts", () => {
     expect(await pendingThresholds("u_qa8")).toEqual([60]);
   });
 
+  // A pending (undeliverable) claim is the steady state while the email path stays unconfigured:
+  // the claim check must be read-first, or every keyed turn pays a doomed INSERT OR IGNORE plus
+  // a steal UPDATE per crossed threshold forever (#591 hot loop).
+  it("a fresh pending claim costs zero quota-alert writes per request", async () => {
+    await seedTeacher("u_qa15", 0.1, "qa15@example.com");
+    const { SEND_EMAIL: _omitted, ...withoutBinding } = env;
+    await recordTeacherUsage(withoutBinding, "u_qa15", sample("openrouter", 0.06));
+    expect(await pendingThresholds("u_qa15")).toEqual([60]);
+
+    let quotaWrites = 0;
+    const countingDb = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "prepare") {
+          return (sql: string) => {
+            if (/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(sql) && sql.includes("quota_alerts")) quotaWrites += 1;
+            return target.prepare(sql);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    await recordTeacherUsage({ ...env, DB: countingDb }, "u_qa15", sample("openrouter", 0.01));
+    expect(quotaWrites).toBe(0);
+    expect(await pendingThresholds("u_qa15")).toEqual([60]);
+  });
+
   it("re-arms an orphaned claim when the retry announce fails", async () => {
     await seedTeacher("u_qa9", 0.1, "qa9@example.com");
     await run(
@@ -248,6 +287,107 @@ describe("teacher usage recording and quota alerts", () => {
     await recordTeacherUsage(mailEnv(sent), "u_qa9", sample("openrouter", 0.01));
     expect(await alertedThresholds("u_qa9")).toEqual([60]);
     expect(sent).toHaveLength(2);
+  });
+
+  it("a teacher with no email and no admin alert address parks the claim as undeliverable, not sent (#591)", async () => {
+    await seedTeacher("u_qa10", 0.1, null);
+    const noRecipientEnv: Env = { ...mailEnv([]), ADMIN_ALERT_EMAIL: undefined };
+
+    await expect(recordTeacherUsage(noRecipientEnv, "u_qa10", sample("openrouter", 0.06))).resolves.toBeUndefined();
+    expect(await pendingThresholds("u_qa10")).toEqual([60]);
+  });
+
+  it("concurrent recorders cross every threshold but announce each one exactly once", async () => {
+    await seedTeacher("u_qa11", 0.1, "qa11@example.com");
+    const sent: SentEmail[] = [];
+    await Promise.all([
+      recordTeacherUsage(mailEnv(sent), "u_qa11", sample("openrouter", 0.06)),
+      recordTeacherUsage(mailEnv(sent), "u_qa11", sample("openrouter", 0.06)),
+    ]);
+
+    expect(await alertedThresholds("u_qa11")).toEqual(THRESHOLDS);
+    expect(sent.filter((message) => message.subject.includes("60%"))).toHaveLength(2);
+    expect(sent.filter((message) => message.subject.includes("80%"))).toHaveLength(2);
+    expect(sent.filter((message) => message.subject.includes("100%"))).toHaveLength(2);
+  });
+
+  it("concurrent spends may briefly overshoot the quota window (documented loose cap): usage rows are never lost", async () => {
+    await seedTeacher("u_qa12", 0.1, "qa12@example.com");
+    await Promise.all([
+      recordTeacherUsage(mailEnv([]), "u_qa12", sample("openrouter", 0.06)),
+      recordTeacherUsage(mailEnv([]), "u_qa12", sample("openrouter", 0.06)),
+    ]);
+
+    expect(await monthSpend("u_qa12")).toBeCloseTo(0.12, 6);
+  });
+
+  // The claim lease can expire while an announce is still in flight (slow send, D1 hiccup);
+  // the stolen claim must stay the winner: a late announcer owns nothing anymore.
+  it("a late failed announce cannot delete a claim stolen mid-send; the new owner's sent state survives", async () => {
+    await seedTeacher("u_qa13", 0.1, "qa13@example.com");
+    let stolen = false;
+    const racing: Env = {
+      ...mailEnv([]),
+      SEND_EMAIL: {
+        send: async () => {
+          if (!stolen) {
+            stolen = true;
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa13'",
+            );
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET sent_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa13'",
+            );
+          }
+          throw new Error("send failed after losing the claim");
+        },
+      },
+    };
+
+    await expect(recordTeacherUsage(racing, "u_qa13", sample("openrouter", 0.06))).resolves.toBeUndefined();
+    expect(await alertedThresholds("u_qa13")).toEqual([60]);
+
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_qa13", sample("openrouter", 0.01));
+    expect(sent).toHaveLength(0);
+  });
+
+  it("a late sent announce cannot overwrite a claim stolen mid-send; the new owner's sent_at wins", async () => {
+    await seedTeacher("u_qa14", 0.1, "qa14@example.com");
+    let stolen = false;
+    const racing: Env = {
+      ...mailEnv([]),
+      SEND_EMAIL: {
+        send: async () => {
+          if (!stolen) {
+            stolen = true;
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa14'",
+            );
+            await run(
+              env.DB,
+              "UPDATE teacher_quota_alerts SET sent_at = '2026-11-01T00:00:00.000Z' WHERE user_id = 'u_qa14'",
+            );
+          }
+          return { messageId: "m1" };
+        },
+      },
+    };
+
+    await expect(recordTeacherUsage(racing, "u_qa14", sample("openrouter", 0.06))).resolves.toBeUndefined();
+    const row = await one<{ sent_at: string; claimed_at: string }>(
+      env.DB,
+      "SELECT sent_at, claimed_at FROM teacher_quota_alerts WHERE user_id = 'u_qa14' AND threshold = 60",
+    );
+    expect(row?.sent_at).toEqual("2026-11-01T00:00:00.000Z");
+    expect(row?.claimed_at).toEqual("2026-11-01T00:00:00.000Z");
+
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_qa14", sample("openrouter", 0.01));
+    expect(sent).toHaveLength(0);
   });
 });
 
@@ -306,12 +446,26 @@ describe("admin usage recording and quota alerts (#354)", () => {
     expect(sent).toHaveLength(3);
   });
 
-  it("keeps the claim but skips the email path when the binding is absent", async () => {
+  it("binding absence parks the admin claim as unsent undeliverable; a later configured send completes it (#591)", async () => {
     await seedAdminKey("ak_q2", "deepseek", 0.1);
     const { SEND_EMAIL: _omitted, ...withoutBinding } = env;
 
     await expect(recordAdminUsage(withoutBinding, "ak_q2", sample("deepseek", 0.06))).resolves.toBeUndefined();
     expect(await adminAlertedThresholds("ak_q2")).toEqual([60]);
+    const pending = await all<{ threshold: number }>(
+      env.DB,
+      "SELECT threshold FROM admin_quota_alerts WHERE admin_key_id = 'ak_q2' AND sent_at IS NULL ORDER BY threshold",
+    );
+    expect(pending.map((row) => row.threshold)).toEqual([60]);
+
+    await run(
+      env.DB,
+      "UPDATE admin_quota_alerts SET claimed_at = '2026-11-01T00:00:00.000Z' WHERE admin_key_id = 'ak_q2'",
+    );
+    const sent: SentEmail[] = [];
+    await recordAdminUsage(mailEnv(sent), "ak_q2", sample("deepseek", 0.01));
+    expect(await adminAlertedThresholds("ak_q2")).toEqual([60]);
+    expect(sent).toHaveLength(1);
   });
 
   it("re-arms the threshold when the send fails", async () => {

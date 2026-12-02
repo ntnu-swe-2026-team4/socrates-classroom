@@ -19,23 +19,50 @@ export interface LedgerReservation {
  */
 export const LEDGER_LEASE_TTL_MS = 600_000;
 
-interface LedgerEntry {
-  requests: number;
-  failures: number;
-  lastKind: SettleKind | null;
-  lastAt: number;
-}
-
-const COOLDOWN_MS = 60_000;
-const MAX_FAILURES_FOR_COOLDOWN = 5;
+export const COOLDOWN_MS = 60_000;
+export const MAX_FAILURES_FOR_COOLDOWN = 5;
 
 /**
  * pi surfaces no structured error status (only message strings), so the
  * ledger accounts ok/error only; cooldown comes from consecutive errors.
  */
+export type CooldownState =
+  | { kind: "healthy"; failures: number }
+  | { kind: "cooling"; failures: number; until: number };
+
+export type CooldownEvent = { verdict: SettleKind; at: number };
+
+export const initialCooldownState = (): CooldownState => ({ kind: "healthy", failures: 0 });
+
+/**
+ * Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
+ * threshold error opens a window, and errors inside an open window re-arm it (the leg stays
+ * down under sustained failure instead of probing on every expiry).
+ */
+export function transitionCooldown(state: CooldownState, event: CooldownEvent): CooldownState {
+  if (event.verdict === "ok") return { kind: "healthy", failures: 0 };
+  const failures = state.failures + 1;
+  if (state.kind === "cooling" || failures >= MAX_FAILURES_FOR_COOLDOWN) {
+    return { kind: "cooling", failures, until: event.at + COOLDOWN_MS };
+  }
+  return { kind: "healthy", failures };
+}
+
+export function inCooldownState(state: CooldownState, now: number): boolean {
+  return state.kind === "cooling" && now < state.until;
+}
+
+interface LedgerEntry {
+  requests: number;
+  lastKind: SettleKind | null;
+  lastAt: number;
+  cooldown: CooldownState;
+}
+
+const emptyEntry = (): LedgerEntry => ({ requests: 0, lastKind: null, lastAt: 0, cooldown: initialCooldownState() });
+
 export class GatewayLedger {
   readonly #ledger = new Map<string, LedgerEntry>();
-  readonly #cooldown = new Map<string, number>();
   readonly #inFlight = new Map<string, number>();
   readonly #providerInFlight = new Map<string, number>();
 
@@ -47,12 +74,17 @@ export class GatewayLedger {
     return `${key.provider}|${key.credential}`;
   }
 
+  #peek(key: LedgerKey): LedgerEntry {
+    return this.#ledger.get(this.#key(key)) ?? emptyEntry();
+  }
+
   cooldownUntil(key: LedgerKey): number {
-    return this.#cooldown.get(this.#key(key)) ?? 0;
+    const { cooldown } = this.#peek(key);
+    return cooldown.kind === "cooling" ? cooldown.until : 0;
   }
 
   inCooldown(key: LedgerKey, now = Date.now()): boolean {
-    return this.cooldownUntil(key) > now;
+    return inCooldownState(this.#peek(key).cooldown, now);
   }
 
   inFlight(key: LedgerKey): number {
@@ -64,7 +96,7 @@ export class GatewayLedger {
   }
 
   record(key: LedgerKey): void {
-    const entry = this.#ledger.get(this.#key(key)) ?? { requests: 0, failures: 0, lastKind: null, lastAt: 0 };
+    const entry = this.#peek(key);
     entry.requests += 1;
     entry.lastAt = Date.now();
     this.#ledger.set(this.#key(key), entry);
@@ -88,20 +120,22 @@ export class GatewayLedger {
     else this.#providerInFlight.set(pid, pNext);
   }
 
+  /** Terminal settle by the lease holder: frees the slot and records the verdict. */
   settle(key: LedgerKey, kind: SettleKind): void {
-    const id = this.#key(key);
     this.end(key);
-    const entry = this.#ledger.get(id) ?? { requests: 0, failures: 0, lastKind: null, lastAt: 0 };
+    this.recordVerdict(key, kind);
+  }
+
+  /**
+   * Verdict without a slot: the lease was already swept (its in-flight count reclaimed), so only
+   * the ok/error accounting applies — a late error still counts toward cooldown (#590).
+   */
+  recordVerdict(key: LedgerKey, kind: SettleKind): void {
+    const entry = this.#peek(key);
     entry.lastKind = kind;
     entry.lastAt = Date.now();
-    if (kind === "ok") {
-      entry.failures = 0;
-      this.#cooldown.delete(id);
-    } else {
-      entry.failures += 1;
-      if (entry.failures >= MAX_FAILURES_FOR_COOLDOWN) this.#cooldown.set(id, Date.now() + COOLDOWN_MS);
-    }
-    this.#ledger.set(id, entry);
+    entry.cooldown = transitionCooldown(entry.cooldown, { verdict: kind, at: Date.now() });
+    this.#ledger.set(this.#key(key), entry);
   }
 
   hasRoom(entry: { maxConcurrency: number; providerMaxConcurrency?: number | null }, key: LedgerKey): boolean {
@@ -119,11 +153,11 @@ export class GatewayLedger {
     lastKind: SettleKind | null;
     cooldown: boolean;
   } {
-    const entry = this.#ledger.get(this.#key(key));
+    const entry = this.#peek(key);
     return {
-      requests: entry?.requests ?? 0,
-      failures: entry?.failures ?? 0,
-      lastKind: entry?.lastKind ?? null,
+      requests: entry.requests,
+      failures: entry.cooldown.failures,
+      lastKind: entry.lastKind,
       cooldown: this.inCooldown(key),
     };
   }
