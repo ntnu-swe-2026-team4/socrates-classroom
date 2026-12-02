@@ -76,6 +76,8 @@ interface ConnectionState {
   readonly identity: SocketIdentity;
   binding: SessionBinding;
   watch: ActiveWatch | null;
+  /** Highest watch generation requested on this record, tracked at request time because installs race. */
+  requestedGeneration: number;
 }
 
 function resumeAfter(view: ConversationView): ConversationWindow {
@@ -146,7 +148,12 @@ export class ChatSockets {
         void this.#unavailable(connection);
         continue;
       }
-      this.#connections.set(connection, { identity: attachment.identity, binding: attachment.binding, watch: null });
+      this.#connections.set(connection, {
+        identity: attachment.identity,
+        binding: attachment.binding,
+        watch: null,
+        requestedGeneration: 0,
+      });
       if (attachment.binding.kind === "btw" && !(await this.#isBtwSession(attachment.binding.session))) continue;
       await this.#watchOrClose(connection);
     }
@@ -226,7 +233,7 @@ export class ChatSockets {
         this.#refuse(connection);
         return;
       }
-      const record: ConnectionState = { identity, binding: UNBOUND, watch: null };
+      const record: ConnectionState = { identity, binding: UNBOUND, watch: null, requestedGeneration: 0 };
       connection.setState(serializeAttachment(record));
       this.#connections.set(connection, record);
     }
@@ -243,15 +250,18 @@ export class ChatSockets {
     const record = this.#connections.get(socket);
     if (!record) return;
     const generation = ++this.#watchGeneration;
+    record.requestedGeneration = generation;
     const handle = await this.#harness.session(sessionOf(record.binding)).watch(window);
     if (this.#connections.get(socket) !== record || socket.readyState !== OPEN) {
       // The socket was torn down while the watch was being created; the record we captured is detached.
       await handle.stop();
       return;
     }
-    if (record.watch !== null && record.watch.generation > generation) {
-      // Two concurrent watch creations resolved out of order: the newer watch is already installed and
-      // streaming, so this stale handle stops instead of clobbering it.
+    if (record.requestedGeneration !== generation) {
+      // Two concurrent watch creations resolved out of order: a newer watch was requested on this record —
+      // possibly on a session rebound in the meantime, and possibly already installed and streaming — so this
+      // stale handle stops instead of installing the superseded window. Requested, not installed, generation is
+      // the guard: an older creation resolving while the newer one is still awaiting must not stream either.
       await handle.stop();
       return;
     }

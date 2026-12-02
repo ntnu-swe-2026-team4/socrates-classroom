@@ -313,6 +313,38 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
   });
 
+  it("a watch resolving before a newer rebinding watch stops instead of streaming the old session (#598)", async () => {
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const harness = new FakeHarness({
+      listed: [{ id: "42", parent: ROOT_SESSION, busy: false }],
+      watchGates: [new Promise<void>((res) => (releaseFirst = res)), new Promise<void>((res) => (releaseSecond = res))],
+    });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    const stale = deliver(sockets, socket, { type: "watch", id: "w1" });
+    expect(harness.visited).toEqual([ROOT_SESSION]);
+    const rebind = deliver(sockets, socket, { type: "btw", id: "b1", session: "42" });
+    await flush();
+    expect(harness.visited).toEqual([ROOT_SESSION, "42"]);
+    // The stale root watch resolves while the rebinding watch is still being created: it must stop instead of
+    // installing session A's view on a socket the client already bound to "42".
+    releaseFirst();
+    await flush();
+    expect(socket.frames("view")).toHaveLength(0);
+    releaseSecond();
+    await Promise.all([stale, rebind]);
+    expect(socket.frames("view")).toHaveLength(1);
+    expect(socket.frames("result").some((frame) => frame.id === "b1")).toBe(true);
+    expect(harness.watches.get(ROOT_SESSION)?.stopped).toBe(true);
+    const btwWatch = harness.watches.get("42");
+    expect(btwWatch?.stopped).toBe(false);
+    harness.watches.get(ROOT_SESSION)?.emit({ entries: [] }, ["stale-op"]);
+    btwWatch?.emit({ entries: [] }, ["fresh-op"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
+  });
+
   it("disconnectUser shuts down only that member's sockets", async () => {
     const harness = new FakeHarness();
     const identities: SocketIdentity[] = [];
