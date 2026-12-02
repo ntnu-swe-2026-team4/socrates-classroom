@@ -559,11 +559,7 @@ export function authRoutes(ports: IdentityPorts) {
             email: string | null;
             pending_email: string | null;
             pending_email_at: string | null;
-          }>(
-            c.env.DB,
-            "SELECT email, pending_email, pending_email_at FROM users WHERE id = $id",
-            { id: uid },
-          );
+          }>(c.env.DB, "SELECT email, pending_email, pending_email_at FROM users WHERE id = $id", { id: uid });
           const pending = row ? pendingEmailOf(row) : null;
           return [pending === null ? null : emailVerifyBinding(pending), row];
         });
