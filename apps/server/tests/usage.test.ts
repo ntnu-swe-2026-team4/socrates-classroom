@@ -237,6 +237,34 @@ describe("teacher usage recording and quota alerts", () => {
     expect(await pendingThresholds("u_qa8")).toEqual([60]);
   });
 
+  // A pending (undeliverable) claim is the steady state while the email path stays unconfigured:
+  // the claim check must be read-first, or every keyed turn pays a doomed INSERT OR IGNORE plus
+  // a steal UPDATE per crossed threshold forever (#591 hot loop).
+  it("a fresh pending claim costs zero quota-alert writes per request", async () => {
+    await seedTeacher("u_qa15", 0.1, "qa15@example.com");
+    const { SEND_EMAIL: _omitted, ...withoutBinding } = env;
+    await recordTeacherUsage(withoutBinding, "u_qa15", sample("openrouter", 0.06));
+    expect(await pendingThresholds("u_qa15")).toEqual([60]);
+
+    let quotaWrites = 0;
+    const countingDb = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "prepare") {
+          return (sql: string) => {
+            if (/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(sql) && sql.includes("quota_alerts")) quotaWrites += 1;
+            return target.prepare(sql);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    await recordTeacherUsage({ ...env, DB: countingDb }, "u_qa15", sample("openrouter", 0.01));
+    expect(quotaWrites).toBe(0);
+    expect(await pendingThresholds("u_qa15")).toEqual([60]);
+  });
+
   it("re-arms an orphaned claim when the retry announce fails", async () => {
     await seedTeacher("u_qa9", 0.1, "qa9@example.com");
     await run(

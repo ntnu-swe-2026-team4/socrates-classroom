@@ -2,3 +2,4 @@
 - Quota alert 的「無法送出」與「已送出」分離：email path 未綁定（或無收件人）時門檻保持 pending（undeliverable），不再誤標 sent_at 終態（#591）；`sent`／`failed` 的落帳與清理加 `claimed_at` ownership guard——寄送期間 claim lease 過期被偷走後，遲到 announcer 不會覆寫新 owner 的 `sent_at`、也不會誤刪已送達門檻造成重複通知
 - resolveApiKey 對純空白 key 快速失敗為 credential_unavailable，不再把空白 credential 送上 wire（#606）
 - gateway 隱式狀態機顯式化：cooldown 純函數 transitionCooldown（單一進出規則）、RouteDecision 改 leased/routed-untracked 判別、#alarmAt 改 tagged alarm state、pickOf 改 availability 判別（routed lease 無 member 時 release 後誠實失敗，不再靜默落 fallback）；error 事件帶 token usage 時比照 done 落帳；月度 quota 併發行為以測試文件化（#592）
+- Quota alert claim 檢查改 read-first：pending（undeliverable）且仍在 lease 內的 claim 每次請求只花一次 SELECT、零 quota-alert 寫入——原本的 blind `INSERT OR IGNORE`＋steal `UPDATE` 會在 email path 未綁定的穩態下讓每個 keyed turn 永遠多付兩次 D1 寫入（#591）
