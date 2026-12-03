@@ -1,6 +1,6 @@
 # 功能總覽（Feature Inventory）
 
-> 最後更新：2026-12-02 ｜ 對應 `packages/{auth,classroom,dialogue}/src/routes` 與 `apps/web/src/routes`
+> 最後更新：2026-12-03 ｜ 對應 `packages/{auth,classroom,dialogue}/src/routes` 與 `apps/web/src/routes`
 > API 細節見 [`api-contract.md`](./api-contract.md)；系統架構見 [`architecture/overview.md`](../architecture/overview.md)
 
 ## 目錄
@@ -70,16 +70,17 @@
 
 ## 對話引擎（Pi Durable）
 
-| 能力             | 說明                                                                                                                                                                                            | 位置                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Durable 對話     | 每執行緒一個 Chat DO：transcript/admission/retry/恢復存於 DO SQLite（pi_* 表）；no queue（busy 拒絕）                                                                                           | `packages/dialogue/src/chat.ts`                                                              |
-| WebSocket        | `session.watch()` → view + chord ops；客戶端 `applyImmutable` 套用；斷線 `onConnectionError` 復原                                                                                               | `packages/dialogue/src/ws/`・`useDialogue`                                                   |
-| 情緒協議         | avatar extension：Clef choice 題 → `app.emotion` entry（機率）；文字零污染（#111）                                                                                                              | `packages/dialogue/src/extensions/avatar/`                                                   |
-| 違規偵測         | judgment extension：逐輪 Clef 分類＋`report_violation` 自報 tool → `app.violation` entry（#71）                                                                                                 | `packages/dialogue/src/extensions/judgment/`                                                 |
-| BTW side session | btw extension：root 的 pi fork，只選 `btw`（`prompts/btw.md`）；host 預設 selection 排除 btw，主對話不受影響（#121）                                                                            | `packages/dialogue/src/extensions/btw.ts`                                                    |
-| 網路搜尋         | websearch extension：`web_search`（全網）／`fetch_content`（任意 URL，per-hop SSRF 驗證）／`get_search_content`（分頁＋findText）                                                               | `packages/agent/src/extensions/websearch/`                                                   |
-| Agent profiles   | socrates／lookup／topic-gen／topic-translate／student-report／student-indicators／student-engagement／class-report／class-report-axes——角色欄位，model 由 gateway 依 traffic class 解析（#113） | `packages/agent/src/agents/profiles.ts`（＋`packages/{dialogue,classroom}/src/profiles.ts`） |
-| 供 mock 測試     | pi-ai faux provider（`LLM_PROVIDER=mock`）                                                                                                                                                      | `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）                               |
+| 能力             | 說明                                                                                                                                                                                                                             | 位置                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Durable 對話     | 每執行緒一個 Chat DO：transcript/admission/retry/恢復存於 DO SQLite（pi_* 表）；no queue（busy 拒絕）                                                                                                                            | `packages/dialogue/src/chat.ts`                                                                 |
+| WebSocket        | `session.watch()` → view + chord ops；客戶端 `applyImmutable` 套用；斷線 `onConnectionError` 復原                                                                                                                                | `packages/dialogue/src/ws/`・`useDialogue`                                                      |
+| 情緒協議         | avatar extension：Clef choice 題 → `app.emotion` entry（機率）；文字零污染（#111）                                                                                                                                               | `packages/dialogue/src/extensions/avatar/`                                                      |
+| 違規偵測         | judgment extension：逐輪 Clef 分類＋`report_violation` 自報 tool → `app.violation` entry（#71）                                                                                                                                  | `packages/dialogue/src/extensions/judgment/`                                                    |
+| 結束討論         | conclusion extension：模型呼叫 `propose_conclusion` → `app.conclusion_proposed`，學生按〔結束討論〕送 WS `conclude` → `app.concluded`，之後該 thread 拒收新發言；教室、測試模式、單人共用（契約見 `api-contract.md` §5.6，#433） | `packages/dialogue/src/{conclusion.ts,extensions/conclusion.ts}`・`useDialogue`・`DialogueView` |
+| BTW side session | btw extension：root 的 pi fork，只選 `btw`（`prompts/btw.md`）；host 預設 selection 排除 btw，主對話不受影響（#121）                                                                                                             | `packages/dialogue/src/extensions/btw.ts`                                                       |
+| 網路搜尋         | websearch extension：`web_search`（全網）／`fetch_content`（任意 URL，per-hop SSRF 驗證）／`get_search_content`（分頁＋findText）                                                                                                | `packages/agent/src/extensions/websearch/`                                                      |
+| Agent profiles   | socrates／lookup／topic-gen／topic-translate／student-report／student-indicators／student-engagement／class-report／class-report-axes——角色欄位，model 由 gateway 依 traffic class 解析（#113）                                  | `packages/agent/src/agents/profiles.ts`（＋`packages/{dialogue,classroom}/src/profiles.ts`）    |
+| 供 mock 測試     | pi-ai faux provider（`LLM_PROVIDER=mock`）                                                                                                                                                                                       | `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）                                  |
 
 詳細：[`architecture/pi-durable.md`](../architecture/pi-durable.md)
 
