@@ -156,4 +156,43 @@ describe("useBtw (side session over its own socket)", () => {
     });
     expect(result.current.error).toEqual({ code: "protocol_version_mismatch" });
   });
+
+  it("a run_failed event fails a pending side exchange", async () => {
+    const { result } = renderHook(() => useBtw("a_1", "u_1", true));
+    const open = must(sent()[0], "btw open frame");
+    if (open.id === undefined) throw new Error("btw frame missing id");
+    emit(view(root));
+    emit(btwResponse(open.id, "7"));
+    await act(async () => {});
+    act(() => {
+      expect(result.current.ask("電車難題是什麼？")).toBe(true);
+    });
+    expect(result.current.phase).toBe("thinking");
+    emit({ type: "event", event: "run_failed", code: "llm_unavailable" });
+    expect(result.current.phase).toBe("idle");
+    expect(result.current.error).toEqual({ code: "llm_unavailable" });
+  });
+
+  it("a settled event for the in-flight operation completes the round", async () => {
+    const { result } = renderHook(() => useBtw("a_1", "u_1", true));
+    const open = must(sent()[0], "btw open frame");
+    if (open.id === undefined) throw new Error("btw frame missing id");
+    emit(view(root));
+    emit(btwResponse(open.id, "7"));
+    await act(async () => {});
+    act(() => {
+      expect(result.current.ask("電車難題是什麼？")).toBe(true);
+    });
+    const submits = () => sent().filter((frame) => frame.method === "submit");
+    const opId = must(submits().at(-1), "submit frame").params.operationId;
+    emit({
+      type: "event",
+      event: "settled",
+      operationId: typeof opId === "string" ? opId : "",
+      session: "7",
+      outcome: { status: "unanswered", reason: "deadline" },
+    });
+    expect(result.current.phase).toBe("idle");
+    expect(result.current.error).toEqual({ code: "llm_unavailable" });
+  });
 });

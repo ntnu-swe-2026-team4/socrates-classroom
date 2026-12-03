@@ -184,6 +184,19 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
         }
         return;
       }
+      case "run_failed": {
+        if (pendingRef.current !== null) finishPending("llm_unavailable");
+        return;
+      }
+      case "settled": {
+        if (frame.operationId !== pendingRef.current) return;
+        if (frame.outcome.status === "unanswered") {
+          finishPending("llm_unavailable");
+        } else {
+          finishPending();
+        }
+        return;
+      }
     }
   }
 
