@@ -293,6 +293,7 @@ interface User {
 ### 5.1 通道
 
 - `GET /agents/chat/:name?lang=<介面語言>`（WebSocket 升級）——**對話唯一通道**（先前的 SSE 端點已退役）。`lang`：學生目前的介面語言（前端送 `zh-TW`／`en`／`es`；WebSocket 無法帶自訂的 Accept-Language）。語言碼為 `zh`／`en`／`es`（可帶 `-地區`，如 `zh-TW`、`en-US`）才採用，其他值不改它；只採用學生本人連線帶來的值，老師旁觀的連線不改它；沒帶過時為中文。蘇格拉底如何依語言取 prompt 見 `docs/architecture/pi-durable.md`
+- **子協定交涉（RFC 6455，#639）**：升級請求 MUST 帶 `Sec-WebSocket-Protocol: socrates.v2`（`SOCRATES_WS_PROTOCOL`）。伺服器只接受提出 `socrates.v2` 的升級；101 回應 MUST echo 同名子協定，且 onConnect 的 hello 帶 `protocol: "socrates.v2"`。未提出或提出其他版本 → close `4002`（`WS_PROTOCOL_MISMATCH_CLOSE`，reason `protocol_version_mismatch`），不說 hello。瀏覽器端子協定未獲 echo 時連線直接失敗；連上後才被降級關閉（如 hibernation 喚醒後 attachment 版本不符）時，前端顯示「請重新載入頁面」的過期提示
 - thread name 協定：`{activityId}:{participantId}`（**一人一 thread 已不再是規則**——同一帳號在同一活動可以有多個 participant，#132／#134；DO name 即路由鍵）
 - 授權：升級請求帶 cookie，`socrates_session` 與 `socrates_participant` **兩顆都接受**（#133）。onConnect 以登入 session 驗班級資格或本人活動訪客資格。匿名訪客以 participant cookie 驗證（簽章 `aid`／`pid` MUST 等於 thread 名）；**`submit` 的擁有者規則是「該 participant slot 屬於這條連線」**：participant 帶 `user_id` 時 MUST 等於 session 的 uid，`user_id = null` 的訪客則靠 participant cookie 證明持有（`ChatSockets` 每次 submit 重讀 participant；老師在自己班代打 → error frame code `SubmitForbidden`），班級 owner 可觀察全班（watch/entries/abort）；未通過 → close 1008（無 hello）；hibernation 喚醒後 reverify 確定撤權（ApiError）→ close 1008；reverify 暫時性錯誤（D1 失敗等）或 watch 遺失（session 驅逐）→ close 1011（客戶端重連即重試）
 - 每則 client message 先做一次**身分重驗**：帳號 session 核對 `disabled_at`／`session_version`、班級資格或本人活動訪客資格，匿名訪客核對 participant 是否仍存在——不符 → close 1008（停用與撤銷即刻生效，含已建立連線）
@@ -300,32 +301,54 @@ interface User {
 
 ### 5.2 Client → Server
 
+每個請求是一個帶 `id` 的 JSON-RPC 式 request frame（`WsRequestFrame`，`packages/contract/src/ws.ts`）；客戶端以 `wsRequest(id, method, params)`（內含 Zod 驗證）產生，**每個 request 恰好對應一個 response**：
+
 ```ts
-type ClientMessage =
-  | { type: "watch"; id?: string; from?: EntryId }                       // 附掛（重連帶 from 續看）
-  | { type: "submit"; id?: string; input: string; operationId?: string } // 發言（input＝string；pi 的 content parts 形狀未開放；冪等鍵可選）
-  | { type: "abort"; id?: string }
-  | { type: "conclude"; id?: string }                                    // 學生按〔結束討論〕（§5.6）
-  | { type: "btw"; id?: string; session?: string }                       // 本連線改綁 side session（§5.4）
-  | { type: "entries"; id: string; query: {...}; limit: number };        // 分頁載入歷史（query 必填；上限 100）
+type WsRequestFrame =
+  | { id: string; method: "watch"; params: { from?: EntryId } }    // 附掛（重連帶 from 續看）
+  | { id: string; method: "submit"; params: { input: string; operationId?: string } } // 發言（input≤2000 字；冪等鍵可選；客戶端未帶時 MUST 自產 operationId 以配對 settled 事件）
+  | { id: string; method: "abort"; params: {} }
+  | { id: string; method: "conclude"; params: {} } // 學生按〔結束討論〕（§5.6）
+  | { id: string; method: "btw"; params: { session?: string } }    // 本連線改綁 side session（§5.4）
+  | { id: string; method: "entries"; params: { query: {...}; limit: number } }; // 分頁載入歷史（上限 100）
 ```
 
-- **no queue**：submit 一律 `whenBusy: "reject"`——run 進行中第二發被拒（§5.3 error frame），**永不排隊**
+- 無法解析的 frame（非 JSON、缺 `id`／`method`）→ `protocol_error` event；`method` 不存在 → response error code `unknown_method`；`params` 不合 schema → `invalid_params`
+- **no queue**：submit 一律 `whenBusy: "reject"`——run 進行中第二發被拒（response error code `ConversationBusy`），**永不排隊**
 
 ### 5.3 Server → Client
 
 ```ts
 type ServerMessage =
-  | { type: "hello"; tools: { name: string; description: string }[]; conclusion: "open" | "proposed" | "concluded" } // 連線首發（在 SDK 的 cf_agent_identity 之後）；conclusion＝該 thread 的結束狀態（§5.6）
-  | { type: "view"; view: ConversationView }                              // watch 附掛時整份視圖
-  | { type: "ops"; ops: Op[] }                                            // 之後每次變更的 chord 增量
-  | { type: "result"; id: string; result: ... }                           // 對帶 id 指令的回覆；submit 的 result＝admission receipt（非 run 完成）
-  | { type: "error"; id?: string; message: string; code?: string };      // 帶 id：該指令失敗（code＝pi 錯誤名，如 ConversationBusy）；無 id：run 失敗廣播（code=llm_unavailable）
+  | WsOkResponse // { type: "response"; id; ok: true; method; value }（value 形狀依 method：submit → { operationId, session }；btw → { session }；abort → { aborted }；entries → Page；watch → null；conclude → { concluded }）
+  | WsErrorResponse // { type: "response"; id; ok: false; error: { code; message } }
+  | WsServerEvent; // { type: "event"; event: ... }
+
+type WsServerEvent =
+  | {
+      event: "hello";
+      protocol: "socrates.v2";
+      tools: { name; description }[];
+      conclusion: "open" | "proposed" | "concluded";
+    } // 連線首發（在 SDK 的 cf_agent_identity 之後）；conclusion＝該 thread 的結束狀態（§5.6）
+  | { event: "view"; view: ConversationView } // watch 附掛時整份視圖
+  | { event: "ops"; ops: Op[] } // 之後每次變更的 chord 增量
+  | { event: "settled"; operationId: string; session: string; outcome: WsSettledOutcome } // run 收尾廣播
+  | { event: "run_failed"; code: "llm_unavailable" } // run 失敗廣播（自記錄起保留 120 秒，重連補收）
+  | { event: "protocol_error"; message: string };
+
+type WsSettledOutcome =
+  | { status: "done"; text: string }
+  | { status: "unanswered"; reason: string } // deadline／未產生回答
+  | { status: "aborted" };
 ```
 
+- **1-request-1-response**：每個 request frame 恰好收到一個 response（`ok: true` 帶該 method 的 `value`，或 `ok: false` 帶 error）；response 的 `method` MUST 與 request 一致。客戶端以 `WsPendingCalls` 以 `id` 配對，並核對 method 一致（不一致視為 protocol error）
+- **response ≠ run 完成**：submit 的 response 只是 admission receipt（受理，帶最終 `operationId`）；回合實際收尾以 **`settled` event** 為準（依 `operationId` 配對；`done`／`unanswered`／`aborted`）
+- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
-- **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成。Admission receipt 代表已受理。串流中的 partial 寫在 `pi.live` doc。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
-- **Run 失敗與逾時（#148/#597）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播無 `id` 的 `llm_unavailable`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
+- **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成，`settled` event 為權威收尾。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
+- **Run 失敗與逾時（#148/#597/#639）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播 `run_failed` event 與 `settled { status: "unanswered" }`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
 - **情緒**：`view.entries` 的 `app.emotion` entry（`{emotion, probabilities, confidence}`，#111）——UI 依機率驅動表情，文字零污染
 - **違規**：`app.violation` entry（`{type, probability, excerpt, source, key}`，`key` 為冪等鍵（conversation＋run window＋text hash），#71/#598）——老師面板讀 D1（#73 輪詢），學生端不消費
 - **歷史**：WS `watch` 首個 view（window 預設最新 50 則 entries）或 `entries` 指令；pi transcript（DO storage）為唯一真相
@@ -335,11 +358,11 @@ type ServerMessage =
 副視窗的「順帶一問」：學生暫離蘇格拉底，問定義、思想實驗的設定（例：電車難題）、背景事實。
 
 - 實作為 pi 原生 fork：從 root 最新 entry fork 出新 conversation，agent 只選 `btw` extension（`prompts/btw.md`；無 websearch／judgment／avatar）。side session 看得到 fork 點之前的主對話，**它的 entries 只寫在 fork 裡**——不進 root 的 model context，也不進報告 transcript
-- 副視窗**另開一條連線**到同一 thread，送 `{ type: "btw", id }`：server fork 後把該連線綁到 side session，立即推該 session 的 `view`，再回 `result: { session }`。之後該連線的 `watch`／`submit`／`abort`／`entries` 全部作用在 side session，frame 形狀與 root 相同
-- 再接回（副視窗重整、換分頁）：`{ type: "btw", id, session }` 附掛既有 side session；`session` MUST 是本 thread root 的 fork，否則 error code `UnknownSession`。綁定存在連線 state，hibernation 喚醒後保留；已綁定的 session 消失後，該連線的訊息一律回 `UnknownSession`（不轉投 root），客戶端需重新 `btw` 綁定
+- 副視窗**另開一條連線**到同一 thread，送 `{ id, method: "btw", params: {} }`：server fork 後把該連線綁到 side session，立即推該 session 的 `view`，再回 `{ ok: true, method: "btw", value: { session } }`。之後該連線的 `watch`／`submit`／`abort`／`entries` 全部作用在 side session，frame 形狀與 root 相同
+- 再接回（副視窗重整、換分頁）：`{ id, method: "btw", params: { session } }` 附掛既有 side session；`session` MUST 是本 thread root 的 fork，否則 error code `UnknownSession`。綁定存在連線 state，hibernation 喚醒後保留；已綁定的 session 消失後，該連線的訊息一律回 `UnknownSession`（不轉投 root），客戶端需重新 `btw` 綁定
 - 每次不帶 `session` 的 `btw` 都 fork 新的 side session（fork 點＝當下 root 最新 entry）；舊 side session 留在 DO storage
 - 錯誤 code：`NothingToFork`（root 尚無 entry）、`UnknownSession`、`SubmitForbidden`（開新 side session 與 submit 同權限：限 thread 學生本人；老師可附掛觀察）
-- 規則同 root：no queue（side session 與 root 各自 busy，互不阻擋）、活動結束後 submit → `ActivityFinished`、run 失敗的無 id `llm_unavailable` 廣播只送給綁在該 session 的連線
+- 規則同 root：no queue（side session 與 root 各自 busy，互不阻擋）、活動結束後 submit → error code `ActivityFinished`、run 失敗的 `run_failed` 與 `settled` 廣播只送給綁在該 session 的連線
 
 ### 5.5 單人自由提問對話（Solo chat，#281）
 
@@ -364,7 +387,7 @@ type ServerMessage =
 - 連線時驗證 `socrates_session` 和 D1 thread ownership，喚醒及收到指令時重新驗證。驗證失敗以 close 1008 結束連線。
 - 對話的 credential owner 和 fallback 見 [Gateway](../architecture/overview.md#5-gateway)。
 - `DELETE` 後拒絕新連線與既有連線的後續指令。D1 刪除不會清除 Durable Object transcript。
-- 通訊協定：完全維持既有 WebSocket chord protocol（§5.2、§5.3、§5.4 BTW side session、§5.6 對話結束均支援），既有客戶端邏輯可 100% 複用
+- 通訊協定：完全維持既有 WebSocket chord protocol（§5.1 子協定交涉、§5.2、§5.3、§5.4 BTW side session、§5.6 對話結束均支援）
 
 ### 5.6 對話結束（#433）
 
@@ -378,11 +401,11 @@ stateDiagram-v2
     concluded --> concluded: conclude（冪等）
 ```
 
-- **狀態**：`open`／`proposed`／`concluded`（`ConclusionState`，`packages/contract/src/conclusion.ts`），只往前走，`concluded` 為終態。`hello.conclusion` 帶目前狀態；前端取 `hello` 與 `view.entries` 折疊結果中較後面者。
+- **狀態**：`open`／`proposed`／`concluded`（`ConclusionState`，`packages/contract/src/conclusion.ts`），只往前走，`concluded` 為終態。`hello` event 的 `conclusion` 帶目前狀態；前端取 `hello` 與 `view.entries` 折疊結果中較後面者。
 - **單一真相**：DO kv（key `dialogue-conclusion`）。`propose_conclusion` 寫 `app.conclusion_proposed` entry 並把 kv 設為 `proposed`；`conclude` MUST 先把 kv 設為 `concluded`，再寫 `app.concluded` entry（`{ at }`，epoch ms）。順序是刻意的：中斷時 thread 維持已鎖，不會出現畫面顯示已結束、後端卻放行。kv 已寫入而 entry 寫入失敗時不補寫。`hello` 只讀 kv，不掃描 transcript。
 - **按鈕**：`proposed` 時前端顯示〔結束討論〕，直到學生按下為止；學生繼續發言不會讓它消失，模型也不需要再呼叫 `propose_conclusion`。
-- **`conclude`**：限 thread 學生本人（與 submit 同權限，否則 `SubmitForbidden`）；`open` 時回 `NoConclusionProposal`；成功回 `result: true`，已 `concluded` 時冪等。斷線後重送安全。
-- **鎖**：`concluded` 後，`submit`（root 與 side session）與不帶 `session`（即開新 side session）的 `btw` 一律 error code `DialogueConcluded`。進行中的 run 不會被中止，它的回覆仍會寫在 `app.concluded` 之後；`abort` 同樣不鎖，結束後仍可中止那次還在進行的回覆。
+- **`conclude`**：限 thread 學生本人（與 submit 同權限，否則 `SubmitForbidden`）；`open` 時回 error code `NoConclusionProposal`；成功回 `{ ok: true, method: "conclude", value: { concluded: true } }`，已 `concluded` 時冪等。斷線後重送安全。
+- **鎖**：`concluded` 後，`submit`（root 與 side session）與不帶 `session`（即開新 side session）的 `btw` 一律 response error code `DialogueConcluded`。進行中的 run 不會被中止，它的回覆仍會寫在 `app.concluded` 之後；`abort` 同樣不鎖，結束後仍可中止那次還在進行的回覆。
 - **前端限定**：查詢（`POST /api/lookup`）與語音辨識（`POST /api/stt`）是不帶 thread 的獨立一次性呼叫，也不寫入對話，後端不鎖，只由前端停用。
 
 ## 6. 老師即時面板（#73）與測試模式 slot（#134）

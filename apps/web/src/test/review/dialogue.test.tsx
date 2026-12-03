@@ -97,13 +97,17 @@ function submitId(): string | undefined {
     if (
       typeof frame === "object" &&
       frame !== null &&
-      Reflect.get(frame, "type") === "submit" &&
+      Reflect.get(frame, "method") === "submit" &&
       typeof Reflect.get(frame, "id") === "string"
     ) {
       return Reflect.get(frame, "id");
     }
   }
   return undefined;
+}
+
+function submitResponse(id: string): ServerMessage {
+  return { type: "response", id, ok: true, method: "submit", value: { operationId: id, session: "s_1" } };
 }
 
 beforeEach(() => {
@@ -120,7 +124,7 @@ test("F06: playback failure and retry do not submit another dialogue turn", asyn
   emit(viewFrame([]));
   act(() => void result.current.send("My question"));
   emit(viewFrame([userEntry(1, "My question"), assistantEntry(2, "A persisted reply")]));
-  emit({ type: "result", id: submitId() ?? "none", result: null });
+  emit(submitResponse(submitId() ?? "none"));
   await waitFor(() => expect(result.current.phase).toBe("idle"));
   expect(result.current.messages.at(-1)?.text).toBe("A persisted reply");
 
@@ -148,7 +152,7 @@ test("control: a successful turn preserves both speakers and returns to idle", a
   emit(viewFrame([]));
   act(() => void result.current.send("My question"));
   emit(viewFrame([userEntry(1, "My question"), assistantEntry(2, "A persisted reply")]));
-  emit({ type: "result", id: submitId() ?? "none", result: null });
+  emit(submitResponse(submitId() ?? "none"));
   await waitFor(() => expect(result.current.phase).toBe("idle"));
   expect(result.current.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
 });

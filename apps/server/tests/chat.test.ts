@@ -9,7 +9,8 @@ import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { readTranscript } from "@socrates/dialogue/chat";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
-import type { ServerMessage } from "@socrates/contract";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 
@@ -33,6 +34,7 @@ import {
   classroomWithActivity,
   cookieOf,
   createClassroom,
+  errorFrameOf,
   field,
   frames,
   joinGuest,
@@ -58,7 +60,11 @@ async function joinStudent(name: string): Promise<{ cookie: string; participantI
 async function connect(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}${lang ? `?lang=${lang}` : ""}`, {
-      headers: { Upgrade: "websocket", ...(cookie ? { Cookie: cookie } : {}) },
+      headers: {
+        Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
     }),
     env,
   );
@@ -146,10 +152,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我同意" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "我同意" } }));
     await rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
     socket.close();
 
@@ -211,16 +217,16 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const socket = await connect(thread, guest.cookie, "en");
     const rx = frames(socket);
     const submit = async (id: string, input: string, answers: number) => {
-      socket.send(JSON.stringify({ type: "submit", id, input }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === id));
+      socket.send(JSON.stringify({ id, method: "submit", params: { input } }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === id));
       await rx.until(
         (f) => (latestView(f)?.entries.filter((entry) => entry.kind === "pi.assistant").length ?? 0) >= answers,
       );
     };
     try {
-      await rx.until((f) => f.some((m) => m.type === "hello"));
-      socket.send(JSON.stringify({ type: "watch" }));
-      await rx.until((f) => f.some((m) => m.type === "view"));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
       await submit("original", "I am unsure.", 1);
       expect(await sessionContext(thread, ROOT_SESSION)).toContain("車站的選擇");
 
@@ -244,10 +250,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const student = await joinStudent("英文生");
     const socket = await connect(`${activityId}:${student.participantId}`, student.cookie, "en");
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "Is it fair?" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "Is it fair?" } }));
     await rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && assistantText(view).includes("You said");
@@ -271,14 +277,14 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       });
       const socket = await connect(thread, student.cookie, lang);
       const rx = frames(socket);
-      await rx.until((f) => f.some((m) => m.type === "hello"));
-      socket.send(JSON.stringify({ type: "watch" }));
-      await rx.until((f) => f.some((m) => m.type === "view"));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
       for (let attempt = 0; ; attempt++) {
         const id = `${input}-${attempt}`;
-        socket.send(JSON.stringify({ type: "submit", id, input }));
+        socket.send(JSON.stringify({ id, method: "submit", params: { input } }));
         await rx.until((f) => f.some((m) => Reflect.get(m, "id") === id));
-        if (rx.list.find((m) => Reflect.get(m, "id") === id)?.type === "result") break;
+        if (rx.list.find((m) => Reflect.get(m, "id") === id)?.type === "response") break;
         expect(attempt).toBeLessThan(50);
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
@@ -324,15 +330,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       runInDurableObject<Chat, unknown>(stub, async (_instance, state) => state.storage.get<string>("studentLang"));
 
     const own = await connect(thread, student.cookie, "en");
-    await frames(own).until((f) => f.some((m) => m.type === "hello"));
+    await frames(own).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     expect(await langNow()).toBe("en");
 
     const teacher = await connect(thread, teacherCookie, "es");
-    await frames(teacher).until((f) => f.some((m) => m.type === "hello"));
+    await frames(teacher).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     expect(await langNow()).toBe("en");
 
     const unsupported = await connect(thread, student.cookie, "fr");
-    await frames(unsupported).until((f) => f.some((m) => m.type === "hello"));
+    await frames(unsupported).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     expect(await langNow()).toBe("en");
     unsupported.close();
 
@@ -345,12 +351,12 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
 
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "正義是什麼？" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "正義是什麼？" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
     await rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && assistantText(view).includes("正義是什麼");
@@ -394,8 +400,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const socket = await connect(thread, student.cookie);
     try {
       const rx = frames(socket);
-      await rx.until((f) => f.some((m) => m.type === "hello"));
-      socket.send(JSON.stringify({ type: "submit", id: "s1", input: "正義是什麼？" }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "正義是什麼？" } }));
       await expect
         .poll(
           () => all(env.DB, "SELECT user_id, model FROM teacher_key_usage WHERE provider_id = $provider", { provider }),
@@ -435,8 +441,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const socket = await connect(thread, student.cookie);
     try {
       const rx = frames(socket);
-      await rx.until((f) => f.some((m) => m.type === "hello"));
-      socket.send(JSON.stringify({ type: "submit", id: "s1", input: "正義是什麼？" }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "正義是什麼？" } }));
       await expect
         .poll(
           () =>
@@ -457,10 +463,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "第一個問題" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "第一個問題" } }));
     await rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && assistantText(view).includes("第一個問題");
@@ -471,9 +477,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
 
     const again = await connect(thread, student.cookie);
     const rx2 = frames(again);
-    await rx2.until((f) => f.some((m) => m.type === "hello"));
-    again.send(JSON.stringify({ type: "watch" }));
-    await rx2.until((f) => f.some((m) => m.type === "view"));
+    await rx2.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    again.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx2.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
     const view = must(latestView(rx2.list), "latest view");
     expect(assistantText(view)).toContain("第一個問題");
     again.close();
@@ -484,14 +490,14 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
 
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    socket.send(JSON.stringify({ type: "submit", id: "post-evict", input: "驅逐後的第一句" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "post-evict"));
+    socket.send(JSON.stringify({ id: "post-evict", method: "submit", params: { input: "驅逐後的第一句" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "post-evict"));
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
   }, 20_000);
@@ -502,11 +508,11 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const stub = env.Chat.get(env.Chat.idFromName(thread));
     const socket = await connect(thread, student.cookie);
     const isFailure = (frame: ReturnType<typeof frames>["list"][number]) =>
-      frame.type === "error" && frame.code === "llm_unavailable" && frame.id === undefined;
+      frame.type === "event" && frame.event === "run_failed";
     try {
       const rx = frames(socket);
-      socket.send(JSON.stringify({ type: "watch" }));
-      await rx.until((f) => f.some((m) => m.type === "view"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
       await runInDurableObject(stub, async (instance) => {
         await instance.lifecycle.jobs.push({
           fn: "dialogue-run-deadline",
@@ -525,8 +531,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
           { timeout: 5_000 },
         )
         .toBe(false);
-      socket.send(JSON.stringify({ type: "watch", id: "after-alarm" }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === "after-alarm"));
+      socket.send(JSON.stringify({ id: "after-alarm", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "after-alarm"));
       expect(rx.list.filter(isFailure)).toHaveLength(0);
       expect(latestView(rx.list)?.entries).toHaveLength(0);
     } finally {
@@ -565,13 +571,13 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       await evictDurableObject(stub);
       socket = await connect(thread, student.cookie);
       const rx = frames(socket);
-      socket.send(JSON.stringify({ type: "watch", id: "after-restart" }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === "after-restart"));
+      socket.send(JSON.stringify({ id: "after-restart", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "after-restart"));
       expect(latestView(rx.list)?.entries.some((entry) => entry.kind === "pi.user")).toBe(true);
-      expect(rx.list.filter((m) => m.type === "error" && m.code === "llm_unavailable")).toHaveLength(0);
+      expect(rx.list.filter((m) => m.type === "event" && m.event === "run_failed")).toHaveLength(0);
 
-      socket.send(JSON.stringify({ type: "abort", id: "abort-new-run" }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === "abort-new-run"));
+      socket.send(JSON.stringify({ id: "abort-new-run", method: "abort", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "abort-new-run"));
       await expect
         .poll(
           () =>
@@ -581,9 +587,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
           { timeout: 5_000 },
         )
         .toBe(false);
-      socket.send(JSON.stringify({ type: "watch", id: "after-abort" }));
-      await rx.until((f) => f.some((m) => m.type === "result" && m.id === "after-abort"));
-      expect(rx.list.filter((m) => m.type === "error" && m.code === "llm_unavailable")).toHaveLength(0);
+      socket.send(JSON.stringify({ id: "after-abort", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "after-abort"));
+      expect(rx.list.filter((m) => m.type === "event" && m.event === "run_failed")).toHaveLength(0);
     } finally {
       socket?.close();
       await runInDurableObject(stub, (instance) => instance.harness.session(ROOT_SESSION).abort());
@@ -597,8 +603,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const socket = await connect(thread, student.cookie);
     try {
       const rx = frames(socket);
-      socket.send(JSON.stringify({ type: "watch" }));
-      await rx.until((f) => f.some((m) => m.type === "view"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
 
       const deadline = await runInDurableObject<Chat, unknown>(stub, async (instance) => {
         const chat = instance;
@@ -618,7 +624,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
         return time;
       });
 
-      await rx.until((f) => f.some((m) => m.type === "error" && m.code === "llm_unavailable" && m.id === undefined));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "run_failed"));
+      await rx.until((f) =>
+        f.some((m) => m.type === "event" && m.event === "settled" && m.outcome.status === "unanswered"),
+      );
       expect(Date.now()).toBeGreaterThanOrEqual(Number(deadline));
       expect(
         await runInDurableObject<Chat, unknown>(stub, (instance) => instance.harness.session(ROOT_SESSION).busy()),
@@ -631,11 +640,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const reconnected = await connect(thread, student.cookie);
     try {
       const replayed = frames(reconnected);
-      reconnected.send(JSON.stringify({ type: "watch", id: "replay" }));
-      await replayed.until((f) => f.some((m) => m.type === "result" && m.id === "replay"));
-      expect(
-        replayed.list.filter((m) => m.type === "error" && m.code === "llm_unavailable" && m.id === undefined),
-      ).toHaveLength(1);
+      reconnected.send(JSON.stringify({ id: "replay", method: "watch", params: {} }));
+      await replayed.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "replay"));
+      expect(replayed.list.filter((m) => m.type === "event" && m.event === "run_failed")).toHaveLength(1);
     } finally {
       reconnected.close();
     }
@@ -646,9 +653,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
 
     await run(env.DB, "DELETE FROM activity_participants WHERE activity_id = $aid AND id = $pid", {
       aid: activityId,
@@ -667,9 +674,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
         { once: true },
       );
     });
-    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
+    socket.send(JSON.stringify({ id: "revoked", method: "submit", params: { input: "還能送嗎" } }));
     expect(await closeCode).toBe(1008);
-    expect(rx.list.some((m) => m.type === "result" && m.id === "revoked")).toBe(false);
+    expect(rx.list.some((m) => m.type === "response" && m.ok && m.id === "revoked")).toBe(false);
   }, 20_000);
 
   it("submit bounds: empty string / over 2000 chars → error frame, nothing enters the transcript", async () => {
@@ -677,13 +684,13 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "empty", input: "   " }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "empty"));
-    socket.send(JSON.stringify({ type: "submit", id: "huge", input: "x".repeat(2001) }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "huge"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "empty", method: "submit", params: { input: "   " } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "empty"));
+    socket.send(JSON.stringify({ id: "huge", method: "submit", params: { input: "x".repeat(2001) } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "huge"));
     expect(latestView(rx.list)?.entries.some((entry) => entry.kind === "pi.user")).toBe(false);
     socket.close();
   });
@@ -693,15 +700,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "a", input: "問題 A" }));
-    socket.send(JSON.stringify({ type: "submit", id: "b", input: "問題 B" }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "b"));
-    const busy = rx.list.find((m) => m.type === "error" && m.id === "b");
-    expect(busy).toMatchObject({ code: "ConversationBusy" });
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "a"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "a", method: "submit", params: { input: "問題 A" } }));
+    socket.send(JSON.stringify({ id: "b", method: "submit", params: { input: "問題 B" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "b"));
+    const busy = rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "b");
+    expect(busy?.type === "response" && !busy.ok ? busy.error.code : undefined).toBe("ConversationBusy");
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "a"));
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
   }, 20_000);
@@ -711,15 +718,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "q", input: "長問題" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "q"));
-    socket.send(JSON.stringify({ type: "abort", id: "ab" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "ab"));
-    const abortResult = must(resultFrameOf(rx.list, "ab"), "abort result frame");
-    expect(typeof abortResult.result).toBe("boolean");
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "q", method: "submit", params: { input: "長問題" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "q"));
+    socket.send(JSON.stringify({ id: "ab", method: "abort", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "ab"));
+    const abortResult = must(resultFrameOf(rx.list, "ab", "abort"), "abort result frame");
+    expect(abortResult.value).toEqual({ aborted: expect.any(Boolean) });
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
   }, 20_000);
@@ -729,33 +736,25 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "q", input: "正義是什麼？" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "q", method: "submit", params: { input: "正義是什麼？" } }));
     await rx.until((f) => {
       const view = latestView(f);
       return view?.entries.some((entry) => entry.kind === "pi.assistant" && assistantText(view).length > 0) ?? false;
     });
-    socket.send(JSON.stringify({ type: "entries", id: "e1", query: { order: "ascending" }, limit: 100 }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "e1"));
-    const pageFrame = must(resultFrameOf(rx.list, "e1"), "entries page frame");
-    const pageResult: unknown = pageFrame.result;
-    const pageItems: unknown =
-      typeof pageResult === "object" && pageResult !== null && "items" in pageResult
-        ? Reflect.get(pageResult, "items")
-        : [];
+    socket.send(JSON.stringify({ id: "e1", method: "entries", params: { query: { order: "ascending" }, limit: 100 } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "e1"));
+    const pageFrame = must(resultFrameOf(rx.list, "e1", "entries"), "entries page frame");
+    const pageItems: unknown = pageFrame.value.items;
     const kinds = (Array.isArray(pageItems) ? pageItems : []).map((entry) => str(entry, "kind"));
     expect(kinds).toContain("pi.user");
     expect(kinds).toContain("pi.assistant");
-    socket.send(JSON.stringify({ type: "entries", id: "e2", query: { order: "ascending" }, limit: 1 }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "e2"));
-    const singleFrame = must(resultFrameOf(rx.list, "e2"), "entries single frame");
-    const singleResult: unknown = singleFrame.result;
-    const singleItems: unknown =
-      typeof singleResult === "object" && singleResult !== null && "items" in singleResult
-        ? Reflect.get(singleResult, "items")
-        : [];
+    socket.send(JSON.stringify({ id: "e2", method: "entries", params: { query: { order: "ascending" }, limit: 1 } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "e2"));
+    const singleFrame = must(resultFrameOf(rx.list, "e2", "entries"), "entries page frame");
+    const singleItems: unknown = singleFrame.value.items;
     expect((Array.isArray(singleItems) ? singleItems : []).length).toBeLessThanOrEqual(1);
     socket.close();
   }, 20_000);
@@ -768,7 +767,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const noCookie = await connect(thread);
     const r1 = frames(noCookie);
     await r1.until((f) => f.length > 0 || noCookie.readyState === WebSocket.CLOSED);
-    expect(r1.list.some((m) => m.type === "hello")).toBe(false);
+    expect(r1.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     noCookie.close();
 
     const stranger = await joinStudent("路人");
@@ -776,7 +775,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const asPeer = await connect(strangerThread, peer.cookie);
     const r2 = frames(asPeer);
     await r2.until((f) => f.length > 0 || asPeer.readyState === WebSocket.CLOSED);
-    expect(r2.list.some((m) => m.type === "hello")).toBe(false);
+    expect(r2.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     asPeer.close();
   });
 
@@ -797,10 +796,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${owner.participantId}`;
     const socket = await connect(thread);
     const rx = frames(socket);
-    socket.send(JSON.stringify({ type: "watch" }));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await rx.until((f) => f.length > 0 || socket.readyState === WebSocket.CLOSED);
-    expect(rx.list.some((m) => m.type === "view")).toBe(false);
-    expect(rx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(rx.list.some((m) => m.type === "event" && m.event === "view")).toBe(false);
+    expect(rx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     socket.close();
   });
 
@@ -810,7 +809,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${participantId}`;
     const socket = await connect(thread, account.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
 
     const adminLogin = await call("/api/auth/login", {
       method: "POST",
@@ -825,14 +824,14 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     });
     expect(disabled.status).toBe(200);
 
-    socket.send(JSON.stringify({ type: "watch" }));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await rx.until(() => socket.readyState === WebSocket.CLOSED);
-    expect(rx.list.some((m) => m.type === "view")).toBe(false);
+    expect(rx.list.some((m) => m.type === "event" && m.event === "view")).toBe(false);
 
     const again = await connect(thread, account.cookie);
     const reconnected = frames(again);
     await reconnected.until((f) => f.length > 0 || again.readyState === WebSocket.CLOSED);
-    expect(reconnected.list.some((m) => m.type === "hello")).toBe(false);
+    expect(reconnected.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     again.close();
   });
 
@@ -841,7 +840,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, teacherCookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     socket.close();
   });
 });
@@ -852,16 +851,16 @@ describe("teacher thread access: observe and abort yes, submit no (SubmitForbidd
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, teacherCookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "t1", input: "老師代打" }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "t1"));
-    const forbidden = rx.list.find((m) => m.type === "error" && m.id === "t1");
-    expect(forbidden).toMatchObject({ code: "SubmitForbidden" });
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "t1", method: "submit", params: { input: "老師代打" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "t1"));
+    const forbidden = rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "t1");
+    expect(forbidden?.type === "response" && !forbidden.ok ? forbidden.error.code : undefined).toBe("SubmitForbidden");
     expect(latestView(rx.list)?.entries.some((entry) => entry.kind === "pi.user")).toBe(false);
-    socket.send(JSON.stringify({ type: "abort", id: "t2" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "t2"));
+    socket.send(JSON.stringify({ id: "t2", method: "abort", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "t2"));
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
   }, 20_000);
@@ -895,7 +894,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
   async function opened(thread: string, cookie: string) {
     const socket = await connect(thread, cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     return { socket, rx };
   }
 
@@ -903,19 +902,19 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     const student = await joinStudent("副視窗本人");
     const thread = `${activityId}:${student.participantId}`;
     const main = await opened(thread, student.cookie);
-    main.socket.send(JSON.stringify({ type: "watch" }));
-    await main.rx.until((f) => f.some((m) => m.type === "view"));
-    main.socket.send(JSON.stringify({ type: "submit", id: "m1", input: "主對話第一句" }));
+    main.socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await main.rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    main.socket.send(JSON.stringify({ id: "m1", method: "submit", params: { input: "主對話第一句" } }));
     await main.rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && assistantText(view).includes("主對話第一句");
     });
 
     const side = await opened(thread, student.cookie);
-    side.socket.send(JSON.stringify({ type: "btw", id: "b1" }));
-    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b1"));
-    const openedFrame = must(resultFrameOf(side.rx.list, "b1"), "btw open result frame");
-    const session = str(openedFrame.result, "session");
+    side.socket.send(JSON.stringify({ id: "b1", method: "btw", params: {} }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b1"));
+    const openedFrame = must(resultFrameOf(side.rx.list, "b1", "btw"), "btw open result frame");
+    const session = str(openedFrame.value, "session");
     expect(session).not.toBe("1");
     expect(userTexts(latestView(side.rx.list))).toContain("主對話第一句");
 
@@ -928,8 +927,8 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     });
     expect(levels).toEqual({ root: SOCRATES_THINKING_LEVEL, btw: BTW_THINKING_LEVEL });
 
-    side.socket.send(JSON.stringify({ type: "submit", id: "b2", input: "電車難題是什麼" }));
-    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b2"));
+    side.socket.send(JSON.stringify({ id: "b2", method: "submit", params: { input: "電車難題是什麼" } }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b2"));
     await side.rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && view.entries.filter((entry) => entry.kind === "pi.assistant").length >= 2;
@@ -951,15 +950,15 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     const student = await joinStudent("消失的副視窗");
     const thread = `${activityId}:${student.participantId}`;
     const main = await opened(thread, student.cookie);
-    main.socket.send(JSON.stringify({ type: "watch" }));
-    await main.rx.until((f) => f.some((m) => m.type === "view"));
-    main.socket.send(JSON.stringify({ type: "submit", id: "m1", input: "主對話第一句" }));
-    await main.rx.until((f) => f.some((m) => m.type === "result" && m.id === "m1"));
+    main.socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await main.rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    main.socket.send(JSON.stringify({ id: "m1", method: "submit", params: { input: "主對話第一句" } }));
+    await main.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "m1"));
 
     const side = await opened(thread, student.cookie);
-    side.socket.send(JSON.stringify({ type: "btw", id: "b1" }));
-    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b1"));
-    const bound = str(must(resultFrameOf(side.rx.list, "b1"), "btw result frame").result, "session");
+    side.socket.send(JSON.stringify({ id: "b1", method: "btw", params: {} }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b1"));
+    const bound = str(must(resultFrameOf(side.rx.list, "b1", "btw"), "btw result frame").value, "session");
 
     const stub = env.Chat.get(env.Chat.idFromName(thread));
     await runInDurableObject(stub, (instance) => {
@@ -973,11 +972,12 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     });
     await evictDurableObject(stub);
 
-    side.socket.send(JSON.stringify({ type: "submit", id: "s2", input: "不存在的副視窗" }));
-    await side.rx.until((f) => f.some((m) => m.type === "error" && m.id === "s2"));
-    expect(side.rx.list.find((m) => m.type === "error" && m.id === "s2")).toMatchObject({
-      code: "UnknownSession",
-    });
+    side.socket.send(JSON.stringify({ id: "s2", method: "submit", params: { input: "不存在的副視窗" } }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "s2"));
+    const unknownSession = side.rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "s2");
+    expect(unknownSession?.type === "response" && !unknownSession.ok ? unknownSession.error.code : undefined).toBe(
+      "UnknownSession",
+    );
     expect(await rootUserTexts(thread)).toEqual(["主對話第一句"]);
     main.socket.close();
     side.socket.close();
@@ -987,20 +987,20 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     const student = await joinStudent("副視窗冬眠");
     const thread = `${activityId}:${student.participantId}`;
     const main = await opened(thread, student.cookie);
-    main.socket.send(JSON.stringify({ type: "watch" }));
-    await main.rx.until((f) => f.some((m) => m.type === "view"));
-    main.socket.send(JSON.stringify({ type: "submit", id: "m1", input: "先說一句" }));
+    main.socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await main.rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    main.socket.send(JSON.stringify({ id: "m1", method: "submit", params: { input: "先說一句" } }));
     await main.rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
     main.socket.close();
     const side = await opened(thread, student.cookie);
-    side.socket.send(JSON.stringify({ type: "btw", id: "b1" }));
-    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b1"));
+    side.socket.send(JSON.stringify({ id: "b1", method: "btw", params: {} }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b1"));
     await side.rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
 
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    side.socket.send(JSON.stringify({ type: "submit", id: "b2", input: "驅逐後的副問題" }));
-    await side.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b2"));
+    side.socket.send(JSON.stringify({ id: "b2", method: "submit", params: { input: "驅逐後的副問題" } }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b2"));
     expect(await rootUserTexts(thread)).toEqual(["先說一句"]);
     side.socket.close();
   }, 20_000);
@@ -1009,26 +1009,34 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     const student = await joinStudent("副視窗權限");
     const thread = `${activityId}:${student.participantId}`;
     const fresh = await opened(thread, student.cookie);
-    fresh.socket.send(JSON.stringify({ type: "btw", id: "b0" }));
-    await fresh.rx.until((f) => f.some((m) => m.type === "error" && m.id === "b0"));
-    expect(fresh.rx.list.find((m) => m.type === "error" && m.id === "b0")).toMatchObject({ code: "NothingToFork" });
-    fresh.socket.send(JSON.stringify({ type: "submit", id: "m1", input: "開場" }));
-    await fresh.rx.until((f) => f.some((m) => m.type === "result" && m.id === "m1"));
-    fresh.socket.send(JSON.stringify({ type: "btw", id: "b1" }));
-    await fresh.rx.until((f) => f.some((m) => m.type === "result" && m.id === "b1"));
-    const freshFrame = must(resultFrameOf(fresh.rx.list, "b1"), "fresh btw result frame");
-    const session = str(freshFrame.result, "session");
+    fresh.socket.send(JSON.stringify({ id: "b0", method: "btw", params: {} }));
+    await fresh.rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "b0"));
+    const nothingToFork = fresh.rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "b0");
+    expect(nothingToFork?.type === "response" && !nothingToFork.ok ? nothingToFork.error.code : undefined).toBe(
+      "NothingToFork",
+    );
+    fresh.socket.send(JSON.stringify({ id: "m1", method: "submit", params: { input: "開場" } }));
+    await fresh.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "m1"));
+    fresh.socket.send(JSON.stringify({ id: "b1", method: "btw", params: {} }));
+    await fresh.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b1"));
+    const freshFrame = must(resultFrameOf(fresh.rx.list, "b1", "btw"), "fresh btw result frame");
+    const session = str(freshFrame.value, "session");
 
     const teacher = await opened(thread, teacherCookie);
-    teacher.socket.send(JSON.stringify({ type: "btw", id: "t1" }));
-    await teacher.rx.until((f) => f.some((m) => m.type === "error" && m.id === "t1"));
-    expect(teacher.rx.list.find((m) => m.type === "error" && m.id === "t1")).toMatchObject({ code: "SubmitForbidden" });
-    teacher.socket.send(JSON.stringify({ type: "btw", id: "t2", session: "1" }));
-    await teacher.rx.until((f) => f.some((m) => m.type === "error" && m.id === "t2"));
-    expect(teacher.rx.list.find((m) => m.type === "error" && m.id === "t2")).toMatchObject({ code: "UnknownSession" });
-    teacher.socket.send(JSON.stringify({ type: "btw", id: "t3", session }));
-    await teacher.rx.until((f) => f.some((m) => m.type === "result" && m.id === "t3"));
-    expect(teacher.rx.list.find((m) => m.type === "result" && m.id === "t3")).toMatchObject({ result: { session } });
+    teacher.socket.send(JSON.stringify({ id: "t1", method: "btw", params: {} }));
+    await teacher.rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "t1"));
+    const t1Error = teacher.rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "t1");
+    expect(t1Error?.type === "response" && !t1Error.ok ? t1Error.error.code : undefined).toBe("SubmitForbidden");
+    teacher.socket.send(JSON.stringify({ id: "t2", method: "btw", params: { session: "1" } }));
+    await teacher.rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "t2"));
+    const t2Error = teacher.rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "t2");
+    expect(t2Error?.type === "response" && !t2Error.ok ? t2Error.error.code : undefined).toBe("UnknownSession");
+    teacher.socket.send(JSON.stringify({ id: "t3", method: "btw", params: { session } }));
+    await teacher.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "t3"));
+    const t3Ok = teacher.rx.list.find((m) => m.type === "response" && m.ok && m.id === "t3");
+    expect(t3Ok?.type === "response" && t3Ok.ok && t3Ok.method === "btw" ? t3Ok.value : undefined).toMatchObject({
+      session,
+    });
 
     fresh.socket.close();
     teacher.socket.close();
@@ -1041,18 +1049,21 @@ describe("activity_finished reaches the client as a named error code", () => {
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
     const finish = await call(`/api/activities/${activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacherCookie },
     });
     expect(finish.status).toBe(204);
-    socket.send(JSON.stringify({ type: "submit", id: "late", input: "遲來的訊息" }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "late"));
-    const frame = rx.list.find((m) => m.type === "error" && m.id === "late");
-    expect(frame).toMatchObject({ code: "ActivityFinished", message: "activity_finished" });
+    socket.send(JSON.stringify({ id: "late", method: "submit", params: { input: "遲來的訊息" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "late"));
+    const frame = rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "late");
+    expect(frame?.type === "response" && !frame.ok ? frame.error : undefined).toMatchObject({
+      code: "ActivityFinished",
+      message: "activity_finished",
+    });
     expect(latestView(rx.list)?.entries.some((entry) => entry.kind === "pi.user")).toBe(false);
     socket.close();
   }, 20_000);
@@ -1070,20 +1081,13 @@ describe("WS error-frame hygiene + worker entry CORS", () => {
     const cookie = cookieOf(joined);
     const socket = await connect(`${created.activityId}:${await participantIdOf(created.activityId, cookie)}`, cookie);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "big", input: "字".repeat(2001) }));
-    await rx.until((f) => f.some((m) => m.type === "error" && m.id === "big"));
-    const frame = must(
-      rx.list.find(
-        (message): message is Extract<ServerMessage, { type: "error" }> =>
-          message.type === "error" && message.id === "big",
-      ),
-      "oversized submit error frame",
-    );
-    expect(frame.message).toBe("Request failed");
-    expect(frame.code).toBeUndefined();
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "big", method: "submit", params: { input: "字".repeat(2001) } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "big"));
+    const frame = must(errorFrameOf(rx.list, "big"), "oversized submit error frame");
+    expect(frame.error.code).toBe("invalid_params");
     socket.close();
   }, 20_000);
 

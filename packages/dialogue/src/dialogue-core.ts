@@ -35,7 +35,8 @@ import { socratesExtension, type TopicSource } from "./extensions/socrates";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
-import { settlementOf } from "./run-settlement";
+import type { WsSettledOutcome } from "@socrates/contract";
+import { settlementOf, settledOutcomeOf } from "./run-settlement";
 
 export type BtwExtension = Extension;
 
@@ -152,7 +153,7 @@ export class RunDeadlineTracker {
   readonly #storage: DurableObjectStorage;
   readonly #harness: PiHarness;
   readonly #notifyRunFailure: (session: string, jobId: string) => void;
-  readonly #notifySettled: (() => Promise<void> | void) | undefined;
+  readonly #notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void;
   readonly #runChecks = new Map<string, Promise<void>>();
   readonly #sessionGates = new Map<string, Promise<unknown>>();
 
@@ -161,7 +162,7 @@ export class RunDeadlineTracker {
     storage: DurableObjectStorage,
     harness: PiHarness,
     notifyRunFailure: (session: string, jobId: string) => void,
-    notifySettled?: () => Promise<void> | void,
+    notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void,
   ) {
     this.#getLifecycle = getLifecycle;
     this.#storage = storage;
@@ -220,8 +221,15 @@ export class RunDeadlineTracker {
     if (run === null) return;
     const { session, operationId } = run;
     const handle = this.#harness.session(session);
+    let deadlineHit = false;
     const wait = new AbortController();
-    const timer = setTimeout(() => wait.abort(), Math.max(1_000, job.time - Date.now()));
+    const timer = setTimeout(
+      () => {
+        deadlineHit = true;
+        wait.abort();
+      },
+      Math.max(1_000, job.time - Date.now()),
+    );
     const result = await handle
       .wait(operationId, wait.signal)
       .catch(() => undefined)
@@ -233,6 +241,7 @@ export class RunDeadlineTracker {
         await this.lifecycle.jobs.cancel(job.id);
         return;
       }
+      this.#notifySettled(session, operationId, settledOutcomeOf(result, deadlineHit));
       if (settlement === "failed") {
         this.#storage.kv.put(failureKey(session), {
           jobId: job.id,
@@ -243,7 +252,6 @@ export class RunDeadlineTracker {
         this.#storage.kv.delete(failureKey(session));
       }
       await this.lifecycle.jobs.cancel(job.id);
-      await this.#notifySettled?.();
     });
   }
 
@@ -257,7 +265,8 @@ export class RunDeadlineTracker {
     return await this.#withSession(handle.id, async () => {
       const olderJobs = this.runDeadlineJobs(handle.id);
       const receipt = await handle.submit(input, { ...options, operationId });
-      if (!receipt.accepted) return receipt;
+      // An idempotent re-ack (operationId submitted before) also gets a deadline job: its settle waits on the
+      // stored or in-flight operation, so the re-acking client still receives exactly one settled event.
       const job = await this.lifecycle.jobs.push({
         fn: RUN_DEADLINE_JOB,
         time: Date.now() + RUN_TIMEOUT_MS,

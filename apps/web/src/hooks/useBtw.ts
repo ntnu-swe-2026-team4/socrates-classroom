@@ -3,8 +3,14 @@ import { useAgent } from "agents/react";
 import { useI18n } from "@/i18n";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import type { ConversationView } from "@earendil-works/pi-durable";
-import type { ClientMessage } from "@socrates/contract";
-import { parseServerMessage } from "@socrates/contract";
+import {
+  SOCRATES_WS_PROTOCOL,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  WsCallError,
+  WsPendingCalls,
+  parseServerMessage,
+} from "@socrates/contract";
 import { WS_MAX_RETRIES } from "@/hooks/useSubscription";
 import {
   answered,
@@ -17,6 +23,10 @@ import {
 } from "@/hooks/useDialogue";
 
 export type BtwPhase = "idle" | "thinking" | "streaming";
+
+function canSend(value: unknown): value is { send: (data: string) => void } {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "send") === "function";
+}
 
 interface StoredSession {
   session: string;
@@ -58,28 +68,56 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
   const viewRef = useRef<ConversationView | null>(null);
   const sessionRef = useRef<string | null>(readStored(key)?.session ?? null);
   const forkHeadRef = useRef<number | null>(forkHead);
-  const openIdRef = useRef<string | null>(null);
+  const [pendingCalls] = useState(() => new WsPendingCalls());
+  const bindingRef = useRef(false);
   const freshRef = useRef(false);
   const pendingRef = useRef<string | null>(null);
   const baselineRef = useRef<number | null>(null);
   const failedInputRef = useRef<string | null>(null);
   const queuedRef = useRef<string | null>(null);
 
-  function canSend(value: unknown): value is { send: (data: string) => void } {
-    return typeof value === "object" && value !== null && typeof Reflect.get(value, "send") === "function";
-  }
-
-  function open(socket: { send: (data: string) => void }, fresh: boolean) {
-    const id = crypto.randomUUID();
-    openIdRef.current = id;
+  function bind(fresh: boolean, target?: unknown) {
     const existing = sessionRef.current;
     freshRef.current = fresh || existing === null;
+    bindingRef.current = true;
     setBound(false);
-    if (existing === null || fresh) {
-      socket.send(JSON.stringify({ type: "btw", id } satisfies ClientMessage));
-      return;
-    }
-    socket.send(JSON.stringify({ type: "btw", id, session: existing } satisfies ClientMessage));
+    void pendingCalls
+      .call("btw", existing === null ? {} : { session: existing }, (frame) => {
+        // The open event's target is the only sender that exists before the first
+        // layout effect; later rebinding (UnknownSession fallback) rides the live socket.
+        const destination = target ?? socket;
+        if (!canSend(destination)) return false;
+        destination.send(frame);
+        return true;
+      })
+      .then((value) => {
+        sessionRef.current = value.session;
+        bindingRef.current = false;
+        freshRef.current = false;
+        writeStored(key, { session: value.session, forkHead: forkHeadRef.current ?? 0 });
+        setError(null);
+        setBound(true);
+        const queued = queuedRef.current;
+        queuedRef.current = null;
+        if (queued) submit(queued);
+      })
+      .catch((error: unknown) => {
+        bindingRef.current = false;
+        if (!(error instanceof WsCallError)) return;
+        if (error.code === "UnknownSession") {
+          sessionRef.current = null;
+          writeStored(key, null);
+          bind(false);
+          return;
+        }
+        setError({ code: error.code });
+      });
+  }
+
+  function transmit(frame: string): boolean {
+    if (socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(frame);
+    return true;
   }
 
   function finishPending(failure?: string) {
@@ -116,9 +154,13 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     if (typeof raw !== "string") return;
     const frame = parseServerMessage(raw);
     if (frame === null) return;
-    switch (frame.type) {
+    if (frame.type === "response") {
+      pendingCalls.settle(frame);
+      return;
+    }
+    switch (frame.event) {
       case "view": {
-        if (freshRef.current && openIdRef.current !== null) {
+        if (freshRef.current && bindingRef.current) {
           const head = frame.view.entries.at(-1)?.id ?? frame.view.before ?? 0;
           forkHeadRef.current = head;
           setForkHead(head);
@@ -133,48 +175,13 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
         try {
           next = applyImmutable(base, frame.ops);
         } catch {
-          socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+          void pendingCalls.call("watch", {}, transmit).catch(() => {});
           return;
         }
         adopt(next);
         if (pendingRef.current && liveTextOf(next)) {
           setPhase((current) => (current === "thinking" ? "streaming" : current));
         }
-        return;
-      }
-      case "result": {
-        if (frame.id !== openIdRef.current) return;
-        const result = frame.result;
-        if (typeof result !== "object" || result === null || Array.isArray(result)) return;
-        const session = Reflect.get(result, "session");
-        if (typeof session !== "string") return;
-        openIdRef.current = null;
-        freshRef.current = false;
-        sessionRef.current = session;
-        writeStored(key, { session, forkHead: forkHeadRef.current ?? 0 });
-        setError(null);
-        setBound(true);
-        const queued = queuedRef.current;
-        queuedRef.current = null;
-        if (queued) submit(queued);
-        return;
-      }
-      case "error": {
-        if (frame.id !== undefined && frame.id === openIdRef.current) {
-          openIdRef.current = null;
-          if (frame.code === "UnknownSession") {
-            sessionRef.current = null;
-            writeStored(key, null);
-            open(socket, true);
-            return;
-          }
-          queuedRef.current = null;
-          setError({ code: frame.code ?? "llm_unavailable" });
-          return;
-        }
-        if (frame.id !== undefined && frame.id !== pendingRef.current) return;
-        if (frame.id === undefined && pendingRef.current === null) return;
-        finishPending(frame.code ?? "llm_unavailable");
         return;
       }
     }
@@ -184,13 +191,15 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     agent,
     name,
     query: { lang: locale },
+    protocols: SOCRATES_WS_PROTOCOL,
     enabled,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
-      if (canSend(event.target)) open(event.target, false);
+      bind(false, event.target);
     },
     onMessage: (event) => onFrame(event.data),
-    onClose: () => {
+    onClose: (event) => {
+      if (event.code === WS_PROTOCOL_MISMATCH_CLOSE) setError({ code: WS_PROTOCOL_MISMATCH_REASON });
       setBound(false);
       if (pendingRef.current) finishPending("llm_unavailable");
     },
@@ -199,16 +208,19 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
   function submit(text: string) {
     const trimmed = text.trim().slice(0, 2000);
     if (!trimmed || pendingRef.current || !viewRef.current) return false;
-    if (socket.readyState !== WebSocket.OPEN || sessionRef.current === null || openIdRef.current !== null) {
+    if (socket.readyState !== WebSocket.OPEN || sessionRef.current === null || bindingRef.current) {
       return false;
     }
-    const id = crypto.randomUUID();
-    pendingRef.current = id;
+    const opId = crypto.randomUUID();
+    pendingRef.current = opId;
     baselineRef.current = viewRef.current.entries.at(-1)?.id ?? null;
     failedInputRef.current = trimmed;
     setError(null);
     setPhase("thinking");
-    socket.send(JSON.stringify({ type: "submit", id, input: trimmed } satisfies ClientMessage));
+    void pendingCalls.call("submit", { input: trimmed, operationId: opId }, transmit).catch((error: unknown) => {
+      if (socket.readyState !== WebSocket.OPEN || pendingRef.current !== opId) return;
+      finishPending(error instanceof WsCallError ? error.code : "llm_unavailable");
+    });
     return true;
   }
 
@@ -226,14 +238,14 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
 
   function interrupt() {
     if (!pendingRef.current) return;
-    socket.send(JSON.stringify({ type: "abort", id: pendingRef.current } satisfies ClientMessage));
+    void pendingCalls.call("abort", {}, transmit).catch(() => {});
     finishPending();
   }
 
   function newTopic() {
     if (pendingRef.current || socket.readyState !== WebSocket.OPEN) return;
     setError(null);
-    open(socket, true);
+    bind(true);
   }
 
   const messages = useMemo(() => {

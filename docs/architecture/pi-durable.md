@@ -194,6 +194,8 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 - faux 的 response factory 裡不能 `require()`——workerd 模組解析失敗，要用頂層 import（踩過）
 - responses 耗盡後 faux 回 error（`No more faux responses queued`），測試要設足夠的 responses
 - WebSocket 測試用真 DO＋真升級（`routeAgentRequest`）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`
+- 升級請求 MUST 帶 `Sec-WebSocket-Protocol: socrates.v2`（#639）：測試 helper 的 upgrade headers 加上該 header；未帶會被 close `4002 protocol_version_mismatch`，hello 永不到達。Worker 入口（`apps/server/src/index.ts`）在 101 時 echo 該子協定——瀏覽器要求 echoed，否則握手失敗
+- 回合收尾斷言用 `settled` event（`operationId` 配對 submit 時自帶的冪等鍵），response 只是 admission receipt
 - eviction 測試：`evictDurableObject(stub)`，傳 stub 而非 `(namespace, id)`
 
 ## 已知限制
