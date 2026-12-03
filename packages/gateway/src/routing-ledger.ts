@@ -9,6 +9,7 @@ import {
   type SettleKind,
   isCooldownState,
 } from "./gateway/ledger";
+import type { FailureClass } from "./gateway/failure-class";
 import type { LedgerKey } from "./gateway/gateway-schema";
 
 /**
@@ -90,7 +91,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     inFlight: number;
     inFlightProvider: number;
     cooldown: boolean;
-    failureClass: string | null;
+    failureClass: FailureClass | null;
     leases: number;
     tombstones: number;
   }> {
