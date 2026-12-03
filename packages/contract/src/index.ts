@@ -659,6 +659,135 @@ export const AdminKeyZdrInputSchema = z.object({
     }),
 });
 
+export const USAGE_BUCKETS = ["hour", "day", "week"] as const;
+export type UsageBucket = (typeof USAGE_BUCKETS)[number];
+export const UsageBucketSchema = z.enum(USAGE_BUCKETS);
+
+export const USAGE_DIMENSIONS = ["provider", "model"] as const;
+export type UsageDimension = (typeof USAGE_DIMENSIONS)[number];
+
+export const ADMIN_USAGE_DIMENSIONS = [...USAGE_DIMENSIONS, "credential"] as const;
+export type AdminUsageDimension = (typeof ADMIN_USAGE_DIMENSIONS)[number];
+
+export const USAGE_SOURCES = ["all", "platform", "teacher"] as const;
+export type UsageSource = (typeof USAGE_SOURCES)[number];
+export const UsageSourceSchema = z.enum(USAGE_SOURCES);
+
+const UsageRangeFields = {
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+};
+
+export const UsageSeriesQuerySchema = z.object({
+  bucket: UsageBucketSchema.default("day"),
+  ...UsageRangeFields,
+});
+export type UsageSeriesQuery = z.infer<typeof UsageSeriesQuerySchema>;
+
+export const UsageBreakdownQuerySchema = z.object({
+  dimension: z.enum(USAGE_DIMENSIONS).default("provider"),
+  ...UsageRangeFields,
+});
+export type UsageBreakdownQuery = z.infer<typeof UsageBreakdownQuerySchema>;
+
+export const UsageTotalsQuerySchema = z.object(UsageRangeFields);
+export type UsageTotalsQuery = z.infer<typeof UsageTotalsQuerySchema>;
+
+export const UsageDetailQuerySchema = z.object({
+  bucket: UsageBucketSchema,
+  at: z.iso.datetime(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  cursor: z.string().max(256).optional(),
+});
+export type UsageDetailQuery = z.infer<typeof UsageDetailQuerySchema>;
+
+export const AdminUsageSeriesQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  bucket: UsageBucketSchema.default("day"),
+  ...UsageRangeFields,
+});
+export type AdminUsageSeriesQuery = z.infer<typeof AdminUsageSeriesQuerySchema>;
+
+export const AdminUsageBreakdownQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  dimension: z.enum(ADMIN_USAGE_DIMENSIONS).default("provider"),
+  ...UsageRangeFields,
+});
+export type AdminUsageBreakdownQuery = z.infer<typeof AdminUsageBreakdownQuerySchema>;
+
+export const AdminUsageTotalsQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  ...UsageRangeFields,
+});
+export type AdminUsageTotalsQuery = z.infer<typeof AdminUsageTotalsQuerySchema>;
+
+export const AdminUsageDetailQuerySchema = UsageDetailQuerySchema.extend({
+  source: UsageSourceSchema.default("all"),
+});
+export type AdminUsageDetailQuery = z.infer<typeof AdminUsageDetailQuerySchema>;
+
+export const UsageTotalsSchema = z.object({
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageTotals = z.infer<typeof UsageTotalsSchema>;
+
+export const UsagePointSchema = z.object({
+  bucketStart: z.iso.datetime(),
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsagePoint = z.infer<typeof UsagePointSchema>;
+
+export const UsageSeriesSchema = z.object({
+  bucket: UsageBucketSchema,
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  points: z.array(UsagePointSchema),
+});
+export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
+
+export const UsageBreakdownItemSchema = z.object({
+  key: z.string(),
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageBreakdownItem = z.infer<typeof UsageBreakdownItemSchema>;
+
+export const UsageBreakdownSchema = z.object({
+  dimension: z.string(),
+  items: z.array(UsageBreakdownItemSchema).max(200),
+});
+export type UsageBreakdown = z.infer<typeof UsageBreakdownSchema>;
+
+export const UsageDetailItemSchema = z.object({
+  id: z.number().int(),
+  createdAt: z.iso.datetime(),
+  source: z.enum(["teacher", "admin"]),
+  provider: z.string(),
+  model: z.string(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
+
+export const UsageDetailPageSchema = z.object({
+  items: z.array(UsageDetailItemSchema),
+  nextCursor: z.string().nullable(),
+});
+export type UsageDetailPage = z.infer<typeof UsageDetailPageSchema>;
+
 export const AdminActionSchema = z.object({
   id: z.number().int(),
   actorId: z.string().nullable(),
