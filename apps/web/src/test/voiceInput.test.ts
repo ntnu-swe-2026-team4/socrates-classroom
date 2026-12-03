@@ -1,4 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { companion } from "@/lib/companion";
+import { speak, stopSpeech } from "@/lib/speech";
 import {
   VoiceInputController,
   type MediaStreamLike,
@@ -6,6 +8,25 @@ import {
   type VoiceEnv,
 } from "@/lib/voiceInput";
 import { must, singletonCtor } from "./helpers";
+
+interface TtsRequest {
+  signal: AbortSignal;
+}
+const ttsRequests = vi.hoisted(() => {
+  const list: TtsRequest[] = [];
+  return { list };
+});
+
+vi.mock("@/api", () => ({
+  api: {
+    stt: vi.fn(async () => ""),
+    tts: (_text: string, _onAmplitude: unknown, signal?: AbortSignal) => {
+      const request = { signal: signal ?? new AbortController().signal };
+      ttsRequests.list.push(request);
+      return new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
+    },
+  },
+}));
 
 class FakeRecognition implements SpeechRecognitionLike {
   lang = "";
@@ -129,6 +150,8 @@ function recognitionResult(
 
 beforeEach(() => {
   vi.useRealTimers();
+  ttsRequests.list.length = 0;
+  stopSpeech();
 });
 
 test("no getUserMedia in the environment reports unsupported and stays idle", async () => {
@@ -354,5 +377,45 @@ test("a normal fallback stop leaves no pending timer behind", async () => {
     expect(vi.getTimerCount()).toBe(0);
   } finally {
     vi.useRealTimers();
+  }
+});
+
+test("#315: opening the mic interrupts an ongoing dialogue reading before capture", async () => {
+  const h = mountController();
+  const reading = speak("dialogue", "蘇格拉底正在朗讀這段回覆");
+
+  await h.controller.start();
+
+  const request = must(ttsRequests.list[0], "the reading should be playing when the mic opens");
+  expect(request.signal.aborted).toBe(true);
+  await expect(reading).resolves.toBe("interrupted");
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+  stopSpeech();
+});
+
+test("#315: opening the mic yields the channel regardless of which source is reading", async () => {
+  const h = mountController();
+  const reading = speak("assistant", "小助手正在朗讀");
+
+  await h.controller.start();
+
+  expect(must(ttsRequests.list[0], "assistant reading").signal.aborted).toBe(true);
+  await expect(reading).resolves.toBe("interrupted");
+  stopSpeech();
+});
+
+test("#315: opening the mic while the companion is muted still records and stays silent", async () => {
+  companion.setMuted(true);
+  try {
+    const h = mountController();
+
+    await h.controller.start();
+
+    expect(ttsRequests.list).toHaveLength(0);
+    await h.controller.stop();
+    expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+  } finally {
+    companion.setMuted(false);
   }
 });

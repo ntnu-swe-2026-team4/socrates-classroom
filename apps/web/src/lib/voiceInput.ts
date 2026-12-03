@@ -1,4 +1,5 @@
 import { api } from "@/api";
+import { stopSpeech } from "@/lib/speech";
 
 export type VoiceState = "idle" | "listening" | "processing";
 export type VoiceError = "denied" | "unsupported" | "failed";
@@ -214,6 +215,8 @@ export class VoiceInputController {
   }
 
   private async begin(): Promise<void> {
+    // mic capture and playback share one audio channel: taking the mic yields it (barge-in, #315)
+    stopSpeech();
     this.cb.onInterim("");
     this.emitError(null);
     this.cb.onState("listening");
