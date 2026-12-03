@@ -20,7 +20,7 @@ import {
 import { SUBMIT_STUDENT_INDICATORS } from "@socrates/classroom/extensions/report-submit";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
-import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
+import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
 import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { resetReport } from "@socrates/classroom/report-store";
@@ -345,7 +345,7 @@ export function toolTextOf(result: { output?: ToolResultMessage["content"] }): s
 export function executeToolDirectly(
   tool: ToolRegistration<Record<string, unknown>>,
   args: Record<string, unknown>,
-): Promise<ToolExecutionResult> {
+): Promise<ToolExecutionResult | ToolPark> {
   return tool.execute(args, undefined as never, undefined as never);
 }
 

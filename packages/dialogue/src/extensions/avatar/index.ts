@@ -3,7 +3,7 @@ import {
   defineExtension,
   defineTask,
   hook,
-  runEndTask,
+  hookTask,
   GenerationTask,
   type Entry,
   type HookApi,
@@ -93,7 +93,7 @@ export function createAvatarExtension(run: ClassifierRun | undefined) {
           const handle = await runtime.conversation(runtime.conversationId, context);
           if (handle) {
             await runtime.commit(async (tx) => {
-              await handle.submit(tx, {
+              await handle.admit(tx, {
                 type: "write",
                 entry: { kind: "app.emotion", data: { ...judgment } },
               });
@@ -117,7 +117,7 @@ export function createAvatarExtension(run: ClassifierRun | undefined) {
           const texts = await studentTextsOf(run, api, context);
           const spoken = texts.filter((text) => text.trim());
           if (spoken.length === 0) return undefined;
-          return { tasks: spoken.map((text) => runEndTask(EmotionTask, { text })) };
+          return { tasks: spoken.map((text) => hookTask(EmotionTask, { text })) };
         },
       }),
     ],

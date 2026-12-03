@@ -2,15 +2,26 @@
 
 本專案的對話引擎。pi 負責 agent 迴圈的一切：transcript、input admission、模型呼叫、工具、重試、崩潰恢復。我們只寫 transport glue 與政策（extensions、gateway）。
 
-上游：pi（https://pi.dev）由 Earendil 開發；Durable Object 宿主由 Cloudflare Agents SDK 提供（`agents/harness/pi`）。查證日期 2026-11-06（pi 1.5.0 / agents 0.33.0，以 node_modules 原始碼為準）。
+上游：pi（https://pi.dev）由 Earendil 開發；Durable Object 宿主由 Cloudflare Agents SDK 提供（`agents/harness/pi`）。查證日期 2026-12-03（pi 1.6.1 / agents 0.34.1，以 node_modules 原始碼為準）。
 
 ## 版本配對鎖
 
-`agents` 每個版本只對應一個 pi minor。本專案錨定 `agents ^0.33.0` 與 `@earendil-works/pi-durable` / `pi-ai` / `chord` / `pi-schema` `~1.5.0`。
+`agents` 每個版本只對應一個 pi minor。本專案錨定 `agents ^0.34.1` 與 `@earendil-works/pi-durable` / `pi-ai` / `chord` / `pi-schema` `~1.6.1`（agents 0.34.1 的 peerDependencies 即釘這四個套件 `~1.6.1`，配對以上游發佈為準，不以記憶為準）。
 
 - pi-durable 是 experimental，minor 升級可能改 API
-- 儲存格式跨 minor 不相容：pi 1.5 寫入的 conversation，退回 1.4 的 Worker 讀不了。升級是單向門，出錯只能 roll forward
+- 儲存格式跨 minor 不相容：pi 1.6 寫入的 conversation（`pi.tool` v4、`pi.generation` v3），退回 1.5 的 Worker 讀不了（舊 Harness 會以 `task_too_old` 擋下）。升級是單向門，出錯只能 roll forward
 - 升級時 `agents` 與 `@earendil-works/pi-*` MUST 一起評估
+- pi 1.6 起有 module-global 狀態以物件身分為鍵（`providerSessionsByRuntime` WeakMap），整個 pi 圖 MUST 只解析出**一個**實體：workspace 以 `overrides["openai>undici"]` 釘死 openai 的 undici peer（否則 apps/server 經 miniflare 樹拿到 undici 7、其他套件經 jsdom 樹拿到 undici 8，pi-ai／pi-durable 裂成兩份實體，generation 以 `Cannot read properties of undefined (reading 'add')` 故障；#535 實測）。升級後以 `pnpm why undici` 與 `node_modules/.pnpm` 只有一份 pi-durable 驗證
+
+### pi 1.6.1 帶來的原語（#535 升級時已驗證）
+
+- **Tools that park**：tool 的 `execute()` 可回 tagged park（`{ kind: "sleep", ... }` / `{ kind: "wait", checkpoint, on, policy }`）暫時讓出，喚醒後帶 `api.wake` / `api.checkpoint` 重入；本專案尚未使用
+- **Signals**：`defineSignal` + `harness.signal(taskId, ...)` 對執行中 task 遞送 typed JSON；`SignalState` 為 tagged（`{ kind: "value" }` / `{ kind: "expired" }`）
+- **`onYield` / `afterTools` hook 可開 task**：回 `{ tasks }` 即 generation 的子任務（`runEndTask` 因此更名 `hookTask`）
+- **`init` 歷史冷啟動**：`harness.root()` / `sessions.create()` / `sessions.fork()` 接受 pi 的 `init`，可自既有 history 建立對話（CQRS 冷啟動鋪路）
+- **`rawStopReason` 與串流錯誤重試**：chat-completions 串流以 `finish_reason: "error"` 結束時，pi-ai 1.6.1 轉為 pi harness 依 retry 設定重試的錯誤；`onResponse` 對失敗回應也可見
+- **上傳行為改變（agents 0.34.0 #2829）**：DO 啟動或 request handler 拋錯時，Lifecycle 不再把錯誤細節送給 client——HTTP 回通用 500、WS upgrade 以 1011 無 error frame 關閉；要客製回應實作 `onFetchError(request, error)`（回 `undefined` 用預設；本專案未覆寫，WS 錯誤語意走自有 protocol frame，不受影響）
+- **WS `close()` hibernation 競態修復（agents 0.34.0 #2867）**：host `close()` 記錄進 socket attachment、跨 hibernation 存活，之後送達的 client 訊息一律丟棄
 
 ## 兩大原則
 
@@ -100,7 +111,7 @@ watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 w
 寫 extension 的要點：
 
 - custom entry 用 `defineEntry("app.xxx")`：不進 model context，隨 transcript 與 view 流動。情緒與違規走這個，不污染對話文字
-- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `runEndTask(Task, input)`，在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等。avatar／judgment 對 run window 內**每一筆** `pi.user` entry 各生一個 task（單 run 多筆 user input 不再只判最後一筆），judgment 的 task 在寫 `app.violation` entry 前以 deterministic key（conversation＋run window＋text hash）分頁掃描 entries，掃描範圍由 run window 的 `minEntryId` 起升冪到最新——同 key 的重複只可能是本 task 先前自己的寫入（必落在 run window 之後），因此此範圍內的掃描是精確的，與其後 conversation 新增多少 entries 無關（「只看最近 N 筆」的掃描在延遲重試時可能漏掉重複，#598）；已存在同 key 的 entry 就不再重複寫（entry 寫入與 memo 之間 crash 的重試不再產生重複違規）
+- afterRun hook 拿到的 `HookApi` **沒有 `commit`**；要寫 entry 就回 `hookTask(Task, input)`（pi 1.6 由 `runEndTask` 更名，`afterTools`／`onYield` hook 也能開 task），在 task phase 的 `runtime.commit` 裡寫。task 由 pi 管理，crash 後恢復，`runtime.memo()` 做冪等。avatar／judgment 對 run window 內**每一筆** `pi.user` entry 各生一個 task（單 run 多筆 user input 不再只判最後一筆），judgment 的 task 在寫 `app.violation` entry 前以 deterministic key（conversation＋run window＋text hash）分頁掃描 entries，掃描範圍由 run window 的 `minEntryId` 起升冪到最新——同 key 的重複只可能是本 task 先前自己的寫入（必落在 run window 之後），因此此範圍內的掃描是精確的，與其後 conversation 新增多少 entries 無關（「只看最近 N 筆」的掃描在延遲重試時可能漏掉重複，#598）；已存在同 key 的 entry 就不再重複寫（entry 寫入與 memo 之間 crash 的重試不再產生重複違規）
 - tool 用 `defineTool` + `pi-schema`（`obj` / `str` / `oneOf`）；`replay: "safe"` 的 tool 在 crash 後會重跑，其他回中斷結果
 
 ## Agent profile
@@ -140,7 +151,7 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 ## 設定與恢復
 
-`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`。
+`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction: { enabled: false }`（#535：課堂對話停用 threshold／background／overflow 自動 compaction——pi 1.6.1 的 per-conversation `CompactionSettings` 讓 `enabled: false` 蓋過 harness 的 model overrides，compaction task 根本不會被建立，`app.violation` 合規紀錄不會被摘要截斷）。
 
 ### Run deadline（#148/#597）
 

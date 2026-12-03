@@ -115,6 +115,10 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
                 .filter((extension) => extension.name !== btwName);
             },
             retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
+            // Off so a long classroom dialogue is never summarized away before
+            // the violation judgment reads the full transcript (upstream
+            // per-conversation CompactionSettings, pi-durable 1.6.1).
+            compaction: { enabled: false },
             afterFailedRun: "continue",
           },
           onReport: (report) =>
