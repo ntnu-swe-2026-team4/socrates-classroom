@@ -239,24 +239,29 @@ const VIEWPOINTS = [
 function ViewpointCard() {
   const t = useT();
   const me = useQuery(meQueryOptions);
-  const [stored, setStored] = useState<ClassroomsViewpoint | null>(() => (me.data ? readViewpoint(me.data.id) : null));
-  const choose = (viewpoint: ClassroomsViewpoint) => {
-    if (!me.data) return;
-    writeViewpoint(me.data.id, viewpoint);
-    setStored(viewpoint);
-  };
-
+  const userId = me.data?.id;
   return (
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_viewpoint")}</p>
-      <Segmented
-        value={stored ?? "enrolled"}
-        onChange={choose}
-        items={VIEWPOINTS.map((item) => ({ value: item.value, label: t(item.label) }))}
-        label={t("settings_viewpoint")}
-      />
+      {userId && <ViewpointToggle userId={userId} />}
       <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_viewpoint_desc")}</p>
     </Card>
+  );
+}
+
+function ViewpointToggle({ userId }: { userId: string }) {
+  const t = useT();
+  const [viewpoint, setViewpoint] = useState<ClassroomsViewpoint>(() => readViewpoint(userId) ?? "enrolled");
+  return (
+    <Segmented
+      value={viewpoint}
+      onChange={(next) => {
+        writeViewpoint(userId, next);
+        setViewpoint(next);
+      }}
+      items={VIEWPOINTS.map((item) => ({ value: item.value, label: t(item.label) }))}
+      label={t("settings_viewpoint")}
+    />
   );
 }
 
