@@ -17,7 +17,6 @@ interface CalendarEventRow {
   classroom_id: string;
   topic_id: string | null;
   activity_id: string | null;
-  finished_at: string | null;
   title: string;
   starts_at: string;
   ends_at: string | null;
@@ -25,6 +24,9 @@ interface CalendarEventRow {
   created_at: string;
   updated_at: string;
 }
+
+// finished_at lives on the joined activities row; write paths guarantee activity_id IS NULL.
+type CalendarEventWithActivityRow = CalendarEventRow & { finished_at: string | null };
 
 const CalendarCursorSchema = z.tuple([
   z.iso.datetime(),
@@ -34,13 +36,13 @@ const CalendarCursorSchema = z.tuple([
 ]);
 const columns = "id, classroom_id, topic_id, activity_id, title, starts_at, ends_at, note, created_at, updated_at";
 
-function calendarEventOf(row: CalendarEventRow): CalendarEvent {
+function calendarEventOf(row: CalendarEventRow, finishedAt: string | null): CalendarEvent {
   const activity: CalendarEvent["activity"] =
     row.activity_id === null
       ? null
-      : row.finished_at === null
+      : finishedAt === null
         ? { id: row.activity_id, status: "active", finishedAt: null }
-        : { id: row.activity_id, status: "finished", finishedAt: row.finished_at };
+        : { id: row.activity_id, status: "finished", finishedAt };
   return {
     id: row.id,
     classroomId: row.classroom_id,
@@ -88,7 +90,7 @@ export function classroomCalendarRoutes() {
       const to = new Date(query.to).toISOString();
       const { lastStart, lastId } = cursorBounds(query.cursor, from, to);
       const limit = query.limit ?? 100;
-      const rows = await all<CalendarEventRow>(
+      const rows = await all<CalendarEventWithActivityRow>(
         c.env.DB,
         `SELECT e.*, a.finished_at FROM classroom_calendar_events e
          LEFT JOIN activities a ON a.id = e.activity_id AND a.classroom_id = e.classroom_id
@@ -100,7 +102,7 @@ export function classroomCalendarRoutes() {
       );
       const last = rows.length > limit ? rows[limit - 1] : undefined;
       return c.json({
-        items: rows.slice(0, limit).map(calendarEventOf),
+        items: rows.slice(0, limit).map((row) => calendarEventOf(row, row.finished_at)),
         nextCursor: last ? btoa(JSON.stringify([from, to, last.starts_at, last.id])) : null,
       });
     })
@@ -115,7 +117,6 @@ export function classroomCalendarRoutes() {
         classroom_id: classroomId,
         topic_id: input.topicId ?? null,
         activity_id: null,
-        finished_at: null,
         title: input.title,
         starts_at: new Date(input.startsAt).toISOString(),
         ends_at: input.endsAt ? new Date(input.endsAt).toISOString() : null,
@@ -140,7 +141,7 @@ export function classroomCalendarRoutes() {
         },
       );
       await publishClassroom(c.env, classroomId, "calendar");
-      return c.json(calendarEventOf(row), 201);
+      return c.json(calendarEventOf(row, null), 201);
     })
     .patch(
       "/classrooms/:id/calendar-events/:eventId",
@@ -184,7 +185,7 @@ export function classroomCalendarRoutes() {
           fail(422, "validation");
         }
         await publishClassroom(c.env, classroomId, "calendar");
-        return c.json(calendarEventOf(row));
+        return c.json(calendarEventOf(row, null));
       },
     )
     .delete("/classrooms/:id/calendar-events/:eventId", guardUser(), async (c) => {
