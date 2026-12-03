@@ -206,7 +206,22 @@ pnpm --filter @socrates/server run gen-config
 
 ### 上游失敗碼（#221 拍板，2026-11-21）
 
-上游限流／逾時**不另設 API 錯誤碼**：pi-durable 將所有上游失敗統一 settle 為 `model_error`＋自由文字 detail（pi generation.js 實測），區分 rate-limit／timeout 需解析 pi 內部訊息；且 upstream 的 leg trial-and-error／retry backoff 本就是 pi 範疇，到達 API 層的失敗一律 `llm_unavailable`（REST 502／WS error frame）。原保留碼 `llm_rate_limited`/`llm_timeout` 與 `already_streaming`（「舊客戶端」不存在——單一消費者原子部署）已自 `ERROR_CODES`／`messages.ts` 刪除；錯誤碼表見 [`api-contract.md`](./api-contract.md) §10。
+上游限流/逾時**不另設 API 錯誤碼**:pi-durable 將所有上游失敗統一 settle 為 `model_error`+自由文字 detail(pi generation.js 實測),區分 rate-limit/timeout 需解析 pi 內部訊息;且 upstream 的 leg trial-and-error/retry backoff 本就是 pi 範疇,到達 API 層的失敗一律 `llm_unavailable`(REST 502/WS error frame)。原保留碼 `llm_rate_limited`/`llm_timeout` 與 `already_streaming`（「舊客戶端」不存在——單一消費者原子部署）已自 `ERROR_CODES`/`messages.ts` 刪除；錯誤碼表見 [`api-contract.md`](./api-contract.md) §10。
+
+### cooldown 失敗分類與分級退避（#473，2026-11-30）
+
+pi 實際給出的分類資料源（pi-ai 1.5.0 dist 逐行核對）：上游失敗時 `openai-completions` 的 catch 以 `formatProviderError(normalizeProviderError(e))` 組出 `errorMessage` 自由文字——`"<status>: <body>"`（status 與 body 皆被抽出時）或 SDK 原始訊息——外加 OpenRouter 的 `metadata.raw` 行；**headers 從不浮出**（`onResponse` 僅在請求成功後觸發、`onProviderStreamEvent` 不為 `openai-completions` 支援），故 `Retry-After` header 不可見。分類器 `classifyFailure`（`packages/gateway/src/gateway/failure-class.ts`）以嚴格樣式解析該文字；解析不出誠實歸 `general`，不猜。body 文字與裸 status 相撞時 body 語意優先：quota/credit 用盡可能以 429 到達（OpenAI 的 `insufficient_quota`），分類瀑布為 money（`credit`）→ quota → 429/`rate_limit`。
+
+rest 時長照抄 magpie `restAfterMarked` 的瀑布（per-class 參數）：
+
+| 分類                                          | rest 時長                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| `credit`（402／insufficient credits/balance） | 30 分，固定                                                               |
+| `quota`（quota/billing 文字）                 | 15 分，固定                                                               |
+| `rate_limit`（429/rate limit）                | 60s 起、連續失敗逐次 double，上限 30 分；`Retry-After` 存在時於上限內照用 |
+| `general`                                     | 60s 起 double，上限 10 分                                                 |
+
+基數 60s 與 #99 的 platform cooldown map（429/timeout TTL 60s）一致化；(#473) 的 5 次連續失敗門檻延續既有語意，ladder 指數為 `failures - MAX_FAILURES_FOR_COOLDOWN`。分級 rest 狀態以 write-through snapshot persist 進 **DO storage**（settle 時寫入、DO 重生時 hydrate、rest 期滿 24h 後 prune）——shard 自持其 keys、寫遺失只放寬不限流，**不用 D1**（reserve/admit 熱路徑免跨服務延遲、免第二事實源；與 ledger fail-open 哲學一致）。quota 重讀／背景 probe 的提前恢復**第一期不做**（每個 rest 中 member 一次真實 provider 呼叫，本專案上限 ≤30 分不划算；隨 #80 的 healthcheck 訊號再議）。
 
 ## 來源
 

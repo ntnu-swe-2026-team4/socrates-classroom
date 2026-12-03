@@ -23,6 +23,7 @@ import { aiRunOf } from "../ai-run";
 import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
 import { LEDGER_LEASE_TTL_MS } from "../gateway/ledger";
+import { classifyFailure } from "../gateway/failure-class";
 import { isKeyedCredential, Router, type RouteDecision } from "../gateway/router";
 import type {
   LlmCredentialRef,
@@ -258,11 +259,11 @@ async function* groupStream(
     clearTimeout(timer);
     timer = null;
   };
-  const settleOnce = async (verdict: LlmVerdict): Promise<void> => {
+  const settleOnce = async (verdict: LlmVerdict, retryAfterMs: number | null = null): Promise<void> => {
     if (settled.kind === "settled") return;
     settled = { kind: "settled" };
     disarm();
-    if (decision) await context.router.settle(decision, verdict);
+    if (decision) await context.router.settle(decision, verdict, retryAfterMs);
   };
 
   /** One abort source for the provider request: the caller's signal plus the stall guard. */
@@ -275,7 +276,8 @@ async function* groupStream(
   const fireStall = (): void => {
     timer = null;
     if (settled.kind === "settled") return;
-    void settleOnce("error");
+    // Provider silence carries no failure signal beyond "the leg failed": general (#473).
+    void settleOnce("general");
     stall.abort();
   };
 
@@ -294,14 +296,21 @@ async function* groupStream(
         if (decided && event.reason === "error" && carriesUsage(event.error)) {
           await recordKeyedUsageSafe(context, decided, event.error);
         }
-        await settleOnce(event.reason === "aborted" ? "ok" : "error");
+        if (event.reason === "aborted") await settleOnce("ok");
+        // The classifier runs once per upstream failure, here — the only site where pi's error
+        // surface (the composed errorMessage) is still in scope (#473).
+        else {
+          const { failureClass, retryAfterMs } = classifyFailure(event.error);
+          await settleOnce(failureClass, retryAfterMs);
+        }
       }
       yield event;
     }
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    await settleOnce("error");
+    // A stream that died without a terminal event has no error surface to classify: general.
+    await settleOnce("general");
   }
 }
 
