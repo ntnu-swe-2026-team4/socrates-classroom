@@ -3,7 +3,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Extension } from "@earendil-works/pi-durable";
 import type { PiHarness } from "agents/harness/pi";
 import { BTW_THINKING_LEVEL } from "../profiles";
-import { topicSection, type TopicSource } from "./socrates";
+import { replyLanguageHook, topicSection, type LangSource, type TopicSource } from "./socrates";
 
 export class NothingToForkError extends Error {
   constructor() {
@@ -12,10 +12,11 @@ export class NothingToForkError extends Error {
   }
 }
 
-export function btwExtension(topicOf: TopicSource = async () => null): Extension {
+export function btwExtension(topicOf: TopicSource = async () => null, langOf: LangSource = () => "zh"): Extension {
   return {
     name: "btw",
     sections: [{ key: "btw", render: () => BTW_RAW.trim(), tag: false }, topicSection(topicOf)],
+    hooks: [replyLanguageHook(langOf)],
   };
 }
 

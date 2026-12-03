@@ -13,6 +13,23 @@ function inLanguage(request: string, lang: Lang): string {
   return `${request}\n\nWrite in ${LANG_NAMES[lang]}.`;
 }
 
+export const REPLY_LANGUAGE_LINES: Record<Lang, string> = {
+  zh: "〔回覆語言：台灣繁體中文與台灣日常用語〕",
+  en: "[Reply language: English]",
+  es: "[Idioma de respuesta: español]",
+};
+
+export function withReplyLanguage(said: string, lang: Lang): string {
+  return `${said}\n\n${REPLY_LANGUAGE_LINES[lang]}`;
+}
+
+export function withoutReplyLanguage(said: string): string {
+  for (const line of Object.values(REPLY_LANGUAGE_LINES)) {
+    if (said.endsWith(`\n\n${line}`)) return said.slice(0, -`\n\n${line}`.length);
+  }
+  return said;
+}
+
 export function lookupInput(term: string, lang: Lang): string {
   return inLanguage(term, lang);
 }

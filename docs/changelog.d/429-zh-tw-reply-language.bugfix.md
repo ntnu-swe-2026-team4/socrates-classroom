@@ -1,0 +1,1 @@
+- 中文對話回覆收斂為台灣繁體中文與台灣日常用語：`socrates` 與 `btw` extension 以 `beforeRequest` hook，在每次送出的請求裡把一行回覆語言提示（`prompts/assemble.ts` 的 `REPLY_LANGUAGE_LINES`）接在最後一則學生訊息尾端，只存在記憶體、不寫入 transcript，用來壓過學生簡體／他語輸入與舊對話的 recency bias；`socrates.md`／`.en`／`.es`／`btw.md` 說明這行由平台加上、只決定回覆語言，並精簡台灣用語規則。前端 `useDialogue`／`useBtw` 的 WebSocket `lang` 改跟隨即時的介面語言，對話中切換語言會帶新語言重連，回覆隨即改用新語言（#429）
