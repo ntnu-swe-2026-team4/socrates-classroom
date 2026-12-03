@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminActionSchema } from "@socrates/contract";
+import { AdminActionSchema, StoredAdminJsonCodec } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { z } from "zod";
@@ -50,6 +50,11 @@ async function actions(): Promise<Array<Record<string, unknown>>> {
   );
 }
 
+// Written JSON is enveloped ({ v: 1, data }); unwrap for payload assertions.
+function payload(column: unknown): unknown {
+  return StoredAdminJsonCodec.decode(JSON.parse(String(column)));
+}
+
 let admin: string;
 let student: string;
 
@@ -71,7 +76,7 @@ describe("admin action audit log (#359)", () => {
     });
     const createdRow = rows[0];
     expect(field(createdRow, "before_json")).toBeNull();
-    expect(JSON.parse(String(field(createdRow, "after_json")))).toEqual({
+    expect(payload(field(createdRow, "after_json"))).toEqual({
       provider: "openrouter",
       last4: "est1",
       maxConcurrency: null,
@@ -83,8 +88,8 @@ describe("admin action audit log (#359)", () => {
     expect(updated.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({ action: "admin_key.update", target: `admin_key:${key.id}` });
-    const before: unknown = JSON.parse(String(rows[0]?.before_json));
-    const after: unknown = JSON.parse(String(rows[0]?.after_json));
+    const before = payload(rows[0]?.before_json);
+    const after = payload(rows[0]?.after_json);
     expect(before).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: null, monthlyQuotaUsd: null });
     expect(after).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: 3, monthlyQuotaUsd: 5 });
     expect(JSON.stringify(rows[0])).not.toContain("sk-or-");
@@ -99,7 +104,7 @@ describe("admin action audit log (#359)", () => {
       action: "admin_key_model.upsert",
       target: `admin_key:${key.id}`,
     });
-    expect(JSON.parse(String(rows[0]?.after_json))).toMatchObject({
+    expect(payload(rows[0]?.after_json)).toMatchObject({
       model: "z-ai/glm-5.3-flash",
       maxConcurrency: 2,
     });
@@ -338,12 +343,12 @@ describe("admin action audit log (#359)", () => {
     const rows = await actions();
     const legRow = rows.find((row) => row.action === "admin_key_model.order");
     expect(legRow?.target).toBe(`admin_key:${key.id}`);
-    expect(JSON.parse(String(legRow?.after_json))).toEqual({
+    expect(payload(legRow?.after_json)).toEqual({
       models: ["z-ai/glm-4.7-flash", "z-ai/glm-5.3-flash"],
     });
     const keyRow = rows.find((row) => row.action === "admin_key.order");
     expect(keyRow?.target).toBe("admin_keys");
-    expect(JSON.parse(String(keyRow?.after_json))).toEqual({ keys: [key.id] });
+    expect(payload(keyRow?.after_json)).toEqual({ keys: [key.id] });
     expect(JSON.stringify(rows)).not.toContain("sk-or-");
   });
 });

@@ -1,4 +1,10 @@
-import type { ClassReport } from "@socrates/contract";
+import {
+  type ClassReport,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+  type StoredStudentReports,
+} from "@socrates/contract";
+import { z } from "zod";
 import { type Db, one, run } from "@socrates/lib";
 
 export const REPORT_STATUSES = ["pending", "ready", "partial", "failed"] as const;
@@ -23,6 +29,11 @@ export function isReportStatusTransition(from: ReportStatusOrNone, to: ReportSta
 
 export function isTerminalReportStatus(status: string): status is Exclude<ReportStatus, "pending"> {
   return status === "ready" || status === "partial" || status === "failed";
+}
+
+export interface CompletedReportData {
+  topicTitle: string;
+  students: StoredStudentReports;
 }
 
 export async function beginReportRun(db: Db, activityId: string, at: string): Promise<ReportRunBegin> {
@@ -50,11 +61,6 @@ export async function failPendingReport(db: Db, activityId: string, episode: num
   return (written.meta.changes ?? 0) > 0;
 }
 
-export interface CompletedReportData {
-  topicTitle: string;
-  students: string;
-}
-
 export async function completeReport(
   db: Db,
   activityId: string,
@@ -63,15 +69,14 @@ export async function completeReport(
   data: CompletedReportData,
   at: string,
 ): Promise<boolean> {
-  const teacher = JSON.stringify({
-    topicTitle: data.topicTitle,
-    classReport: outcome.kind === "ready" ? outcome.classReport : null,
-  });
+  const classReport = outcome.kind === "ready" ? outcome.classReport : null;
+  const teacher = JSON.stringify(z.encode(StoredTeacherReportCodec, { topicTitle: data.topicTitle, classReport }));
+  const students = JSON.stringify(z.encode(StoredStudentReportsCodec, data.students));
   const written = await run(
     db,
     `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, updated_at = $at
      WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode`,
-    { id: activityId, episode, status: outcome.kind, teacher, students: data.students, at },
+    { id: activityId, episode, status: outcome.kind, teacher, students, at },
   );
   return (written.meta.changes ?? 0) > 0;
 }

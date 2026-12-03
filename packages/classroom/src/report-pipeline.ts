@@ -5,6 +5,7 @@ import type {
   Indicator,
   Lang,
   ReportPosition,
+  StoredStudentReports,
   StudentAnalysis,
   ThinkingIndicators,
   ViolationSlice,
@@ -521,8 +522,8 @@ export function studentsPayloadOf(
   pseudonyms: Record<string, string>,
   rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
   classReport: ClassReport | null,
-): string {
-  const students: Record<string, unknown> = {};
+): StoredStudentReports {
+  const students: StoredStudentReports = {};
   for (const participant of roster) {
     const participantId = participant.id;
     const pseudonym = pseudonyms[participantId] ?? participantId;
@@ -536,5 +537,5 @@ export function studentsPayloadOf(
       positions: positionsOf(classReport, pseudonym),
     };
   }
-  return JSON.stringify(students);
+  return students;
 }

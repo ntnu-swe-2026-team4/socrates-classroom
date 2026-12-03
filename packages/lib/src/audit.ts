@@ -1,3 +1,5 @@
+import { StoredAdminJsonCodec } from "@socrates/contract";
+import { z } from "zod";
 import { batch, type Db, type SqlEntry } from "./d1";
 
 /** Closed vocabulary of audit action names. The feed API stays `string` (the
@@ -38,6 +40,10 @@ export interface AdminActionEntry {
  * Batch-composable audit row. Summaries MUST be plain JSON without key
  * material — last4 only.
  */
+function storedAdminJson(value: Record<string, unknown> | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  return JSON.stringify(z.encode(StoredAdminJsonCodec, value));
+}
 export function adminActionEntry(entry: AdminActionEntry): SqlEntry {
   return {
     sql: `INSERT INTO admin_actions (actor_id, action, target, before_json, after_json)
@@ -46,8 +52,8 @@ export function adminActionEntry(entry: AdminActionEntry): SqlEntry {
       actor: entry.actorId,
       action: entry.action,
       target: entry.target,
-      before: entry.before === undefined || entry.before === null ? null : JSON.stringify(entry.before),
-      after: entry.after === undefined || entry.after === null ? null : JSON.stringify(entry.after),
+      before: storedAdminJson(entry.before),
+      after: storedAdminJson(entry.after),
     },
   };
 }
