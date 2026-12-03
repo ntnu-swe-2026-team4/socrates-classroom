@@ -31,6 +31,8 @@ import {
   call,
   classroomWithActivity,
   cookieOf,
+  createClassroom,
+  field,
   frames,
   joinGuest,
   latestView,
@@ -39,6 +41,7 @@ import {
   promptInputOf,
   registerStudent,
   resultFrameOf,
+  startActivity,
   str,
 } from "./helpers";
 
@@ -80,6 +83,19 @@ async function sessionContext(thread: string, session: string): Promise<string> 
   return runInDurableObject(stub, async (instance) =>
     JSON.stringify(await instance.harness.session(session).messages()),
   );
+}
+
+async function activityWithTranslatableTopic(name: string) {
+  const classroom = await createClassroom(teacherCookie, name);
+  const response = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
+    method: "POST",
+    headers: { "Accept-Language": "zh", "Content-Type": "application/json", Cookie: teacherCookie },
+    body: JSON.stringify({ title: "車站的選擇", statement: "應該取消列車嗎？", prompts: ["為什麼？"] }),
+  });
+  expect(response.status).toBe(201);
+  const topicId = str(await response.json(), "id");
+  const activity = await startActivity(teacherCookie, classroom.classroomId, topicId);
+  return { ...activity, topicId };
 }
 
 beforeAll(async () => {
@@ -140,6 +156,87 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     expect(await sessionContext(thread, ROOT_SESSION)).toContain(
       JSON.stringify(topicBlock(topic.title, topic.statement)).slice(1, -1),
     );
+  });
+
+  it("joining students see the requested topic translation on the preview and activity page", async () => {
+    const activity = await activityWithTranslatableTopic("進場譯文班");
+    const guest = await joinGuest(activity.code, "西文進場生");
+    const invite = await call(`/api/activities/${activity.activityId}/invites`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie },
+    });
+    expect(invite.status).toBe(200);
+    const classroomInvite = await call(`/api/classrooms/${activity.classroomId}/invites`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "activity_guest", activityId: activity.activityId }),
+    });
+    expect(classroomInvite.status).toBe(201);
+    const headers = { "Accept-Language": "es", Cookie: guest.cookie };
+    const paths = [
+      `/api/join/${activity.code}`,
+      `/api/activities/${activity.activityId}`,
+      `/api/invites/${str(await invite.json(), "token")}`,
+      `/api/classroom-invites/${str(await classroomInvite.json(), "token")}`,
+    ];
+    for (const path of paths) {
+      const response = await call(path, { headers });
+      expect(response.status).toBe(200);
+      expect(field(await response.json(), "topic"), path).toMatchObject({ title: "車站的選擇" });
+    }
+
+    await run(
+      env.DB,
+      `INSERT INTO topic_translations (topic_id, lang, title, statement, prompts)
+       VALUES ($id, 'es', 'La decisión en la estación', '¿Deberíamos cancelar el tren?', '["¿Por qué?"]')`,
+      { id: activity.topicId },
+    );
+
+    for (const path of paths) {
+      const response = await call(path, { headers });
+      expect(response.status).toBe(200);
+      expect(field(await response.json(), "topic"), path).toMatchObject({
+        title: "La decisión en la estación",
+        statement: "¿Deberíamos cancelar el tren?",
+        prompts: ["¿Por qué?"],
+      });
+    }
+  });
+
+  it("the next Socrates turn reads a recently completed translation in the same dialogue", async () => {
+    const activity = await activityWithTranslatableTopic("對話譯文班");
+    const guest = await joinGuest(activity.code, "英文題目生");
+    const thread = `${activity.activityId}:${guest.participantId}`;
+    const socket = await connect(thread, guest.cookie, "en");
+    const rx = frames(socket);
+    const submit = async (id: string, input: string, answers: number) => {
+      socket.send(JSON.stringify({ type: "submit", id, input }));
+      await rx.until((f) => f.some((m) => m.type === "result" && m.id === id));
+      await rx.until(
+        (f) => (latestView(f)?.entries.filter((entry) => entry.kind === "pi.assistant").length ?? 0) >= answers,
+      );
+    };
+    try {
+      await rx.until((f) => f.some((m) => m.type === "hello"));
+      socket.send(JSON.stringify({ type: "watch" }));
+      await rx.until((f) => f.some((m) => m.type === "view"));
+      await submit("original", "I am unsure.", 1);
+      expect(await sessionContext(thread, ROOT_SESSION)).toContain("車站的選擇");
+
+      await run(
+        env.DB,
+        `INSERT INTO topic_translations (topic_id, lang, title, statement, prompts)
+         VALUES ($id, 'en', 'The decision at the station', 'Should we cancel the train?', '["Why?"]')`,
+        { id: activity.topicId },
+      );
+
+      await submit("translated", "I think we should.", 2);
+      expect(await sessionContext(thread, ROOT_SESSION)).toContain(
+        "## Topic: The decision at the station\\nShould we cancel the train?",
+      );
+    } finally {
+      socket.close();
+    }
   });
 
   it("a student connected with ?lang=en is answered through the English prompt", async () => {

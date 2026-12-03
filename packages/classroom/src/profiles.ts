@@ -16,6 +16,7 @@ import STUDENT_ENGAGEMENT_RAW from "./prompts/student-engagement.md?raw";
 import STUDENT_INDICATORS_RAW from "./prompts/student-indicators.md?raw";
 import STUDENT_REPORT_RAW from "./prompts/student-report.md?raw";
 import TOPIC_GEN_RAW from "./prompts/topic-gen.md?raw";
+import TOPIC_TRANSLATE_RAW from "./prompts/topic-translate.md?raw";
 
 export type ClassroomExtensionName =
   | "websearch"
@@ -26,6 +27,7 @@ export type ClassroomExtensionName =
 
 export type ClassroomProfileName =
   | "topic-gen"
+  | "topic-translate"
   | "student-report"
   | "student-indicators"
   | "student-engagement"
@@ -40,6 +42,14 @@ export const CLASSROOM_PROFILES = {
     maxTurns: 6,
     trafficClass: "batch",
     thinkingLevel: "high",
+  },
+  "topic-translate": {
+    name: "topic-translate",
+    instructions: TOPIC_TRANSLATE_RAW.trim(),
+    extensions: [],
+    maxTurns: 1,
+    trafficClass: "batch",
+    thinkingLevel: "low",
   },
   "student-report": {
     name: "student-report",

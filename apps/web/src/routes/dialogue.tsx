@@ -7,7 +7,7 @@ import { meOf } from "@/api/me";
 import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
-import { useT } from "@/i18n";
+import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/dialogue")({
   validateSearch: (
@@ -27,12 +27,15 @@ export const Route = createFileRoute("/dialogue")({
 });
 
 function DialoguePage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const me = useQuery(meQueryOptions);
   const { activityId: activityParam, slot, q, term } = Route.useSearch();
   const activityId = activityParam ?? readActivityId() ?? "";
-  const activityQuery = useQuery({ ...activityOptions(activityId, slot), enabled: activityId !== "" });
+  const activityQuery = useQuery({
+    ...activityOptions(activityId, apiLangOf(locale), slot),
+    enabled: activityId !== "",
+  });
   const activityRefetch = () => void activityQuery.refetch();
   const topic = activityQuery.data?.topic;
 

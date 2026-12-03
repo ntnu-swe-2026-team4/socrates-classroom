@@ -234,6 +234,14 @@ provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoi
 - **DO SQLite**：只有 pi 自己的 `pi_*` 表，應用程式不讀寫——agent 狀態與產品資料分離（D2）
 - **保留政策**：AI Gateway log/cache 關閉；Worker 觀測 log 不含 prompt 內容（judgment sink 只記 type/source）
 
+### 題目翻譯
+
+Migration `031_topic_translation.sql` 為 `topics` 新增 `source_lang`、`axes_source_lang`，沿用原文與 #383 的 partial unique indexes。`topic_translations` 以 `(topic_id, lang)` 儲存完成的文字與軸譯文。`topic_translation_jobs` 記錄來源語言辨識及各語言翻譯的狀態，與新題在同一 D1 `batch()` 提交。
+
+Worker 的 Cron Trigger 每分鐘處理一小批到期工作。D1 conditional update 取得有期限的 lease，寫入結果時依 token 確認工作仍由該次執行持有。暫時失敗經 backoff 重試。`packages/classroom` 的 `topic-translate` profile 使用 `runProfile` 與既有 [`createEndpoint` 契約](../reference/providers.md#9-createendpoint-契約)，依題目作者選擇 chain。無作者的系統題使用既有 admin BYOK 與 platform 路徑。管理端點將舊題排入同一流程。 [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+
+Classroom 負責讀取指定語言的題目。`apps/server` 以 port 注入 Dialogue，Socrates 在組裝 prompt 時依學生語言取得 `title` 與 `statement`。報告的立場軸使用 canonical 資料以維持位置對應。
+
 ## 7. 型別共享（`packages/contract` + Hono RPC）
 
 ```mermaid

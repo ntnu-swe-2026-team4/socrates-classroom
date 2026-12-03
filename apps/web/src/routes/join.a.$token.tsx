@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
-import { useT } from "@/i18n";
+import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/join/a/$token")({
   validateSearch: (search: Record<string, unknown>): { draft?: string } => ({
@@ -17,14 +17,14 @@ export const Route = createFileRoute("/join/a/$token")({
 function InvitePage() {
   const { token } = Route.useParams();
   const { draft } = Route.useSearch();
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [tos, setTos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const info = useQuery(inviteOptions(token));
+  const info = useQuery(inviteOptions(token, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
 
   const topic = info.data?.topic;

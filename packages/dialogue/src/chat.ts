@@ -43,6 +43,7 @@ class ActivityFinishedError extends Error {
 export interface ChatPorts {
   readonly liveProgressSink: LiveProgressSink;
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
+  readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
   readonly participantOf: (
     db: D1Database,
     activityId: string,
@@ -86,11 +87,13 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly liveProgress: LiveProgressProjection;
   readonly #participantOf: ChatPorts["participantOf"];
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
+  readonly #activityTopicText: ChatPorts["activityTopicText"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
     this.#participantOf = ports.participantOf;
     this.#teacherOfActivity = ports.teacherOfActivity;
+    this.#activityTopicText = ports.activityTopicText;
     this.liveProgress = new LiveProgressProjection(
       this.ctx,
       this.env.DB,
@@ -149,13 +152,8 @@ export class Chat extends DurableObject<DialogueEnv> {
       return null;
     }
     try {
-      const topic =
-        (await one<Topic>(
-          this.env.DB,
-          "SELECT t.title, t.statement FROM activities a JOIN topics t ON t.id = a.topic_id WHERE a.id = $id",
-          { id: name.activityId },
-        )) ?? null;
-      this.#topicCache = { kind: "loaded", topic };
+      const topic = await this.#activityTopicText(this.env.DB, name.activityId, await this.studentLang());
+      this.#topicCache = emptyTopicCache();
       return topic;
     } catch (error) {
       console.warn("[chat] topic load failed", error instanceof Error ? error.name : typeof error);
