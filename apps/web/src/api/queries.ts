@@ -1,4 +1,14 @@
-import type { CalendarEvent } from "@socrates/contract";
+import type {
+  AdminUsageBreakdownQuery,
+  AdminUsageDetailQuery,
+  AdminUsageSeriesQuery,
+  AdminUsageTotalsQuery,
+  CalendarEvent,
+  UsageBreakdownQuery,
+  UsageDetailQuery,
+  UsageSeriesQuery,
+  UsageTotalsQuery,
+} from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { api, ApiError } from "@/api";
@@ -312,5 +322,65 @@ export function myReportsOptions(userId: string) {
     ...classroomPage,
     queryKey: ["myReports", userId],
     queryFn: ({ pageParam }) => api.classroom.myReports(pageParam || undefined),
+  });
+}
+
+export function usageSeriesOptions(query: UsageSeriesQuery) {
+  return queryOptions({
+    queryKey: ["usage-series", query],
+    queryFn: () => api.usageSeries(query),
+  });
+}
+
+export function usageBreakdownOptions(query: UsageBreakdownQuery) {
+  return queryOptions({
+    queryKey: ["usage-breakdown", query],
+    queryFn: () => api.usageBreakdown(query),
+  });
+}
+
+export function usageTotalsOptions(query: UsageTotalsQuery) {
+  return queryOptions({
+    queryKey: ["usage-totals", query],
+    queryFn: () => api.usageTotals(query),
+  });
+}
+
+export function usageDetailOptions(query: UsageDetailQuery) {
+  return infiniteQueryOptions({
+    queryKey: ["usage-detail", query],
+    queryFn: ({ pageParam }) => api.usageDetail({ ...query, cursor: pageParam }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+export function adminUsageSeriesOptions(query: AdminUsageSeriesQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-series", query],
+    queryFn: () => api.adminUsageSeries(query),
+  });
+}
+
+export function adminUsageBreakdownOptions(query: AdminUsageBreakdownQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-breakdown", query],
+    queryFn: () => api.adminUsageBreakdown(query),
+  });
+}
+
+export function adminUsageTotalsOptions(query: AdminUsageTotalsQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-totals", query],
+    queryFn: () => api.adminUsageTotals(query),
+  });
+}
+
+export function adminUsageDetailOptions(query: AdminUsageDetailQuery) {
+  return infiniteQueryOptions({
+    queryKey: ["admin-usage-detail", query],
+    queryFn: ({ pageParam }) => api.adminUsageDetail({ ...query, cursor: pageParam }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor,
   });
 }

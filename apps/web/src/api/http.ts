@@ -7,6 +7,10 @@ import type {
   ActivitySlots,
   ActivityStarted,
   AdminAction,
+  AdminUsageBreakdownQuery,
+  AdminUsageDetailQuery,
+  AdminUsageSeriesQuery,
+  AdminUsageTotalsQuery,
   AdminOverview,
   AdminProviderChain,
   AdminTeacherKeyStatus,
@@ -45,6 +49,14 @@ import type {
   SoloThread,
   SoloThreadCreateInput,
   SoloThreadUpdateInput,
+  UsageBreakdown,
+  UsageBreakdownQuery,
+  UsageDetailPage,
+  UsageDetailQuery,
+  UsageSeries,
+  UsageSeriesQuery,
+  UsageTotals,
+  UsageTotalsQuery,
   TeacherKeyEcho,
   TeacherKeyModelEcho,
   TeacherKeyStatus,
@@ -165,6 +177,14 @@ export interface Api {
   adminTeacherKeys(): Promise<AdminTeacherKeyStatus[]>;
   setAdminTeacherKeyDisabled(userId: string, provider: string, disabled: boolean): Promise<void>;
   adminPlatformChain(): Promise<AdminProviderChain>;
+  usageSeries(query: UsageSeriesQuery): Promise<UsageSeries>;
+  usageBreakdown(query: UsageBreakdownQuery): Promise<UsageBreakdown>;
+  usageTotals(query: UsageTotalsQuery): Promise<UsageTotals>;
+  usageDetail(query: UsageDetailQuery): Promise<UsageDetailPage>;
+  adminUsageSeries(query: AdminUsageSeriesQuery): Promise<UsageSeries>;
+  adminUsageBreakdown(query: AdminUsageBreakdownQuery): Promise<UsageBreakdown>;
+  adminUsageTotals(query: AdminUsageTotalsQuery): Promise<UsageTotals>;
+  adminUsageDetail(query: AdminUsageDetailQuery): Promise<UsageDetailPage>;
   postAdminNotification(input: { title: string; body: string }): Promise<Notification>;
   joinByCode(code: string): Promise<JoinInfo>;
   joinAsGuest(code: string, input: { name?: string; tosAccepted: boolean }): Promise<JoinResult>;
@@ -610,6 +630,30 @@ export const httpApi: Api = {
   },
   async adminPlatformChain() {
     return unwrap(await client.admin["platform-chain"].$get());
+  },
+  async usageSeries(query) {
+    return unwrap(await client.settings.usage.series.$get({ query: { ...query } }));
+  },
+  async usageBreakdown(query) {
+    return unwrap(await client.settings.usage.breakdown.$get({ query: { ...query } }));
+  },
+  async usageTotals(query) {
+    return unwrap(await client.settings.usage.totals.$get({ query: { ...query } }));
+  },
+  async usageDetail(query) {
+    return unwrap(await client.settings.usage.detail.$get({ query: { ...query, limit: String(query.limit) } }));
+  },
+  async adminUsageSeries(query) {
+    return unwrap(await client.admin.usage.series.$get({ query: { ...query } }));
+  },
+  async adminUsageBreakdown(query) {
+    return unwrap(await client.admin.usage.breakdown.$get({ query: { ...query } }));
+  },
+  async adminUsageTotals(query) {
+    return unwrap(await client.admin.usage.totals.$get({ query: { ...query } }));
+  },
+  async adminUsageDetail(query) {
+    return unwrap(await client.admin.usage.detail.$get({ query: { ...query, limit: String(query.limit) } }));
   },
   async postAdminNotification(input) {
     return unwrap(await client.admin.notifications.$post({ json: NotificationInputSchema.parse(input) }));
