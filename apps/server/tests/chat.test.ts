@@ -18,7 +18,7 @@ import { encryptKey } from "@socrates/gateway/secret-box";
 
 import { all, batch, one, run } from "@socrates/lib/d1";
 import type { Chat } from "@socrates/dialogue/chat";
-import { fauxSocraticScript } from "@socrates/dialogue/dialogue-core";
+import { fauxSocraticReply } from "@socrates/dialogue/dialogue-core";
 import {
   SOCRATES_PROMPTS,
   socratesExtension,
@@ -165,7 +165,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const capture = (context: TranscriptContext) => {
       const last = context.messages.filter((message) => message.role === "user").at(-1);
       requested.push(typeof last?.content === "string" ? last.content : JSON.stringify(last?.content));
-      return fauxSocraticScript(context);
+      return fauxSocraticReply(undefined, context);
     };
     const replyVia = async (lang: string, input: string, answers: number) => {
       await runInDurableObject<Chat, void>(stub, (instance) => {
