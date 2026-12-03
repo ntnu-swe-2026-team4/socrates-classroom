@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import type { Lang } from "@socrates/contract";
 
 export const locales = ["zh-TW", "en", "es"] as const;
 export const LANGS = [
@@ -7,6 +8,10 @@ export const LANGS = [
   { code: "es", label: "Español" },
 ] as const;
 export type Locale = (typeof locales)[number];
+
+export function apiLangOf(locale: Locale): Lang {
+  return locale === "zh-TW" ? "zh" : locale;
+}
 
 const messages = {
   "zh-TW": {
@@ -186,6 +191,8 @@ const messages = {
     setup_title: "開課",
     setup_class_label: "教室名稱",
     setup_topic_title: "自訂主題標題",
+    setup_topic_language: "題目語言",
+    setup_axes_language: "價值軸語言",
     setup_class_placeholder: "例如：公民課 · 第四週",
     setup_topic_custom: "自訂",
     setup_topic_ai: "AI 生成",
@@ -1071,6 +1078,8 @@ const messages = {
     setup_title: "New class",
     setup_class_label: "Classroom name",
     setup_topic_title: "Custom topic title",
+    setup_topic_language: "Topic language",
+    setup_axes_language: "Value axes language",
     setup_class_placeholder: "e.g. Civics · Week 4",
     setup_topic_custom: "Custom",
     setup_topic_ai: "AI generate",
@@ -2018,6 +2027,8 @@ const messages = {
     setup_title: "Nueva clase",
     setup_class_label: "Nombre del aula",
     setup_topic_title: "Título del tema personalizado",
+    setup_topic_language: "Idioma del tema",
+    setup_axes_language: "Idioma de los ejes de valores",
     setup_class_placeholder: "p. ej. Cívica · Semana 4",
     setup_topic_custom: "Personalizado",
     setup_topic_ai: "Generar con IA",

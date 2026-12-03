@@ -16,7 +16,7 @@ import { meOf } from "@/api/me";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
-import { type MessageKey, useT } from "@/i18n";
+import { apiLangOf, type MessageKey, useI18n, useT } from "@/i18n";
 import { indicatorsToGoals } from "@/lib/thinking";
 
 export const Route = createFileRoute("/report/$id")({
@@ -34,7 +34,7 @@ const ENGAGEMENT_DIMENSIONS = [
 ] as const satisfies ReadonlyArray<readonly [keyof Engagement, MessageKey]>;
 
 function ReportPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [view, setView] = useState<"group" | "individual">("group");
@@ -42,7 +42,7 @@ function ReportPage() {
   const report = useQuery(reportOptions(id));
   const err = report.isError && report.error instanceof ApiError ? report.error : null;
   const failed = err?.code === "report_failed";
-  const activity = useQuery({ ...activityOptions(id), enabled: failed });
+  const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
   const rooms = useQuery({ ...classroomsOptions, enabled: failed });
 
   if (report.isPending || (failed && (activity.isPending || rooms.isPending))) {
