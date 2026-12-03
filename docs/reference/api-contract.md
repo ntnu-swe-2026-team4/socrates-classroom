@@ -556,6 +556,29 @@ admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫�
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/admin/actions?limit&cursor` → `{items: AdminAction[], nextCursor}` | requireAdmin；新到舊（`id` DESC），`limit` 預設 30、上限 100，`cursor`＝上一頁最後一筆 `id`；匿名 401／非 admin 403 |
 
+### 9.5 LLM 用量觀測（#627）
+
+既有 usage 表（`teacher_key_usage` migration 009／`admin_key_usage` migration 022，credential attribution 語意繼承 #356）的時間序列聚合 API。**單一 GROUP BY 查詢**（拒絕 N+1：每 bucket 一輪查詢的 round-trip 與 D1 per-query 開銷不可接受；也拒絕 rollup 預聚合表——寫入放大不適合低頻觀測場景）。索引：`teacher_key_usage(user_id, created_at)`、`teacher_key_usage(created_at)`、`admin_key_usage(created_at)`（migration 030），range scan 不落全表掃描。
+
+- **Bucket 語意**：一律 UTC 對齊（`hour`／`day` 由 ISO `created_at` 前綴切格；`week`＝ISO 8601 週，週一 00:00 UTC 起算）。每個 bucket 是 half-open 區間 `[from, to)`；detail 的 `at` 自動 snap 到 bucket 格線，視窗 `[at, at + bucket size)`。拒絕 local-timezone bucketing：DST 使 bucket 寬度不均、破壞 index-friendly prefix range 與確定性；前端以「UTC」標示時間軸。
+- **teacher endpoints**（`requireUser`）：資料範圍由 query builder（`teacherUsageScope`）從 session user 派生 `user_id = $uid`——契約中不存在可指定他人 id 的參數，「讀別人的用量」不可表示，而非 if 防護；teacher 永遠讀不到 `admin_key_usage`（無 source 參數，傳了也被忽略）。
+- **admin endpoints**（`requireAdmin`）：`source` 過濾 `all`＝`teacher_key_usage UNION ALL admin_key_usage`（單一 grouped scan，range 條件 pushdown 進每個 arm）、`platform`＝僅平台池、`teacher`＝僅 teacher 池。`dimension` 額外支援 `credential`（`teacher:<userId>`／`admin:<keyId>`，即 #356 歸因語意）。
+- **驗證**：`bucket` ∈ `hour\|day\|week`（預設 `day`）；`from`/`to` 為 ISO datetime，`from` ≥ `to` → 422 `validation`；跨幅上限 366 天；未指定時 `to`＝now、`from`＝`to` −（hour 48h／day 90d／week 365d）。`breakdown` 結果上限 200 筆（依 `totalTokens` DESC、`costUsd` DESC、key ASC 排名）。detail `limit` 預設 30、上限 100（`limit+1` keyset 分頁，cursor＝`[createdAt, source:id]` base64，走訪序與 cursor tuple 一致；篡改 cursor → 422）。
+- **回應 shape**（contract `UsageSeriesSchema`／`UsageBreakdownSchema`／`UsageTotalsSchema`／`UsageDetailPageSchema`）：`series` 回 `{bucket, from, to, points: {bucketStart, requests, inputTokens, outputTokens, totalTokens, costUsd}[]}`（稀疏——僅非空 bucket；前端補滿零格）；`breakdown` 回 `{dimension, items: {key, ...totals}[]}`；`detail` 每筆含 `{id, createdAt, source, provider, model, inputTokens, outputTokens, totalTokens, costUsd}`。
+- **#474 前瞻相容**：未來 `cache_read`/`cache_write`/`reasoning` 欄與 nullable `cost_usd`（未定價語意＝`costUsd` 計 0、僅計入 `requests`）為 additive 欄位擴充，不破壞本契約。
+- **guards**：teacher endpoints 匿名 401；admin endpoints 完整三方 401／403（`forbidden`）／2xx（#358 慣例）。
+
+| Operation                                                                                                | 說明                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /api/settings/usage/series?bucket&from&to` → `UsageSeries`                                          | requireUser；teacher 自己的 usage（query builder 級 `user_id` 過濾）            |
+| `GET /api/settings/usage/breakdown?dimension=provider\|model&from&to` → `UsageBreakdown`                 | requireUser；provider/model 維度排名                                            |
+| `GET /api/settings/usage/totals?from&to` → `UsageTotals`                                                 | requireUser；區間總計                                                           |
+| `GET /api/settings/usage/detail?bucket&at&limit&cursor` → `UsageDetailPage`                              | requireUser；單一 bucket 的請求級明細，keyset 分頁                              |
+| `GET /api/admin/usage/series?source&bucket&from&to` → `UsageSeries`                                      | requireAdmin；`source=all\|platform\|teacher`，兩池單一 UNION ALL grouped query |
+| `GET /api/admin/usage/breakdown?source&dimension=provider\|model\|credential&from&to` → `UsageBreakdown` | requireAdmin；`credential` 維度＝#356 歸因語意                                  |
+| `GET /api/admin/usage/totals?source&from&to` → `UsageTotals`                                             | requireAdmin                                                                    |
+| `GET /api/admin/usage/detail?source&bucket&at&limit&cursor` → `UsageDetailPage`                          | requireAdmin；明細含 `source`（`teacher`\|`admin`）                             |
+
 ## 10. 錯誤碼
 
 `code` 為 shared 的 `ErrorCode` literal union＋`ApiError`（帶型別 `code`），呼叫端 switch 窮舉有編譯期檢查。
