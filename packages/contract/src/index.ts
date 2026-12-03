@@ -203,6 +203,46 @@ export interface ViolationSlice {
   excerpt: string;
 }
 
+export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
+
+export const CHAT_TURN_EVENT_VERSION = 1;
+export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation"] as const;
+export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
+
+interface ChatTurnEventBase {
+  version: typeof CHAT_TURN_EVENT_VERSION;
+  entryId: number;
+  turn: number;
+  occurredAt: number;
+}
+
+export type ChatTurnEvent =
+  | (ChatTurnEventBase & { kind: "message"; role: "user" | "assistant"; text: string })
+  | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
+  | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string });
+
+const ChatTurnEventBaseSchema = z.object({
+  version: z.literal(CHAT_TURN_EVENT_VERSION),
+  entryId: z.number().int().min(1),
+  turn: z.number().int().min(0),
+  occurredAt: z.number(),
+});
+
+export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("message"), role: z.enum(["user", "assistant"]), text: z.string() }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("emotion"),
+    emotion: z.enum(EMOTIONS),
+    confidence: z.number().min(0).max(1).nullable(),
+  }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("violation"),
+    violationType: z.enum(VIOLATION_TYPES),
+    excerpt: z.string(),
+  }),
+]);
+
 export const ReportPositionSchema = z.object({
   axis: z.string(),
   view: z.string(),
@@ -758,13 +798,6 @@ export class ApiError extends Error {
   ) {
     super(code);
   }
-}
-export interface LiveProgress {
-  lastEntryId: number;
-  rounds: number;
-  lastActiveAt: number | null;
-  flags: LiveFlag[];
-  tone: LiveTone | null;
 }
 
 export * from "./reports";
