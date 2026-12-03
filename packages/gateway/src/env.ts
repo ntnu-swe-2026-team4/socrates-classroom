@@ -8,7 +8,6 @@ export interface LlmEnv {
   RoutingLedger?: LlmLedgerNamespace;
   BYOK_ENC_KEY?: string;
   LLM_PROVIDER?: string;
-  DGX_BASE_URL?: string;
   FAUX_TOKENS_PER_SECOND?: string;
   SEND_EMAIL?: SendEmailBinding;
   ALERT_FROM_EMAIL?: string;

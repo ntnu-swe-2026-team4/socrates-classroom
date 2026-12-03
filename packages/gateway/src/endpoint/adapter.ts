@@ -16,7 +16,6 @@ import {
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
-import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { createAI } from "agents/models/pi-ai";
@@ -125,45 +124,6 @@ function firstResolvable(models: MutableModels): Model<Api> | undefined {
   return undefined;
 }
 
-function registerDgx(ports: LlmEndpointPorts, models: MutableModels): void {
-  const def = gatewayConfig.providers["dgx-spark"];
-  const baseUrl = def?.baseUrlEnv ? ports.envSecretOf(def.baseUrlEnv) : undefined;
-  if (def?.kind !== "openai-completions" || !baseUrl) return;
-  const model = def.models?.[0];
-  if (!model) return;
-  if (model.contextWindow === undefined || model.maxTokens === undefined) {
-    throw new Error("providers.config.yaml: dgx-spark model requires contextWindow and maxTokens");
-  }
-  const provider = createProvider({
-    id: "dgx-spark",
-    name: "dgx-spark",
-    baseUrl,
-    auth: {
-      apiKey: {
-        name: "DGX (team-hosted, keyless)",
-        resolve: async () => ({ auth: { apiKey: "keyless" }, source: "keyless" }),
-      },
-    },
-    models: [
-      {
-        id: model.id,
-        name: model.id,
-        api: "openai-completions",
-        provider: "dgx-spark",
-        baseUrl,
-        reasoning: model.reasoning ?? false,
-        input: model.input ?? ["text"],
-        contextWindow: model.contextWindow,
-        maxTokens: model.maxTokens,
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        ...(def.compat ? { compat: def.compat } : {}),
-      },
-    ],
-    api: { "openai-completions": openAICompletionsApi() },
-  });
-  models.setProvider(provider);
-}
-
 function fauxBundleOf(tokensPerSecond?: number): ModelsBundle {
   const faux = fauxProvider(tokensPerSecond ? { tokensPerSecond, tokenSize: { min: 2, max: 4 } } : {});
   const models = createModels();
@@ -198,7 +158,6 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
     models.setProvider(wrapped);
     fallbackHead = models.getModel(head.provider, head.model);
   }
-  registerDgx(ports, models);
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf().default, faux: null };
 }
 
