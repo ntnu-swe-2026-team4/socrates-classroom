@@ -28,7 +28,8 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-function stepConfig(): WorkflowStepConfig {
+/** Step retry policy, exported for the red-on-revert config lock. */
+export function reportStepConfig(): WorkflowStepConfig {
   const { report } = gatewayConfig;
   // No per-step wall-clock timeout: the old alarmTimeoutMs was a re-arm interval
   // (the in-flight generation was never aborted), and the gateway's provider
@@ -60,7 +61,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
 
   async run(event: Readonly<WorkflowEvent<ReportWorkflowParams>>, step: WorkflowStep): Promise<void> {
     const { activityId, episode, axes } = event.payload;
-    const config = stepConfig();
+    const config = reportStepConfig();
     try {
       await step.do("verify-current", config, () => assertCurrentRun(this.deps, activityId, episode));
       const ctx = await step.do("load-context", config, () => loadActivityContext(this.deps, activityId));
@@ -160,7 +161,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     rendered: Map<string, { text: string; violations: RawTranscript["violations"] }>,
     classReport: ClassReport | null,
   ): Promise<void> {
-    await step.do("persist", stepConfig(), () =>
+    await step.do("persist", reportStepConfig(), () =>
       completeReport(
         this.deps.db,
         activityId,

@@ -14,6 +14,8 @@ import {
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
 import { startReport } from "@socrates/classroom/report-launch";
+import { reportStepConfig } from "@socrates/classroom/report-workflow";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import {
   createGuestParticipant,
   displayKindOf,
@@ -24,7 +26,6 @@ import {
 } from "@socrates/classroom/services/members";
 import { backfillTargets, liveAggregateOf, studentLiveStatusOf } from "@socrates/classroom/services/activity-live";
 import { transcriptOfEventRows } from "@socrates/classroom/services/chat-transcripts";
-import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -237,6 +238,21 @@ describe("report store conditional writes", () => {
 });
 
 describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
+  it("workflow steps retry with the gateway-bounded policy and no wall-clock timeout (red-on-revert for the round-1 review fix)", () => {
+    const config = reportStepConfig();
+    expect(config).toEqual({
+      retries: {
+        limit: gatewayConfig.report.alarmAttempts - 1,
+        delay: gatewayConfig.report.alarmBackoffMs,
+        backoff: "linear",
+      },
+    });
+    // The old alarmTimeoutMs was a re-arm interval, never an abort; a per-step
+    // timeout would kill healthy slow generations (thinking TTFT is legal up to
+    // the gateway stall guard ~600s).
+    expect("timeout" in config).toBe(false);
+  });
+
   it("startReport stamps run_episode 1 and the run lands ready; a ready report is terminal", async () => {
     const created = await classroomWithActivity(teacherCookie, "重跑班");
     expect(await startReport(env, { activityId: created.activityId })).toBe("started");
