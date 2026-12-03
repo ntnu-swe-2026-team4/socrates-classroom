@@ -238,7 +238,7 @@ describe("report store conditional writes", () => {
 });
 
 describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
-  it("workflow steps retry with the gateway-bounded policy and no wall-clock timeout (red-on-revert for the round-1 review fix)", () => {
+  it("workflow steps retry with the gateway-bounded policy and no wall-clock timeout (#531)", () => {
     const config = reportStepConfig();
     expect(config).toEqual({
       retries: {
