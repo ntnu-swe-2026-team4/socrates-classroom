@@ -106,6 +106,12 @@ function toErrorCode(raw: string | undefined): ErrorCode {
   return ERROR_CODES.find((code) => code === raw) ?? "internal_error";
 }
 
+export interface AdminActionFilters {
+  since?: string;
+  until?: string;
+  target?: string;
+}
+
 export interface KeyProviderInfo {
   id: string;
   name: string;
@@ -145,7 +151,10 @@ export interface Api {
   notifications(): Promise<NotificationFeed>;
   markNotificationsSeen(): Promise<void>;
   adminOverview(): Promise<AdminOverview>;
-  adminActions(cursor?: number): Promise<{ items: AdminAction[]; nextCursor: number | null }>;
+  adminActions(
+    filters?: AdminActionFilters,
+    cursor?: number,
+  ): Promise<{ items: AdminAction[]; nextCursor: number | null }>;
   listAdminKeys(): Promise<AdminKeyStatus[]>;
   createAdminKey(input: {
     provider: string;
@@ -552,8 +561,12 @@ export const httpApi: Api = {
   async adminOverview() {
     return unwrap(await client.admin.overview.$get());
   },
-  async adminActions(cursor) {
-    const query = cursor === undefined ? {} : { cursor: String(cursor) };
+  async adminActions(filters, cursor) {
+    const query: { cursor?: string; since?: string; until?: string; target?: string } = {};
+    if (cursor !== undefined) query.cursor = String(cursor);
+    if (filters?.since !== undefined) query.since = filters.since;
+    if (filters?.until !== undefined) query.until = filters.until;
+    if (filters?.target !== undefined) query.target = filters.target;
     return unwrap(await client.admin.actions.$get({ query }));
   },
   async listAdminKeys() {

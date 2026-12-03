@@ -579,11 +579,11 @@ interface ViolationSlice {
 
 ### 9.4 管理員：動作稽核（#359；母單 #353）
 
-admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫入以同一個 D1 `batch()` 提交——稽核失敗即整個操作失敗。`admin_actions`（migration 023）：`{id, actorId, action, target, before, after, createdAt}`；`before`／`after` 為純 JSON 摘要，**MUST NOT 含 key 素材**（last4-only）；`actor_id` FK `users` ON DELETE SET NULL（#233 慣例——帳號刪除保留紀錄、actor 為 null）。動作命名：`admin_key.create`／`admin_key.update`／`admin_key.delete`／`admin_key_model.upsert`／`admin_key_model.delete`／`admin_key.order`／`admin_key_model.order`（#390）；ZDR 核可（#357）與 teacher key 代管停用（#360）落地時寫入同一表。
+admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫入以同一個 D1 `batch()` 提交——稽核失敗即整個操作失敗。`admin_actions`（migration 023）：`{id, actorId, action, target, before, after, createdAt}`；`before`／`after` 為純 JSON 摘要，**MUST NOT 含 key 素材**（last4-only）；`actor_id` FK `users` ON DELETE SET NULL（#233 慣例——帳號刪除保留紀錄、actor 為 null）。動作命名：`admin_key.create`／`admin_key.update`／`admin_key.delete`／`admin_key_model.upsert`／`admin_key_model.delete`／`admin_key.order`／`admin_key_model.order`（#390）；ZDR 核可（#357）與 teacher key 代管停用（#360）落地時寫入同一表。admin 面板的其餘寫入同樣不例外：`admin_user.create`／`admin_user.disable`／`admin_user.enable`（#359 收斂）、`settings.report_axes`（report axes policy 更新）、`notification.broadcast`（系統通知發送）。
 
-| Operation                                                                    | 說明                                                                                                                |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/actions?limit&cursor` → `{items: AdminAction[], nextCursor}` | requireAdmin；新到舊（`id` DESC），`limit` 預設 30、上限 100，`cursor`＝上一頁最後一筆 `id`；匿名 401／非 admin 403 |
+| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/actions?limit&cursor&since&until&target` → `{items: AdminAction[], nextCursor}` | requireAdmin；新到舊（`id` DESC），`limit` 預設 30、上限 100，`cursor`＝上一頁最後一筆 `id`；匿名 401／非 admin 403。篩選（#359 console 收尾）：`since`／`until`＝ISO datetime 邊界（含端點，`created_at` 字串比較）；`target`＝target 前綴比對（`LIKE '…%'`，`%`／`_`／`\` 皆 escape），如 `admin_key` 涵蓋該 key 全部動作、`user:<id>` 只看該帳號 |
 
 ## 10. 錯誤碼
 
