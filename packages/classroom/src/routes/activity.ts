@@ -45,6 +45,7 @@ import {
 import { publishClassroom } from "../classroom-events";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { storedTranscriptsOf } from "../services/chat-transcripts";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -73,9 +74,10 @@ interface SlotRow {
 
 async function slotStats(env: ClassroomEnv, activityId: string, slot: SlotRow): Promise<ActivitySlot> {
   try {
-    const stub = env.Chat.get(env.Chat.idFromName(`${activityId}:${slot.id}`));
-    const { messages } = await stub.transcript();
-    const said = messages.filter((message) => message.role === "user").map((message) => message.text);
+    const transcripts = await storedTranscriptsOf(env.DB, activityId, [slot.id]);
+    const said = (transcripts.get(slot.id)?.messages ?? [])
+      .filter((message) => message.role === "user")
+      .map((message) => message.text);
     return {
       id: slot.id,
       name: slot.display_name,
@@ -136,19 +138,17 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      if (!snapshot.finishedAt) {
-        const selected = backfillTargets(
-          snapshot.students,
-          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-          LIVE_BACKFILL_PER_POLL,
+      // One-time checkpoint-guarded backfill: drain the DO entry logs of participants the
+      // read model has never seen. Finished activities are included so their panels heal too.
+      const selected = backfillTargets(
+        snapshot.students,
+        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+        LIVE_BACKFILL_PER_POLL,
+      );
+      if (selected.length) {
+        c.executionCtx.waitUntil(
+          Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
         );
-        if (selected.length) {
-          c.executionCtx.waitUntil(
-            Promise.allSettled(
-              selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).scheduleLiveProgress()),
-            ),
-          );
-        }
       }
       return c.json(snapshot);
     })

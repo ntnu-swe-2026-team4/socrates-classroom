@@ -1,21 +1,16 @@
-import type { ViolationType } from "@socrates/contract";
 import type { LlmEnv } from "@socrates/gateway/env";
 import type { RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
 import type { Context } from "hono";
 
-export interface ChatTranscriptStub {
-  transcript(): Promise<{
-    messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
-    violations: Array<{ turn: number; type: ViolationType; excerpt: string }>;
-  }>;
-  scheduleLiveProgress(): Promise<void>;
+export interface ChatStub {
+  projectAll(): Promise<void>;
   disconnectMember(userId: string): Promise<void>;
 }
 
 export interface ChatNamespace {
-  get(id: DurableObjectId): ChatTranscriptStub;
+  get(id: DurableObjectId): ChatStub;
   idFromName(name: string): DurableObjectId;
-  getByName(name: string): ChatTranscriptStub;
+  getByName(name: string): ChatStub;
 }
 
 export interface ReportRunnerStub {

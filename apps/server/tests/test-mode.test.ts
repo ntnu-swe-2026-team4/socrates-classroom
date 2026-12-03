@@ -217,8 +217,12 @@ describe("test mode (#134): parallel dialogues and report", () => {
       await speak(`${activityId}:${entry.id}`, teacher, must(questions[index], `question ${index}`));
     }
 
-    const stats = await slotsOf(activityId);
-    expect(stats.slots.map((slot) => slot.rounds)).toEqual([1, 1, 1]);
+    await expect
+      .poll(async () => (await slotsOf(activityId)).slots.map((slot) => slot.rounds), {
+        timeout: 20_000,
+        interval: 500,
+      })
+      .toEqual([1, 1, 1]);
 
     const first = await connect(`${activityId}:${slots[0]?.id}`, teacher);
     const rx = frames(first);
