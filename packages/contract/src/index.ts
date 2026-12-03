@@ -687,6 +687,9 @@ export type AdminAction = z.infer<typeof AdminActionSchema>;
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
+  since: z.iso.datetime().optional(),
+  until: z.iso.datetime().optional(),
+  target: z.string().trim().min(1).max(200).optional(),
 });
 
 export const ViolationChoiceSchema = z.object({

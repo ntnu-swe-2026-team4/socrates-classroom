@@ -10,8 +10,9 @@ import {
   type AdminUser,
   type ReportAxesPolicy,
 } from "@socrates/contract";
-import { all, type Db, one, run } from "@socrates/lib";
+import { all, type Db, one } from "@socrates/lib";
 import { hashPassword } from "@socrates/lib";
+import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
 import {
   fail,
   guardAdmin,
@@ -86,21 +87,31 @@ async function loadAdminUser(db: D1Database, id: string): Promise<AdminUser | nu
 
 export interface AdminPorts {
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
-  setReportAxesPolicy(db: Db, value: ReportAxesPolicy): Promise<void>;
+  setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
 }
 
 export function adminRoutes(ports: AdminPorts) {
   return new Hono<AppEnv>()
     .get("/admin/actions", guardAdmin(), validateQuery(AdminActionsQuerySchema), async (c) => {
-      const { limit, cursor } = c.req.valid("query");
+      const { limit, cursor, since, until, target } = c.req.valid("query");
+      const targetPattern = target === undefined ? null : target.replace(/[\\%_]/g, "\\$&");
       const rows = await all<AdminActionRow>(
         c.env.DB,
         `SELECT id, actor_id, action, target, before_json, after_json, created_at
          FROM admin_actions
          WHERE ($cursor IS NULL OR id < $cursor)
+           AND ($since IS NULL OR created_at >= $since)
+           AND ($until IS NULL OR created_at <= $until)
+           AND ($target IS NULL OR target LIKE $target || '%' ESCAPE '\\')
          ORDER BY id DESC
          LIMIT $limit`,
-        { cursor: cursor ?? null, limit: limit + 1 },
+        {
+          cursor: cursor ?? null,
+          since: since ?? null,
+          until: until ?? null,
+          target: targetPattern,
+          limit: limit + 1,
+        },
       );
       const page = rows.slice(0, limit);
       return c.json({
@@ -136,21 +147,32 @@ export function adminRoutes(ports: AdminPorts) {
       rateLimit("admin-create-user", 30),
       validateJson(AdminUserCreateInputSchema),
       async (c) => {
+        const actor = requireAdmin(c);
         const input = c.req.valid("json");
         const id = newId("u_");
         const hash = await hashPassword(input.password);
         try {
-          await run(
+          await batchWithAdminAction(
             c.env.DB,
-            `INSERT INTO users (id, name, email, password_hash, lang, email_verified_at, created_at)
+            [
+              {
+                sql: `INSERT INTO users (id, name, email, password_hash, lang, email_verified_at, created_at)
            VALUES ($id, $name, $email, $hash, $lang, $at, $at)`,
+                params: {
+                  id,
+                  name: input.name,
+                  email: input.email,
+                  hash,
+                  lang: langOf(c),
+                  at: nowIso(),
+                },
+              },
+            ],
             {
-              id,
-              name: input.name,
-              email: input.email,
-              hash,
-              lang: langOf(c),
-              at: nowIso(),
+              actorId: actor.id,
+              action: "admin_user.create",
+              target: `user:${id}`,
+              after: { name: input.name, email: input.email },
             },
           );
         } catch (error) {
@@ -173,12 +195,23 @@ export function adminRoutes(ports: AdminPorts) {
       if (!target) fail(404, "not_found");
       const disabled = input.disabled;
       if (disabled && target.id === actor.id) fail(409, "conflict");
-      await run(
+      await batchWithAdminAction(
         c.env.DB,
-        `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`,
+        [
+          {
+            sql: `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`,
+            params: {
+              id: target.id,
+              disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
+            },
+          },
+        ],
         {
-          id: target.id,
-          disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
+          actorId: actor.id,
+          action: disabled ? "admin_user.disable" : "admin_user.enable",
+          target: `user:${target.id}`,
+          before: { disabled: target.disabled_at !== null },
+          after: { disabled },
         },
       );
       const updated = await loadAdminUser(c.env.DB, target.id);
@@ -189,8 +222,16 @@ export function adminRoutes(ports: AdminPorts) {
       c.json({ reportAxes: await ports.reportAxesPolicyOf(c.env.DB) } satisfies AdminSettings),
     )
     .put("/admin/settings", guardAdmin(), validateJson(AdminSettingsSchema), async (c) => {
+      const actor = requireAdmin(c);
       const input = c.req.valid("json");
-      await ports.setReportAxesPolicy(c.env.DB, input.reportAxes);
+      const before = await ports.reportAxesPolicyOf(c.env.DB);
+      await ports.setReportAxesPolicy(c.env.DB, input.reportAxes, {
+        actorId: actor.id,
+        action: "settings.report_axes",
+        target: "settings",
+        before: { reportAxes: before },
+        after: { reportAxes: input.reportAxes },
+      });
       return c.json({ reportAxes: await ports.reportAxesPolicyOf(c.env.DB) } satisfies AdminSettings);
     });
 }
