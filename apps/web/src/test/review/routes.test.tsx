@@ -1878,6 +1878,104 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
   }
 });
 
+test("#360: the concurrency editor flags an invalid draft before any save attempt", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/admin/keys/providers": [],
+        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
+    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model leg row");
+    fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
+    fireEvent.change(draft, { target: { value: "0" } });
+    expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#360: the monthly quota editor clears its inline error once the draft is valid again", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/admin/keys/providers": [],
+        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Monthly quota USD (optional)" }));
+    const draft = screen.getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    fireEvent.change(draft, { target: { value: "0" } });
+    expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
+    fireEvent.change(draft, { target: { value: "25" } });
+    expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#360: the notify tab posts an announcement to the feed", async () => {
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
