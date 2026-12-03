@@ -9,7 +9,14 @@ import {
   WS_PROTOCOL_MISMATCH_REASON,
   WsCallError,
   WsPendingCalls,
+  initialWsClientState,
   parseServerMessage,
+  transitionWsClient,
+  wsCloseReasonOf,
+  type WsClientEvent,
+  type WsClientState,
+  type WsClientTransition,
+  type WsOpsApplier,
 } from "@socrates/contract";
 import { WS_MAX_RETRIES } from "@/hooks/useSubscription";
 import {
@@ -69,6 +76,20 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
   const sessionRef = useRef<string | null>(readStored(key)?.session ?? null);
   const forkHeadRef = useRef<number | null>(forkHead);
   const [pendingCalls] = useState(() => new WsPendingCalls());
+  const fsmRef = useRef<WsClientState>(initialWsClientState);
+  const applyOps: WsOpsApplier = (base, ops) => applyImmutable(base, [...ops]);
+  function dispatch(event: WsClientEvent, runCommands: boolean): WsClientTransition {
+    const next = transitionWsClient(fsmRef.current, event, applyOps);
+    fsmRef.current = next.state;
+    if (runCommands) {
+      for (const command of next.commands) {
+        void pendingCalls
+          .call("watch", command.from === undefined ? {} : { from: command.from }, transmit)
+          .catch(() => {});
+      }
+    }
+    return next;
+  }
   const bindingRef = useRef(false);
   const freshRef = useRef(false);
   const pendingRef = useRef<string | null>(null);
@@ -92,6 +113,7 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
       })
       .then((value) => {
         sessionRef.current = value.session;
+        fsmRef.current = transitionWsClient(fsmRef.current, { type: "bound", session: value.session }, applyOps).state;
         bindingRef.current = false;
         freshRef.current = false;
         writeStored(key, { session: value.session, forkHead: forkHeadRef.current ?? 0 });
@@ -159,27 +181,28 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
       return;
     }
     switch (frame.event) {
+      case "hello": {
+        dispatch({ type: "hello", protocol: frame.protocol, tools: frame.tools }, false);
+        return;
+      }
       case "view": {
         if (freshRef.current && bindingRef.current) {
           const head = frame.view.entries.at(-1)?.id ?? frame.view.before ?? 0;
           forkHeadRef.current = head;
           setForkHead(head);
         }
-        adopt(frame.view);
+        const next = dispatch({ type: "view", seq: frame.seq, cursor: frame.cursor, view: frame.view }, true);
+        if (next.state.kind === "synced") adopt(next.state.view);
         return;
       }
       case "ops": {
-        const base = viewRef.current;
-        if (!base) return;
-        let next: ConversationView;
-        try {
-          next = applyImmutable(base, frame.ops);
-        } catch {
-          void pendingCalls.call("watch", {}, transmit).catch(() => {});
-          return;
-        }
-        adopt(next);
-        if (pendingRef.current && liveTextOf(next)) {
+        const next = dispatch(
+          { type: "ops", from: frame.from, to: frame.to, cursor: frame.cursor, ops: frame.ops },
+          true,
+        );
+        if (next.state.kind !== "synced") return;
+        adopt(next.state.view);
+        if (pendingRef.current && liveTextOf(next.state.view)) {
           setPhase((current) => (current === "thinking" ? "streaming" : current));
         }
         return;
@@ -208,11 +231,15 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     enabled,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
+      // A rebind rides the btw call, whose response follows a fresh full view: never resume the old
+      // session's window, so the FSM restarts from connecting and the commands stay unexercised.
+      dispatch({ type: "opened", resume: false }, false);
       bind(false, event.target);
     },
     onMessage: (event) => onFrame(event.data),
     onClose: (event) => {
       if (event.code === WS_PROTOCOL_MISMATCH_CLOSE) setError({ code: WS_PROTOCOL_MISMATCH_REASON });
+      dispatch({ type: "closed", reason: wsCloseReasonOf(event.code) }, false);
       setBound(false);
       if (pendingRef.current) finishPending("llm_unavailable");
     },

@@ -22,7 +22,14 @@ import {
   WsCallError,
   WsPendingCalls,
   type ConclusionKind,
+  initialWsClientState,
   parseServerMessage,
+  transitionWsClient,
+  wsCloseReasonOf,
+  type WsClientEvent,
+  type WsClientState,
+  type WsClientTransition,
+  type WsOpsApplier,
 } from "@socrates/contract";
 import { conclusionOf } from "@socrates/contract";
 
@@ -190,6 +197,19 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const [sentAutoSend, setSentAutoSend] = useState<string | null>(null);
   if (sentAutoSend !== null && !options?.autoSend) setSentAutoSend(null);
   const [pendingCalls] = useState(() => new WsPendingCalls());
+  const fsmRef = useRef<WsClientState>(initialWsClientState);
+  const applyOps: WsOpsApplier = useCallback((base, ops) => applyImmutable(base, [...ops]), []);
+  const dispatch = useCallback(
+    (event: WsClientEvent, send: (frame: string) => boolean): WsClientTransition => {
+      const next = transitionWsClient(fsmRef.current, event, applyOps);
+      fsmRef.current = next.state;
+      for (const command of next.commands) {
+        void pendingCalls.call("watch", command.from === undefined ? {} : { from: command.from }, send).catch(() => {});
+      }
+      return next;
+    },
+    [applyOps, pendingCalls],
+  );
   const transmit = useCallback((frame: string): boolean => {
     const target = socketRef.current;
     if (target === null || target.readyState !== target.OPEN) return false;
@@ -337,27 +357,27 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     switch (frame.event) {
       case "hello": {
         setKnownConclusion(frame.conclusion);
+        dispatch({ type: "hello", protocol: frame.protocol, tools: frame.tools }, transmit);
         return;
       }
       case "view": {
-        adopt(frame.view);
-        arbitrate(frame.view.entries, true, frame.view.before);
+        const next = dispatch({ type: "view", seq: frame.seq, cursor: frame.cursor, view: frame.view }, transmit);
+        if (next.state.kind !== "synced") return;
+        adopt(next.state.view);
+        arbitrate(next.state.view.entries, true, next.state.view.before);
         tryAutoSend();
         return;
       }
       case "ops": {
-        const base = viewRef.current;
-        if (!base) return;
-        let next: ConversationView;
-        try {
-          next = applyImmutable(base, frame.ops);
-        } catch {
-          void pendingCalls.call("watch", {}, transmit).catch(() => {});
-          return;
-        }
-        adopt(next);
-        arbitrate(next.entries, false);
-        if (frame.ops.length > 0 && pendingRef.current && liveTextOf(next)) {
+        const next = dispatch(
+          { type: "ops", from: frame.from, to: frame.to, cursor: frame.cursor, ops: frame.ops },
+          transmit,
+        );
+        if (next.state.kind !== "synced") return;
+        const nextView = next.state.view;
+        adopt(nextView);
+        arbitrate(nextView.entries, false);
+        if (frame.ops.length > 0 && pendingRef.current && liveTextOf(nextView)) {
           phaseRef.current = "streaming";
           setPhase((current) => (current === "thinking" ? "streaming" : current));
         }
@@ -400,13 +420,12 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       // The socket reference lands in socketRef one layout effect after mount; the open
       // event's own target is the only sender guaranteed to exist at this moment.
       const target = event.target;
-      void pendingCalls
-        .call("watch", {}, (frame) => {
-          if (!canSend(target)) return false;
-          target.send(frame);
-          return true;
-        })
-        .catch(() => {});
+      // A retained view resumes incrementally from its cursor; a first connect watches the full window.
+      dispatch({ type: "opened", resume: viewRef.current !== null }, (frame) => {
+        if (!canSend(target)) return false;
+        target.send(frame);
+        return true;
+      });
       queueMicrotask(() => tryAutoSend());
     },
     onMessage: (event) => onFrame(event.data),
@@ -417,6 +436,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     onClose: (event) => {
       if (event.code === WS_PROTOCOL_MISMATCH_CLOSE) setError({ code: WS_PROTOCOL_MISMATCH_REASON });
       concludeRef.current = false;
+      dispatch({ type: "closed", reason: wsCloseReasonOf(event.code) }, transmit);
       if (pendingAutoSend.current !== null && pendingRef.current !== null) {
         pendingAutoSend.current = null;
         pendingRef.current = null;

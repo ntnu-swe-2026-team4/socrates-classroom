@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { must } from "../helpers";
+import { helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,9 +28,21 @@ vi.mock("agents/react", () => ({
   },
 }));
 
-function emitView(entries: object[]) {
+let greeted = false;
+
+function emitView<T extends { id: number }>(entries: T[]) {
+  if (!greeted) {
+    greeted = true;
+    agent.options?.onMessage?.({ data: JSON.stringify(helloFrame()) });
+  }
   agent.options?.onMessage?.({
-    data: JSON.stringify({ type: "event", event: "view", view: { conversation: { id: 1 }, entries, docs: {} } }),
+    data: JSON.stringify({
+      type: "event",
+      event: "view",
+      seq: 0,
+      cursor: entries.at(-1)?.id ?? 0,
+      view: { conversation: { id: 1 }, entries, docs: {} },
+    }),
   });
 }
 
@@ -59,6 +71,7 @@ const history = [
 beforeEach(() => {
   localStorage.clear();
   setLocale("en");
+  greeted = false;
   agent.options = null;
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(

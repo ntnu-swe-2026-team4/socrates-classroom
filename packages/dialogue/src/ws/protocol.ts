@@ -1,4 +1,4 @@
-import type { ConversationId, EntryId } from "@earendil-works/pi-durable";
+import type { ConversationId, ConversationView, EntryId } from "@earendil-works/pi-durable";
 
 export {
   SOCRATES_WS_PROTOCOL,
@@ -27,6 +27,11 @@ export {
   type WsSettledOutcome,
   type WsValue,
 } from "@socrates/contract";
+
+/** Newest entry id of a conversation view: the watch cursor a client resumes from. */
+export function headEntryId(view: ConversationView): number {
+  return view.entries.at(-1)?.id ?? view.before ?? 0;
+}
 
 export function isEntryId(value: unknown): value is EntryId {
   return typeof value === "number" && Number.isSafeInteger(value);

@@ -606,3 +606,70 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.errorOf("b2")).toMatchObject({ error: { code: "UnknownSession" } });
   });
 });
+
+describe("ChatSockets frame sequencing (#640)", () => {
+  const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  it("the install view restarts at seq 0 with the window's head cursor", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, WATCH);
+    expect(socket.frames("view").at(-1)).toMatchObject({ type: "event", event: "view", seq: 0, cursor: 0 });
+
+    await deliver(sockets, socket, { id: "w2", method: "watch", params: { from: 3 } });
+    const rewatch = socket.frames("view").at(-1);
+    expect(rewatch).toMatchObject({ type: "event", event: "view", seq: 0, cursor: 0 });
+  });
+
+  it("ops batches carry a contiguous per-generation from/to and the view's head cursor", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, WATCH);
+    const watch = harness.watches.get(ROOT_SESSION);
+    expect(watch).toBeDefined();
+
+    watch?.emit({ entries: [{ id: 5 }], before: 0 }, ["op-1"]);
+    watch?.emit({ entries: [{ id: 5 }, { id: 6 }], before: 0 }, ["op-2"]);
+    watch?.emit({ entries: [{ id: 5 }, { id: 6 }, { id: 9 }], before: 0 }, ["op-3"]);
+    const opsFrames = socket.frames("ops");
+    expect(opsFrames).toHaveLength(3);
+    expect(opsFrames[0]).toMatchObject({ from: 0, to: 1, cursor: 5, ops: ["op-1"] });
+    expect(opsFrames[1]).toMatchObject({ from: 1, to: 2, cursor: 6, ops: ["op-2"] });
+    expect(opsFrames[2]).toMatchObject({ from: 2, to: 3, cursor: 9, ops: ["op-3"] });
+  });
+
+  it("a rebind (btw) starts a fresh generation: the new view restarts seq at 0", async () => {
+    const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, WATCH);
+    harness.watches.get(ROOT_SESSION)?.emit({ entries: [{ id: 5 }], before: 0 }, ["root-op"]);
+    await deliver(sockets, socket, { id: "b1", method: "btw", params: { session: "42" } });
+    const views = socket.frames("view");
+    expect(views).toHaveLength(2);
+    expect(views[1]).toMatchObject({ event: "view", seq: 0, cursor: 0 });
+    harness.watches.get("42")?.emit({ entries: [{ id: 1 }], before: 0 }, ["btw-op"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ from: 0, to: 1, cursor: 1, ops: ["btw-op"] });
+  });
+
+  it("an ended watch's resume starts a fresh view at seq 0", async () => {
+    const harness = new FakeHarness();
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = await connect(sockets);
+    await deliver(sockets, socket, WATCH);
+    const watch = harness.watches.get(ROOT_SESSION);
+    watch?.emit({ entries: [{ id: 7 }], before: 0 }, ["op-1"]);
+    watch?.end("ended");
+    await flush();
+    const views = socket.frames("view");
+    expect(views).toHaveLength(2);
+    // The resumed watch's own first value defines the cursor; its sequence restarts at 0.
+    expect(views[1]).toMatchObject({ event: "view", seq: 0, cursor: 0 });
+    expect(harness.watchRequests.at(-1)?.window).toEqual({ from: 8 });
+    const resumed = harness.watches.get(ROOT_SESSION);
+    resumed?.emit({ entries: [{ id: 7 }, { id: 8 }], before: 0 }, ["op-2"]);
+    expect(socket.frames("ops").at(-1)).toMatchObject({ from: 0, to: 1, cursor: 8, ops: ["op-2"] });
+  });
+});

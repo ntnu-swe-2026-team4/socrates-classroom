@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBtw } from "@/hooks/useBtw";
 import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
-import { clientFrames, must } from "./helpers";
+import { clientFrames, helloFrame, must } from "./helpers";
 
 type AgentOptions = {
   enabled?: boolean;
@@ -31,7 +31,15 @@ vi.mock("agents/react", () => ({
   },
 }));
 
+let greeted = false;
+
+// The FSM treats a view before hello as a protocol violation, so the first frame of every
+// connection greets first.
 function emit(frame: object) {
+  if (!greeted) {
+    greeted = true;
+    emit(helloFrame());
+  }
   act(() => {
     agent.options?.onMessage?.({ data: JSON.stringify(frame) });
   });
@@ -58,11 +66,16 @@ const assistant = (id: number, text: string) => ({
 const view = (entries: object[]) => ({
   type: "event",
   event: "view",
+  seq: 0,
+  cursor: (entries as Array<{ id: number }>).at(-1)?.id ?? 0,
   view: { conversation: { id: 2 }, entries, docs: {} },
 });
-const ops = (entries: object[]) => ({
+const ops = (entries: object[], from = 0) => ({
   type: "event",
   event: "ops",
+  from,
+  to: from + 1,
+  cursor: (entries as Array<{ id: number }>).at(-1)?.id ?? 0,
   ops: [["r", { conversation: { id: 2 }, entries, docs: {} }]],
 });
 
@@ -71,6 +84,7 @@ const root = [user(1, "主對話問題"), assistant(2, "蘇格拉底的追問")]
 beforeEach(() => {
   agent.options = null;
   agent.sent = [];
+  greeted = false;
   sessionStorage.clear();
 });
 

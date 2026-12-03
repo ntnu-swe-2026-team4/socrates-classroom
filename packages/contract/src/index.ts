@@ -846,6 +846,21 @@ export {
 } from "./ws";
 
 export {
+  initialWsClientState,
+  mergeWindowView,
+  transition as transitionWsClient,
+  wsCloseReasonOf,
+  wsCursorOf,
+  type WsClientCommand,
+  type WsClientEvent,
+  type WsClientState,
+  type WsClientTransition,
+  type WsCloseReason,
+  type WsOpsApplier,
+  type WsToolInfo,
+} from "./ws-client-fsm";
+
+export {
   CalendarEventCreateInputSchema,
   CalendarEventPageQuerySchema,
   CalendarEventSchema,

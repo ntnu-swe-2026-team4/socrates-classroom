@@ -305,7 +305,7 @@ interface User {
 
 ```ts
 type WsRequestFrame =
-  | { id: string; method: "watch"; params: { from?: EntryId } }    // 附掛（重連帶 from 續看）
+  | { id: string; method: "watch"; params: { from?: EntryId } }    // 附掛（重連帶 from 續看：最後 cursor + 1，見 §5.3）
   | { id: string; method: "submit"; params: { input: string; operationId?: string } } // 發言（input≤2000 字；冪等鍵可選；客戶端未帶時 MUST 自產 operationId 以配對 settled 事件）
   | { id: string; method: "abort"; params: {} }
   | { id: string; method: "conclude"; params: {} } // 學生按〔結束討論〕（§5.6）
@@ -331,8 +331,8 @@ type WsServerEvent =
       tools: { name; description }[];
       conclusion: "open" | "proposed" | "concluded";
     } // 連線首發（在 SDK 的 cf_agent_identity 之後）；conclusion＝該 thread 的結束狀態（§5.6）
-  | { event: "view"; view: ConversationView } // watch 附掛時整份視圖
-  | { event: "ops"; ops: Op[] } // 之後每次變更的 chord 增量
+  | { event: "view"; seq: number; cursor: EntryId; view: ConversationView } // watch 附掛時整份視圖；seq 為此 watch generation 的 frame sequence，首個 view 為 0
+  | { event: "ops"; from: number; to: number; cursor: EntryId; ops: Op[] } // 之後每次變更的 chord 增量；[from, to) 為 frame sequence 區間（schema 強制 to > from），cursor 為套用後的最新 entry id
   | { event: "settled"; operationId: string; session: string; outcome: WsSettledOutcome } // run 收尾廣播
   | { event: "run_failed"; code: "llm_unavailable" } // run 失敗廣播（自記錄起保留 120 秒，重連補收）
   | { event: "protocol_error"; message: string };
@@ -347,6 +347,7 @@ type WsSettledOutcome =
 - **response ≠ run 完成**：submit 的 response 只是 admission receipt（受理，帶最終 `operationId`）；回合實際收尾以 **`settled` event** 為準（依 `operationId` 配對；`done`／`unanswered`／`aborted`）
 - **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
+- **排序與重同步（#640）**：每個 watch generation 擁有獨立的 frame sequence——`view` 帶 `seq: 0`，之後每個 `ops` 帶 `from`（MUST 等於 client 當地 seq）與 `to`（= from + 1）；`cursor` 一律為該 view 的最新 entry id（`entries.at(-1)?.id ?? before ?? 0`）。客戶端 MUST 追蹤當地 seq：`ops.from` 不等於當地 seq 即 sequence gap，MUST 捨棄該 frame 並以 `watch { from: cursor + 1 }` 重同步（斷線漏收的 ops 由此自動收斂，不必整份重抓）。客戶端連線 FSM（`packages/contract/src/ws-client-fsm.ts`，純函式 `transition`）：`connecting → negotiated → synced ⇄ resyncing → closed`——`negotiated` 收到 ops、套用 ops 失敗、或 seq gap 都進 `resyncing` 並重送 `watch`；`closed` 保留最後 cursor 與 view，重連時帶 `resume` 以 `watch { from: lastCursor + 1 }` 增量續看，`mergeWindowView` 保留窗口之前的 entries。伺服器保證同一 watch generation 內 frame 依 seq 順序送出且不重不漏；generation 切換（重新 watch）後 seq 歸零重計
 - **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成，`settled` event 為權威收尾。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
 - **Run 失敗與逾時（#148/#597/#639）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播 `run_failed` event 與 `settled { status: "unanswered" }`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
 - **情緒**：`view.entries` 的 `app.emotion` entry（`{emotion, probabilities, confidence}`，#111）——UI 依機率驅動表情，文字零污染

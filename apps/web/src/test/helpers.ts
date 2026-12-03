@@ -1,4 +1,4 @@
-import { parseWsRequest, type ServerMessage, type WsRequestFrame } from "@socrates/contract";
+import { parseWsRequest, SOCRATES_WS_PROTOCOL, type ServerMessage, type WsRequestFrame } from "@socrates/contract";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
 import type { Op } from "@earendil-works/chord/delta";
 
@@ -64,11 +64,25 @@ export function viewOf(entries: readonly EntryRecord[], before?: number): Conver
   };
 }
 
-export function viewFrame(entries: readonly EntryRecord[], before?: number): ServerMessage {
-  return { type: "event", event: "view", view: viewOf(entries, before) };
+export function helloFrame(): ServerMessage {
+  return { type: "event", event: "hello", protocol: SOCRATES_WS_PROTOCOL, tools: [], conclusion: "open" };
 }
 
-export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {}): ServerMessage {
+export function cursorOf(entries: readonly EntryRecord[], before?: number): number {
+  return entries.at(-1)?.id ?? before ?? 0;
+}
+
+export function viewFrame(entries: readonly EntryRecord[], before?: number, seq = 0): ServerMessage {
+  return {
+    type: "event",
+    event: "view",
+    seq,
+    cursor: cursorOf(entries, before),
+    view: viewOf(entries, before),
+  };
+}
+
+export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {}, from = 0): ServerMessage {
   const reset: Op = [
     "r",
     {
@@ -77,5 +91,12 @@ export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {})
       docs,
     },
   ];
-  return { type: "event", event: "ops", ops: [reset] };
+  return {
+    type: "event",
+    event: "ops",
+    from,
+    to: from + 1,
+    cursor: cursorOf(entries),
+    ops: [reset],
+  };
 }
