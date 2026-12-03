@@ -136,15 +136,18 @@ export function activityRoutes() {
         self = slot;
       }
       const topic = await topicOf(c.env.DB, activity.topic_id, langOf(c));
-      const payload: ActivityInfo = {
+      const info = {
         id: activity.id,
         classroomId: classroom.id,
         classroomName: classroom.name,
         participantId: self?.id ?? null,
         mode: activity.mode,
         topic,
-        finishedAt: activity.finished_at,
       };
+      const payload: ActivityInfo =
+        activity.finished_at === null
+          ? { ...info, status: "active", finishedAt: null }
+          : { ...info, status: "finished", finishedAt: activity.finished_at };
       return c.json(payload);
     })
     .get("/activities/:id/live", async (c) => {
@@ -154,15 +157,19 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      const selected = backfillTargets(
-        snapshot.students,
-        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-        LIVE_BACKFILL_PER_POLL,
-      );
-      if (selected.length) {
-        c.executionCtx.waitUntil(
-          Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
+      if (snapshot.status === "active") {
+        const selected = backfillTargets(
+          snapshot.students,
+          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+          LIVE_BACKFILL_PER_POLL,
         );
+        if (selected.length) {
+          c.executionCtx.waitUntil(
+            Promise.allSettled(
+              selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll()),
+            ),
+          );
+        }
       }
       return c.json(snapshot);
     })
@@ -363,7 +370,7 @@ export function activityRoutes() {
             pseudonym: own.pseudonym,
             analysis: own.analysis,
             indicators: own.indicators ?? null,
-            engagement: own.engagement ?? null,
+            engagement: { visibility: "shown", value: own.engagement ?? null },
             violations: own.violations.map((violation) => ({ ...violation, type: violation.type })),
             positions: own.positions ?? [],
           })),
@@ -372,13 +379,14 @@ export function activityRoutes() {
       }
       const own = owned.map(({ id }) => students[id]).find((entry) => entry !== undefined);
       if (!own) fail(404, "not_found");
+      const visible = engagementVisibilityOf(activity).student;
       const report: StudentReport = {
         topicTitle: topic.title,
         participantName: own.participantName ?? own.pseudonym,
         pseudonym: own.pseudonym,
         analysis: own.analysis,
         indicators: own.indicators ?? null,
-        engagement: engagementVisibilityOf(activity).student ? (own.engagement ?? null) : null,
+        engagement: visible ? { visibility: "shown", value: own.engagement ?? null } : { visibility: "hidden" },
         violations: own.violations.map((violation) => ({ ...violation, type: violation.type })),
         positions: own.positions ?? [],
       };

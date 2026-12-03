@@ -138,6 +138,21 @@ const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, 
 
 function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary {
   const owner = row.teacher_id === user.id;
+  const currentBase =
+    row.activity_id && row.topic_id
+      ? {
+          activityId: row.activity_id,
+          topicId: row.topic_id,
+          topicTitle: row.topic_title ?? "",
+          topicStatement: row.topic_statement ?? "",
+        }
+      : null;
+  const current: ClassroomSummary["current"] =
+    currentBase === null
+      ? null
+      : row.finished_at === null
+        ? { ...currentBase, status: "active", finishedAt: null }
+        : { ...currentBase, status: "finished", finishedAt: row.finished_at };
   return {
     id: row.id,
     name: row.name,
@@ -146,16 +161,7 @@ function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary 
     memberCount: row.member_count,
     code: owner ? row.join_code : null,
     url: owner ? `${base}/join/${row.join_code}` : null,
-    current:
-      row.activity_id && row.topic_id
-        ? {
-            activityId: row.activity_id,
-            topicId: row.topic_id,
-            topicTitle: row.topic_title ?? "",
-            topicStatement: row.topic_statement ?? "",
-            finished: Boolean(row.finished_at),
-          }
-        : null,
+    current,
     createdAt: row.created_at,
   };
 }

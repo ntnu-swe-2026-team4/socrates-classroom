@@ -963,7 +963,8 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
     topicId: topicA.id,
     topicTitle: topicA.title,
     topicStatement: topicA.statement,
-    finished: false,
+    status: "active",
+    finishedAt: null,
   };
   let activities = [
     {
@@ -1004,7 +1005,8 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
           topicId: topicB.id,
           topicTitle: topicB.title,
           topicStatement: topicB.statement,
-          finished: false,
+          status: "active",
+          finishedAt: null,
         };
         activities = [
           {
@@ -1168,7 +1170,13 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,
         "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": { activityId: "activity-1", asOf, finishedAt: null, students },
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          status: "active",
+          finishedAt: null,
+          asOf,
+          students,
+        },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return Response.json(responses[path]);
@@ -1307,6 +1315,7 @@ test("#182: announces only new flags and hides the roster after permission is re
         "/api/activities/activity-1/live": {
           activityId: "activity-1",
           asOf,
+          status: "active",
           finishedAt: null,
           students: [
             {
@@ -1550,7 +1559,7 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
           pseudonym: "Student",
           analysis: null,
           indicators: null,
-          engagement: null,
+          engagement: { visibility: "hidden" },
           violations: [],
           positions: [],
         });
@@ -1602,7 +1611,7 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
               pseudonym: "S1",
               analysis: null,
               indicators: null,
-              engagement: engagementFixture,
+              engagement: { visibility: "shown", value: engagementFixture },
               violations: [],
               positions: [],
             },
@@ -1685,8 +1694,8 @@ test("#267: the teacher's individual view always shows the student's engagement 
 });
 
 test.each([
-  [engagementFixture, true],
-  [null, false],
+  [{ visibility: "shown", value: engagementFixture }, true],
+  [{ visibility: "hidden" }, false],
 ])("#267: a student's own report shows engagement only when the server sends it", async (engagement, shown) => {
   vi.stubGlobal(
     "fetch",
@@ -1849,9 +1858,16 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             last4: "tok3",
             maxConcurrency: null,
             monthlyQuotaUsd: null,
-            zdrStatus: "approved",
-            zdrRetentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
-            zdrVerifiedAt: "2026-11-23",
+            monthCostUsd: 0,
+            monthTokens: 0,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdr: {
+              status: "approved",
+              retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+              verifiedAt: "2026-11-23",
+            },
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           }),
           { headers: { "Content-Type": "application/json" } },
         );
@@ -1873,11 +1889,13 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 12000,
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: zdrApproved ? "approved" : "unverified",
-            zdrRetentionSource: zdrApproved
-              ? "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
-              : null,
-            zdrVerifiedAt: zdrApproved ? "2026-11-23" : null,
+            zdr: zdrApproved
+              ? {
+                  status: "approved",
+                  retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+                  verifiedAt: "2026-11-23",
+                }
+              : { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
           {
@@ -1890,9 +1908,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 0,
             sortOrder: 1,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [],
           },
         ],

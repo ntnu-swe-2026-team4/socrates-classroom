@@ -17,7 +17,7 @@ interface CalendarEventRow {
   classroom_id: string;
   topic_id: string | null;
   activity_id: string | null;
-  finished_at?: string | null;
+  finished_at: string | null;
   title: string;
   starts_at: string;
   ends_at: string | null;
@@ -35,11 +35,17 @@ const CalendarCursorSchema = z.tuple([
 const columns = "id, classroom_id, topic_id, activity_id, title, starts_at, ends_at, note, created_at, updated_at";
 
 function calendarEventOf(row: CalendarEventRow): CalendarEvent {
+  const activity: CalendarEvent["activity"] =
+    row.activity_id === null
+      ? null
+      : row.finished_at === null
+        ? { id: row.activity_id, status: "active", finishedAt: null }
+        : { id: row.activity_id, status: "finished", finishedAt: row.finished_at };
   return {
     id: row.id,
     classroomId: row.classroom_id,
     topicId: row.topic_id,
-    activity: row.activity_id ? { id: row.activity_id, finishedAt: row.finished_at ?? null } : null,
+    activity,
     title: row.title,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
@@ -109,6 +115,7 @@ export function classroomCalendarRoutes() {
         classroom_id: classroomId,
         topic_id: input.topicId ?? null,
         activity_id: null,
+        finished_at: null,
         title: input.title,
         starts_at: new Date(input.startsAt).toISOString(),
         ends_at: input.endsAt ? new Date(input.endsAt).toISOString() : null,

@@ -373,21 +373,21 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
             <div className="mt-6 flex flex-wrap gap-2">
               {teacher ? (
                 <>
-                  {!current.finished && (
+                  {current.status !== "finished" && (
                     <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: current.activityId } })}>
                       <SquareActivity className="size-4" />
                       {t("nav_live")}
                     </Button>
                   )}
                   <Button
-                    variant={current.finished ? "primary" : "outline"}
+                    variant={current.status === "finished" ? "primary" : "outline"}
                     onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}
                   >
                     <ChartNoAxesColumn className="size-4" />
                     {t("classroom_view_report")}
                   </Button>
                 </>
-              ) : current.finished ? (
+              ) : current.status === "finished" ? (
                 <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
                   <ChartNoAxesColumn className="size-4" />
                   {t("classroom_view_report")}

@@ -132,7 +132,7 @@ function ReportPage() {
           <Positions positions={person.positions} />
           {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
           <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement && <EngagementPanel engagement={person.engagement} />}
+          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
         </section>
       )}
 
@@ -186,7 +186,10 @@ function ReportPage() {
           )}
           {data.engagementVisibility.classReport && (
             <ClassEngagement
-              rows={data.students.map((student) => ({ pseudonym: student.pseudonym, engagement: student.engagement }))}
+              rows={data.students.map((student) => ({
+                pseudonym: student.pseudonym,
+                engagement: student.engagement.visibility === "shown" ? student.engagement.value : null,
+              }))}
             />
           )}
         </section>
@@ -217,7 +220,7 @@ function ReportPage() {
           <Positions positions={person.positions} />
           {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
           <Analysis analysis={person.analysis} violations={person.violations} />
-          <EngagementPanel engagement={person.engagement} />
+          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
         </section>
       )}
     </div>
