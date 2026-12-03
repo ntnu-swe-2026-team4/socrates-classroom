@@ -1,1 +1,1 @@
-- Split pure-Node package unit tests from workerd integration tests, add Turborepo task graph with .turbo CI cache, and shard apps/server workerd tests across 3 parallel CI shards
+- CI 全圖改為 reusable workflow 並行閘門（`detect` / `static` / `packages-unit` / `web` / `server-integration` sharding / `ci-ok`），`deploy.yml` 部署前以 `workflow_call`（`force: true` → `TURBO_FORCE=true`）強制全量驗證、不再共用 composite gate；`detect` 對多 commit `push` 與 workflow_call 一律跑 workerd 整合測試，`web` job 改只產出 `@socrates/server#build:types`，`turbo.json` 補齊 `@socrates/web#build` 的 changelog inputs（#583）

@@ -27,7 +27,13 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"]
     },
     "@socrates/web#build": {
-      "dependsOn": ["^build", "@socrates/server#build:types"]
+      "dependsOn": ["^build", "@socrates/server#build:types"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/server/src/**/*.ts",
+        "$TURBO_ROOT$/docs/changelog.md",
+        "$TURBO_ROOT$/docs/changelog.d/**"
+      ]
     },
     "@socrates/web#test": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/changelog.md", "$TURBO_ROOT$/docs/changelog.d/**"]

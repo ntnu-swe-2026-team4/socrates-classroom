@@ -59,7 +59,7 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 - **Formatting**: Biome formats Markdown — after `pnpm format`, you MUST verify tables and semantics survived.
 - **Dates**: MUST NOT write ambiguous dates. Doc dates, verification stamps, and changelog entries MUST use `YYYY-MM-DD`; a year-month alone is unverifiable, and "recently"/"lately" is not a date.
 - **Diagrams**: MUST use Mermaid (`flowchart` / `sequenceDiagram` / `stateDiagram`, etc.) and MUST NOT use ASCII art.
-- **Automated check**: run `pnpm docs:check` (enforced in CI `.github/actions/gate/action.yml`) to verify recursive SSOT map coverage, `docs/README.md` index parity, relative link/anchor validity, retired path bans, and pure-English `AGENTS.md` files.
+- **Automated check**: run `pnpm docs:check` (enforced in CI `.github/workflows/ci.yml`, reused by `deploy.yml` via `workflow_call`) to verify recursive SSOT map coverage, `docs/README.md` index parity, relative link/anchor validity, retired path bans, and pure-English `AGENTS.md` files.
 
 ## Language
 
