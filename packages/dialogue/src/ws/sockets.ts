@@ -18,7 +18,6 @@ import {
   type ConclusionKind,
   type ServerMessage,
   type WsErrorCode,
-  type WsMethodHandlers,
   type WsOkResponse,
   type WsParams,
   type WsRequestFrame,
@@ -451,14 +450,6 @@ export class ChatSockets {
     if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
       throw new UnknownSessionError();
     }
-    const handlers: WsMethodHandlers = {
-      submit: (params) => this.#submit(socket, record, params),
-      entries: (params) => this.#entries(socket, params),
-      btw: (params) => this.#btw(socket, record, params),
-      abort: (params) => this.#abort(socket, params),
-      watch: (params) => this.#rewatch(socket, params),
-      conclude: (params) => this.#concludeDiscussion(socket, record, params),
-    };
     switch (request.method) {
       case "submit":
         return {
@@ -466,7 +457,7 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "submit",
-          value: await handlers.submit(request.params),
+          value: await this.#submit(socket, record, request.params),
         };
       case "entries":
         return {
@@ -474,17 +465,23 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "entries",
-          value: await handlers.entries(request.params),
+          value: await this.#entries(socket, request.params),
         };
       case "btw":
-        return { type: "response", id: request.id, ok: true, method: "btw", value: await handlers.btw(request.params) };
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "btw",
+          value: await this.#btw(socket, record, request.params),
+        };
       case "abort":
         return {
           type: "response",
           id: request.id,
           ok: true,
           method: "abort",
-          value: await handlers.abort(request.params),
+          value: await this.#abort(socket, request.params),
         };
       case "watch":
         return {
@@ -492,7 +489,7 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "watch",
-          value: await handlers.watch(request.params),
+          value: await this.#rewatch(socket, request.params),
         };
       case "conclude":
         return {
@@ -500,7 +497,7 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "conclude",
-          value: await handlers.conclude(request.params),
+          value: await this.#concludeDiscussion(socket, record, request.params),
         };
     }
   }

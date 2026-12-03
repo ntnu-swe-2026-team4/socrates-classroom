@@ -9,7 +9,7 @@ import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { readTranscript } from "@socrates/dialogue/chat";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
-import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+import { SOCRATES_WS_PROTOCOL, WS_PROTOCOL_MISMATCH_CLOSE } from "@socrates/contract";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
@@ -46,6 +46,7 @@ import {
   resultFrameOf,
   startActivity,
   str,
+  workerFetch,
 } from "./helpers";
 
 let teacherCookie: string;
@@ -1097,4 +1098,45 @@ describe("WS error-frame hygiene + worker entry CORS", () => {
     const api = await call("/api/me");
     expect(api.headers.get("access-control-allow-origin")).toBeNull();
   });
+
+  it("worker entry echoes socrates.v2 on the 101 when offered and upgrades without it too (#639)", async () => {
+    const created = await classroomWithActivity(teacherCookie, "子協定交涉班");
+    const joined = await call("/api/join", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: created.code, name: "交涉", tosAccepted: true }),
+    });
+    expect(joined.status).toBe(200);
+    const cookie = cookieOf(joined);
+    const participant = await participantIdOf(created.activityId, cookie);
+    const upgrade = async (headers: Record<string, string>): Promise<Response> =>
+      await workerFetch(
+        env,
+        new Request(`https://example.com/agents/chat/${created.activityId}:${participant}`, { headers }),
+      );
+
+    const offered = await upgrade({
+      Upgrade: "websocket",
+      "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+      Cookie: cookie,
+    });
+    expect(offered.status).toBe(101);
+    expect(offered.headers.get("Sec-WebSocket-Protocol")).toBe(SOCRATES_WS_PROTOCOL);
+    const socket = must(offered.webSocket, "offered websocket");
+    socket.accept();
+    const rx = frames(socket);
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.close();
+
+    // A bare upgrade (no subprotocol) still reaches the DO, which closes it with 4002.
+    const bare = await upgrade({ Upgrade: "websocket", Cookie: cookie });
+    expect(bare.status).toBe(101);
+    expect(bare.headers.get("Sec-WebSocket-Protocol")).toBeNull();
+    const bareSocket = must(bare.webSocket, "bare websocket");
+    bareSocket.accept();
+    const bareClose = await new Promise<number>((resolve) =>
+      bareSocket.addEventListener("close", (event) => resolve(event.code)),
+    );
+    expect(bareClose).toBe(WS_PROTOCOL_MISMATCH_CLOSE);
+  }, 20_000);
 });

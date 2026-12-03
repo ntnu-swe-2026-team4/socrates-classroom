@@ -675,6 +675,21 @@ describe("useDialogue (v2 settled events)", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("settled=done arriving before the answer's ops speaks the settled text, not the previous round", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("新問題")).toBe(true);
+    });
+    // No ops for the new round have arrived yet when the settlement lands.
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: "權威答案" }));
+    expect(result.current.pending).toBe(false);
+    await waitFor(() =>
+      expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything(), expect.anything()),
+    );
+    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything(), expect.anything());
+  });
+
   it("a settled=unanswered event fails the pending round with llm_unavailable", () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));

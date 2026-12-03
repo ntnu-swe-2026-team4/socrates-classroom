@@ -262,12 +262,14 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       });
   }
 
-  function completePending() {
+  function completePending(finalText?: string) {
     pendingRef.current = null;
     setPendingView(false);
     setBaseline(null);
     failedInputRef.current = null;
-    const text = lastAssistantText(viewRef.current);
+    // The server's settled event carries the authoritative final text of this round;
+    // view-derived text is only a fallback (arbitration paths predate settled events).
+    const text = finalText ?? lastAssistantText(viewRef.current);
     if (text) {
       speakAnswer(text);
     } else {
@@ -369,7 +371,9 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       case "settled": {
         if (frame.operationId !== pendingRef.current) return;
         if (frame.outcome.status === "done") {
-          completePending();
+          // The settled event may arrive before this round's entries stream in, so speak the
+          // event's authoritative text rather than whatever the view currently holds.
+          completePending(frame.outcome.text.trim() || undefined);
         } else if (frame.outcome.status === "unanswered") {
           failPending("llm_unavailable");
         } else {
