@@ -1879,11 +1879,14 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
 });
 
 test("#360: the concurrency editor flags an invalid draft before any save attempt", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
       const path = new URL(String(input), "http://localhost").pathname;
       if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -1910,7 +1913,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
         "/api/admin/teacher-keys": [],
         "/api/admin/platform-chain": { mode: "static", legs: [] },
       };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
     }),
   );
@@ -1922,6 +1925,21 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
     const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
+    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1/models")).toHaveLength(0);
+    fireEvent.change(draft, { target: { value: "8" } });
+    expect(screen.queryByText("Enter a whole number from 1 to 100, or leave it empty")).toBeNull();
+    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "PUT",
+        path: "/api/admin/keys/ak_1/models",
+        body: { model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: 8 },
+      }),
+    );
+    await waitFor(() =>
+      expect(within(legRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
+    );
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -1929,10 +1947,16 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
 });
 
 test("#360: the monthly quota editor clears its inline error once the draft is valid again", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
       const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "PUT" && path === "/api/admin/keys/ak_1") {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
+      }
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/admin/keys": [
@@ -1957,7 +1981,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
         "/api/admin/teacher-keys": [],
         "/api/admin/platform-chain": { mode: "static", legs: [] },
       };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
     }),
   );
@@ -1968,8 +1992,15 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
     const draft = screen.getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1")).toHaveLength(0);
     fireEvent.change(draft, { target: { value: "25" } });
     expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({ method: "PUT", path: "/api/admin/keys/ak_1", body: { monthlyQuotaUsd: 25 } }),
+    );
+    await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "Monthly quota USD (optional)" })).toBeNull());
   } finally {
     dispose();
     vi.unstubAllGlobals();

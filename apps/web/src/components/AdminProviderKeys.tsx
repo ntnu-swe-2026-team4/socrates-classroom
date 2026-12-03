@@ -169,7 +169,11 @@ function AdminKeysSection() {
           submitting={approveZdr.isPending}
           onSubmit={() => {
             if (zdr)
-              approveZdr.mutate({ id: zdr.target.id, retentionSource: zdr.draft.trim(), verifiedAt: verifiedToday });
+              approveZdr.mutate({
+                id: zdr.target.id,
+                retentionSource: zdr.draft.trim(),
+                verifiedAt: new Date().toISOString().slice(0, 10),
+              });
           }}
           onCancel={() => setZdr(null)}
         >
@@ -329,23 +333,27 @@ function AdminKeyEditor({
       setSearch("");
     });
 
-  const saveLimit = () =>
+  const saveLimit = () => {
+    const session = limitEdit;
+    if (!session) return;
+    const parsed = parseLimitDraft(session.draft);
+    if (parsed === "invalid") return;
     run(async () => {
-      if (!limitEdit) return;
-      const parsed = parseLimitDraft(limitEdit.draft);
-      if (parsed === "invalid") return;
-      await api.putAdminKeyModel(entry.id, limitEdit.model, parsed);
+      await api.putAdminKeyModel(entry.id, session.model, parsed);
       setLimitEdit(null);
     });
+  };
 
-  const saveQuota = () =>
+  const saveQuota = () => {
+    const session = quotaEdit;
+    if (!session) return;
+    const parsed = parseQuotaDraft(session.draft);
+    if (parsed === "invalid") return;
     run(async () => {
-      if (!quotaEdit) return;
-      const parsed = parseQuotaDraft(quotaEdit.draft);
-      if (parsed === "invalid") return;
       await api.updateAdminKey(entry.id, { monthlyQuotaUsd: parsed });
       setQuotaEdit(null);
     });
+  };
 
   const replaceKey = () =>
     run(async () => {
@@ -648,13 +656,15 @@ function AdminKeySheet({
     createKey.reset();
   };
 
+  const parsedQuota = parseQuotaDraft(quota);
+
   const save = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!picked || !key) return;
+    if (!picked || !key || parsedQuota === "invalid") return;
     createKey.mutate({
       provider: picked,
       key,
-      monthlyQuotaUsd: quota.trim() === "" ? null : Number(quota),
+      monthlyQuotaUsd: parsedQuota ?? null,
     });
   };
 
@@ -744,7 +754,7 @@ function AdminKeySheet({
               <span className="text-[12px] font-medium text-ink-soft">{t("admin_providers_quota_optional")}</span>
               <input
                 type="number"
-                min={0}
+                min={0.01}
                 step="0.01"
                 value={quota}
                 onChange={(event) => setQuota(event.target.value)}
@@ -753,6 +763,11 @@ function AdminKeySheet({
                 className="rounded-lg border border-line-strong bg-paper px-3 py-2 text-[14px] text-ink"
               />
             </label>
+            {parsedQuota === "invalid" ? (
+              <p role="alert" className="text-[12px] text-flag">
+                {t("settings_keys_quota_invalid")}
+              </p>
+            ) : null}
             {createKey.isError ? (
               <p role="alert" className="text-[13px] text-flag">
                 {errorText(createKey.error, t)}
