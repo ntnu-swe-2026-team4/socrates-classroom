@@ -3,9 +3,16 @@ import {
   ClassReportSchema,
   EngagementSchema,
   EngagementVisibilitySchema,
+  LiveFlagSchema,
+  LiveToneSchema,
+  ReportPositionSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
+  VIOLATION_TYPES,
+  ViolationSliceSchema,
+  type ViolationType,
 } from "./reports";
+import { StudentReportEntryV1Schema } from "./stored";
 import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -158,18 +165,6 @@ export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
 
-export const VIOLATION_TYPES = ["on_topic", "math", "coding", "injection", "other"] as const;
-export type ViolationType = (typeof VIOLATION_TYPES)[number];
-
-export const LiveFlagSchema = z.object({
-  id: z.string(),
-  type: z.enum(VIOLATION_TYPES).exclude(["on_topic"]),
-});
-export type LiveFlag = z.infer<typeof LiveFlagSchema>;
-
-export const LiveToneSchema = z.enum(["engaged", "neutral", "confused", "dismissive"]);
-export type LiveTone = z.infer<typeof LiveToneSchema>;
-
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -189,12 +184,6 @@ export const ActivityLiveSchema = withLifecycle({
   students: z.array(StudentLiveSchema),
 });
 export type ActivityLive = z.infer<typeof ActivityLiveSchema>;
-
-export const ViolationSliceSchema = z.object({
-  turn: z.number().int(),
-  type: z.enum(VIOLATION_TYPES),
-  excerpt: z.string(),
-});
 
 export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
@@ -240,29 +229,13 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
   ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
 ]);
 
-export const ReportPositionSchema = z.object({
-  axis: z.string(),
-  view: z.string(),
-  end: z.enum(["low", "middle", "high"]),
-  at: z.number().int().min(0).max(100),
-});
 
-export const StudentReportEntrySchema = z.object({
-  participantName: z.string().optional(),
-  pseudonym: z.string(),
-  analysis: StudentAnalysisSchema.nullable(),
-  indicators: ThinkingIndicatorsSchema.nullable().optional(),
-  engagement: EngagementSchema.nullable().optional(),
-  violations: z.array(ViolationSliceSchema),
-  positions: z.array(ReportPositionSchema),
-});
+export const StudentReportEntrySchema = StudentReportEntryV1Schema;
 
-export const StoredTeacherReportSchema = z.object({
-  topicTitle: z.string(),
-  classReport: ClassReportSchema.nullable(),
-});
 
-export const StoredStudentReportsSchema = z.record(z.string(), StudentReportEntrySchema);
+export { VIOLATION_TYPES, ViolationSliceSchema, ReportPositionSchema } from "./reports";
+export type { ViolationType } from "./reports";
+
 
 export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
   z.strictObject({ visibility: z.literal("hidden") }),
@@ -301,9 +274,21 @@ export const StudentReportSchema = z.object({
 
 export type ReportPosition = z.infer<typeof ReportPositionSchema>;
 export type ViolationSlice = z.infer<typeof ViolationSliceSchema>;
+export type LiveFlag = z.infer<typeof LiveFlagSchema>;
+export type LiveTone = z.infer<typeof LiveToneSchema>;
 export type TeacherReport = z.infer<typeof TeacherReportSchema>;
 export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
+export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
+
+export {
+  StoredAdminJsonCodec,
+  StoredLiveFlagsCodec,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+  upcastStudentReportEntryV0,
+} from "./stored";
+export type { StoredStudentReports, StoredTeacherReport } from "./stored";
 
 export const TermExplanationSchema = z.object({ term: z.string(), markdown: z.string() });
 export type TermExplanation = z.infer<typeof TermExplanationSchema>;

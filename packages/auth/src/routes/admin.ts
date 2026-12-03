@@ -9,6 +9,7 @@ import {
   type AdminSettings,
   type AdminUser,
   type ReportAxesPolicy,
+  StoredAdminJsonCodec,
 } from "@socrates/contract";
 import { all, batchWithAdminAction, type AdminActionEntry, type Db, hashPassword, one } from "@socrates/lib";
 import {
@@ -44,12 +45,22 @@ interface AdminActionRow {
   created_at: string;
 }
 
+function safeJsonParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
 function toAdminAction(row: AdminActionRow): AdminAction {
   const parse = (raw: string | null): unknown => {
     if (raw === null) return null;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      return parsed;
+      // The codec throws on unknown envelope versions (zod codecs do not
+      // convert thrown decode errors into failed parses), so degrade to null.
+      const parsed = StoredAdminJsonCodec.safeParse(safeJsonParse(raw));
+      return parsed.success ? parsed.data : null;
     } catch {
       return null;
     }

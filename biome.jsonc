@@ -166,6 +166,18 @@
       }
     },
     {
+      "includes": ["packages/contract/src/stored.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            // z.codec decode bridges unknown → z.input<Payload>; the
+            // equivalence is argued in the comment, not expressible to TS.
+            "noUnsafeTypeAssertion": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/src/test/**", "apps/web/dev/**"],
       "linter": {
         "rules": {

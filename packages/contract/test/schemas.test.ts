@@ -9,8 +9,8 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
-  StoredStudentReportsSchema,
-  StoredTeacherReportSchema,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
   StudentReportSchema,
   TeacherReportSchema,
 } from "../src/index";
@@ -310,23 +310,34 @@ describe("report response schemas", () => {
   });
 });
 
-describe("Stored* legacy parsers", () => {
-  it("StoredTeacherReportSchema parses the historical JSON", () => {
-    expect(StoredTeacherReportSchema.parse({ topicTitle: "t", classReport: null })).toEqual({
+describe("Stored* codecs", () => {
+  it("StoredTeacherReportCodec parses bare legacy JSON and enveloped v1 JSON", () => {
+    expect(StoredTeacherReportCodec.decode({ topicTitle: "t", classReport: null })).toEqual({
       topicTitle: "t",
       classReport: null,
     });
-    expect(StoredTeacherReportSchema.safeParse({ topicTitle: "t" }).success).toBe(false);
+    expect(StoredTeacherReportCodec.decode({ v: 1, data: { topicTitle: "t", classReport: null } })).toEqual({
+      topicTitle: "t",
+      classReport: null,
+    });
+    expect(() => StoredTeacherReportCodec.decode({ v: 2, data: { topicTitle: "t", classReport: null } })).toThrow();
+    expect(() => StoredTeacherReportCodec.decode({ topicTitle: "t" })).toThrow();
+    expect(StoredTeacherReportCodec.encode({ topicTitle: "t", classReport: null })).toEqual({
+      v: 1,
+      data: { topicTitle: "t", classReport: null },
+    });
   });
 
-  it("StoredStudentReportsSchema parses rows from before indicators, engagement, and participantName existed", () => {
+  it("StoredStudentReportsCodec upcasts rows from before indicators, engagement, and participantName existed", () => {
     const legacy = {
       p_1: { pseudonym: "學生1", analysis: null, violations: [], positions: [] },
     };
-    const parsed = StoredStudentReportsSchema.parse(legacy);
+    const parsed = StoredStudentReportsCodec.decode(legacy);
     expect(parsed.p_1?.pseudonym).toBe("學生1");
-    expect(parsed.p_1?.indicators).toBeUndefined();
-    expect(StoredStudentReportsSchema.safeParse({ p_1: { analysis: null } }).success).toBe(false);
+    expect(parsed.p_1?.participantName).toBe("學生1");
+    expect(parsed.p_1?.indicators).toBeNull();
+    expect(() => StoredStudentReportsCodec.decode({ p_1: { analysis: null } })).toThrow();
+    expect(() => StoredStudentReportsCodec.decode({ v: 2, data: {} })).toThrow();
   });
 });
 
