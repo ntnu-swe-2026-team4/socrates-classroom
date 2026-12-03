@@ -276,6 +276,138 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(recorded).toHaveLength(2);
   });
 
+  it("concurrent teacher and admin streams each resolve and record their own captured decision (#356)", async () => {
+    const seenKeys: Array<{ prompt: string; apiKey: string | undefined }> = [];
+    const recorded: Array<{ model: string; credential: string | null }> = [];
+    let adminRecorded!: () => void;
+    const adminRecordedP = new Promise<void>((resolve) => {
+      adminRecorded = resolve;
+    });
+
+    const keyedStream = (
+      model: Model<"openai-completions">,
+      ctx: { messages: Array<{ content: unknown }> },
+      options?: StreamOptions,
+    ) =>
+      lazyStream(model, async () =>
+        (async function* (): AsyncGenerator<AssistantMessageEvent> {
+          const prompt = String(ctx.messages[0]?.content ?? "");
+          seenKeys.push({ prompt, apiKey: options?.apiKey });
+          yield {
+            type: "done",
+            reason: "stop",
+            message: assistantResult("pool-gw", model.id, `reply:${options?.apiKey}`),
+          };
+        })(),
+      );
+
+    const testProvider = createProvider({
+      id: "pool-gw",
+      name: "pool-gw",
+      baseUrl: "https://example.test",
+      auth: {
+        apiKey: {
+          name: "Test API key",
+          resolve: async ({ credential }) =>
+            credential?.key ? { auth: { apiKey: credential.key }, source: "key" } : undefined,
+        },
+      },
+      models: [
+        {
+          id: "m-teacher",
+          name: "m-teacher",
+          api: "openai-completions",
+          provider: "pool-gw",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+        {
+          id: "m-admin",
+          name: "m-admin",
+          api: "openai-completions",
+          provider: "pool-gw",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: {
+        "openai-completions": {
+          stream: keyedStream,
+          streamSimple: keyedStream,
+        },
+      },
+    });
+
+    const endpoint = createEndpoint(
+      fakePorts({
+        keyedMembersOf: async (teacherId) => [
+          teacherId === "u_pool"
+            ? {
+                provider: "pool-gw",
+                model: "m-teacher",
+                credential: "teacher:u_pool",
+                maxConcurrency: 4,
+                providerMaxConcurrency: null,
+                priority: 0,
+              }
+            : {
+                provider: "pool-gw",
+                model: "m-admin",
+                credential: "admin:ak_pool",
+                maxConcurrency: 4,
+                providerMaxConcurrency: null,
+                priority: 0,
+              },
+        ],
+        keyOf: async (ref) => {
+          if (ref.credential === "teacher:u_pool") {
+            await adminRecordedP;
+            return "sk-teacher";
+          }
+          return ref.credential === "admin:ak_pool" ? "sk-admin" : null;
+        },
+        recordKeyedUsage: async (decided, sample) => {
+          recorded.push({ model: sample.model, credential: decided?.credential ?? null });
+          if (decided?.credential === "admin:ak_pool") adminRecorded();
+        },
+      }),
+    );
+    registerTestProvider(endpoint, testProvider);
+
+    const [resTeacher, resAdmin] = await Promise.all([
+      endpoint.models.completeSimple(endpoint.groupOf("u_pool", "interactive"), {
+        messages: [{ role: "user", content: "from-teacher", timestamp: Date.now() }],
+      }),
+      endpoint.models.completeSimple(endpoint.groupOf(null, "interactive"), {
+        messages: [{ role: "user", content: "from-admin", timestamp: Date.now() }],
+      }),
+    ]);
+
+    expect(resTeacher.stopReason).toBe("stop");
+    expect(resAdmin.stopReason).toBe("stop");
+    expect(seenKeys).toEqual(
+      expect.arrayContaining([
+        { prompt: "from-teacher", apiKey: "sk-teacher" },
+        { prompt: "from-admin", apiKey: "sk-admin" },
+      ]),
+    );
+    expect(recorded).toEqual(
+      expect.arrayContaining([
+        { model: "m-teacher", credential: "teacher:u_pool" },
+        { model: "m-admin", credential: "admin:ak_pool" },
+      ]),
+    );
+    expect(recorded).toHaveLength(2);
+  });
+
   it("fails fast with no silent env fallback when keyOf returns null", async () => {
     const provider = createProvider({
       id: "test-missing",
