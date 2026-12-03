@@ -5,11 +5,25 @@ export interface ClefChoicePrompt {
   readonly criteria: Record<string, string>;
 }
 
+export type ClefScore = { kind: "reported"; value: number } | { kind: "missing" };
+
+const PROBABILITY_MIN = 0;
+const PROBABILITY_MAX = 1;
+
+export function clefScoreOf(score: ClefScore, fallback = 0): number {
+  if (score.kind !== "reported") return fallback;
+  // A model can report NaN, ±Infinity, or a value outside [0, 1]; decode to the fallback instead of leaking it.
+  if (!Number.isFinite(score.value) || score.value < PROBABILITY_MIN || score.value > PROBABILITY_MAX) {
+    return fallback;
+  }
+  return score.value;
+}
+
 export interface ClefChoice {
   readonly choice: string;
-  readonly probability: number;
-  readonly confidence: number;
-  readonly probabilities: Record<string, number>;
+  readonly probability: ClefScore;
+  readonly confidence: ClefScore;
+  readonly probabilities: Record<string, ClefScore>;
 }
 
 const CRITERION = /^- (\w+): (.+)$/;
@@ -43,17 +57,22 @@ export function readChoiceResult(raw: unknown, question: string): ClefChoice | n
   const choice = Reflect.get(answer, "choice");
   if (typeof choice !== "string") return null;
   const probabilitiesRaw = Reflect.get(answer, "probabilities");
-  const probabilities: Record<string, number> = {};
+  const score = (value: unknown): ClefScore =>
+    typeof value === "number" ? { kind: "reported", value } : { kind: "missing" };
+  // One shared ClefScore union for every reported number: the [0, 1] range clamp stays single-sourced in
+  // clefScoreOf, so a finite but out-of-range probability cannot leak downstream as a raw number.
+  const probabilities: Record<string, ClefScore> = {};
   if (typeof probabilitiesRaw === "object" && probabilitiesRaw !== null) {
     for (const [key, value] of Object.entries(probabilitiesRaw)) {
-      if (typeof value === "number") probabilities[key] = value;
+      probabilities[key] = score(value);
     }
   }
+  const reported: ClefScore | undefined = probabilities[choice];
   const confidence = Reflect.get(answer, "confidence");
   return {
     choice,
-    probability: probabilities[choice] ?? 0,
-    confidence: typeof confidence === "number" ? confidence : 0,
+    probability: reported ?? { kind: "missing" },
+    confidence: score(confidence),
     probabilities,
   };
 }

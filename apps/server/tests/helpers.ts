@@ -353,6 +353,12 @@ export function promptInputOf(): Parameters<PromptSection["render"]>[0] {
   return { conversationId: ROOT_CONVERSATION_ID } as unknown as Parameters<PromptSection["render"]>[0];
 }
 
+// Runtime-guard probes deliberately bypass the typestate profile handles via a
+// cast — the whole point is that the guard still fails loud (#593).
+export function forgedAs<T>(value: unknown): T {
+  return value as T;
+}
+
 export type ResultFrame = Extract<ServerMessage, { type: "result" }>;
 
 export function resultFrameOf(list: ServerMessage[], id: string): ResultFrame | undefined {

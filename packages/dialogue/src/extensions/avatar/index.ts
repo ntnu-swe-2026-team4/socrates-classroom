@@ -11,7 +11,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type { Context } from "@earendil-works/chord/context";
 import EMOTION_RAW from "../../prompts/emotion-classify.md?raw";
-import { type ClassifierRun, clefChoicePrompt, readChoiceResult } from "@socrates/agent/clef-prompt";
+import { type ClassifierRun, clefChoicePrompt, clefScoreOf, readChoiceResult } from "@socrates/agent/clef-prompt";
 
 export type Emotion = "happy" | "angry" | "confused" | "neutral";
 
@@ -52,7 +52,12 @@ export function emotionOf(raw: unknown): EmotionJudgment | null {
   if (answer === null) return null;
   const emotion = EMOTIONS.find((candidate) => candidate === answer.choice);
   if (emotion === undefined) return null;
-  return { emotion, probabilities: answer.probabilities, confidence: answer.confidence };
+  // Decode through clefScoreOf so the stored entry never carries out-of-range raw numbers toward the client.
+  const probabilities: Record<string, number> = {};
+  for (const [key, value] of Object.entries(answer.probabilities)) {
+    if (value.kind === "reported") probabilities[key] = clefScoreOf(value);
+  }
+  return { emotion, probabilities, confidence: clefScoreOf(answer.confidence) };
 }
 
 function lastStudentTextOf(run: RunSummary, api: HookApi, context: Context): Promise<string> {

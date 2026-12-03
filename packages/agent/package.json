@@ -8,6 +8,7 @@
     "./clef-prompt": "./src/clef-prompt.ts",
     "./extensions/websearch/fetch": "./src/extensions/websearch/fetch.ts",
     "./extensions/websearch/index": "./src/extensions/websearch/index.ts",
+    "./extensions/websearch/search": "./src/extensions/websearch/search.ts",
     "./extensions/websearch/store": "./src/extensions/websearch/store.ts",
     "./faux-replay": "./src/faux-replay.ts"
   },

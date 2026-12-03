@@ -53,6 +53,12 @@ describe("Clef choice decoders (classifiers.emotion / classifiers.violation)", (
     expect(emotionOf({ answers: {} })).toBeNull();
   });
 
+  it("avatar: emotionOf clamps out-of-range probability values to the fallback instead of leaking them to the entry (#594)", () => {
+    expect(
+      emotionOf({ answers: { emotion: { choice: "happy", probabilities: { happy: 1.7 }, confidence: 0.8 } } }),
+    ).toEqual({ emotion: "happy", probabilities: { happy: 0 }, confidence: 0.8 });
+  });
+
   it("avatar: the classifier swallows a throwing run and returns null (UI keeps last emotion)", async () => {
     const classify = createEmotionClassifier(clefRun({}, "throw"));
     expect(await classify("hello")).toBeNull();

@@ -4,9 +4,15 @@ export interface SearchHit {
   snippet: string;
 }
 
-export interface SearchOutcome {
-  hits: SearchHit[];
-  error: string | null;
+export type SearchOutcome =
+  | { kind: "found"; hits: SearchHit[] }
+  | { kind: "empty" }
+  | { kind: "failed"; error: string };
+
+export function searchOutcomeOf(hits: SearchHit[], error: string | null): SearchOutcome {
+  if (error !== null) return { kind: "failed", error };
+  if (hits.length === 0) return { kind: "empty" };
+  return { kind: "found", hits };
 }
 
 export interface SearchRun {
@@ -27,7 +33,7 @@ export function createWebSearch(ai: SearchRun) {
         limit: numResults,
       });
       if (!response.ok) {
-        return { hits: [], error: `websearch_${response.status}` };
+        return searchOutcomeOf([], `websearch_${response.status}`);
       }
       const raw: unknown = await response.json();
       const hits: SearchHit[] = [];
@@ -50,9 +56,9 @@ export function createWebSearch(ai: SearchRun) {
           } catch {}
         }
       }
-      return { hits, error: null };
+      return searchOutcomeOf(hits, null);
     } catch (cause) {
-      return { hits: [], error: cause instanceof Error ? cause.name : String(cause) };
+      return searchOutcomeOf([], cause instanceof Error ? cause.name : String(cause));
     }
   };
 }

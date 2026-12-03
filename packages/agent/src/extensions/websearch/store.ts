@@ -22,73 +22,112 @@ export interface StoredFetch {
 const FETCH_CACHE_TTL_MS = 60 * 60_000;
 const FETCH_CACHE_MAX = 50;
 
+export type StoredResponse = { kind: "search"; record: StoredSearch } | { kind: "fetch"; record: StoredFetch };
+
+export type TtlLookup<T> = { kind: "hit"; record: T } | { kind: "expired" } | { kind: "miss" };
+
+export interface TtlEntry {
+  readonly storedAt: number;
+  readonly expiresAt: number;
+}
+
+export function ttlLookup<T extends TtlEntry>(entry: T | undefined, now: number): TtlLookup<T> {
+  if (!entry) return { kind: "miss" };
+  if (now >= entry.expiresAt) {
+    return { kind: "expired" };
+  }
+  return { kind: "hit", record: entry };
+}
+
+export type AdmissionPlan = { kind: "admit" } | { kind: "evict-first" };
+
+export function admissionPlan(size: number, max: number): AdmissionPlan {
+  return size >= max ? { kind: "evict-first" } : { kind: "admit" };
+}
+
+function evictOldestForAdmission<R extends TtlEntry>(map: Map<string, R>, max: number): void {
+  if (admissionPlan(map.size, max).kind !== "evict-first") return;
+  const oldest = [...map.entries()].sort((a, b) => a[1].storedAt - b[1].storedAt)[0];
+  if (oldest) map.delete(oldest[0]);
+}
+
+export function expireTtlEntries<R extends TtlEntry>(map: Map<string, R>, now: number): void {
+  for (const [key, entry] of map) {
+    if (ttlLookup(entry, now).kind === "expired") map.delete(key);
+  }
+}
+
+function admit<R extends TtlEntry>(map: Map<string, R>, id: string, record: R, max: number): void {
+  evictOldestForAdmission(map, max);
+  map.set(id, record);
+}
+
 export interface ResponseStore {
   storeSearch(queries: StoredSearch["queries"]): string;
-  getStored(id: string): StoredSearch | null;
   storeFetched(urls: StoredFetch["urls"]): string;
-  getStoredFetch(id: string): StoredFetch | null;
-  getCachedFetch(url: string, mode: string): { content: string; title: string } | null;
-  putCachedFetch(url: string, mode: string, content: string, title: string): void;
+  resolve(responseId: string): StoredResponse | null;
+  getCachedFetch(url: string, mode: FetchCacheMode): { content: string; title: string } | null;
+  putCachedFetch(url: string, mode: FetchCacheMode, content: string, title: string): void;
+}
+
+export type FetchCacheMode = "readable" | "raw";
+
+export function fetchCacheKey(url: string, mode: FetchCacheMode): string {
+  return `${mode}:${url}`;
 }
 
 export function createResponseStore(): ResponseStore {
-  const searches = new Map<string, StoredSearch>();
-  const fetches = new Map<string, StoredFetch>();
-  const fetchCache = new Map<string, { content: string; title: string; at: number }>();
-
-  function prune(map: Map<string, { storedAt: number }>, now: number): void {
-    for (const [id, data] of map) {
-      if (now - data.storedAt >= RESULT_TTL_MS) map.delete(id);
-    }
-    while (map.size >= MAX_STORED_RESULTS) {
-      const oldest = [...map.entries()].sort((a, b) => a[1].storedAt - b[1].storedAt)[0];
-      if (!oldest) break;
-      map.delete(oldest[0]);
-    }
-  }
+  const searches = new Map<string, TtlEntry & StoredSearch>();
+  const fetches = new Map<string, TtlEntry & StoredFetch>();
+  const fetchCache = new Map<string, FetchCacheEntry>();
 
   return {
     storeSearch(queries) {
-      prune(searches, Date.now());
+      const now = Date.now();
+      expireTtlEntries(searches, now);
       const id = crypto.randomUUID();
-      searches.set(id, { queries, storedAt: Date.now() });
+      admit(searches, id, { queries, storedAt: now, expiresAt: now + RESULT_TTL_MS }, MAX_STORED_RESULTS);
       return id;
-    },
-    getStored(id) {
-      prune(searches, Date.now());
-      return searches.get(id) ?? null;
     },
     storeFetched(urls) {
-      prune(fetches, Date.now());
+      const now = Date.now();
+      expireTtlEntries(fetches, now);
       const id = crypto.randomUUID();
-      fetches.set(id, { urls, storedAt: Date.now() });
+      admit(fetches, id, { urls, storedAt: now, expiresAt: now + RESULT_TTL_MS }, MAX_STORED_RESULTS);
       return id;
     },
-    getStoredFetch(id) {
-      prune(fetches, Date.now());
-      return fetches.get(id) ?? null;
-    },
-    getCachedFetch: (url, mode) => getCachedFetch(url, mode),
-    putCachedFetch: (url, mode, content, title) => putCachedFetch(url, mode, content, title),
-  };
-
-  function getCachedFetch(url: string, mode: string): { content: string; title: string } | null {
-    const entry = fetchCache.get(`${mode}:${url}`);
-    if (!entry) return null;
-    if (Date.now() - entry.at >= FETCH_CACHE_TTL_MS) {
-      fetchCache.delete(`${mode}:${url}`);
+    resolve(responseId) {
+      const now = Date.now();
+      const searchHit = ttlLookup(searches.get(responseId), now);
+      if (searchHit.kind === "hit") return { kind: "search", record: searchHit.record };
+      if (searchHit.kind === "expired") {
+        searches.delete(responseId);
+        return null;
+      }
+      const fetchHit = ttlLookup(fetches.get(responseId), now);
+      if (fetchHit.kind === "hit") return { kind: "fetch", record: fetchHit.record };
+      if (fetchHit.kind === "expired") fetches.delete(responseId);
       return null;
-    }
-    return { content: entry.content, title: entry.title };
-  }
+    },
+    getCachedFetch(url, mode) {
+      const hit = ttlLookup(fetchCache.get(fetchCacheKey(url, mode)), Date.now());
+      if (hit.kind === "hit") return { content: hit.record.content, title: hit.record.title };
+      if (hit.kind === "expired") fetchCache.delete(fetchCacheKey(url, mode));
+      return null;
+    },
+    putCachedFetch(url, mode, content, title) {
+      evictOldestForAdmission(fetchCache, FETCH_CACHE_MAX);
+      const now = Date.now();
+      fetchCache.set(fetchCacheKey(url, mode), { content, title, storedAt: now, expiresAt: now + FETCH_CACHE_TTL_MS });
+    },
+  };
+}
 
-  function putCachedFetch(url: string, mode: string, content: string, title: string): void {
-    if (fetchCache.size >= FETCH_CACHE_MAX) {
-      const oldest = [...fetchCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
-      if (oldest) fetchCache.delete(oldest[0]);
-    }
-    fetchCache.set(`${mode}:${url}`, { content, title, at: Date.now() });
-  }
+interface FetchCacheEntry {
+  readonly content: string;
+  readonly title: string;
+  readonly storedAt: number;
+  readonly expiresAt: number;
 }
 
 export function serialize(stored: StoredSearch): string {
@@ -119,18 +158,40 @@ export function findPassages(content: string, queries: string[], mode: "exact" |
   return out.join("\n\n").slice(0, MAX_OUTPUT);
 }
 
-export function slicePage(
-  content: string,
-  offset: number,
-  limit: number,
-  id: string,
-): { text: string; endOffset: number } {
+export const DEFAULT_PAGE_LIMIT = 20_000;
+
+export interface PageCursor {
+  readonly offset: number;
+  readonly limit: number;
+}
+
+export function parsePageCursor(offset: number | undefined, limit: number | undefined): PageCursor {
+  const resolved = { offset: offset ?? 0, limit: limit ?? DEFAULT_PAGE_LIMIT };
+  if (
+    !Number.isInteger(resolved.offset) ||
+    resolved.offset < 0 ||
+    !Number.isInteger(resolved.limit) ||
+    resolved.limit < 1
+  ) {
+    throw new Error(`invalid page cursor: offset ${resolved.offset}, limit ${resolved.limit}`);
+  }
+  return resolved;
+}
+
+export type PageSlice = { kind: "more"; text: string; cursor: PageCursor } | { kind: "end"; text: string };
+
+export function pageHint(id: string, cursor: PageCursor): string {
+  return `Use get_search_content({ responseId: "${id}", offset: ${cursor.offset}, limit: ${cursor.limit} }) for the next slice.`;
+}
+
+export function slicePage(content: string, cursor: PageCursor, id: string): PageSlice {
+  const { offset, limit } = cursor;
   const endOffset = Math.min(offset + limit, content.length);
   let text = content.slice(offset, endOffset);
   let deliveredEnd = endOffset;
   if (endOffset < content.length) {
     const hint = (next: number) =>
-      `\n\n---\nShowing chars ${offset}-${next} of ${content.length}. Use get_search_content({ responseId: "${id}", offset: ${next}, limit: ${limit} }) for the next slice.`;
+      `\n\n---\nShowing chars ${offset}-${next} of ${content.length}. ${pageHint(id, { offset: next, limit })}`;
     let rendered = text + hint(deliveredEnd);
     const overflow = rendered.length - MAX_INLINE_CHARS;
     if (overflow > 0) {
@@ -140,5 +201,7 @@ export function slicePage(
     }
     text = rendered;
   }
-  return { text, endOffset: deliveredEnd };
+  return endOffset < content.length
+    ? { kind: "more", text, cursor: { offset: deliveredEnd, limit } }
+    : { kind: "end", text };
 }

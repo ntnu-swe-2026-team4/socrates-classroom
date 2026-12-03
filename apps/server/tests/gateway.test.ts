@@ -18,7 +18,7 @@ import { run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import type { LedgerKey } from "@socrates/gateway/gateway/gateway-schema";
 
-const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
+const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", data: "" }) };
 
 const ledgerEnv = (overrides: Record<string, unknown> = {}): Env => scopedEnv({ AI: fakeAi, ...overrides });
 
@@ -390,7 +390,7 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
     const { portsOf } = await import("@socrates/gateway/endpoint");
     const fakeAi = {
       run: async () => ({}),
-      toMarkdown: async () => ({ format: "markdown", markdown: "" }),
+      toMarkdown: async () => ({ format: "markdown", data: "" }),
     };
     const endpoint = createEndpoint(portsOf(fakeEnv({ AI: fakeAi })));
     const model = endpoint.models.getModel("cloudflare", "@cf/zai-org/glm-5.3");
@@ -934,7 +934,7 @@ describe("AI-only production registry (F1 regression: YAML provider id vs create
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const { portsOf } = await import("@socrates/gateway/endpoint");
     const { getRouter } = await import("@socrates/gateway/gateway/router");
-    const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", markdown: "" }) };
+    const fakeAi = { run: async () => ({}), toMarkdown: async () => ({ format: "markdown", data: "" }) };
     const env = fakeEnv({ AI: fakeAi });
     const endpoint = createEndpoint(portsOf(env));
     const models = endpoint.models;
