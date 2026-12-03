@@ -59,7 +59,7 @@
 
 對話採用 `Chat` DO 的 WebSocket hibernation（見 [`architecture/overview.md`](../architecture/overview.md#4-durable-objects)）；教師即時面板採用 D1 read projection，`Chat` DO 的 root transcript 保持 source of truth：
 
-- `Chat` DO 在接受 live root input 前排定 durable Lifecycle job，以歷史 entry ID 分頁讀取已 commit 的 `pi.user` 及 `app.violation`，只在摘要變更時 upsert D1，D1 成功後才推進 checkpoint（較舊 entry ID 不可覆蓋較新 projection）。
+- `Chat` DO 在接受 live root input 前排定 durable Lifecycle job，以歷史 entry ID 分頁讀取已 commit 的 `pi.user`、`app.violation` 及 `app.emotion`，只在摘要變更時 upsert D1，D1 成功後才推進 checkpoint（較舊 entry ID 不可覆蓋較新 projection）。
 - `activity_live_progress` 以 `(activity_id, participant_id)` 為 key，透過 indexed join 讀取活動名單與 projection；前端採前景 5 秒 HTTP snapshot polling（契約見 [`reference/api-contract.md`](../reference/api-contract.md#62-即時面板73)）。
 
 ## 7. Honest Limits（架構不假裝解決的邊界）

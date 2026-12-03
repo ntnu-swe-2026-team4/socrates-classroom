@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import type { ActivityLive, LiveFlag, StudentLive } from "@socrates/contract";
+import type { ActivityLive, LiveFlag, LiveTone, StudentLive } from "@socrates/contract";
 import { Flag } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
@@ -19,6 +19,13 @@ const flagLabel = {
   injection: "live_flag_injection",
   other: "live_flag_other",
 } as const satisfies Record<LiveFlag["type"], MessageKey>;
+
+const toneLabel = {
+  engaged: "live_tone_engaged",
+  neutral: "live_tone_neutral",
+  confused: "live_tone_confused",
+  dismissive: "live_tone_dismissive",
+} as const satisfies Record<LiveTone, MessageKey>;
 
 const statusPriority = { not_started: 1, idle: 2, unknown: 3, active: 4 };
 const attention = (student: StudentLive) => (student.flags?.length ? 0 : statusPriority[student.status]);
@@ -196,7 +203,15 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
                   <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
                     {student.name}
                   </th>
-                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">{t(statusLabel[student.status])}</td>
+                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                    {t(statusLabel[student.status])}
+                    {student.tone && (
+                      <span className="block text-ink">
+                        <span className="sr-only">{t("live_col_tone")}</span>
+                        {t(toneLabel[student.tone])}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
                     {student.rounds?.toLocaleString(locale) ?? "—"}
                   </td>

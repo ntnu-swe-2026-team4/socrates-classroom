@@ -566,32 +566,50 @@ describe("activity-live single status derivation", () => {
   });
 
   it("normalizeLiveRow: legacy rows without a projection stay unknown; broken rows are unknown, not idle", () => {
-    expect(normalizeLiveRow({ rounds: null, last_active_at: null, flags: null }, { legacy: true, now: NOW })).toEqual({
+    expect(
+      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: true, now: NOW }),
+    ).toEqual({
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
       flags: null,
+      tone: null,
     });
-    expect(normalizeLiveRow({ rounds: null, last_active_at: null, flags: null }, { legacy: false, now: NOW })).toEqual({
+    expect(
+      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: false, now: NOW }),
+    ).toEqual({
       status: "not_started",
       rounds: 0,
       lastActiveAt: null,
       flags: [],
+      tone: null,
     });
-    expect(normalizeLiveRow({ rounds: 2, last_active_at: null, flags: "[]" }, { legacy: false, now: NOW })).toEqual({
+    expect(
+      normalizeLiveRow({ rounds: 2, last_active_at: null, flags: "[]", tone: null }, { legacy: false, now: NOW }),
+    ).toEqual({
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
       flags: null,
+      tone: null,
     });
     expect(
-      normalizeLiveRow({ rounds: 1, last_active_at: NOW - 1_000, flags: "[]" }, { legacy: false, now: NOW }),
+      normalizeLiveRow(
+        { rounds: 1, last_active_at: NOW - 1_000, flags: "[]", tone: null },
+        { legacy: false, now: NOW },
+      ),
     ).toEqual({
       status: "active",
       rounds: 1,
       lastActiveAt: new Date(NOW - 1_000).toISOString(),
       flags: [],
+      tone: null,
     });
+    const toned = (tone: string, rounds: number | null) =>
+      normalizeLiveRow({ rounds, last_active_at: NOW - 1_000, flags: "[]", tone }, { legacy: true, now: NOW }).tone;
+    expect(toned("confused", 1)).toBe("confused");
+    expect(toned("furious", 1)).toBeNull();
+    expect(toned("confused", null)).toBeNull();
   });
 
   it("appendLiveEntries stamps last-active time even when the user entry has no usable timestamp", () => {
@@ -601,9 +619,11 @@ describe("activity-live single status derivation", () => {
       kind: "pi.user",
       model: [{ role: "user", content: "hi", timestamp }],
     });
-    const stamped = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [] }, [entry(1_234)]);
+    const stamped = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
+      entry(1_234),
+    ]);
     expect(stamped).toMatchObject({ rounds: 1, lastActiveAt: 1_234 });
-    const fallback = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [] }, [
+    const fallback = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
       entry(Number.NaN),
     ]);
     expect(fallback.rounds).toBe(1);
@@ -619,6 +639,7 @@ describe("activity-live single status derivation", () => {
       rounds: null,
       lastActiveAt: null,
       flags: null,
+      tone: null,
     });
     for (const [size, limit] of [
       [6, 4],
@@ -659,6 +680,7 @@ describe("activity live snapshot with a broken progress row", () => {
       rounds: null,
       lastActiveAt: null,
       flags: null,
+      tone: null,
     });
 
     await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我看契約重於人情");

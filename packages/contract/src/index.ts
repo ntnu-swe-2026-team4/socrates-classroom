@@ -164,6 +164,9 @@ export const LiveFlagSchema = z.object({
 });
 export type LiveFlag = z.infer<typeof LiveFlagSchema>;
 
+export const LiveToneSchema = z.enum(["engaged", "neutral", "confused", "dismissive"]);
+export type LiveTone = z.infer<typeof LiveToneSchema>;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -171,6 +174,7 @@ export const StudentLiveSchema = z.object({
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
   flags: z.array(LiveFlagSchema).nullable(),
+  tone: LiveToneSchema.nullable(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
@@ -742,6 +746,7 @@ export interface LiveProgress {
   rounds: number;
   lastActiveAt: number | null;
   flags: LiveFlag[];
+  tone: LiveTone | null;
 }
 
 export * from "./reports";
