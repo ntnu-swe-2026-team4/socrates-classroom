@@ -171,7 +171,7 @@ export function adminKeyProviderModelsOptions(provider: string) {
 export function adminActionsOptions(filters: AdminActionFilters = {}) {
   return infiniteQueryOptions({
     queryKey: ["admin-actions", filters],
-    queryFn: ({ pageParam }) => api.adminActions(filters, pageParam || undefined),
+    queryFn: ({ pageParam }) => api.adminActions(filters, pageParam === 0 ? undefined : pageParam),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
