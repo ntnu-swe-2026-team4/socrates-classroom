@@ -41,8 +41,8 @@ export function soloRoutes() {
 
       await run(
         c.env.DB,
-        "INSERT INTO solo_threads (id, user_id, title, created_at, updated_at) VALUES ($id, $uid, $title, $now, $now)",
-        { id, uid: user.id, title, now },
+        "INSERT INTO solo_threads (id, user_id, title, topic_id, created_at, updated_at) VALUES ($id, $uid, $title, $topicId, $now, $now)",
+        { id, uid: user.id, title, topicId: input.topicId ?? null, now },
       );
 
       return c.json<SoloThread>({ id, title, createdAt: now, updatedAt: now }, 201);

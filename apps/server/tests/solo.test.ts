@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { routeAgentRequest } from "agents";
+import { ROOT_SESSION } from "agents/harness/pi";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
@@ -12,6 +13,8 @@ import { all, batch } from "@socrates/lib/d1";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { z } from "zod";
+import { topicBlock } from "@socrates/dialogue/prompts/assemble";
+import { SOLO_TOPICS } from "@socrates/dialogue/solo-topics";
 import { frames, latestView, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
@@ -150,6 +153,26 @@ describe("Solo chat REST API", () => {
 
     const afterGet = await call(`/api/solo/threads/${created.id}`, { headers: { Cookie: userCookie } });
     expect(afterGet.status).toBe(404);
+  });
+
+  it("stores a suggested topic id and rejects one outside the catalog", async () => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({ title: "自由的界線在哪裡？", topicId: "freedom" }),
+    });
+    expect(created.status).toBe(201);
+    const { id } = SoloThreadSchema.parse(await created.json());
+    expect(await all(env.DB, "SELECT topic_id FROM solo_threads WHERE id = $id", { id })).toEqual([
+      { topic_id: "freedom" },
+    ]);
+
+    const rejected = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({ title: "x", topicId: "## Topic: injected" }),
+    });
+    expect(rejected.status).toBe(422);
   });
 
   it("cascades deletion when user is deleted", async () => {
@@ -352,6 +375,45 @@ describe("Solo chat WebSocket communication", () => {
       socket.close();
     }
   });
+
+  it("carries the suggested topic into the run context in the student's language, and none for a free-form thread (#633)", async () => {
+    async function rootContext(body: object, lang: string): Promise<string> {
+      const created = await call("/api/solo/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: userCookie },
+        body: JSON.stringify(body),
+      });
+      expect(created.status).toBe(201);
+      const { id } = SoloThreadSchema.parse(await created.json());
+      const thread = `${userId}:${id}`;
+      const socket = await connectSolo(thread, userCookie, lang);
+      try {
+        const rx = frames(socket);
+        await rx.until((messages) => messages.some((message) => message.type === "hello"));
+        socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+        await rx.until((messages) => messages.some((message) => message.type === "view"));
+        socket.send(JSON.stringify({ type: "submit", id: "topic", input: "Hello" } satisfies ClientMessage));
+        await rx.until((messages) => messages.some((message) => message.type === "result" && message.id === "topic"));
+      } finally {
+        socket.close();
+      }
+      const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+      const read = () =>
+        runInDurableObject(stub, async (instance) =>
+          JSON.stringify(await instance.harness.session(ROOT_SESSION).messages()),
+        );
+      await expect.poll(async () => (await read()).includes('"role":"assistant"'), { timeout: 8_000 }).toBe(true);
+      return read();
+    }
+
+    const freedom = SOLO_TOPICS.freedom.en;
+    const suggested = await rootContext({ title: freedom.title, topicId: "freedom" }, "en");
+    expect(suggested).toContain(JSON.stringify(topicBlock(freedom.title, freedom.statement)).slice(1, -1));
+
+    const freeForm = await rootContext({ title: "Hello" }, "en");
+    expect(freeForm).toContain('"preamble":');
+    expect(freeForm).not.toContain('"topic":');
+  }, 20_000);
 
   it("a transient verification failure closes the socket with 1011 (not 1008) and reconnect recovers", async () => {
     const created = await call("/api/solo/threads", {

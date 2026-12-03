@@ -8,9 +8,13 @@ import { HoldToTalkButton, VOICE_ERROR_KEY } from "@/components/DialogueView";
 import { Spinner } from "@/components/ui";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useT, type MessageKey } from "@/i18n";
-import type { SoloThread } from "@socrates/contract";
+import { SOLO_TOPIC_IDS, type SoloThread, type SoloTopicId } from "@socrates/contract";
 
-const SUGGESTIONS: MessageKey[] = ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"];
+const SUGGESTION_LABELS: Record<SoloTopicId, MessageKey> = {
+  effort: "chat_suggest_1",
+  freedom: "chat_suggest_2",
+  report_friend: "chat_suggest_3",
+};
 
 const onAmplitudeNoop = () => {};
 
@@ -22,8 +26,8 @@ export function StartChat({ userId }: { userId: string }) {
   const [text, setText] = useState("");
   const [voiceMode, setVoiceMode] = useState(false);
   const start = useMutation({
-    mutationFn: ({ question }: { question: string; voiceMode: boolean }) =>
-      api.createSoloThread({ title: question.replace(/\s+/g, " ").slice(0, 120) }),
+    mutationFn: ({ question, topicId }: { question: string; voiceMode: boolean; topicId?: SoloTopicId }) =>
+      api.createSoloThread({ title: question.replace(/\s+/g, " ").slice(0, 120), topicId }),
     onSuccess: async (chat, { question, voiceMode }) => {
       const list = soloThreadsOptions(userId);
       await queryClient.cancelQueries({ queryKey: list.queryKey, exact: true });
@@ -42,10 +46,10 @@ export function StartChat({ userId }: { userId: string }) {
     },
   });
 
-  function submit(value: string) {
+  function submit(value: string, topicId?: SoloTopicId) {
     const question = value.trim();
     if (!question || start.isPending) return;
-    start.mutate({ question: question.slice(0, 2000), voiceMode });
+    start.mutate({ question: question.slice(0, 2000), voiceMode, topicId });
   }
 
   const voice = useVoiceInput(submit, onAmplitudeNoop);
@@ -157,15 +161,15 @@ export function StartChat({ userId }: { userId: string }) {
         </p>
       )}
       <div className="flex flex-wrap gap-1.5">
-        {SUGGESTIONS.map((key) => (
+        {SOLO_TOPIC_IDS.map((topicId) => (
           <button
-            key={key}
+            key={topicId}
             type="button"
             disabled={start.isPending}
-            onClick={() => submit(t(key))}
+            onClick={() => submit(t(SUGGESTION_LABELS[topicId]), topicId)}
             className="cursor-pointer rounded-full border border-line px-2.5 py-1 text-[12.5px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
           >
-            {t(key)}
+            {t(SUGGESTION_LABELS[topicId])}
           </button>
         ))}
       </div>

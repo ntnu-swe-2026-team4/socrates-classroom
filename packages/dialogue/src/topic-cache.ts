@@ -2,16 +2,16 @@ import type { Topic } from "./prompts/assemble";
 
 export const TOPIC_RETRY_MS = 15_000;
 
-export type TopicCache =
+export type TopicCache<T = Topic> =
   | { readonly kind: "empty" }
-  | { readonly kind: "loaded"; readonly topic: Topic | null }
+  | { readonly kind: "loaded"; readonly topic: T | null }
   | { readonly kind: "failed"; readonly retryAt: number };
 
-export function emptyTopicCache(): TopicCache {
+export function emptyTopicCache<T = Topic>(): TopicCache<T> {
   return { kind: "empty" };
 }
 
-export function topicCached(cache: TopicCache, now: number): { topic: Topic | null; stale: boolean } {
+export function topicCached<T>(cache: TopicCache<T>, now: number): { topic: T | null; stale: boolean } {
   switch (cache.kind) {
     case "empty":
       return { topic: null, stale: true };

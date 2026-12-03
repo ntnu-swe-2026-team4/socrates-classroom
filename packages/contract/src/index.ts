@@ -447,8 +447,13 @@ export const SoloThreadSchema = z.object({
 });
 export type SoloThread = z.infer<typeof SoloThreadSchema>;
 
+export const SOLO_TOPIC_IDS = ["effort", "freedom", "report_friend"] as const;
+export const SoloTopicIdSchema = z.enum(SOLO_TOPIC_IDS);
+export type SoloTopicId = z.infer<typeof SoloTopicIdSchema>;
+
 export const SoloThreadCreateInputSchema = z.object({
   title: z.string().trim().max(120).optional(),
+  topicId: SoloTopicIdSchema.optional(),
 });
 export type SoloThreadCreateInput = z.infer<typeof SoloThreadCreateInputSchema>;
 
