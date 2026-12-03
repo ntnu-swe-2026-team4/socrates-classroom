@@ -1,0 +1,400 @@
+import fc from "fast-check";
+import type { z } from "zod";
+import {
+  type ActivityLiveSchema,
+  type AdminKeyStatusSchema,
+  type CalendarEventSchema,
+  type ClassReportSchema,
+  type EngagementDisclosureSchema,
+  type EngagementSchema,
+  type EngagementVisibilitySchema,
+  type IdentitySummarySchema,
+  type IndicatorSchema,
+  type JoinResultSchema,
+  type LiveFlagSchema,
+  OAUTH_PROVIDERS,
+  REPORT_FAILURE_CODES,
+  REPORT_MISSING_PARTS,
+  type ReportPositionSchema,
+  type ReportStatusResponseSchema,
+  type StudentAnalysisSchema,
+  type StudentReportSchema,
+  type TeacherReportSchema,
+  type ThinkingIndicatorsSchema,
+  type UserSchema,
+  type ViolationSliceSchema,
+} from "../src/index";
+import type { ActivityInfoSchema } from "../src/index";
+
+// Arbitraries shared by the contract property tests. Every arbitrary generates
+// values that already satisfy the owning schema, so the properties can assert
+// exact round-trip identity through a JSON serialization boundary.
+
+export const textArb = fc.string({ minLength: 1, maxLength: 40 });
+export const turnsArb = fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 5 });
+
+/** Text for trim()-validating string fields: no leading/trailing whitespace. */
+export const trimmedTextArb = fc
+  .string({ minLength: 1, maxLength: 60 })
+  .map((value) => value.trim())
+  .filter((value) => value.length >= 1);
+
+export const isoArb = fc.integer({ min: 0, max: 4_102_444_799_999 }).map((ms) => new Date(ms).toISOString());
+
+/** `z.string().date()` (`YYYY-MM-DD`). */
+export const dateArb = isoArb.map((iso) => iso.slice(0, 10));
+
+/**
+ * Zod 4's email pattern requires an alphanumeric-anchored domain label, a
+ * letters-only TLD, and a local part not ending in '.' or "'" — build the
+ * address from parts that always satisfy it.
+ */
+export const emailArb = fc
+  .tuple(
+    fc.stringMatching(/^[A-Za-z0-9_+-](?:[A-Za-z0-9_'+-]*[A-Za-z0-9_+-])?$/),
+    fc.stringMatching(/^[a-z0-9]([a-z0-9-]{0,18}[a-z0-9])?$/),
+    fc.stringMatching(/^[a-z]{2,6}$/),
+  )
+  .map(([local, domain, tld]) => `${local}@${domain}.${tld}`);
+export const urlArb = fc.webUrl().filter((url) => url.length <= 500);
+export const langArb = fc.constantFrom("zh", "en", "es");
+export const idArb = fc.string({ minLength: 1, maxLength: 12 });
+
+export const indicatorArb: fc.Arbitrary<z.infer<typeof IndicatorSchema>> = fc.record({
+  level: fc.constantFrom(0, 1, 2, 3),
+  turns: fc.array(fc.integer({ min: 1, max: 50 }), { maxLength: 5 }),
+  evidence: fc.string({ maxLength: 40 }),
+});
+
+export const thinkingIndicatorsArb: fc.Arbitrary<z.infer<typeof ThinkingIndicatorsSchema>> = fc.record({
+  c1: indicatorArb,
+  c2: indicatorArb,
+  s1: indicatorArb,
+  s2: indicatorArb,
+  a1: indicatorArb,
+  a2: indicatorArb,
+});
+
+export const engagementArb: fc.Arbitrary<z.infer<typeof EngagementSchema>> = fc.record({
+  substance: indicatorArb,
+  uptake: indicatorArb,
+  focus: indicatorArb,
+});
+
+export const engagementDisclosureArb: fc.Arbitrary<z.infer<typeof EngagementDisclosureSchema>> = fc.oneof(
+  fc.record({ visibility: fc.constant("hidden") }),
+  fc.record({ visibility: fc.constant("shown"), value: fc.option(engagementArb, { nil: null }) }),
+);
+
+export const analysisArb: fc.Arbitrary<z.infer<typeof StudentAnalysisSchema>> = fc.oneof(
+  fc.record({
+    stated: fc.constant(true),
+    claim: fc.record({ text: textArb, turns: turnsArb }),
+    reasons: fc.record({ text: textArb, turns: turnsArb }),
+    tension: fc.option(fc.record({ text: textArb, turns: turnsArb }), { nil: null }),
+  }),
+  fc.record({
+    stated: fc.constant(false),
+    doing: fc.record({ text: textArb, turns: turnsArb }),
+  }),
+);
+
+export const violationSliceArb: fc.Arbitrary<z.infer<typeof ViolationSliceSchema>> = fc.record({
+  turn: fc.integer({ min: 1, max: 40 }),
+  type: fc.constantFrom("on_topic", "math", "coding", "injection", "other"),
+  excerpt: fc.string({ maxLength: 80 }),
+});
+
+export const reportPositionArb: fc.Arbitrary<z.infer<typeof ReportPositionSchema>> = fc.record({
+  axis: textArb,
+  view: textArb,
+  end: fc.constantFrom("low", "middle", "high"),
+  at: fc.integer({ min: 0, max: 100 }),
+});
+
+export const flagArb: fc.Arbitrary<z.infer<typeof LiveFlagSchema>> = fc.record({
+  id: fc.string({ minLength: 1, maxLength: 12 }),
+  type: fc.constantFrom("math", "coding", "injection", "other"),
+});
+
+/** Axis positions inside `ClassReportSchema` carry id/turns (submission shape). */
+export const classPositionArb = fc.record({
+  id: idArb,
+  turns: turnsArb,
+  view: textArb,
+  end: fc.constantFrom("low", "middle", "high"),
+  at: fc.integer({ min: 0, max: 100 }),
+});
+
+export const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = fc.record({
+  students: fc.array(
+    fc.record({
+      id: idArb,
+      summary: fc.array(fc.record({ step: textArb, turns: turnsArb }), { minLength: 1, maxLength: 4 }),
+    }),
+    { maxLength: 4 },
+  ),
+  unstated: fc.array(fc.string({ maxLength: 40 }), { maxLength: 4 }),
+  axes: fc.array(
+    fc.record({
+      name: textArb,
+      low: textArb,
+      high: textArb,
+      positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
+      why: fc.string({ maxLength: 60 }),
+    }),
+    { maxLength: 3 },
+  ),
+  overview: fc.array(textArb, { minLength: 1, maxLength: 4 }),
+});
+
+export const engagementVisibilityArb: fc.Arbitrary<z.infer<typeof EngagementVisibilitySchema>> = fc.record({
+  classReport: fc.boolean(),
+  student: fc.boolean(),
+});
+
+export const userArb: fc.Arbitrary<z.infer<typeof UserSchema>> = fc.record({
+  id: idArb,
+  name: textArb,
+  isAdmin: fc.boolean(),
+  emailVerified: fc.boolean(),
+});
+
+const teacherStudentEntryArb = fc.record({
+  participantId: idArb,
+  participantName: textArb,
+  pseudonym: textArb,
+  analysis: fc.option(analysisArb, { nil: null }),
+  indicators: fc.option(thinkingIndicatorsArb, { nil: null }),
+  engagement: engagementDisclosureArb,
+  violations: fc.array(violationSliceArb, { maxLength: 5 }),
+  positions: fc.array(reportPositionArb, { maxLength: 5 }),
+});
+
+export const teacherReportArb: fc.Arbitrary<z.infer<typeof TeacherReportSchema>> = fc.record({
+  role: fc.constant("teacher"),
+  topicTitle: textArb,
+  classReport: fc.option(classReportArb, { nil: null }),
+  engagementVisibility: engagementVisibilityArb,
+  students: fc.array(teacherStudentEntryArb, { maxLength: 4 }),
+});
+
+export const studentReportArb: fc.Arbitrary<z.infer<typeof StudentReportSchema>> = fc.record({
+  role: fc.constant("student"),
+  topicTitle: textArb,
+  participantName: textArb,
+  pseudonym: textArb,
+  analysis: fc.option(analysisArb, { nil: null }),
+  indicators: fc.option(thinkingIndicatorsArb, { nil: null }),
+  engagement: engagementDisclosureArb,
+  violations: fc.array(violationSliceArb, { maxLength: 5 }),
+  positions: fc.array(reportPositionArb, { maxLength: 5 }),
+});
+
+// ---------------------------------------------------------------------------
+// Composite HTTP arbitraries
+// ---------------------------------------------------------------------------
+
+export const reportStatusResponseArb: fc.Arbitrary<z.infer<typeof ReportStatusResponseSchema>> = fc.oneof(
+  fc.record({ status: fc.constant("pending") }),
+  fc.record({ status: fc.constant("generating"), startedAt: isoArb }),
+  fc.record({
+    status: fc.constant("failed"),
+    error: fc.record({ code: fc.constantFrom(...REPORT_FAILURE_CODES) }),
+  }),
+  fc.record({
+    status: fc.constant("ready"),
+    report: fc.oneof(
+      fc.tuple(teacherReportArb, classReportArb).map(([report, classReport]) => ({ ...report, classReport })),
+      studentReportArb,
+    ),
+  }),
+  fc.record({
+    status: fc.constant("partial"),
+    report: fc.oneof(
+      fc.tuple(teacherReportArb, fc.constant(null)).map(([report, classReport]) => ({ ...report, classReport })),
+      studentReportArb,
+    ),
+    missing: fc.constantFrom(...REPORT_MISSING_PARTS).map((part) => [part]),
+  }),
+);
+
+export const joinResultArb: fc.Arbitrary<z.infer<typeof JoinResultSchema>> = fc.oneof(
+  fc.record({ kind: fc.constant("member"), user: userArb, activityId: idArb, participantId: idArb }),
+  fc.record({ kind: fc.constant("guest"), activityId: idArb, participantId: idArb }),
+  fc.record({ kind: fc.constant("classroom_only"), user: userArb, activityId: idArb }),
+);
+
+const oauthEntryArb = fc.record({ email: fc.option(emailArb, { nil: null }), linkedAt: isoArb });
+
+export const identitySummaryArb = fc
+  .record({
+    email: fc.option(fc.record({ email: emailArb, verified: fc.boolean() }), { nil: null }),
+    pendingEmail: fc.option(emailArb, { nil: null }),
+    oauth: fc
+      .tuple(fc.option(oauthEntryArb, { nil: undefined }), fc.option(oauthEntryArb, { nil: undefined }))
+      .map(([google, facebook]) => {
+        const oauth: Record<string, unknown> = {};
+        if (google !== undefined) oauth.google = google;
+        if (facebook !== undefined) oauth.facebook = facebook;
+        return oauth;
+      }),
+    reauthExpiresAt: fc.option(isoArb, { nil: null }),
+  })
+  // invariants: methods must be exactly the set derived from email + oauth keys
+  // (and nonempty); pendingEmail must differ from the current email
+  .map(({ email, pendingEmail, oauth, reauthExpiresAt }) => {
+    const methods = [...(email !== null ? ["email" as const] : []), ...Object.keys(oauth)];
+    const conflicting = pendingEmail !== null && email !== null && pendingEmail === email.email;
+    return { email, pendingEmail: conflicting ? null : pendingEmail, oauth, methods, reauthExpiresAt };
+  })
+  .filter((identity) => identity.methods.length >= 1) as fc.Arbitrary<z.infer<typeof IdentitySummarySchema>>;
+
+const zdrVerificationArb = fc.oneof(
+  fc.record({ status: fc.constant("unverified") }),
+  fc.record({
+    status: fc.constant("approved"),
+    retentionSource: urlArb,
+    verifiedAt: dateArb,
+  }),
+);
+
+export const adminKeyStatusArb: fc.Arbitrary<z.infer<typeof AdminKeyStatusSchema>> = fc.record({
+  id: idArb,
+  provider: textArb,
+  last4: fc.string({ minLength: 4, maxLength: 4 }),
+  maxConcurrency: fc.option(fc.integer({ min: 1, max: 100 }), { nil: null }),
+  monthlyQuotaUsd: fc.option(fc.double({ min: 0.01, max: 1000, noNaN: true }), { nil: null }),
+  monthCostUsd: fc
+    .double({ min: -1000, max: 1000, noNaN: true, noDefaultInfinity: true })
+    .map((value) => (Object.is(value, -0) ? 0 : value)),
+  monthTokens: fc.integer({ min: 0, max: 1_000_000_000 }),
+  sortOrder: fc.integer({ min: 0, max: 1000 }),
+  updatedAt: isoArb,
+  zdr: zdrVerificationArb,
+  models: fc.array(
+    fc.record({
+      model: textArb,
+      maxConcurrency: fc.option(fc.integer({ min: 1, max: 100 }), { nil: null }),
+      sortOrder: fc.integer({ min: 0, max: 1000 }),
+    }),
+    { maxLength: 4 },
+  ),
+});
+
+export const topicArb = fc
+  .record({
+    id: idArb,
+    title: textArb,
+    statement: textArb,
+    prompts: fc.array(textArb, { maxLength: 3 }),
+    axes: fc.array(fc.record({ name: trimmedTextArb, left: trimmedTextArb, right: trimmedTextArb }), { maxLength: 3 }),
+  })
+  .chain(({ id, title, statement, prompts, axes }) =>
+    fc
+      .record({
+        id: fc.constant(id),
+        title: fc.constant(title),
+        statement: fc.constant(statement),
+        prompts: fc.constant(prompts),
+        axes: fc.constant(axes),
+        summary: fc.option(textArb, { nil: undefined }),
+        sourceLang: fc.option(langArb, { nil: undefined }),
+        classroomId: fc.option(idArb, { nil: null }),
+        axesSourceLang: fc.option(langArb, { nil: undefined }),
+        translationStatus: fc.option(fc.constantFrom("pending", "ready", "failed"), { nil: undefined }),
+      })
+      .map((topic) => Object.fromEntries(Object.entries(topic).filter(([, value]) => value !== undefined))),
+  );
+
+export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> = lifecycleOf(
+  fc.record({
+    id: idArb,
+    classroomId: idArb,
+    classroomName: textArb,
+    participantId: fc.option(idArb, { nil: null }),
+    mode: fc.constantFrom("live", "test"),
+    topic: topicArb,
+  }),
+) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
+
+const studentLiveArb = fc.record({
+  id: idArb,
+  name: textArb,
+  status: fc.constantFrom("not_started", "active", "idle", "concluded", "unknown"),
+  rounds: fc.option(fc.integer({ min: 0, max: 50 }), { nil: null }),
+  lastActiveAt: fc.option(isoArb, { nil: null }),
+  concludedAt: fc.option(isoArb, { nil: null }),
+  conclusionProposed: fc.boolean(),
+  flags: fc.option(fc.array(flagArb, { maxLength: 4 }), { nil: null }),
+  tone: fc.option(fc.constantFrom("engaged", "neutral", "confused", "dismissive"), { nil: null }),
+});
+
+/** Wrap a shape arbitrary in the withLifecycle active/finished envelope. */
+function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {
+  return fc.oneof(
+    shapeArb.map((shape) => ({ ...shape, status: "active", finishedAt: null })),
+    fc.tuple(shapeArb, isoArb).map(([shape, finishedAt]) => ({ ...shape, status: "finished", finishedAt })),
+  );
+}
+
+export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> = lifecycleOf(
+  fc.record({
+    activityId: idArb,
+    asOf: isoArb,
+    students: fc.array(studentLiveArb, { maxLength: 4 }),
+  }),
+) as fc.Arbitrary<z.infer<typeof ActivityLiveSchema>>;
+
+export const calendarEventArb = fc
+  .record({
+    title: trimmedTextArb,
+    startsAt: isoArb,
+    note: fc.string({ maxLength: 60 }).map((value) => value.trim()),
+  })
+  .chain(({ title, startsAt, note }) =>
+    fc
+      .record({
+        title: fc.constant(title),
+        startsAt: fc.constant(startsAt),
+        endsAt: fc.option(isoArb, { nil: null }),
+        note: fc.constant(note),
+        id: idArb,
+        classroomId: idArb,
+        topicId: fc.option(idArb, { nil: null }),
+        activity: fc.option(
+          fc.oneof(
+            fc.record({ id: idArb, status: fc.constant("active"), finishedAt: fc.constant(null) }),
+            fc.record({ id: idArb, status: fc.constant("finished"), finishedAt: isoArb }),
+          ),
+          { nil: null },
+        ),
+        createdAt: isoArb,
+        updatedAt: isoArb,
+      })
+      .map((event) => Object.fromEntries(Object.entries(event).filter(([, value]) => value !== undefined))),
+  ) as fc.Arbitrary<z.infer<typeof CalendarEventSchema>>;
+
+// Record keys are D1 row ids / participant ids; a '__proto__' key would be set
+// as a prototype by Object.fromEntries (JSON.parse gives it as an own key
+// instead), so it can never be an own key of a writer-produced object.
+export const recordKeyArb = fc
+  .string({ minLength: 1, maxLength: 10 })
+  .filter((key) => key !== "__proto__" && key !== "constructor" && key !== "hasOwnProperty");
+
+/** -0 does not survive JSON.stringify ("0"); normalize it out of arbitraries. */
+export function noNegZero(value: unknown): unknown {
+  if (Object.is(value, -0)) return 0;
+  if (Array.isArray(value)) return value.map(noNegZero);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, noNegZero(entry)]));
+  }
+  return value;
+}
+
+/** Parse a valid value, then push it through a JSON serialization boundary. */
+export function throughJson<T>(schema: { parse(value: unknown): T }, value: T): T {
+  return schema.parse(JSON.parse(JSON.stringify(value)));
+}
+
+export { OAUTH_PROVIDERS };

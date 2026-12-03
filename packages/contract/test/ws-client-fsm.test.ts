@@ -17,12 +17,12 @@ import {
 const entryIdOf = (value: number): EntryId => value as EntryId;
 const conversationIdOf = (value: number): ConversationId => value as ConversationId;
 
-function viewOf(entries: Array<{ id: number }>, before?: number): ConversationView {
+function viewOf(entries: Array<{ id: number }>, before?: number, conversationId?: number): ConversationView {
   const records = entries.map(
     (entry): EntryRecord => ({ id: entryIdOf(entry.id), conversationId: conversationIdOf(1), kind: "pi.user" }),
   );
   return {
-    conversation: { id: conversationIdOf(1) },
+    conversation: { id: conversationIdOf(conversationId ?? 1) },
     entries: records,
     docs: {},
     ...(before !== undefined ? { before: entryIdOf(before) } : {}),
@@ -229,8 +229,7 @@ describe("ws client FSM", () => {
     const model = new Model();
     model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
     model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 3 }, { id: 5 }]) });
-    const rebound = viewOf([{ id: 11 }]);
-    rebound.conversation = { id: conversationIdOf(2) };
+    const rebound = viewOf([{ id: 11 }], undefined, 2);
     model.dispatch({ type: "view", seq: 0, cursor: 11, view: rebound });
     expect(model.state.kind).toBe("synced");
     expect(model.synced?.view.entries.map((entry) => entry.id)).toEqual([11]);

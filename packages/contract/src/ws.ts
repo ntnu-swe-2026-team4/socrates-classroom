@@ -30,11 +30,16 @@ const WsWatchParamsSchema = z.object({ from: WsEntryIdSchema.optional() });
 const WsConcludeParamsSchema = z.object({});
 
 const WsSubmitValueSchema = z.object({ operationId: z.string(), session: z.string() });
-const WsEntriesValueSchema = z.custom<Page<EntryRecord, Cursor>>(isPage);
+export const WsEntriesValueSchema = z.custom<Page<EntryRecord, Cursor>>(isPage);
 const WsBtwValueSchema = z.object({ session: z.string() });
 const WsAbortValueSchema = z.object({ aborted: z.boolean() });
 const WsWatchValueSchema = z.null();
 const WsConcludeValueSchema = z.object({ concluded: z.boolean() });
+
+/** Runtime-guarded host transcript view (`@earendil-works/pi-durable`). */
+export const WsConversationViewSchema = z.custom<ConversationView>(isConversationView);
+/** Runtime-guarded chord delta op (`@earendil-works/chord`). */
+export const WsOpSchema = z.custom<Op>(isOp);
 
 export const WsMethods = {
   submit: {
@@ -207,7 +212,7 @@ const WsEventSchema = z.discriminatedUnion("event", [
     seq: z.number().int().nonnegative(),
     /** Newest entry id of the view (entries.at(-1)?.id ?? before ?? 0), the resync cursor. */
     cursor: z.number().int().nonnegative(),
-    view: z.custom<ConversationView>(isConversationView),
+    view: WsConversationViewSchema,
   }),
   z
     .object({
@@ -218,7 +223,7 @@ const WsEventSchema = z.discriminatedUnion("event", [
       /** Exclusive end of the range; the schema enforces to > from. */
       to: z.number().int().nonnegative(),
       cursor: z.number().int().nonnegative(),
-      ops: z.array(z.custom<Op>(isOp)),
+      ops: z.array(WsOpSchema),
     })
     .check((payload) => {
       if (payload.value.to <= payload.value.from) {
@@ -331,7 +336,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isWsMethod(value: string): value is WsMethod {
-  return value in WsMethods;
+  // Object.hasOwn, not `in`: inherited prototype keys ("constructor",
+  // "toString") must not classify as WS methods.
+  return Object.hasOwn(WsMethods, value);
 }
 
 function isConversationView(value: unknown): value is ConversationView {
