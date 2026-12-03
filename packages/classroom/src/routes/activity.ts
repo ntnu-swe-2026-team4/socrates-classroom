@@ -45,7 +45,7 @@ import {
 import { publishClassroom } from "../classroom-events";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
-import { storedTranscriptsOf } from "../services/chat-transcripts";
+import { storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -89,7 +89,11 @@ async function slotStats(env: ClassroomEnv, activityId: string, slot: SlotRow): 
   }
 }
 
-async function slotsPayload(env: ClassroomEnv, activityId: string) {
+async function slotsPayload(
+  env: ClassroomEnv,
+  executionCtx: { waitUntil(promise: Promise<unknown>): void },
+  activityId: string,
+) {
   const rows = await all<SlotRow>(
     env.DB,
     `SELECT id, display_name FROM activity_participants
@@ -97,6 +101,15 @@ async function slotsPayload(env: ClassroomEnv, activityId: string) {
      ORDER BY joined_at, id`,
     { aid: activityId },
   );
+  const ids = rows.map((row) => row.id);
+  // One-time checkpoint-guarded drain for conversations the read model has never
+  // seen (pre-deploy test threads); until it lands, slots read their last projected state.
+  const missing = await unprojectedOf(env.DB, activityId, ids);
+  if (missing.length) {
+    executionCtx.waitUntil(
+      Promise.allSettled(missing.map((id) => env.Chat.getByName(`${activityId}:${id}`).projectAll())),
+    );
+  }
   const slots = await Promise.all(rows.map((row) => slotStats(env, activityId, row)));
   return { activityId, mode: "test" as const, maxSlots: ACTIVITY_SLOT_MAX, slots };
 }
@@ -160,7 +173,7 @@ export function activityRoutes() {
       });
       if (classroom.teacher_id !== user.id) fail(403, "forbidden");
       if (activity.mode !== "test") fail(409, "conflict");
-      return c.json(await slotsPayload(c.env, activity.id));
+      return c.json(await slotsPayload(c.env, c.executionCtx, activity.id));
     })
     .post("/activities/:id/slots", guardUser(), validateJson(ActivitySlotCreateInputSchema), async (c) => {
       const user = requireUser(c);
@@ -228,7 +241,7 @@ export function activityRoutes() {
         { aid: activity.id },
       );
       if ((created?.n ?? 0) !== taken + input.count) fail(409, "conflict");
-      return c.json(await slotsPayload(c.env, activity.id), 201);
+      return c.json(await slotsPayload(c.env, c.executionCtx, activity.id), 201);
     })
     .post("/activities/:id/finish", async (c) => {
       await enforceIpLimit(c, "activity-finish", 6);

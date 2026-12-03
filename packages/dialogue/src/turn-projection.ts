@@ -15,6 +15,16 @@ const LIVE_PROGRESS_RETRY_MS = 15_000;
 const LIVE_PROGRESS_PAGE_SIZE = 128;
 
 /**
+ * Termination phase of the drain job chain: a dispatch that observes a quiet log
+ * (nothing new, nothing busy) schedules exactly one confirmation pass before
+ * stopping. An annotation entry whose task commits inside the final drain's D1
+ * write window would otherwise strand behind the just-advanced checkpoint; the
+ * confirmation pass rescans from it. Eviction resets the phase to "drain",
+ * which can only cost one extra idempotent pass.
+ */
+type DrainPhase = "drain" | "confirm";
+
+/**
  * CQRS projection for one Chat DO: tails the root conversation's append-only entry
  * log (the durable outbox — entries commit in the same DO SQLite transactions as the
  * conversation itself) and drains it into the D1 read model. The watermark is the D1
@@ -25,6 +35,7 @@ const LIVE_PROGRESS_PAGE_SIZE = 128;
  */
 export class TurnProjection {
   #admissions = 0;
+  #phase: DrainPhase = "drain";
 
   constructor(
     private readonly state: DurableObjectState,
@@ -53,14 +64,23 @@ export class TurnProjection {
 
   async dispatch(): Promise<LifecycleJobOutcome> {
     try {
-      if (await this.project()) return { rescheduleAt: Date.now() + LIVE_PROGRESS_DELAY_MS };
+      const { advanced, busy } = await this.project();
+      if (advanced || busy || this.#admissions > 0) {
+        this.#phase = "drain";
+        return { rescheduleAt: Date.now() + LIVE_PROGRESS_DELAY_MS };
+      }
+      if (this.#phase === "drain") {
+        this.#phase = "confirm";
+        return { rescheduleAt: Date.now() + LIVE_PROGRESS_DELAY_MS };
+      }
+      this.#phase = "drain";
     } catch (error) {
       console.warn("[turn-projection] drain failed", error instanceof Error ? error.name : typeof error);
       return { rescheduleAt: Date.now() + LIVE_PROGRESS_RETRY_MS };
     }
   }
 
-  /** Fully drains the log now; used by read-model backfill before a D1-only read. */
+  /** Drains to the log tail; used by read-model backfill before a D1-only read. */
   async projectNow(): Promise<void> {
     await this.project();
   }
@@ -75,13 +95,19 @@ export class TurnProjection {
     );
   }
 
-  /** Drains every entry past the checkpoint; returns true while more work is foreseeable. */
-  private async project(): Promise<boolean> {
+  /**
+   * Drains every entry past the checkpoint. `advanced` reports whether this pass
+   * moved the checkpoint (new entries projected); `busy` whether the harness still
+   * has live root work (admissions, submissions, unfinished tasks — the emotion /
+   * violation tasks that commit their entries after settlement).
+   */
+  private async project(): Promise<{ advanced: boolean; busy: boolean }> {
     const name = parseChatThreadName(this.state.id.name);
-    if (!name) return false;
+    if (!name) return { advanced: false, busy: false };
     const pi = await this.pi();
     const root = await pi.conversation(ROOT_CONVERSATION_ID, BACKGROUND_CONTEXT);
     let checkpoint = (await checkpointOf(this.db, name.activityId, name.participantId)) ?? 0;
+    const start = checkpoint;
     // Turn numbers and annotation timestamps are global to the conversation: seed them from the
     // already-projected prefix so scan windows that start mid-conversation keep continuity.
     const head = await projectionHeadOf(this.db, name.activityId, name.participantId, checkpoint);
@@ -114,6 +140,6 @@ export class TurnProjection {
       checkpoint = lastEntryId;
       if (page?.next === undefined) break;
     }
-    return this.#admissions > 0 || (await this.isRootBusy(pi));
+    return { advanced: checkpoint > start, busy: this.#admissions > 0 || (await this.isRootBusy(pi)) };
   }
 }

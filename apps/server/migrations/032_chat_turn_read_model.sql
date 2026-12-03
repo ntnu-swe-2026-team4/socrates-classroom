@@ -9,7 +9,7 @@ CREATE TABLE chat_turn_events (
   text           TEXT,
   emotion        TEXT CHECK (emotion IS NULL OR emotion IN ('happy', 'angry', 'confused', 'neutral')),
   confidence     REAL CHECK (confidence IS NULL OR (confidence >= 0 AND confidence <= 1)),
-  violation_type TEXT,
+  violation_type TEXT CHECK (violation_type IS NULL OR violation_type IN ('on_topic', 'math', 'coding', 'injection', 'other')),
   excerpt        TEXT,
   occurred_at    INTEGER NOT NULL,
   PRIMARY KEY (activity_id, participant_id, entry_id),

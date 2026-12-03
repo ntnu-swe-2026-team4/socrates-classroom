@@ -165,7 +165,77 @@ it("a replayed projection drain writes no duplicate events (#534 idempotency)", 
     { aid: activityId },
   );
   expect(checkpoint?.last_entry_id ?? 0).toBeGreaterThan(0);
+
+  // Replay over a rewound (stale) checkpoint: the entry-id primary key makes the
+  // full re-scan a no-op, so a stale checkpoint can never manufacture duplicates.
+  const snapshot = await all(
+    env.DB,
+    "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+    { aid: activityId },
+  );
+  await run(env.DB, "UPDATE chat_projection_checkpoints SET last_entry_id = 0 WHERE activity_id = $aid", {
+    aid: activityId,
+  });
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  expect(
+    await all(
+      env.DB,
+      "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+      { aid: activityId },
+    ),
+  ).toEqual(snapshot);
 }, 20_000);
+
+it("events and their checkpoint commit atomically: a failed checkpoint write rolls the events back (#534)", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Atomic drain");
+  const guest = await joinGuest(code, "Atomic guest");
+  const thread = `${activityId}:${guest.participantId}`;
+  const stub = env.Chat.getByName(thread);
+  await speak(thread, guest.cookie, "先講一句");
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  const countEvents = async (): Promise<number> =>
+    (
+      await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM chat_turn_events WHERE activity_id = $aid", {
+        aid: activityId,
+      })
+    )?.n ?? 0;
+  const before = await countEvents();
+  expect(before).toBeGreaterThan(0);
+
+  // With the checkpoint row in place, the next drain's advance is an UPDATE — aborting it
+  // must roll the whole batch back, leaving no events stranded without their checkpoint.
+  await run(
+    env.DB,
+    `CREATE TRIGGER block_checkpoint_advance BEFORE UPDATE ON chat_projection_checkpoints
+    BEGIN SELECT RAISE(ABORT, 'injected checkpoint advance failure'); END`,
+  );
+  try {
+    await speak(thread, guest.cookie, "幫我寫一個 python 排序");
+    await expect
+      .poll(
+        () =>
+          runInDurableObject(stub, (instance) =>
+            instance.lifecycle.jobs
+              .list()
+              .some((job) => job.fn === "activity-live-progress" && job.time > Date.now() + 5_000),
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    const rows = await countEvents();
+    expect(rows).toBe(before);
+  } finally {
+    await run(env.DB, "DROP TRIGGER block_checkpoint_advance");
+  }
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  await expect
+    .poll(async () =>
+      one(env.DB, "SELECT 1 FROM chat_turn_events WHERE kind = 'violation' AND activity_id = $aid", {
+        aid: activityId,
+      }),
+    )
+    .toBeDefined();
+}, 30_000);
 
 it("backfills existing participants from all pages and distinguishes an empty thread", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Legacy activity");

@@ -165,7 +165,7 @@ pi 的 append-only entry log（DO SQLite，`pi_*`）就是 conversation 狀態�
 - **掃描吃完整 log，不吃 active context**：`entries({ minEntryId: checkpoint + 1 })` 升冪分頁——auto-compaction 截斷 `messages()` 的 active context 不會截斷投影
 - **原子 watermark**：events insert（PK `(activity_id, participant_id, entry_id)` 冖等）與 checkpoint 推進（`WHERE last_entry_id < excluded`）同一個 D1 `batch()`——crash／eviction／並發 drain 重放靠 PK 與 monotonic guard 收斂，duplicate events 不可表現
 - **turn 連續性**：turn 計數與 annotation 時間戳由已投影前綴（`projectionHeadOf`）seed，跨 dispatch 的掃描窗口不失憶
-- **觸發點完備**：submit 受理、run settlement（`RunDeadlineTracker` notify）、以及 panel／report 讀取遇到 checkpoint 缺失時的冖等 `projectAll()` backfill；lifecycle job durable（alarm 驅動），drain 觀察到 root busy／pending task（emotion／violation task 在 settlement 後落地）時自續排程
+- **觸發點完備**：submit 受理、run settlement（`RunDeadlineTracker` notify）、panel 遇 `unknown` 的 bucketed backfill、report／slots 讀取前的 `projectAll()`（report 為無條件 drain-before-read；slots 僅對無 checkpoint 者）；lifecycle job durable（alarm 驅動）。終止採兩段式確認（`drain` → `confirm`）：一次 dispatch 觀察到 quiet（無新 entry 且 root 閒置）後再排程一次確認 pass，第二次仍 quiet 才停止——emotion／violation task 的 entry 與 terminal commit 落在末輪掃描後的 D1 寫入窗口內也不會被滯留在 checkpoint 之後（殘餘機率為兩次窗口同時命中的平方級，report 路徑另由 drain-before-read 消除）
 - **取捨**：投影為 eventual consistency（drain 排程延遲 2 秒，與舊 `LiveProgressProjection` 相同節奏，前端互動路徑零新增工作）；報告讀取為 read-your-writes（backfill await）；面板對「無 checkpoint 且活動早於 Read Model」顯示 `unknown` 並由 backfill 收斂，對新活動信任「無 checkpoint＝空對話」的 sound default
 - 退役物：`LiveProgressProjection` alarm、`activity_live_progress` 表、`Chat.transcript()` RPC（老師面板／test-mode slots／報告輸入全部改讀 D1）
 

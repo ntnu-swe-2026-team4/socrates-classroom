@@ -35,7 +35,7 @@ import {
 } from "./extensions/report-submit";
 import { all, one, run } from "@socrates/lib";
 import { nowIso } from "@socrates/lib";
-import { storedTranscriptsOf, unprojectedOf, type StoredTranscript } from "./services/chat-transcripts";
+import { storedTranscriptsOf, type StoredTranscript } from "./services/chat-transcripts";
 import {
   completeReport,
   failPendingReport,
@@ -364,8 +364,11 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     for (let i = 0; i < participants.length; i += batch) {
       const batchIds = participants.slice(i, i + batch).map((participant) => participant.id);
       try {
-        // Checkpoint-guarded backfill: drain never-projected DO logs once before reading D1.
-        // Steady state is pure D1; the bounded batch keeps the one-time fan-out small.
+        // Drain before reading: one idempotent projectAll per participant makes the
+        // generation read-your-writes against the DO log — a trailing annotation that
+        // raced the projection cannot be missing from the report. Reports generate
+        // once per activity, so the per-generation RPC cost matches the old
+        // transcript scan; the steady-state hot paths (panel / slots) stay pure D1.
         await this.backfillProjections(activityId, batchIds);
         const stored = await storedTranscriptsOf(db, activityId, batchIds);
         for (const participant of participants.slice(i, i + batch)) {
@@ -661,12 +664,16 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
 
   private async backfillProjections(activityId: string, participantIds: readonly string[]): Promise<void> {
     try {
-      const missing = await unprojectedOf(this.env.DB, activityId, participantIds);
+      // Drain before reading: one idempotent projectAll per participant makes the
+      // generation read-your-writes against the DO log — a trailing annotation that
+      // raced the projection cannot be missing from the report. Reports generate
+      // once per activity, so the per-generation RPC cost matches the old
+      // transcript scan; the steady-state hot paths (panel / slots) stay pure D1.
       await Promise.allSettled(
-        missing.map((participantId) => this.env.Chat.getByName(`${activityId}:${participantId}`).projectAll()),
+        participantIds.map((participantId) => this.env.Chat.getByName(`${activityId}:${participantId}`).projectAll()),
       );
     } catch (error) {
-      console.error("[report] projection backfill failed", error instanceof Error ? error.name : typeof error);
+      console.error("[report] projection drain failed", error instanceof Error ? error.name : typeof error);
     }
   }
 
