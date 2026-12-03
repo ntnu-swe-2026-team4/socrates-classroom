@@ -5,11 +5,20 @@ import { z } from "zod";
 import { ActivityLiveSchema, StudentReportSchema, TeacherReportSchema } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, participantIdOf, registerStudent } from "./helpers";
+import { call, classroomWithActivity, cookieOf, participantIdOf, registerStudent, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const backfill = migrations.filter((migration) => migration.name.startsWith("031"));
 const before031 = migrations.filter((migration) => !migration.name.startsWith("031"));
+
+// applyD1Migrations records each migration once and skips re-application,
+// which would make this file's idempotency and re-run assertions vacuous —
+// execute the migration's statements directly instead.
+async function runBackfill(): Promise<void> {
+  for (const query of backfill[0]?.queries ?? []) {
+    await run(env.DB, query);
+  }
+}
 
 let teacherCookie: string;
 let adminCookie: string;
@@ -92,8 +101,8 @@ describe("migration 031: versioned stored-JSON backfill (#637)", () => {
     expect(await enveloped("after_json", "admin_actions", "action = 'backfill.probe'", {})).toEqual({ enveloped: 0 });
 
     // Run the backfill twice: the second pass must be a no-op (idempotent).
-    await applyD1Migrations(env.DB, backfill);
-    await applyD1Migrations(env.DB, backfill);
+    await runBackfill();
+    await runBackfill();
 
     const row = await one<{ teacher_report: string; student_reports: string }>(
       env.DB,
@@ -166,5 +175,55 @@ describe("migration 031: versioned stored-JSON backfill (#637)", () => {
     const probe = actionItems.items.find((item) => item.action === "backfill.probe");
     expect(probe?.before).toEqual({ status: "before" });
     expect(probe?.after).toEqual({ status: "after", models: ["m1"] });
+  });
+
+  it("leaves non-object roots, JSON-null entries, and pseudonym-less entries untouched instead of crashing", async () => {
+    const created = await classroomWithActivity(teacherCookie, "損壞回填班");
+    const at = new Date().toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, teacher_report, student_reports, created_at, updated_at)
+       VALUES ($id, 'ready', $teacher, $students, $at, $at)`,
+      {
+        id: created.activityId,
+        at,
+        teacher: JSON.stringify({ topicTitle: "t", classReport: null }),
+        // Both entry shapes are external corruption (app writers always wrote
+        // entries with a pseudonym): a JSON-null entry and an entry without
+        // the pseudonym the participantName fallback needs. The migration
+        // preserves them verbatim instead of dropping or half-upcasting;
+        // strict decode then rejects the row (report_failed), exactly as the
+        // pre-envelope schemas did.
+        students: JSON.stringify({ p_null: null, p_nopseudo: { analysis: null, violations: [] } }),
+      },
+    );
+
+    await runBackfill();
+
+    const row = await one<{ teacher_report: string; student_reports: string }>(
+      env.DB,
+      "SELECT teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    expect(JSON.parse(String(row?.student_reports))).toEqual({
+      v: 1,
+      data: { p_null: null, p_nopseudo: { analysis: null, violations: [] } },
+    });
+
+    const res = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
+    expect(res.status).toBe(500);
+    expect(str(await res.json(), "code")).toBe("report_failed");
+
+    // A valid-JSON non-object root (only external corruption) must not crash
+    // the migration either — the guard skips it and the row stays bare.
+    await run(env.DB, 'UPDATE reports SET student_reports = \'[{"pseudonym":"a"}]\' WHERE activity_id = $id', {
+      id: created.activityId,
+    });
+    await runBackfill();
+    expect(
+      await one<{ student_reports: string }>(env.DB, "SELECT student_reports FROM reports WHERE activity_id = $id", {
+        id: created.activityId,
+      }),
+    ).toEqual({ student_reports: '[{"pseudonym":"a"}]' });
   });
 });
