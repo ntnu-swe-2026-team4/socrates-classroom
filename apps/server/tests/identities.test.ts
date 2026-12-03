@@ -2,8 +2,9 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, inject, onTestFinished, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
+import { IdentitySummarySchema } from "@socrates/contract";
 import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache, verifyGoogleIdToken } from "@socrates/auth/oauth";
-import { call, cookieOf, field, must, rows, str, verifyUserEmail } from "./helpers";
+import { call, cookieOf, field, must, str, verifyUserEmail } from "./helpers";
 import { run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
@@ -322,20 +323,20 @@ describe("login method overview (#138)", () => {
     const user = await signup("overview@example.com");
     const res = await identities(user.session);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(field(field(body, "email"), "email")).toBe("overview@example.com");
-    expect(field(field(body, "email"), "verified")).toBe(true);
-    expect(rows(field(body, "oauth"))).toEqual([]);
-    expect(field(body, "reauthExpiresAt")).toBeNull();
+    const body = IdentitySummarySchema.parse(await res.json());
+    expect(body.email?.email).toBe("overview@example.com");
+    expect(body.email?.verified).toBe(true);
+    expect(body.oauth).toEqual({});
+    expect(body.methods).toEqual(["email"]);
+    expect(body.reauthExpiresAt).toBeNull();
   });
 
   test("SSO account has no email method and lists its linked provider", async () => {
     const user = await loginWithGoogle("id-overview");
-    const body = await (await identities(user.session)).json();
-    expect(field(body, "email")).toBeNull();
-    const [identity] = rows(field(body, "oauth"));
-    expect(field(identity, "provider")).toBe("google");
-    expect(typeof field(identity, "linkedAt")).toBe("string");
+    const body = IdentitySummarySchema.parse(await (await identities(user.session)).json());
+    expect(body.email).toBeNull();
+    expect(body.methods).toEqual(["google"]);
+    expect(typeof body.oauth.google?.linkedAt).toBe("string");
   });
 });
 
@@ -606,8 +607,8 @@ describe("bind SSO provider (#138)", () => {
     const res = await finishGoogle(started, other.session);
     vi.restoreAllMocks();
     expect(res.headers.get("Location")).toBe("/settings?error=reauth_identity_mismatch");
-    const overview = await (await identities(other.session)).json();
-    expect(rows(field(overview, "oauth"))).toEqual([]);
+    const overview = IdentitySummarySchema.parse(await (await identities(other.session)).json());
+    expect(overview.oauth).toEqual({});
   });
 
   test("returnTo outside the origin falls back to /settings", async () => {
@@ -687,9 +688,10 @@ describe("unbind (#138 D5/D7)", () => {
     });
     expect(login.status).toBe(401);
 
-    const overview = await (await identities(refreshed)).json();
-    expect(field(overview, "email")).toBeNull();
-    expect(str(must(rows(field(overview, "oauth"))[0], "oauth identity"), "provider")).toBe("google");
+    const overview = IdentitySummarySchema.parse(await (await identities(refreshed)).json());
+    expect(overview.email).toBeNull();
+    expect(overview.methods).toEqual(["google"]);
+    expect(Object.keys(overview.oauth)).toEqual(["google"]);
   });
 
   test("the reauth window survives the bump on the same device but not on its old version", async () => {

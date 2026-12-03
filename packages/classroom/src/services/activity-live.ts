@@ -127,12 +127,9 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   if (!rows.length) return null;
   const now = Date.now();
   const first = rows[0];
-  const snapshot: ActivityLive = {
-    activityId,
-    finishedAt: first?.finished_at ?? null,
-    asOf: new Date(now).toISOString(),
-    students: [],
-  };
+  const asOf = new Date(now).toISOString();
+  const finishedAt = first?.finished_at ?? null;
+  const students: StudentLive[] = [];
   const grouped = new Map<string, { name: string; checkpoint: number | null; legacy: number; events: EventRow[] }>();
   for (const row of rows) {
     if (row.participant_id === null) continue;
@@ -150,7 +147,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   }
   for (const [participantId, entry] of grouped) {
     if (entry.checkpoint === null && entry.legacy === 1) {
-      snapshot.students.push({
+      students.push({
         id: participantId,
         name: entry.name,
         status: "unknown",
@@ -164,7 +161,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       continue;
     }
     const derived = liveAggregateOf(entry.events);
-    snapshot.students.push({
+    students.push({
       id: participantId,
       name: entry.name,
       status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
@@ -176,5 +173,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       tone: derived.tone,
     });
   }
-  return snapshot;
+  return finishedAt === null
+    ? { activityId, status: "active", finishedAt: null, asOf, students }
+    : { activityId, status: "finished", finishedAt, asOf, students };
 }

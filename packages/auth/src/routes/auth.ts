@@ -11,6 +11,7 @@ import {
   EmailChangeInputSchema,
   EmailVerifyInputSchema,
   LoginInputSchema,
+  IdentitySummarySchema,
   OAuthStartInputSchema,
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
@@ -21,7 +22,6 @@ import {
   SignupInputSchema,
   type BindEmailResult,
   type ErrorCode,
-  type IdentitySummary,
   type Lang,
   type OAuthStartResult,
   type Profile,
@@ -887,19 +887,26 @@ export function authRoutes(ports: IdentityPorts) {
       const reauth = await readReauth(c);
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       const emailMethod = row ? emailMethodOf(row) : null;
-      return c.json({
-        email:
-          emailMethod && emailMethod.kind !== "none"
-            ? { email: emailMethod.email, verified: emailMethod.kind === "verified" }
-            : null,
-        pendingEmail: row ? pendingEmailOf(row) : null,
-        oauth: linked.flatMap((identity) =>
+      const hasEmailMethod = emailMethod !== null && emailMethod.kind !== "none";
+      const oauthLinks = Object.fromEntries(
+        linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
-            ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
+            ? [[identity.provider, { email: identity.email, linkedAt: identity.created_at }] as const]
             : [],
         ),
-        reauthExpiresAt: active ? new Date(reauth.exp).toISOString() : null,
-      } satisfies IdentitySummary);
+      );
+      return c.json(
+        IdentitySummarySchema.parse({
+          email:
+            emailMethod && emailMethod.kind !== "none"
+              ? { email: emailMethod.email, verified: emailMethod.kind === "verified" }
+              : null,
+          pendingEmail: row ? pendingEmailOf(row) : null,
+          oauth: oauthLinks,
+          methods: hasEmailMethod ? (["email", ...Object.keys(oauthLinks)] as const) : Object.keys(oauthLinks),
+          reauthExpiresAt: active ? new Date(reauth.exp).toISOString() : null,
+        }),
+      );
     })
     .post(
       "/me/identities/oauth/:provider/start",

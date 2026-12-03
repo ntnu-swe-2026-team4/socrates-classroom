@@ -200,10 +200,10 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
               <span
                 className={cn(
                   "rounded-full px-2.5 py-0.5 text-[11.5px]",
-                  room.current.finished ? "bg-paper-deep text-ink-faint" : "bg-moss-wash text-moss",
+                  room.current.status === "finished" ? "bg-paper-deep text-ink-faint" : "bg-moss-wash text-moss",
                 )}
               >
-                {room.current.finished ? t("classroom_finished") : t("classroom_running")}
+                {room.current.status === "finished" ? t("classroom_finished") : t("classroom_running")}
               </span>
             )}
           </div>

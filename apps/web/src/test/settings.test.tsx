@@ -203,7 +203,8 @@ test("account section lists sign-in methods and gates changes behind re-auth", a
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: false },
-        oauth: [{ provider: "google", email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" }],
+        oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
+        methods: ["email", "google"],
         reauthExpiresAt: null,
       }),
   });
@@ -230,7 +231,8 @@ test("an unverified email offers a resend and protects the last verified method"
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: false },
-        oauth: [{ provider: "google", email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" }],
+        oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
+        methods: ["email", "google"],
         reauthExpiresAt: "2026-11-25T12:00:00.000Z",
       }),
     "/api/auth/email/verify/resend": () => new Response(null, { status: 204 }),
@@ -257,7 +259,8 @@ test("a verified email leaves every provider removable", async () => {
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
-        oauth: [{ provider: "google", email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" }],
+        oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
+        methods: ["email", "google"],
         reauthExpiresAt: "2026-11-25T12:00:00.000Z",
       }),
   });
@@ -277,14 +280,14 @@ test("account section disables the one unconfigured provider and notes the last 
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
+    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
   });
   const dispose = await mountRoute("/settings?section=account");
   try {
     const linkButtons = await screen.findAllByRole("button", { name: "Link" });
     expect(linkButtons).toHaveLength(2);
     expect(linkButtons.every((button) => button.hasAttribute("disabled"))).toBe(true);
-    expect(screen.getByText(/at least one must remain/)).toBeTruthy();
+    expect(screen.getAllByText(/at least one must remain/).length).toBeGreaterThan(0);
   } finally {
     dispose();
   }
@@ -295,7 +298,7 @@ test("a reauth redirect notice is announced once and dropped from the URL", asyn
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
+    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
   });
   const dispose = await mountRoute("/settings?section=account&reauth=ok");
   try {
@@ -317,7 +320,7 @@ test("an OAuth error notice routes the visitor to the account section", async ()
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: [], reauthExpiresAt: null }),
+    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
   });
   const dispose = await mountRoute("/settings?section=dialogue&error=identity_taken");
   try {
