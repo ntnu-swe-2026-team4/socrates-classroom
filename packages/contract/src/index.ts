@@ -255,7 +255,7 @@ export const StudentReportEntrySchema = z.object({
   indicators: ThinkingIndicatorsSchema.nullable().optional(),
   engagement: EngagementSchema.nullable().optional(),
   violations: z.array(ViolationSliceSchema),
-  positions: z.array(ReportPositionSchema).optional(),
+  positions: z.array(ReportPositionSchema),
 });
 
 export const StoredTeacherReportSchema = z.object({
@@ -357,7 +357,6 @@ export const IdentitySummarySchema = z
       identity.pendingEmail === null || identity.email === null || identity.pendingEmail !== identity.email.email,
     { message: "pendingEmail must differ from the current email" },
   );
-export type Email = z.infer<typeof EmailSchema>;
 export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
@@ -655,7 +654,7 @@ export const ZdrVerificationSchema = z.discriminatedUnion("status", [
 ]);
 export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
 
-export const AdminKeyStatusSchema = z.object({
+export const AdminKeyStatusSchema = z.strictObject({
   id: z.string(),
   provider: z.string(),
   last4: z.string(),

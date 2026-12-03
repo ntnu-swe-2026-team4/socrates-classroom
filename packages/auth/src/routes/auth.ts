@@ -903,7 +903,7 @@ export function authRoutes(ports: IdentityPorts) {
               : null,
           pendingEmail: row ? pendingEmailOf(row) : null,
           oauth: oauthLinks,
-          methods: hasEmailMethod ? (["email", ...Object.keys(oauthLinks)] as const) : Object.keys(oauthLinks),
+          methods: hasEmailMethod ? ["email", ...Object.keys(oauthLinks)] : Object.keys(oauthLinks),
           reauthExpiresAt: active ? new Date(reauth.exp).toISOString() : null,
         }),
       );

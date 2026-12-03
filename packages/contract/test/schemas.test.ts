@@ -113,7 +113,9 @@ describe("AdminKeyStatusSchema.zdr", () => {
       AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved", retentionSource: "https://e.com" } })
         .success,
     ).toBe(false);
-    expect(AdminKeyStatusSchema.safeParse({ ...base, zdrStatus: "approved" }).success).toBe(false);
+    expect(
+      AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "unverified" }, zdrStatus: "approved" }).success,
+    ).toBe(false);
   });
 });
 
