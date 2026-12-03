@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { JoinResultSchema, TopicDraftSchema } from "@socrates/contract";
+import { ClassroomSummarySchema, JoinResultSchema, TopicDraftSchema } from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";
@@ -126,7 +126,9 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     const unauthorized = await call("/api/classrooms");
     expect(unauthorized.status).toBe(401);
 
-    const teacherList = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
+    const teacherList = z
+      .array(ClassroomSummarySchema)
+      .parse(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const own = must(
       teacherList.find((entry) => {
         const current: unknown = field(entry, "current");
@@ -139,7 +141,9 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
 
     const joined = await registerStudent(code, "R6生C");
     const student = joined.cookie;
-    const studentList = rows(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
+    const studentList = z
+      .array(ClassroomSummarySchema)
+      .parse(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
     const member = must(
       studentList.find((entry) => {
         const current: unknown = field(entry, "current");

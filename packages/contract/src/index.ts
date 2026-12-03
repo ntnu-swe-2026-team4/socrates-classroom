@@ -348,11 +348,7 @@ export const IdentitySummarySchema = z
   .object({
     email: z.object({ email: EmailSchema, verified: z.boolean() }).nullable(),
     pendingEmail: EmailSchema.nullable(),
-    oauth: z
-      .partialRecord(z.enum(OAUTH_PROVIDERS), z.object({ email: z.string().nullable(), linkedAt: z.string() }))
-      .refine((links) => Object.getOwnPropertyNames(links).every((key) => key in links), {
-        message: "oauth links must be keyed by known providers",
-      }),
+    oauth: z.partialRecord(z.enum(OAUTH_PROVIDERS), z.object({ email: z.string().nullable(), linkedAt: z.string() })),
     methods: z.array(LoginMethodSchema).nonempty(),
     reauthExpiresAt: z.iso.datetime().nullable(),
   })

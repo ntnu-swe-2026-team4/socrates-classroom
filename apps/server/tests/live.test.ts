@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, inject, it } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
+import { ActivityLiveSchema } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import { call, classroomWithActivity, cookieOf, field, joinGuest, registerStudent, rows, speak } from "./helpers";
 
@@ -44,7 +45,12 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   const body: unknown = await response.json();
-  expect(body).toMatchObject({ activityId, finishedAt: null, asOf: expect.any(String) });
+  expect(ActivityLiveSchema.parse(body)).toMatchObject({
+    activityId,
+    status: "active",
+    finishedAt: null,
+    asOf: expect.any(String),
+  });
   const students = rows(field(body, "students"));
   expect(students).toHaveLength(1000);
   expect(students).toContainEqual({
@@ -282,7 +288,8 @@ it("excludes test activities and includes the finished timestamp for live activi
   const { activityId } = await classroomWithActivity(teacher, "Finished live class");
   const finishedAt = "2026-11-23T00:00:00.000Z";
   await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $aid", { at: finishedAt, aid: activityId });
-  expect(await (await live(activityId, teacher)).json()).toMatchObject({ finishedAt, students: [] });
+  const finishedBody: unknown = await (await live(activityId, teacher)).json();
+  expect(ActivityLiveSchema.parse(finishedBody)).toMatchObject({ status: "finished", finishedAt, students: [] });
 });
 
 it("projects the latest classifier emotion as the student's tone, even without a new round", async () => {
