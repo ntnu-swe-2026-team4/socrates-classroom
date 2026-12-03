@@ -29,7 +29,7 @@ describe("turnEventsOf (the projection mapper)", () => {
         entry({ id: 5, kind: "pi.user", text: "我思故我在" }),
         entry({ id: 6, kind: "pi.assistant", text: "誰在想？" }),
       ],
-      { now: NOW },
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
 
     expect(events.map((event) => [event.kind, event.turn, event.entryId])).toEqual([
@@ -59,7 +59,7 @@ describe("turnEventsOf (the projection mapper)", () => {
           ],
         },
       ],
-      { now: NOW },
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
 
     expect(events).toEqual([
@@ -82,7 +82,7 @@ describe("turnEventsOf (the projection mapper)", () => {
         entry({ id: 5, kind: "pi.user", text: "好吧" }),
         entry({ id: 6, kind: "app.violation", data: {} }),
       ],
-      { now: NOW },
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
 
     expect(events).toEqual([
@@ -106,6 +106,8 @@ describe("turnEventsOf (the projection mapper)", () => {
     user.model = [{ role: "user", content: "嗨", timestamp: 1_700_000_000_000 } as Message];
     const events = turnEventsOf([user, entry({ id: 2, kind: "app.emotion", data: { emotion: "happy" } })], {
       now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
     });
 
     expect(events[0]).toMatchObject({ occurredAt: 1_700_000_000_000 });
@@ -115,7 +117,7 @@ describe("turnEventsOf (the projection mapper)", () => {
   it("falls back to the drain time when an entry carries no usable timestamp", () => {
     const broken = { ...entry({ id: 1, kind: "pi.user", text: "嗨" }) };
     broken.model = [{ role: "user", content: "嗨", timestamp: Number.NaN } as Message];
-    const events = turnEventsOf([broken], { now: NOW });
+    const events = turnEventsOf([broken], { now: NOW, firstTurn: 0, lastUserAt: NOW });
 
     expect(events[0]).toMatchObject({ occurredAt: NOW });
   });
@@ -127,7 +129,7 @@ describe("turnEventsOf (the projection mapper)", () => {
         { ...entry({ id: 2, kind: "pi.compaction" }), head: entryIdOf(1) },
         entry({ id: 3, kind: "pi.assistant", text: "繼續" }),
       ],
-      { now: NOW },
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
 
     expect(events.map((event) => event.kind)).toEqual(["message", "message"]);
@@ -135,13 +137,21 @@ describe("turnEventsOf (the projection mapper)", () => {
   });
 
   it("rejects an emotion value outside the contract union by dropping the event", () => {
-    const events = turnEventsOf([entry({ id: 1, kind: "app.emotion", data: { emotion: "ecstatic" } })], { now: NOW });
+    const events = turnEventsOf([entry({ id: 1, kind: "app.emotion", data: { emotion: "ecstatic" } })], {
+      now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
+    });
     expect(events).toEqual([]);
   });
 
   it("continues turn numbering across scan windows via the projected prefix", () => {
     // Window 1: only the user entry landed before the dispatch drained it.
-    const firstWindow = turnEventsOf([entry({ id: 2, kind: "pi.user", text: "第一題" })], { now: NOW });
+    const firstWindow = turnEventsOf([entry({ id: 2, kind: "pi.user", text: "第一題" })], {
+      now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
+    });
     expect(firstWindow.map((event) => event.turn)).toEqual([1]);
     // Window 2: the assistant answer arrives in a later dispatch; the prefix carries one user turn.
     const secondWindow = turnEventsOf([entry({ id: 3, kind: "pi.assistant", text: "先問你自己" })], {
@@ -167,7 +177,7 @@ describe("turnEventsOf (the projection mapper)", () => {
         entry({ id: 2, kind: "app.emotion", data: { emotion: "confused", confidence: 0.8 } }),
         entry({ id: 3, kind: "app.violation", data: { type: "coding", excerpt: "python" } }),
       ],
-      { now: NOW },
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
     for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
   });

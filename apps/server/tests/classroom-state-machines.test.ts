@@ -596,6 +596,40 @@ describe("activity-live single status derivation", () => {
     expect(liveAggregateOf([])).toEqual({ rounds: 0, lastActiveAt: null, flags: [], tone: null });
   });
 
+  it("liveAggregateOf: latest flag and last-active are decided by entry id and time, not row order", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
+    });
+    const scrambled = [
+      event(6, "message", { role: "user", occurred_at: 1_400 }),
+      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(5, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(2, "violation", { violation_type: "coding", occurred_at: 1_100 }),
+      event(3, "message", { role: "assistant" }),
+    ];
+    expect(liveAggregateOf(scrambled)).toEqual({
+      rounds: 2,
+      lastActiveAt: 1_400,
+      flags: [
+        { id: "4", type: "coding" },
+        { id: "5", type: "math" },
+      ],
+      tone: null,
+    });
+  });
+
   it("transcriptOfEventRows rebuilds messages and violations in entry order", () => {
     const row = (
       kind: string,

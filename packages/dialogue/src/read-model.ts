@@ -34,18 +34,18 @@ function confidenceOf(value: unknown): number | null {
  * Maps one ascending page of the root conversation's append-only entry log into versioned chat-turn
  * events. The scan sees the full durable log, so the projection is unaffected by auto-compaction
  * truncating the active context. `firstTurn` and `lastUserAt` carry the context of the already
- * projected prefix (a scan window may start mid-conversation), so the turn counter and annotation
- * inheritance stay globally consistent across dispatches; annotation entries (emotion / violation)
- * inherit the turn and timestamp of the student message they follow, matching `readTranscript`'s
- * positional semantics.
+ * projected prefix — a scan window may start mid-conversation, and both are required so no caller
+ * can silently reset the turn counter; annotation entries (emotion / violation) inherit the turn
+ * and timestamp of the student message they follow, matching `readTranscript`'s positional
+ * semantics.
  */
 export function turnEventsOf(
   entries: readonly EntryRecord[],
-  options: { now: number; firstTurn?: number; lastUserAt?: number },
+  options: { now: number; firstTurn: number; lastUserAt: number },
 ): ChatTurnEvent[] {
   const events: ChatTurnEvent[] = [];
-  let turn = options.firstTurn ?? 0;
-  let lastUserAt = options.lastUserAt ?? options.now;
+  let turn = options.firstTurn;
+  let lastUserAt = options.lastUserAt;
   for (const entryRecord of entries) {
     const entryId = entryRecord.id;
     if (entryRecord.kind === "pi.user") {
@@ -133,9 +133,18 @@ function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string
     vtype: null,
     excerpt: null,
   };
-  if (event.kind === "message") return { ...base, role: event.role, text: event.text };
-  if (event.kind === "emotion") return { ...base, emotion: event.emotion, confidence: event.confidence };
-  return { ...base, vtype: event.violationType, excerpt: event.excerpt };
+  switch (event.kind) {
+    case "message":
+      return { ...base, role: event.role, text: event.text };
+    case "emotion":
+      return { ...base, emotion: event.emotion, confidence: event.confidence };
+    case "violation":
+      return { ...base, vtype: event.violationType, excerpt: event.excerpt };
+    default: {
+      const _exhaustive: never = event;
+      return _exhaustive;
+    }
+  }
 }
 
 /**
