@@ -686,6 +686,23 @@ describe("useDialogue: discussion conclusion (#433)", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("lets the student press conclude again after the socket dropped before the answer", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(viewFrame([markerEntry(1, "app.conclusion_proposed")]));
+    act(() => {
+      expect(result.current.conclude()).toBe(true);
+    });
+    act(() => {
+      agent.options?.onClose?.();
+    });
+    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    act(() => {
+      expect(result.current.conclude()).toBe(true);
+    });
+    expect(clientFrames(agent.sent).filter((sent) => sent.type === "conclude")).toHaveLength(2);
+  });
+
   it("a DialogueConcluded refusal ends the discussion instead of raising an error notice", () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit({ type: "hello", tools: [], conclusion: "open" });

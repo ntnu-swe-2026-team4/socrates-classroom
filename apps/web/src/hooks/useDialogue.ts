@@ -438,6 +438,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       stopSpeech("dialogue");
     },
     onClose: () => {
+      concludeRef.current = null;
       if (pendingAutoSend.current !== null && pendingRef.current !== null) {
         pendingAutoSend.current = null;
         pendingRef.current = null;
