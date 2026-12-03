@@ -1,0 +1,1 @@
+- LLM 用量觀測：bucket 時間序列、維度排名與請求級明細（teacher＋admin）
