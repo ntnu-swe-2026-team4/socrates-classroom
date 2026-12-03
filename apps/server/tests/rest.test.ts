@@ -814,7 +814,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
 });
 
 describe("report (#74: finish → pending → ready → GET)", () => {
-  test("finish triggers the ReportRunner: pending → ready → role-scoped report", async () => {
+  test("finish triggers the report run: pending → ready → role-scoped report", async () => {
     const topic = must(
       rows(await (await call("/api/topics", { headers: { Cookie: teacher } })).json())[0],
       "report topic",

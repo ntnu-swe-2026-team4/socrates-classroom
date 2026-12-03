@@ -1,52 +1,47 @@
+import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
+import { runStructured } from "@socrates/agent/agents/structured";
+import type { LlmEndpointPorts } from "@socrates/gateway/endpoint/contract";
+import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { describe, expect, it } from "vitest";
-import { CLASSROOM_PROFILES, classroomProfileRegistry } from "../src/profiles";
 import {
-  reportSubmitAxesExtension,
-  reportSubmitEngagementExtension,
-  reportSubmitExtension,
-  reportSubmitIndicatorsExtension,
+  submitClassReport,
+  submitStudentAnalysis,
   SUBMIT_CLASS_AXES_REPORT,
   SUBMIT_CLASS_REPORT,
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "../src/extensions/report-submit";
+} from "../src/report-submit";
+import { CLASSROOM_PROFILES, REPORT_PROFILES } from "../src/profiles";
+
+// Fake ports stand in for portsOf(env): the faux endpoint needs no runtime env
+// at all — mock mode routes everything to the faux provider (#583).
+function fakePortsOf(): LlmEndpointPorts {
+  return {
+    mode: "mock",
+    ai: null,
+    ledger: null,
+    keyedMembersOf: async () => [],
+    keyOf: async () => null,
+    recordKeyedUsage: async () => {},
+    envSecretOf: () => undefined,
+  };
+}
+
+function buildFauxEndpoint() {
+  return createEndpoint(fakePortsOf());
+}
 
 describe("classroom profiles (#113: role definitions, models resolved by gateway)", () => {
   it("profiles table: role fields correct (zero model hardcode)", () => {
     expect(CLASSROOM_PROFILES["topic-gen"].trafficClass).toBe("batch");
-    expect(CLASSROOM_PROFILES["student-report"].extensions).toEqual(["report-submit"]);
-    expect(CLASSROOM_PROFILES["class-report"].extensions).toEqual(["report-submit"]);
-    expect(reportSubmitExtension.tools?.map((tool) => tool.name)).toEqual([
-      SUBMIT_STUDENT_ANALYSIS,
-      SUBMIT_CLASS_REPORT,
-    ]);
-    expect(reportSubmitAxesExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_CLASS_AXES_REPORT]);
-    expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["class-report-axes"])
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name)
-        .filter((name) => name.startsWith("submit_")),
-    ).toEqual([SUBMIT_CLASS_AXES_REPORT]);
-    expect(CLASSROOM_PROFILES["student-indicators"].extensions).toEqual(["report-submit-indicators"]);
-    expect(reportSubmitIndicatorsExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_INDICATORS]);
-    expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["student-indicators"])
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name)
-        .filter((name) => name.startsWith("submit_")),
-    ).toEqual([SUBMIT_STUDENT_INDICATORS]);
-    expect(CLASSROOM_PROFILES["student-engagement"].extensions).toEqual(["report-submit-engagement"]);
-    expect(reportSubmitEngagementExtension.tools?.map((tool) => tool.name)).toEqual([SUBMIT_STUDENT_ENGAGEMENT]);
-    expect(
-      classroomProfileRegistry(CLASSROOM_PROFILES["student-engagement"])
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name)
-        .filter((name) => name.startsWith("submit_")),
-    ).toEqual([SUBMIT_STUDENT_ENGAGEMENT]);
+    expect(REPORT_PROFILES["student-report"].tool.name).toBe(SUBMIT_STUDENT_ANALYSIS);
+    expect(REPORT_PROFILES["class-report"].tool.name).toBe(SUBMIT_CLASS_REPORT);
+    expect(REPORT_PROFILES["class-report-axes"].tool.name).toBe(SUBMIT_CLASS_AXES_REPORT);
+    expect(REPORT_PROFILES["student-indicators"].tool.name).toBe(SUBMIT_STUDENT_INDICATORS);
+    expect(REPORT_PROFILES["student-engagement"].tool.name).toBe(SUBMIT_STUDENT_ENGAGEMENT);
+    expect(REPORT_PROFILES["student-report"].trafficClass).toBe("batch");
+    expect(REPORT_PROFILES["class-report-axes"].trafficClass).toBe("batch");
     const json = JSON.stringify(CLASSROOM_PROFILES);
     expect(json).not.toMatch(/glm|claude|gpt|@cf\//i);
   });
@@ -69,7 +64,74 @@ describe("classroom profiles (#113: role definitions, models resolved by gateway
 
   it("every classroom profile pins its thinkingLevel — the product decision lives in the table, not in DO code (#122)", () => {
     expect(CLASSROOM_PROFILES["topic-gen"].thinkingLevel).toBe("high");
+    expect(CLASSROOM_PROFILES["topic-translate"].thinkingLevel).toBe("low");
     expect(CLASSROOM_PROFILES["student-report"].thinkingLevel).toBe("high");
     expect(CLASSROOM_PROFILES["class-report"].thinkingLevel).toBe("low");
   });
+});
+
+describe("runStructured via the gateway faux endpoint (#531)", () => {
+  it("the submit tool call's arguments are the structured payload", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(SUBMIT_CLASS_REPORT, {
+            students: [{ id: "學生A", summary: [{ step: "提出直覺判斷", turns: [1] }] }],
+            unstated: [],
+            axes: [],
+            overview: ["全班立場一致"],
+          }),
+        ],
+        { stopReason: "toolUse" },
+      ),
+    ]);
+    const result = await runStructured({
+      endpoint,
+      teacherId: null,
+      systemPrompt: CLASSROOM_PROFILES["class-report"].instructions,
+      input: "## Roster: 1",
+      tool: submitClassReport,
+      parse: (payload) => payload,
+    });
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.value).toMatchObject({ overview: ["全班立場一致"] });
+  }, 20_000);
+
+  it("a model that ignores the submit tool and answers in prose fails loudly", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([fauxAssistantMessage([fauxText("no json here")])]);
+    const result = await runStructured({
+      endpoint,
+      teacherId: null,
+      systemPrompt: "s",
+      input: "i",
+      tool: submitStudentAnalysis,
+      parse: (payload) => payload,
+    });
+    expect(result).toEqual({ kind: "failed", reason: "no_structured_answer" });
+  }, 20_000);
+
+  it("a prose answer carrying a fenced JSON body still parses (legacy fallback)", async () => {
+    const endpoint = buildFauxEndpoint();
+    const faux = endpoint.faux;
+    if (!faux) throw new Error("faux endpoint expected in mock mode");
+    faux.setResponses([fauxAssistantMessage([fauxText('```json\n{"overview":["全班立場一致"]}\n```')])]);
+    const result = await runStructured({
+      endpoint,
+      teacherId: null,
+      systemPrompt: "s",
+      input: "i",
+      tool: submitClassReport,
+      parse: (payload) => payload,
+    });
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.value).toMatchObject({ overview: ["全班立場一致"] });
+  }, 20_000);
 });

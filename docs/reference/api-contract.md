@@ -421,7 +421,7 @@ stateDiagram-v2
 | `POST /api/activities/:id/slots` `{count: 1–6}` → `ActivitySlots`（201） | 建立 `kind = 'teacher'`、`user_id` = 老師的 participant slot；名稱由伺服器依 `Accept-Language` 產生（`測試 1`／`Test 1`／`Prueba 1`）。總數上限 6（`ACTIVITY_SLOT_MAX`；超出 → 409 `conflict`）；活動已結束 → 409 `activity_finished`。slot 不新增 `members` 列                                                                                                             |
 
 - 每個 slot 是一條獨立的 Chat DO thread（`{activityId}:{participantId}`），同一老師帳號可同時在 1–6 條 thread 上 `submit`（slot 的 `user_id` 就是老師）；這也取代了「單人模式」（#136 已定）
-- `finish` 照常觸發 ReportRunner，報告母體就是這些 slot（§7）；`GET /activities/:id?participantId=` 讓老師取得 slot 的 thread 名（見 §3）
+- `finish` 照常觸發 ReportWorkflow，報告母體就是這些 slot（§7）；`GET /activities/:id?participantId=` 讓老師取得 slot 的 thread 名（見 §3）
 
 ### 6.2 即時面板（#73）
 
@@ -450,11 +450,11 @@ stateDiagram-v2
 
 ## 7. 活動結束與報告（#74/#78/#79/#72）
 
-| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/activities/:id/finish` → `204`                                                       | 老師結束活動 → ReportRunner DO `startReport`（alarm 驅動，非同步）。冪等；老師專屬                                                                                                                                                                                                                                                                                                                                                                               |
-| `GET /api/activities/:id/report` → `TeacherReport \| StudentReport`                             | 生成中 404 `report_pending`（前端輪詢至 200）；失敗 500 `report_failed`（重打 `finish` 可重觸發）；**partial**＝群體生成失敗（第一次失敗即落 partial；重試不存在於 alarm 迴圈）但個別報告已存——200 回應，`classReport: null`、`positions: []`（重打 `finish` 可重觸發全量；alarm 層的重試耗盡才是 `failed`）。**角色分流**：老師見全班＋個人；帳號可讀本人 participant 的報告（含離班後），無 classReport；學生的報告不存在（無 transcript 等）→ 404 `not_found` |
-| `PUT /api/activities/:id/engagement-visibility` `EngagementVisibility` → `EngagementVisibility` | 老師設定認真度（`engagement`）除了老師的單人報告之外還顯示在哪裡（#267）：`classReport`＝群體報告（以 pseudonym 列出），`student`＝學生本人的報告。兩者都 MUST 帶（缺欄位 422 `validation`）；預設皆 `false`；隨時可改、可在報告生成前後設定，讀取報告時才套用（不重新生成）。老師專屬（非 owner 403 `forbidden`），test 活動同樣可設                                                                                                                            |
+| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/activities/:id/finish` → `204`                                                       | 老師結束活動 → `startReport`（D1 run_episode 原子 upsert，ReportWorkflow 非同步執行）。冪等；老師專屬                                                                                                                                                                                                                                                                                                                                                                 |
+| `GET /api/activities/:id/report` → `TeacherReport \| StudentReport`                             | 生成中 404 `report_pending`（前端輪詢至 200）；失敗 500 `report_failed`（重打 `finish` 可重觸發）；**partial**＝群體生成失敗（class-report step 重試耗盡後落 partial；個別報告已存）——200 回應，`classReport: null`、`positions: []`（重打 `finish` 可重觸發全量；其他 step 的 step-level 重試耗盡才是 `failed`）。**角色分流**：老師見全班＋個人；帳號可讀本人 participant 的報告（含離班後），無 classReport；學生的報告不存在（無 transcript 等）→ 404 `not_found` |
+| `PUT /api/activities/:id/engagement-visibility` `EngagementVisibility` → `EngagementVisibility` | 老師設定認真度（`engagement`）除了老師的單人報告之外還顯示在哪裡（#267）：`classReport`＝群體報告（以 pseudonym 列出），`student`＝學生本人的報告。兩者都 MUST 帶（缺欄位 422 `validation`）；預設皆 `false`；隨時可改、可在報告生成前後設定，讀取報告時才套用（不重新生成）。老師專屬（非 owner 403 `forbidden`），test 活動同樣可設                                                                                                                                 |
 
 **報告形狀（#74，PR #109 的分析為核心；`pseudonym` 生成一次存 D1，活動內穩定；#72 全去識別化）**：
 
@@ -476,7 +476,7 @@ interface EngagementVisibility { classReport: boolean; student: boolean }  // �
 interface ClassReport {
   students: {id; summary: {step; turns}[]}[];   // 逐生摘要（cause → result 步驟＋出處行號）；空陣列＝全班未表態
   unstated: string[];                            // 未表態者
-  axes: {name; low; high; positions: {id; turns; view; end: "low"|"middle"|"high"; at: 0-100}[]; why}[];  // 立場軸＋落點；空陣列＝無分歧（overview 照實寫）；報告依老師的軸與軸數產生時（ReportRunner `startReport` 帶 `axes`），每條軸列出全班，無符合條件的發言時回空陣列
+  axes: {name; low; high; positions: {id; turns; view; end: "low"|"middle"|"high"; at: 0-100}[]; why}[];  // 立場軸＋落點；空陣列＝無分歧（overview 照實寫）；報告依老師的軸與軸數產生時（`startReport` 帶 `axes`），每條軸列出全班，無符合條件的發言時回空陣列
   overview: string[];                            // 全班整理
 }
 

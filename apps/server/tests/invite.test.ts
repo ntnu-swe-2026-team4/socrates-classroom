@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
-import { pseudonymRanks } from "@socrates/classroom/report-runner";
+import { pseudonymRanks } from "@socrates/classroom/report-pipeline";
 import { seedFixture } from "../src/seed";
 import {
   call,

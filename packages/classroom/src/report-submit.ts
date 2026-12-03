@@ -1,0 +1,81 @@
+import type { Tool } from "@earendil-works/pi-ai";
+import { z } from "zod";
+import {
+  ClassReportSchema,
+  ClassReportSubmissionSchema,
+  EngagementSchema,
+  StudentAnalysisSchema,
+  ThinkingIndicatorsSchema,
+} from "@socrates/contract";
+
+export const SUBMIT_STUDENT_ANALYSIS = "submit_student_analysis";
+export const SUBMIT_CLASS_REPORT = "submit_class_report";
+export const SUBMIT_CLASS_AXES_REPORT = "submit_class_axes_report";
+export const SUBMIT_STUDENT_INDICATORS = "submit_student_indicators";
+export const SUBMIT_STUDENT_ENGAGEMENT = "submit_student_engagement";
+
+export const ReportAxesPlanSchema = z
+  .object({
+    count: z.number().int().min(1).max(3),
+    teacher: z.array(z.object({ name: z.string(), left: z.string(), right: z.string() })),
+  })
+  .refine((plan) => plan.teacher.length <= plan.count, { message: "teacher_axes_over_count" });
+
+export type ReportAxesPlan = z.infer<typeof ReportAxesPlanSchema>;
+
+const submittedAxis = ClassReportSubmissionSchema.shape.axes.element;
+
+export const PlannedClassReportSubmissionSchema = z.object({
+  students: ClassReportSchema.shape.students,
+  unstated: ClassReportSchema.shape.unstated,
+  teacherAxes: z.array(
+    z.object({
+      positions: z.array(submittedAxis.shape.positions.element).min(1),
+      why: z.string(),
+    }),
+  ),
+  addedAxes: z.array(submittedAxis),
+  overview: ClassReportSchema.shape.overview,
+});
+
+export type PlannedClassReportSubmission = z.infer<typeof PlannedClassReportSubmissionSchema>;
+
+/** A submit tool is a one-shot structured-output request: declared, never executed. */
+function submitTool(name: string, description: string, parameters: Tool["parameters"]): Tool {
+  return {
+    name,
+    description,
+    parameters,
+    constrainedSampling: { type: "json_schema", strict: "prefer" },
+  };
+}
+
+export const submitStudentAnalysis: Tool = submitTool(
+  SUBMIT_STUDENT_ANALYSIS,
+  "Submit one student's report as your final action. The report's shape is this tool's schema: stated, and for a stated position claim/reasons/tension with the student's line numbers as turns, or what they did instead. Calling it ends the turn; do not also write the report as text.",
+  z.toJSONSchema(z.object({ report: StudentAnalysisSchema })),
+);
+
+export const submitClassReport: Tool = submitTool(
+  SUBMIT_CLASS_REPORT,
+  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the position axes with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
+  z.toJSONSchema(ClassReportSubmissionSchema),
+);
+
+export const submitClassAxesReport: Tool = submitTool(
+  SUBMIT_CLASS_AXES_REPORT,
+  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the positions on each of the teacher's axes in order, the axes you add with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
+  z.toJSONSchema(PlannedClassReportSubmissionSchema),
+);
+
+export const submitStudentIndicators: Tool = submitTool(
+  SUBMIT_STUDENT_INDICATORS,
+  "Submit one student's six thinking indicators as your final action. The shape is this tool's schema: for each of c1, c2, s1, s2, a1, a2, a level from 0 to 3, the student's line numbers as turns, and one sentence of evidence. Calling it ends the turn; do not also write the indicators as text.",
+  z.toJSONSchema(ThinkingIndicatorsSchema),
+);
+
+export const submitStudentEngagement: Tool = submitTool(
+  SUBMIT_STUDENT_ENGAGEMENT,
+  "Submit one student's engagement as your final action. The shape is this tool's schema: for each of substance, uptake, focus, a level from 0 to 3, the student's line numbers as turns, and one sentence of evidence. Calling it ends the turn; do not also write the engagement as text.",
+  z.toJSONSchema(EngagementSchema),
+);

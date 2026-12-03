@@ -1,5 +1,5 @@
 /*
- * cf CLI (beta) config: single Worker (API + web assets + Chat/ReportRunner DOs).
+ * cf CLI (beta) config: single Worker (API + web assets + Chat DO + ReportWorkflow).
  * Lives in apps/web (vite root, plugin reads it here); Worker source is apps/server.
  * dev (vite dev) reads .env* via loadEnv to override text bindings; build/deploy (production) use fallback.
  */
@@ -50,7 +50,11 @@ export default defineConfig(({ mode }) => {
         Chat: bindings.durableObject({ worker: target.workerName, exportName: "Chat" }),
         SoloChat: bindings.durableObject({ worker: target.workerName, exportName: "SoloChat" }),
         ClassroomEvents: bindings.durableObject({ worker: target.workerName, exportName: "ClassroomEvents" }),
-        ReportRunner: bindings.durableObject({ worker: target.workerName, exportName: "ReportRunner" }),
+        REPORT_WORKFLOW: bindings.workflow({
+          name: `${target.workerName}-report`,
+          worker: target.workerName,
+          exportName: "ReportWorkflow",
+        }),
         RateLimiter: bindings.durableObject({ worker: target.workerName, exportName: "RateLimiter" }),
         RoutingLedger: bindings.durableObject({ worker: target.workerName, exportName: "RoutingLedger" }),
         PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
@@ -83,9 +87,9 @@ export default defineConfig(({ mode }) => {
       domains: [target.domain],
       exports: {
         Chat: exports.durableObject({ storage: "sqlite" }),
+        ReportWorkflow: exports.workflow({ name: `${target.workerName}-report` }),
         SoloChat: exports.durableObject({ storage: "sqlite" }),
         ClassroomEvents: exports.durableObject({ storage: "sqlite" }),
-        ReportRunner: exports.durableObject({ storage: "sqlite" }),
         RateLimiter: exports.durableObject({ storage: "sqlite" }),
         RoutingLedger: exports.durableObject({ storage: "sqlite" }),
       },

@@ -1,0 +1,548 @@
+import type {
+  ClassReport,
+  ClassReportSubmission,
+  Engagement,
+  Indicator,
+  Lang,
+  ReportPosition,
+  StudentAnalysis,
+  ThinkingIndicators,
+  ViolationSlice,
+} from "@socrates/contract";
+import {
+  ClassReportSubmissionSchema,
+  EngagementSchema,
+  StudentAnalysisSchema,
+  ThinkingIndicatorsSchema,
+  byCodeUnit,
+} from "@socrates/contract";
+import { runStructured } from "@socrates/agent/agents/structured";
+import { instructionsFor } from "@socrates/agent/agents/profiles";
+import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
+import type { ZodType } from "zod";
+import { all, one, run } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
+import { teacherOfActivity } from "./services/members";
+import { storedTranscriptsOf } from "./services/chat-transcripts";
+import { studentReportInput } from "./prompts/inputs";
+import { REPORT_PROFILES, type ReportProfileName } from "./profiles";
+import {
+  PlannedClassReportSubmissionSchema,
+  type PlannedClassReportSubmission,
+  type ReportAxesPlan,
+} from "./report-submit";
+import { fauxReportScript, FAUX_GENERATE_FAILURE_MARKER } from "./report-faux";
+
+const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
+  zh: "這場活動沒有學生發言。",
+  en: "No students spoke during this activity.",
+  es: "Ningún estudiante intervino en esta actividad.",
+};
+
+export interface RawTranscript {
+  messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
+  turns: number;
+  violations: ViolationSlice[];
+}
+
+/** Everything the pipeline needs from its host; no Env, no DO, no workflow types. */
+export interface ReportPipelineDeps {
+  db: Db;
+  drainProjection(activityId: string, participantId: string): Promise<void>;
+  endpoint: LlmEndpoint;
+  secret: string;
+}
+
+export function collapseViolations(violations: readonly ViolationSlice[]): ViolationSlice[] {
+  const seen = new Set<string>();
+  return violations.filter((violation) => {
+    const key = `${violation.turn}:${violation.type}:${violation.excerpt}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function renderTranscript(
+  participantId: string,
+  transcript: RawTranscript | null | undefined,
+  pseudonyms: Map<string, string>,
+): { text: string; violations: ViolationSlice[] } {
+  const pseudonym = pseudonyms.get(participantId) ?? participantId;
+  const text = (transcript?.messages ?? [])
+    .map((message) =>
+      message.role === "user"
+        ? `${pseudonym}（${message.turn}）：${indentedContinuations(message.text)}`
+        : `AI：${message.text}`,
+    )
+    .join("\n");
+  return { text, violations: transcript?.violations ?? [] };
+}
+
+function indentedContinuations(text: string): string {
+  return text
+    .split("\n")
+    .map((line, index) => (index === 0 ? line : `  ${line}`))
+    .join("\n");
+}
+
+export async function pseudonymRanks(
+  secret: string,
+  activityId: string,
+  participantIds: readonly string[],
+): Promise<Map<string, number>> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const ranked = await Promise.all(
+    participantIds.map(async (id) => {
+      const mac = new Uint8Array(
+        await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${activityId}:${id}`)),
+      );
+      return { id, digest: [...mac].map((byte) => byte.toString(16).padStart(2, "0")).join("") };
+    }),
+  );
+  ranked.sort((a, b) => (a.digest === b.digest ? a.id.localeCompare(b.id) : a.digest < b.digest ? -1 : 1));
+  return new Map(ranked.map((entry, index) => [entry.id, index + 1]));
+}
+
+export interface ActivityContext {
+  activity: { title: string; statement: string };
+  participants: Array<{ id: string; display_name: string }>;
+  teacherId: string | null;
+  lang: Lang;
+  batchSize: number;
+}
+
+export async function loadActivityContext(deps: ReportPipelineDeps, activityId: string): Promise<ActivityContext> {
+  const activity = await one<{ title: string; statement: string }>(
+    deps.db,
+    `SELECT t.title, t.statement
+     FROM activities a JOIN topics t ON t.id = a.topic_id WHERE a.id = $id`,
+    { id: activityId },
+  );
+  if (!activity) throw new Error("activity_missing");
+  if (deps.endpoint.faux && activity.statement.includes(FAUX_GENERATE_FAILURE_MARKER)) {
+    throw new Error("faux_report_generate_failure");
+  }
+  const participants = await all<{ id: string; display_name: string }>(
+    deps.db,
+    `SELECT p.id, p.display_name
+     FROM activity_participants p
+     WHERE p.activity_id = $aid
+     ORDER BY p.joined_at, p.id`,
+    { aid: activityId },
+  );
+  const teacherId = await teacherOfActivity(deps.db, activityId);
+  const lang = await teacherLanguage(deps.db, activityId);
+  const budget = await deps.endpoint.capacityOf(teacherId, "batch");
+  return {
+    activity,
+    participants,
+    teacherId,
+    lang,
+    batchSize: budget > 0 ? Math.min(budget, participants.length) : Math.min(8, participants.length),
+  };
+}
+
+async function teacherLanguage(db: Db, activityId: string): Promise<Lang> {
+  const teacherId = await teacherOfActivity(db, activityId);
+  if (!teacherId) return "zh";
+  const row = await one<{ lang: Lang }>(db, "SELECT lang FROM users WHERE id = $id", { id: teacherId });
+  return row?.lang ?? "zh";
+}
+
+export async function collectTranscripts(
+  deps: ReportPipelineDeps,
+  activityId: string,
+  participants: readonly { id: string }[],
+  batchSize: number,
+): Promise<Record<string, RawTranscript | null>> {
+  const transcripts: Record<string, RawTranscript | null> = {};
+  for (let i = 0; i < participants.length; i += batchSize) {
+    const batch = participants.slice(i, i + batchSize);
+    try {
+      await Promise.allSettled(batch.map((participant) => deps.drainProjection(activityId, participant.id)));
+      const stored = await storedTranscriptsOf(
+        deps.db,
+        activityId,
+        batch.map((participant) => participant.id),
+      );
+      for (const participant of batch) {
+        const transcript = stored.get(participant.id);
+        const messages = transcript?.messages ?? [];
+        transcripts[participant.id] = {
+          messages,
+          turns: messages.filter((message) => message.role === "user").length,
+          violations: collapseViolations(transcript?.violations ?? []),
+        };
+      }
+    } catch (error) {
+      console.error("[report] transcript fetch failed", error instanceof Error ? error.name : typeof error);
+      for (const participant of batch) transcripts[participant.id] = null;
+    }
+  }
+  return transcripts;
+}
+
+/** A student joins the judged roster when their conversation is unknown or non-empty. */
+export function rosterOf<T extends { id: string }>(
+  participants: readonly T[],
+  transcripts: Record<string, RawTranscript | null | undefined>,
+): T[] {
+  return participants.filter((participant) => {
+    const transcript = transcripts[participant.id];
+    return transcript === undefined || transcript === null || transcript.turns > 0;
+  });
+}
+
+export async function assignPseudonyms(
+  deps: ReportPipelineDeps,
+  activityId: string,
+  roster: readonly { id: string }[],
+): Promise<Record<string, string>> {
+  const { report } = gatewayConfig;
+  const ranks = await pseudonymRanks(
+    deps.secret,
+    activityId,
+    roster.map((p) => p.id),
+  );
+  const pseudonyms = new Map<string, string>();
+  for (const participant of roster) {
+    const existing = await one<{ pseudonym: string }>(
+      deps.db,
+      "SELECT pseudonym FROM pseudonyms WHERE activity_id = $aid AND participant_id = $pid",
+      { aid: activityId, pid: participant.id },
+    );
+    let pseudonym = existing?.pseudonym ?? "";
+    if (!pseudonym) {
+      let serial = ranks.get(participant.id) ?? 1;
+      while ([...pseudonyms.values()].includes(`${report.pseudonymPrefix}${serial}`)) serial += 1;
+      pseudonym = `${report.pseudonymPrefix}${serial}`;
+    }
+    pseudonyms.set(participant.id, pseudonym);
+    if (!existing) {
+      await run(
+        deps.db,
+        "INSERT INTO pseudonyms (activity_id, participant_id, pseudonym) VALUES ($aid, $pid, $p) ON CONFLICT DO NOTHING",
+        { aid: activityId, pid: participant.id, p: pseudonym },
+      );
+    }
+  }
+  return Object.fromEntries(pseudonyms);
+}
+
+function payloadOf(value: unknown, key?: string): unknown {
+  if (key === undefined || value === null || typeof value !== "object") return value;
+  const field: unknown = Reflect.get(value, key);
+  if (field === undefined) throw new Error("tool_payload_missing_key");
+  return field;
+}
+
+type Attempted<T> = { kind: "ok"; value: T } | { kind: "failed"; reason: string };
+
+async function structuredAttempt<T>(
+  deps: ReportPipelineDeps,
+  profileName: ReportProfileName,
+  input: string,
+  lang: Lang,
+  teacherId: string | null,
+  parse: (payload: unknown) => T,
+): Promise<Attempted<T>> {
+  const profile = REPORT_PROFILES[profileName];
+  // The faux provider serves one queued response per call; appending one
+  // scripted factory per call keeps concurrent attempts answered while tests
+  // that queued explicit responses keep their sequence ahead of the default.
+  deps.endpoint.faux?.appendResponses([fauxReportScript]);
+  const result = await runStructured({
+    endpoint: deps.endpoint,
+    teacherId,
+    trafficClass: profile.trafficClass,
+    systemPrompt: instructionsFor(profile, lang),
+    input,
+    tool: profile.tool,
+    thinkingLevel: profile.thinkingLevel,
+    parse,
+  });
+  return result.kind === "ok" ? result : { kind: "failed", reason: result.reason };
+}
+
+/** One student's narrative analysis; null after every attempt failed or the transcript is empty. */
+export async function studentAnalysisOf(
+  deps: ReportPipelineDeps,
+  activity: { title: string; statement: string },
+  transcript: string,
+  spokenLines: number,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<StudentAnalysis | null> {
+  if (!transcript.trim()) return null;
+  for (let attempt = 0; attempt < gatewayConfig.report.studentAttempts; attempt += 1) {
+    const result = await structuredAttempt(
+      deps,
+      "student-report",
+      studentReportInput(activity, transcript),
+      lang,
+      teacherId,
+      (payload) => {
+        const analysis = StudentAnalysisSchema.parse(payloadOf(payload, "report"));
+        if (!citesSpokenLines(analysis, spokenLines)) throw new Error("report_turn_not_spoken");
+        return analysis;
+      },
+    );
+    if (result.kind === "ok") return result.value;
+    console.error(`[report] student analysis attempt ${attempt + 1} failed: ${result.reason}`);
+  }
+  return null;
+}
+
+/** One leveled judgment (indicators / engagement); null after every attempt failed. */
+async function leveledJudgmentOf<T extends Record<string, Indicator>>(
+  deps: ReportPipelineDeps,
+  profileName: "student-indicators" | "student-engagement",
+  schema: ZodType<T>,
+  activity: { title: string; statement: string },
+  transcript: string,
+  spokenLines: number,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<T | null> {
+  if (!transcript.trim()) return null;
+  for (let attempt = 0; attempt < gatewayConfig.report.studentAttempts; attempt += 1) {
+    const result = await structuredAttempt(
+      deps,
+      profileName,
+      studentReportInput(activity, transcript),
+      lang,
+      teacherId,
+      (payload) => {
+        const judged = schema.parse(payload);
+        if (!indicatorsCiteSpokenLines(judged, spokenLines)) throw new Error("report_indicator_turns_invalid");
+        return judged;
+      },
+    );
+    if (result.kind === "ok") return result.value;
+    console.error(`[report] ${profileName} attempt ${attempt + 1} failed: ${result.reason}`);
+  }
+  return null;
+}
+
+export function studentIndicatorsOf(
+  deps: ReportPipelineDeps,
+  activity: { title: string; statement: string },
+  transcript: string,
+  spokenLines: number,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<ThinkingIndicators | null> {
+  return leveledJudgmentOf(
+    deps,
+    "student-indicators",
+    ThinkingIndicatorsSchema,
+    activity,
+    transcript,
+    spokenLines,
+    teacherId,
+    lang,
+  );
+}
+
+export function studentEngagementOf(
+  deps: ReportPipelineDeps,
+  activity: { title: string; statement: string },
+  transcript: string,
+  spokenLines: number,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<Engagement | null> {
+  return leveledJudgmentOf(
+    deps,
+    "student-engagement",
+    EngagementSchema,
+    activity,
+    transcript,
+    spokenLines,
+    teacherId,
+    lang,
+  );
+}
+
+export async function openClassReportOf(
+  deps: ReportPipelineDeps,
+  input: string,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<ClassReport> {
+  const result = await structuredAttempt(deps, "class-report", input, lang, teacherId, (payload) =>
+    toClassReport(ClassReportSubmissionSchema.parse(payloadOf(payload))),
+  );
+  if (result.kind !== "ok") throw new Error(`profile_${result.reason}`);
+  return result.value;
+}
+
+export async function plannedClassReportOf(
+  deps: ReportPipelineDeps,
+  plan: ReportAxesPlan,
+  roster: string[],
+  input: string,
+  teacherId: string | null,
+  lang: Lang,
+): Promise<ClassReport> {
+  const result = await structuredAttempt(deps, "class-report-axes", input, lang, teacherId, (payload) =>
+    toPlannedClassReport(plan, roster, PlannedClassReportSubmissionSchema.parse(payloadOf(payload))),
+  );
+  if (result.kind !== "ok") throw new Error(`profile_${result.reason}`);
+  return result.value;
+}
+
+export function emptyClassReportOf(lang: Lang): ClassReport {
+  return { students: [], unstated: [], axes: [], overview: [EMPTY_CLASS_OVERVIEW[lang]] };
+}
+
+export function renderedTranscriptsOf(
+  roster: readonly { id: string }[],
+  transcripts: Record<string, RawTranscript | null | undefined>,
+  pseudonyms: Record<string, string>,
+): Map<string, { text: string; violations: ViolationSlice[] }> {
+  const map = new Map<string, string>(Object.entries(pseudonyms));
+  const rendered = new Map<string, { text: string; violations: ViolationSlice[] }>();
+  for (const participant of roster) {
+    rendered.set(participant.id, renderTranscript(participant.id, transcripts[participant.id], map));
+  }
+  return rendered;
+}
+
+/** One judgment sweep over a batch of students, in parallel. */
+export async function judgeBatch<T>(
+  judge: (transcript: string, spokenLines: number, participantId: string) => Promise<T | null>,
+  batch: readonly { id: string }[],
+  transcripts: Record<string, RawTranscript | null | undefined>,
+  rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
+): Promise<Record<string, T | null>> {
+  const results: Record<string, T | null> = {};
+  await Promise.all(
+    batch.map(async (participant) => {
+      const transcript = rendered.get(participant.id)?.text ?? "";
+      const spokenLines = transcripts[participant.id]?.turns ?? 0;
+      results[participant.id] = await judge(transcript, spokenLines, participant.id);
+    }),
+  );
+  return results;
+}
+
+export function pointOnAxis(
+  side: "left" | "middle" | "right",
+  strength: number,
+): { end: "low" | "middle" | "high"; at: number } {
+  if (side === "middle") return { end: "middle", at: 50 };
+  return side === "left" ? { end: "low", at: 50 - strength * 10 } : { end: "high", at: 50 + strength * 10 };
+}
+
+export function toPlannedClassReport(
+  plan: ReportAxesPlan,
+  roster: string[],
+  submission: PlannedClassReportSubmission,
+): ClassReport {
+  if (submission.teacherAxes.length !== plan.teacher.length) throw new Error("report_teacher_axes_mismatch");
+  if (plan.teacher.length + submission.addedAxes.length > plan.count) throw new Error("report_axes_over_count");
+  const { teacherAxes, addedAxes, ...rest } = submission;
+  const axes = [
+    ...teacherAxes.map(({ positions, why }, index) => {
+      const planned = plan.teacher[index];
+      if (planned === undefined) throw new Error("report_teacher_axes_mismatch");
+      return { ...planned, positions, why };
+    }),
+    ...addedAxes,
+  ];
+  const everyone = [...roster].sort(byCodeUnit);
+  for (const axis of axes) {
+    const listed = axis.positions.map(({ id }) => id).sort();
+    if (listed.length !== everyone.length || listed.some((id, index) => id !== everyone[index])) {
+      throw new Error("report_axis_roster_mismatch");
+    }
+  }
+  return toClassReport({ ...rest, axes });
+}
+
+export function toClassReport(submission: ClassReportSubmission): ClassReport {
+  return {
+    ...submission,
+    axes: submission.axes.map(({ name, left, right, positions, why }) => ({
+      name,
+      low: left,
+      high: right,
+      positions: positions.map(({ id, turns, view, side, strength }) => ({
+        id,
+        turns,
+        view,
+        ...pointOnAxis(side, strength),
+      })),
+      why,
+    })),
+  };
+}
+
+export function citesSpokenLines(analysis: StudentAnalysis, spokenLines: number): boolean {
+  const cited = analysis.stated
+    ? [...analysis.claim.turns, ...analysis.reasons.turns, ...(analysis.tension?.turns ?? [])]
+    : analysis.doing.turns;
+  return cited.every((turn) => turn <= spokenLines);
+}
+
+export function indicatorsCiteSpokenLines(indicators: Record<string, Indicator>, spokenLines: number): boolean {
+  return Object.values(indicators).every(({ level, turns }) =>
+    level === 0 ? turns.length === 0 : turns.length > 0 && turns.every((turn) => turn <= spokenLines),
+  );
+}
+
+export function positionsOf(classReport: ClassReport | null, pseudonym: string): ReportPosition[] {
+  if (!classReport) return [];
+  const positions: ReportPosition[] = [];
+  for (const axis of classReport.axes) {
+    for (const position of axis.positions) {
+      if (position.id === pseudonym) {
+        positions.push({ axis: axis.name, view: position.view, end: position.end, at: position.at });
+      }
+    }
+  }
+  return positions;
+}
+
+export interface PersistedJudgments {
+  analyses: Record<string, StudentAnalysis | null>;
+  indicators: Record<string, ThinkingIndicators | null>;
+  engagement: Record<string, Engagement | null>;
+}
+
+export function emptyJudgments(): PersistedJudgments {
+  return { analyses: {}, indicators: {}, engagement: {} };
+}
+
+export function studentsPayloadOf(
+  roster: readonly { id: string; display_name: string }[],
+  judgments: PersistedJudgments,
+  pseudonyms: Record<string, string>,
+  rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
+  classReport: ClassReport | null,
+): string {
+  const students: Record<string, unknown> = {};
+  for (const participant of roster) {
+    const participantId = participant.id;
+    const pseudonym = pseudonyms[participantId] ?? participantId;
+    students[participantId] = {
+      participantName: participant.display_name,
+      pseudonym,
+      analysis: judgments.analyses[participantId] ?? null,
+      indicators: judgments.indicators[participantId] ?? null,
+      engagement: judgments.engagement[participantId] ?? null,
+      violations: rendered.get(participantId)?.violations ?? [],
+      positions: positionsOf(classReport, pseudonym),
+    };
+  }
+  return JSON.stringify(students);
+}
