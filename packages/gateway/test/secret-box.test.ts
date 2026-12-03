@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { timingSafeEqual } from "@socrates/lib/crypto";
 import { decryptKey, encryptKey } from "@socrates/gateway/secret-box";
-import { fakeEnv } from "./helpers";
 
-const env = fakeEnv({ BYOK_ENC_KEY: "test-encryption-key" });
+const env = { BYOK_ENC_KEY: "test-encryption-key" };
 
-describe("auth-crypto (teacher key AES-GCM)", () => {
+describe("secret-box (teacher key AES-GCM)", () => {
   it("roundtrip: encrypt → decrypt returns the original; blob carries the v1 prefix", async () => {
     const stored = await encryptKey(env, "sk-live-abcdef123456");
     expect(stored.startsWith("v1.")).toBe(true);
@@ -35,13 +33,7 @@ describe("auth-crypto (teacher key AES-GCM)", () => {
 
   it("key rotation: the old blob no longer decrypts (returns null, no throw)", async () => {
     const stored = await encryptKey(env, "sk-live-abcdef123456");
-    const otherEnv = fakeEnv({ BYOK_ENC_KEY: "a-different-key" });
+    const otherEnv = { BYOK_ENC_KEY: "a-different-key" };
     expect(await decryptKey(otherEnv, stored)).toBeNull();
-  });
-
-  it("timingSafeEqual: equal true; unequal false; different lengths false", () => {
-    expect(timingSafeEqual("abc123", "abc123")).toBe(true);
-    expect(timingSafeEqual("abc123", "abc124")).toBe(false);
-    expect(timingSafeEqual("abc", "abcd")).toBe(false);
   });
 });

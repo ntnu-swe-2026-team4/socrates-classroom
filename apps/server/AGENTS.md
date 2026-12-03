@@ -31,5 +31,5 @@ pnpm --filter @socrates/server run gen-config         # compile providers.config
 pnpm --filter @socrates/server run build:types        # emit dist/types for @server/rpc
 ```
 
-- **Keep tests in the right layer**: place pure business-rule, parser, and state-machine unit tests alongside their owning package under `packages/*` (fast, runtime-independent); reserve `apps/server/tests/` for Worker-runtime integration tests (real Durable Objects, real WebSocket upgrades via `routeAgentRequest`, local D1, and the pi-ai faux provider — no fetch interception and no mocked DOs).
+- **Keep tests in the right layer**: place pure business-rule, parser, and state-machine unit tests alongside their owning package under `packages/<pkg>/test/` (fast, runtime-independent plain Node Vitest via `pnpm --filter @socrates/<pkg> test` or `pnpm test:unit`); reserve `apps/server/tests/` for Worker-runtime integration tests (real Durable Objects, real WebSocket upgrades via `routeAgentRequest`, local D1, and the pi-ai faux provider — no fetch interception and no mocked DOs).
 - Assertions verify protocol shape and invariants, never generated LLM prose. Follow `tests/chat.test.ts` for WebSocket tests; mechanics and caveats are documented in `docs/architecture/pi-durable.md` (Testing section).
