@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
-import { beforeAll, describe, expect, it } from "vitest";
-import { inject } from "vitest";
+import { beforeAll, describe, expect, inject, it } from "vitest";
 import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
@@ -353,4 +352,64 @@ describe("Solo chat WebSocket communication", () => {
       socket.close();
     }
   });
+
+  it("a transient verification failure closes the socket with 1011 (not 1008) and reconnect recovers", async () => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({ title: "暫時性錯誤" }),
+    });
+    expect(created.status).toBe(201);
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+
+    const socket = await connectSolo(thread, userCookie);
+    const originalDb = env.DB;
+    try {
+      const rx = frames(socket);
+      await rx.until((messages) => messages.some((message) => message.type === "hello"));
+      socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+      await rx.until((messages) => messages.some((message) => message.type === "view"));
+
+      Object.defineProperty(env, "DB", {
+        value: {
+          prepare: () => {
+            throw new Error("simulated transient D1 outage");
+          },
+        },
+      });
+
+      socket.send(JSON.stringify({ type: "submit", id: "outage", input: "還在嗎？" } satisfies ClientMessage));
+      const closeCode = new Promise<number | null>((resolve) => {
+        const bail = setTimeout(() => resolve(null), 8_000);
+        socket.addEventListener(
+          "close",
+          (event) => {
+            clearTimeout(bail);
+            resolve(event.code);
+          },
+          { once: true },
+        );
+      });
+      expect(await closeCode).toBe(1011);
+      expect(rx.list.some((m) => m.type === "error" && m.code === "llm_unavailable")).toBe(false);
+    } finally {
+      Object.defineProperty(env, "DB", { value: originalDb });
+      socket.close();
+    }
+
+    const recovered = await connectSolo(thread, userCookie);
+    try {
+      const rx = frames(recovered);
+      await rx.until((messages) => messages.some((message) => message.type === "hello"));
+      recovered.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+      await rx.until((messages) => messages.some((message) => message.type === "view"));
+      recovered.send(
+        JSON.stringify({ type: "submit", id: "recovered", input: "重新連上了。" } satisfies ClientMessage),
+      );
+      await rx.until((messages) => messages.some((message) => message.type === "result" && message.id === "recovered"));
+    } finally {
+      recovered.close();
+    }
+  }, 20_000);
 });

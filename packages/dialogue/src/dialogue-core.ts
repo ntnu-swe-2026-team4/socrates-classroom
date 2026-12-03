@@ -23,10 +23,11 @@ import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { btwExtension } from "./extensions/btw";
-import { SOCRATES_PROMPTS, socratesExtension, type TopicSource } from "./extensions/socrates";
+import { socratesExtension, type TopicSource } from "./extensions/socrates";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
+import { settlementOf } from "./run-settlement";
 
 export type BtwExtension = Extension;
 
@@ -123,8 +124,9 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   });
 
   if (endpoint.faux) {
-    endpoint.faux.setResponses([fauxSocraticScript]);
-    registry.install(fauxReplayExtension(endpoint.faux, fauxSocraticScript));
+    const reply = (context: TranscriptContext) => fauxSocraticReply(config.getLang, context);
+    endpoint.faux.setResponses([reply]);
+    registry.install(fauxReplayExtension(endpoint.faux, reply));
   }
 
   return { registry, endpoint, btw, harness, credentialOwner };
@@ -136,6 +138,7 @@ export class RunDeadlineTracker {
   readonly #harness: PiHarness;
   readonly #notifyRunFailure: (session: string, jobId: string) => void;
   readonly #runChecks = new Map<string, Promise<void>>();
+  readonly #sessionGates = new Map<string, Promise<unknown>>();
 
   constructor(
     getLifecycle: () => Lifecycle,
@@ -171,6 +174,21 @@ export class RunDeadlineTracker {
     return failure.jobId;
   }
 
+  async #withSession<T>(session: string, work: () => Promise<T>): Promise<T> {
+    const gate = this.#sessionGates.get(session) ?? Promise.resolve();
+    const run = gate.then(work, work);
+    const release = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#sessionGates.set(session, release);
+    try {
+      return await run;
+    } finally {
+      if (this.#sessionGates.get(session) === release) this.#sessionGates.delete(session);
+    }
+  }
+
   checkRun(job: LifecycleJob): Promise<void> {
     const current = this.#runChecks.get(job.id);
     if (current !== undefined) return current;
@@ -190,17 +208,24 @@ export class RunDeadlineTracker {
       .wait(operationId, wait.signal)
       .catch(() => undefined)
       .finally(() => clearTimeout(timer));
-    if (!this.lifecycle.jobs.get(job.id)) return;
-    if (result?.status !== "done" && result?.reason !== "aborted") {
-      this.#storage.kv.put(failureKey(session), {
-        jobId: job.id,
-        expiresAt: Date.now() + FAILURE_REPLAY_MS,
-      } satisfies RunFailure);
-      this.#notifyRunFailure(session, job.id);
-    } else {
-      this.#storage.kv.delete(failureKey(session));
-    }
-    await this.lifecycle.jobs.cancel(job.id);
+    await this.#withSession(session, async () => {
+      if (!this.lifecycle.jobs.get(job.id)) return;
+      const settlement = settlementOf(result);
+      if (settlement === "never_submitted") {
+        await this.lifecycle.jobs.cancel(job.id);
+        return;
+      }
+      if (settlement === "failed") {
+        this.#storage.kv.put(failureKey(session), {
+          jobId: job.id,
+          expiresAt: Date.now() + FAILURE_REPLAY_MS,
+        } satisfies RunFailure);
+        this.#notifyRunFailure(session, job.id);
+      } else {
+        this.#storage.kv.delete(failureKey(session));
+      }
+      await this.lifecycle.jobs.cancel(job.id);
+    });
   }
 
   async submitWithDeadline(
@@ -210,27 +235,23 @@ export class RunDeadlineTracker {
     waitUntil: (promise: Promise<unknown>) => void,
   ): Promise<PiReceipt> {
     const operationId = options.operationId ?? crypto.randomUUID();
-    const olderJobs = this.runDeadlineJobs(handle.id);
-    const job = await this.lifecycle.jobs.push({
-      fn: RUN_DEADLINE_JOB,
-      time: Date.now() + RUN_TIMEOUT_MS,
-      payload: { session: handle.id, operationId } satisfies DialogueRun,
-    });
-    let receipt: PiReceipt;
-    try {
-      receipt = await handle.submit(input, { ...options, operationId });
-    } catch (error) {
-      await this.lifecycle.jobs.cancel(job.id);
-      throw error;
-    }
-    if (!receipt.accepted) {
-      await this.lifecycle.jobs.cancel(job.id);
+    return await this.#withSession(handle.id, async () => {
+      const olderJobs = this.runDeadlineJobs(handle.id);
+      const receipt = await handle.submit(input, { ...options, operationId });
+      if (!receipt.accepted) return receipt;
+      const job = await this.lifecycle.jobs.push({
+        fn: RUN_DEADLINE_JOB,
+        time: Date.now() + RUN_TIMEOUT_MS,
+        payload: { session: handle.id, operationId } satisfies DialogueRun,
+      });
+      // The accepted run is now tracked before any cleanup can fail: a canceled-with-error stale job stays in the
+      // list, but its own settle is the fallback that reaps it (it serializes behind this gate and decides only
+      // while its job still exists).
+      await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id).catch(() => undefined)));
+      this.#storage.kv.delete(failureKey(handle.id));
+      waitUntil(this.checkRun(job));
       return receipt;
-    }
-    this.#storage.kv.delete(failureKey(handle.id));
-    await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id)));
-    waitUntil(this.checkRun(job));
-    return receipt;
+    });
   }
 }
 
@@ -251,26 +272,23 @@ export async function submitOnGroup(
   return doSubmit(handle, input, options);
 }
 
-export function fauxSocraticScript(context: TranscriptContext): AssistantMessage {
+const FAUX_VIOLATION_PATTERN = /python|排序|數學|程式/;
+
+export async function fauxSocraticReply(
+  langOf: (() => Lang | Promise<Lang>) | undefined,
+  context: TranscriptContext,
+): Promise<AssistantMessage> {
   const last = context.messages.filter((message) => message.role !== "system").at(-1);
   const said = last?.role === "user" ? withoutReplyLanguage(textOf(last.content)) : "";
-  if (/python|排序|數學|程式/.test(said)) {
+  if (FAUX_VIOLATION_PATTERN.test(said)) {
     return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
       stopReason: "toolUse",
     });
   }
-  const preamble = context.messages
-    .filter((message) => message.role === "system")
-    .map((message) => {
-      const sections: unknown = Reflect.get(message, "sections");
-      if (typeof sections !== "object" || sections === null || Array.isArray(sections)) return undefined;
-      const preamble: unknown = Reflect.get(sections, "preamble");
-      return typeof preamble === "string" ? preamble : undefined;
-    });
-  if (preamble.includes(SOCRATES_PROMPTS.en)) {
-    return fauxAssistantMessage([fauxText(`You said "${said}". What is your first judgment, and why?`)]);
-  }
-  return fauxAssistantMessage([fauxText(`你提到「${said}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`)]);
+  const lang = await (langOf?.() ?? "zh");
+  return lang === "en"
+    ? fauxAssistantMessage([fauxText(`You said "${said}". What is your first judgment, and why?`)])
+    : fauxAssistantMessage([fauxText(`你提到「${said}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`)]);
 }
 
 function textOf(content: Message["content"]): string {

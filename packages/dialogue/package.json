@@ -18,6 +18,7 @@
     "./routes/solo": "./src/routes/solo.ts",
     "./routes/voice": "./src/routes/voice.ts",
     "./solo-chat": "./src/solo-chat.ts",
+    "./thread-name": "./src/thread-name.ts",
     "./ws/protocol": "./src/ws/protocol.ts"
   },
   "dependencies": {
@@ -35,9 +36,11 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }
