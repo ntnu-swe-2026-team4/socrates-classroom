@@ -59,8 +59,8 @@ class Model {
 type Step =
   | { kind: "hello" }
   | { kind: "hello-bad" }
-  | { kind: "view"; seq: number; cursor: number; entryId: number }
-  | { kind: "ops"; offset: -1 | 0 | 1 | 2; cursor: number }
+  | { kind: "view"; seq: number; cursor: number; entryIds: number[] }
+  | { kind: "ops"; offset: -1 | 0 | 1 | 2; width: number; cursor: number }
   | { kind: "disconnect" }
   | { kind: "reconnect"; resume: boolean }
   | { kind: "bound" };
@@ -72,9 +72,14 @@ const stepArb: fc.Arbitrary<Step> = fc.oneof(
     kind: fc.constant("view"),
     seq: fc.nat(4),
     cursor: fc.nat(50),
-    entryId: fc.nat(50),
+    entryIds: fc.array(fc.nat(50), { maxLength: 4 }),
   }),
-  fc.record({ kind: fc.constant("ops"), offset: fc.constantFrom(-1, 0, 1, 2), cursor: fc.nat(50) }),
+  fc.record({
+    kind: fc.constant("ops"),
+    offset: fc.constantFrom(-1, 0, 1, 2),
+    width: fc.constantFrom(1, 2, 3),
+    cursor: fc.nat(50),
+  }),
   fc.constant({ kind: "disconnect" } as Step),
   fc.record({ kind: fc.constant("reconnect"), resume: fc.boolean() }),
   fc.constant({ kind: "bound" } as Step),
@@ -179,6 +184,66 @@ describe("ws client FSM", () => {
     expect(model.commands).toEqual([{ kind: "watch" }]);
   });
 
+  it("opened while live re-emits a superseding watch without resetting the state", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 5 }]) });
+    model.dispatch({ type: "ops", from: 0, to: 1, cursor: 7, ops: resetOps(viewOf([{ id: 7 }]), 0) });
+    model.dispatch({ type: "opened", resume: false });
+    expect(model.state.kind).toBe("synced");
+    expect(model.synced).toMatchObject({ seq: 1, cursor: 7 });
+    expect(model.commands.at(-1)).toEqual({ kind: "watch", from: 8 });
+    const negotiated = new Model();
+    negotiated.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    negotiated.dispatch({ type: "opened", resume: false });
+    expect(negotiated.state.kind).toBe("negotiated");
+    expect(negotiated.commands.at(-1)).toEqual({ kind: "watch" });
+  });
+
+  it("ops during resyncing re-emit the pending watch so a lost command cannot strand the FSM", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 5 }]) });
+    model.dispatch({ type: "ops", from: 2, to: 3, cursor: 9, ops: resetOps(viewOf([{ id: 9 }]), 2) });
+    expect(model.state.kind).toBe("resyncing");
+    model.dispatch({ type: "ops", from: 3, to: 4, cursor: 11, ops: resetOps(viewOf([{ id: 11 }]), 3) });
+    expect(model.state.kind).toBe("resyncing");
+    expect(model.appliedFrom).toEqual([]);
+    expect(model.commands).toEqual([
+      { kind: "watch", from: 6 },
+      { kind: "watch", from: 6 },
+    ]);
+  });
+
+  it("opened while resyncing re-emits the incremental watch", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 5 }]) });
+    model.dispatch({ type: "ops", from: 2, to: 3, cursor: 9, ops: resetOps(viewOf([{ id: 9 }]), 2) });
+    model.dispatch({ type: "opened", resume: false });
+    expect(model.state.kind).toBe("resyncing");
+    expect(model.commands.at(-1)).toEqual({ kind: "watch", from: 6 });
+  });
+
+  it("a mismatched hello fails loud as closed protocol_version_mismatch", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "other.v1", tools: [] });
+    expect(model.state).toMatchObject({ kind: "closed", reason: "protocol_version_mismatch" });
+    expect(model.violations).toBe(1);
+  });
+
+  it("a seq-gap resync preserves a bound btw session", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 5 }]) });
+    model.dispatch({ type: "bound", session: "42" });
+    model.dispatch({ type: "ops", from: 3, to: 4, cursor: 9, ops: resetOps(viewOf([{ id: 9 }]), 3) });
+    expect(model.state.kind).toBe("resyncing");
+    expect(model.state.kind === "resyncing" ? model.state.session : null).toBe("42");
+    model.dispatch({ type: "view", seq: 0, cursor: 9, view: viewOf([{ id: 9 }]) });
+    expect(model.synced).toMatchObject({ seq: 0, cursor: 9, session: "42" });
+  });
+
   it("mergeWindowView keeps the retained prefix below the incremental window", () => {
     const retained = viewOf([{ id: 1 }, { id: 2 }, { id: 3 }], 0);
     const incremental = { ...viewOf([{ id: 4 }, { id: 5 }]), before: entryIdOf(3) };
@@ -224,14 +289,16 @@ describe("ws client FSM", () => {
           case "hello-bad":
             model.dispatch({ type: "hello", protocol: "other.v1", tools: [] });
             break;
-          case "view":
+          case "view": {
+            const ids = [...new Set(step.entryIds)].sort((a, b) => a - b);
             model.dispatch({
               type: "view",
               seq: step.seq,
               cursor: step.cursor,
-              view: viewOf([{ id: step.entryId }]),
+              view: viewOf(ids.map((id) => ({ id }))),
             });
             break;
+          }
           case "ops": {
             const seq = model.synced?.seq ?? 0;
             const from = seq + step.offset;
@@ -239,7 +306,7 @@ describe("ws client FSM", () => {
             model.dispatch({
               type: "ops",
               from,
-              to: from + 1,
+              to: from + step.width,
               cursor: step.cursor,
               ops: resetOps(viewOf([{ id: step.cursor }]), from),
             });
@@ -292,6 +359,13 @@ describe("ws client FSM", () => {
         if (state.kind === "synced") {
           expect(Number.isSafeInteger(state.seq)).toBe(true);
           expect(state.seq).toBeGreaterThanOrEqual(0);
+          for (let i = 1; i < state.view.entries.length; i += 1) {
+            const previous = state.view.entries[i - 1];
+            const current = state.view.entries[i];
+            if (previous !== undefined && current !== undefined) {
+              expect(current.id).toBeGreaterThan(previous.id);
+            }
+          }
           lastView = state.view;
         }
       }

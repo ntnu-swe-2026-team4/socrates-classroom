@@ -147,7 +147,6 @@ describe("ws seq sync (client side, #640)", () => {
     expect(result.current.viewReady).toBe(true);
 
     emitRawOps(5, [userEntry(6, "跳過的問題")]);
-    console.log("DEBUG parsed:", JSON.stringify(watchFrames()));
     expect(result.current.messages.map((message) => message.id)).toEqual(["e1", "e2"]);
     expect(watchFrames().at(-1)).toEqual({ from: 3 });
 

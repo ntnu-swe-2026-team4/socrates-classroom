@@ -13,6 +13,7 @@ import {
   parseServerMessage,
   transitionWsClient,
   wsCloseReasonOf,
+  wsCursorOf,
   type WsClientEvent,
   type WsClientState,
   type WsClientTransition,
@@ -187,7 +188,7 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
       }
       case "view": {
         if (freshRef.current && bindingRef.current) {
-          const head = frame.view.entries.at(-1)?.id ?? frame.view.before ?? 0;
+          const head = wsCursorOf(frame.view);
           forkHeadRef.current = head;
           setForkHead(head);
         }

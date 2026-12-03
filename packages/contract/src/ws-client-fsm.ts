@@ -62,6 +62,8 @@ export type WsClientState =
       readonly protocol: "socrates.v2";
       readonly tools: readonly WsToolInfo[];
       readonly lastCursor: number;
+      /** Carried through resync so a bound btw session survives a seq-gap re-watch. */
+      readonly session: string | null;
       readonly view: ConversationView | null;
     }
   | {
@@ -111,7 +113,18 @@ function watch(state: WsClientState, params: WsClientCommand, violations: readon
 export function transition(state: WsClientState, event: WsClientEvent, apply: WsOpsApplier): WsClientTransition {
   switch (event.type) {
     case "opened": {
-      if (state.kind !== "closed" && state.kind !== "connecting") return keep(state);
+      // Defensive: an open without a preceding close (socket swap, HMR double-open) must never leave a live socket
+      // watchless. A watch is (re-)emitted on every open; it is superseding server-side, and the fresh view it
+      // triggers (seq 0) re-syncs the FSM whether the socket is the same or a replacement.
+      if (state.kind === "resyncing") {
+        return watch(state, { kind: "watch", from: state.lastCursor + 1 });
+      }
+      if (state.kind === "synced") {
+        return watch(state, { kind: "watch", from: state.cursor + 1 });
+      }
+      if (state.kind === "negotiated") {
+        return watch(state, { kind: "watch" });
+      }
       if (event.resume && state.kind === "closed" && state.view !== null && state.lastCursor > 0) {
         return watch(
           {
@@ -119,6 +132,7 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
             protocol: SOCRATES_WS_PROTOCOL,
             tools: [],
             lastCursor: state.lastCursor,
+            session: null,
             view: state.view,
           },
           { kind: "watch", from: state.lastCursor + 1 },
@@ -129,7 +143,10 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
     case "hello": {
       if (state.kind !== "connecting") return keep(state, ["hello outside connecting"]);
       if (event.protocol !== SOCRATES_WS_PROTOCOL) {
-        return keep(state, ["hello protocol mismatch"]);
+        // Fail loud instead of stalling in connecting: the hook's mismatch path renders the reload prompt.
+        return keep({ kind: "closed", reason: "protocol_version_mismatch", lastCursor: 0, view: null }, [
+          "hello protocol mismatch",
+        ]);
       }
       return keep({ kind: "negotiated", protocol: SOCRATES_WS_PROTOCOL, tools: event.tools });
     }
@@ -143,7 +160,7 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
           tools: state.tools,
           seq: event.seq,
           cursor: event.cursor,
-          session: null,
+          session: state.session,
           view: mergeWindowView(state.view, event.view),
         });
       }
@@ -162,12 +179,25 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
       if (state.kind === "connecting") return keep(state, ["ops before hello"]);
       if (state.kind === "negotiated") {
         return watch(
-          { kind: "resyncing", protocol: SOCRATES_WS_PROTOCOL, tools: state.tools, lastCursor: 0, view: null },
+          {
+            kind: "resyncing",
+            protocol: SOCRATES_WS_PROTOCOL,
+            tools: state.tools,
+            lastCursor: 0,
+            session: null,
+            view: null,
+          },
           { kind: "watch" },
           ["ops before the first view"],
         );
       }
-      if (state.kind === "resyncing" || state.kind === "closed") return keep(state);
+      if (state.kind === "closed") return keep(state);
+      if (state.kind === "resyncing") {
+        // Self-healing: a watch command that failed to transmit (or a watch error response) would otherwise strand the
+        // FSM in resyncing forever, silently dropping every later ops. Re-emit the pending watch — server-side watch
+        // is superseding, so repeats are safe — until the resync view arrives.
+        return watch(state, { kind: "watch", from: state.lastCursor + 1 });
+      }
       if (event.from !== state.seq) {
         return watch(
           {
@@ -175,6 +205,7 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
             protocol: SOCRATES_WS_PROTOCOL,
             tools: state.tools,
             lastCursor: state.cursor,
+            session: state.session,
             view: state.view,
           },
           { kind: "watch", from: state.cursor + 1 },
@@ -191,6 +222,7 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
             protocol: SOCRATES_WS_PROTOCOL,
             tools: state.tools,
             lastCursor: state.cursor,
+            session: state.session,
             view: state.view,
           },
           { kind: "watch" },
