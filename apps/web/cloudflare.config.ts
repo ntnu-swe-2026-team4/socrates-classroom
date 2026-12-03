@@ -56,7 +56,6 @@ export default defineConfig(({ mode }) => {
         PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
         ENVIRONMENT: bindings.text(local.ENVIRONMENT || (isLocalDev ? "dev" : target.environment)),
         LLM_PROVIDER: bindings.text(local.LLM_PROVIDER ?? (isLocalDev ? "mock" : "")),
-        DGX_BASE_URL: text("DGX_BASE_URL", ""),
         SEED_TOKEN: bindings.secret(),
         TTS_MODEL: text("TTS_MODEL", "xai/grok-tts"),
         AUTH_SECRET: bindings.secret(),
