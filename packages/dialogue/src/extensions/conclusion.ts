@@ -10,7 +10,7 @@ export function createProposeConclusionTool() {
   return defineTool({
     name: "propose_conclusion",
     description:
-      "Offer the student a button that ends this discussion. Call it once, at the final step of wrapping up, in the same reply that leaves the student one open question. It does not end anything by itself: the button stays until the student presses it, and only then does the discussion end.",
+      "Offer the student a button that ends this discussion. Call it once, at the final step of wrapping up, after the student has answered the open question you left with nothing more to add. It does not end anything by itself: the button stays until the student presses it, and only then does the discussion end.",
     parameters: obj({}),
     replay: "safe",
     async execute(_args, api, context) {

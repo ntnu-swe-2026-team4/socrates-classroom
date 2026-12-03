@@ -35,7 +35,7 @@ export function lookupInput(term: string, lang: Lang): string {
 }
 
 export function conclusionToolReply(): string {
-  return "The end-discussion button is now shown above the student's input box and stays there until the student presses it. In one short sentence, tell the student they can take the open question with them and press it to end, or answer it and keep discussing. Do not say goodbye.";
+  return "The end-discussion button is now shown above the student's input box and stays there until the student presses it. Now write your one reply to the student: a single short sentence saying they can press the button to end, plus a brief goodbye that does not evaluate their performance. Do not ask in words whether to end.";
 }
 
 export function violationToolReply(alreadyRecorded: boolean): string {
