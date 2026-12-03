@@ -12,6 +12,7 @@ import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunit
 import { Button, Field, FormDialog, Input, PageHeader, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
+import { readViewpoint } from "@/lib/viewpoint";
 
 type View = "enrolled" | "teaching";
 
@@ -37,8 +38,9 @@ function ClassroomsPage() {
   const [name, setName] = useState("");
   const search = Route.useSearch();
   const all = classrooms.data ?? [];
+  const lastUsed = me.data ? readViewpoint(me.data.id) : null;
   const view: View =
-    search.view ?? (all.length && all.every((room) => room.role === "teacher") ? "teaching" : "enrolled");
+    search.view ?? lastUsed ?? (all.length && all.every((room) => room.role === "teacher") ? "teaching" : "enrolled");
   const teaching = view === "teaching";
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 

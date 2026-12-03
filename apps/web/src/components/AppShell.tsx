@@ -42,6 +42,7 @@ import {
   useChangelogModal,
 } from "@/lib/changelog";
 import { useTourActive } from "@/lib/tour";
+import { writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
 const SocratesCompanion = lazy(() =>
@@ -364,6 +365,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                       key={sub.view}
                       to="/classrooms"
                       search={{ view: sub.view }}
+                      onClick={() => {
+                        if (me.data) writeViewpoint(me.data.id, sub.view);
+                      }}
                       data-menu={sub.view}
                       aria-current={classroomsView === sub.view ? "page" : undefined}
                       className={cn(

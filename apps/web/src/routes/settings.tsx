@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { meOf } from "@/api/me";
+import { useQuery } from "@tanstack/react-query";
+import { meOf, meQueryOptions } from "@/api/me";
 import { Button, Card, PageHeader, Segmented, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -7,6 +9,7 @@ import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
+import { readViewpoint, writeViewpoint, type ClassroomsViewpoint } from "@/lib/viewpoint";
 import { CURRENT_VERSION, openChangelog, releasesPageUrl } from "@/lib/changelog";
 import { startTour } from "@/lib/tour";
 import {
@@ -180,6 +183,7 @@ function SettingsPage() {
               </div>
             </Card>
           )}
+          {section === "general" && <ViewpointCard />}
           {section === "general" && (
             <>
               <Card className="flex flex-col items-start gap-3 p-5">
@@ -224,6 +228,35 @@ function SettingsPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+const VIEWPOINTS = [
+  { value: "enrolled", label: "nav_classrooms_enrolled" },
+  { value: "teaching", label: "nav_classrooms_manage" },
+] as const satisfies ReadonlyArray<{ value: ClassroomsViewpoint; label: MessageKey }>;
+
+function ViewpointCard() {
+  const t = useT();
+  const me = useQuery(meQueryOptions);
+  const [stored, setStored] = useState<ClassroomsViewpoint | null>(() => (me.data ? readViewpoint(me.data.id) : null));
+  const choose = (viewpoint: ClassroomsViewpoint) => {
+    if (!me.data) return;
+    writeViewpoint(me.data.id, viewpoint);
+    setStored(viewpoint);
+  };
+
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <p className="font-serif text-[15.5px] text-ink">{t("settings_viewpoint")}</p>
+      <Segmented
+        value={stored ?? "enrolled"}
+        onChange={choose}
+        items={VIEWPOINTS.map((item) => ({ value: item.value, label: t(item.label) }))}
+        label={t("settings_viewpoint")}
+      />
+      <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_viewpoint_desc")}</p>
+    </Card>
   );
 }
 

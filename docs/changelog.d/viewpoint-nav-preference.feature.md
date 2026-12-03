@@ -1,0 +1,1 @@
+- 教室視角（enrolled/teaching）成為 client-side 導覽偏好：localStorage 記住上次使用的視角（per-user 鍵、per-device 不同步），設定頁新增純前端切換項。(#213)
