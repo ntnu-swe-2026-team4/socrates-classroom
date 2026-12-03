@@ -74,6 +74,7 @@ function AdminKeysSection() {
       }),
     onSuccess: async () => {
       setZdr(null);
+      setError(null);
       await invalidate();
     },
   });
@@ -84,6 +85,7 @@ function AdminKeysSection() {
     ids: list.map((entry) => entry.id),
     save: async (ids) => {
       await api.orderAdminKeys(ids);
+      setError(null);
       await invalidate();
     },
     onError: setError,
