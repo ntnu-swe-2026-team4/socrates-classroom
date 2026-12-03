@@ -75,6 +75,11 @@ function versionedStoredJson<Out, Payload extends z.core.$ZodType<Out, Out>>(con
 }) {
   return z.codec(z.unknown(), config.payload, {
     decode: (raw) => {
+      // Ambiguity note: a legacy bare-JSON row whose top level happens to
+      // carry an integer "v" plus a "data" key would take the envelope
+      // branch (and migration 031 skips it too). Not producible by the
+      // app's writers — top-level keys are participant ids — so a corrupt
+      // row like that fails loud (report_failed) rather than being guessed.
       const envelope = z.object({ v: z.number(), data: z.unknown() }).safeParse(raw);
       if (envelope.success) {
         // input<Payload> ≡ output<Payload>: the payload schemas are transform-free objects.

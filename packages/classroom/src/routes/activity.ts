@@ -366,7 +366,7 @@ export function activityRoutes() {
         if (teacher === undefined || students === undefined) fail(500, "report_failed");
         return c.json(toApiTeacherReport(teacher, students, context));
       }
-      if (!students) fail(404, "not_found");
+      if (!students) fail(500, "report_failed");
       const own = owned.find(({ id }) => students[id] !== undefined);
       if (!own) fail(404, "not_found");
       return c.json(toApiStudentReport(own.id, students, context));
