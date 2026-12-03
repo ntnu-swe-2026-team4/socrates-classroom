@@ -1,5 +1,4 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { companion } from "@/lib/companion";
 import { speak, stopSpeech } from "@/lib/speech";
 import {
   VoiceInputController,
@@ -94,6 +93,7 @@ function makeEnv(overrides: Partial<VoiceEnv> = {}): VoiceEnv {
     cancelRaf: vi.fn(),
     lang: vi.fn(() => "zh-Hant"),
     stt: vi.fn(async () => "Final transcript"),
+    yieldSpeechChannel: vi.fn(),
     ...overrides,
   };
 }
@@ -380,42 +380,50 @@ test("a normal fallback stop leaves no pending timer behind", async () => {
   }
 });
 
-test("#315: opening the mic interrupts an ongoing dialogue reading before capture", async () => {
-  const h = mountController();
+test("#315: opening the mic yields the audio channel before capture begins", async () => {
   const reading = speak("dialogue", "蘇格拉底正在朗讀這段回覆");
+  const events: string[] = [];
+  const h = mountController({
+    // bridge the injected env to the real arbiter and record the hand-off order
+    yieldSpeechChannel: vi.fn(() => {
+      events.push("yield");
+      stopSpeech();
+    }),
+    getUserMedia: vi.fn(() => {
+      events.push("capture");
+      const request = must(ttsRequests.list[0], "the reading should be playing when the mic opens");
+      expect(request.signal.aborted).toBe(true);
+      return Promise.resolve(makeStream());
+    }),
+  });
 
   await h.controller.start();
 
-  const request = must(ttsRequests.list[0], "the reading should be playing when the mic opens");
-  expect(request.signal.aborted).toBe(true);
+  expect(events).toEqual(["yield", "capture"]);
   await expect(reading).resolves.toBe("interrupted");
   await h.controller.stop();
   expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
-  stopSpeech();
 });
 
-test("#315: opening the mic yields the channel regardless of which source is reading", async () => {
-  const h = mountController();
+test("#315: the yield stops a reading from any speech source", async () => {
   const reading = speak("assistant", "小助手正在朗讀");
+  const h = mountController({
+    yieldSpeechChannel: vi.fn(() => stopSpeech()),
+  });
 
   await h.controller.start();
 
   expect(must(ttsRequests.list[0], "assistant reading").signal.aborted).toBe(true);
   await expect(reading).resolves.toBe("interrupted");
-  stopSpeech();
 });
 
-test("#315: opening the mic while the companion is muted still records and stays silent", async () => {
-  companion.setMuted(true);
-  try {
-    const h = mountController();
+test("#315: capture with nothing playing still yields the channel exactly once", async () => {
+  const h = mountController();
 
-    await h.controller.start();
+  await h.controller.start();
 
-    expect(ttsRequests.list).toHaveLength(0);
-    await h.controller.stop();
-    expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
-  } finally {
-    companion.setMuted(false);
-  }
+  expect(h.env.yieldSpeechChannel).toHaveBeenCalledTimes(1);
+  expect(ttsRequests.list).toHaveLength(0);
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
 });

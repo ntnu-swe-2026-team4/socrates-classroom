@@ -53,6 +53,7 @@ export interface VoiceEnv {
   cancelRaf(id: number): void;
   lang(): string;
   stt(audio: Blob): Promise<string>;
+  yieldSpeechChannel(): void;
 }
 
 function windowRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
@@ -75,6 +76,7 @@ export const defaultVoiceEnv: VoiceEnv = {
   cancelRaf: (id) => cancelAnimationFrame(id),
   lang: () => document.documentElement.lang,
   stt: (audio) => api.stt(audio),
+  yieldSpeechChannel: () => stopSpeech(),
 };
 
 export interface VoiceCallbacks {
@@ -216,7 +218,7 @@ export class VoiceInputController {
 
   private async begin(): Promise<void> {
     // mic capture and playback share one audio channel: taking the mic yields it (barge-in, #315)
-    stopSpeech();
+    this.env.yieldSpeechChannel();
     this.cb.onInterim("");
     this.emitError(null);
     this.cb.onState("listening");
