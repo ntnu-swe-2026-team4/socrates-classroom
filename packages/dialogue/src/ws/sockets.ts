@@ -33,7 +33,7 @@ export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
 export type Conclude = () => Promise<number>;
-export type ConclusionOf = () => Promise<ConclusionKind>;
+export type ConclusionOf = () => ConclusionKind;
 
 export interface ChatSocketsPorts {
   readonly authorize?: Authorize;
@@ -245,7 +245,7 @@ export class ChatSockets {
       connection.setState(serializeAttachment(record));
       this.#connections.set(connection, record);
     }
-    const conclusion = (await this.#conclusionOf?.()) ?? "open";
+    const conclusion = this.#conclusionOf?.() ?? "open";
     send(connection, {
       type: "hello",
       tools: this.#registry

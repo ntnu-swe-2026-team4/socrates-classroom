@@ -61,6 +61,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     credentialOwner: () => this.teacherId(),
     getLang: () => this.studentLang(),
     getTopic: () => this.topic(),
+    onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -87,7 +88,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     conclude: () => this.conclusion.conclude(),
-    conclusionOf: async () => (await this.conclusion.state()).kind,
+    conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());

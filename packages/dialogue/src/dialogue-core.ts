@@ -63,6 +63,7 @@ export interface DialogueHarnessConfig {
   credentialOwner: () => Promise<string | null>;
   getLang?: () => Promise<Lang>;
   getTopic?: TopicSource;
+  onConclusionProposed: () => void;
 }
 
 export interface DialogueCore {
@@ -96,7 +97,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
         ),
       );
       registry.install(createWebSearchExtension(websearchPortOf(env.AI)));
-      registry.install(conclusionExtension());
+      registry.install(conclusionExtension(config.onConclusionProposed));
       registry.install(btw);
 
       const btwName = btw.name;

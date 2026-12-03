@@ -6,7 +6,7 @@ import { conclusionToolReply } from "../prompts/assemble";
 export const ConclusionProposedEntry: Entry<{ [key: string]: never }> = defineEntry(CONCLUSION_PROPOSED_KIND);
 export const ConcludedEntry: Entry<{ [key: string]: never }> = defineEntry(CONCLUDED_KIND);
 
-export function createProposeConclusionTool() {
+export function createProposeConclusionTool(onProposed: () => void) {
   return defineTool({
     name: "propose_conclusion",
     description:
@@ -24,11 +24,12 @@ export function createProposeConclusionTool() {
         }
         await api.memo("conclusion_proposed", true, context);
       }
+      onProposed();
       return { output: [{ type: "text" as const, text: conclusionToolReply() }] };
     },
   });
 }
 
-export function conclusionExtension() {
-  return defineExtension({ name: "conclusion", tools: [createProposeConclusionTool()] });
+export function conclusionExtension(onProposed: () => void) {
+  return defineExtension({ name: "conclusion", tools: [createProposeConclusionTool(onProposed)] });
 }

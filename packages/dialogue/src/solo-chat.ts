@@ -28,6 +28,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialOwner: async () => this.#ownerId(),
     getLang: () => this.studentLang(),
+    onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -54,7 +55,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     revalidate: (identity) => this.revalidate(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     conclude: () => this.conclusion.conclude(),
-    conclusionOf: async () => (await this.conclusion.state()).kind,
+    conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
