@@ -44,9 +44,10 @@ import {
 } from "../services/members";
 import { publishClassroom } from "../classroom-events";
 import { fetchPage } from "@socrates/lib";
-import { activityLiveSnapshot } from "../services/activity-live";
+import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 
 const LIVE_BACKFILL_PER_POLL = 8;
+const LIVE_BACKFILL_BUCKET_MS = 5_000;
 
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
@@ -136,14 +137,12 @@ export function activityRoutes() {
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
       if (!snapshot.finishedAt) {
-        const pending = snapshot.students.filter((student) => student.status === "unknown");
-        if (pending.length) {
-          const count = Math.min(pending.length, LIVE_BACKFILL_PER_POLL);
-          const offset = (Math.floor(Date.now() / 5000) * LIVE_BACKFILL_PER_POLL) % pending.length;
-          const selected = Array.from(
-            { length: count },
-            (_, index) => pending[(offset + index) % pending.length],
-          ).filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+        const selected = backfillTargets(
+          snapshot.students,
+          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+          LIVE_BACKFILL_PER_POLL,
+        );
+        if (selected.length) {
           c.executionCtx.waitUntil(
             Promise.allSettled(
               selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).scheduleLiveProgress()),

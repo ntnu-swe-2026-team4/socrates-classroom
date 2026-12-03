@@ -16,6 +16,7 @@ import {
 import type { AppEnv } from "../env";
 import {
   createGuestParticipant,
+  displayKindOf,
   ensureParticipant,
   participantOf,
   topicOf,
@@ -88,7 +89,7 @@ export function joinRoutes() {
           user,
           activityId,
           participantId: participant?.id ?? null,
-          kind: participant ? (participant.kind === "guest" ? "guest" : "member") : null,
+          kind: participant ? displayKindOf(participant.kind) : null,
         };
         return c.json(payload);
       }

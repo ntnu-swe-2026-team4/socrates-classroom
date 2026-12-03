@@ -79,3 +79,31 @@ export async function batch<T = Record<string, unknown>>(db: D1Database, entries
   });
   return await db.batch(statements);
 }
+
+export interface NamedSqlEntry extends SqlEntry {
+  name: string;
+}
+
+export interface NamedBatchResults<T = Record<string, unknown>> {
+  result(name: string): D1Result<T> | undefined;
+  changed(name: string): boolean;
+}
+
+export async function namedBatch<T = Record<string, unknown>>(
+  db: D1Database,
+  entries: NamedSqlEntry[],
+): Promise<NamedBatchResults<T>> {
+  const results = await batch<T>(
+    db,
+    entries.map(({ name: _name, ...entry }) => entry),
+  );
+  const indexByName = new Map(entries.map((entry, index) => [entry.name, index]));
+  const resultAt = (name: string): D1Result<T> | undefined => {
+    const index = indexByName.get(name);
+    return index === undefined ? undefined : results[index];
+  };
+  return {
+    result: resultAt,
+    changed: (name) => (resultAt(name)?.meta.changes ?? 0) > 0,
+  };
+}

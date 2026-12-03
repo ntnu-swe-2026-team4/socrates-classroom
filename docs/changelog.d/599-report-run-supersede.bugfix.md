@@ -1,0 +1,2 @@
+- ReportRunner 的 axes 計畫改與 episode 同一個 DO storage 原子寫入:startReport 在 DO episode bump 與 D1 reset 之間被中斷時,alarm 鏈自癒後起跑的新 episode 生成不再觀察到前一輪殘留的舊 axes 計畫,重跑的軸線輸出不會悄悄沿用舊計畫(#599)
+- ReportRunner 重跑改以 episode 取代進行中的生成:`reports` 資料表新增 `run_episode` 欄位,完成/失敗寫入以 `status='pending' AND run_episode = $episode` 於 D1 端強制 CAS——即使 rerun 已把 status 重置回 pending,過期 episode 的寫入仍被資料庫拒絕;過期 run 另受 DO episode 檢查攔截,DO eviction 後由持久化 episode 復原,alarm 起跑前先將 run_episode 落後 DO episode 的 pending 列重新對齊(自癒 rerun 在 DO episode bump 與 D1 reset 之間被中斷的窗口),`partial`/`failed` 由顯式轉移表決定而非反推 nullable 欄位(#599)

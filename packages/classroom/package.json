@@ -11,6 +11,7 @@
     "./prompts/*.md": "./src/prompts/*.md",
     "./prompts/inputs": "./src/prompts/inputs.ts",
     "./report-runner": "./src/report-runner.ts",
+    "./report-store": "./src/report-store.ts",
     "./routes/activity": "./src/routes/activity.ts",
     "./routes/classroom-calendar": "./src/routes/classroom-calendar.ts",
     "./routes/classroom-community": "./src/routes/classroom-community.ts",
