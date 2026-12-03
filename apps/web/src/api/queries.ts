@@ -1,8 +1,7 @@
 import type { CalendarEvent, Lang, Topic } from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { api, ApiError } from "@/api";
-import type { AdminActionFilters } from "@/api/http";
+import { api, ApiError, type AdminActionFilters } from "@/api";
 import { readTermHistory } from "./local";
 
 export const clientConfigOptions = queryOptions({

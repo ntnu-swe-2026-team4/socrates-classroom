@@ -687,8 +687,13 @@ export type AdminAction = z.infer<typeof AdminActionSchema>;
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
-  since: z.iso.datetime().optional(),
-  until: z.iso.datetime().optional(),
+  // Millisecond precision is required, not stylistic: rows store
+  // strftime('%Y-%m-%dT%H:%M:%fZ') (always .mmmZ) and the feed compares
+  // bounds lexicographically, which is only order-correct when both sides
+  // carry the same fixed precision (a bare "...:00Z" would sort before
+  // "...:00.500Z").
+  since: z.iso.datetime({ precision: 3 }).optional(),
+  until: z.iso.datetime({ precision: 3 }).optional(),
   target: z.string().trim().min(1).max(200).optional(),
 });
 

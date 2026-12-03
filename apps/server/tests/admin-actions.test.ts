@@ -4,7 +4,7 @@ import { AdminActionSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { z } from "zod";
-import { all } from "@socrates/lib/d1";
+import { all, run } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, field, str } from "./helpers";
 
@@ -122,6 +122,15 @@ describe("admin action audit log (#359)", () => {
     expect(missing.status).toBe(404);
     expect(await actions()).toEqual(before);
 
+    // The newly audited mutations roll back the same way: a duplicate-email
+    // user create must leave no admin_user.create row behind.
+    const dupeUser = await call(
+      "/api/admin/users",
+      jsonInit({ name: "重複", email: "admin@socrates.tw", password: "demo-demo-demo" }, admin),
+    );
+    expect(dupeUser.status).toBe(409);
+    expect(await actions()).toEqual(before);
+
     await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
   });
 
@@ -190,8 +199,35 @@ describe("admin action audit log (#359)", () => {
     );
     expect(empty.items).toEqual([]);
 
+    // Second-precision bounds are rejected, not mis-compared: rows store
+    // ms-precision ISO and the feed compares lexicographically, so a bare
+    // "...:00Z" would sort before "...:00.500Z" and cut the boundary second.
+    const coarse = await call("/api/admin/actions?since=2026-01-01T00:00:00Z", { headers: { Cookie: admin } });
+    expect(coarse.status).toBe(422);
+
     const bad = await call("/api/admin/actions?since=not-a-date", { headers: { Cookie: admin } });
     expect(bad.status).toBe(422);
+
+    // %, _ and \ in the target are matched literally, not as wildcards.
+    await run(env.DB, "INSERT INTO admin_actions (actor_id, action, target, created_at) VALUES ($a, $act, $t, $at)", {
+      a: "u_fx_admin",
+      act: "admin_key.update",
+      t: "admin_ke%sentinel",
+      at: new Date().toISOString(),
+    });
+    const escaped = AdminActionFeedSchema.parse(
+      await (
+        await call("/api/admin/actions?target=" + encodeURIComponent("admin_ke%"), { headers: { Cookie: admin } })
+      ).json(),
+    );
+    expect(escaped.items.length).toBe(1);
+    expect(escaped.items[0]?.target).toBe("admin_ke%sentinel");
+    const noWildcard = AdminActionFeedSchema.parse(
+      await (
+        await call("/api/admin/actions?target=" + encodeURIComponent("admin_keX"), { headers: { Cookie: admin } })
+      ).json(),
+    );
+    expect(noWildcard.items).toEqual([]);
 
     await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
   });
