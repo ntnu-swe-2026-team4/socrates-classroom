@@ -180,14 +180,19 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
 
   /** Rest expiry is read-time (inCooldownState): a cooled member re-enters without any alarm. */
   async #hydrate(): Promise<void> {
-    if (this.#hydration === null) this.#hydration = this.#restore();
+    if (this.#hydration === null) {
+      this.#hydration = this.#restore().catch((error: unknown) => {
+        this.#hydration = null;
+        throw error;
+      });
+    }
     await this.#hydration;
   }
 
   /** Restored entries only fill keys this instance has not touched; pruned by rest age. */
   async #restore(): Promise<void> {
     const now = Date.now();
-    for (const value of (await this.ctx.storage.list()).values()) {
+    for (const value of (await this.ctx.storage.list({ prefix: COOLDOWN_STORAGE_PREFIX })).values()) {
       if (typeof value !== "object" || value === null) continue;
       const key: unknown = Reflect.get(value, "key");
       const cooldown: unknown = Reflect.get(value, "cooldown");

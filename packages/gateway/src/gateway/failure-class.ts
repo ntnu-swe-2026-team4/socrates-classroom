@@ -5,10 +5,11 @@
  * `openai-completions` API, whose catch composes `errorMessage` via
  * `formatProviderError(normalizeProviderError(error))` — `"<status>: <body>"` when the SDK
  * status and body were both extracted, the raw SDK message otherwise — plus OpenRouter's
- * `\nmetadata.raw` line. Headers never survive: `onResponse` fires only after a successful
- * request and `onProviderStreamEvent` is unsupported by `openai-completions`, so Retry-After
- * is parseable only when the upstream body itself said so. Classification therefore matches
- * strict documented shapes; an unparseable failure is honestly `"general"`.
+ * `\nmetadata.raw` line. Headers never survive on the failure path: `onResponse` fires only
+ * after a successful request, and `onProviderStreamEvent` fires per chunk once the response
+ * has begun but carries stream chunks, not headers, so Retry-After is parseable only when
+ * the upstream body itself said so. Classification therefore matches strict documented
+ * shapes; an unparseable failure is honestly `"general"`.
  */
 export const FAILURE_CLASSES = ["rate_limit", "quota", "credit", "general"] as const;
 export type FailureClass = (typeof FAILURE_CLASSES)[number];
@@ -32,8 +33,10 @@ const QUOTA_SHAPES = [/\bquota\b/i, /\bbilling\b/i];
 const RATE_LIMIT_SHAPES = [/\brate[- ]?limit\b/i, /\btoo many requests\b/i];
 
 const RETRY_AFTER_SHAPES = [
-  /retry[- ]after\D{0,4}(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min)\b/i,
-  /try again in\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min)\b/i,
+  /server requested\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|m|min|mins|seconds?|minutes?|hours?)\b/i,
+  /retry[- ]after\D{0,4}(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|m|min|mins|seconds?|minutes?|hours?)\b/i,
+  /try again in\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|m|min|mins|seconds?|minutes?|hours?)\b/i,
+  /retry[- ]after:?\s*(\d+(?:\.\d+)?)\s*$/i,
 ];
 
 function retryAfterMsOf(message: string): number | null {
@@ -45,8 +48,15 @@ function retryAfterMsOf(message: string): number | null {
     switch (match[2]) {
       case "ms":
         return value;
+      case "h":
+      case "hour":
+      case "hours":
+        return value * 3_600_000;
       case "m":
       case "min":
+      case "mins":
+      case "minute":
+      case "minutes":
         return value * 60_000;
       default:
         return value * 1000;
@@ -75,8 +85,9 @@ export function classifyFailure(signal: FailureSignal): FailureClassification {
   if (QUOTA_SHAPES.some((shape) => shape.test(message))) {
     return { failureClass: "quota", retryAfterMs: null };
   }
+  const retryAfterMs = retryAfterMsOf(message);
   if (status === 429 || RATE_LIMIT_SHAPES.some((shape) => shape.test(message))) {
-    return { failureClass: "rate_limit", retryAfterMs: retryAfterMsOf(message) };
+    return { failureClass: "rate_limit", retryAfterMs };
   }
-  return { failureClass: "general", retryAfterMs: null };
+  return { failureClass: "general", retryAfterMs };
 }

@@ -94,12 +94,12 @@ export function inCooldownState(state: CooldownState, now: number): boolean {
 /** Boundary guard for hydrated storage: persisted shapes are validated, never trusted. */
 export function isCooldownState(value: unknown): value is CooldownState {
   if (typeof value !== "object" || value === null) return false;
-  if (typeof Reflect.get(value, "failures") !== "number") return false;
+  if (!Number.isFinite(Reflect.get(value, "failures"))) return false;
   const kind = Reflect.get(value, "kind");
   if (kind === "healthy") return true;
   if (kind !== "cooling") return false;
   const failureClass = Reflect.get(value, "failureClass");
-  return typeof Reflect.get(value, "until") === "number" && FAILURE_CLASSES.some((cls) => cls === failureClass);
+  return Number.isFinite(Reflect.get(value, "until")) && FAILURE_CLASSES.some((cls) => cls === failureClass);
 }
 
 export const MAX_FAILURES_FOR_COOLDOWN = 5;

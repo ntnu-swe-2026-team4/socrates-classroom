@@ -11,6 +11,7 @@ import {
   GatewayLedger,
   initialCooldownState,
   inCooldownState,
+  isCooldownState,
   transitionCooldown,
   cooldownDurationMs,
   CREDIT_REST_MS,
@@ -187,6 +188,12 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     expect(cooldownDurationMs(5, "quota", 1_000)).toBe(QUOTA_REST_MS);
   });
 
+  it("hydrated cooldown shapes with a non-finite counter are rejected (#473)", () => {
+    expect(
+      isCooldownState({ kind: "cooling", failures: Number.POSITIVE_INFINITY, failureClass: "general", until: 1_000 }),
+    ).toBe(false);
+  });
+
   it("a late ok after a sweep resets the count but never resurrects a slot", () => {
     const ledger = new GatewayLedger();
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_late_ok" };
@@ -214,6 +221,37 @@ describe("failure classification (#473: pi's composed error text is the only cha
     ).toEqual({ failureClass: "rate_limit", retryAfterMs: 3_000 });
     expect(classify("429: Rate limit exceeded")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
     expect(classify("Too many requests, slow down")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
+  });
+
+  it("Retry-After parsing accepts spelled-out, unit-less, and pi-ladder wordings (#473)", () => {
+    expect(classify("Rate limit exceeded, please try again in 60 seconds")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 60_000,
+    });
+    expect(classify("Rate limit exceeded, please try again in 1 minute")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 60_000,
+    });
+    expect(classify("429: Too Many Requests. Retry-After: 120")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 120_000,
+    });
+    expect(classify("Rate limit exceeded, please try again in 1 hour")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 3_600_000,
+    });
+    // pi's own ladder wording when Retry-After exceeds its cap (#473)
+    expect(classify("Server requested 30s retry delay (max: 60s). Rate limit exceeded")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 30_000,
+    });
+  });
+
+  it("a general failure whose body carries a retry hint is honored within the cap", () => {
+    expect(classify("500: upstream unavailable, try again in 45s")).toEqual({
+      failureClass: "general",
+      retryAfterMs: 45_000,
+    });
   });
 
   it("credit exhaustion: the 402 status or the body's money wording — even under other statuses", () => {
