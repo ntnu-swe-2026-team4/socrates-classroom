@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { api } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
@@ -131,4 +132,27 @@ test("crop windows are centred by default and follow the focus point when zoomed
   expect(focusCrop(400, 200, { focusX: 0.25, focusY: 0.5, zoom: 2 })).toEqual({ x: 50, y: 50, side: 100 });
   expect(focusCrop(400, 200, { focusX: 0, focusY: 0, zoom: 2 })).toEqual({ x: 0, y: 0, side: 100 });
   expect(focusCrop(400, 200, { focusX: 1, focusY: 1, zoom: 2 })).toEqual({ x: 300, y: 100, side: 100 });
+});
+
+test("uploading an avatar sends the image bytes in the request body", async () => {
+  const sent: { path: string; method?: string; body?: BodyInit | null; type: string | null }[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    sent.push({
+      path: new URL(String(input), "http://localhost").pathname,
+      method: init?.method,
+      body: init?.body,
+      type: new Headers(init?.headers).get("Content-Type"),
+    });
+    return Response.json({ ...server, avatar: "image:0123456789abcdef" });
+  });
+  const image = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0xff, 0xd9])], { type: "image/jpeg" });
+
+  const profile = await api.uploadAvatar(image);
+
+  expect(profile.avatar).toBe("image:0123456789abcdef");
+  expect(sent).toEqual([{ path: "/api/me/avatar", method: "POST", body: image, type: "image/jpeg" }]);
+});
+
+test("an uploaded avatar is read from the address the server serves it at", () => {
+  expect(avatarUrl("u1", "0123456789abcdef")).toBe("/api/avatars/u1/0123456789abcdef");
 });

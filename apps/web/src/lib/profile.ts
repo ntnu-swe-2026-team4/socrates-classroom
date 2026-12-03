@@ -37,7 +37,7 @@ const imageOf = (token: string | null | undefined): string | null =>
     : null;
 
 export function avatarUrl(userId: string, version: string): string {
-  return `/api/avatars/${userId}/${version}.jpg`;
+  return `/api/avatars/${userId}/${version}`;
 }
 
 export function profileFrom(userId: string, data: { name: string; avatar: string | null }): Profile {
