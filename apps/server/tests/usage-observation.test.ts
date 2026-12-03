@@ -1,0 +1,298 @@
+import { env } from "cloudflare:workers";
+import { applyD1Migrations } from "cloudflare:test";
+import { UsageBreakdownSchema, UsageDetailPageSchema, UsageSeriesSchema, UsageTotalsSchema } from "@socrates/contract";
+import { beforeAll, describe, expect, test } from "vitest";
+import { inject } from "vitest";
+import { run } from "@socrates/lib/d1";
+import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
+import { call, cookieOf } from "./helpers";
+
+const migrations = inject("d1Migrations");
+
+const A = "u_fx_lin";
+const B = "u_fx_chen";
+
+async function seedUsage(): Promise<void> {
+  await run(
+    env.DB,
+    "INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at) VALUES ('ak_obs', 'openrouter', 'enc', 'adm1', 0, '2026-02-01T00:00:00.000Z')",
+  );
+  const rows: Array<[string, string, string, number, number, number, number]> = [
+    // teacher A: two rows on 2026-02-10 (a Tuesday, Monday-anchored week of 02-09), one on 02-11
+    // Costs are binary-exact (powers of two) so SUM never drifts.
+    [A, "2026-02-10T09:30:00.000Z", "z-ai/glm-5.3-flash", 10, 5, 15, 0.5],
+    [A, "2026-02-10T15:00:00.000Z", "z-ai/glm-4.7-flash", 20, 10, 30, 0.25],
+    [A, "2026-02-11T09:00:00.000Z", "z-ai/glm-5.3-flash", 100, 50, 150, 0.125],
+    // teacher B: unmistakable amounts on the same day as A's rows
+    [B, "2026-02-10T10:00:00.000Z", "z-ai/glm-5.3-flash", 999, 999, 1998, 2],
+  ];
+  for (const [uid, at, model, input, output, total, cost] of rows) {
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', $model, $input, $output, $total, $cost, $at)",
+      { uid, model, input, output, total, cost, at },
+    );
+  }
+  await run(
+    env.DB,
+    "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 5, 10, 1, '2026-02-10T12:00:00.000Z')",
+  );
+}
+
+async function login(email: string): Promise<string> {
+  const res = await call("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: FIXTURE_PASSWORD }),
+  });
+  expect(res.status).toBe(200);
+  return cookieOf(res);
+}
+
+const jsonOf = (res: Response): Promise<unknown> => res.json();
+
+const RANGE = { from: "2026-02-01T00:00:00.000Z", to: "2026-03-01T00:00:00.000Z" };
+const searchOf = (endpoint: string, query: Record<string, string>): string =>
+  `${endpoint}?${new URLSearchParams(query)}`;
+
+let lin: string;
+let chen: string;
+let admin: string;
+let student: string;
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, migrations);
+  await seedFixture(env.DB);
+  await seedUsage();
+  lin = await login("demo@socrates.tw");
+  chen = await login("chen@socrates.tw");
+  admin = await login("admin@socrates.tw");
+  student = await login("student-a@socrates.tw");
+});
+
+const TEACHER_ENDPOINTS = [
+  "/api/settings/usage/series",
+  "/api/settings/usage/breakdown",
+  "/api/settings/usage/totals",
+  "/api/settings/usage/detail",
+] as const;
+
+const ADMIN_ENDPOINTS = [
+  "/api/admin/usage/series",
+  "/api/admin/usage/breakdown",
+  "/api/admin/usage/totals",
+  "/api/admin/usage/detail",
+] as const;
+
+describe("teacher usage observation (#627)", () => {
+  test("every endpoint answers 401 to an anonymous caller", async () => {
+    for (const endpoint of TEACHER_ENDPOINTS) {
+      expect((await call(searchOf(endpoint, RANGE))).status).toBe(401);
+    }
+  });
+
+  test("teacher A reads only teacher A's usage — never B's, never the platform pool", async () => {
+    const headers = { Cookie: lin };
+    const seriesRes = await call(searchOf("/api/settings/usage/series", { ...RANGE, bucket: "day" }), { headers });
+    expect(seriesRes.status).toBe(200);
+    const series = UsageSeriesSchema.parse(await jsonOf(seriesRes));
+    // Strict equality: removing the auth-derived user_id filter in the query
+    // builder would leak B's 1998-token row into this array.
+    expect(series.points).toEqual([
+      {
+        bucketStart: "2026-02-10T00:00:00.000Z",
+        requests: 2,
+        inputTokens: 30,
+        outputTokens: 15,
+        totalTokens: 45,
+        costUsd: 0.75,
+      },
+      {
+        bucketStart: "2026-02-11T00:00:00.000Z",
+        requests: 1,
+        inputTokens: 100,
+        outputTokens: 50,
+        totalTokens: 150,
+        costUsd: 0.125,
+      },
+    ]);
+
+    // A source param is meaningless on teacher endpoints, not honored.
+    const leaked = await call(searchOf("/api/settings/usage/series", { ...RANGE, bucket: "day", source: "platform" }), {
+      headers,
+    });
+    expect(UsageSeriesSchema.parse(await jsonOf(leaked)).points).toEqual(series.points);
+
+    const totals = UsageTotalsSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/totals", RANGE), { headers })),
+    );
+    expect(totals).toEqual({ requests: 3, inputTokens: 130, outputTokens: 65, totalTokens: 195, costUsd: 0.875 });
+
+    const breakdown = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/settings/usage/breakdown", { ...RANGE, dimension: "model" }), { headers }),
+      ),
+    );
+    expect(breakdown.items).toEqual([
+      { key: "z-ai/glm-5.3-flash", requests: 2, inputTokens: 110, outputTokens: 55, totalTokens: 165, costUsd: 0.625 },
+      { key: "z-ai/glm-4.7-flash", requests: 1, inputTokens: 20, outputTokens: 10, totalTokens: 30, costUsd: 0.25 },
+    ]);
+  });
+
+  test("teacher B likewise reads only teacher B's usage", async () => {
+    const endpoint = "/api/settings/usage/totals";
+    const own = UsageTotalsSchema.parse(
+      await jsonOf(await call(searchOf(endpoint, RANGE), { headers: { Cookie: chen } })),
+    );
+    expect(own).toEqual({ requests: 1, inputTokens: 999, outputTokens: 999, totalTokens: 1998, costUsd: 2 });
+  });
+
+  test("bucket boundaries are half-open UTC instants, weeks Monday-anchored", async () => {
+    const headers = { Cookie: lin };
+    // [from, to): the row at exactly `to` (15:00) is excluded, the row at `from` included.
+    const day = UsageSeriesSchema.parse(
+      await jsonOf(
+        await call(
+          searchOf("/api/settings/usage/series", {
+            from: "2026-02-10T15:00:00.000Z",
+            to: "2026-02-11T00:00:00.000Z",
+            bucket: "day",
+          }),
+          { headers },
+        ),
+      ),
+    );
+    expect(day.points).toEqual([
+      {
+        bucketStart: "2026-02-10T00:00:00.000Z",
+        requests: 1,
+        inputTokens: 20,
+        outputTokens: 10,
+        totalTokens: 30,
+        costUsd: 0.25,
+      },
+    ]);
+
+    const hour = UsageSeriesSchema.parse(
+      await jsonOf(
+        await call(
+          searchOf("/api/settings/usage/series", {
+            from: "2026-02-10T00:00:00.000Z",
+            to: "2026-02-11T00:00:00.000Z",
+            bucket: "hour",
+          }),
+          { headers },
+        ),
+      ),
+    );
+    expect(hour.points.map((point) => point.bucketStart)).toEqual([
+      "2026-02-10T09:00:00.000Z",
+      "2026-02-10T15:00:00.000Z",
+    ]);
+
+    // 2026-02-10 is a Tuesday: both days collapse onto Monday 02-09.
+    const week = UsageSeriesSchema.parse(
+      await jsonOf(
+        await call(
+          searchOf("/api/settings/usage/series", {
+            from: "2026-02-01T00:00:00.000Z",
+            to: "2026-03-01T00:00:00.000Z",
+            bucket: "week",
+          }),
+          { headers },
+        ),
+      ),
+    );
+    expect(week.points.map((point) => point.bucketStart)).toEqual(["2026-02-09T00:00:00.000Z"]);
+  });
+
+  test("detail is keyset-paginated, capped, and cursor-tamper-proof", async () => {
+    const headers = { Cookie: lin };
+    const endpoint = "/api/settings/usage/detail";
+    const query = { bucket: "day", at: "2026-02-10T00:00:00.000Z" };
+
+    const first = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf(endpoint, { ...query, limit: "1" }), { headers })),
+    );
+    expect(first.items.map((item) => item.createdAt)).toEqual(["2026-02-10T15:00:00.000Z"]);
+    expect(first.nextCursor).not.toBeNull();
+
+    const cursor = first.nextCursor;
+    expect(typeof cursor).toBe("string");
+    const second = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf(endpoint, { ...query, limit: "1", cursor: cursor ?? "" }), { headers })),
+    );
+    expect(second.items.map((item) => item.createdAt)).toEqual(["2026-02-10T09:30:00.000Z"]);
+
+    expect((await call(searchOf(endpoint, { ...query, limit: "101" }), { headers })).status).toBe(422);
+    expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: "not-a-cursor" }), { headers })).status).toBe(
+      422,
+    );
+  });
+
+  test("range validation: inverted bounds and over-cap spans are 422", async () => {
+    const headers = { Cookie: lin };
+    const endpoint = "/api/settings/usage/series";
+    const inverted = await call(
+      searchOf(endpoint, { from: "2026-03-01T00:00:00.000Z", to: "2026-02-01T00:00:00.000Z" }),
+      { headers },
+    );
+    expect(inverted.status).toBe(422);
+    const overCap = await call(
+      searchOf(endpoint, { from: "2024-01-01T00:00:00.000Z", to: "2026-03-01T00:00:00.000Z" }),
+      { headers },
+    );
+    expect(overCap.status).toBe(422);
+  });
+});
+
+describe("admin usage observation (#627, #358)", () => {
+  test("guards are a full three-way matrix on every endpoint", async () => {
+    const queryOf = (endpoint: string): Record<string, string> =>
+      endpoint.includes("/detail") ? { bucket: "day", at: "2026-02-10T00:00:00.000Z" } : RANGE;
+    for (const endpoint of ADMIN_ENDPOINTS) {
+      const query = queryOf(endpoint);
+      expect((await call(searchOf(endpoint, query))).status).toBe(401);
+      expect((await call(searchOf(endpoint, query), { headers: { Cookie: student } })).status).toBe(403);
+      expect((await call(searchOf(endpoint, query), { headers: { Cookie: admin } })).status).toBe(200);
+    }
+  });
+
+  test("source pool filter unions both keyed legs or narrows to one", async () => {
+    const headers = { Cookie: admin };
+    const totalsOf = async (source?: string) =>
+      UsageTotalsSchema.parse(
+        await jsonOf(
+          await call(searchOf("/api/admin/usage/totals", source ? { ...RANGE, source } : RANGE), { headers }),
+        ),
+      );
+
+    const all = await totalsOf();
+    expect(all).toEqual({ requests: 5, inputTokens: 1134, outputTokens: 1069, totalTokens: 2203, costUsd: 3.875 });
+    expect(await totalsOf("platform")).toEqual({
+      requests: 1,
+      inputTokens: 5,
+      outputTokens: 5,
+      totalTokens: 10,
+      costUsd: 1,
+    });
+    expect(await totalsOf("teacher")).toEqual({
+      requests: 4,
+      inputTokens: 1129,
+      outputTokens: 1064,
+      totalTokens: 2193,
+      costUsd: 2.875,
+    });
+  });
+
+  test("credential breakdown names the decided credential on both pools", async () => {
+    const credential = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/admin/usage/breakdown", { ...RANGE, dimension: "credential" }), {
+          headers: { Cookie: admin },
+        }),
+      ),
+    );
+    expect(credential.items.map((item) => item.key)).toEqual(["teacher:u_fx_chen", "teacher:u_fx_lin", "admin:ak_obs"]);
+  });
+});
