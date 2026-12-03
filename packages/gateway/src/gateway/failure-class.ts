@@ -10,7 +10,8 @@
  * is parseable only when the upstream body itself said so. Classification therefore matches
  * strict documented shapes; an unparseable failure is honestly `"general"`.
  */
-export type FailureClass = "rate_limit" | "quota" | "credit" | "general";
+export const FAILURE_CLASSES = ["rate_limit", "quota", "credit", "general"] as const;
+export type FailureClass = (typeof FAILURE_CLASSES)[number];
 
 /** The signal pi surfaces on an upstream failure; `rawStopReason` is a completion-stop code, not an HTTP failure signal. */
 export interface FailureSignal {

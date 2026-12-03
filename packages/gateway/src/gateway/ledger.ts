@@ -1,5 +1,5 @@
 import type { LedgerKey } from "./gateway-schema";
-import type { FailureClass } from "./failure-class";
+import { FAILURE_CLASSES, type FailureClass } from "./failure-class";
 
 export type SettleKind = "ok" | FailureClass;
 
@@ -99,13 +99,7 @@ export function isCooldownState(value: unknown): value is CooldownState {
   if (kind === "healthy") return true;
   if (kind !== "cooling") return false;
   const failureClass = Reflect.get(value, "failureClass");
-  return (
-    typeof Reflect.get(value, "until") === "number" &&
-    (failureClass === "rate_limit" ||
-      failureClass === "quota" ||
-      failureClass === "credit" ||
-      failureClass === "general")
-  );
+  return typeof Reflect.get(value, "until") === "number" && FAILURE_CLASSES.some((cls) => cls === failureClass);
 }
 
 export const MAX_FAILURES_FOR_COOLDOWN = 5;
