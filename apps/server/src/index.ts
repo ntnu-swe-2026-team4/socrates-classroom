@@ -1,7 +1,6 @@
 import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
 import { ReportRunner } from "@socrates/classroom/report-runner";
-import { appendLiveEntries, saveLiveProgress } from "@socrates/classroom/services/activity-live";
 import { activityTopicText, participantOf, teacherOfActivity } from "@socrates/classroom/services/members";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
@@ -15,12 +14,7 @@ const apiApp = createApp();
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, {
-      liveProgressSink: { append: appendLiveEntries, save: saveLiveProgress },
-      participantOf,
-      teacherOfActivity,
-      activityTopicText,
-    });
+    super(ctx, env, { participantOf, teacherOfActivity, activityTopicText });
   }
 }
 
