@@ -9,7 +9,14 @@ import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
-import { readViewpoint, writeViewpoint, type ClassroomsViewpoint } from "@/lib/viewpoint";
+import { classroomsOptions } from "@/api/queries";
+import {
+  defaultViewpoint,
+  readViewpoint,
+  VIEWPOINT_ITEMS,
+  writeViewpoint,
+  type ClassroomsViewpoint,
+} from "@/lib/viewpoint";
 import { CURRENT_VERSION, openChangelog, releasesPageUrl } from "@/lib/changelog";
 import { startTour } from "@/lib/tour";
 import {
@@ -231,35 +238,31 @@ function SettingsPage() {
   );
 }
 
-const VIEWPOINTS = [
-  { value: "enrolled", label: "nav_classrooms_enrolled" },
-  { value: "teaching", label: "nav_classrooms_manage" },
-] as const satisfies ReadonlyArray<{ value: ClassroomsViewpoint; label: MessageKey }>;
-
 function ViewpointCard() {
   const t = useT();
   const me = useQuery(meQueryOptions);
   const userId = me.data?.id;
+  const classrooms = useQuery(classroomsOptions);
   return (
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_viewpoint")}</p>
-      {userId && <ViewpointToggle userId={userId} />}
+      {userId && <ViewpointToggle key={userId} userId={userId} fallback={defaultViewpoint(classrooms.data ?? [])} />}
       <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_viewpoint_desc")}</p>
     </Card>
   );
 }
 
-function ViewpointToggle({ userId }: { userId: string }) {
+function ViewpointToggle({ userId, fallback }: { userId: string; fallback: ClassroomsViewpoint }) {
   const t = useT();
-  const [viewpoint, setViewpoint] = useState<ClassroomsViewpoint>(() => readViewpoint(userId) ?? "enrolled");
+  const [chosen, setChosen] = useState<ClassroomsViewpoint | null>(null);
   return (
     <Segmented
-      value={viewpoint}
+      value={chosen ?? readViewpoint(userId) ?? fallback}
       onChange={(next) => {
         writeViewpoint(userId, next);
-        setViewpoint(next);
+        setChosen(next);
       }}
-      items={VIEWPOINTS.map((item) => ({ value: item.value, label: t(item.label) }))}
+      items={VIEWPOINT_ITEMS.map((item) => ({ value: item.value, label: t(item.label) }))}
       label={t("settings_viewpoint")}
     />
   );

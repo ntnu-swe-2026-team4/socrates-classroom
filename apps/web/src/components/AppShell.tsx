@@ -42,7 +42,7 @@ import {
   useChangelogModal,
 } from "@/lib/changelog";
 import { useTourActive } from "@/lib/tour";
-import { writeViewpoint } from "@/lib/viewpoint";
+import { type ClassroomsViewpoint, VIEWPOINT_ITEMS, writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
 const SocratesCompanion = lazy(() =>
@@ -107,10 +107,16 @@ const NAV = [
   },
 ] as const;
 
-const CLASSROOM_VIEWS = [
-  { view: "enrolled", label: "nav_classrooms_enrolled", icon: BookOpen },
-  { view: "teaching", label: "nav_classrooms_manage", icon: Presentation },
-] as const;
+const CLASSROOM_ICONS = {
+  enrolled: BookOpen,
+  teaching: Presentation,
+} as const satisfies Record<ClassroomsViewpoint, typeof BookOpen>;
+
+const CLASSROOM_SUBMENU = VIEWPOINT_ITEMS.map(({ value, label }) => ({
+  view: value,
+  label,
+  icon: CLASSROOM_ICONS[value],
+}));
 
 const HALFTONE_MATCH = [
   "/home",
@@ -360,7 +366,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                   />
                 </button>
                 <div id={classroomsMenuId} hidden={!classroomsOpen} className="flex flex-col items-center gap-1.5">
-                  {CLASSROOM_VIEWS.map((sub) => (
+                  {CLASSROOM_SUBMENU.map((sub) => (
                     <Link
                       key={sub.view}
                       to="/classrooms"

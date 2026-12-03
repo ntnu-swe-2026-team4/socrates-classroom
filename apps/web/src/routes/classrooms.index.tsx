@@ -12,18 +12,36 @@ import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunit
 import { Button, Field, FormDialog, Input, PageHeader, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
-import { readViewpoint, type ClassroomsViewpoint as View } from "@/lib/viewpoint";
+import {
+  defaultViewpoint,
+  isClassroomsViewpoint,
+  readViewpoint,
+  type ClassroomsViewpoint as View,
+} from "@/lib/viewpoint";
 
 export const Route = createFileRoute("/classrooms/")({
   validateSearch: (search: Record<string, unknown>): { view?: View } => ({
-    view: search.view === "enrolled" || search.view === "teaching" ? search.view : undefined,
+    view: isClassroomsViewpoint(search.view) ? search.view : undefined,
   }),
-  beforeLoad: async ({ context, location }) => {
+  beforeLoad: async ({ context, location, search }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
+    if (!search.view) {
+      const rooms = await context.queryClient.fetchQuery(classroomsOptions).catch(() => []);
+      throw redirect({
+        to: "/classrooms",
+        search: { view: readViewpoint(me.id) ?? defaultViewpoint(rooms) },
+        replace: true,
+      });
+    }
   },
   component: ClassroomsPage,
 });
+
+function requireView(view: View | undefined): View {
+  if (!view) throw new Error("view is canonical: beforeLoad redirects param-less /classrooms to a resolved ?view");
+  return view;
+}
 
 function ClassroomsPage() {
   const t = useT();
@@ -36,9 +54,7 @@ function ClassroomsPage() {
   const [name, setName] = useState("");
   const search = Route.useSearch();
   const all = classrooms.data ?? [];
-  const lastUsed = me.data ? readViewpoint(me.data.id) : null;
-  const view: View =
-    search.view ?? lastUsed ?? (all.length && all.every((room) => room.role === "teacher") ? "teaching" : "enrolled");
+  const view: View = requireView(search.view);
   const teaching = view === "teaching";
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 
