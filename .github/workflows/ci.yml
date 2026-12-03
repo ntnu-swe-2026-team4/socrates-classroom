@@ -50,7 +50,8 @@ jobs:
           # runs must NEVER skip the workerd integration tests — HEAD^ would only
           # inspect the final commit of a push range.
           if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ inputs.force }}" = "true" ]; then
-            echo "server=true (event=${{ github.event_name }} force=${{ inputs.force }})" >> "$GITHUB_OUTPUT"
+            echo "server=true" >> "$GITHUB_OUTPUT"
+            echo "server-integration forced: event=${{ github.event_name }} force=${{ inputs.force }}" >&2
             exit 0
           fi
           BASE="origin/${{ github.base_ref }}"

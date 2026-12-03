@@ -22,6 +22,9 @@
     },
     "test": {},
     "test:unit": {},
+    "@socrates/server#test": {
+      "cache": false
+    },
     "@socrates/web#typecheck": {
       "dependsOn": ["^typecheck", "@socrates/server#build:types"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"]
