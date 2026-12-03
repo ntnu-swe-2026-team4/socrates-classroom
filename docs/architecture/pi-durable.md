@@ -151,7 +151,7 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 ## 設定與恢復
 
-`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction: { enabled: false }`（#535：課堂對話停用 threshold／background／overflow 自動 compaction——pi 1.6.1 的 per-conversation `CompactionSettings` 讓 `enabled: false` 蓋過 harness 的 model overrides，compaction task 根本不會被建立，`app.violation` 合規紀錄不會被摘要截斷）。
+`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction: { enabled: false }`（#535：Chat 與 SoloChat 共用 `createDialogueCore`，兩個 harness 一併停用 threshold／background／overflow 自動 compaction，compaction task 根本不會被建立，`app.violation` 合規紀錄不會被摘要截斷。機制：pi 的 `CompactionSettings` 於 1.5.1 落地；此處設定的是 **harness-wide** 的 `HarnessSettings.compaction`——policy 各欄位依 conversation model override → model overrides → conversation → harness-wide 順序解析，harness-wide 是最後一層 fallback；上游「conversation 的 `enabled: false` 蓋過 model overrides」僅適用於 conversation 級 `configure({ compaction })`。本 workspace 現無任何 conversation 級 compaction 設定（唯一 `configure` 呼叫只設定 model），若未來加入 MUST 重新審視此不變量。回歸釘：`packages/dialogue/test/dialogue-core.test.ts`）。
 
 ### Run deadline（#148/#597）
 

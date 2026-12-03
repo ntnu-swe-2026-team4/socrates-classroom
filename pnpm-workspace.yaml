@@ -15,12 +15,6 @@ catalog:
   vitest: ^5.1.0
   zod: ^4.6.6
 overrides:
-  # pi 1.6 keeps module-global state keyed by object identity
-  # (providerSessionsByRuntime), so the whole pi graph must resolve to ONE
-  # instance. openai's undici peer otherwise resolves to 7 (miniflare tree)
-  # for apps/server and 8 (jsdom tree) elsewhere, splitting pi-ai/pi-durable
-  # in two and crashing generation with "Cannot read properties of undefined
-  # (reading 'add')" (#535).
   "openai>undici": 8.12.4
 allowBuilds:
   "@biomejs/biome": true
