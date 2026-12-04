@@ -4,6 +4,7 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
+    "./access": "./src/access.ts",
     "./chat": "./src/chat.ts",
     "./dialogue-core": "./src/dialogue-core.ts",
     "./env": "./src/env.ts",

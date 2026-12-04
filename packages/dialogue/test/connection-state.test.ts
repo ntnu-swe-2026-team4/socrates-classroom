@@ -13,11 +13,14 @@ import { ROOT_SESSION } from "agents/harness/pi";
 describe("parseSocketIdentity", () => {
   it("parses the tagged union", () => {
     expect(parseSocketIdentity({ kind: "guest", participantId: "p1" })).toEqual({ kind: "guest", participantId: "p1" });
-    expect(parseSocketIdentity({ kind: "member", userId: "u1", participantId: "p1", version: 3 })).toEqual({
+    expect(
+      parseSocketIdentity({ kind: "member", userId: "u1", participantId: "p1", version: 3, maySubmit: true }),
+    ).toEqual({
       kind: "member",
       userId: "u1",
       participantId: "p1",
       version: 3,
+      maySubmit: true,
     });
   });
 
@@ -26,12 +29,10 @@ describe("parseSocketIdentity", () => {
       kind: "guest",
       participantId: "p1",
     });
-    expect(parseSocketIdentity({ userId: "u1", participantId: "p1", version: 2 })).toEqual({
-      kind: "member",
-      userId: "u1",
-      participantId: "p1",
-      version: 2,
-    });
+  });
+
+  it("rejects legacy flat member attachments (no capability flag) instead of guessing", () => {
+    expect(parseSocketIdentity({ userId: "u1", participantId: "p1", version: 2 })).toBeNull();
   });
 
   it("rejects malformed shapes instead of trusting them", () => {
@@ -70,7 +71,7 @@ describe("SessionBinding", () => {
 describe("SocketAttachment persistence", () => {
   it("round-trips a member bound to a btw session with a notified failure", () => {
     const attachment = {
-      identity: { kind: "member", userId: "u1", participantId: "p1", version: 7 },
+      identity: { kind: "member", userId: "u1", participantId: "p1", version: 7, maySubmit: true },
       binding: { kind: "btw", session: "42" },
       notifiedRunFailure: "job-9",
     } as const;
@@ -85,14 +86,14 @@ describe("SocketAttachment persistence", () => {
     expect(parseSocketAttachment(wire)).toEqual(attachment);
   });
 
-  it("parses legacy persisted shapes into the tagged model", () => {
-    const legacy = {
-      auth: { userId: "u1", participantId: "p1", version: 4 },
+  it("parses persisted shapes into the tagged model", () => {
+    const persisted = {
+      auth: { kind: "member", userId: "u1", participantId: "p1", version: 4, maySubmit: true },
       session: "42",
       notifiedRunFailure: "job-1",
     };
-    expect(parseSocketAttachment(legacy)).toEqual({
-      identity: { kind: "member", userId: "u1", participantId: "p1", version: 4 },
+    expect(parseSocketAttachment(persisted)).toEqual({
+      identity: { kind: "member", userId: "u1", participantId: "p1", version: 4, maySubmit: true },
       binding: { kind: "btw", session: "42" },
       notifiedRunFailure: "job-1",
     });
@@ -100,6 +101,8 @@ describe("SocketAttachment persistence", () => {
       identity: { kind: "guest", participantId: "p1" },
       binding: UNBOUND,
     });
+    // Legacy flat member attachments (pre-maySubmit) are refused, never guessed.
+    expect(parseSocketAttachment({ auth: { userId: "u1", participantId: "p1", version: 4 } })).toBeNull();
   });
 
   it("rejects payloads without a parsable identity", () => {

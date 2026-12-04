@@ -10,6 +10,8 @@ export interface MemberIdentity {
   readonly userId: string;
   readonly participantId: string;
   readonly version: number;
+  /** Submit capability, resolved once at the edge (teacher observers cannot submit). */
+  readonly maySubmit: boolean;
 }
 
 export type SocketIdentity = GuestIdentity | MemberIdentity;
@@ -44,15 +46,14 @@ export function parseSocketIdentity(value: unknown): SocketIdentity | null {
   if (kind === "guest") return { kind: "guest", participantId };
   const userId = Reflect.get(value, "userId");
   const version = Reflect.get(value, "version");
+  const maySubmit = Reflect.get(value, "maySubmit");
   if (kind === "member") {
     if (typeof userId !== "string" || !userId) return null;
     if (typeof version !== "number" || !Number.isInteger(version)) return null;
-    return { kind: "member", userId, participantId, version };
+    if (typeof maySubmit !== "boolean") return null;
+    return { kind: "member", userId, participantId, version, maySubmit };
   }
   if (userId === null && version === null) return { kind: "guest", participantId };
-  if (typeof userId === "string" && userId && typeof version === "number" && Number.isInteger(version)) {
-    return { kind: "member", userId, participantId, version };
-  }
   return null;
 }
 

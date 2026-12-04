@@ -98,6 +98,16 @@ type PublishEnv = {
 
 type ParticipantDb = D1Database;
 
+/** Structural slice the composition root fans out to close live sockets.
+ * Optional: the auth env slice itself carries no DO bindings — the port is
+ * implemented against the composition root's full Env. */
+export interface SessionRevocationEnv {
+  DB: D1Database;
+  Chat?: { getByName(name: string): { disconnectMember(userId: string): Promise<void> } };
+  SoloChat?: { getByName(name: string): { disconnectMember(userId: string): Promise<void> } };
+  ClassroomEvents?: { getByName(name: string): { disconnectUser(userId: string): Promise<void> } };
+}
+
 export interface IdentityPorts {
   publishClassroom(
     env: PublishEnv,
@@ -105,6 +115,7 @@ export interface IdentityPorts {
     resource: ClassroomEventResource,
     removedUserId?: string,
   ): Promise<void>;
+  revokeUserSessions(env: SessionRevocationEnv, userId: string): Promise<void>;
   ensureParticipant(
     db: ParticipantDb,
     activityId: string,
@@ -444,6 +455,7 @@ export function authRoutes(ports: IdentityPorts) {
         { id: user.id, next: await hashPassword(input.newPassword), current: row.password_hash },
       );
       if (!updated.meta.changes) fail(409, "conflict");
+      await ports.revokeUserSessions(c.env, user.id);
       const state = await requireAccountState(c.env.DB, user.id);
       await resumeSession(c, user, state.version);
       endReauth(c);
@@ -645,6 +657,7 @@ export function authRoutes(ports: IdentityPorts) {
         ? await takeoverStaleUnverified(c.env.DB, input.email, { name: input.name, hash, lang: langOf(c) })
         : null;
       if (reclaiming && !taken) fail(409, "conflict");
+      if (taken) await ports.revokeUserSessions(c.env, taken);
       const id = taken ?? newId("u_");
       const at = nowIso();
       try {
@@ -706,6 +719,7 @@ export function authRoutes(ports: IdentityPorts) {
           lang: langOf(c),
         });
         if (!overtook) fail(409, "email_taken");
+        await ports.revokeUserSessions(c.env, overtook);
         id = overtook;
       }
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
@@ -961,6 +975,7 @@ export function authRoutes(ports: IdentityPorts) {
           { id: user.id },
         );
         if (!updated.meta.changes) await failUnbind(c.env.DB, user.id, method);
+        else await ports.revokeUserSessions(c.env, user.id);
       } else {
         // One atomic batch, both statements gated by the same pre-delete
         // guard: a refused unbind bumps nothing, and a successful one can
@@ -976,6 +991,7 @@ export function authRoutes(ports: IdentityPorts) {
           },
         ]);
         if (!results[0]?.meta.changes) await failUnbind(c.env.DB, user.id, method);
+        else await ports.revokeUserSessions(c.env, user.id);
       }
       await resumeSessionWithReauth(c, user, exp);
       return c.body(null, 204);
@@ -1044,6 +1060,7 @@ export function authRoutes(ports: IdentityPorts) {
           { id: row.id, next: await hashPassword(input.password), current: row.password_hash, email: row.email },
         );
         if (!result.meta.changes) fail(400, "reset_token_invalid");
+        await ports.revokeUserSessions(c.env, row.id);
         await clearIdentifierLimit(c, LOGIN_FAIL_SCOPE, row.email);
         return c.body(null, 204);
       },
