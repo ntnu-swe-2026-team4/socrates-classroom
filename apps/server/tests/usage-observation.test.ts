@@ -395,4 +395,47 @@ describe("admin usage observation (#627, #358)", () => {
     );
     expect(credential.items.map((item) => item.key)).toEqual(["teacher:u_fx_chen", "teacher:u_fx_lin", "admin:ak_obs"]);
   });
+
+  test("admin credential breakdown and detail carry owner labels; teacher views never do (#626)", async () => {
+    const names = await env.DB.prepare("SELECT id, name FROM users WHERE id IN (?, ?)")
+      .bind(A, B)
+      .all<{ id: string; name: string }>();
+    const nameOf = new Map(names.results.map((row) => [row.id, row.name]));
+    expect(nameOf.size).toBe(2);
+    const credential = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/admin/usage/breakdown", { ...RANGE, dimension: "credential" }), {
+          headers: { Cookie: admin },
+        }),
+      ),
+    );
+    expect(credential.items.map((item) => item.ownerName)).toEqual([
+      nameOf.get(B),
+      nameOf.get(A),
+      "openrouter ····adm1",
+    ]);
+    const byProvider = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/admin/usage/breakdown", { ...RANGE, dimension: "provider" }), {
+          headers: { Cookie: admin },
+        }),
+      ),
+    );
+    expect(byProvider.items.every((item) => item.ownerName === undefined)).toBe(true);
+
+    const day = { bucket: "day", at: "2026-02-10T00:00:00.000Z" };
+    const detail = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/admin/usage/detail", day), { headers: { Cookie: admin } })),
+    );
+    expect(detail.items.find((item) => item.source === "admin")?.ownerName).toBe("openrouter ····adm1");
+    const teacherRows = detail.items.filter((item) => item.source === "teacher");
+    expect(teacherRows.length).toBe(3);
+    for (const item of teacherRows) expect([nameOf.get(A), nameOf.get(B)]).toContain(item.ownerName);
+
+    const own = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/detail", day), { headers: { Cookie: lin } })),
+    );
+    expect(own.items.length).toBe(2);
+    expect(own.items.every((item) => item.ownerName === undefined)).toBe(true);
+  });
 });

@@ -62,7 +62,7 @@ export function ProviderKeys() {
   const byProvider = useMemo(() => new Map(list.map((entry) => [entry.provider, entry])), [list]);
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card id="provider-keys" className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
           <h2 className="font-serif text-[17px] text-ink">{t("settings_keys_title")}</h2>

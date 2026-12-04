@@ -769,6 +769,9 @@ export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
 
 export const UsageBreakdownItemSchema = z.object({
   key: z.string(),
+  /** Admin `credential` dimension only: the teacher's name, or `provider ····last4` for a platform key (#626).
+   * Absent when the owner no longer exists. */
+  ownerName: z.string().optional(),
   requests: z.number().int().nonnegative(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
@@ -791,6 +794,8 @@ export const UsageDetailItemSchema = z.object({
   id: z.number().int(),
   createdAt: z.iso.datetime(),
   source: z.enum(["teacher", "admin"]),
+  /** Admin detail only: same owner label as the breakdown's `ownerName` (#626). */
+  ownerName: z.string().optional(),
   provider: z.string(),
   model: z.string(),
   inputTokens: z.number().int().nonnegative(),
