@@ -12,9 +12,12 @@
   "devDependencies": {
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
+    "test": "vitest run",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }

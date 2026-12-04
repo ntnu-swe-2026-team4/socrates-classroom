@@ -120,7 +120,7 @@ flowchart BT
 | `packages/auth/`      | 帳號與權限域：`oauth.ts`、`rate-limiter.ts` DO、`routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                             |
 | `packages/classroom/` | 教室與報告域：`classroom-events.ts`／`report-runner.ts` DO、`services/`（`topic-visibility`、`activity-live`、`members`、`settings`）、`extensions/report-submit.ts`、`prompts/`（`*.md`＋`inputs.ts`）、`profiles.ts`、`routes/`          |
 | `packages/dialogue/`  | 蘇格拉底對話引擎：`chat.ts`／`solo-chat.ts` DO、`dialogue-core.ts`、`live-progress.ts`、`ws/`、`extensions/{socrates,avatar,judgment,conclusion,btw}`、`prompts/`（`*.md`＋`assemble.ts`）、`profiles.ts`、`routes/{solo,voice,lookup}.ts` |
-| `.github/`            | `workflows/{ci,deploy,release}.yml` 與共用 `actions/gate/action.yml`                                                                                                                                                                       |
+| `.github/`            | `workflows/{ci,deploy,release}.yml`（`ci.yml` 為 reusable workflow，`deploy.yml` 以 `workflow_call` 強制全量驗證）                                                                                                                         |
 | `docs/`               | SSOT 文件樹與 `changelog.d/` fragments（治理規則見 [`docs/AGENTS.md`](../AGENTS.md)）                                                                                                                                                      |
 
 ## 3. Worker 組裝與共用原語（`apps/server` + `packages/lib`）
@@ -257,26 +257,22 @@ flowchart LR
 
 ## 8. CI/CD（.github/workflows）
 
-`ci.yml` 與 `deploy.yml` 共用 `.github/actions/gate` composite action（支援 `mode: dev | production`，避免多處手抄漂移）；caller 先 `actions/checkout` 再掛 gate（local action 引用需先有 checkout）。
+`ci.yml` 為 reusable workflow（`workflow_call`，inputs: `force` / `ref`），拆成並行 jobs（`detect` / `static` / `packages-unit` / `web` / `server-integration` / `ci-ok`）；`deploy.yml` 在部署前以 `uses: ./.github/workflows/ci.yml` 且 `force: true`（`TURBO_FORCE=true` 全量重跑，絕不吃 CI 快取）執行同一套驗證，部署 job 則只安裝、`cf build`、D1 migrations 與 `cf deploy --prebuilt`。
 
 ```yaml
-# actions/gate（ci.yml 與 deploy.yml 共用）：全部閘門，不需要 secrets
-- uses: pnpm/action-setup + actions/setup-node@v7 (node 26, cache pnpm)
-- run: pnpm install --frozen-lockfile
-- run: pnpm lint # biome（含 noImportCycles 與跨包邊界檢查）
-- run: yamllint . # workflows / pnpm-workspace（版本鎖 yamllint==1.38.0）
-- run: pnpm --filter @socrates/server run gen-config && git diff --exit-code # config.gen 漂移檢查
-- run: pnpm changelog:check # docs/changelog.d fragments 與版本標題檢查
-- run: pnpm docs:check # SSOT map、內部連結/anchor、舊路徑禁令與 AGENTS.md 純英文檢查
-- run: pnpm typecheck # server build:types → web tsc（RpcApi 宣告先產出）
-- run: pnpm test # pnpm -r test：server（workerd 真 runtime，hookTimeout 120s）+ web
-- run: pnpm exec cf build --mode <dev|production> # apps/web：client assets + worker bundle
+# ci.yml（PR / push main / deploy.yml workflow_call 共用）：並行閘門
+# static: pnpm lint（biome 含 noImportCycles）→ yamllint（鎖 yamllint==1.38.0、pip cache）→ gen-config 漂移 → changelog:check → docs:check → turbo typecheck
+# packages-unit: turbo test:unit（7 包純 Node Vitest，不啟動 workerd）
+# web: turbo build:types --filter=@socrates/server → apps/web vitest → cf build（prod + dev）→ check-secret-drift → cf deploy --dry-run
+# server-integration: vitest --shard=N/3（workerd + 本地 D1 + 真 DO），僅 PR 且全數變更為 apps/web/docs/README 時跳過
 
 # ci.yml（PR + push main）：驗證 production 與 dev 兩套 mode 的 secret-drift + dry-run（免 secrets）
 - run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 - run: pnpm exec cf build --mode dev && pnpm exec cf deploy --prebuilt --mode dev --dry-run
 
 # deploy.yml（push main → dev；push tag v* 或 release.yml workflow_call → production）
+# verify: workflow_call ci.yml（force: true → TURBO_FORCE=true，全量重跑不吃 cache）
+- run: pnpm exec cf build --mode "$DEPLOY_MODE"
 - run: D1 migrations（由建置產物 worker.config.json 取出對應 mode 的 DB.id）
 - run: pnpm exec cf deploy --prebuilt --mode <dev|production> --secrets-file <file> --tag <version>
 

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    "apps/server/providers.config.yaml",
+    "apps/server/migrations/**",
+    "biome.jsonc",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"],
+      "outputs": [".cloudflare/output/**"]
+    },
+    "build:types": {
+      "dependsOn": ["^build:types"],
+      "outputs": ["dist/types/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {},
+    "test:unit": {},
+    "@socrates/server#test": {
+      "cache": false
+    },
+    "@socrates/web#typecheck": {
+      "dependsOn": ["^typecheck", "@socrates/server#build:types"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"]
+    },
+    "@socrates/web#build": {
+      "dependsOn": ["^build", "@socrates/server#build:types"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/server/src/**/*.ts",
+        "$TURBO_ROOT$/docs/changelog.md",
+        "$TURBO_ROOT$/docs/changelog.d/**"
+      ]
+    },
+    "@socrates/web#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/changelog.md", "$TURBO_ROOT$/docs/changelog.d/**"]
+    },
+    "@socrates/gateway#typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/providers.config.yaml"]
+    },
+    "@socrates/gateway#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/providers.config.yaml"]
+    },
+    "@socrates/gateway#test:unit": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/providers.config.yaml"]
+    }
+  }
+}

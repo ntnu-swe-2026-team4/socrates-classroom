@@ -180,6 +180,8 @@
         "packages/contract/src/ws.ts",
         "packages/dialogue/src/ws/protocol.ts",
         "packages/dialogue/test/**",
+        "packages/agent/test/profiles.test.ts",
+        "packages/gateway/test/ai-run.test.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
