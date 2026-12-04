@@ -618,18 +618,20 @@ describe("engagement (#267): a separate call, shown to the teacher by default", 
 
   it("a student sees their own engagement only while the teacher shares it", async () => {
     await waitForReport(activityId, teacherCookie);
-    const ownEngagementValue = async () => {
+    const ownEngagement = async () => {
       const own = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: student(0).cookie } });
       expect(own.status).toBe(200);
-      const engagement = StudentReportSchema.parse(await own.json()).engagement;
-      return engagement.visibility === "shown" ? engagement.value : null;
+      return StudentReportSchema.parse(await own.json()).engagement;
     };
-    expect(await ownEngagementValue()).toBeNull();
+    expect(await ownEngagement()).toEqual({ visibility: "hidden" });
 
     const shared = await setVisibility(activityId, teacherCookie, { classReport: false, student: true });
     expect(shared.status).toBe(200);
     expect(await shared.json()).toEqual({ classReport: false, student: true });
-    expect((await ownEngagementValue())?.focus.level).toBe(3);
+    expect(await ownEngagement()).toEqual({
+      visibility: "shown",
+      value: expect.objectContaining({ focus: expect.objectContaining({ level: 3 }) }),
+    });
     const teacherRes = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacherCookie } });
     expect(teacherRes.status).toBe(200);
     const teacherView = TeacherReportSchema.pick({ engagementVisibility: true }).parse(await teacherRes.json());
@@ -637,7 +639,7 @@ describe("engagement (#267): a separate call, shown to the teacher by default", 
 
     const hidden = await setVisibility(activityId, teacherCookie, { classReport: true, student: false });
     expect(hidden.status).toBe(200);
-    expect(await ownEngagementValue()).toBeNull();
+    expect(await ownEngagement()).toEqual({ visibility: "hidden" });
     await setVisibility(activityId, teacherCookie, { classReport: false, student: false });
   }, 90_000);
 
