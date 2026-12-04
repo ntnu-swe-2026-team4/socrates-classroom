@@ -18,6 +18,22 @@ import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
 import { providerKind, type ProviderKind } from "@/lib/providers";
 
 type ConfirmTarget = { kind: "provider" } | { kind: "model"; model: string };
+type LimitEdit = { model: string; draft: string };
+type QuotaEdit = { draft: string };
+
+const parseLimitDraft = (draft: string): number | null | "invalid" => {
+  const trimmed = draft.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= 1 && value <= 100 ? value : "invalid";
+};
+
+const parseQuotaDraft = (draft: string): number | null | "invalid" => {
+  const trimmed = draft.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) && value > 0 && value <= 100000 ? value : "invalid";
+};
 
 function errorText(error: unknown, t: (key: "admin_providers_conflict" | "common_error") => string): string {
   return error instanceof ApiError && error.code === "conflict" ? t("admin_providers_conflict") : t("common_error");
@@ -47,20 +63,18 @@ function AdminKeysSection() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [zdrFor, setZdrFor] = useState<AdminKeyStatus | null>(null);
-  const [retentionSource, setRetentionSource] = useState("");
+  const [zdr, setZdr] = useState<{ target: AdminKeyStatus; draft: string } | null>(null);
+  const verifiedToday = new Date().toISOString().slice(0, 10);
 
   const approveZdr = useMutation({
-    mutationFn: () => {
-      if (!zdrFor) throw new Error("no key");
-      return api.approveAdminKeyZdr(zdrFor.id, {
-        retentionSource: retentionSource.trim(),
-        verifiedAt: new Date().toISOString().slice(0, 10),
-      });
-    },
+    mutationFn: (input: { id: string; retentionSource: string; verifiedAt: string }) =>
+      api.approveAdminKeyZdr(input.id, {
+        retentionSource: input.retentionSource,
+        verifiedAt: input.verifiedAt,
+      }),
     onSuccess: async () => {
-      setZdrFor(null);
-      setRetentionSource("");
+      setZdr(null);
+      setError(null);
       await invalidate();
     },
   });
@@ -71,6 +85,7 @@ function AdminKeysSection() {
     ids: list.map((entry) => entry.id),
     save: async (ids) => {
       await api.orderAdminKeys(ids);
+      setError(null);
       await invalidate();
     },
     onError: setError,
@@ -122,8 +137,7 @@ function AdminKeysSection() {
                   onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
                   onZdr={(target) => {
                     approveZdr.reset();
-                    setRetentionSource(target.zdrRetentionSource ?? "");
-                    setZdrFor(target);
+                    setZdr({ target, draft: target.zdrRetentionSource ?? "" });
                   }}
                   onError={setError}
                 />
@@ -148,27 +162,34 @@ function AdminKeysSection() {
         ) : null}
 
         <FormDialog
-          open={zdrFor !== null}
-          title={zdrFor ? t("admin_providers_zdr_title", { provider: zdrFor.provider }) : ""}
+          open={zdr !== null}
+          title={zdr ? t("admin_providers_zdr_title", { provider: zdr.target.provider }) : ""}
           description={t("admin_providers_zdr_desc")}
           submitLabel={t("admin_providers_zdr_approve")}
           cancelLabel={t("settings_keys_cancel")}
-          canSubmit={Boolean(retentionSource.trim())}
+          canSubmit={Boolean(zdr?.draft.trim())}
           submitting={approveZdr.isPending}
-          onSubmit={() => approveZdr.mutate()}
-          onCancel={() => setZdrFor(null)}
+          onSubmit={() => {
+            if (zdr)
+              approveZdr.mutate({
+                id: zdr.target.id,
+                retentionSource: zdr.draft.trim(),
+                verifiedAt: new Date().toISOString().slice(0, 10),
+              });
+          }}
+          onCancel={() => setZdr(null)}
         >
           <Field label={t("admin_providers_zdr_source")}>
             <Input
               type="url"
-              value={retentionSource}
+              value={zdr?.draft ?? ""}
               placeholder="https://…"
               required
-              onChange={(event) => setRetentionSource(event.target.value)}
+              onChange={(event) => setZdr((current) => current && { ...current, draft: event.target.value })}
             />
           </Field>
           <p className="text-[12px] leading-relaxed text-ink-faint">
-            {t("admin_providers_zdr_verified", { date: new Date().toISOString().slice(0, 10) })}
+            {t("admin_providers_zdr_verified", { date: verifiedToday })}
           </p>
           {approveZdr.isError && (
             <p role="alert" className="text-[13px] text-flag">
@@ -266,14 +287,12 @@ function AdminKeyEditor({
   const queryClient = useQueryClient();
   const models = useQuery(adminKeyProviderModelsOptions(entry.provider));
   const [search, setSearch] = useState("");
-  const [editingLimit, setEditingLimit] = useState<string | null>(null);
-  const [limitDraft, setLimitDraft] = useState("");
-  const [limitError, setLimitError] = useState(false);
-  const [editingQuota, setEditingQuota] = useState(false);
-  const [quotaDraft, setQuotaDraft] = useState("");
-  const [quotaError, setQuotaError] = useState(false);
+  const [limitEdit, setLimitEdit] = useState<LimitEdit | null>(null);
+  const [quotaEdit, setQuotaEdit] = useState<QuotaEdit | null>(null);
   const [keyDraft, setKeyDraft] = useState("");
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
+  const limitInvalid = limitEdit !== null && parseLimitDraft(limitEdit.draft) === "invalid";
+  const quotaInvalid = quotaEdit !== null && parseQuotaDraft(quotaEdit.draft) === "invalid";
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeysOptions.queryKey });
 
@@ -316,41 +335,27 @@ function AdminKeyEditor({
       setSearch("");
     });
 
-  const saveLimit = (model: string) =>
+  const saveLimit = () => {
+    const session = limitEdit;
+    if (!session) return;
+    const parsed = parseLimitDraft(session.draft);
+    if (parsed === "invalid") return;
     run(async () => {
-      const trimmed = limitDraft.trim();
-      if (trimmed !== "") {
-        const maxConcurrency = Number(trimmed);
-        if (!Number.isInteger(maxConcurrency) || maxConcurrency < 1 || maxConcurrency > 100) {
-          setLimitError(true);
-          return;
-        }
-        await api.putAdminKeyModel(entry.id, model, maxConcurrency);
-      } else {
-        await api.putAdminKeyModel(entry.id, model, null);
-      }
-      setLimitError(false);
-      setEditingLimit(null);
-      setLimitDraft("");
+      await api.putAdminKeyModel(entry.id, session.model, parsed);
+      setLimitEdit(null);
     });
+  };
 
-  const saveQuota = () =>
+  const saveQuota = () => {
+    const session = quotaEdit;
+    if (!session) return;
+    const parsed = parseQuotaDraft(session.draft);
+    if (parsed === "invalid") return;
     run(async () => {
-      const trimmed = quotaDraft.trim();
-      if (trimmed !== "") {
-        const monthlyQuotaUsd = Number(trimmed);
-        if (!Number.isFinite(monthlyQuotaUsd) || monthlyQuotaUsd <= 0 || monthlyQuotaUsd > 100000) {
-          setQuotaError(true);
-          return;
-        }
-        await api.updateAdminKey(entry.id, { monthlyQuotaUsd });
-      } else {
-        await api.updateAdminKey(entry.id, { monthlyQuotaUsd: null });
-      }
-      setQuotaError(false);
-      setEditingQuota(false);
-      setQuotaDraft("");
+      await api.updateAdminKey(entry.id, { monthlyQuotaUsd: parsed });
+      setQuotaEdit(null);
     });
+  };
 
   const replaceKey = () =>
     run(async () => {
@@ -398,21 +403,21 @@ function AdminKeyEditor({
                 <GripVertical className="size-4" aria-hidden />
               </button>
               <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{leg.model}</span>
-              {editingLimit === leg.model ? (
+              {limitEdit?.model === leg.model ? (
                 <span className="flex items-center gap-1">
                   <input
                     type="number"
                     min={1}
                     max={100}
-                    value={limitDraft}
-                    onChange={(event) => setLimitDraft(event.target.value)}
+                    value={limitEdit.draft}
+                    onChange={(event) => setLimitEdit({ model: leg.model, draft: event.target.value })}
                     placeholder={t("settings_keys_concurrency_default")}
                     aria-label={t("settings_keys_edit_concurrency")}
                     className="w-20 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
                   />
                   <button
                     type="button"
-                    onClick={() => saveLimit(leg.model)}
+                    onClick={saveLimit}
                     aria-label={t("settings_keys_concurrency_save")}
                     className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
                   >
@@ -420,17 +425,13 @@ function AdminKeyEditor({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingLimit(null);
-                      setLimitDraft("");
-                      setLimitError(false);
-                    }}
+                    onClick={() => setLimitEdit(null)}
                     aria-label={t("settings_keys_cancel")}
                     className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
                   >
                     ✕
                   </button>
-                  {limitError ? (
+                  {limitInvalid ? (
                     <span role="alert" className="text-[11px] text-flag">
                       {t("settings_keys_limit_invalid")}
                     </span>
@@ -439,11 +440,12 @@ function AdminKeyEditor({
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingLimit(leg.model);
-                    setLimitDraft(leg.maxConcurrency === null ? "" : String(leg.maxConcurrency));
-                    setLimitError(false);
-                  }}
+                  onClick={() =>
+                    setLimitEdit({
+                      model: leg.model,
+                      draft: leg.maxConcurrency === null ? "" : String(leg.maxConcurrency),
+                    })
+                  }
                   aria-label={`${t("settings_keys_edit_concurrency")} ${leg.model}`}
                   title={t("settings_keys_edit_concurrency")}
                   className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
@@ -518,14 +520,14 @@ function AdminKeyEditor({
         >
           {t("settings_keys_save")}
         </button>
-        {editingQuota ? (
+        {quotaEdit !== null ? (
           <span className="flex items-center gap-1">
             <input
               type="number"
               min={0.01}
               step="0.5"
-              value={quotaDraft}
-              onChange={(event) => setQuotaDraft(event.target.value)}
+              value={quotaEdit.draft}
+              onChange={(event) => setQuotaEdit({ draft: event.target.value })}
               placeholder={t("settings_keys_quota_none")}
               aria-label={t("admin_providers_quota_optional")}
               className="w-24 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
@@ -540,17 +542,13 @@ function AdminKeyEditor({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setEditingQuota(false);
-                setQuotaDraft("");
-                setQuotaError(false);
-              }}
+              onClick={() => setQuotaEdit(null)}
               aria-label={t("settings_keys_cancel")}
               className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
             >
               ✕
             </button>
-            {quotaError ? (
+            {quotaInvalid ? (
               <span role="alert" className="text-[11px] text-flag">
                 {t("settings_keys_quota_invalid")}
               </span>
@@ -559,11 +557,7 @@ function AdminKeyEditor({
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setEditingQuota(true);
-              setQuotaDraft(entry.monthlyQuotaUsd === null ? "" : String(entry.monthlyQuotaUsd));
-              setQuotaError(false);
-            }}
+            onClick={() => setQuotaEdit({ draft: entry.monthlyQuotaUsd === null ? "" : String(entry.monthlyQuotaUsd) })}
             aria-label={t("admin_providers_quota_optional")}
             title={t("admin_providers_quota_optional")}
             className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-1.5 text-[12px] text-ink-soft hover:text-ink"
@@ -631,8 +625,10 @@ function AdminKeySheet({
   const [picked, setPicked] = useState<string | null>(null);
   const [key, setKey] = useState("");
   const [quota, setQuota] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const createKey = useMutation({
+    mutationFn: (input: { provider: string; key: string; monthlyQuotaUsd: number | null }) => api.createAdminKey(input),
+    onSuccess: (echo) => onSaved(echo.id),
+  });
 
   const focusInput = (element: HTMLElement | null) => {
     element?.focus();
@@ -659,26 +655,19 @@ function AdminKeySheet({
     setPicked(null);
     setKey("");
     setQuota("");
-    setError(null);
+    createKey.reset();
   };
 
-  const save = async (event: React.FormEvent) => {
+  const parsedQuota = parseQuotaDraft(quota);
+
+  const save = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!picked || !key) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const echo = await api.createAdminKey({
-        provider: picked,
-        key,
-        monthlyQuotaUsd: quota.trim() === "" ? null : Number(quota),
-      });
-      onSaved(echo.id);
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setBusy(false);
-    }
+    if (!picked || !key || parsedQuota === "invalid") return;
+    createKey.mutate({
+      provider: picked,
+      key,
+      monthlyQuotaUsd: parsedQuota ?? null,
+    });
   };
 
   return (
@@ -767,7 +756,7 @@ function AdminKeySheet({
               <span className="text-[12px] font-medium text-ink-soft">{t("admin_providers_quota_optional")}</span>
               <input
                 type="number"
-                min={0}
+                min={0.01}
                 step="0.01"
                 value={quota}
                 onChange={(event) => setQuota(event.target.value)}
@@ -776,18 +765,23 @@ function AdminKeySheet({
                 className="rounded-lg border border-line-strong bg-paper px-3 py-2 text-[14px] text-ink"
               />
             </label>
-            {error ? (
+            {parsedQuota === "invalid" ? (
+              <p role="alert" className="text-[12px] text-flag">
+                {t("settings_keys_quota_invalid")}
+              </p>
+            ) : null}
+            {createKey.isError ? (
               <p role="alert" className="text-[13px] text-flag">
-                {error}
+                {errorText(createKey.error, t)}
               </p>
             ) : null}
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                disabled={busy || !key}
+                disabled={createKey.isPending || !key}
                 className="rounded-full bg-ember px-5 py-2 text-[14px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
               >
-                {busy ? t("settings_keys_saving") : t("admin_providers_add")}
+                {createKey.isPending ? t("settings_keys_saving") : t("admin_providers_add")}
               </button>
               <button
                 type="button"
@@ -850,10 +844,8 @@ function TeacherKeysSurvey() {
   const survey = useQuery(adminTeacherKeysOptions);
   const [target, setTarget] = useState<AdminTeacherKeyStatus | null>(null);
   const toggle = useMutation({
-    mutationFn: () => {
-      if (!target) throw new Error("no key");
-      return api.setAdminTeacherKeyDisabled(target.userId, target.provider, !target.disabled);
-    },
+    mutationFn: (target: AdminTeacherKeyStatus) =>
+      api.setAdminTeacherKeyDisabled(target.userId, target.provider, !target.disabled),
     onSuccess: async () => {
       setTarget(null);
       await queryClient.invalidateQueries({ queryKey: adminTeacherKeysOptions.queryKey });
@@ -936,7 +928,9 @@ function TeacherKeysSurvey() {
         body={t(target?.disabled ? "admin_providers_teacher_enable_body" : "admin_providers_teacher_disable_body")}
         confirmLabel={t(target?.disabled ? "admin_providers_teacher_enable" : "admin_providers_teacher_disable")}
         cancelLabel={t("settings_keys_cancel")}
-        onConfirm={() => toggle.mutate()}
+        onConfirm={() => {
+          if (target) toggle.mutate(target);
+        }}
         onCancel={() => setTarget(null)}
       />
     </section>
