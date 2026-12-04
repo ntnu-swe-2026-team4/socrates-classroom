@@ -217,13 +217,13 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
 
 /**
  * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
- * transition. Terminal events settle in event order (done→ok, error→error/ok-for-abort); the
- * finally covers every other exit (throw, consumer `.return()`, stream ending without a
+ * transition. Terminal events settle in event order (done→ok, error→its classified failure
+ * class); the finally covers every other exit (throw, consumer `.return()`, stream ending without a
  * terminal event). One stall guard covers the remaining way a stream dies: no event — before
  * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
  * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing settles
- * `error` once and aborts the provider request, so a consumer's pending `next()` unwinds
- * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
+ * `general` once (#473: a stall has no error surface to classify) and aborts the provider
+ * request, so a consumer's pending `next()` unwinds instead of hanging forever. A consumer abandoning iteration without `.return()` has no
  * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
  * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
  * the same abort source, the explicit channel) or as provider silence above. Verdicts are

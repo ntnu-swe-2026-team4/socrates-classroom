@@ -5,8 +5,10 @@
  * APIs per model catalog (`openai-completions`, `openai-responses`, `anthropic-messages`,
  * `google-generative-ai`, `mistral-conversations`, …). Each failure path composes
  * `errorMessage` free text — `formatProviderError(normalizeProviderError(error))` gives
- * `"<status>: <body>"` (openai-completions), `"Mistral API error (NNN): …"`
- * (mistral-conversations.js:54), or the raw SDK message (anthropic-messages.js:704) — plus
+ * `"<status>: <body>"` (error-body.js:118) or its prefixed variant
+ * `"${provider} API error (NNN): …"` (openai-responses.js:176 passes a prefix;
+ * error-body.js:114-117), `"Mistral API error (NNN): …"` (formatMistralError,
+ * mistral-conversations.js:54), or the raw SDK message (anthropic-messages.js:704) — plus
  * OpenRouter's `\nmetadata.raw` line. STATUS_SHAPES below cover that composition family;
  * anything else is unparseable. Headers never survive on the failure path: `onResponse` fires only
  * after a successful request, and `onProviderStreamEvent` fires per chunk once the response
