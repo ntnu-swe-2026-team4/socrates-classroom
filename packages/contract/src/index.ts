@@ -353,6 +353,16 @@ export const IdentitySummarySchema = z
     reauthExpiresAt: z.iso.datetime().nullable(),
   })
   .refine(
+    (identity) => {
+      const derived = new Set([
+        ...(identity.email !== null ? (["email"] as const) : []),
+        ...Object.keys(identity.oauth),
+      ]);
+      return derived.size === identity.methods.length && identity.methods.every((method) => derived.has(method));
+    },
+    { message: "methods must match email/oauth" },
+  )
+  .refine(
     (identity) =>
       identity.pendingEmail === null || identity.email === null || identity.pendingEmail !== identity.email.email,
     { message: "pendingEmail must differ from the current email" },
