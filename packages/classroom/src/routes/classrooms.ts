@@ -130,11 +130,13 @@ interface SummaryRow {
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
-  a.id AS activity_id, a.finished_at, t.id AS topic_id, t.title AS topic_title, t.statement AS topic_statement
+  a.id AS activity_id, a.finished_at, t.id AS topic_id,
+  COALESCE(v.title, t.title) AS topic_title, COALESCE(v.statement, t.statement) AS topic_statement
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id
   LEFT JOIN activities a ON a.id = c.current_activity_id
-  LEFT JOIN topics t ON t.id = a.topic_id`;
+  LEFT JOIN topics t ON t.id = a.topic_id
+  LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang`;
 
 function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary {
   const owner = row.teacher_id === user.id;
@@ -170,7 +172,7 @@ export function classroomsRoutes() {
         `${SUMMARY_SQL} WHERE c.teacher_id = $uid
            OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
          ORDER BY c.created_at DESC`,
-        { uid: user.id },
+        { uid: user.id, lang: langOf(c) },
       );
       return c.json(rows.map((row) => toSummary(row, user, base)));
     })

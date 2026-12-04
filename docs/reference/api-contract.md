@@ -214,7 +214,9 @@ interface User {
 
 `sourceLang` 與 `axesSourceLang` 使用 `zh`、`en`、`es`。舊題語言尚待判定時可為 `null`。建題 MAY 傳 `sourceLang` 與 `axesLang`，其中 `axesLang` 省略時繼承 `sourceLang`。複製與開活動時，`axesLang` 指定覆寫軸的語言，省略時沿用原軸語言。編輯與 dedup 比較使用 `sourceAxes`。AI 候選的 `sourceLang` 對應生成語言，mock 題為 `zh`。
 
-題庫、活動、進場與邀請預覽的 `Topic` 依 `Accept-Language` 讀取五個內容欄位。未完成的內容使用原文。`translationStatus` 為請求語言的 `pending`、`ready` 或 `failed`，來源語言的內容已完整時亦為 `ready`。舊題未排入翻譯且缺少譯文時省略此欄位。建立類端點回原文。新題與缺少的語言工作一起提交，copy 或 snapshot 沿用現有譯文，覆寫 `axes` 時補翻軸。
+題庫、複製、活動、進場與邀請預覽的 `Topic` 依 `Accept-Language` 讀取五個內容欄位。未完成的內容使用原文。`translationStatus` 為請求語言的 `pending`、`ready` 或 `failed`，來源語言的內容已完整時亦為 `ready`。舊題未排入翻譯且缺少譯文時省略此欄位。手動建立題目端點回原文。新題與缺少的語言工作一起提交，copy 或 snapshot 沿用現有譯文，覆寫 `axes` 時補翻軸。
+
+正式站與開發環境在套用 D1 data migration 後即提供三道預設系統題（#631）。每題的 `title`、`statement`、`prompts` 與 `axes` 均提供 `zh-TW`、`en`、`es` 版本，第一次讀取時即為 `ready`。三語版本共用固定的 `topics.id`，migration 重跑沿用既有題目與活動引用，也會補齊內容仍與原題相同的班級副本。
 
 誰決定群體報告的價值軸（#159）由後端 policy（`ReportAxesPolicy`：`teacher`／`ai`／`both`）決定：管理員可透過 `PUT /api/admin/settings` 設為 `teacher`（僅允許老師設軸）、`ai`（僅允許模型定軸）或 `both`（由老師開活動時選擇），變更立即生效且僅影響之後開啟的活動；未設定時 fallback 至 `providers.config.yaml` 的 `report.axes`（預設 `both`）。以 `teacher` 設軸開活動時，題目 MUST 具備 1–3 條 `axes`。
 
@@ -238,6 +240,8 @@ interface User {
 若 `topicAxes` 與原題的軸不同，Worker 建立歸入目標班級的題目 snapshot（保留 `copied_from`），活動指向新題目；目標班級已有同內容同軸的題目時沿用既有列，不重複建立（#383）。題目 snapshot、活動及 live 的 `current_activity_id` 更新一起寫入。省略 `topicAxes` 或傳入相同的軸會沿用原題。AI 模式帶入 `topicAxes` 回 422 `report_axes_not_allowed`。 |
 
 **`current` 語意（#135）**：`classrooms.current_activity_id` 是「最近一次 `mode = 'live'` 的活動」指標——`test` 永不寫入，所以一班最多一個 `current`；開新 `live` 活動即取代指標（舊活動留在 `activities` 歷史）。活動結束**不清除**指標，`current.finished` 區分進行中／已結束（結業報告入口與 `POST /join` 的 `activity_finished` 判定都靠它）。空班級的 `current` 為 `null`，其邀請碼在開活動前一律 404 `join_code_invalid`（§3）。
+
+`GET /api/classrooms` 的 `current.topicTitle`、`current.topicStatement` 與 `GET /api/classrooms/:id/activities` 的 `topicTitle` 依 `Accept-Language` 回傳。缺少譯文的欄位使用原文。
 
 `POST /api/admin/topics/backfill?after=<topicId>&retryFailed=true` 由管理員分批補排，回 `202 {scanned, queued, retried, nextCursor}`。`after` 與 `retryFailed` 皆可省略，`nextCursor` 為 `null` 代表掃描完畢。重跑沿用同一工作，`retryFailed=true` 才重排失敗項目。仍被歷史活動引用的 soft-deleted topic 也在範圍內。
 
@@ -610,7 +614,7 @@ admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫�
 ## 11. 端點外的既存通道
 
 - `GET /health` → `{ok: true}`（無需 session；deploy 後煙霧測試用）——production 回應僅此欄位；`ENVIRONMENT=dev` 時另帶 `warnings: string[]`，列出缺值的 fail-fast secret（`AUTH_SECRET`／`BYOK_ENC_KEY`，缺值時對應登入與 teacher-key 端點回 `internal_error`）
-- `POST /api/dev/seed`（需 `ENVIRONMENT=dev`＋server 端 `SEED_TOKEN`；header 帶同值 token）——播種固定 fixture（8 個固定 id 帳號、共用密碼 `demo-demo`、3 個系統題、2 間教室）；冪等 upsert，重跑不改 id、不動既有對話資料
+- `POST /api/dev/seed`（需 `ENVIRONMENT=dev` 與 header 中相符的 `SEED_TOKEN`）以 idempotent upsert 建立帳號、教室與活動 fixture，活動引用已存在的系統題。fixture 詳見[開發指南](../guides/development.md#fixture-與-dev-操作台130)
 
 ## 11.1 Dev-only 端點（#130；`ENVIRONMENT=dev` 之外一律 404）
 

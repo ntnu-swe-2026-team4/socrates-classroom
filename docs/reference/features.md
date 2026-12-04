@@ -1,6 +1,6 @@
 # 功能總覽（Feature Inventory）
 
-> 最後更新：2026-12-03 ｜ 對應 `packages/{auth,classroom,dialogue}/src/routes` 與 `apps/web/src/routes`
+> 最後更新：2026-12-04 ｜ 對應 `packages/{auth,classroom,dialogue}/src/routes` 與 `apps/web/src/routes`
 > API 細節見 [`api-contract.md`](./api-contract.md)；系統架構見 [`architecture/overview.md`](../architecture/overview.md)
 
 ## 目錄
@@ -39,7 +39,7 @@
 | 議題集       | 議題屬於班級；班級內新增／AI 生成；跨班複製為獨立副本；系統題任何登入 user 可用（#210）；同內容 dedup，支援 soft delete（#383）。同一題可依語言顯示中文、英文、西文，譯文在建題後補齊，等候時顯示原文，既有題可由管理員 backfill（#630）                                                             | `GET/POST/DELETE /api/classrooms/:id/topics`・`POST /api/topics/:id/copy`・`/classrooms/:id`                                                        |
 | 開活動       | 以班級議題或系統題開新活動（`live` 會換掉進行中活動；`test` 不換，見下）                                                                                                                                                                                                                             | `POST /api/classrooms/:id/activities`・`/classrooms/:id`                                                                                            |
 | 測試模式     | 老師建 1–6 個 slot，各自一條獨立對話；學生任何入口都看不到；結束後照常產報告                                                                                                                                                                                                                         | `GET/POST /api/activities/:id/slots`・`/t/live/:id`                                                                                                 |
-| 議題池       | 系統題＋個人題列表；AI 生成候選（未落庫）                                                                                                                                                                                                                                                            | `GET/POST /api/topics`・`POST /api/topics/generate`                                                                                                 |
+| 議題池       | 正式站提供三語預設系統題（#631），登入者可讀取，老師可複製到班級或直接開活動。也提供個人題列表與 AI 生成候選（未落庫）。                                                                                                                                                                             | `GET/POST /api/topics`・`POST /api/topics/generate`                                                                                                 |
 
 ## 單人：與蘇格拉底對話
 
