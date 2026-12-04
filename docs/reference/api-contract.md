@@ -382,7 +382,7 @@ stateDiagram-v2
 - **單一真相**：DO kv（key `dialogue-conclusion`）。`propose_conclusion` 寫 `app.conclusion_proposed` entry 並把 kv 設為 `proposed`；`conclude` MUST 先把 kv 設為 `concluded`，再寫 `app.concluded` entry（`{ at }`，epoch ms）。順序是刻意的：中斷時 thread 維持已鎖，不會出現畫面顯示已結束、後端卻放行。kv 已寫入而 entry 寫入失敗時不補寫。`hello` 只讀 kv，不掃描 transcript。
 - **按鈕**：`proposed` 時前端顯示〔結束討論〕，直到學生按下為止；學生繼續發言不會讓它消失，模型也不需要再呼叫 `propose_conclusion`。
 - **`conclude`**：限 thread 學生本人（與 submit 同權限，否則 `SubmitForbidden`）；`open` 時回 `NoConclusionProposal`；成功回 `result: true`，已 `concluded` 時冪等。斷線後重送安全。
-- **鎖**：`concluded` 後，`submit`（root 與 side session）與不帶 `session`（即開新 side session）的 `btw` 一律 error code `DialogueConcluded`。進行中的 run 不會被中止，它的回覆仍會寫在 `app.concluded` 之後。
+- **鎖**：`concluded` 後，`submit`（root 與 side session）與不帶 `session`（即開新 side session）的 `btw` 一律 error code `DialogueConcluded`。進行中的 run 不會被中止，它的回覆仍會寫在 `app.concluded` 之後；`abort` 同樣不鎖，結束後仍可中止那次還在進行的回覆。
 - **前端限定**：查詢（`POST /api/lookup`）與語音辨識（`POST /api/stt`）是不帶 thread 的獨立一次性呼叫，也不寫入對話，後端不鎖，只由前端停用。
 
 ## 6. 老師即時面板（#73）與測試模式 slot（#134）
