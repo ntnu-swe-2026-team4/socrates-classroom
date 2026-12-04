@@ -56,7 +56,6 @@ jobs:
           || 'https://dev.socrates.g36maid.dev' }}
     env:
       CF_SEND_TELEMETRY: "false"
-      # Deploy never trusts CI caches: rebuild from the checked-out ref.
       TURBO_FORCE: "true"
       DEPLOY_MODE: >-
         ${{ inputs.target || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'dev') }}

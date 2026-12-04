@@ -1,12 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": [
-    "apps/server/providers.config.yaml",
-    "apps/server/migrations/**",
-    "biome.jsonc",
-    "pnpm-lock.yaml",
-    "pnpm-workspace.yaml"
-  ],
+  "globalDependencies": ["pnpm-workspace.yaml"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
