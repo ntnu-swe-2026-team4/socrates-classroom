@@ -128,6 +128,7 @@ flowchart LR
 ### 對話頁
 
 - 語音不接管全屏：頭像舞台與文字回應同屏共存（Gemini Live inline 範式；ChatGPT 同年移除獨立語音介面）
+- 麥克風與朗讀共用同一輸出通道：任何收音開始（含 hold-to-talk）皆先終止進行中的朗讀（barge-in，#315），由 `VoiceInputController` 在收音起點統一仲裁
 - 頭像＝狀態機：listening（微 pulse、追蹤麥克風振幅）／thinking（獨立動畫）／speaking（追蹤 TTS 振幅）；單一 pulse 語法讓 barge-in 可見
 - mute 而非 pause（Doubao 數據：56% 採用、次日留存 +2.23%）；打斷需明示（tap to interrupt）
 - STT interim transcript 顯示於 composer 上方半透明預覽，定稿轉為訊息
