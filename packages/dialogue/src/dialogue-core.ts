@@ -1,4 +1,11 @@
-import { createRegistry, Harness, type EntryRecord, type Registry, type UserInput } from "@earendil-works/pi-durable";
+import {
+  createRegistry,
+  Harness,
+  type EntryId,
+  type EntryRecord,
+  type Registry,
+  type UserInput,
+} from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import {
   fauxAssistantMessage,
@@ -303,6 +310,30 @@ function textOf(content: Message["content"]): string {
     .filter((part): part is TextContent => part.type === "text")
     .map((part) => part.text)
     .join("");
+}
+
+const TRANSCRIPT_PAGE = 500;
+
+/**
+ * Every entry of a session in log order. `PiSession.messages()` is the active context, which drops the entries before a
+ * compaction head; the report and activity readout need the whole dialogue, violations included, so they scan the log.
+ */
+export async function readAllEntries(session: Pick<PiSession, "entries">): Promise<EntryRecord[]> {
+  const items: EntryRecord[] = [];
+  let seen: EntryId | undefined;
+  for (;;) {
+    // `minEntryId` is inclusive, so each later page starts again at the last entry already read.
+    const page = await session.entries(
+      { order: "ascending", ...(seen === undefined ? {} : { minEntryId: seen }) },
+      TRANSCRIPT_PAGE,
+    );
+    const after = seen;
+    const fresh = after === undefined ? page.items : page.items.filter((entry) => entry.id > after);
+    items.push(...fresh);
+    const last = fresh.at(-1);
+    if (page.next === undefined || last === undefined) return items;
+    seen = last.id;
+  }
 }
 
 export interface TranscriptReadout {

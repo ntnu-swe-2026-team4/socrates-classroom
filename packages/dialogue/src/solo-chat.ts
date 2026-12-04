@@ -18,6 +18,7 @@ import {
   submitOnGroup,
   RUN_DEADLINE_JOB,
   STUDENT_LANG_KEY,
+  readAllEntries,
   readTranscript,
   type TranscriptReadout,
 } from "./dialogue-core";
@@ -123,7 +124,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   async transcript(): Promise<TranscriptReadout> {
-    return readTranscript(await this.core.harness.session(ROOT_SESSION).messages());
+    return readTranscript(await readAllEntries(this.core.harness.session(ROOT_SESSION)));
   }
 
   private canSubmit(identity: SocketIdentity): boolean {

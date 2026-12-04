@@ -888,6 +888,30 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     return { socket, rx };
   }
 
+  it("transcript() reads the whole entry log, so turns before a new context still reach the report", async () => {
+    const student = await joinStudent("紀錄完整本人");
+    const thread = `${activityId}:${student.participantId}`;
+    const main = await opened(thread, student.cookie);
+    main.socket.send(JSON.stringify({ type: "watch" }));
+    await main.rx.until((f) => f.some((m) => m.type === "view"));
+    main.socket.send(JSON.stringify({ type: "submit", id: "r1", input: "換新脈絡之前的發言" }));
+    await main.rx.until((f) => {
+      const view = latestView(f);
+      return view !== undefined && assistantText(view).includes("換新脈絡之前的發言");
+    });
+
+    // A reset head drops earlier entries from the active context the way a compaction head does.
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const activeUserTurns = await runInDurableObject(stub, async (instance) => {
+      await (await instance.harness.conversation(ROOT_SESSION)).reset(undefined, BACKGROUND_CONTEXT);
+      const active = await instance.harness.session(ROOT_SESSION).messages();
+      return active.filter((entry) => entry.kind === "pi.user").length;
+    });
+    expect(activeUserTurns).toBe(0);
+    expect(await rootUserTexts(thread)).toContain("換新脈絡之前的發言");
+    main.socket.close();
+  });
+
   it("student opens a btw session: it sees the root history, its exchange stays out of the root", async () => {
     const student = await joinStudent("副視窗本人");
     const thread = `${activityId}:${student.participantId}`;
