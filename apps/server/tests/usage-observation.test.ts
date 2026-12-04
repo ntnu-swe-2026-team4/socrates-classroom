@@ -37,6 +37,17 @@ async function seedUsage(): Promise<void> {
     env.DB,
     "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 5, 10, 1, '2026-02-10T12:00:00.000Z')",
   );
+  // Cross-arm keyset tie: identical created_at in both pools, dated outside
+  // RANGE so the strict-equality assertions above stay untouched.
+  await run(
+    env.DB,
+    "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 3, 4, 7, 0.125, '2026-04-06T08:00:00.000Z')",
+    { uid: A },
+  );
+  await run(
+    env.DB,
+    "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 4, 9, 1, '2026-04-06T08:00:00.000Z')",
+  );
 }
 
 async function login(email: string): Promise<string> {
@@ -228,6 +239,15 @@ describe("teacher usage observation (#627)", () => {
     expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: "not-a-cursor" }), { headers })).status).toBe(
       422,
     );
+
+    // Schema-valid cursor whose composite second element is malformed: must be
+    // a 422 at the boundary, never a NaN bind silently treated as NULL.
+    const forged = btoa(JSON.stringify(["2026-02-10T00:00:00.000Z", "garbage"]));
+    expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: forged }), { headers })).status).toBe(422);
+    const forgedPool = btoa(JSON.stringify(["2026-02-10T00:00:00.000Z", "evil:1"]));
+    expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: forgedPool }), { headers })).status).toBe(
+      422,
+    );
   });
 
   test("range validation: inverted bounds and over-cap spans are 422", async () => {
@@ -283,6 +303,26 @@ describe("admin usage observation (#627, #358)", () => {
       totalTokens: 2193,
       costUsd: 2.875,
     });
+  });
+
+  test("admin detail walks a cross-arm created_at tie without repeating or skipping", async () => {
+    const headers = { Cookie: admin };
+    const endpoint = "/api/admin/usage/detail";
+    const query = { bucket: "day", at: "2026-04-06T00:00:00.000Z", limit: "1" };
+
+    const page1 = UsageDetailPageSchema.parse(await jsonOf(await call(searchOf(endpoint, query), { headers })));
+    expect(page1.items.map((item) => `${item.source}:${item.id}`)).toHaveLength(1);
+    expect(page1.items[0]?.source).toBe("teacher");
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2 = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf(endpoint, { ...query, cursor: page1.nextCursor ?? "" }), { headers })),
+    );
+    expect(page2.items.map((item) => item.source)).toEqual(["admin"]);
+    expect(page2.nextCursor).toBeNull();
+
+    // The tie is split across arms exactly once — no row repeats, none is skipped.
+    expect([...page1.items, ...page2.items].map((item) => item.totalTokens)).toEqual([7, 9]);
   });
 
   test("credential breakdown names the decided credential on both pools", async () => {

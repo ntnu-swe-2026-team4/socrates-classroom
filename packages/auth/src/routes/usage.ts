@@ -13,6 +13,7 @@ import {
   UsageSeriesSchema,
   UsageTotalsQuerySchema,
   UsageTotalsSchema,
+  USAGE_BREAKDOWN_LIMIT,
   type UsageBucket,
   type UsageDimension,
   type UsagePoint,
@@ -87,7 +88,9 @@ function resolveRange(query: RangeQuery, bucket: UsageBucket): Range {
   const toMs = Date.parse(to);
   if (Number.isNaN(fromMs) || Number.isNaN(toMs) || fromMs >= toMs) fail(422, "validation");
   if (toMs - fromMs > MAX_SPAN_MS) fail(422, "validation");
-  return { from, to };
+  // Normalize to fixed-width .000Z so the half-open [from, to) string compares
+  // hold for schema-valid input that omits milliseconds (`...00Z` vs `...00.000Z`).
+  return { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString() };
 }
 
 interface AggRow {
@@ -162,7 +165,7 @@ function teacherUsageFrom(scope: UsageScope): string {
   );
 }
 
-function adminUsageFrom(source: UsageSource, _range: Range): string {
+function adminUsageFrom(source: UsageSource): string {
   // A parenthesized compound arm is a syntax error in SQLite — the UNION must
   // sit directly inside the single pair of parens wrapping the subquery.
   const teacher =
@@ -223,7 +226,8 @@ async function usageBreakdown(
       AGG_COLUMNS +
       " FROM " +
       from +
-      " GROUP BY key ORDER BY total_tokens DESC, cost_usd DESC, key ASC LIMIT 200",
+      " GROUP BY key ORDER BY total_tokens DESC, cost_usd DESC, key ASC LIMIT " +
+      USAGE_BREAKDOWN_LIMIT,
     params,
   );
   return rows.map((row) => ({ key: row.key, ...mapTotals(row) }));
@@ -247,6 +251,11 @@ interface DetailRow {
   cost_usd: number;
 }
 
+/** Cursor composite decode: the second tuple element is "source:id". Parsed
+ * at the boundary — a schema-valid but malformed cursor is a 422, never a NaN
+ * bind that SQLite would silently treat as NULL and mis-page. */
+const CURSOR_AFTER = /^(teacher|admin):(\d+)$/;
+
 /** Keyset page over a half-open bucket window; walk order and the cursor
  * tuple agree, so pages never repeat or skip a row across the admin UNION arms. */
 function usageDetail(
@@ -256,8 +265,16 @@ function usageDetail(
   query: { limit: number; cursor?: string },
 ) {
   return fetchPage<DetailRow, import("@socrates/contract").UsageDetailItem>(
-    async (limit, cursorAt, after) =>
-      await all<DetailRow>(
+    async (limit, cursorAt, after) => {
+      let sSource: string | null = null;
+      let afterId: number | null = null;
+      if (after !== null) {
+        const match = CURSOR_AFTER.exec(after);
+        if (!match) fail(422, "validation");
+        sSource = match[1] ?? "";
+        afterId = Number(match[2] ?? 0);
+      }
+      return await all<DetailRow>(
         db,
         "SELECT id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, source FROM " +
           from +
@@ -265,11 +282,12 @@ function usageDetail(
         {
           ...params,
           at: cursorAt,
-          sSource: after === null ? null : after.split(":")[0],
-          after: after === null ? null : Number(after.split(":")[1]),
+          sSource,
+          after: afterId,
           limit,
         },
-      ),
+      );
+    },
     query,
     (row) => [row.created_at, `${row.source}:${row.id}`],
     mapDetailItem,
@@ -341,7 +359,7 @@ export function usageAdminRoutes() {
       requireAdmin(c);
       const query = c.req.valid("query");
       const range = resolveRange(query, query.bucket);
-      const from = adminUsageFrom(query.source, range);
+      const from = adminUsageFrom(query.source);
       const points = await usageSeries(c.env.DB, from, query.bucket, { ...range });
       return c.json(UsageSeriesSchema.parse({ bucket: query.bucket, from: range.from, to: range.to, points }));
     })
@@ -349,7 +367,7 @@ export function usageAdminRoutes() {
       requireAdmin(c);
       const query = c.req.valid("query");
       const range = resolveRange(query, "day");
-      const from = adminUsageFrom(query.source, range);
+      const from = adminUsageFrom(query.source);
       const items = await usageBreakdown(c.env.DB, from, query.dimension, { ...range });
       return c.json(UsageBreakdownSchema.parse({ dimension: query.dimension, items }));
     })
@@ -357,7 +375,7 @@ export function usageAdminRoutes() {
       requireAdmin(c);
       const query = c.req.valid("query");
       const range = resolveRange(query, "day");
-      const from = adminUsageFrom(query.source, range);
+      const from = adminUsageFrom(query.source);
       const totals = await usageTotals(c.env.DB, from, { ...range });
       return c.json(UsageTotalsSchema.parse(totals));
     })
@@ -365,7 +383,7 @@ export function usageAdminRoutes() {
       requireAdmin(c);
       const query = c.req.valid("query");
       const range = detailWindow(query.at, query.bucket);
-      const from = adminUsageFrom(query.source, range);
+      const from = adminUsageFrom(query.source);
       const page = await usageDetail(c.env.DB, from, { ...range }, query);
       return c.json(UsageDetailPageSchema.parse(page));
     });
