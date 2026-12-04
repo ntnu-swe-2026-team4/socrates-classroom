@@ -14,7 +14,8 @@ import {
 import { all, one } from "@socrates/lib";
 import { batchWithAdminAction } from "@socrates/lib";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
-import { keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
+import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
+import { supportsTools } from "@socrates/gateway/tool-support";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import {
   fail,
@@ -298,7 +299,7 @@ export function adminKeyRoutes() {
       requireAdmin(c);
       const provider = keyableProvider(c.req.param("provider"));
       if (!provider) fail(404, "not_found");
-      return c.json(provider.getModels().map((model) => ({ id: model.id, name: model.name })));
+      return c.json(keyableModels(provider).map((model) => ({ id: model.id, name: model.name })));
     })
     .post(
       "/admin/keys",
@@ -521,6 +522,8 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
+      // Only new legs are gated: a leg saved before #670 stays editable (and deletable).
+      if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing
         ? {

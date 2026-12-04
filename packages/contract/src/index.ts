@@ -717,6 +717,7 @@ export const ERROR_CODES = [
   "report_pending",
   "report_failed",
   "byok_provider_invalid",
+  "byok_model_no_tools",
   "oauth_unavailable",
   "oauth_state_invalid",
   "oauth_email_unverified",

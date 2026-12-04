@@ -177,6 +177,21 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     );
   });
 
+  it("config: a workers-ai availability leg on a model without tool support is rejected (#670)", async () => {
+    const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const cfg = structuredClone(gatewayConfig);
+    must(cfg.providers["workers-ai"]?.models, "workers-ai models").push({ id: "@cf/openai/gpt-oss-120b" });
+    cfg.defaults.availability.push({
+      ...must(cfg.defaults.availability[0], "first leg"),
+      model: "@cf/openai/gpt-oss-120b",
+      priority: 9,
+    });
+    const parsed = GatewayConfigSchema.safeParse(cfg);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map((issue) => issue.message).join("\n")).toContain("tool");
+  });
+
   it("ledger unit = (provider, model, credential) — same provider, different models, accounted separately", async () => {
     const { ledgerKey } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig;

@@ -17,7 +17,8 @@
     "./gateway/usage": "./src/gateway/usage.ts",
     "./keyable-providers": "./src/keyable-providers.ts",
     "./routing-ledger": "./src/routing-ledger.ts",
-    "./secret-box": "./src/secret-box.ts"
+    "./secret-box": "./src/secret-box.ts",
+    "./tool-support": "./src/tool-support.ts"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "catalog:",

@@ -158,6 +158,23 @@ describe("admin BYOK credential layer (#354)", () => {
     });
     expect(deniedCatalog.status).toBe(403);
 
+    // #670: same tool-capability gate as teacher keys
+    const cfKey = await createAdminKey(admin, "cloudflare-workers-ai", "cf-token-legtest01");
+    const toolless = await call(
+      `/api/admin/keys/${cfKey.id}/models`,
+      putInit({ model: "@cf/openai/gpt-oss-20b" }, admin),
+    );
+    expect(toolless.status).toBe(422);
+    expect(str(await toolless.json(), "code")).toBe("byok_model_no_tools");
+    const cfCatalog = await call("/api/admin/keys/providers/cloudflare-workers-ai/models", {
+      headers: { Cookie: admin },
+    });
+    const cfIds = rows(await cfCatalog.json()).map((entry) => str(entry, "id"));
+    expect(cfIds).toContain("@cf/zai-org/glm-4.7-flash");
+    expect(cfIds).not.toContain("@cf/openai/gpt-oss-20b");
+    const removed = await call(`/api/admin/keys/${cfKey.id}`, { method: "DELETE", headers: { Cookie: admin } });
+    expect(removed.status).toBe(204);
+
     const reorder = await call(
       `/api/admin/keys/${key.id}/models/order`,
       putInit({ models: ["z-ai/glm-4.7-flash", "z-ai/glm-5.3-flash"] }, admin),
