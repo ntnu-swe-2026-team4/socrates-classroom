@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import type { Lang } from "@socrates/contract";
 
 export const locales = ["zh-TW", "en", "es"] as const;
 export const LANGS = [
@@ -7,6 +8,10 @@ export const LANGS = [
   { code: "es", label: "Español" },
 ] as const;
 export type Locale = (typeof locales)[number];
+
+export function apiLangOf(locale: Locale): Lang {
+  return locale === "zh-TW" ? "zh" : locale;
+}
 
 const messages = {
   "zh-TW": {
@@ -186,6 +191,8 @@ const messages = {
     setup_title: "開課",
     setup_class_label: "教室名稱",
     setup_topic_title: "自訂主題標題",
+    setup_topic_language: "題目語言",
+    setup_axes_language: "價值軸語言",
     setup_class_placeholder: "例如：公民課 · 第四週",
     setup_topic_custom: "自訂",
     setup_topic_ai: "AI 生成",
@@ -406,6 +413,9 @@ const messages = {
     common_send: "送出",
     dlg_error: "回應中斷了，請再試一次。",
     dlg_err_finished: "活動已結束，對話已關閉。",
+    dlg_conclude_hint: "討論已告一段落，可以結束這次討論。",
+    dlg_conclude: "結束討論",
+    dlg_concluded: "討論已結束，對話已關閉。",
     dlg_tts_failed: "語音播放失敗。",
     dlg_replay: "重播",
 
@@ -652,6 +662,11 @@ const messages = {
     live_status_idle: "閒置",
     live_status_silent: "還沒開口",
     live_flag_count: "{n} 則違規",
+    live_col_tone: "語氣",
+    live_tone_engaged: "投入",
+    live_tone_neutral: "平穩",
+    live_tone_confused: "困惑",
+    live_tone_dismissive: "敷衍",
     live_alert_flag: "{name} 出現違規標記",
     live_alert_dismiss: "關閉提醒",
     live_empty: "還沒有學生加入這個主題。",
@@ -1094,6 +1109,8 @@ const messages = {
     setup_title: "New class",
     setup_class_label: "Classroom name",
     setup_topic_title: "Custom topic title",
+    setup_topic_language: "Topic language",
+    setup_axes_language: "Value axes language",
     setup_class_placeholder: "e.g. Civics · Week 4",
     setup_topic_custom: "Custom",
     setup_topic_ai: "AI generate",
@@ -1349,6 +1366,9 @@ const messages = {
       "But he never answers directly; question after question, he leads you toward your own answer.",
     dlg_error: "The response was interrupted. Please try again.",
     dlg_err_finished: "The activity has ended; the dialogue is closed.",
+    dlg_conclude_hint: "The discussion has reached a natural close. You can end it now.",
+    dlg_conclude: "End discussion",
+    dlg_concluded: "The discussion has ended; the dialogue is closed.",
     dlg_tts_failed: "Audio playback failed.",
     dlg_replay: "Replay",
 
@@ -1607,6 +1627,11 @@ const messages = {
     live_status_idle: "Idle",
     live_status_silent: "Not started",
     live_flag_count: "{n} flagged",
+    live_col_tone: "Tone",
+    live_tone_engaged: "Engaged",
+    live_tone_neutral: "Steady",
+    live_tone_confused: "Confused",
+    live_tone_dismissive: "Dismissive",
     live_alert_flag: "{name} was flagged",
     live_alert_dismiss: "Dismiss",
     live_empty: "No students have joined this topic yet.",
@@ -2064,6 +2089,8 @@ const messages = {
     setup_title: "Nueva clase",
     setup_class_label: "Nombre del aula",
     setup_topic_title: "Título del tema personalizado",
+    setup_topic_language: "Idioma del tema",
+    setup_axes_language: "Idioma de los ejes de valores",
     setup_class_placeholder: "p. ej. Cívica · Semana 4",
     setup_topic_custom: "Personalizado",
     setup_topic_ai: "Generar con IA",
@@ -2327,6 +2354,9 @@ const messages = {
       "Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.",
     dlg_error: "La respuesta se interrumpió. Inténtalo de nuevo.",
     dlg_err_finished: "La actividad ha terminado; el diálogo está cerrado.",
+    dlg_conclude_hint: "La discusión ha llegado a un cierre. Puedes terminarla ahora.",
+    dlg_conclude: "Terminar la discusión",
+    dlg_concluded: "La discusión ha terminado; el diálogo está cerrado.",
     dlg_tts_failed: "Error al reproducir el audio.",
     dlg_replay: "Reproducir",
 
@@ -2588,6 +2618,11 @@ const messages = {
     live_status_idle: "Inactivo",
     live_status_silent: "Sin empezar",
     live_flag_count: "{n} marcas",
+    live_col_tone: "Tono",
+    live_tone_engaged: "Implicado",
+    live_tone_neutral: "Estable",
+    live_tone_confused: "Confundido",
+    live_tone_dismissive: "Displicente",
     live_alert_flag: "{name} fue marcado",
     live_alert_dismiss: "Cerrar aviso",
     live_empty: "Aún no se ha unido ningún estudiante.",

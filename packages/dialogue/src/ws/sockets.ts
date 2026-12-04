@@ -12,7 +12,7 @@ import { ROOT_SESSION, type PiHarness, type PiReceipt, type PiSession, type PiSu
 import type { UserInput } from "@earendil-works/pi-durable";
 import { DialogueInputSchema } from "@socrates/contract";
 import { entryIdOf, isEntryId, parseClientMessage } from "./protocol";
-import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import type { ClientMessage, ConclusionKind, ServerMessage } from "@socrates/contract";
 import {
   type SessionBinding,
   type SocketIdentity,
@@ -32,6 +32,8 @@ export type Revalidate = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
 export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>;
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
+export type Conclude = () => Promise<number>;
+export type ConclusionOf = () => ConclusionKind;
 
 export interface ChatSocketsPorts {
   readonly authorize?: Authorize;
@@ -40,6 +42,8 @@ export interface ChatSocketsPorts {
   readonly openBtw?: OpenBtw;
   readonly revalidate?: Revalidate;
   readonly recentRunFailure?: (session: string) => string | undefined;
+  readonly conclude?: Conclude;
+  readonly conclusionOf?: ConclusionOf;
 }
 
 export class SubmitForbiddenError extends Error {
@@ -61,6 +65,8 @@ const OPEN = 1;
 const KNOWN_ERROR_NAMES = new Set([
   "ConversationBusy",
   "ActivityFinished",
+  "DialogueConcluded",
+  "NoConclusionProposal",
   "SubmitForbidden",
   "no_available_model",
   "NothingToFork",
@@ -106,6 +112,8 @@ export class ChatSockets {
   readonly #canSubmit?: CanSubmit;
   readonly #openBtw?: OpenBtw;
   readonly #revalidate?: Revalidate;
+  readonly #conclude?: Conclude;
+  readonly #conclusionOf?: ConclusionOf;
   readonly #recentRunFailure?: (session: string) => string | undefined;
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
@@ -119,6 +127,8 @@ export class ChatSockets {
     this.#openBtw = ports.openBtw;
     this.#revalidate = ports.revalidate;
     this.#recentRunFailure = ports.recentRunFailure;
+    this.#conclude = ports.conclude;
+    this.#conclusionOf = ports.conclusionOf;
   }
 
   options(): WebSocketsOptions {
@@ -235,12 +245,14 @@ export class ChatSockets {
       connection.setState(serializeAttachment(record));
       this.#connections.set(connection, record);
     }
+    const conclusion = this.#conclusionOf?.() ?? "open";
     send(connection, {
       type: "hello",
       tools: this.#registry
         .snapshot()
         .tools()
         .map(({ tool }) => ({ name: tool.name, description: tool.description })),
+      conclusion,
     });
   }
 
@@ -407,6 +419,17 @@ export class ChatSockets {
       }
       case "abort":
         return await handleOf().abort();
+      case "conclude": {
+        const conclude = this.#conclude;
+        if (identity === undefined || !conclude) throw new SubmitForbiddenError();
+        const canSubmit = this.#canSubmit;
+        if (canSubmit) {
+          if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
+        }
+        if (detached()) throw new SubmitForbiddenError();
+        await conclude();
+        return true;
+      }
       case "btw": {
         let session: string;
         if (message.session === undefined) {

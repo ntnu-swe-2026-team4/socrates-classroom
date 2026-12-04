@@ -7,7 +7,7 @@ import { api } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
 import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner } from "@/components/ui";
-import { useT } from "@/i18n";
+import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
 
 export const Route = createFileRoute("/join/$code")({
@@ -22,7 +22,7 @@ function JoinPage() {
   const code = normalizeJoinCode(rawCode);
   const { draft } = Route.useSearch();
   const returnPath = draft ? `/join/${code}?draft=${encodeURIComponent(draft)}` : `/join/${code}`;
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
@@ -30,7 +30,7 @@ function JoinPage() {
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [asGuest, setAsGuest] = useState(false);
-  const info = useQuery(joinOptions(code));
+  const info = useQuery(joinOptions(code, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
   const account = me.data ?? null;
   const signedIn = Boolean(account);

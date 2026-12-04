@@ -4,7 +4,7 @@
  * dev (vite dev) reads .env* via loadEnv to override text bindings; build/deploy (production) use fallback.
  */
 import { loadEnv } from "vite";
-import { bindings, defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 const TARGETS = {
   dev: {
@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-11-01",
       compatibilityFlags: ["nodejs_compat"],
       observability: { enabled: true },
+      triggers: [triggers.scheduled({ schedule: "* * * * *" })],
       env: {
         DB: bindings.d1({ name: target.d1Name, id: target.d1Id }),
         AVATARS: bindings.r2({ name: target.r2Name }),

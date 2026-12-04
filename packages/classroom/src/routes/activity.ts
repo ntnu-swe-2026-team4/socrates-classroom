@@ -117,7 +117,7 @@ export function activityRoutes() {
         if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");
         self = slot;
       }
-      const topic = await topicOf(c.env.DB, activity.topic_id);
+      const topic = await topicOf(c.env.DB, activity.topic_id, langOf(c));
       const payload: ActivityInfo = {
         id: activity.id,
         classroomId: classroom.id,

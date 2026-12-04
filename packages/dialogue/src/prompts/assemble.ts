@@ -34,6 +34,10 @@ export function lookupInput(term: string, lang: Lang): string {
   return inLanguage(term, lang);
 }
 
+export function conclusionToolReply(): string {
+  return "The end-discussion button is now shown above the student's input box and stays there until the student presses it. Now write your one reply to the student: a single short sentence saying they can press the button to end, plus a brief goodbye that does not evaluate their performance. Do not ask in words whether to end.";
+}
+
 export function violationToolReply(alreadyRecorded: boolean): string {
   return alreadyRecorded
     ? "Already recorded. Continue the dialogue."

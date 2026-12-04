@@ -20,10 +20,12 @@
     "./routes/community-content": "./src/routes/community-content.ts",
     "./routes/invites": "./src/routes/invites.ts",
     "./routes/join": "./src/routes/join.ts",
+    "./routes/topic-translation-admin": "./src/routes/topic-translation-admin.ts",
     "./routes/topics": "./src/routes/topics.ts",
     "./services/activity-live": "./src/services/activity-live.ts",
     "./services/members": "./src/services/members.ts",
     "./services/settings": "./src/services/settings.ts",
+    "./services/topic-translation-jobs": "./src/services/topic-translation-jobs.ts",
     "./services/topic-visibility": "./src/services/topic-visibility.ts"
   },
   "dependencies": {

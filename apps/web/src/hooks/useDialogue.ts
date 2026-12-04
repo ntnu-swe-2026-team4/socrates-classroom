@@ -17,8 +17,8 @@ import {
   type TranscriptItem,
   type TranscriptView,
 } from "@earendil-works/pi-durable";
-import type { ClientMessage } from "@socrates/contract";
-import { parseServerMessage } from "@socrates/contract";
+import type { ClientMessage, ConclusionKind } from "@socrates/contract";
+import { conclusionOf, parseServerMessage } from "@socrates/contract";
 
 export type DialoguePhase = "idle" | "thinking" | "streaming" | "speaking";
 export type DialogueAgent = "chat" | "solo-chat";
@@ -27,6 +27,12 @@ export function dialogueName(agent: DialogueAgent, threadId: string, userId: str
   return agent === "solo-chat" ? `${userId}:${threadId}` : `${threadId}:${userId}`;
 }
 export type DialogueError = { code: string } | null;
+
+const CONCLUSION_RANK: Record<ConclusionKind, number> = { open: 0, proposed: 1, concluded: 2 };
+
+export function laterConclusion(a: ConclusionKind, b: ConclusionKind): ConclusionKind {
+  return CONCLUSION_RANK[a] >= CONCLUSION_RANK[b] ? a : b;
+}
 export type DialogueEmotion = {
   emotion: string;
   confidence: number;
@@ -162,6 +168,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const [error, setError] = useState<DialogueError>(null);
   const [ttsFailed, setTtsFailed] = useState(false);
   const [ttsSkipped, setTtsSkipped] = useState(false);
+  const [knownConclusion, setKnownConclusion] = useState<ConclusionKind>("open");
+  const concludeRef = useRef<string | null>(null);
   const viewRef = useRef<ConversationView | null>(null);
   const socketRef = useRef<{ send: (data: string) => void; readyState: number; OPEN: number } | null>(null);
   const pendingRef = useRef<string | null>(null);
@@ -275,6 +283,11 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     phaseRef.current = "idle";
     setPhase("idle");
     if (code === "ActivityFinished") options?.onActivityFinished?.();
+    if (code === "DialogueConcluded") {
+      setKnownConclusion("concluded");
+      syncEmotion();
+      return;
+    }
     setError({ code });
     syncEmotion();
   }
@@ -315,6 +328,10 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     const frame = parseServerMessage(raw);
     if (frame === null) return;
     switch (frame.type) {
+      case "hello": {
+        setKnownConclusion(frame.conclusion);
+        return;
+      }
       case "view": {
         adopt(frame.view);
         arbitrate(frame.view.entries, true, frame.view.before);
@@ -341,6 +358,11 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         return;
       }
       case "result": {
+        if (frame.id === concludeRef.current) {
+          concludeRef.current = null;
+          setKnownConclusion("concluded");
+          return;
+        }
         const result = frame.result;
         if (
           result &&
@@ -386,6 +408,12 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
           waiter.reject(new Error("entries_failed"));
           return;
         }
+        if (id === concludeRef.current) {
+          concludeRef.current = null;
+          if (frame.code === "DialogueConcluded") setKnownConclusion("concluded");
+          else setError({ code: frame.code ?? "llm_unavailable" });
+          return;
+        }
         if (id === pendingRef.current) failPending(frame.code ?? "llm_unavailable");
         return;
       }
@@ -410,6 +438,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       stopSpeech("dialogue");
     },
     onClose: () => {
+      concludeRef.current = null;
       if (pendingAutoSend.current !== null && pendingRef.current !== null) {
         pendingAutoSend.current = null;
         pendingRef.current = null;
@@ -467,6 +496,16 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     phaseRef.current = "thinking";
     setPhase("thinking");
     socket.send(JSON.stringify({ type: "submit", id, input: trimmed, operationId } satisfies ClientMessage));
+    return true;
+  }
+
+  function conclude(): boolean {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== socket.OPEN || concludeRef.current !== null) return false;
+    const id = crypto.randomUUID();
+    concludeRef.current = id;
+    setError(null);
+    socket.send(JSON.stringify({ type: "conclude", id } satisfies ClientMessage));
     return true;
   }
 
@@ -582,6 +621,11 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     [transcriptView],
   );
 
+  const conclusion = useMemo(
+    () => laterConclusion(knownConclusion, conclusionOf(view?.entries ?? []).kind),
+    [knownConclusion, view],
+  );
+
   return {
     messages,
     items: transcriptView?.items ?? [],
@@ -601,6 +645,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     retryLast,
     replay,
     interrupt,
+    conclusion,
+    conclude,
     ready: socketReady,
   };
 }

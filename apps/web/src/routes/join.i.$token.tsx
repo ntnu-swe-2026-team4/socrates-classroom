@@ -6,7 +6,7 @@ import { meQueryOptions } from "@/api/me";
 import { classroomsOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
 import { Button, Card, Checkbox, Field, Input, PageHeader, buttonStyles } from "@/components/ui";
-import { useT } from "@/i18n";
+import { apiLangOf, useI18n } from "@/i18n";
 import { inviteScopeLabels } from "@/lib/classroomInvite";
 
 export const Route = createFileRoute("/join/i/$token")({ component: InvitationRoute });
@@ -17,11 +17,11 @@ function InvitationRoute() {
 }
 
 function ClassroomInvitation({ token }: { token: string }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const valid = /^[a-f0-9]{32}$/.test(token);
-  const invite = useQuery({ ...scopedInviteOptions(token), enabled: valid });
+  const invite = useQuery({ ...scopedInviteOptions(token, apiLangOf(locale)), enabled: valid });
   const me = useQuery(meQueryOptions);
   const [name, setName] = useState("");
   const [tos, setTos] = useState(false);

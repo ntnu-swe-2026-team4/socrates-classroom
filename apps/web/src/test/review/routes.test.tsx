@@ -1143,6 +1143,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
     flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
+    tone: index === 999 ? "confused" : null,
   }));
   vi.stubGlobal(
     "fetch",
@@ -1164,6 +1165,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     const firstPage = within(table).getAllByRole("row");
     expect(firstPage).toHaveLength(51);
     expect(must(firstPage[1], "second row").textContent).toContain("Student 0999");
+    expect(must(firstPage[1], "second row").textContent).toContain("ToneConfused");
+    expect(must(firstPage[2], "third row").textContent).not.toContain("Tone");
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(within(table).queryByText("Student 0999")).toBeNull();
     await user.type(screen.getByRole("searchbox", { name: "Search students" }), "0842");
@@ -1209,6 +1212,7 @@ test("#182: announces only new flags and hides the roster after permission is re
               rounds: 1,
               lastActiveAt: asOf,
               flags: [{ id: flag, type: "coding" }],
+              tone: null,
             },
           ],
         },

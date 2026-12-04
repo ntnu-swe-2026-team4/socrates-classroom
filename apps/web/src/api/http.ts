@@ -39,6 +39,7 @@ import type {
   InviteJoined,
   JoinInfo,
   JoinResult,
+  Lang,
   NotificationFeed,
   OAuthProvider,
   OAuthProviders,
@@ -62,6 +63,7 @@ import type {
   TeacherKeyStatus,
   TermExplanation,
   Topic,
+  TopicCreateInput,
   TopicDraft,
   User,
 } from "@socrates/contract";
@@ -186,21 +188,18 @@ export interface Api {
   adminUsageTotals(query: AdminUsageTotalsQuery): Promise<UsageTotals>;
   adminUsageDetail(query: AdminUsageDetailQuery): Promise<UsageDetailPage>;
   postAdminNotification(input: { title: string; body: string }): Promise<Notification>;
-  joinByCode(code: string): Promise<JoinInfo>;
+  joinByCode(code: string, lang?: Lang): Promise<JoinInfo>;
   joinAsGuest(code: string, input: { name?: string; tosAccepted: boolean }): Promise<JoinResult>;
   createActivityInvite(activityId: string): Promise<ActivityInvite>;
-  inviteInfo(token: string): Promise<InviteInfo>;
+  inviteInfo(token: string, lang?: Lang): Promise<InviteInfo>;
   joinByInvite(token: string, input: { name?: string; tosAccepted: boolean }): Promise<InviteJoined>;
-  listTopics(): Promise<Topic[]>;
+  listTopics(lang?: Lang): Promise<Topic[]>;
   generateTopics(direction: string): Promise<TopicDraft[]>;
   createClassroom(name: string): Promise<ClassroomCreated>;
   listClassrooms(): Promise<ClassroomSummary[]>;
-  listClassroomTopics(classroomId: string): Promise<Topic[]>;
-  createClassroomTopic(
-    classroomId: string,
-    input: { title: string; statement: string; summary?: string; prompts: string[]; axes?: Axis[] },
-  ): Promise<Topic>;
-  copyTopic(topicId: string, classroomId: string): Promise<Topic>;
+  listClassroomTopics(classroomId: string, lang?: Lang): Promise<Topic[]>;
+  createClassroomTopic(classroomId: string, input: TopicCreateInput): Promise<Topic>;
+  copyTopic(topicId: string, classroomId: string, override?: { axes: Axis[]; axesLang?: Lang }): Promise<Topic>;
   startActivity(
     classroomId: string,
     topicId: string,
@@ -208,19 +207,14 @@ export interface Api {
     reportAxes?: ReportAxes,
     topicAxes?: Axis[],
     calendarEventId?: string,
+    axesLang?: Lang,
   ): Promise<ActivityStarted>;
   listActivitySlots(activityId: string): Promise<ActivitySlots>;
   createActivitySlots(activityId: string, count: number): Promise<ActivitySlots>;
   stt(audio: Blob): Promise<string>;
   tts(text: string, onAmplitude: (value: number) => void, signal?: AbortSignal, playback?: TtsPlayback): Promise<void>;
-  createTopic(input: {
-    title: string;
-    statement: string;
-    summary?: string;
-    prompts: string[];
-    axes?: Axis[];
-  }): Promise<Topic>;
-  activityInfo(activityId: string, participantId?: string): Promise<ActivityInfo>;
+  createTopic(input: TopicCreateInput): Promise<Topic>;
+  activityInfo(activityId: string, participantId?: string, lang?: Lang): Promise<ActivityInfo>;
   activityLive(activityId: string, signal?: AbortSignal): Promise<ActivityLive>;
   finishActivity(activityId: string): Promise<void>;
   report(activityId: string): Promise<Report>;
@@ -258,6 +252,10 @@ function langHeaders(): Record<string, string> {
   const tag = document.documentElement.lang || "zh-TW";
   const value = tag.startsWith("en") ? "en" : tag.startsWith("es") ? "es" : "zh";
   return { "Accept-Language": value };
+}
+
+function languageOptions(lang?: Lang) {
+  return lang ? { headers: { "Accept-Language": lang } } : undefined;
 }
 
 type JsonLike = {
@@ -462,8 +460,8 @@ const classroomApi = {
   async revokeInvite(id: string, inviteId: string) {
     await unwrap(await classroom.invites[":inviteId"].$delete({ param: { id, inviteId } }));
   },
-  async previewInvite(token: string) {
-    return unwrap(await scopedInvite.$get({ param: { token } }));
+  async previewInvite(token: string, lang?: Lang) {
+    return unwrap(await scopedInvite.$get({ param: { token } }, languageOptions(lang)));
   },
   async acceptInvite(token: string, input: { name?: string; tosAccepted: boolean }) {
     const joined = await unwrap(await scopedInvite.join.$post({ param: { token }, json: input }));
@@ -668,8 +666,8 @@ export const httpApi: Api = {
   async postAdminNotification(input) {
     return unwrap(await client.admin.notifications.$post({ json: NotificationInputSchema.parse(input) }));
   },
-  async joinByCode(code) {
-    return unwrap(await client.join[":code"].$get({ param: { code } }));
+  async joinByCode(code, lang) {
+    return unwrap(await client.join[":code"].$get({ param: { code } }, languageOptions(lang)));
   },
   async joinAsGuest(code, input) {
     const data = await unwrap(
@@ -683,16 +681,16 @@ export const httpApi: Api = {
   async createActivityInvite(activityId) {
     return unwrap(await client.activities[":id"].invites.$post({ param: { id: activityId } }));
   },
-  async inviteInfo(token) {
-    return unwrap(await client.invites[":token"].$get({ param: { token } }));
+  async inviteInfo(token, lang) {
+    return unwrap(await client.invites[":token"].$get({ param: { token } }, languageOptions(lang)));
   },
   async joinByInvite(token, input) {
     const data = await unwrap(await client.invites[":token"].join.$post({ param: { token }, json: input }));
     persistActivityId(data.activityId);
     return data;
   },
-  async listTopics() {
-    return unwrap(await client.topics.$get());
+  async listTopics(lang) {
+    return unwrap(await client.topics.$get(undefined, languageOptions(lang)));
   },
   async generateTopics(direction) {
     const input = GenerateTopicsInputSchema.parse({ direction });
@@ -708,8 +706,8 @@ export const httpApi: Api = {
   async listClassrooms() {
     return unwrap(await client.classrooms.$get());
   },
-  async listClassroomTopics(classroomId) {
-    return unwrap(await client.classrooms[":id"].topics.$get({ param: { id: classroomId } }));
+  async listClassroomTopics(classroomId, lang) {
+    return unwrap(await client.classrooms[":id"].topics.$get({ param: { id: classroomId } }, languageOptions(lang)));
   },
   async createClassroomTopic(classroomId, input) {
     return unwrap(
@@ -719,16 +717,16 @@ export const httpApi: Api = {
       }),
     );
   },
-  async copyTopic(topicId, classroomId) {
+  async copyTopic(topicId, classroomId, override) {
     return unwrap(
       await client.topics[":id"].copy.$post({
         param: { id: topicId },
-        json: TopicCopyInputSchema.parse({ classroomId }),
+        json: TopicCopyInputSchema.parse({ classroomId, ...override }),
       }),
     );
   },
-  async startActivity(classroomId, topicId, mode = "live", reportAxes, topicAxes, calendarEventId) {
-    const input = ActivityStartInputSchema.parse({ topicId, mode, reportAxes, topicAxes, calendarEventId });
+  async startActivity(classroomId, topicId, mode = "live", reportAxes, topicAxes, calendarEventId, axesLang) {
+    const input = ActivityStartInputSchema.parse({ topicId, mode, reportAxes, topicAxes, calendarEventId, axesLang });
     return unwrap(await client.classrooms[":id"].activities.$post({ param: { id: classroomId }, json: input }));
   },
   async listActivitySlots(activityId) {
@@ -749,8 +747,13 @@ export const httpApi: Api = {
     return SttResultSchema.parse(await res.json()).text;
   },
   tts: playTts,
-  async activityInfo(activityId, participantId) {
-    return unwrap(await client.activities[":id"].$get({ param: { id: activityId }, query: { participantId } }));
+  async activityInfo(activityId, participantId, lang) {
+    return unwrap(
+      await client.activities[":id"].$get(
+        { param: { id: activityId }, query: { participantId } },
+        languageOptions(lang),
+      ),
+    );
   },
   async activityLive(activityId, signal) {
     const response = await client.activities[":id"].live.$get({ param: { id: activityId } }, { init: { signal } });

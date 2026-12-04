@@ -53,6 +53,15 @@ describe("httpApi contract (browser-side actual code)", () => {
     expect(new Headers(init.headers).get("Accept-Language")).toBe("zh");
   });
 
+  test("topic language selection follows the query language even when the document uses a different locale", async () => {
+    handler.mockReturnValue(json([]));
+    document.documentElement.lang = "zh-TW";
+    await httpApi.listClassroomTopics("c1", "es");
+    const [path, init] = lastCall();
+    expect(path).toBe("/api/classrooms/c1/topics");
+    expect(new Headers(init.headers).get("Accept-Language")).toBe("es");
+  });
+
   test("joinAsGuest: POST /api/join contract shape + activity id persisted", async () => {
     handler.mockReturnValue(json({ user: null, activityId: "a_1", participantId: "p_1", kind: "guest" }));
     const payload = await httpApi.joinAsGuest("socrat", { name: "小明", tosAccepted: true });

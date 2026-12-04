@@ -13,7 +13,8 @@ import {
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export type Lang = "zh" | "en" | "es";
+export const LangSchema = z.enum(["zh", "en", "es"]);
+export type Lang = z.infer<typeof LangSchema>;
 export const LANG_NAMES: Record<Lang, string> = {
   zh: "Traditional Chinese (繁體中文)",
   en: "English",
@@ -55,11 +56,15 @@ export const TopicDraftSchema = z.object({
   summary: z.string().optional(),
   prompts: z.array(z.string()),
   axes: z.array(AxisSchema),
+  sourceLang: LangSchema.nullable().optional(),
 });
 export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 
 export const TopicSchema = TopicDraftSchema.extend({
   classroomId: z.string().nullable(),
+  axesSourceLang: LangSchema.nullable().optional(),
+  sourceAxes: z.array(AxisSchema).optional(),
+  translationStatus: z.enum(["pending", "ready", "failed"]).optional(),
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
@@ -164,6 +169,9 @@ export const LiveFlagSchema = z.object({
 });
 export type LiveFlag = z.infer<typeof LiveFlagSchema>;
 
+export const LiveToneSchema = z.enum(["engaged", "neutral", "confused", "dismissive"]);
+export type LiveTone = z.infer<typeof LiveToneSchema>;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -171,6 +179,7 @@ export const StudentLiveSchema = z.object({
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
   flags: z.array(LiveFlagSchema).nullable(),
+  tone: LiveToneSchema.nullable(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
@@ -405,7 +414,10 @@ export const TopicCreateInputSchema = z.object({
   summary: z.string().trim().max(500).optional(),
   prompts: z.array(z.string().trim().min(1).max(160)).max(6),
   axes: TopicAxesInputSchema.default([]),
+  sourceLang: LangSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
+export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
 });
@@ -415,6 +427,7 @@ export const ClassroomCreateInputSchema = z.object({
 export const TopicCopyInputSchema = z.object({
   classroomId: z.string().min(1),
   axes: TopicAxesInputSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
 export const ActivityStartInputSchema = z.object({
   topicId: z.string().min(1),
@@ -422,6 +435,7 @@ export const ActivityStartInputSchema = z.object({
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
   topicAxes: TopicAxesInputSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
@@ -875,9 +889,11 @@ export interface LiveProgress {
   rounds: number;
   lastActiveAt: number | null;
   flags: LiveFlag[];
+  tone: LiveTone | null;
 }
 
 export * from "./reports";
+export * from "./conclusion";
 export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
 
 export {

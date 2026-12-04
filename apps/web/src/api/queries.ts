@@ -4,6 +4,8 @@ import type {
   AdminUsageSeriesQuery,
   AdminUsageTotalsQuery,
   CalendarEvent,
+  Lang,
+  Topic,
   UsageBreakdownQuery,
   UsageDetailQuery,
   UsageSeriesQuery,
@@ -24,32 +26,52 @@ export const classroomsOptions = queryOptions({
   queryFn: () => api.listClassrooms(),
 });
 
-export const topicsOptions = queryOptions({
-  queryKey: ["topics"],
-  queryFn: () => api.listTopics(),
-  staleTime: Infinity,
-});
+const TRANSLATION_REFRESH_MS = 15_000;
 
-export function classroomTopicsOptions(classroomId: string | null) {
+function translationRefresh(topic?: Topic | null) {
+  return topic?.translationStatus === "pending" ? TRANSLATION_REFRESH_MS : false;
+}
+
+function topicListRefresh(topics?: Topic[]) {
+  return topics?.some((topic) => topic.translationStatus === "pending") ? TRANSLATION_REFRESH_MS : false;
+}
+
+export function topicsOptions(lang: Lang) {
   return queryOptions({
-    queryKey: ["classroomTopics", classroomId],
-    queryFn: () => api.listClassroomTopics(classroomId ?? ""),
+    queryKey: ["topics", lang],
+    queryFn: () => api.listTopics(lang),
+    refetchInterval: ({ state }) => !state.error && topicListRefresh(state.data),
+  });
+}
+
+export function classroomTopicsScopeOptions(classroomId: string | null) {
+  return queryOptions({ queryKey: ["classroomTopics", classroomId] });
+}
+
+export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
+  return queryOptions({
+    queryKey: [...classroomTopicsScopeOptions(classroomId).queryKey, lang],
+    queryFn: () => api.listClassroomTopics(classroomId ?? "", lang),
     enabled: classroomId !== null,
+    refetchInterval: ({ state }) => !state.error && topicListRefresh(state.data),
   });
 }
 
-export function activityOptions(activityId: string, participantId?: string) {
+export function activityOptions(activityId: string, lang: Lang, participantId?: string) {
   return queryOptions({
-    queryKey: ["activity", activityId, participantId ?? null],
-    queryFn: () => api.activityInfo(activityId, participantId),
-    staleTime: Infinity,
+    queryKey: ["activity", activityId, participantId ?? null, lang],
+    queryFn: () => api.activityInfo(activityId, participantId, lang),
+    staleTime: ({ state }) => (state.data?.topic.translationStatus === "ready" ? Infinity : 30_000),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
-export function teacherActivityOptions(activityId: string) {
+export function teacherActivityOptions(activityId: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["activity", activityId, "teacher"],
-    queryFn: () => api.activityInfo(activityId),
+    queryKey: ["activity", activityId, "teacher", lang],
+    queryFn: () => api.activityInfo(activityId, undefined, lang),
+    refetchInterval: ({ state }) => !state.error && translationRefresh(state.data?.topic),
   });
 }
 
@@ -113,18 +135,20 @@ export function reportOptions(id: string) {
   });
 }
 
-export function joinOptions(code: string) {
+export function joinOptions(code: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["join", code],
-    queryFn: () => api.joinByCode(code),
+    queryKey: ["join", code, lang],
+    queryFn: () => api.joinByCode(code, lang),
+    refetchInterval: ({ state }) => !state.error && translationRefresh(state.data?.topic),
   });
 }
 
-export function inviteOptions(token: string) {
+export function inviteOptions(token: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["invite", token],
-    queryFn: () => api.inviteInfo(token),
+    queryKey: ["invite", token, lang],
+    queryFn: () => api.inviteInfo(token, lang),
     retry: false,
+    refetchInterval: ({ state }) => !state.error && translationRefresh(state.data?.topic),
   });
 }
 
@@ -309,11 +333,12 @@ export function classroomInvitesOptions(id: string) {
   });
 }
 
-export function scopedInviteOptions(token: string) {
+export function scopedInviteOptions(token: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["scopedInvite", token],
-    queryFn: () => api.classroom.previewInvite(token),
+    queryKey: ["scopedInvite", token, lang],
+    queryFn: () => api.classroom.previewInvite(token, lang),
     retry: false,
+    refetchInterval: ({ state }) => !state.error && translationRefresh(state.data?.topic),
   });
 }
 
