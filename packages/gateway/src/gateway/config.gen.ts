@@ -67,7 +67,8 @@ const CONFIG = {
     "maxConcurrency": 4
   },
   "adminChain": {
-    "maxConcurrency": 4
+    "maxConcurrency": 4,
+    "attestationFreshnessWeeks": 4
   },
   "defaults": {
     "availability": [

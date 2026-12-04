@@ -13,6 +13,7 @@ import {
 } from "@socrates/contract";
 import { all, one } from "@socrates/lib";
 import { batchWithAdminAction } from "@socrates/lib";
+import { attestationCutoff } from "@socrates/gateway/credentials";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
@@ -269,6 +270,7 @@ export function adminKeyRoutes() {
         list.push(leg);
         byKey.set(leg.admin_key_id, list);
       }
+      const cutoff = attestationCutoff();
       const statuses: AdminKeyStatus[] = keys.map((row) => ({
         id: row.id,
         provider: row.provider_id,
@@ -282,6 +284,11 @@ export function adminKeyRoutes() {
         zdrStatus: row.zdr_status,
         zdrRetentionSource: row.zdr_retention_source,
         zdrVerifiedAt: row.zdr_verified_at,
+        // Same freshness predicate as adminLegsOf: an approved key whose
+        // attestation aged out (or lost its verified_at) is off the chain and
+        // renders as stale so the console prompts re-approval. The cutoff is
+        // hoisted so every row in one response answers against the same day.
+        zdrStale: row.zdr_status === "approved" && (row.zdr_verified_at === null || row.zdr_verified_at < cutoff),
         models: (byKey.get(row.id) ?? []).map((leg) => ({
           model: leg.model,
           maxConcurrency: leg.max_concurrency,

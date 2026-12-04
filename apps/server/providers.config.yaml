@@ -47,6 +47,7 @@ teacherChain:
 
 adminChain:
   maxConcurrency: 4
+  attestationFreshnessWeeks: 4
 
 defaults:
   availability:
