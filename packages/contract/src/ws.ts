@@ -1,5 +1,6 @@
 import type { Op } from "@earendil-works/chord/delta";
 import type { ConversationView, Cursor, EntryId, EntryQuery, EntryRecord, Page } from "@earendil-works/pi-durable";
+import { CONCLUSION_KINDS, type ConclusionKind } from "./conclusion";
 
 export type ClientMessage =
   | {
@@ -9,6 +10,7 @@ export type ClientMessage =
       readonly operationId?: string;
     }
   | { readonly type: "abort"; readonly id?: string }
+  | { readonly type: "conclude"; readonly id?: string }
   | { readonly type: "btw"; readonly id?: string; readonly session?: string }
   | { readonly type: "watch"; readonly id?: string; readonly from?: EntryId }
   | {
@@ -19,7 +21,11 @@ export type ClientMessage =
     };
 
 export type ServerMessage =
-  | { readonly type: "hello"; readonly tools: readonly { name: string; description: string }[] }
+  | {
+      readonly type: "hello";
+      readonly tools: readonly { name: string; description: string }[];
+      readonly conclusion: ConclusionKind;
+    }
   | {
       readonly type: "view";
       readonly view: ConversationView;
@@ -70,13 +76,16 @@ export function parseServerMessage(raw: string): ServerMessage | null {
   }
   if (!isRecord(parsed)) return null;
   switch (parsed.type) {
-    case "hello":
-      return Array.isArray(parsed.tools)
+    case "hello": {
+      const conclusion = CONCLUSION_KINDS.find((kind) => kind === parsed.conclusion);
+      return Array.isArray(parsed.tools) && conclusion !== undefined
         ? {
             type: "hello",
             tools: parsed.tools.map((tool) => ({ name: String(tool.name), description: String(tool.description) })),
+            conclusion,
           }
         : null;
+    }
     case "view":
       if (!isRecord(parsed.view) || !Array.isArray(parsed.view.entries)) return null;
       return { type: "view", view: parsed.view as unknown as ViewPayload };

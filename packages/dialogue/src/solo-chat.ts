@@ -6,6 +6,7 @@ import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
 import { SESSION_COOKIE, accountState, cookieValue, lookupSession } from "@socrates/lib";
 import { forkBtw } from "./extensions/btw";
+import { DialogueConclusion } from "./conclusion";
 import { one, run } from "@socrates/lib";
 import type { Lang } from "@socrates/contract";
 import { normalizeLang, nowIso } from "@socrates/lib";
@@ -27,6 +28,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialOwner: async () => this.#ownerId(),
     getLang: () => this.studentLang(),
+    onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -36,6 +38,8 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
   );
 
+  readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);
+
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = await this.authorize(request);
@@ -44,9 +48,14 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
-    openBtw: () => forkBtw(this.core.harness, this.core.btw),
+    openBtw: () => {
+      this.conclusion.assertOpen();
+      return forkBtw(this.core.harness, this.core.btw);
+    },
     revalidate: (identity) => this.revalidate(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
+    conclude: () => this.conclusion.conclude(),
+    conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
@@ -98,6 +107,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+    this.conclusion.assertOpen();
     const receipt = await submitOnGroup(this.core, this.#sessionModels, handle, input, options, (h, inp, opt) =>
       this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
     );

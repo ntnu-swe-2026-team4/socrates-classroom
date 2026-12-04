@@ -760,6 +760,7 @@ export interface LiveProgress {
 }
 
 export * from "./reports";
+export * from "./conclusion";
 export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
 
 export {

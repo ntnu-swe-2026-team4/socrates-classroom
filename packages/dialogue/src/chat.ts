@@ -15,6 +15,7 @@ import {
 import type { LiveProgressSink } from "./live-progress-types";
 import { LIVE_PROGRESS_JOB, LiveProgressProjection } from "./live-progress";
 import { forkBtw } from "./extensions/btw";
+import { DialogueConclusion } from "./conclusion";
 import { one } from "@socrates/lib";
 import { ApiError, type Lang } from "@socrates/contract";
 import { normalizeLang } from "@socrates/lib";
@@ -60,6 +61,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     credentialOwner: () => this.teacherId(),
     getLang: () => this.studentLang(),
     getTopic: () => this.topic(),
+    onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -69,6 +71,8 @@ export class Chat extends DurableObject<DialogueEnv> {
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
   );
 
+  readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);
+
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = await this.authorize(request);
@@ -77,9 +81,14 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
-    openBtw: () => forkBtw(this.core.harness, this.core.btw),
+    openBtw: () => {
+      this.conclusion.assertOpen();
+      return forkBtw(this.core.harness, this.core.btw);
+    },
     revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
+    conclude: () => this.conclusion.conclude(),
+    conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
@@ -173,6 +182,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+    this.conclusion.assertOpen();
     const name = parseChatThreadName(this.ctx.id.name);
     const activity = name
       ? await one<{ finished_at: string | null; mode: string }>(

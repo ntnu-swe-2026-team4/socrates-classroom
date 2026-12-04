@@ -53,6 +53,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     }
     case "abort":
       return { type: "abort", id };
+    case "conclude":
+      return { type: "conclude", id };
     case "btw":
       return { type: "btw", id, session: readString(Reflect.get(parsed, "session")) };
     case "watch":
