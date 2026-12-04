@@ -338,6 +338,40 @@ export interface ClassroomAccess {
   isTeacher: boolean;
 }
 
+/** Account-level session revocation targets: classroom event sockets to close. */
+export async function classroomIdsOf(db: Db, userId: string): Promise<string[]> {
+  const rows = await all<{ id: string }>(
+    db,
+    `SELECT id FROM classrooms WHERE teacher_id = $uid OR EXISTS (
+       SELECT 1 FROM members m WHERE m.classroom_id = classrooms.id AND m.user_id = $uid
+     )`,
+    { uid: userId },
+  );
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Account-level session revocation targets: open chat threads to disconnect.
+ * A superset of the edge grant predicate (`chatThreadPermits`) — teacher
+ * observers, guest-kind participant rows, and finished activities included —
+ * so every socket the edge could have granted is targeted; `disconnectMember`
+ * is a no-op for threads the user never connected to.
+ */
+export async function memberChatThreadsOf(
+  db: Db,
+  userId: string,
+): Promise<Array<{ activityId: string; participantId: string }>> {
+  const rows = await all<{ activity_id: string; id: string }>(
+    db,
+    `SELECT p.activity_id, p.id FROM activity_participants p
+     JOIN activities a ON a.id = p.activity_id
+     JOIN classrooms c ON c.id = a.classroom_id
+     WHERE c.teacher_id = $uid OR p.user_id = $uid`,
+    { uid: userId },
+  );
+  return rows.map((row) => ({ activityId: row.activity_id, participantId: row.id }));
+}
+
 export async function classroomAccess(db: Db, classroomId: string, user: Pick<User, "id">): Promise<ClassroomAccess> {
   const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $id", { id: classroomId });
   if (!classroom) fail(404, "not_found");

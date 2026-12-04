@@ -1,12 +1,20 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import { seedFixture } from "../src/seed";
 import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
-import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf } from "./helpers";
+import {
+  routeAgentRequest,
+  call,
+  classroomWithActivity,
+  cookieOf,
+  frames,
+  latestView,
+  must,
+  participantIdOf,
+} from "./helpers";
 
 let thread: string;
 let cookie: string;

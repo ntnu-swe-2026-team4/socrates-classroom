@@ -158,6 +158,8 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 `ws/sockets.ts` 以單一 in-memory `ConnectionState`（identity × `SessionBinding` × watch generation）取代三個平行 Map。`SessionBinding` 是 tagged union：`unbound`／`root`／`btw(session)`，唯一的轉移是 `bindBtw`（任何狀態可進 btw，永不回到 unbound/root）。refuse／revoked／unavailable／close／error 全部走同一 teardown：停 watch、刪 record、清 persisted attachment。每個 watch 帶 monotonic generation，被取代的舊 watch listener 不再送 ops、其自然結束也不觸發 re-watch（亂序與殘留 watch 都不可能）。綁定的 btw session 消失後（dispatch 前以 `sessions.list()` 驗證），訊息回 `UnknownSession`，不會轉投 root；hibernation 喚醒（`reattach`）時同樣驗證，死綁定保留、只跳過首個 watch。
 
+身份來源（#533）：DO 不再讀 cookie 或身份 D1——升級請求由 edge（`apps/server/src/edge-auth.ts`）驗證後注入 `Principal` header，DO 只做純綁定（`grantedFor === ctx.id.name`）與純 `canSubmit`（participant 綁定＋`maySubmit` 能力）；per-message D1 revalidation 已移除，改由 push 撤銷：`disconnectUser` 透過 `connectionsOf` port 同時涵蓋 live 與 hibernated socket，驅逐後的撤銷推送也有效；member identity 另帶 edge 鑄造的 `expiresAt`，DO 在 reattach 與 submit 閘門以純比較強制 session 到期 —— push 遺失時 socket 至多存活到重連或到期為止。
+
 睡覺中的任務靠 `onWake` 喚醒，`PiHarness` 把它接上 DO alarm（`Lifecycle.install(this).use(this.harness)`），物件其他時間可休眠。
 
 恢復：DO 被驅逐或崩潰 → alarm 重啟 → pi 從最後 checkpoint 續跑。模型串流中斷保留已收到的部分，計入 retry。`replay: "safe"` 的 tool 重跑，其他回中斷結果。連續崩潰 `restartLimit`（預設 5）次 → 任務 parked，`onReport` 收到 `task_interrupted`。
@@ -190,7 +192,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 - test-only vars 集中在 `apps/server/wrangler.vitest.jsonc`（值為 fixture，與 production secrets 同名但非真實憑證）：`FAUX_TOKENS_PER_SECOND=100` 加速串流（production faux 依 config；faux 是「每次 generation 前 `appendResponses([script])` 重補預設 reply」的 queue，需要 run 跨越時序窗口的測試 MUST 先 `setResponses([長回應])` 覆寫——見 chat.test.ts 的 run deadline 測試）、`REPORT_ALARM_BACKOFF_MS` 把 ReportRunner 的 alarm retry backoff（production 依 `providers.config.yaml` `report.alarmBackoffMs`，4s 起跳）壓到近零；兩者只在測試 runner 生效，production 不設
 - faux 的 response factory 裡不能 `require()`——workerd 模組解析失敗，要用頂層 import（踩過）
 - responses 耗盡後 faux 回 error（`No more faux responses queued`），測試要設足夠的 responses
-- WebSocket 測試用真 DO＋真升級（`routeAgentRequest`）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`
+- WebSocket 測試用真 DO＋真升級；`tests/helpers.ts` 的 `routeAgentRequest` shim 一律走真 Worker 入口，edge principal hook 不可繞過（直接打 SDK router 會繞過授權）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`
 - 升級請求 MUST 帶 `Sec-WebSocket-Protocol: socrates.v2`（#639）：測試 helper 的 upgrade headers 加上該 header；未帶會被 close `4002 protocol_version_mismatch`，hello 永不到達。Worker 入口（`apps/server/src/index.ts`）在 101 時 echo 該子協定——瀏覽器要求 echoed，否則握手失敗
 - 回合收尾斷言用 `settled` event（`operationId` 配對 submit 時自帶的冪等鍵），response 只是 admission receipt
 - eviction 測試：`evictDurableObject(stub)`，傳 stub 而非 `(namespace, id)`

@@ -98,6 +98,11 @@ export function soloRoutes() {
         id,
         uid: user.id,
       });
+      try {
+        await c.env.SoloChat.getByName(`${user.id}:${id}`).disconnectMember(user.id);
+      } catch (error) {
+        console.warn("solo thread disconnect failed", error);
+      }
 
       return c.body(null, 204);
     });

@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
-import { routeAgentRequest } from "agents";
 import worker from "../src/index";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import {
@@ -17,7 +16,8 @@ import { portsOf } from "@socrates/gateway/endpoint";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
-import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
+import { b64url } from "@socrates/lib/crypto";
+import { sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { beginReportRun } from "@socrates/classroom/report-store";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
@@ -147,6 +147,55 @@ export function workerFetch(
 
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
   return workerFetch(env, new Request(`http://worker.test${path}`, init));
+}
+
+/**
+ * Test-side stand-in for the agents SDK router: /agents/* requests go through
+ * the real worker entry, so the edge principal hook runs exactly as in
+ * production and a direct-DO call can never bypass the auth boundary.
+ */
+export function routeAgentRequest(request: Request, env: Env): Promise<Response> {
+  return workerFetch(env, request);
+}
+
+/** WebSocket upgrade through the real worker entry, so the edge auth boundary is exercised. */
+export async function agentUpgrade(
+  path: string,
+  cookie?: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
+  return workerFetch(
+    env,
+    new Request(`http://worker.test${path}`, {
+      headers: {
+        Upgrade: "websocket",
+        Origin: "http://worker.test",
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...extraHeaders,
+      },
+    }),
+  );
+}
+
+export async function upgradedWebSocket(response: Response, label: string): Promise<WebSocket> {
+  expect(response.status).toBe(101);
+  const socket = must(response.webSocket, label);
+  socket.accept();
+  return socket;
+}
+
+export async function closeCodeOf(socket: WebSocket, withinMs = 8_000): Promise<number | null> {
+  return new Promise<number | null>((resolve) => {
+    const bail = setTimeout(() => resolve(null), withinMs);
+    socket.addEventListener(
+      "close",
+      (event) => {
+        clearTimeout(bail);
+        resolve(event.code);
+      },
+      { once: true },
+    );
+  });
 }
 
 export function scopedEnv(overrides: Record<string, unknown>): Env {

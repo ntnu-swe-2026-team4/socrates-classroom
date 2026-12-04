@@ -25,6 +25,7 @@ import {
   validateQuery,
 } from "@socrates/lib";
 import type { AppEnv } from "../env";
+import type { SessionRevocationEnv } from "./auth";
 
 interface AdminUserRow {
   id: string;
@@ -95,6 +96,7 @@ async function loadAdminUser(db: D1Database, id: string): Promise<AdminUser | nu
 export interface AdminPorts {
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
   setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
+  revokeUserSessions(env: SessionRevocationEnv, userId: string): Promise<void>;
 }
 
 export function adminRoutes(ports: AdminPorts) {
@@ -223,6 +225,7 @@ export function adminRoutes(ports: AdminPorts) {
       );
       const updated = await loadAdminUser(c.env.DB, target.id);
       if (!updated) fail(500, "internal_error");
+      if (disabled) await ports.revokeUserSessions(c.env, target.id);
       return c.json(updated);
     })
     .get("/admin/settings", guardAdmin(), async (c) =>
