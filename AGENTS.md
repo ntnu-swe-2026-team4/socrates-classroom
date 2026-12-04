@@ -37,7 +37,7 @@ pnpm docs:check                     # SSOT map, internal links/anchors, retired-
 - **Docs (`docs/*.md`)**: Traditional Chinese (zh-TW) prose for product concepts and rationale, **English for all technical terms** (identifiers, mechanisms, config keys, RFC 2119 ALL CAPS keywords). Full policy: `docs/AGENTS.md`.
 - **Commit messages**: English Conventional Commits (`type(scope): imperative summary`). Use zh-TW in subject or body only when content is inherently zh-TW; never mix languages on one line.
 - **UI copy**: typed i18n dictionary (`apps/web/src/i18n/index.ts`, zh-TW / en / es); every new user-facing string needs all three.
-- **Comments**: no organizational or summary comments in code or config. Only explain non-obvious _why_ when unavoidable; comments in config/YAML must be English-only.
+- **Comments are not allowed** anywhere: application code, CI, config files — MUST NOT contain comments. Record rationale in docs, PRs, or issues.
 - **Formatting & linting**: Biome (`pnpm lint` / `pnpm format`) and `yamllint` (`.yamllint.yaml`) must pass before any PR.
 
 ## Engineering workflow
