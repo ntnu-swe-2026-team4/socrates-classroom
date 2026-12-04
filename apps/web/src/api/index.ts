@@ -34,4 +34,5 @@ export type {
   ViolationSlice,
 } from "@socrates/contract";
 export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
+export type { AdminActionFilters } from "./http";
 export type { TermQuery } from "./local";
