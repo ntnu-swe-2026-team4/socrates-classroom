@@ -1027,14 +1027,24 @@ describe("starting with edited topic axes", () => {
 
   test("starting with edited topic axes after an AI policy lock writes nothing", async () => {
     const { start, state } = await setupAxesClassroom("Atomic axes policy lock");
-    await setReportAxesPolicy(env.DB, "ai");
+    await setReportAxesPolicy(env.DB, "ai", {
+      actorId: "u_fx_admin",
+      action: "settings.report_axes",
+      target: "settings",
+      after: { reportAxes: "ai" },
+    });
     try {
       const denied = await start();
       expect(denied.status).toBe(422);
       expect(await denied.json()).toMatchObject({ code: "report_axes_not_allowed" });
       expect(await state()).toEqual({ topics: 1, activities: 0, current_activity_id: null });
     } finally {
-      await setReportAxesPolicy(env.DB, "both");
+      await setReportAxesPolicy(env.DB, "both", {
+        actorId: "u_fx_admin",
+        action: "settings.report_axes",
+        target: "settings",
+        after: { reportAxes: "both" },
+      });
     }
   });
 

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOverview, AdminUser } from "@socrates/contract";
 import { api, ApiError } from "@/api";
 import { meOf } from "@/api/me";
+import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { NotificationComposer } from "@/components/Notifications";
 import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn } from "@/components/ui";
@@ -57,6 +58,7 @@ function AdminConsolePage() {
         {tab === "overview" && <Overview />}
         {tab === "users" && <Users />}
         {tab === "providers" && <AdminProviderKeys />}
+        {tab === "audit" && <AdminAuditLog />}
         {tab === "notify" && <NotificationComposer />}
       </div>
     </div>

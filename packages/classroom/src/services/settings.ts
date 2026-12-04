@@ -1,5 +1,5 @@
 import { ReportAxesPolicySchema, type ReportAxes, type ReportAxesPolicy } from "@socrates/contract";
-import { one, run, type Db } from "@socrates/lib";
+import { batchWithAdminAction, type AdminActionEntry, type Db, one } from "@socrates/lib";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { fail, nowIso } from "@socrates/lib";
 
@@ -13,12 +13,17 @@ export async function reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy> {
   return parsed.success ? parsed.data : gatewayConfig.report.axes;
 }
 
-export async function setReportAxesPolicy(db: Db, value: ReportAxesPolicy): Promise<void> {
-  await run(
+export async function setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void> {
+  await batchWithAdminAction(
     db,
-    `INSERT INTO settings (key, value, updated_at) VALUES ($key, $value, $at)
+    [
+      {
+        sql: `INSERT INTO settings (key, value, updated_at) VALUES ($key, $value, $at)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    { key: REPORT_AXES_KEY, value, at: nowIso() },
+        params: { key: REPORT_AXES_KEY, value, at: nowIso() },
+      },
+    ],
+    audit,
   );
 }
 
