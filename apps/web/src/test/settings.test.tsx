@@ -280,7 +280,13 @@ test("account section disables the one unconfigured provider and notes the last 
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
+    "/api/me/identities": () =>
+      json({
+        email: { email: "teacher@example.com", verified: true },
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
   });
   const dispose = await mountRoute("/settings?section=account");
   try {
@@ -298,7 +304,13 @@ test("a reauth redirect notice is announced once and dropped from the URL", asyn
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
+    "/api/me/identities": () =>
+      json({
+        email: { email: "teacher@example.com", verified: true },
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
   });
   const dispose = await mountRoute("/settings?section=account&reauth=ok");
   try {
@@ -320,7 +332,13 @@ test("an OAuth error notice routes the visitor to the account section", async ()
     "/api/me": teacher,
     "/api/me/profile": teacherProfile,
     "/api/auth/providers": providers,
-    "/api/me/identities": () => json({ email: null, oauth: {}, methods: ["email"], reauthExpiresAt: null }),
+    "/api/me/identities": () =>
+      json({
+        email: { email: "teacher@example.com", verified: true },
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
   });
   const dispose = await mountRoute("/settings?section=dialogue&error=identity_taken");
   try {

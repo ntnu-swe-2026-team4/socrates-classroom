@@ -185,6 +185,36 @@ describe("IdentitySummarySchema", () => {
     expect(IdentitySummarySchema.safeParse(forgedWithUnknownProvider).success).toBe(false);
   });
 
+  it("rejects methods that do not exactly match the derived email/oauth set", () => {
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: { google: { email: null, linkedAt: "2026-01-01T00:00:00.000Z" } },
+        methods: [],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: { email: "a@example.com", verified: true },
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email", "email"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects a pendingEmail equal to the current email or malformed", () => {
     const base = {
       email: { email: "a@example.com", verified: true },
