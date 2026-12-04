@@ -101,7 +101,7 @@ export function AdminAuditLog() {
                 {(item.before !== null || item.after !== null) && (
                   <details className="mt-3">
                     <summary className="cursor-pointer text-[12.5px] text-ink-soft">{t("admin_audit_diff")}</summary>
-                    <pre className="mt-2 overflow-x-auto rounded-lg bg-paper-deep p-3 text-[11.5px] leading-relaxed">
+                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-paper-deep p-3 text-[11.5px] leading-relaxed">
                       {`${t("admin_audit_before")}: ${summary(item.before) ?? "-"}`}
                       {"\n"}
                       {`${t("admin_audit_after")}: ${summary(item.after) ?? "-"}`}
