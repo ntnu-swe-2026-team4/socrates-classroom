@@ -263,6 +263,27 @@ describe("teacher usage observation (#627)", () => {
       { headers },
     );
     expect(overCap.status).toBe(422);
+
+    // No-millisecond instants are normalized before the string compares, so
+    // half-open [from, to) holds for schema-valid "…Z" input too (the 09:00
+    // row is included, the row at exactly `to` is excluded).
+    const noMs = UsageSeriesSchema.parse(
+      await jsonOf(
+        await call(searchOf(endpoint, { from: "2026-02-10T09:00:00Z", to: "2026-02-10T10:00:00Z", bucket: "hour" }), {
+          headers,
+        }),
+      ),
+    );
+    expect(noMs.points).toEqual([
+      {
+        bucketStart: "2026-02-10T09:00:00.000Z",
+        requests: 1,
+        inputTokens: 10,
+        outputTokens: 5,
+        totalTokens: 15,
+        costUsd: 0.5,
+      },
+    ]);
   });
 });
 
