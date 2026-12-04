@@ -652,7 +652,12 @@ export const httpApi: Api = {
     return unwrap(await client.settings.usage.totals.$get({ query: { ...query } }));
   },
   async usageDetail(query) {
-    return unwrap(await client.settings.usage.detail.$get({ query: { ...query, limit: String(query.limit) } }));
+    const { limit, ...rest } = query;
+    return unwrap(
+      await client.settings.usage.detail.$get({
+        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
+      }),
+    );
   },
   async adminUsageSeries(query) {
     return unwrap(await client.admin.usage.series.$get({ query: { ...query } }));
@@ -664,7 +669,12 @@ export const httpApi: Api = {
     return unwrap(await client.admin.usage.totals.$get({ query: { ...query } }));
   },
   async adminUsageDetail(query) {
-    return unwrap(await client.admin.usage.detail.$get({ query: { ...query, limit: String(query.limit) } }));
+    const { limit, ...rest } = query;
+    return unwrap(
+      await client.admin.usage.detail.$get({
+        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
+      }),
+    );
   },
   async postAdminNotification(input) {
     return unwrap(await client.admin.notifications.$post({ json: NotificationInputSchema.parse(input) }));
