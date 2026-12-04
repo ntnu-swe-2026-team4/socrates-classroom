@@ -12,7 +12,7 @@ import {
   type WsClientEvent,
   type WsClientState,
   type WsOpsApplier,
-} from "./ws-client-fsm";
+} from "../src/ws-client-fsm";
 
 const entryIdOf = (value: number): EntryId => value as EntryId;
 const conversationIdOf = (value: number): ConversationId => value as ConversationId;

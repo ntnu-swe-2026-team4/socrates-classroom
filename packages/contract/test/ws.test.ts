@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseServerMessage } from "./ws";
+import { parseServerMessage } from "../src/ws";
 
 const base = { type: "event" } as const;
 
