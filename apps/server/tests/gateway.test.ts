@@ -181,10 +181,10 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = structuredClone(gatewayConfig);
-    must(cfg.providers["workers-ai"]?.models, "workers-ai models").push({ id: "@cf/openai/gpt-oss-120b" });
+    must(cfg.providers["workers-ai"]?.models, "workers-ai models").push({ id: "@cf/openai/gpt-oss-20b" });
     cfg.defaults.availability.push({
       ...must(cfg.defaults.availability[0], "first leg"),
-      model: "@cf/openai/gpt-oss-120b",
+      model: "@cf/openai/gpt-oss-20b",
       priority: 9,
     });
     const parsed = GatewayConfigSchema.safeParse(cfg);
