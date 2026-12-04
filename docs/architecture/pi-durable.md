@@ -158,7 +158,7 @@ registry MUST 是 DO 的 instance field：pi 對 registry 的訂閱持續到 Har
 
 ## 測試
 
-`LLM_PROVIDER=mock` 或無 `AI` binding 時註冊 faux provider：
+`LLM_PROVIDER=mock` 或無 `AI` binding 時註冊 faux provider（測試 runner 以 `FAUX_TOKENS_PER_SECOND=100` 加速，見下方 test-only vars）：
 
 ```ts
 const faux = fauxProvider({ tokensPerSecond }); // FAUX_TOKENS_PER_SECOND 控制時序
@@ -166,7 +166,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 ```
 
 - 斷言只驗形狀（entry kind / 角色 / 非空文字），不驗內容
-- test-only vars 集中在 `apps/server/wrangler.vitest.jsonc`（值為 fixture，與 production secrets 同名但非真實憑證）：`FAUX_TOKENS_PER_SECOND` 控制串流時序、`REPORT_ALARM_BACKOFF_MS` 把 ReportRunner 的 alarm retry backoff（production 依 `providers.config.yaml` `report.alarmBackoffMs`，4s 起跳）壓到近零，讓 workerd 測試不吃真實 backoff 等待；兩者只在測試 runner 生效，production 不設
+- test-only vars 集中在 `apps/server/wrangler.vitest.jsonc`（值為 fixture，與 production secrets 同名但非真實憑證）：`FAUX_TOKENS_PER_SECOND=100` 加速串流（production faux 依 config；faux 是「每次 generation 前 `appendResponses([script])` 重補預設 reply」的 queue，需要 run 跨越時序窗口的測試 MUST 先 `setResponses([長回應])` 覆寫——見 chat.test.ts 的 run deadline 測試）、`REPORT_ALARM_BACKOFF_MS` 把 ReportRunner 的 alarm retry backoff（production 依 `providers.config.yaml` `report.alarmBackoffMs`，4s 起跳）壓到近零；兩者只在測試 runner 生效，production 不設
 - faux 的 response factory 裡不能 `require()`——workerd 模組解析失敗，要用頂層 import（踩過）
 - responses 耗盡後 faux 回 error（`No more faux responses queued`），測試要設足夠的 responses
 - WebSocket 測試用真 DO＋真升級（`routeAgentRequest`）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`

@@ -1,1 +1,1 @@
-- Compress report alarm backoff under mock LLM and dedupe main-push CI (deploy via workflow_run); CI wall-clock for report-heavy tests drops from ~10 min toward ~2 min
+- Speed up workerd CI by ~10x: stream faux replies at 100 tok/s under mock and compress the report alarm retry backoff (the report pipeline file drops from ~9 min to ~1 min); dedupe main-push verification and deploy via workflow_run so the README CI badge no longer turns red on cancelled duplicate runs
