@@ -27,8 +27,7 @@ export type { SocketIdentity } from "./connection-state";
 
 export type Authorize = (request: Request) => Promise<SocketIdentity | null>;
 export type ReverifyOutcome = "member" | "revoked" | "error";
-export type Reverify = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
-export type Revalidate = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
+export type Reverify = (identity: SocketIdentity) => ReverifyOutcome | Promise<ReverifyOutcome>;
 export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>;
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
@@ -38,8 +37,13 @@ export interface ChatSocketsPorts {
   readonly submitRoute?: SubmitRoute;
   readonly canSubmit?: CanSubmit;
   readonly openBtw?: OpenBtw;
-  readonly revalidate?: Revalidate;
   readonly recentRunFailure?: (session: string) => string | undefined;
+  /**
+   * Every socket the host currently holds, live or hibernated. Revocation
+   * pushes need it: the in-memory map alone misses sockets that outlived an
+   * eviction, so a host that forgets this port cannot answer disconnects.
+   */
+  readonly connectionsOf?: () => Iterable<Connection>;
 }
 
 export class SubmitForbiddenError extends Error {
@@ -105,8 +109,8 @@ export class ChatSockets {
   readonly #submitRoute?: SubmitRoute;
   readonly #canSubmit?: CanSubmit;
   readonly #openBtw?: OpenBtw;
-  readonly #revalidate?: Revalidate;
   readonly #recentRunFailure?: (session: string) => string | undefined;
+  readonly #connectionsOf?: () => Iterable<Connection>;
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
 
@@ -117,8 +121,8 @@ export class ChatSockets {
     this.#submitRoute = ports.submitRoute;
     this.#canSubmit = ports.canSubmit;
     this.#openBtw = ports.openBtw;
-    this.#revalidate = ports.revalidate;
     this.#recentRunFailure = ports.recentRunFailure;
+    this.#connectionsOf = ports.connectionsOf;
   }
 
   options(): WebSocketsOptions {
@@ -199,6 +203,12 @@ export class ChatSockets {
   async disconnectUser(userId: string): Promise<void> {
     for (const [socket, record] of [...this.#connections]) {
       if (!(record.identity.kind === "member" && record.identity.userId === userId)) continue;
+      await this.#shutdown(socket, 1008, "unauthorized");
+    }
+    for (const socket of this.#connectionsOf?.() ?? []) {
+      if (this.#connections.has(socket)) continue;
+      const attachment = parseSocketAttachment(socket.state);
+      if (attachment?.identity.kind !== "member" || attachment.identity.userId !== userId) continue;
       await this.#shutdown(socket, 1008, "unauthorized");
     }
   }
@@ -338,18 +348,6 @@ export class ChatSockets {
     if (this.#authorize && !record) {
       this.#refuse(connection);
       return;
-    }
-    const revalidate = this.#revalidate;
-    if (revalidate && record) {
-      const outcome = await revalidate(record.identity);
-      if (outcome === "error") {
-        this.#unavailable(connection);
-        return;
-      }
-      if (outcome === "revoked") {
-        this.#refuse(connection);
-        return;
-      }
     }
     const message = parseClientMessage(raw);
     if (message === null) {

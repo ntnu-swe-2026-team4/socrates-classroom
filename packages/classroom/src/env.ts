@@ -28,6 +28,7 @@ export interface ReportRunnerNamespace {
 
 export interface ClassroomEventsStub {
   publish(resource: string, removedUserId?: string): Promise<void>;
+  disconnectUser(userId: string): Promise<void>;
   fetch(request: Request): Promise<Response>;
 }
 

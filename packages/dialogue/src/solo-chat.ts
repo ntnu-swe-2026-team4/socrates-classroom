@@ -4,11 +4,9 @@ import { type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } fr
 import { Lifecycle, type LifecycleJobContext } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { SESSION_COOKIE, accountState, cookieValue, lookupSession } from "@socrates/lib";
-import { forkBtw } from "./extensions/btw";
-import { one, run } from "@socrates/lib";
+import { PRINCIPAL_HEADER, parsePrincipal, normalizeLang, run, nowIso } from "@socrates/lib";
 import type { Lang } from "@socrates/contract";
-import { normalizeLang, nowIso } from "@socrates/lib";
+import { forkBtw } from "./extensions/btw";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import { parseSoloThreadName } from "./thread-name";
 import {
@@ -38,15 +36,15 @@ export class SoloChat extends DurableObject<DialogueEnv> {
 
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
-      const identity = await this.authorize(request);
+      const identity = this.principalOf(request);
       if (identity) await this.rememberStudentLang(request, identity);
       return identity;
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
     openBtw: () => forkBtw(this.core.harness, this.core.btw),
-    revalidate: (identity) => this.revalidate(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
+    connectionsOf: () => this.webSockets.getConnections(),
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
@@ -120,53 +118,40 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     const name = parseSoloThreadName(this.ctx.id.name);
     return (
       identity.kind === "member" &&
+      identity.maySubmit &&
       name !== null &&
       name.userId === identity.userId &&
       name.threadId === identity.participantId
     );
   }
 
-  private async threadExists(userId: string, threadId: string): Promise<boolean> {
-    const thread = await one<{ id: string }>(
-      this.env.DB,
-      "SELECT id FROM solo_threads WHERE id = $id AND user_id = $uid",
-      {
-        id: threadId,
-        uid: userId,
-      },
-    );
-    return thread !== null;
-  }
-
-  private async authorize(request: Request): Promise<SocketIdentity | null> {
+  /**
+   * The only identity source: the edge-injected principal, verified against the
+   * session cookie and solo_threads ownership in the Worker. The DO only binds
+   * the grant to its own thread name.
+   */
+  private principalOf(request: Request): SocketIdentity | null {
     const name = parseSoloThreadName(this.ctx.id.name);
     if (!name) return null;
-
-    const cookie = request.headers.get("Cookie") ?? "";
-    const lookup = await lookupSession(this.env, cookieValue(cookie, SESSION_COOKIE));
-    if (lookup.kind !== "ok" || lookup.session.user.id !== name.userId) return null;
-    if (!lookup.session.user.emailVerified) return null;
-    if (!(await this.threadExists(name.userId, name.threadId))) return null;
-
+    const principal = parsePrincipal(request.headers.get(PRINCIPAL_HEADER));
+    if (principal?.kind !== "member" || principal.grantedFor !== this.ctx.id.name) {
+      return null;
+    }
     return {
       kind: "member",
-      userId: lookup.session.user.id,
+      userId: principal.userId,
       participantId: name.threadId,
-      version: lookup.session.version,
+      version: principal.version,
+      maySubmit: principal.maySubmit,
     };
   }
 
-  private async revalidate(identity: SocketIdentity): Promise<ReverifyOutcome> {
-    if (identity.kind !== "member" || !this.canSubmit(identity)) return "revoked";
-    try {
-      const [state, exists] = await Promise.all([
-        accountState(this.env.DB, identity.userId),
-        this.threadExists(identity.userId, identity.participantId),
-      ]);
-      if (!state || state.disabled || state.version !== identity.version || !exists) return "revoked";
-      return "member";
-    } catch {
-      return "error";
-    }
+  private revalidate(identity: SocketIdentity): ReverifyOutcome {
+    return this.canSubmit(identity) ? "member" : "revoked";
+  }
+
+  /** Push revocation entry point: closes every open socket of the account. */
+  async disconnectMember(userId: string): Promise<void> {
+    await this.sockets.disconnectUser(userId);
   }
 }

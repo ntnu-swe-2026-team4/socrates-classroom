@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import { pseudonymRanks } from "@socrates/classroom/report-runner";
 import { seedFixture } from "../src/seed";
 import {
+  routeAgentRequest,
   call,
   classroomWithActivity,
   cookieOf,

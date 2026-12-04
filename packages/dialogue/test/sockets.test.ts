@@ -118,7 +118,7 @@ class FakeHarness {
 
 const REGISTRY = { snapshot: () => ({ tools: () => [] }) } as unknown as RegistryReader;
 
-const MEMBER: SocketIdentity = { kind: "member", userId: "u1", participantId: "p1", version: 3 };
+const MEMBER: SocketIdentity = { kind: "member", userId: "u1", participantId: "p1", version: 3, maySubmit: true };
 const GUEST: SocketIdentity = { kind: "guest", participantId: "p1" };
 
 type Handlers = {
@@ -170,13 +170,11 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.frames("ops")).toHaveLength(1);
   });
 
-  it("a revalidate-revoked message tears down the watch, the binding, and the record (#595)", async () => {
+  it("a revocation push tears down the watch, the binding, and the record; later messages are refused (#595)", async () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
-    let revoked = false;
     const sockets = new ChatSockets(harness.asHarness(), REGISTRY, {
       authorize: async () => MEMBER,
       openBtw: () => Promise.resolve("42"),
-      revalidate: async () => (revoked ? "revoked" : "member"),
     });
     const socket = await connect(sockets);
     await deliver(sockets, socket, { type: "btw", id: "b1" });
@@ -184,15 +182,20 @@ describe("ChatSockets connection lifecycle", () => {
     const watch = harness.watches.get("42");
     expect(watch).toBeDefined();
 
-    revoked = true;
-    await deliver(sockets, socket, { type: "submit", id: "s1", input: "還能送嗎" });
+    await sockets.disconnectUser("u1");
     expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
     expect(socket.frames("error")).toHaveLength(0);
-    expect(socket.sent.some((frame) => frame.type === "result" && frame.id === "s1")).toBe(false);
     expect(watch?.stopped).toBe(true);
     expect(socket.attachment).toBeNull();
     watch?.emit({ entries: [] }, ["late-op"]);
     expect(socket.frames("ops")).toHaveLength(0);
+
+    await deliver(sockets, socket, { type: "submit", id: "s1", input: "還能送嗎" });
+    expect(socket.closes).toEqual([
+      { code: 1008, reason: "unauthorized" },
+      { code: 1008, reason: "unauthorized" },
+    ]);
+    expect(socket.frames("error")).toHaveLength(0);
   });
 
   it("a socket torn down while its submit is re-checked cannot start a run (#595/#598)", async () => {
@@ -441,12 +444,19 @@ describe("ChatSockets connection lifecycle", () => {
     const harness = new FakeHarness({ listed: [{ id: "42", parent: ROOT_SESSION, busy: false }] });
     const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = new FakeSocket({
-      auth: { userId: "u1", participantId: "p1", version: 3 },
+      auth: { kind: "member", userId: "u1", participantId: "p1", version: 3, maySubmit: true },
       session: "42",
     });
-    await sockets.reattach([socket.asConnection()], async () => "member");
+    await sockets.reattach([socket.asConnection()], () => "member");
     expect(harness.visited).toEqual(["42"]);
     expect(socket.frames("view")).toHaveLength(1);
+  });
+
+  it("reattach refuses legacy flat member attachments instead of guessing capabilities", async () => {
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, { authorize: async () => MEMBER });
+    const socket = new FakeSocket({ auth: { userId: "u1", participantId: "p1", version: 3 }, session: "42" });
+    await sockets.reattach([socket.asConnection()]);
+    expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
   });
 
   it("reattach refuses revoked sockets and sockets without a parsable attachment", async () => {
@@ -454,7 +464,7 @@ describe("ChatSockets connection lifecycle", () => {
     const sockets = new ChatSockets(harness.asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const revoked = new FakeSocket({ auth: MEMBER });
     const anonymous = new FakeSocket(null);
-    await sockets.reattach([revoked.asConnection(), anonymous.asConnection()], async () => "revoked");
+    await sockets.reattach([revoked.asConnection(), anonymous.asConnection()], () => "revoked");
     expect(revoked.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
     expect(anonymous.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
     expect(harness.visited).toHaveLength(0);

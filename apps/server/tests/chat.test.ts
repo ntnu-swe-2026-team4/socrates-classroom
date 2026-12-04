@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider, type Message, type TranscriptContext } from "@earendil-works/pi-ai";
@@ -27,6 +26,7 @@ import {
 import { REPLY_LANGUAGE_LINES, topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
 import {
+  routeAgentRequest,
   assistantText,
   call,
   classroomWithActivity,
@@ -540,7 +540,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     }
   }, 20_000);
 
-  it("revoked participant is refused after hibernation wake (ownership re-verified, not trusted from connect time)", async () => {
+  it("a removed participant reconnects → the edge re-verifies the grant and refuses (1008), even though the old socket hibernated", async () => {
     const student = await joinStudent("被移出的學生");
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
@@ -555,20 +555,12 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     });
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    const closeCode = new Promise<number | null>((resolve) => {
-      const bail = setTimeout(() => resolve(null), 8_000);
-      socket.addEventListener(
-        "close",
-        (event) => {
-          clearTimeout(bail);
-          resolve(event.code);
-        },
-        { once: true },
-      );
-    });
-    socket.send(JSON.stringify({ type: "submit", id: "revoked", input: "還能送嗎" }));
-    expect(await closeCode).toBe(1008);
-    expect(rx.list.some((m) => m.type === "result" && m.id === "revoked")).toBe(false);
+    const again = await connect(thread, student.cookie);
+    const reconnected = frames(again);
+    await reconnected.until((f) => f.length > 0 || again.readyState === WebSocket.CLOSED);
+    expect(reconnected.list.some((m) => m.type === "hello")).toBe(false);
+    expect(again.readyState).toBe(WebSocket.CLOSED);
+    again.close();
   }, 20_000);
 
   it("submit bounds: empty string / over 2000 chars → error frame, nothing enters the transcript", async () => {

@@ -7,7 +7,7 @@ import {
   PASSWORD_RESET_TTL_MINUTES,
   REAUTH_TTL_SECONDS,
 } from "@socrates/contract";
-import { timingSafeEqual } from "./crypto";
+import { b64url, fromB64url, timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
 import { fail, sessionUserOf, sessionVersionOf, type RequestVars } from "./http";
 import type { SessionLookup, SessionStart } from "./session-types";
@@ -95,20 +95,6 @@ export function secretOf(ctx: SecretCtx): string {
   const secret = ctx.env.AUTH_SECRET;
   if (!secret) throw new Error("AUTH_SECRET is not set");
   return secret;
-}
-
-export function b64url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-}
-
-export function fromB64url(text: string): Uint8Array<ArrayBuffer> {
-  const padded = text.replaceAll("-", "+").replaceAll("_", "/");
-  const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
 }
 
 async function sign(payload: string, secret: string): Promise<string> {
