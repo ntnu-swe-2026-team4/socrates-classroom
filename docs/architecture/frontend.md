@@ -1,6 +1,6 @@
 # 前端架構
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-04
 > 前端架構 SSOT：產品形態、route map、技術棧、契約層與互動設計。功能存在性見 [`reference/features.md`](../reference/features.md)，API 契約見 [`reference/api-contract.md`](../reference/api-contract.md)。
 
 ## 1. 產品形態
@@ -95,6 +95,8 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 資產管線：頭像模型以 gltfpack 壓縮——`npx gltfpack -i src/lib/socrates/socrates.glb -o out.glb -cc -kn -vp 16 -vn 16 -vt 16 -vc 16`（7.9MB → 1.8MB，2026-11-05）；`scene.ts` 掛 `MeshoptDecoder` 解壓。每次更新模型後重跑，並驗證 `targetNames`（41 個 viseme／blink／brow morphs）與嘴型動畫存活。landing 故事頁（`src/routes/index.tsx`）以預渲染 WebP sprite sheets（`public/story/`）於 `<canvas>` 播放，更換素材時須同步 bump `ASSET_VERSION`。
 
 不採用：tRPC（非 REST、client ~12KB）；oRPC（typed SSE／OpenAPI 為優勢，待對外 API 需求再評）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA＋Hono 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
+
+PDF export 使用 dynamic import 載入 pdfmake；完整 Noto Sans TC 字型僅在匯出時下載，以涵蓋學生姓名及報告自由文字。字型以 [Vite asset URL import](https://vite.dev/guide/assets.html#importing-asset-as-url) 產生含 content hash 的 `/assets/` URL，沿用 `_headers` 的一年 `immutable` cache。原始字型約 11.9 MB，首次匯出仍有此下載成本；不以 UI 字串 subset 取代完整字集。
 
 ## 4. 契約層（前後端溝通）
 
