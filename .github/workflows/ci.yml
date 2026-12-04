@@ -26,9 +26,6 @@ concurrency:
 
 env:
   CF_SEND_TELEMETRY: "false"
-  # Safeguard (#583 §B): PRs read/write the .turbo cache; pushes to main and
-  # deploy-time verification re-execute every task and overwrite the caches
-  # they publish.
   TURBO_FORCE: ${{ (inputs.force == true || github.ref == 'refs/heads/main') && 'true' || 'false' }}
 
 jobs:
@@ -46,9 +43,6 @@ jobs:
       - name: Server integration is skipped only for frontend/docs-only PR changes
         id: filter
         run: |
-          # Multi-commit pushes, workflow_call (deploy verification), and forced
-          # runs must NEVER skip the workerd integration tests — HEAD^ would only
-          # inspect the final commit of a push range.
           if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ inputs.force }}" = "true" ]; then
             echo "server=true" >> "$GITHUB_OUTPUT"
             echo "server-integration forced: event=${{ github.event_name }} force=${{ inputs.force }}" >&2
@@ -57,8 +51,6 @@ jobs:
           BASE="origin/${{ github.base_ref }}"
           CHANGED="$(git diff --name-only "$BASE...${{ github.sha }}" 2>/dev/null || echo FORCE_RUN)"
           echo "Changed paths:"; echo "$CHANGED"
-          # Skip workerd integration tests only when EVERY changed path is
-          # frontend/docs-only; any packages/, apps/server/, or workflow change runs them.
           if [ "$CHANGED" != "FORCE_RUN" ] && [ -n "$CHANGED" ] && ! echo "$CHANGED" | grep -qvE '^(apps/web/|docs/|README\.md)'; then
             echo "server=false" >> "$GITHUB_OUTPUT"
           else
@@ -153,8 +145,6 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-web-${{ github.ref_name }}-
             turbo-${{ runner.os }}-web-
-        # static already runs the full-workspace typecheck; here only materialize
-        # the server type declarations @socrates/web compiles and tests against.
       - name: Build server type declarations
         run: pnpm exec turbo run build:types --filter=@socrates/server
       - name: Test (apps/web vitest, jsdom)
