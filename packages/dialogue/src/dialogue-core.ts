@@ -1,4 +1,11 @@
-import { createRegistry, Harness, type EntryRecord, type Registry, type UserInput } from "@earendil-works/pi-durable";
+import {
+  createRegistry,
+  Harness,
+  type CompactionSettings,
+  type EntryRecord,
+  type Registry,
+  type UserInput,
+} from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import {
   fauxAssistantMessage,
@@ -36,6 +43,23 @@ export const STUDENT_LANG_KEY = "studentLang";
 export const RUN_DEADLINE_JOB = "dialogue-run-deadline";
 export const RUN_TIMEOUT_MS = 120_000;
 export const FAILURE_REPLAY_MS = 120_000;
+
+/**
+ * Dialogue compaction (#680): compact only when the routed model reports a context overflow. Dialogue turns run on the
+ * group model, which reports the availability head's window (1M for workers-ai glm-5.3), so the blocking threshold
+ * `contextWindow - reserveTokens` is never reached on the platform; a turn routed to a smaller member (the
+ * 131,072-token glm-4.7-flash leg, a BYOK model) that overflows is compacted and retried once instead of failing.
+ * No background compaction: the report and activity transcript read `session.messages()`, which drops the turns before
+ * a compaction, so compacting before it is needed would cost the teacher report earlier turns.
+ * A cut exists only once the estimated conversation exceeds `keepRecentTokens`; pi-durable's 20000 default leaves
+ * small BYOK windows overflowing with nothing to compact. The summary may use 80% of `reserveTokens`.
+ */
+export const DIALOGUE_COMPACTION = {
+  enabled: true,
+  reserveTokens: 8192,
+  keepRecentTokens: 8000,
+  backgroundTokens: 0,
+} as const satisfies CompactionSettings;
 
 export interface DialogueRun {
   session: string;
@@ -116,6 +140,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
             },
             retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
             afterFailedRun: "continue",
+            compaction: DIALOGUE_COMPACTION,
           },
           onReport: (report) =>
             console.warn("[pi]", report.kind, report.error instanceof Error ? report.error.name : typeof report.error),

@@ -138,7 +138,19 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 ## 設定與恢復
 
-`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`。
+`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction`（見下節）。
+
+### Compaction（#680）
+
+`settings.compaction` 是 `DIALOGUE_COMPACTION`（`packages/dialogue/src/dialogue-core.ts`）：`reserveTokens` 8192、`keepRecentTokens` 8000、`backgroundTokens` 0，只在模型回 context overflow 時壓縮。
+
+- 對話跑在 group model 上，group model 回報的是 availability 第一順位的 window（平台預設 workers-ai glm-5.3，1,048,576），blocking 門檻 `window - reserveTokens` 在平台上碰不到。每一輪實際可能被路由到 window 較小的成員，例如 131,072 的 glm-4.7-flash 或老師自備 key 的模型；成員回 overflow 時，pi-durable 先壓縮再重送一次（overflow 不走 retry，每個 generation 只壓縮一次）
+- pi-durable 預設的 `keepRecentTokens` 是 20000：估算的整段對話不到 20000 token 時找不到切點，overflow 也不壓縮，那一輪直接失敗。131k 的 glm-4.7-flash 用預設值也會在 overflow 時壓縮，差別主要在 window 小的 BYOK 模型；8000 讓切點較早存在，壓縮後保留最近約 8000 token 的原文，摘要最多用 `reserveTokens` 的 80%
+- 不開背景壓縮：報告與活動畫面讀 `session.messages()`（見已知限制），壓縮點之前的發言會從那裡消失，所以只在不壓縮就會失敗時才壓縮
+- system prompt（`socrates` preamble 與 topic section）每次請求重新 render；摘要的輸入不含 system 訊息，壓縮後的下一次請求照樣送出完整 system prompt；壓縮後 pi-durable 會重新附上完整的 system entry 與 tools，`report_violation` 仍在。`judgment` extension 對每個 run 的 `pi.user` entries 分類（`entries()`，不經 context view），也不受影響
+- token 估算用 pi-ai 的「字元數 / 3.5」，中文會低估，實際保留的原文 token 比 8000 多。window 很小的 BYOK 模型（例如 24k）遇到很長的中文對話，壓縮後重送仍可能 overflow；中文 system prompt 約 9,100 字，8k window 的模型本來就放不下
+- 壓縮要靠 pi-ai 的 `isContextOverflow` 認出成員回的錯誤文字。z.ai、OpenAI、OpenRouter 等有列在它的 pattern 裡，Workers AI 沒有專屬 pattern，glm-4.7-flash 實際 overflow 時回什麼尚未驗證；認不出來時那一輪照舊失敗
+- 測試：`packages/dialogue/test/compaction.test.ts`（1M window 的 faux group model，成員超過上限回 z.ai 的 overflow 錯誤，跑 40 輪）
 
 ### Run deadline（#148/#597）
 
@@ -173,15 +185,15 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 
 ## 已知限制
 
-| 項目                                      | 影響                                                                                                                                                                                                                                                                                                       |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| watch 無 event cursor                     | 重連靠 `from`（window 起點），官方設計                                                                                                                                                                                                                                                                     |
-| 自訂 doc 不 mount `view.docs`             | view 只 mount 內建 doc（`MOUNTED` 列表寫死）；自訂狀態走 custom entry，或 `harness.watchDoc`（per-address watch）                                                                                                                                                                                          |
-| doc / commit 不跨 DO                      | `Session` 綁 storage，`observeCommits` 只見本 DO 的 conversation——跨 DO 聚合（例如老師面板）不能靠 pi doc（#73 調查）                                                                                                                                                                                      |
-| 儲存格式跨 minor 不相容                   | 升級單向門                                                                                                                                                                                                                                                                                                 |
-| DNS rebinding 殘餘                        | websearch 的 SSRF 防護在 URL 層（WHATWG 正規化＋私網/協定/NAT64 檢查）；Workers 無 DNS pre-resolution hook，故依賴：per-hop `validateUrl`＋redirect 目的地須同站（sameSite）＋Workers egress 隔離。2026-11-10 起搜尋與抓取對全網開放（allowlist 與 search-hit 閘門移除），DNS rebinding 殘餘為已接受的邊界 |
-| 同一學生多分頁                            | 兩分頁共用同一 Chat DO：另一分頁 run 失敗的 id-less 廣播會清掉本分頁 pending（單分頁是主流情境，接受）                                                                                                                                                                                                     |
-| report transcript 走 `session.messages()` | `messages()` 回傳「最新 head 之後」的 active context——context 壓力觸發 auto-compaction 後，compaction 點之前的 `app.violation`（合規紀錄）不會進報告。課堂對話規模遠低於 context window（~200 entries vs 1M），觸發需極端長度；未來若成為議題，改由 `entries()` cursor 分頁採收 violations                 |
+| 項目                                      | 影響                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| watch 無 event cursor                     | 重連靠 `from`（window 起點），官方設計                                                                                                                                                                                                                                                                                                                                 |
+| 自訂 doc 不 mount `view.docs`             | view 只 mount 內建 doc（`MOUNTED` 列表寫死）；自訂狀態走 custom entry，或 `harness.watchDoc`（per-address watch）                                                                                                                                                                                                                                                      |
+| doc / commit 不跨 DO                      | `Session` 綁 storage，`observeCommits` 只見本 DO 的 conversation——跨 DO 聚合（例如老師面板）不能靠 pi doc（#73 調查）                                                                                                                                                                                                                                                  |
+| 儲存格式跨 minor 不相容                   | 升級單向門                                                                                                                                                                                                                                                                                                                                                             |
+| DNS rebinding 殘餘                        | websearch 的 SSRF 防護在 URL 層（WHATWG 正規化＋私網/協定/NAT64 檢查）；Workers 無 DNS pre-resolution hook，故依賴：per-hop `validateUrl`＋redirect 目的地須同站（sameSite）＋Workers egress 隔離。2026-11-10 起搜尋與抓取對全網開放（allowlist 與 search-hit 閘門移除），DNS rebinding 殘餘為已接受的邊界                                                             |
+| 同一學生多分頁                            | 兩分頁共用同一 Chat DO：另一分頁 run 失敗的 id-less 廣播會清掉本分頁 pending（單分頁是主流情境，接受）                                                                                                                                                                                                                                                                 |
+| report transcript 走 `session.messages()` | `messages()` 回傳「最新 head 之後」的 active context。路由到的模型回 context overflow 而觸發 compaction（#680）後，compaction 點之前的學生與 AI 發言、以及 `app.violation`（合規紀錄）都不會進報告，活動畫面的輪數也會變少（最後一句不受影響，切點永遠保留最新的學生發言）。只有對話長到超過該模型的 window 才會發生；未來若成為議題，改由 `entries()` cursor 分頁採收 |
 
 ## 來源
 
