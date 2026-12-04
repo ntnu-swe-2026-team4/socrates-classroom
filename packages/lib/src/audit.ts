@@ -20,6 +20,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "admin_user.enable",
   "settings.report_axes",
   "notification.broadcast",
+  "topic_translation.backfill",
+  "topic_translation.source_language",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

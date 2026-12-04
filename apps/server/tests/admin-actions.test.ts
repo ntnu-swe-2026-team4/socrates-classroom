@@ -217,14 +217,14 @@ describe("admin action audit log (#359)", () => {
     });
     const escaped = AdminActionFeedSchema.parse(
       await (
-        await call("/api/admin/actions?target=" + encodeURIComponent("admin_ke%"), { headers: { Cookie: admin } })
+        await call(`/api/admin/actions?target=${encodeURIComponent("admin_ke%")}`, { headers: { Cookie: admin } })
       ).json(),
     );
     expect(escaped.items.length).toBe(1);
     expect(escaped.items[0]?.target).toBe("admin_ke%sentinel");
     const noWildcard = AdminActionFeedSchema.parse(
       await (
-        await call("/api/admin/actions?target=" + encodeURIComponent("admin_keX"), { headers: { Cookie: admin } })
+        await call(`/api/admin/actions?target=${encodeURIComponent("admin_keX")}`, { headers: { Cookie: admin } })
       ).json(),
     );
     expect(noWildcard.items).toEqual([]);
@@ -279,6 +279,45 @@ describe("admin action audit log (#359)", () => {
     });
     expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ title: "稽核測試通知" });
     expect(JSON.stringify(rows)).not.toContain("sk-or-");
+  });
+
+  test("topic translation admin endpoints write audit rows (#658)", async () => {
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, title, statement, summary, prompts, created_at, source_lang)
+       VALUES ('zz_audit_topic', 'u_fx_lin', '稽核主題', '稽核陳述', null, '[]', '2026-01-01', NULL)`,
+    );
+    try {
+      const source = await call(
+        "/api/admin/topics/zz_audit_topic/source-language",
+        jsonInit({ sourceLang: "zh" }, admin),
+      );
+      expect(source.status).toBe(202);
+      let rows = await actions();
+      expect(rows[0]).toMatchObject({
+        actor_id: "u_fx_admin",
+        action: "topic_translation.source_language",
+        target: "topic:zz_audit_topic",
+      });
+      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ sourceLang: "zh", axesLang: null });
+
+      const backfill = await call("/api/admin/topics/backfill?after=zz_audit_", {
+        method: "POST",
+        headers: { Cookie: admin },
+      });
+      expect(backfill.status).toBe(202);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({
+        actor_id: "u_fx_admin",
+        action: "topic_translation.backfill",
+        target: "topic_translation_jobs",
+      });
+      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ after: "zz_audit_", retryFailed: false });
+      expect(JSON.stringify(rows)).not.toContain("sk-or-");
+    } finally {
+      await run(env.DB, "DELETE FROM topic_translation_jobs WHERE topic_id = 'zz_audit_topic'");
+      await run(env.DB, "DELETE FROM topics WHERE id = 'zz_audit_topic'");
+    }
   });
 
   test("key and leg ordering write audit rows without key material (#390)", async () => {
