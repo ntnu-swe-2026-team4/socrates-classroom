@@ -250,7 +250,7 @@ describe("admin action audit log (#359)", () => {
     const userId = str(await user.json(), "id");
     let rows = await actions();
     expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "admin_user.create", target: `user:${userId}` });
-    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ name: "稽核帳號", email: "audit-user@socrates.tw" });
+    expect(payload(rows[0]?.after_json)).toEqual({ name: "稽核帳號", email: "audit-user@socrates.tw" });
 
     const disabled = await call(`/api/admin/users/${userId}`, {
       method: "PATCH",
@@ -260,15 +260,15 @@ describe("admin action audit log (#359)", () => {
     expect(disabled.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "admin_user.disable", target: `user:${userId}` });
-    expect(JSON.parse(String(rows[0]?.before_json))).toEqual({ disabled: false });
-    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ disabled: true });
+    expect(payload(rows[0]?.before_json)).toEqual({ disabled: false });
+    expect(payload(rows[0]?.after_json)).toEqual({ disabled: true });
 
     const settings = await call("/api/admin/settings", putInit({ reportAxes: "teacher" }, admin));
     expect(settings.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "settings.report_axes", target: "settings" });
-    expect(JSON.parse(String(rows[0]?.before_json))).toEqual({ reportAxes: currentAxes });
-    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ reportAxes: "teacher" });
+    expect(payload(rows[0]?.before_json)).toEqual({ reportAxes: currentAxes });
+    expect(payload(rows[0]?.after_json)).toEqual({ reportAxes: "teacher" });
 
     const notification = await call(
       "/api/admin/notifications",
@@ -282,7 +282,7 @@ describe("admin action audit log (#359)", () => {
       action: "notification.broadcast",
       target: `notification:${notificationId}`,
     });
-    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ title: "稽核測試通知" });
+    expect(payload(rows[0]?.after_json)).toEqual({ title: "稽核測試通知" });
     expect(JSON.stringify(rows)).not.toContain("sk-or-");
   });
 
@@ -304,7 +304,7 @@ describe("admin action audit log (#359)", () => {
         action: "topic_translation.source_language",
         target: "topic:zz_audit_topic",
       });
-      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ sourceLang: "zh", axesLang: null });
+      expect(payload(rows[0]?.after_json)).toEqual({ sourceLang: "zh", axesLang: null });
 
       const backfill = await call("/api/admin/topics/backfill?after=zz_audit_", {
         method: "POST",
@@ -317,7 +317,7 @@ describe("admin action audit log (#359)", () => {
         action: "topic_translation.backfill",
         target: "topic_translation_jobs",
       });
-      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ after: "zz_audit_", retryFailed: false });
+      expect(payload(rows[0]?.after_json)).toEqual({ after: "zz_audit_", retryFailed: false });
       expect(JSON.stringify(rows)).not.toContain("sk-or-");
     } finally {
       await run(env.DB, "DELETE FROM topic_translation_jobs WHERE topic_id = 'zz_audit_topic'");
