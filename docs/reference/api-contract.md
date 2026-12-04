@@ -324,7 +324,7 @@ type ServerMessage =
 
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
 - **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成。Admission receipt 代表已受理。串流中的 partial 寫在 `pi.live` doc。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
-- **Run 失敗與逾時（#148/#597）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播無 `id` 的 `llm_unavailable`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
+- **Run 失敗與逾時（#148/#597/#634）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 完成但最後一則助理回覆沒有任何文字（空的 text 區塊或只有 thinking）也算 run 失敗。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播無 `id` 的 `llm_unavailable`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
 - **情緒**：`view.entries` 的 `app.emotion` entry（`{emotion, probabilities, confidence}`，#111）——UI 依機率驅動表情，文字零污染
 - **違規**：`app.violation` entry（`{type, probability, excerpt, source, key}`，`key` 為冪等鍵（conversation＋run window＋text hash），#71/#598）——老師面板讀 D1（#73 輪詢），學生端不消費
 - **歷史**：WS `watch` 首個 view（window 預設最新 50 則 entries）或 `entries` 指令；pi transcript（DO storage）為唯一真相
