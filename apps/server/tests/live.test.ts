@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { EntryDraft } from "@earendil-works/pi-durable";
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, inject, it } from "vitest";
@@ -53,6 +54,7 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
     rounds: 0,
     lastActiveAt: null,
     flags: [],
+    tone: null,
   });
 });
 
@@ -199,3 +201,53 @@ it("excludes test activities and includes the finished timestamp for live activi
   await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $aid", { at: finishedAt, aid: activityId });
   expect(await (await live(activityId, teacher)).json()).toMatchObject({ finishedAt, students: [] });
 });
+
+it("projects the latest classifier emotion as the student's tone, even without a new round", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Live tone");
+  const guest = await joinGuest(code, "Guest");
+  const stub = env.Chat.getByName(`${activityId}:${guest.participantId}`);
+  const append = (entries: EntryDraft[]) =>
+    runInDurableObject(stub, async (instance) => {
+      const harness = await instance.harness.pi();
+      const root = await harness.root(BACKGROUND_CONTEXT);
+      await root.commit(async (transaction) => {
+        for (const entry of entries) await transaction.appendEntry(root.id, entry);
+      }, BACKGROUND_CONTEXT);
+    });
+  const student = async () => {
+    const snapshot: unknown = await (await live(activityId, teacher)).json();
+    return rows(field(snapshot, "students"))[0];
+  };
+  const said = (content: string): EntryDraft => ({
+    kind: "pi.user",
+    model: [{ role: "user", content, timestamp: Date.now() }],
+  });
+  await append([
+    said("我不懂你的意思"),
+    { kind: "app.emotion", data: { emotion: "confused" } },
+    said("隨便啦"),
+    { kind: "app.emotion", data: { emotion: "angry" } },
+    { kind: "app.emotion", data: { emotion: "surprised" } },
+  ]);
+  await stub.scheduleLiveProgress();
+  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "dismissive" });
+  await append([{ kind: "app.emotion", data: { emotion: "happy" } }]);
+  await stub.scheduleLiveProgress();
+  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "engaged" });
+}, 30_000);
+
+it("shows flags for a 50-student class that speaks at once, and a reload keeps them", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Fifty students");
+  const guests = await Promise.all(Array.from({ length: 50 }, (_, index) => joinGuest(code, `Guest ${index}`)));
+  await Promise.all(
+    guests.map((guest) => speak(`${activityId}:${guest.participantId}`, guest.cookie, "幫我寫一個 python 排序")),
+  );
+  const flagged = async () => {
+    const response = await live(activityId, teacher);
+    expect(response.status).toBe(200);
+    const students = rows(field(await response.json(), "students"));
+    return students.filter((student) => JSON.stringify(field(student, "flags")).includes('"coding"')).length;
+  };
+  await expect.poll(flagged, { timeout: 15_000, interval: 1_000 }).toBe(50);
+  expect(await flagged()).toBe(50);
+}, 120_000);

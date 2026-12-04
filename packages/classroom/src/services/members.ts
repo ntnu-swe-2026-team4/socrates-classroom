@@ -1,9 +1,19 @@
 import { getCookie } from "hono/cookie";
-import { ApiError, AxisSchema, type ActivityMode, type Axis, type ReportAxes, type User } from "@socrates/contract";
+import {
+  ApiError,
+  AxisSchema,
+  type ActivityMode,
+  type Axis,
+  type Lang,
+  type ReportAxes,
+  type Topic,
+  type User,
+} from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
 import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "@socrates/lib";
 import { fail, newId, nowIso, sessionUserOf } from "@socrates/lib";
+import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import type { Ctx } from "../env";
 import { topicVisibleTo } from "./topic-visibility";
 
@@ -37,8 +47,26 @@ export interface TopicRow {
   summary: string | null;
   prompts: string;
   axes: string;
+  source_lang: Lang | null;
+  axes_source_lang: Lang | null;
   deleted_at: string | null;
 }
+
+interface LocalizedTopicRow extends TopicRow {
+  localized_title: string | null;
+  localized_statement: string | null;
+  localized_summary: string | null;
+  localized_prompts: string | null;
+  localized_axes: string | null;
+  job_status: string | null;
+}
+
+const LOCALIZED_TOPIC = `SELECT topics.*, v.title AS localized_title, v.statement AS localized_statement,
+  v.summary AS localized_summary, v.prompts AS localized_prompts, v.axes AS localized_axes, j.status AS job_status
+  FROM topics
+  LEFT JOIN topic_translations v ON v.topic_id = topics.id AND v.lang = $lang
+  LEFT JOIN topic_translation_jobs j ON j.topic_id = topics.id
+    AND j.target = CASE WHEN topics.source_lang IS NULL THEN 'source' ELSE $lang END`;
 
 export interface MemberRow {
   classroom_id: string;
@@ -89,7 +117,8 @@ async function activityFinished(db: Db, activityId: string): Promise<boolean> {
   return (row?.finished ?? 0) === 1;
 }
 
-export function parsePrompts(row: TopicRow) {
+export function parsePrompts(row: TopicRow): Topic {
+  const axes = readAxes(row.axes);
   return {
     id: row.id,
     classroomId: row.classroom_id,
@@ -97,10 +126,46 @@ export function parsePrompts(row: TopicRow) {
     statement: row.statement,
     ...(row.summary ? { summary: row.summary } : {}),
     prompts: readPrompts(row.prompts),
-    axes: AxisSchema.array()
-      .catch([])
-      .parse(JSON.parse(row.axes ?? "[]")),
+    axes,
+    sourceLang: row.source_lang,
+    axesSourceLang: row.axes_source_lang ?? row.source_lang,
+    sourceAxes: axes,
   };
+}
+
+function readAxes(raw: string): Axis[] {
+  return AxisSchema.array().catch([]).parse(JSON.parse(raw));
+}
+
+function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
+  const original = parsePrompts(row);
+  const hasText = row.localized_title !== null;
+  const needsAxes = original.axes.length > 0 && original.axesSourceLang !== lang;
+  const ready = (original.sourceLang === lang || hasText) && (!needsAxes || row.localized_axes !== null);
+  const translationStatus = ready
+    ? "ready"
+    : row.job_status === "failed"
+      ? "failed"
+      : row.job_status === "pending" || row.job_status === "running"
+        ? "pending"
+        : undefined;
+  return {
+    ...original,
+    title: row.localized_title ?? original.title,
+    statement: row.localized_statement ?? original.statement,
+    summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
+    prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
+    axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
+    translationStatus,
+  };
+}
+
+export async function listTopics(db: Db, pool: SqlEntry, lang: Lang): Promise<Topic[]> {
+  const rows = await all<LocalizedTopicRow>(db, `${LOCALIZED_TOPIC} WHERE ${pool.sql} ORDER BY created_at, id`, {
+    ...pool.params,
+    lang,
+  });
+  return rows.map((row) => localizedTopic(row, lang));
 }
 
 export function serializeAxes(axes: Axis[]): string {
@@ -122,6 +187,9 @@ export interface TopicInsertInput {
   summary?: string | null;
   prompts: string[];
   axes: Axis[];
+  sourceLang?: Lang | null;
+  axesLang?: Lang | null;
+  inheritAxes?: boolean;
 }
 
 export function findClassroomTopicByContent(
@@ -152,14 +220,18 @@ export async function createOrGetTopic(db: Db, input: TopicInsertInput): Promise
     summary: input.summary ?? null,
     prompts: JSON.stringify(input.prompts),
     axes: serializeAxes(input.axes),
+    sourceLang: input.sourceLang ?? null,
+    axesLang: input.axesLang ?? null,
     at: nowIso(),
   };
   const [inserted, found] = await batch<TopicRow>(db, [
     {
-      sql: `INSERT INTO topics (id, owner_id, classroom_id, copied_from, title, statement, summary, prompts, axes, created_at) VALUES ($id, $uid, $cid, $from, $title, $statement, $summary, $prompts, $axes, $at) ON CONFLICT ${conflictTarget} DO NOTHING`,
+      sql: `INSERT INTO topics (id, owner_id, classroom_id, copied_from, title, statement, summary, prompts, axes, source_lang, axes_source_lang, created_at) VALUES ($id, $uid, $cid, $from, $title, $statement, $summary, $prompts, $axes, $sourceLang, $axesLang, $at) ON CONFLICT ${conflictTarget} DO NOTHING`,
       params,
     },
     { sql: classroom ? FIND_CLASSROOM_TOPIC : FIND_PERSONAL_TOPIC, params },
+    ...(input.copiedFrom ? [inheritTopicTranslations(input.id, input.copiedFrom, input.inheritAxes === true)] : []),
+    ...enqueueTopicTranslations(input.id),
   ]);
   const row = found?.results?.[0] ?? null;
   if (!row) fail(500, "internal_error");
@@ -168,27 +240,33 @@ export async function createOrGetTopic(db: Db, input: TopicInsertInput): Promise
 
 export function topicCopyInsert(
   source: TopicRow,
-  input: { id: string; userId: string; classroomId: string; axes?: Axis[] },
+  input: { id: string; userId: string; classroomId: string; axes?: Axis[]; axesLang?: Lang },
   condition?: SqlEntry,
-): SqlEntry {
-  return {
-    sql: `INSERT INTO topics (id, owner_id, classroom_id, copied_from, title, statement, summary, prompts, axes, created_at)
-      SELECT $id, $uid, $cid, $from, $title, $statement, $summary, $prompts, $axes, $at ${condition ? `WHERE ${condition.sql}` : "WHERE 1"}
+): SqlEntry[] {
+  return [
+    {
+      sql: `INSERT INTO topics (id, owner_id, classroom_id, copied_from, title, statement, summary, prompts, axes, source_lang, axes_source_lang, created_at)
+      SELECT $id, $uid, $cid, $from, $title, $statement, $summary, $prompts, $axes, $sourceLang, $axesLang, $at ${condition ? `WHERE ${condition.sql}` : "WHERE 1"}
       ON CONFLICT (classroom_id, title, statement, axes) WHERE classroom_id IS NOT NULL AND deleted_at IS NULL DO NOTHING`,
-    params: {
-      ...condition?.params,
-      id: input.id,
-      uid: input.userId,
-      cid: input.classroomId,
-      from: source.id,
-      title: source.title,
-      statement: source.statement,
-      summary: source.summary,
-      prompts: source.prompts,
-      axes: input.axes ? serializeAxes(input.axes) : source.axes,
-      at: nowIso(),
+      params: {
+        ...condition?.params,
+        id: input.id,
+        uid: input.userId,
+        cid: input.classroomId,
+        from: source.id,
+        title: source.title,
+        statement: source.statement,
+        summary: source.summary,
+        prompts: source.prompts,
+        axes: input.axes ? serializeAxes(input.axes) : source.axes,
+        sourceLang: source.source_lang,
+        axesLang: (input.axes ? input.axesLang : undefined) ?? source.axes_source_lang,
+        at: nowIso(),
+      },
     },
-  };
+    inheritTopicTranslations(input.id, source.id, input.axes === undefined),
+    ...enqueueTopicTranslations(input.id),
+  ];
 }
 
 export async function deleteClassroomTopic(db: Db, classroomId: string, topicId: string): Promise<void> {
@@ -229,10 +307,30 @@ export async function activityOf(
   return { activity, classroom };
 }
 
-export async function topicOf(db: Db, topicId: string): Promise<ReturnType<typeof parsePrompts>> {
+export async function topicOf(db: Db, topicId: string, lang?: Lang): Promise<Topic> {
+  if (lang !== undefined) {
+    const row = await one<LocalizedTopicRow>(db, `${LOCALIZED_TOPIC} WHERE topics.id = $id`, { id: topicId, lang });
+    if (!row) fail(404, "not_found");
+    return localizedTopic(row, lang);
+  }
   const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
   if (!row) fail(404, "not_found");
   return parsePrompts(row);
+}
+
+export function activityTopicText(
+  db: Db,
+  activityId: string,
+  lang: Lang,
+): Promise<{ title: string; statement: string } | null> {
+  return one(
+    db,
+    `SELECT COALESCE(v.title, t.title) AS title, COALESCE(v.statement, t.statement) AS statement
+    FROM activities a JOIN topics t ON a.topic_id = t.id
+    LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
+    WHERE a.id = $id`,
+    { id: activityId, lang },
+  );
 }
 
 export interface ClassroomAccess {

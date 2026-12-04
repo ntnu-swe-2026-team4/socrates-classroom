@@ -68,7 +68,10 @@ export class LiveProgressProjection {
     const root = await pi.conversation(ROOT_CONVERSATION_ID, BACKGROUND_CONTEXT);
     const published = this.state.storage.kv.get<LiveProgress>(LIVE_PROGRESS_KEY);
     const scanning = this.state.storage.kv.get<LiveProgress>(LIVE_PROGRESS_SCAN_KEY);
-    const previous = scanning ?? published ?? { lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [] };
+    const previous = {
+      tone: null,
+      ...(scanning ?? published ?? { lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [] }),
+    };
     const page = await root?.entries(
       { order: "ascending", minEntryId: entryIdOf(previous.lastEntryId + 1) },
       LIVE_PROGRESS_PAGE_SIZE,
@@ -83,6 +86,7 @@ export class LiveProgressProjection {
     if (
       !published ||
       next.rounds !== published.rounds ||
+      next.tone !== (published.tone ?? null) ||
       next.flags.some((flag) => !published.flags.some(({ id }) => id === flag.id))
     ) {
       await this.sink.save(this.db, name.activityId, name.participantId, next);

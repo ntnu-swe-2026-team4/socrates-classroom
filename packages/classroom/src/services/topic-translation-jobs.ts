@@ -1,0 +1,278 @@
+import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
+import { type Lang, LangSchema, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
+import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
+import { z } from "zod";
+import type { ClassroomEnv } from "../env";
+import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
+import { enqueueTopicTranslations } from "./topic-translation-sql";
+
+const JOBS_PER_TICK = 4;
+const MAX_ATTEMPTS = 3;
+// Outlast the scheduled invocation so another Worker cannot claim its live job.
+const LEASE_MS = 16 * 60_000;
+const BACKFILL_PAGE_SIZE = 25;
+const INITIAL_BACKOFF_MS = 60_000;
+
+const detectedLanguage = LangSchema.nullable();
+const detectionSchema = z.strictObject({ sourceLang: detectedLanguage, axesSourceLang: detectedLanguage });
+const translatedText = TopicCreateInputSchema.pick({ title: true, statement: true, prompts: true })
+  .extend({
+    summary: z.string().trim().min(1).max(500).nullable(),
+  })
+  .strict();
+const translatedTopic = translatedText.extend({ axes: TopicAxesInputSchema });
+const translatedAxes = z.strictObject({ axes: TopicAxesInputSchema });
+
+interface ClaimedJob {
+  topic_id: string;
+  target: Lang | "source";
+  attempts: number;
+  lease_token: string;
+}
+
+interface SourceTopic {
+  teacher_id: string | null;
+  source_lang: Lang | null;
+  axes_source_lang: Lang | null;
+  title: string;
+  statement: string;
+  summary: string | null;
+  prompts: string;
+  axes: string;
+  translated_title: string | null;
+  translated_axes: string | null;
+}
+
+type TranslationFailure = "invalid_output" | "profile_failed";
+
+class TranslationError extends Error {
+  constructor(readonly code: TranslationFailure) {
+    super(code);
+  }
+}
+
+export async function backfillTopicTranslations(db: Db, after: string, retryFailed: boolean) {
+  const rows = await all<{ id: string }>(
+    db,
+    `SELECT t.id FROM topics t WHERE t.id > $after
+      AND (t.deleted_at IS NULL OR EXISTS (SELECT 1 FROM activities a WHERE a.topic_id = t.id))
+      ORDER BY t.id LIMIT $limit`,
+    { after, limit: BACKFILL_PAGE_SIZE + 1 },
+  );
+  const ids = rows.slice(0, BACKFILL_PAGE_SIZE).map(({ id }) => id);
+  const nextCursor = rows.length > BACKFILL_PAGE_SIZE ? (ids.at(-1) ?? null) : null;
+  if (ids.length === 0) return { scanned: 0, queued: 0, retried: 0, nextCursor };
+
+  const enqueue = ids.flatMap(enqueueTopicTranslations);
+  const work = retryFailed
+    ? [
+        ...enqueue,
+        {
+          sql: `UPDATE topic_translation_jobs SET status = 'pending', attempts = 0, available_at = $at, last_error = NULL
+              WHERE status = 'failed' AND topic_id IN (SELECT value FROM json_each($ids))`,
+          params: { at: Date.now(), ids: JSON.stringify(ids) },
+        },
+      ]
+    : enqueue;
+  const result = await batch(db, work);
+  return {
+    scanned: ids.length,
+    queued: result.slice(0, enqueue.length).reduce((count, item) => count + item.meta.changes, 0),
+    retried: retryFailed ? (result.at(-1)?.meta.changes ?? 0) : 0,
+    nextCursor,
+  };
+}
+
+async function claimJob(db: Db, at: number): Promise<ClaimedJob | null> {
+  return one<ClaimedJob>(
+    db,
+    `UPDATE topic_translation_jobs
+        SET status = 'running', attempts = attempts + 1, available_at = NULL,
+            lease_token = $token, lease_until = $until
+      WHERE (topic_id, target) = (
+        SELECT topic_id, target FROM topic_translation_jobs
+        WHERE attempts < $cap AND ((status = 'pending' AND available_at <= $at) OR (status = 'running' AND lease_until <= $at))
+        ORDER BY COALESCE(available_at, lease_until), topic_id, target LIMIT 1
+      ) RETURNING topic_id, target, attempts, lease_token`,
+    { at, cap: MAX_ATTEMPTS, token: crypto.randomUUID(), until: at + LEASE_MS },
+  );
+}
+
+function jobKey(job: ClaimedJob) {
+  return { id: job.topic_id, target: job.target, token: job.lease_token };
+}
+
+const ownsLeaseSql = `SELECT 1 FROM topic_translation_jobs
+  WHERE topic_id = $id AND target = $target AND status = 'running' AND lease_token = $token`;
+
+async function profileJson(env: ClassroomEnv, teacherId: string | null, input: object): Promise<unknown> {
+  let text: string;
+  try {
+    const { harness, endpoint } = await openClassroomHarness(env, "topic-translate");
+    text = profileTextOf(
+      await runProfile(harness, endpoint, CLASSROOM_PROFILES["topic-translate"], JSON.stringify(input), teacherId),
+    );
+  } catch {
+    throw new TranslationError("profile_failed");
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new TranslationError("invalid_output");
+  }
+}
+
+function originalText(topic: SourceTopic) {
+  return {
+    title: topic.title,
+    statement: topic.statement,
+    summary: topic.summary?.trim() ? topic.summary : null,
+    prompts: z.array(z.string()).parse(JSON.parse(topic.prompts)),
+  };
+}
+
+function originalAxes(topic: SourceTopic) {
+  return TopicAxesInputSchema.parse(JSON.parse(topic.axes));
+}
+
+async function detectSource(env: ClassroomEnv, job: ClaimedJob, source: SourceTopic): Promise<SqlEntry[]> {
+  if (source.source_lang !== null) return enqueueTopicTranslations(job.topic_id);
+
+  const axes = originalAxes(source);
+  const output = detectionSchema.safeParse(
+    await profileJson(env, source.teacher_id, {
+      operation: "detect",
+      topic: originalText(source),
+      ...(axes.length && source.axes_source_lang === null ? { axes } : {}),
+    }),
+  );
+  if (
+    !output.success ||
+    output.data.sourceLang === null ||
+    (axes.length && !source.axes_source_lang && !output.data.axesSourceLang)
+  ) {
+    throw new TranslationError("invalid_output");
+  }
+  return [
+    {
+      sql: `UPDATE topics SET source_lang = $source, axes_source_lang = COALESCE(axes_source_lang, $axes)
+          WHERE id = $id AND source_lang IS NULL AND EXISTS (${ownsLeaseSql})`,
+      params: { ...jobKey(job), source: output.data.sourceLang, axes: axes.length ? output.data.axesSourceLang : null },
+    },
+    ...enqueueTopicTranslations(job.topic_id),
+  ];
+}
+
+async function translate(env: ClassroomEnv, job: ClaimedJob, target: Lang, source: SourceTopic): Promise<SqlEntry[]> {
+  if (source.source_lang === null) throw new TranslationError("invalid_output");
+  const topic = target !== source.source_lang && source.translated_title === null ? originalText(source) : null;
+  const axesLanguage = source.axes_source_lang ?? source.source_lang;
+  const axes = target !== axesLanguage && source.translated_axes === null ? originalAxes(source) : [];
+  const needsAxes = axes.length > 0;
+  if (!topic && !needsAxes) return [];
+
+  const output = await profileJson(env, source.teacher_id, {
+    operation: "translate",
+    targetLang: target,
+    ...(topic ? { sourceLang: source.source_lang, topic } : {}),
+    ...(needsAxes ? { axesSourceLang: axesLanguage, axes } : {}),
+  });
+  const schema = topic ? (needsAxes ? translatedTopic : translatedText) : translatedAxes;
+  const parsed = schema.safeParse(output);
+  if (!parsed.success) throw new TranslationError("invalid_output");
+  const data = parsed.data;
+  const text = "title" in data ? data : null;
+  const translated = "axes" in data ? data.axes : null;
+  if (
+    text &&
+    topic &&
+    (text.prompts.length !== topic.prompts.length || (text.summary === null) !== (topic.summary === null))
+  ) {
+    throw new TranslationError("invalid_output");
+  }
+  if (translated && translated.length !== axes.length) throw new TranslationError("invalid_output");
+
+  return [
+    {
+      sql: `INSERT INTO topic_translations (topic_id, lang, title, statement, summary, prompts, axes)
+          SELECT $id, $target, $title, $statement, $summary, $prompts, $axes WHERE EXISTS (${ownsLeaseSql})
+          ON CONFLICT (topic_id, lang) DO UPDATE SET
+            title = COALESCE(topic_translations.title, excluded.title),
+            statement = COALESCE(topic_translations.statement, excluded.statement),
+            summary = COALESCE(topic_translations.summary, excluded.summary),
+            prompts = COALESCE(topic_translations.prompts, excluded.prompts),
+            axes = COALESCE(topic_translations.axes, excluded.axes)`,
+      params: {
+        ...jobKey(job),
+        title: text?.title ?? null,
+        statement: text?.statement ?? null,
+        summary: text?.summary ?? null,
+        prompts: text ? JSON.stringify(text.prompts) : null,
+        axes: translated ? JSON.stringify(translated) : null,
+      },
+    },
+  ];
+}
+
+async function failJob(db: Db, job: ClaimedJob, code: TranslationFailure) {
+  const retry = job.attempts < MAX_ATTEMPTS;
+  await run(
+    db,
+    `UPDATE topic_translation_jobs
+        SET status = $status, available_at = $at, last_error = $code, lease_token = NULL, lease_until = NULL
+      WHERE topic_id = $id AND target = $target AND status = 'running' AND lease_token = $token`,
+    {
+      ...jobKey(job),
+      status: retry ? "pending" : "failed",
+      at: retry ? Date.now() + INITIAL_BACKOFF_MS * 2 ** (job.attempts - 1) : null,
+      code,
+    },
+  );
+}
+
+async function processJob(env: ClassroomEnv, job: ClaimedJob): Promise<void> {
+  const source = await one<SourceTopic>(
+    env.DB,
+    `SELECT COALESCE(t.owner_id, c.teacher_id) AS teacher_id, t.source_lang, t.axes_source_lang,
+            t.title, t.statement, t.summary, t.prompts, t.axes, v.title AS translated_title, v.axes AS translated_axes
+     FROM topics t LEFT JOIN classrooms c ON c.id = t.classroom_id
+     LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $target
+     WHERE t.id = $id`,
+    jobKey(job),
+  );
+  if (!source) return;
+
+  let writes: SqlEntry[];
+  try {
+    writes =
+      job.target === "source" ? await detectSource(env, job, source) : await translate(env, job, job.target, source);
+  } catch (error) {
+    const code = error instanceof TranslationError ? error.code : "invalid_output";
+    await failJob(env.DB, job, code);
+    return;
+  }
+  await batch(env.DB, [
+    ...writes,
+    {
+      sql: `UPDATE topic_translation_jobs SET status = 'ready', available_at = NULL, last_error = NULL,
+          lease_token = NULL, lease_until = NULL
+          WHERE topic_id = $id AND target = $target AND status = 'running' AND lease_token = $token`,
+      params: jobKey(job),
+    },
+  ]);
+}
+
+export async function processTopicTranslationJobs(env: ClassroomEnv): Promise<void> {
+  await run(
+    env.DB,
+    `UPDATE topic_translation_jobs SET status = 'failed', available_at = NULL, last_error = 'lease_expired',
+          lease_token = NULL, lease_until = NULL
+     WHERE status = 'running' AND attempts >= $cap AND lease_until <= $at`,
+    { cap: MAX_ATTEMPTS, at: Date.now() },
+  );
+  for (let processed = 0; processed < JOBS_PER_TICK; processed += 1) {
+    const job = await claimJob(env.DB, Date.now());
+    if (!job) return;
+    await processJob(env, job);
+  }
+}

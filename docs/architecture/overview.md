@@ -41,7 +41,7 @@ flowchart TD
 
         AGENT -->|"thread-per-DO"| CHAT["Chat / SoloChat DO（packages/dialogue）"]
         CHAT --> PH["PiHarness（pi-durable：transcript／admission／retry／crash recovery）"]
-        PH --> REG["registry（extensions：socrates／avatar／judgment／websearch／btw）"]
+        PH --> REG["registry（extensions：socrates／avatar／judgment／websearch／conclusion／btw）"]
         PH --> MODELS["@socrates/gateway createEndpoint（group model + fallback legs）"]
         CHAT -->|"app.emotion／app.violation entry"| VIEW["view + chord ops → WS"]
         CHAT -->|"對話投影"| DB
@@ -110,19 +110,20 @@ flowchart BT
     WEB --> CONTRACT
 ```
 
-| 路徑                  | 職責                                                                                                                                                                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web/`           | 唯一 deployable 全端 Vite + Cloudflare 專案（React SPA + `cloudflare.config.ts`，打包 `apps/server/src/index.ts`）                                                                                                                     |
-| `apps/server/`        | 超薄 composition root（`index.ts`、`app.ts`、`rpc.ts`、`env.ts`、`routes/dev.ts`、`seed.ts`）、`providers.config.yaml`、`migrations/` 與整合測試（`tests/`）                                                                           |
-| `packages/contract/`  | 前後端共享契約（Zod schemas、`ErrorCode`、`Lang`、報告型別、WS 協定與 `parseServerMessage`）                                                                                                                                           |
-| `packages/lib/`       | 無狀態原語：`d1.ts`（唯一 D1 介面）、`http.ts`、`session.ts`、`principal.ts`（edge↔DO 身份契約）、`mail.ts`、`messages.ts`、`pagination.ts`、`audit.ts`、`crypto.ts`                                                                   |
-| `packages/gateway/`   | 去業務化 AI gateway：`endpoint/`（`createEndpoint` 契約與 adapter）、`gateway/`（`gateway-schema`、`config.gen`、`ledger`、`router`、`usage`、`quota-alerts`）、`routing-ledger.ts` DO、`credentials.ts`、`secret-box.ts`、`ai-run.ts` |
-| `packages/agent/`     | Pi runtime 執行層（零 Hono、零 Workers types）：`agents/profiles.ts`（`runProfile`）、`extensions/websearch/`、`clef-prompt.ts`、`faux-replay.ts`                                                                                      |
-| `packages/auth/`      | 帳號與權限域：`oauth.ts`、`rate-limiter.ts` DO、`routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                         |
-| `packages/classroom/` | 教室與報告域：`classroom-events.ts`／`report-runner.ts` DO、`services/`（`topic-visibility`、`activity-live`、`members`、`settings`）、`extensions/report-submit.ts`、`prompts/`（`*.md`＋`inputs.ts`）、`profiles.ts`、`routes/`      |
-| `packages/dialogue/`  | 蘇格拉底對話引擎：`chat.ts`／`solo-chat.ts` DO、`dialogue-core.ts`、`live-progress.ts`、`ws/`、`extensions/{socrates,avatar,judgment,btw}`、`prompts/`（`*.md`＋`assemble.ts`）、`profiles.ts`、`routes/{solo,voice,lookup}.ts`        |
-| `.github/`            | `workflows/{ci,deploy,release}.yml` 與共用 `actions/gate/action.yml`                                                                                                                                                                   |
-| `docs/`               | SSOT 文件樹與 `changelog.d/` fragments（治理規則見 [`docs/AGENTS.md`](../AGENTS.md)）                                                                                                                                                  |
+| 路徑                  | 職責                                                                                                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web/`           | 唯一 deployable 全端 Vite + Cloudflare 專案（React SPA + `cloudflare.config.ts`，打包 `apps/server/src/index.ts`）                                                                                                                         |
+| `apps/server/`        | 超薄 composition root（`index.ts`、`app.ts`、`rpc.ts`、`env.ts`、`routes/dev.ts`、`seed.ts`）、`providers.config.yaml`、`migrations/` 與整合測試（`tests/`）                                                                               |
+| `packages/contract/`  | 前後端共享契約（Zod schemas、`ErrorCode`、`Lang`、報告型別、WS 協定與 `parseServerMessage`）                                                                                                                                               |
+| `packages/lib/`       | 無狀態原語：`d1.ts`（唯一 D1 介面）、`http.ts`、`session.ts`、`principal.ts`（edge↔DO 身份契約）、`mail.ts`、`messages.ts`、`pagination.ts`、`audit.ts`、`crypto.ts`                                                                       |
+| `packages/gateway/`   | 去業務化 AI gateway：`endpoint/`（`createEndpoint` 契約與 adapter）、`gateway/`（`gateway-schema`、`config.gen`、`ledger`、`router`、`usage`、`quota-alerts`）、`routing-ledger.ts` DO、`credentials.ts`、`secret-box.ts`、`ai-run.ts`     |
+| `packages/agent/`     | Pi runtime 執行層（零 Hono、零 Workers types）：`agents/profiles.ts`（`runProfile`）、`extensions/websearch/`、`clef-prompt.ts`、`faux-replay.ts`                                                                                          |
+| `packages/auth/`      | 帳號與權限域：`oauth.ts`、`rate-limiter.ts` DO、`routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                             |
+| `packages/classroom/` | 教室與報告域：`classroom-events.ts`／`report-runner.ts` DO、`services/`（`topic-visibility`、`activity-live`、`members`、`settings`）、`extensions/report-submit.ts`、`prompts/`（`*.md`＋`inputs.ts`）、`profiles.ts`、`routes/`          |
+| `packages/dialogue/`  | 蘇格拉底對話引擎：`chat.ts`／`solo-chat.ts` DO、`dialogue-core.ts`、`live-progress.ts`、`ws/`、`extensions/{socrates,avatar,judgment,conclusion,btw}`、`prompts/`（`*.md`＋`assemble.ts`）、`profiles.ts`、`routes/{solo,voice,lookup}.ts` |
+| `.github/`            | `workflows/{ci,deploy,release}.yml` 與共用 `actions/gate/action.yml`                                                                                                                                                                       |
+| `docs/`               | SSOT 文件樹與 `changelog.d/` fragments（治理規則見 [`docs/AGENTS.md`](../AGENTS.md)）                                                                                                                                                      |
+> > > > > > > origin/main
 
 ## 3. Worker 組裝與共用原語（`apps/server` + `packages/lib`）
 
@@ -164,7 +165,7 @@ export interface Db {
 一個對話執行緒一個 instance（`/agents/chat/:name`、`/agents/solo-chat/:name`）。內部組成：
 
 - `PiHarness`＋`Lifecycle`：pi-durable 的宿主（transcript／admission／retry／crash recovery 全在 pi，見 [`pi-durable.md`](./pi-durable.md)）
-- `registry`（per-object field，官方要求）：裝對話 extensions（`socrates`／`avatar`／`judgment`／`websearch`／`btw`）——均吃極窄 injected ports，零 `Env`/D1 耦合
+- `registry`（per-object field，官方要求）：裝對話 extensions（`socrates`／`avatar`／`judgment`／`websearch`／`conclusion`／`btw`）——均吃極窄 injected ports，零 `Env`/D1 耦合
 - `models`（由 `@socrates/gateway` `createEndpoint` 提供）：group model 與 fallback legs 綁在 model object 上（symbol 機制，[`pi-durable.md`](./pi-durable.md#fallback-legs)）
 - `packages/dialogue/src/ws/sockets.ts`：transport glue——`watch`(view+chord ops)／`submit`(whenBusy: reject)／`entries`；`onStart` reattach
 
@@ -238,6 +239,14 @@ provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoi
 - **teacher_keys**：`teacher_keys(user_id, provider_id)` 一對一（AES-GCM，金鑰為 Worker secret `BYOK_ENC_KEY`），`sort_order` 為 gateway 的 provider 鏈序（#82）
 - **DO SQLite**：只有 pi 自己的 `pi_*` 表，應用程式不讀寫——agent 狀態與產品資料分離（D2）
 - **保留政策**：AI Gateway log/cache 關閉；Worker 觀測 log 不含 prompt 內容（judgment sink 只記 type/source）
+
+### 題目翻譯
+
+Migration `031_topic_translation.sql` 為 `topics` 新增 `source_lang`、`axes_source_lang`，沿用原文與 #383 的 partial unique indexes。`topic_translations` 以 `(topic_id, lang)` 儲存完成的文字與軸譯文。`topic_translation_jobs` 記錄來源語言辨識及各語言翻譯的狀態，與新題在同一 D1 `batch()` 提交。
+
+Worker 的 Cron Trigger 每分鐘處理一小批到期工作。D1 conditional update 取得有期限的 lease，寫入結果時依 token 確認工作仍由該次執行持有。暫時失敗經 backoff 重試。`packages/classroom` 的 `topic-translate` profile 使用 `runProfile` 與既有 [`createEndpoint` 契約](../reference/providers.md#9-createendpoint-契約)，依題目作者選擇 chain。無作者的系統題使用既有 admin BYOK 與 platform 路徑。管理端點將舊題排入同一流程。 [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+
+Classroom 負責讀取指定語言的題目。`apps/server` 以 port 注入 Dialogue，Socrates 在組裝 prompt 時依學生語言取得 `title` 與 `statement`。報告的立場軸使用 canonical 資料以維持位置對應。
 
 ## 7. 型別共享（`packages/contract` + Hono RPC）
 

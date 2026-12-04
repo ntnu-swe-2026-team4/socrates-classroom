@@ -9,6 +9,7 @@ import type { Lang } from "@socrates/contract";
 import type { LiveProgressSink } from "./live-progress-types";
 import { LIVE_PROGRESS_JOB, LiveProgressProjection } from "./live-progress";
 import { forkBtw } from "./extensions/btw";
+import { DialogueConclusion } from "./conclusion";
 import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
@@ -34,6 +35,12 @@ class ActivityFinishedError extends Error {
 export interface ChatPorts {
   readonly liveProgressSink: LiveProgressSink;
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
+  readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
+  readonly participantOf: (
+    db: D1Database,
+    activityId: string,
+    participantId: string,
+  ) => Promise<{ kind: "member" | "guest" | "teacher"; user_id: string | null } | null>;
 }
 
 export class Chat extends DurableObject<DialogueEnv> {
@@ -45,6 +52,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     credentialOwner: () => this.teacherId(),
     getLang: () => this.studentLang(),
     getTopic: () => this.topic(),
+    onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -54,6 +62,8 @@ export class Chat extends DurableObject<DialogueEnv> {
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
   );
 
+  readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);
+
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = this.principalOf(request);
@@ -62,19 +72,26 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
-    openBtw: () => forkBtw(this.core.harness, this.core.btw),
+    openBtw: () => {
+      this.conclusion.assertOpen();
+      return forkBtw(this.core.harness, this.core.btw);
+    },
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     connectionsOf: () => this.webSockets.getConnections(),
+    conclude: () => this.conclusion.conclude(),
+    conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
   readonly liveProgress: LiveProgressProjection;
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
+  readonly #activityTopicText: ChatPorts["activityTopicText"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
     this.#teacherOfActivity = ports.teacherOfActivity;
+    this.#activityTopicText = ports.activityTopicText;
     this.liveProgress = new LiveProgressProjection(
       this.ctx,
       this.env.DB,
@@ -133,13 +150,8 @@ export class Chat extends DurableObject<DialogueEnv> {
       return null;
     }
     try {
-      const topic =
-        (await one<Topic>(
-          this.env.DB,
-          "SELECT t.title, t.statement FROM activities a JOIN topics t ON t.id = a.topic_id WHERE a.id = $id",
-          { id: name.activityId },
-        )) ?? null;
-      this.#topicCache = { kind: "loaded", topic };
+      const topic = await this.#activityTopicText(this.env.DB, name.activityId, await this.studentLang());
+      this.#topicCache = emptyTopicCache();
       return topic;
     } catch (error) {
       console.warn("[chat] topic load failed", error instanceof Error ? error.name : typeof error);
@@ -159,6 +171,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+    this.conclusion.assertOpen();
     const name = parseChatThreadName(this.ctx.id.name);
     const activity = name
       ? await one<{ finished_at: string | null; mode: string }>(

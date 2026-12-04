@@ -4,6 +4,8 @@ import {
   LiveFlagSchema,
   type LiveProgress,
   type LiveFlag,
+  type LiveTone,
+  LiveToneSchema,
   type StudentLive,
 } from "@socrates/contract";
 import { z } from "zod";
@@ -13,6 +15,16 @@ export type { LiveProgress };
 
 const LIVE_ACTIVE_WINDOW_MS = 120_000;
 const StoredFlagsSchema = z.array(LiveFlagSchema);
+const toneOfEmotion = new Map<unknown, LiveTone>([
+  ["happy", "engaged"],
+  ["neutral", "neutral"],
+  ["confused", "confused"],
+  ["angry", "dismissive"],
+]);
+
+function toneOf(data: unknown): LiveTone | undefined {
+  return data && typeof data === "object" && "emotion" in data ? toneOfEmotion.get(data.emotion) : undefined;
+}
 
 export type StudentLiveStatus = StudentLive["status"];
 
@@ -20,6 +32,7 @@ export interface LiveProgressRow {
   rounds: number | null;
   last_active_at: number | null;
   flags: string | null;
+  tone: string | null;
 }
 
 export interface NormalizedLiveRow {
@@ -27,6 +40,7 @@ export interface NormalizedLiveRow {
   rounds: number | null;
   lastActiveAt: string | null;
   flags: LiveFlag[] | null;
+  tone: LiveTone | null;
 }
 
 export function studentLiveStatusOf(
@@ -43,13 +57,15 @@ export function studentLiveStatusOf(
 export function normalizeLiveRow(row: LiveProgressRow, options: { legacy: boolean; now: number }): NormalizedLiveRow {
   const rounds = row.rounds ?? (options.legacy ? null : 0);
   const status = studentLiveStatusOf(rounds, row.last_active_at, options.now);
-  if (status === "unknown") return { status, rounds: null, lastActiveAt: null, flags: null };
+  if (status === "unknown") return { status, rounds: null, lastActiveAt: null, flags: null, tone: null };
   const flags = StoredFlagsSchema.safeParse(JSON.parse(row.flags ?? "[]"));
+  const tone = LiveToneSchema.safeParse(row.tone);
   return {
     status,
     rounds,
     lastActiveAt: row.last_active_at === null ? null : new Date(row.last_active_at).toISOString(),
     flags: flags.success ? flags.data : [],
+    tone: tone.success ? tone.data : null,
   };
 }
 
@@ -66,7 +82,7 @@ export function backfillTargets(students: readonly StudentLive[], bucket: number
 }
 
 export function appendLiveEntries(progress: LiveProgress, entries: readonly EntryRecord[]): LiveProgress {
-  let { lastEntryId, rounds, lastActiveAt } = progress;
+  let { lastEntryId, rounds, lastActiveAt, tone } = progress;
   const flags = new Map(progress.flags.map((flag) => [flag.type, flag]));
   for (const entry of entries) {
     lastEntryId = entry.id;
@@ -82,19 +98,20 @@ export function appendLiveEntries(progress: LiveProgress, entries: readonly Entr
       const parsed = LiveFlagSchema.safeParse({ id: String(entry.id), type: type ?? "other" });
       if (parsed.success) flags.set(parsed.data.type, parsed.data);
     }
+    if (entry.kind === "app.emotion") tone = toneOf(entry.data) ?? tone;
   }
-  return { lastEntryId, rounds, lastActiveAt, flags: [...flags.values()] };
+  return { lastEntryId, rounds, lastActiveAt, flags: [...flags.values()], tone };
 }
 
 export async function saveLiveProgress(db: Db, activityId: string, participantId: string, progress: LiveProgress) {
   await run(
     db,
-    `INSERT INTO activity_live_progress (activity_id, participant_id, last_entry_id, rounds, last_active_at, flags)
-     SELECT activity_id, id, $entry, $rounds, $active, $flags
+    `INSERT INTO activity_live_progress (activity_id, participant_id, last_entry_id, rounds, last_active_at, flags, tone)
+     SELECT activity_id, id, $entry, $rounds, $active, $flags, $tone
      FROM activity_participants WHERE activity_id = $aid AND id = $pid AND kind != 'teacher'
      ON CONFLICT(activity_id, participant_id) DO UPDATE SET
        last_entry_id = excluded.last_entry_id, rounds = excluded.rounds,
-       last_active_at = excluded.last_active_at, flags = excluded.flags
+       last_active_at = excluded.last_active_at, flags = excluded.flags, tone = excluded.tone
      WHERE activity_live_progress.last_entry_id < excluded.last_entry_id`,
     {
       aid: activityId,
@@ -103,6 +120,7 @@ export async function saveLiveProgress(db: Db, activityId: string, participantId
       rounds: progress.rounds,
       active: progress.lastActiveAt,
       flags: JSON.stringify(progress.flags),
+      tone: progress.tone,
     },
   );
 }
@@ -118,7 +136,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, a.finished_at, a.live_projection_legacy,
-            s.rounds, s.last_active_at, s.flags
+            s.rounds, s.last_active_at, s.flags, s.tone
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN activity_live_progress s ON s.activity_id = p.activity_id AND s.participant_id = p.id
@@ -144,6 +162,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       rounds: normalized.rounds,
       lastActiveAt: normalized.lastActiveAt,
       flags: normalized.flags,
+      tone: normalized.tone,
     });
   }
   return snapshot;
