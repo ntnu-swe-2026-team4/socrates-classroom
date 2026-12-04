@@ -169,6 +169,7 @@ export async function agentUpgrade(
     new Request(`http://worker.test${path}`, {
       headers: {
         Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
         Origin: "http://worker.test",
         ...(cookie ? { Cookie: cookie } : {}),
         ...extraHeaders,
