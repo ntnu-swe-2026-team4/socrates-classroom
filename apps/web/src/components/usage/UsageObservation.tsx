@@ -23,7 +23,7 @@ import {
   usageTotalsOptions,
 } from "@/api/queries";
 import { Card, Segmented, cn } from "@/components/ui";
-import { useFormatDate, useT } from "@/i18n";
+import { useI18n, useT } from "@/i18n";
 
 const BUCKET_MS: Record<UsageBucket, number> = {
   hour: 3_600_000,
@@ -34,11 +34,19 @@ const BUCKET_MS: Record<UsageBucket, number> = {
 const BAR_MS: Record<UsageBucket, number> = { hour: 10, day: 14, week: 20 };
 
 /** Continuous bucket axis over [from, to) — the server returns only non-empty
- * points, the chart fills the gaps so the shape of quiet time stays visible. */
+ * points, the chart fills the gaps so the shape of quiet time stays visible.
+ * Weeks are Monday-anchored, mirroring the server's `bucketExpr`/`bucketFloor`
+ * grid (the epoch-floor grid alone is Thursday-anchored and would miss every
+ * server point). */
 function bucketAxis(from: string, to: string, bucket: UsageBucket): string[] {
   const axis: string[] = [];
   const size = BUCKET_MS[bucket];
   let at = Math.floor(Date.parse(from) / size) * size;
+  if (bucket === "week") {
+    const monday = new Date(at);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    at = monday.getTime();
+  }
   const end = Date.parse(to);
   while (at < end && axis.length < 120) {
     axis.push(new Date(at).toISOString());
@@ -65,7 +73,9 @@ interface UsageObservationProps {
  * (own usage) and the admin console (platform + teacher pools). */
 export function UsageObservation({ variant }: UsageObservationProps) {
   const t = useT();
-  const formatDate = useFormatDate();
+  const { locale } = useI18n();
+  // The bucket grid is UTC (labeled below), so the range label formats in UTC too.
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { timeZone: "UTC" });
   const admin = variant === "admin";
 
   const [bucket, setBucket] = useState<UsageBucket>("day");
@@ -151,8 +161,12 @@ export function UsageObservation({ variant }: UsageObservationProps) {
       <div className="mb-1 text-[12px] text-ink-faint">
         {series ? `${t("usage_range", { from: formatDate(series.from), to: formatDate(series.to) })} · UTC` : ""}
       </div>
-      {axis.length === 0 ? (
+      {seriesQuery.isError ? (
         <p className="py-6 text-center text-[13px] text-ink-faint">{t("usage_empty")}</p>
+      ) : series === undefined ? (
+        <p aria-busy className="py-6 text-center text-[13px] text-ink-faint">
+          {t("usage_loading")}
+        </p>
       ) : (
         <fieldset
           aria-label={t("usage_chart_label")}
@@ -167,8 +181,8 @@ export function UsageObservation({ variant }: UsageObservationProps) {
                 key={start}
                 type="button"
                 aria-pressed={isSelected}
-                aria-label={point ? barLabel(point) : undefined}
-                title={point ? barLabel(point) : undefined}
+                aria-label={point ? barLabel(point) : t("usage_bucket_empty")}
+                title={point ? barLabel(point) : t("usage_bucket_empty")}
                 onClick={() => setSelected(isSelected ? null : start)}
                 style={{ minWidth: BAR_MS[bucket], height: `${Math.max(value > 0 ? 4 : 2, (value / max) * 100)}%` }}
                 className={cn(
