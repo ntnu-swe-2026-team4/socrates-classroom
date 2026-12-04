@@ -98,6 +98,12 @@ export function DialogueView({
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const concluded = conclusion === "concluded";
   const closed = closedNotice ?? (concluded ? t("dlg_concluded") : undefined);
+  const focusClosedNext = useRef(false);
+  const focusClosedNotice = useCallback((node: HTMLDivElement | null) => {
+    if (!node || !focusClosedNext.current) return;
+    focusClosedNext.current = false;
+    node.focus();
+  }, []);
   if (concluded && sidePanel !== null) setSidePanel(null);
   const panelOpen = sidePanel === "term";
   const setPanelOpen = (open: boolean) => setSidePanel(open ? "term" : null);
@@ -413,10 +419,18 @@ export function DialogueView({
               <p className="truncate px-4 text-[12.5px] text-ink-faint">{t("btw_slash_hint")}</p>
             )}
             {conclusion === "proposed" && !closed && ready && (
-              <Notice text={t("dlg_conclude_hint")} action={{ label: t("dlg_conclude"), onClick: () => conclude() }} />
+              <Notice
+                text={t("dlg_conclude_hint")}
+                action={{
+                  label: t("dlg_conclude"),
+                  onClick: () => {
+                    if (conclude()) focusClosedNext.current = true;
+                  },
+                }}
+              />
             )}
             {closed ? (
-              <Notice text={closed} />
+              <Notice text={closed} focusRef={focusClosedNotice} />
             ) : !ready ? (
               <Notice
                 text={connectGraceOver ? t("dlg_offline") : t("dlg_connecting")}
@@ -577,13 +591,17 @@ function Notice({
   text,
   tone,
   action,
+  focusRef,
 }: {
   text: ReactNode;
   tone?: "alert";
   action?: { label: string; onClick: () => void };
+  focusRef?: Ref<HTMLDivElement>;
 }) {
   return (
     <div
+      ref={focusRef}
+      tabIndex={focusRef ? -1 : undefined}
       role={tone === "alert" ? "alert" : "status"}
       className="flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink-soft"
     >

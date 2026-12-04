@@ -277,6 +277,16 @@ test("disables actions only on the thread currently being deleted", async () => 
   expect(screen.getByRole("link", { name: secondThread.title })).not.toBeNull();
 });
 
+test("does not pull focus to the ended notice when a thread opens already concluded (#433)", async () => {
+  mountChat(`/chat/${thread.id}`);
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat" }));
+  const frame = (data: unknown) => act(() => socket.options?.onMessage({ data: JSON.stringify(data) }));
+  frame({ type: "hello", tools: [], conclusion: "concluded" });
+  frame({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
+  const ended = await screen.findByText("The discussion has ended; the dialogue is closed.");
+  expect(ended.closest("[role=status]")).not.toBe(document.activeElement);
+});
+
 test("requires a signed-in account on direct links to a solo thread", async () => {
   const { fetch, router } = mountChat(`/chat/${thread.id}`, null);
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -299,7 +309,8 @@ test("ends a discussion from the proposal notice and locks the dialogue (#433)",
   expect(concludeId).toBeTypeOf("string");
 
   frame({ type: "result", id: concludeId, result: true });
-  expect(await screen.findByText("The discussion has ended; the dialogue is closed.")).toBeTruthy();
+  const ended = await screen.findByText("The discussion has ended; the dialogue is closed.");
+  expect(ended.closest("[role=status]")).toBe(document.activeElement);
   expect(screen.queryByRole("button", { name: "End discussion" })).toBeNull();
   expect(screen.queryByRole("textbox", { name: "or type…" })).toBeNull();
   expect(screen.getByRole("button", { name: "By the way" })).toHaveProperty("disabled", true);
