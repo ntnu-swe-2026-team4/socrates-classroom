@@ -10,12 +10,12 @@ on:
   workflow_call:
     inputs:
       force:
-        description: Force full task re-execution (TURBO_FORCE=true), never trusting cache
+        description: Force full task re-execution with TURBO_FORCE=true, never trusting cache
         required: false
         type: boolean
         default: false
       ref:
-        description: Git ref or tag to checkout (empty = triggering ref)
+        description: Git ref or tag to checkout; empty uses the triggering ref
         required: false
         type: string
         default: ""
@@ -58,7 +58,7 @@ jobs:
           fi
 
   static:
-    name: Static (lint / yamllint / drift / docs / typecheck)
+    name: Static checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -76,19 +76,19 @@ jobs:
           cache: pip
           cache-dependency-path: .github/ci-requirements.txt
       - run: pnpm install --frozen-lockfile
-      - name: Lint (Biome, incl. noImportCycles)
+      - name: Lint with Biome incl. noImportCycles
         run: pnpm lint
-      - name: YAML lint (yamllint)
+      - name: YAML lint with yamllint
         run: |
           pip install "yamllint==1.38.0"
           yamllint .
-      - name: Config drift (regen config.gen.ts and diff)
+      - name: Regen config.gen.ts and fail on drift
         run: |
           pnpm --filter @socrates/server run gen-config
           git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
-      - name: Changelog check (fragments and version headings)
+      - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
-      - name: Docs check (SSOT map, links/anchors, retired paths, AGENTS.md)
+      - name: Docs check for SSOT map, links, anchors, retired paths, AGENTS.md
         run: pnpm docs:check
       - uses: actions/cache@v4
         with:
@@ -97,11 +97,11 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-static-${{ github.ref_name }}-
             turbo-${{ runner.os }}-static-
-      - name: Typecheck (turbo across the 7-package DAG)
+      - name: Typecheck across the 7-package DAG with turbo
         run: pnpm typecheck
 
   packages-unit:
-    name: Packages unit (7 packages, pure Node)
+    name: Packages unit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -121,11 +121,11 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-packages-unit-${{ github.ref_name }}-
             turbo-${{ runner.os }}-packages-unit-
-      - name: Pure Node unit tests (turbo, no workerd)
+      - name: Pure Node unit tests across the 7 packages
         run: pnpm test:unit
 
   web:
-    name: Web (vitest / cf build / secret drift / deploy dry-run)
+    name: Web
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -147,16 +147,16 @@ jobs:
             turbo-${{ runner.os }}-web-
       - name: Build server type declarations
         run: pnpm exec turbo run build:types --filter=@socrates/server
-      - name: Test (apps/web vitest, jsdom)
+      - name: apps/web vitest with jsdom
         run: pnpm --filter @socrates/web test
-      - name: cf build (production)
+      - name: cf build production
         run: pnpm exec cf build --mode production
         working-directory: apps/web
         env:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
-      - name: cf deploy dry-run and required secret warning (production, fork-PR safe)
+      - name: cf deploy dry-run and required secret warning for production
         run: |
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode production --dry-run
@@ -165,7 +165,7 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
-      - name: cf build + deploy dry-run and required secret warning (dev, fork-PR safe)
+      - name: cf build and deploy dry-run with required secret warning for dev
         run: |
           pnpm exec cf build --mode dev
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
@@ -177,7 +177,7 @@ jobs:
           SEED_TOKEN: ci-only-placeholder
 
   server-integration:
-    name: Server integration (workerd shard ${{ matrix.shard }}/3)
+    name: Server integration shard ${{ matrix.shard }} of 3
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: detect
@@ -196,7 +196,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Test (vitest-pool-workers, real workerd + local D1 + real DOs, LLM_PROVIDER=mock)
+      - name: Test with vitest-pool-workers, real workerd, local D1, real DOs, mock LLM
         run: pnpm --filter @socrates/server exec vitest run --shard=${{ matrix.shard }}/3
         working-directory: apps/server
 
@@ -207,7 +207,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All gates green (skipped server-integration counts as pass)
+      - name: All gates green; skipped server-integration counts as pass
         run: |
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
           echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"

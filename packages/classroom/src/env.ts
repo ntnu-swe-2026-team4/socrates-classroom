@@ -44,6 +44,7 @@ export interface ClassroomEnv extends SessionEnv, LlmEnv {
   ReportRunner: ReportRunnerNamespace;
   ClassroomEvents: ClassroomEventsNamespace;
   PUBLIC_BASE_URL?: string;
+  REPORT_ALARM_BACKOFF_MS?: string;
 }
 
 export interface AppEnv extends RequestVars {
