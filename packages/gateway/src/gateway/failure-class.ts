@@ -1,11 +1,14 @@
 /**
  * Failure classification for the gateway cooldown (#473).
  *
- * Data-source inventory (pi-ai 1.5.0, verified against dist): the routed keyed legs use the
- * `openai-completions` API, whose catch composes `errorMessage` via
- * `formatProviderError(normalizeProviderError(error))` — `"<status>: <body>"` when the SDK
- * status and body were both extracted, the raw SDK message otherwise — plus OpenRouter's
- * `\nmetadata.raw` line. Headers never survive on the failure path: `onResponse` fires only
+ * Data-source inventory (pi-ai 1.5.0, verified against dist): keyed legs span pi-ai's provider
+ * APIs per model catalog (`openai-completions`, `openai-responses`, `anthropic-messages`,
+ * `google-generative-ai`, `mistral-conversations`, …). Each failure path composes
+ * `errorMessage` free text — `formatProviderError(normalizeProviderError(error))` gives
+ * `"<status>: <body>"` (openai-completions), `"Mistral API error (NNN): …"`
+ * (mistral-conversations.js:54), or the raw SDK message (anthropic-messages.js:704) — plus
+ * OpenRouter's `\nmetadata.raw` line. STATUS_SHAPES below cover that composition family;
+ * anything else is unparseable. Headers never survive on the failure path: `onResponse` fires only
  * after a successful request, and `onProviderStreamEvent` fires per chunk once the response
  * has begun but carries stream chunks, not headers, so Retry-After is parseable only when
  * the upstream body itself said so. Classification therefore matches strict documented
