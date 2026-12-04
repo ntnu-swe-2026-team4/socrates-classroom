@@ -166,6 +166,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 ```
 
 - 斷言只驗形狀（entry kind / 角色 / 非空文字），不驗內容
+- test-only vars 集中在 `apps/server/wrangler.vitest.jsonc`（值為 fixture，與 production secrets 同名但非真實憑證）：`FAUX_TOKENS_PER_SECOND` 控制串流時序、`REPORT_ALARM_BACKOFF_MS` 把 ReportRunner 的 alarm retry backoff（production 依 `providers.config.yaml` `report.alarmBackoffMs`，4s 起跳）壓到近零，讓 workerd 測試不吃真實 backoff 等待；兩者只在測試 runner 生效，production 不設
 - faux 的 response factory 裡不能 `require()`——workerd 模組解析失敗，要用頂層 import（踩過）
 - responses 耗盡後 faux 回 error（`No more faux responses queued`），測試要設足夠的 responses
 - WebSocket 測試用真 DO＋真升級（`routeAgentRequest`）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`

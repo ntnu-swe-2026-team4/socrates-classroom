@@ -10,11 +10,11 @@ on:
   workflow_call:
     inputs:
       target:
-        description: Target deployment environment (dev or production)
+        description: Target deployment environment, dev or production
         required: true
         type: string
       release_tag:
-        description: SemVer release tag (e.g. v0.3.0) for Worker Version metadata
+        description: SemVer release tag such as v0.3.0 for Worker Version metadata
         required: false
         type: string
         default: ""
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Pre-deploy verification (full CI, forced)
+    name: Pre-deploy verification
     uses: ./.github/workflows/ci.yml
     with:
       force: true
@@ -76,10 +76,10 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: cf build (client + worker into Build Output)
+      - name: cf build of client and worker into Build Output
         run: pnpm exec cf build --mode "$DEPLOY_MODE"
         working-directory: apps/web
-      - name: D1 migrations (derived from built worker manifest to prevent cross-env drift)
+      - name: D1 migrations derived from the built worker manifest to prevent cross-env drift
         run: |
           D1_ID=$(node -e '
             const cfg = JSON.parse(require("node:fs").readFileSync(".cloudflare/output/v0/workers/default/worker.config.json", "utf8"));
@@ -92,7 +92,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: cf deploy (same build artifact)
+      - name: cf deploy of the same build artifact
         run: |
           for k in AUTH_SECRET BYOK_ENC_KEY; do
             if [ -z "${!k}" ]; then
