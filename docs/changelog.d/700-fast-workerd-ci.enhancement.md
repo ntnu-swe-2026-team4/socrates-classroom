@@ -1,0 +1,1 @@
+- Compress report alarm backoff under mock LLM and dedupe main-push CI (deploy via workflow_run); CI wall-clock for report-heavy tests drops from ~10 min toward ~2 min
