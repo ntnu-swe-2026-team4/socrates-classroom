@@ -56,6 +56,10 @@ function violationTypeOf(value: string | null): ViolationType {
   return VIOLATION_TYPES.find((candidate) => candidate === value) ?? "other";
 }
 
+// D1 caps bound parameters per statement (100): $aid plus one placeholder per participant.
+// Callers chunk to this size so a large router batch budget cannot exceed the platform limit.
+const PARTICIPANT_CHUNK = 50;
+
 export async function storedTranscriptsOf(
   db: Db,
   activityId: string,
@@ -63,35 +67,50 @@ export async function storedTranscriptsOf(
 ): Promise<Map<string, StoredTranscript>> {
   const transcripts = new Map<string, StoredTranscript>();
   if (participantIds.length === 0) return transcripts;
-  const rows = await all<EventRow>(
-    db,
-    `SELECT participant_id, kind, turn, role, text, violation_type, excerpt
-     FROM chat_turn_events
-     WHERE activity_id = $aid AND participant_id IN (${placeholderList(participantIds)})
-     ORDER BY participant_id, entry_id`,
-    paramsOf(activityId, participantIds),
-  );
-  const grouped = new Map<string, EventRow[]>();
-  for (const row of rows) {
-    const bucket = grouped.get(row.participant_id) ?? [];
-    bucket.push(row);
-    grouped.set(row.participant_id, bucket);
+  for (let offset = 0; offset < participantIds.length; offset += PARTICIPANT_CHUNK) {
+    const chunk = participantIds.slice(offset, offset + PARTICIPANT_CHUNK);
+    const rows = await all<EventRow>(
+      db,
+      `SELECT participant_id, kind, turn, role, text, violation_type, excerpt
+       FROM chat_turn_events
+       WHERE activity_id = $aid AND participant_id IN (${placeholderList(chunk)})
+       ORDER BY participant_id, entry_id`,
+      paramsOf(activityId, chunk),
+    );
+    for (const row of rows) {
+      const bucket = transcripts.get(row.participant_id);
+      const parsed = bucket ?? { messages: [], violations: [] };
+      if (row.kind === "message" && (row.role === "user" || row.role === "assistant")) {
+        parsed.messages.push({ role: row.role, turn: row.turn, text: row.text ?? "" });
+      } else if (row.kind === "violation") {
+        parsed.violations.push({
+          turn: row.turn,
+          type: violationTypeOf(row.violation_type),
+          excerpt: row.excerpt ?? "",
+        });
+      }
+      transcripts.set(row.participant_id, parsed);
+    }
   }
-  for (const [participantId, bucket] of grouped) transcripts.set(participantId, transcriptOfEventRows(bucket));
   return transcripts;
 }
 
 export async function unprojectedOf(db: Db, activityId: string, participantIds: readonly string[]): Promise<string[]> {
-  if (participantIds.length === 0) return [];
-  const rows = await all<{ participant_id: string }>(
-    db,
-    `SELECT p.id AS participant_id
-     FROM activity_participants p
-     LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
-     WHERE p.activity_id = $aid AND c.participant_id IS NULL AND p.id IN (${placeholderList(participantIds)})`,
-    paramsOf(activityId, participantIds),
-  );
-  return rows.map((row) => row.participant_id);
+  const missing: string[] = [];
+  for (let offset = 0; offset < participantIds.length; offset += PARTICIPANT_CHUNK) {
+    const chunk = participantIds.slice(offset, offset + PARTICIPANT_CHUNK);
+    if (chunk.length === 0) continue;
+    const rows = await all<{ participant_id: string }>(
+      db,
+      `SELECT p.id AS participant_id
+       FROM activity_participants p
+       LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
+       WHERE p.activity_id = $aid AND c.participant_id IS NULL AND p.id IN (${placeholderList(chunk)})`,
+      paramsOf(activityId, chunk),
+    );
+    missing.push(...rows.map((row) => row.participant_id));
+  }
+  return missing;
 }
 
 function paramsOf(activityId: string, participantIds: readonly string[] = []): Record<string, unknown> {

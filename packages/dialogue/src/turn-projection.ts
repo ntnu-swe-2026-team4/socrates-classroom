@@ -57,7 +57,9 @@ export class TurnProjection {
   async schedule(): Promise<void> {
     const jobs = this.jobs();
     const existing = jobs.get(LIVE_PROGRESS_JOB);
-    if (existing && this.#admissions === 0) return;
+    // Always push: a settlement notify landing while a quiet confirm-phase dispatch is
+    // in flight must supersede that dispatch's stop, or its heal intent would be lost
+    // with the job. min() never moves the drive later; the push is one row write.
     const time = Math.min(existing?.time ?? Infinity, Date.now() + LIVE_PROGRESS_DELAY_MS);
     await jobs.push({ fn: LIVE_PROGRESS_JOB, id: LIVE_PROGRESS_JOB, time, singleflight: true });
   }
