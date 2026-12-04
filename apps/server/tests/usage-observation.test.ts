@@ -48,6 +48,21 @@ async function seedUsage(): Promise<void> {
     env.DB,
     "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 4, 9, 1, '2026-04-06T08:00:00.000Z')",
   );
+  // No-ms boundary rows (teacher A, 2026-04-07): the row at exactly `from`
+  // must survive range normalization — raw-compare would drop it, since
+  // "…09:00:00.000Z" < "…09:00:00Z" — and the row at exactly `to` must stay
+  // excluded. Dated away from RANGE and the 04-06 tie window so no other
+  // strict-equality assertion moves.
+  await run(
+    env.DB,
+    "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 2, 1, 3, 0.125, '2026-04-07T09:00:00.000Z')",
+    { uid: A },
+  );
+  await run(
+    env.DB,
+    "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 4, 2, 6, 0.25, '2026-04-07T10:00:00.000Z')",
+    { uid: A },
+  );
 }
 
 async function login(email: string): Promise<string> {
@@ -265,25 +280,49 @@ describe("teacher usage observation (#627)", () => {
     expect(overCap.status).toBe(422);
 
     // No-millisecond instants are normalized before the string compares, so
-    // half-open [from, to) holds for schema-valid "…Z" input too (the 09:00
-    // row is included, the row at exactly `to` is excluded).
+    // half-open [from, to) holds for schema-valid "…Z" input: the row seeded
+    // at exactly `from` ("…09:00:00.000Z") is included — raw-compare would
+    // wrongly drop it — and the row at exactly `to` ("…10:00:00.000Z") is
+    // excluded (raw-compare would wrongly keep it).
     const noMs = UsageSeriesSchema.parse(
       await jsonOf(
-        await call(searchOf(endpoint, { from: "2026-02-10T09:00:00Z", to: "2026-02-10T10:00:00Z", bucket: "hour" }), {
+        await call(searchOf(endpoint, { from: "2026-04-07T09:00:00Z", to: "2026-04-07T10:00:00Z", bucket: "hour" }), {
           headers,
         }),
       ),
     );
     expect(noMs.points).toEqual([
       {
-        bucketStart: "2026-02-10T09:00:00.000Z",
+        bucketStart: "2026-04-07T09:00:00.000Z",
         requests: 1,
-        inputTokens: 10,
-        outputTokens: 5,
-        totalTokens: 15,
-        costUsd: 0.5,
+        inputTokens: 2,
+        outputTokens: 1,
+        totalTokens: 3,
+        costUsd: 0.125,
       },
     ]);
+  });
+
+  test("a no-millisecond cursor instant cannot replay its boundary row", async () => {
+    const headers = { Cookie: lin };
+    const endpoint = "/api/settings/usage/detail";
+    const query = { bucket: "day", at: "2026-04-07T00:00:00.000Z", limit: "1" };
+
+    // The honest first page starts at the newest row of the window (10:00) and
+    // mints a fixed-width cursor from it.
+    const first = UsageDetailPageSchema.parse(await jsonOf(await call(searchOf(endpoint, query), { headers })));
+    expect(first.items[0]?.createdAt).toBe("2026-04-07T10:00:00.000Z");
+
+    // A forged cursor whose `at` drops the milliseconds is schema-valid; if it
+    // were bound raw, "…10:00:00.000Z" < "…10:00:00Z" would re-include the row
+    // the cursor was minted from (the after id is small, so the keyset
+    // tie-break arm cannot re-include it either). pageBounds normalizes it to
+    // fixed-width, so only the earlier 09:00 row comes back.
+    const forged = btoa(JSON.stringify(["2026-04-07T10:00:00Z", "teacher:1"]));
+    const replay = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf(endpoint, { ...query, cursor: forged }), { headers })),
+    );
+    expect(replay.items.map((item) => item.createdAt)).toEqual(["2026-04-07T09:00:00.000Z"]);
   });
 });
 
