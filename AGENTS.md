@@ -29,7 +29,7 @@ pnpm docs:check                     # SSOT map, internal links/anchors, retired-
 
 - Single server test: `pnpm --filter @socrates/server exec vitest run -t "<name>"`
 - Use the **cf CLI** inside `apps/web` (`cloudflare.config.ts` lives there); never create wrangler config files (`wrangler` stays only as cf's build backend and for `wrangler tail`).
-- **Test layering**: pure business-rule, parser, and state-machine unit tests live in their owning package's `packages/<pkg>/test/` (plain Node Vitest, no workerd); `apps/server/tests/` hosts Worker-runtime integration tests only (real DOs, D1, WebSocket). Task graph and cache live in `turbo.json` (`globalDependencies` guards providers config, migrations, and shared lint config); CI caches `.turbo` per job and forces full reruns on `main`.
+- **Test layering**: pure business-rule, parser, and state-machine unit tests live in their owning package's `packages/<pkg>/test/` (plain Node Vitest, no workerd); `apps/server/tests/` hosts Worker-runtime integration tests only (real DOs, D1, WebSocket). Task graph and cache live in `turbo.json` (cache inputs are scoped per task — e.g. gateway tasks hash `providers.config.yaml` via package-scoped `inputs`, workerd tests run uncached); CI caches `.turbo` per job and forces full reruns on `main`.
 
 ## Language & style
 
