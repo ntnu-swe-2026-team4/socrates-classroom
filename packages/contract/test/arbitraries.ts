@@ -238,6 +238,7 @@ const zdrVerificationArb = fc.oneof(
     status: fc.constant("approved"),
     retentionSource: urlArb,
     verifiedAt: dateArb,
+    stale: fc.boolean(),
   }),
 );
 

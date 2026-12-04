@@ -4349,6 +4349,9 @@
                 "maxLength": 500,
                 "type": "string"
               },
+              "stale": {
+                "type": "boolean"
+              },
               "status": {
                 "const": "approved",
                 "type": "string"
@@ -4359,7 +4362,7 @@
                 "type": "string"
               }
             },
-            "required": ["status", "retentionSource", "verifiedAt"],
+            "required": ["status", "retentionSource", "verifiedAt", "stale"],
             "type": "object"
           }
         ]

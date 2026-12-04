@@ -675,6 +675,7 @@ export const ZdrVerificationSchema = z.discriminatedUnion("status", [
     status: z.literal("approved"),
     retentionSource: z.url().max(500),
     verifiedAt: z.string().date(),
+    stale: z.boolean(),
   }),
 ]);
 export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
