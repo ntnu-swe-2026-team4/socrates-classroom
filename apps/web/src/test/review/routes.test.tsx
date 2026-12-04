@@ -2007,6 +2007,91 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
   }
 });
 
+test("#360: the add-key sheet blocks an invalid quota before any create attempt", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "POST" && path === "/api/admin/keys") {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+        return new Response(
+          JSON.stringify({
+            id: "ak_2",
+            provider: "openai",
+            last4: "tok9",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 25,
+            monthCostUsd: 0,
+            monthTokens: 0,
+            sortOrder: 1,
+            updatedAt: "2026-12-04T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [],
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  const user = userEvent.setup();
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Add key" }));
+    fireEvent.click(await screen.findByRole("button", { name: "OpenAI" }));
+    const dialog = screen.getByRole("dialog", { name: "Add key" });
+    fireEvent.change(screen.getByLabelText("Key (stored encrypted; only the last four show afterwards)"), {
+      target: { value: "sk-test-0001" },
+    });
+    const quota = within(dialog).getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    fireEvent.change(quota, { target: { value: "0" } });
+    expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Add key" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.change(quota, { target: { value: "25" } });
+    expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Add key" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "POST",
+        path: "/api/admin/keys",
+        body: { provider: "openai", key: "sk-test-0001", monthlyQuotaUsd: 25 },
+      }),
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#360: the notify tab posts an announcement to the feed", async () => {
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
