@@ -95,6 +95,7 @@ function resolveRange(query: RangeQuery, bucket: UsageBucket): Range {
 
 interface AggRow {
   bucket_start?: string;
+  owner_name?: string | null;
   requests: number;
   input_tokens: number;
   output_tokens: number;
@@ -157,7 +158,7 @@ function teacherUsageFrom(scope: UsageScope): string {
   return (
     "(SELECT " +
     USAGE_COLUMNS +
-    ", 'teacher' AS source FROM teacher_key_usage WHERE " +
+    ", 'teacher' AS source, NULL AS owner_name FROM teacher_key_usage WHERE " +
     scope.scopeWhere +
     " AND " +
     RANGE_WHERE +
@@ -165,18 +166,28 @@ function teacherUsageFrom(scope: UsageScope): string {
   );
 }
 
+/** Owner labels for the admin view (#626): the teacher's name, or `provider ····last4` for a platform key.
+ * NULL once the owner row is gone; callers fall back to the raw credential. */
+const TEACHER_OWNER_NAME = "(SELECT users.name FROM users WHERE users.id = teacher_key_usage.user_id) AS owner_name";
+const PLATFORM_OWNER_NAME =
+  "(SELECT admin_keys.provider_id || ' ····' || admin_keys.last4 FROM admin_keys WHERE admin_keys.id = admin_key_usage.admin_key_id) AS owner_name";
+
 function adminUsageFrom(source: UsageSource): string {
   // A parenthesized compound arm is a syntax error in SQLite — the UNION must
   // sit directly inside the single pair of parens wrapping the subquery.
   const teacher =
     "SELECT " +
     USAGE_COLUMNS +
-    ", 'teacher' AS source, 'teacher:' || user_id AS credential FROM teacher_key_usage WHERE " +
+    ", 'teacher' AS source, 'teacher:' || user_id AS credential, " +
+    TEACHER_OWNER_NAME +
+    " FROM teacher_key_usage WHERE " +
     RANGE_WHERE;
   const platform =
     "SELECT " +
     USAGE_COLUMNS +
-    ", 'admin' AS source, 'admin:' || admin_key_id AS credential FROM admin_key_usage WHERE " +
+    ", 'admin' AS source, 'admin:' || admin_key_id AS credential, " +
+    PLATFORM_OWNER_NAME +
+    " FROM admin_key_usage WHERE " +
     RANGE_WHERE;
   switch (source) {
     case "all":
@@ -217,12 +228,15 @@ async function usageBreakdown(
   from: string,
   dimension: UsageDimension | AdminUsageDimension,
   params: Record<string, unknown>,
-): Promise<Array<{ key: string } & ReturnType<typeof mapTotals>>> {
+): Promise<Array<{ key: string; ownerName?: string } & ReturnType<typeof mapTotals>>> {
   const rows = await all<AggRow & { key: string }>(
     db,
     "SELECT " +
       dimExpr(dimension) +
       " AS key, " +
+      // Owner labels only matter for the credential ranking; other dimensions skip the per-row lookups.
+      (dimension === "credential" ? "MAX(owner_name)" : "NULL") +
+      " AS owner_name, " +
       AGG_COLUMNS +
       " FROM " +
       from +
@@ -230,7 +244,11 @@ async function usageBreakdown(
       USAGE_BREAKDOWN_LIMIT,
     params,
   );
-  return rows.map((row) => ({ key: row.key, ...mapTotals(row) }));
+  return rows.map((row) => ({
+    key: row.key,
+    ...(dimension === "credential" && row.owner_name ? { ownerName: row.owner_name } : {}),
+    ...mapTotals(row),
+  }));
 }
 
 async function usageTotals(db: D1Database, from: string, params: Record<string, unknown>) {
@@ -243,6 +261,7 @@ interface DetailRow {
   id: number;
   created_at: string;
   source: string;
+  owner_name: string | null;
   provider_id: string;
   model: string;
   input_tokens: number;
@@ -276,7 +295,7 @@ function usageDetail(
       }
       return await all<DetailRow>(
         db,
-        "SELECT id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, source FROM " +
+        "SELECT id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, source, owner_name FROM " +
           from +
           " WHERE created_at >= $from AND created_at < $to AND ($at IS NULL OR created_at < $at OR (created_at = $at AND (source < $sSource OR (source = $sSource AND id < $after)))) ORDER BY created_at DESC, source DESC, id DESC LIMIT $limit",
         {
@@ -299,6 +318,7 @@ function mapDetailItem(row: DetailRow): import("@socrates/contract").UsageDetail
     id: row.id,
     createdAt: row.created_at,
     source: row.source === "admin" ? "admin" : "teacher",
+    ...(row.owner_name ? { ownerName: row.owner_name } : {}),
     provider: row.provider_id,
     model: row.model,
     inputTokens: row.input_tokens,
