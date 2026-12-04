@@ -786,9 +786,14 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 });
 
 describe("authContextOf (platform env backs only config-declared provider names)", () => {
-  it("resolves a config-declared env name; refuses pi builtin keys and platform secrets", async () => {
-    const { authContextOf } = await import("@socrates/gateway/endpoint/adapter");
+  it("resolves exactly the env names providers declare (derivation pinned); refuses pi builtin keys and platform secrets", async () => {
+    const { authContextOf, PROVIDER_ENV_NAMES } = await import("@socrates/gateway/endpoint/adapter");
+    const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const { portsOf } = await import("@socrates/gateway/endpoint");
+    const declared = Object.values(gatewayConfig.providers).flatMap((def) => (def.baseUrlEnv ? [def.baseUrlEnv] : []));
+    expect([...PROVIDER_ENV_NAMES].sort((a, b) => a.localeCompare(b))).toEqual(
+      [...declared].sort((a, b) => a.localeCompare(b)),
+    );
     const ctx = authContextOf(
       portsOf(
         fakeEnv({
