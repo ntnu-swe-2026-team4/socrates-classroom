@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  StoredAdminJsonCodec,
-  StoredLiveFlagsCodec,
-  StoredStudentReportsCodec,
-  StoredTeacherReportCodec,
-} from "../src/stored";
+import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
 
 function decode<T>(codec: z.ZodCodec<z.ZodType, z.ZodType<T>>, raw: unknown): T {
   const parsed = codec.safeParse(raw);
@@ -18,8 +13,6 @@ function encode<T>(codec: z.ZodCodec<z.ZodType, z.ZodType<T>>, value: T): unknow
 }
 
 function expectReject(codec: z.ZodCodec<z.ZodType, z.ZodType>, raw: unknown) {
-  // zod codecs propagate exceptions thrown inside decode (e.g. unknown
-  // envelope versions) instead of converting them to failed parses.
   let rejected = false;
   try {
     rejected = !codec.safeParse(raw).success;
@@ -86,30 +79,6 @@ describe("StoredStudentReportsCodec", () => {
     expectReject(StoredStudentReportsCodec, { p_1: { pseudonym: "學生1" } });
     expectReject(StoredStudentReportsCodec, [validEntry]);
     expectReject(StoredStudentReportsCodec, null);
-  });
-});
-
-describe("StoredLiveFlagsCodec", () => {
-  const flag = { id: "e_1", type: "math" as const };
-
-  it("round-trips decode(encode(x)) == x", () => {
-    const flags = [flag];
-    expect(encode(StoredLiveFlagsCodec, flags)).toEqual({ v: 1, data: flags });
-    expect(decode(StoredLiveFlagsCodec, JSON.parse(JSON.stringify(encode(StoredLiveFlagsCodec, flags))))).toEqual(
-      flags,
-    );
-  });
-
-  it("upcasts a legacy bare array and defaults invalid legacy entries to empty", () => {
-    expect(decode(StoredLiveFlagsCodec, [flag])).toEqual([flag]);
-    expect(decode(StoredLiveFlagsCodec, [{ id: "e_1", type: "nonsense" }])).toEqual([]);
-  });
-
-  it("rejects unknown envelope versions and corrupt envelopes", () => {
-    expectReject(StoredLiveFlagsCodec, { v: 999, data: [] });
-    expectReject(StoredLiveFlagsCodec, { v: 1, data: [{ id: "e_1", type: "nonsense" }] });
-    expectReject(StoredLiveFlagsCodec, { v: 1, data: "[]" });
-    expectReject(StoredLiveFlagsCodec, 42);
   });
 });
 

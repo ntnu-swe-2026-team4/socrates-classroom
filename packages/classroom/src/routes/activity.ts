@@ -48,11 +48,6 @@ const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
-/**
- * Decode a stored JSON column through its versioned envelope codec. Returns
- * undefined for NULL columns and for rows the codec rejects (corrupted or
- * unknown-version payloads) — callers turn that into `report_failed`.
- */
 function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
   if (raw === null) return undefined;
   try {
