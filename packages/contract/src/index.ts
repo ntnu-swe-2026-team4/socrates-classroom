@@ -240,7 +240,6 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
   ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
 ]);
 
-
 export const ReportPositionSchema = z.object({
   axis: z.string(),
   view: z.string(),
