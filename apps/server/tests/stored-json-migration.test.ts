@@ -8,8 +8,8 @@ import { seedFixture } from "../src/seed";
 import { call, classroomWithActivity, cookieOf, participantIdOf, registerStudent, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
-const backfill = migrations.filter((migration) => migration.name.startsWith("034"));
-const before034 = migrations.filter((migration) => !migration.name.startsWith("034"));
+const backfill = migrations.filter((migration) => migration.name.startsWith("035"));
+const before035 = migrations.filter((migration) => !migration.name.startsWith("035"));
 
 // applyD1Migrations records each migration once and skips re-application,
 // which would make this file's idempotency and re-run assertions vacuous —
@@ -34,19 +34,19 @@ async function login(email: string, password: string): Promise<string> {
 }
 
 beforeAll(async () => {
-  await applyD1Migrations(env.DB, before034);
+  await applyD1Migrations(env.DB, before035);
   await seedFixture(env.DB);
   teacherCookie = await login("demo@socrates.tw", "demo-demo");
   adminCookie = await login("admin@socrates.tw", "demo-demo");
 });
 
-describe("migration 034: versioned stored-JSON backfill (#637)", () => {
+describe("migration 035: versioned stored-JSON backfill (#637)", () => {
   it("wraps legacy bare JSON rows in { v: 1, data } and the API reads them back", async () => {
     const created = await classroomWithActivity(teacherCookie, "回填班");
     const student = await registerStudent(created.code, "回填生");
     const participantId = await participantIdOf(created.activityId, student.cookie);
 
-    // Pre-populate legacy pre-envelope rows exactly as pre-034 writers left them.
+    // Pre-populate legacy pre-envelope rows exactly as pre-035 writers left them.
     const at = new Date().toISOString();
     await run(
       env.DB,

@@ -65,7 +65,7 @@ const TeacherReportV1Schema = z.object({
  * silently parse), anything else goes through the legacy pre-envelope
  * upcaster. Both branches re-validate against the strict latest payload
  * schema, and `encode` always writes the latest version, so
- * `decode(encode(x))` round-trips. Backfilled rows (migration 034) never hit
+ * `decode(encode(x))` round-trips. Backfilled rows (migration 035) never hit
  * the legacy branch; it only serves rows written before the migration ran.
  */
 function versionedStoredJson<Out, Payload extends z.core.$ZodType<Out, Out>>(config: {
@@ -77,7 +77,7 @@ function versionedStoredJson<Out, Payload extends z.core.$ZodType<Out, Out>>(con
     decode: (raw) => {
       // Ambiguity note: a legacy bare-JSON row whose top level happens to
       // carry an integer "v" plus a "data" key would take the envelope
-      // branch (and migration 034 skips it too). Not producible by the
+      // branch (and migration 035 skips it too). Not producible by the
       // app's writers — top-level keys are participant ids — so a corrupt
       // row like that fails loud (corrupted_report via the #638 status
       // union) rather than being guessed.
