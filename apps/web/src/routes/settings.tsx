@@ -7,6 +7,7 @@ import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
+import { UsageObservation } from "@/components/usage/UsageObservation";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
 import { classroomsOptions } from "@/api/queries";
@@ -231,7 +232,12 @@ function SettingsPage() {
               <VoiceCard />
             </>
           )}
-          {section === "keys" && <ProviderKeys />}
+          {section === "keys" && (
+            <div className="space-y-4">
+              <ProviderKeys />
+              <UsageObservation variant="teacher" />
+            </div>
+          )}
         </section>
       </div>
     </div>

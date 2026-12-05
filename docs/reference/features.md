@@ -86,14 +86,15 @@
 
 ## LLM Gateway 與 Teacher Keys
 
-| 能力          | 說明                                                                                                                                                                                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 配置化路由    | `apps/server/providers.config.yaml`（build-time 編譯）：provider 實例×credential×priority×traffic class；程式碼零模型 id                                                                                  |
-| fallback      | pi 原生 legs（鏈首綁 symbol）＋`settings.retry` 指數退避；gateway 只做決策（cooldown/記帳）                                                                                                               |
-| cooldown      | `(provider, model, credential)` 記帳；失敗分類（rate-limit／quota／credit／general）分級休息、`Retry-After` 於上限內照用；帳目由 `RoutingLedger` DO 跨 isolate 序列化持有（#473）                         |
-| Teacher keys  | 帳戶級 provider keys 與 model 順序見 [Gateway](../architecture/overview.md#5-gateway)                                                                                                                     |
-| BYOK 額度警示 | 每 provider 每月 USD 額度（`packages/gateway/src/endpoint/adapter.ts` `recordKeyedUsage` 記 tokens+cost，不存對話內容）；60/80/100% inline 檢測寄 email（同月同水位一次，UTC 月曆）；老師＋管理員（#146） |
-| Mock          | `LLM_PROVIDER=mock`：離線 faux 模型（測試預設）                                                                                                                                                           |
+| 能力          | 說明                                                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 配置化路由    | `apps/server/providers.config.yaml`（build-time 編譯）：provider 實例×credential×priority×traffic class；程式碼零模型 id                                                                                                                                                 |
+| fallback      | pi 原生 legs（鏈首綁 symbol）＋`settings.retry` 指數退避；gateway 只做決策（cooldown/記帳）                                                                                                                                                                              |
+| cooldown      | `(provider, model, credential)` 記帳；失敗分類（rate-limit／quota／credit／general）分級休息、`Retry-After` 於上限內照用；帳目由 `RoutingLedger` DO 跨 isolate 序列化持有（#473）                                                                                        |
+| Teacher keys  | 帳戶級 provider keys 與 model 順序見 [Gateway](../architecture/overview.md#5-gateway)                                                                                                                                                                                    |
+| BYOK 額度警示 | 每 provider 每月 USD 額度（`packages/gateway/src/endpoint/adapter.ts` `recordKeyedUsage` 記 tokens+cost，不存對話內容）；60/80/100% inline 檢測寄 email（同月同水位一次，UTC 月曆）；老師＋管理員（#146）                                                                |
+| 用量觀測      | hour/day/week bar 時間序列（UTC 對齊，ISO 8601 週）、點長條看請求級明細（keyset 分頁）、provider/model/credential 維度排名；teacher 設定頁看自己的用量、`/admin`「用量觀測」分頁以 `source=all\|platform\|teacher` 覆蓋兩池 keyed legs；契約見 api-contract §9.5（#627） |
+| Mock          | `LLM_PROVIDER=mock`：離線 faux 模型（測試預設）                                                                                                                                                                                                                          |
 
 詳細規則與查證：[`providers.md`](./providers.md)、[`architecture/overview.md`](../architecture/overview.md) §5
 
@@ -106,7 +107,7 @@
 | i18n        | 介面三語（zh-TW/en/es，typed dictionary 由 tsc 強制完備）；後端訊息 (`packages/lib/src/messages.ts`) 同步三語                                                                                                                                                                                           |
 | 登入前故事  | 捲動驅動漫畫故事頁：47 張 WebP sprite sheet 於 `<canvas>` 播放（視差、人群氣球、眼睛虹彩切換）；資產 repo 外產出，更換時 bump `ASSET_VERSION`                                                                                                                                                           |
 | 殼層        | AppShell side rail（品牌塊、Home/Classrooms、admin 桿、主題方鈕、頭像）；compact 帳號選單（TrapDialog）；focus/visibility 重查 session 與跨 tab 同步（`SESSION_SIGNAL_KEY` announce，#179）；`ht-theme` 內頁效果層接線                                                                                  |
-| 設定頁      | 分類導覷（一般／對話體驗／API keys，`?section=` deep link）；對話偏好（3D 模型、朗讀、音量、聲線——companion store 純 client-side）；BYOK 金鑰與月配額管理（#153/#146）                                                                                                                                  |
+| 設定頁      | 分類導覷（一般／對話體驗／API keys，`?section=` deep link）；對話偏好（3D 模型、朗讀、音量、聲線——companion store 純 client-side）；BYOK 金鑰與月配額管理（#153/#146）；keys 分頁含 LLM 用量時間序列面板（#627）                                                                                        |
 | 新手教學    | 帳號第一次進入登入後的頁面時自動出現，逐一亮起左側導覽列的按鈕（首頁、提問、教室、通知、深淺色、帳號）並附說明，可上一步／下一步／略過；設定頁「一般」可重新觀看（#487）。已看過的紀錄存 localStorage（`tour-seen:<userId>`），換裝置會再出現一次（`OnboardingTour`、`lib/tour.ts`）                    |
 | 更新紀錄    | 建置期直讀 `docs/changelog.md` 版本區段；登入後若版本高於 `localStorage`（`changelog-seen:<userId>`）則自動彈出 `(lastSeen, current]` 更新視窗（首登與新手教學期間不打擾），並於帳號選單與設定頁「一般」顯示目前版號徽章、歷史版本與 GitHub Release 連結（#547，`ChangelogDialog`、`lib/changelog.ts`） |
 | CI/CD       | GitHub Actions：PR lint/test（server＋web）/build/dry-run；main 自動 migrations + dev deploy，Release PR 核准部署正式站（見 [`guides/deployment.md`](../guides/deployment.md)）                                                                                                                         |
