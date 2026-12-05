@@ -40,7 +40,6 @@ export const PlannedClassReportSubmissionSchema = z.object({
 
 export type PlannedClassReportSubmission = z.infer<typeof PlannedClassReportSubmissionSchema>;
 
-/** A submit tool is a one-shot structured-output request: declared, never executed. */
 function submitTool(name: string, description: string, parameters: Tool["parameters"]): Tool {
   return {
     name,

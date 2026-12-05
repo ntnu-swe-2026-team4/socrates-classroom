@@ -28,14 +28,8 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-/** Step retry policy, exported for the red-on-revert config lock. */
 export function reportStepConfig(): WorkflowStepConfig {
   const { report } = gatewayConfig;
-  // No per-step wall-clock timeout: the old alarmTimeoutMs was a re-arm interval
-  // (the in-flight generation was never aborted), and the gateway's provider
-  // stall guard already bounds LLM silence at lease-TTL scale — a step thinking
-  // past 300s is healthy and MUST NOT be killed. Waiting on I/O burns no CPU,
-  // so the runtime CPU limit is the only real per-step ceiling.
   return { retries: { limit: report.alarmAttempts - 1, delay: report.alarmBackoffMs, backoff: "linear" } };
 }
 
@@ -65,10 +59,6 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     try {
       await step.do("verify-current", config, () => assertCurrentRun(this.deps, activityId, episode));
       const ctx = await step.do("load-context", config, () => loadActivityContext(this.deps, activityId));
-      // One transcript step per batch: a whole-class aggregate could breach the
-      // 1MiB non-stream step-result limit at realistic class sizes; the merged
-      // record only ever flows through run() memory, never back through a step
-      // boundary.
       const transcripts: Record<string, RawTranscript | null> = {};
       for (let i = 0; i < ctx.participants.length; i += ctx.batchSize) {
         const batch = ctx.participants.slice(i, i + ctx.batchSize);

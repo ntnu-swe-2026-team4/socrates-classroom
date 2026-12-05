@@ -46,7 +46,6 @@ export interface RawTranscript {
   violations: ViolationSlice[];
 }
 
-/** Everything the pipeline needs from its host; no Env, no DO, no workflow types. */
 export interface ReportPipelineDeps {
   db: Db;
   drainProjection(activityId: string, participantId: string): Promise<void>;
@@ -190,7 +189,6 @@ export async function collectTranscripts(
   return transcripts;
 }
 
-/** A student joins the judged roster when their conversation is unknown or non-empty. */
 export function rosterOf<T extends { id: string }>(
   participants: readonly T[],
   transcripts: Record<string, RawTranscript | null | undefined>,
@@ -255,9 +253,6 @@ async function structuredAttempt<T>(
   parse: (payload: unknown) => T,
 ): Promise<Attempted<T>> {
   const profile = REPORT_PROFILES[profileName];
-  // The faux provider serves one queued response per call; appending one
-  // scripted factory per call keeps concurrent attempts answered while tests
-  // that queued explicit responses keep their sequence ahead of the default.
   deps.endpoint.faux?.appendResponses([fauxReportScript]);
   const result = await runStructured({
     endpoint: deps.endpoint,
@@ -272,7 +267,6 @@ async function structuredAttempt<T>(
   return result.kind === "ok" ? result : { kind: "failed", reason: result.reason };
 }
 
-/** One student's narrative analysis; null after every attempt failed or the transcript is empty. */
 export async function studentAnalysisOf(
   deps: ReportPipelineDeps,
   activity: { title: string; statement: string },
@@ -301,7 +295,6 @@ export async function studentAnalysisOf(
   return null;
 }
 
-/** One leveled judgment (indicators / engagement); null after every attempt failed. */
 async function leveledJudgmentOf<T extends Record<string, Indicator>>(
   deps: ReportPipelineDeps,
   profileName: "student-indicators" | "student-engagement",
@@ -417,7 +410,6 @@ export function renderedTranscriptsOf(
   return rendered;
 }
 
-/** One judgment sweep over a batch of students, in parallel. */
 export async function judgeBatch<T>(
   judge: (transcript: string, spokenLines: number, participantId: string) => Promise<T | null>,
   batch: readonly { id: string }[],

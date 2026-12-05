@@ -14,8 +14,6 @@ import {
 } from "../src/report-submit";
 import { CLASSROOM_PROFILES, REPORT_PROFILES } from "../src/profiles";
 
-// Fake ports stand in for portsOf(env): the faux endpoint needs no runtime env
-// at all — mock mode routes everything to the faux provider (#583).
 function fakePortsOf(): LlmEndpointPorts {
   return {
     mode: "mock",

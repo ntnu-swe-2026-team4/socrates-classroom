@@ -25,11 +25,6 @@ export function isTerminalReportStatus(status: string): status is Exclude<Report
   return status === "ready" || status === "partial" || status === "failed";
 }
 
-// Opens a run in one atomic statement: the episode lives in D1 alone (no DO
-// storage mirror), so a rerun always monotonically supersedes the previous one
-// and the "DO episode ahead of D1" crash-window class cannot exist. Every
-// completion still guards on the episode, so a superseded run loses its CAS
-// even after a rerun resets status to pending.
 export async function beginReportRun(db: Db, activityId: string, at: string): Promise<ReportRunBegin> {
   const row = await one<{ run_episode: number }>(
     db,

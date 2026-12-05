@@ -7,13 +7,6 @@ import {
 } from "@earendil-works/pi-ai";
 import type { LlmEndpoint, LlmTrafficClass } from "@socrates/gateway/endpoint/contract";
 
-/**
- * One structured-output call through the gateway's single exit: the model is asked to
- * answer with exactly one submit tool call (JSON-Schema constrained when the provider
- * supports it), and the call arguments are handed to the caller's parser. No harness,
- * no registry, no tool execution — the payload is read straight off the assistant
- * message.
- */
 export type StructuredResult<T> =
   | { readonly kind: "ok"; readonly value: T }
   | { readonly kind: "failed"; readonly reason: string };
@@ -26,7 +19,6 @@ export interface StructuredCallOptions<T> {
   readonly input: string;
   readonly tool: Tool;
   readonly thinkingLevel?: ModelThinkingLevel;
-  /** Parses (and validates) the raw payload; throwing marks the attempt failed. */
   readonly parse: (value: unknown) => T;
   readonly signal?: AbortSignal;
 }
@@ -79,7 +71,6 @@ function structuredPayloadOf(message: AssistantMessage, toolName: string): unkno
   return jsonObjectOfText(message.content);
 }
 
-/** Models that ignore the submit tool sometimes answer with a fenced JSON body instead. */
 function jsonObjectOfText(content: AssistantMessage["content"]): unknown {
   const text = content
     .map((part) => (part.type === "text" ? (part.text ?? "") : ""))

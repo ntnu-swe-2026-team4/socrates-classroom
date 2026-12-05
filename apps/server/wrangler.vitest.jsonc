@@ -28,7 +28,6 @@
     "ENVIRONMENT": "dev",
     "LLM_PROVIDER": "mock",
     "FAUX_TOKENS_PER_SECOND": "100",
-    "REPORT_ALARM_BACKOFF_MS": "50",
     "PUBLIC_BASE_URL": "",
     "SEED_TOKEN": "dev-seed-token",
     "AUTH_SECRET": "test-auth-secret",

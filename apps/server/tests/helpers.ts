@@ -430,8 +430,6 @@ export function failingAi(): Ai {
   });
 }
 
-// The indicator pipeline is a plain function now; the probe drives it through
-// the same entry the workflow steps use, against a faux endpoint.
 export function probeStudentIndicators(
   fauxResponses: FauxResponseStep[],
   activity: { title: string; statement: string },

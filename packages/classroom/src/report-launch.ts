@@ -3,8 +3,6 @@ import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { ReportAxesPlanSchema } from "./report-submit";
 import { beginReportRun } from "./report-store";
 
-// Workflow instance ids allow only [A-Za-z0-9_-]; activity ids are hex, so a
-// dash separator is unambiguous and the episode is never parsed back out.
 export function reportInstanceId(activityId: string, episode: number): string {
   return `${activityId}-${episode}`;
 }

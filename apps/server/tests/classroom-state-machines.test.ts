@@ -201,11 +201,6 @@ describe("report store conditional writes", () => {
     const created = await classroomWithActivity(teacherCookie, "集數CAS班");
     expect(await beginReportRun(env.DB, created.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
 
-    // Episode 1 finishes generating and its completion write reaches D1 — but
-    // at that exact moment a rerun (beginReportRun) lands, leaving status
-    // 'pending' under run_episode 2. Only the run_episode guard can reject the
-    // stale write; a status guard alone would still match 'pending' and
-    // overwrite episode 2's report.
     const stale = {
       kind: "ready" as const,
       classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
@@ -247,9 +242,6 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
         backoff: "linear",
       },
     });
-    // The old alarmTimeoutMs was a re-arm interval, never an abort; a per-step
-    // timeout would kill healthy slow generations (thinking TTFT is legal up to
-    // the gateway stall guard ~600s).
     expect("timeout" in config).toBe(false);
   });
 

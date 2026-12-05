@@ -35,7 +35,6 @@ export type ReportProfileName =
 export interface ReportProfile {
   readonly name: ReportProfileName;
   readonly instructions: string;
-  /** The one submit tool offered for this call; the payload is read from its arguments. */
   readonly tool: Tool;
   readonly trafficClass: LlmTrafficClass;
   readonly thinkingLevel: ModelThinkingLevel;
@@ -84,7 +83,6 @@ export const CLASSROOM_PROFILES = {
   "class-report-axes": reportProfile("class-report-axes", CLASS_REPORT_AXES_RAW.trim(), submitClassAxesReport, "high"),
 } as const satisfies Record<HarnessProfileName | ReportProfileName, AgentProfile<"websearch"> | ReportProfile>;
 
-/** The report profiles run as one structured call each; only topic-gen still drives a Pi harness. */
 export const REPORT_PROFILES: Record<ReportProfileName, ReportProfile> = {
   "student-report": CLASSROOM_PROFILES["student-report"],
   "student-indicators": CLASSROOM_PROFILES["student-indicators"],
