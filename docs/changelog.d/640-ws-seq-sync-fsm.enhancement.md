@@ -1,0 +1,1 @@
+- WS sync now carries per-watch seq/from/to/cursor ordering with a client connection FSM that auto-resyncs from sequence gaps

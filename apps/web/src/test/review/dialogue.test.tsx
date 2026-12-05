@@ -3,7 +3,7 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useDialogue } from "@/hooks/useDialogue";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ServerMessage } from "@socrates/contract";
-import { conversationIdOf, entryIdOf, viewFrame as viewFrameOf } from "../helpers";
+import { conversationIdOf, entryIdOf, helloFrame, viewFrame as viewFrameOf } from "../helpers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
 type AgentOptions = {
@@ -46,7 +46,15 @@ vi.mock("agents/react", () => ({
 const calls = vi.hoisted(() => ({ tts: vi.fn() }));
 vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => calls.tts(...args) } }));
 
+let greeted = false;
+
+// The FSM treats a view before hello as a protocol violation, so the first frame of every
+// connection greets first.
 function emit(frame: ServerMessage) {
+  if (!greeted) {
+    greeted = true;
+    emit(helloFrame());
+  }
   act(() => {
     agent.options?.onMessage?.({ data: JSON.stringify(frame) });
   });
@@ -113,6 +121,7 @@ function submitResponse(id: string): ServerMessage {
 beforeEach(() => {
   agent.options = null;
   agent.sent = [];
+  greeted = false;
   calls.tts.mockReset();
   calls.tts.mockResolvedValue(undefined);
 });

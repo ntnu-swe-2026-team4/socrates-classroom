@@ -5,7 +5,7 @@ import { setLocale } from "@/i18n";
 import { companion } from "@/lib/companion";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ConclusionKind, ServerMessage, WsErrorCode, WsRequestFrame } from "@socrates/contract";
-import { must } from "./helpers";
+import { helloFrame, must } from "./helpers";
 import { clientFrames, entryIdOf, conversationIdOf, opsFrame as opsFrameOf, viewFrame as viewFrameOf } from "./helpers";
 import type { JsonObject } from "@earendil-works/pi-durable";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
@@ -57,9 +57,26 @@ vi.mock("agents/react", () => ({
 const tts = vi.fn();
 vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => tts(...args) } }));
 
+let greeted = false;
+let opsSeq = 0;
+
+// The FSM treats a view or ops before hello as a protocol violation, so the first
+// frame of every connection greets first; ops frames are renumbered into the
+// contiguous per-watch sequence the server would emit.
 function emit(frame: ServerMessage) {
+  if (!greeted) {
+    greeted = true;
+    emit(helloFrame());
+  }
+  let wire = frame;
+  if (frame.type === "event" && frame.event === "view") {
+    opsSeq = frame.seq;
+  } else if (frame.type === "event" && frame.event === "ops") {
+    wire = { ...frame, from: opsSeq, to: opsSeq + 1 };
+    opsSeq += 1;
+  }
   act(() => {
-    agent.options?.onMessage?.({ data: JSON.stringify(frame) });
+    agent.options?.onMessage?.({ data: JSON.stringify(wire) });
   });
 }
 
@@ -149,6 +166,7 @@ function submitOperationId(): string | undefined {
 beforeEach(() => {
   agent.options = null;
   agent.sent = [];
+  greeted = false;
   tts.mockReset();
   tts.mockResolvedValue(undefined);
 });

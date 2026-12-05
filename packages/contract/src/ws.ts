@@ -203,9 +203,32 @@ const WsEventSchema = z.discriminatedUnion("event", [
   z.object({
     type: z.literal("event"),
     event: z.literal("view"),
+    /** Per-watch frame sequence; a fresh watch stream restarts at 0. */
+    seq: z.number().int().nonnegative(),
+    /** Newest entry id of the view (entries.at(-1)?.id ?? before ?? 0), the resync cursor. */
+    cursor: z.number().int().nonnegative(),
     view: z.custom<ConversationView>(isConversationView),
   }),
-  z.object({ type: z.literal("event"), event: z.literal("ops"), ops: z.array(z.custom<Op>(isOp)) }),
+  z
+    .object({
+      type: z.literal("event"),
+      event: z.literal("ops"),
+      /** Inclusive start of this batch's frame-sequence range; MUST equal the client's local seq. */
+      from: z.number().int().nonnegative(),
+      /** Exclusive end of the range; the schema enforces to > from. */
+      to: z.number().int().nonnegative(),
+      cursor: z.number().int().nonnegative(),
+      ops: z.array(z.custom<Op>(isOp)),
+    })
+    .check((payload) => {
+      if (payload.value.to <= payload.value.from) {
+        payload.issues.push({
+          code: "custom",
+          input: payload.value,
+          message: "ops range must be non-empty (to > from)",
+        });
+      }
+    }),
   z.object({
     type: z.literal("event"),
     event: z.literal("settled"),

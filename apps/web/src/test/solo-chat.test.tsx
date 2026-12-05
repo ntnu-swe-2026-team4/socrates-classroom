@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
-import { clientFrames, must } from "./helpers";
+import { clientFrames, helloFrame, must } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import type { SoloThread, User } from "@socrates/contract";
 
@@ -11,6 +11,7 @@ type AgentOptions = {
   agent: string;
   name: string;
   enabled?: boolean;
+  onOpen?: (event: { target: unknown }) => void;
   onMessage: (event: { data: string }) => void;
   onClose?: (event: { code: number }) => void;
 };
@@ -23,6 +24,7 @@ const socket = vi.hoisted(
     readyState: number;
     OPEN: number;
     options: AgentOptions | null;
+    open: boolean;
   } => ({
     send: vi.fn(),
     addEventListener: vi.fn(),
@@ -30,12 +32,20 @@ const socket = vi.hoisted(
     readyState: 1,
     OPEN: 1,
     options: null,
+    open: false,
   }),
 );
 
 vi.mock("agents/react", () => ({
   useAgent: (options: AgentOptions) => {
-    if (options.enabled !== false) socket.options = options;
+    if (options.enabled !== false) {
+      socket.options = options;
+      // Like the real partysocket: onOpen fires once per connection, not per render.
+      if (!socket.open) {
+        socket.open = true;
+        options.onOpen?.({ target: socket });
+      }
+    }
     return socket;
   },
 }));
@@ -140,6 +150,7 @@ beforeEach(() => {
   localStorage.clear();
   setLocale("en");
   socket.options = null;
+  socket.open = false;
   socket.readyState = 1;
   socket.send.mockClear();
   vi.stubGlobal("scrollTo", vi.fn());
@@ -160,14 +171,27 @@ test("retries the first question with the same operation ID after a disconnect a
   expect(router.state.location.href).toBe(`/chat/${thread.id}`);
   expect(fetch).toHaveBeenCalledWith("/api/solo/threads", expect.objectContaining({ method: "POST" }));
 
+  let greeted = false;
   const emitView = () => {
+    if (!greeted) {
+      greeted = true;
+      socket.options?.onMessage({ data: JSON.stringify(helloFrame()) });
+    }
     socket.options?.onMessage({
-      data: JSON.stringify({ type: "event", event: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } }),
+      data: JSON.stringify({
+        type: "event",
+        event: "view",
+        seq: 0,
+        cursor: 0,
+        view: { conversation: { id: 1 }, entries: [], docs: {} },
+      }),
     });
   };
   act(emitView);
   expect(router.state.location.state).toHaveProperty("soloQuestion.text", thread.title);
+  socket.open = false;
   act(() => socket.options?.onClose?.({ code: 1000 }));
+  greeted = false; // the server greets on every new connection
   act(emitView);
 
   const submits = socket.send.mock.calls

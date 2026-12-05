@@ -81,7 +81,7 @@ const receipt = await session.submit(text); // 再送出
 const result = await session.wait(receipt.operationId);
 ```
 
-串流內容：首個 `view`（整份 `ConversationView`），之後每次變更是 chord `ops`。客戶端用 `applyImmutable`（`@earendil-works/chord/delta`）套用；不要自己寫 delta applier——chord 的 op 語意比直覺複雜，我們踩過。
+串流內容：首個 `view`（整份 `ConversationView`），之後每次變更是 chord `ops`。客戶端用 `applyImmutable`（`@earendil-works/chord/delta`）套用；不要自己寫 delta applier——chord 的 op 語意比直覺複雜，我們踩過。WS 層在這之上另帶 `seq`／`cursor` frame 排序與重同步機制（#640）：contract 層語意見 [`reference/api-contract.md` §5.3](../reference/api-contract.md)，客戶端 FSM 為 `packages/contract/src/ws-client-fsm.ts`。
 
 in-flight 回覆的累計全文在 `view.docs["pi.live"].generation.message`。
 
@@ -91,7 +91,7 @@ submit 一律帶 `whenBusy: "reject"`：run 進行中第二發被 `ConversationB
 
 ### 重連
 
-watch 沒有 event cursor；重連以 `watch({ from: newestEntryId + 1 })` 讓 window 從客戶端已有的最新 entry 之後開始。這是官方設計（pi 的 NOTES.md：「Events have no cursor」）。
+watch 沒有 event cursor（官方設計，pi 的 NOTES.md：「Events have no cursor」）；重連以 `watch({ from: newestEntryId + 1 })` 讓 window 從客戶端已有的最新 entry 之後開始。WS 層據此為每個 frame 附上 `cursor`（最新 entry id）與 `seq`，讓 client 能偵測漏收並自動重同步——協定細節 SSOT 為 [`reference/api-contract.md` §5.3](../reference/api-contract.md)。
 
 ## Extensions
 

@@ -26,7 +26,7 @@ import {
   parseWsRequest,
   requestedProtocols,
 } from "@socrates/contract";
-import { entryIdOf } from "./protocol";
+import { entryIdOf, headEntryId } from "./protocol";
 import {
   type SessionBinding,
   type SocketIdentity,
@@ -317,7 +317,10 @@ export class ChatSockets {
     record.watch = { generation, handle };
     void previous?.handle.stop();
     let last = handle.value;
-    send(socket, { type: "event", event: "view", view: last });
+    // Each watch generation owns a frame sequence: the initial view restarts at 0, every ops batch advances it by
+    // one, and the cursor carries the view's newest entry id so a client can resume with watch { from: cursor + 1 }.
+    let seq = 0;
+    send(socket, { type: "event", event: "view", seq, cursor: headEntryId(last), view: last });
     const failureId = this.#recentRunFailure?.(sessionOf(record.binding));
     if (failureId) this.#sendRunFailure(socket, record, failureId);
     handle.start(async (call) => {
@@ -333,7 +336,15 @@ export class ChatSockets {
         return;
       }
       last = call.value;
-      send(socket, { type: "event", event: "ops", ops: [...call.ops] });
+      send(socket, {
+        type: "event",
+        event: "ops",
+        from: seq,
+        to: seq + 1,
+        cursor: headEntryId(call.value),
+        ops: [...call.ops],
+      });
+      seq += 1;
     });
     void handle.closed.then((end) => this.#ended(socket, generation, end, last));
   }
