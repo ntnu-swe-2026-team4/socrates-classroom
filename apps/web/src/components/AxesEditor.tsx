@@ -34,11 +34,13 @@ export function AxesEditor({
   onChange,
   disabled = false,
   optional = false,
+  label,
 }: {
   axes: AxisDraft[];
   onChange: (axes: AxisDraft[]) => void;
   disabled?: boolean;
   optional?: boolean;
+  label?: string;
 }) {
   const t = useT();
   const edit = (index: number, key: keyof Axis, value: string) =>
@@ -46,7 +48,7 @@ export function AxesEditor({
   return (
     <fieldset className="flex flex-col gap-2 border-t border-line pt-4">
       <legend className="text-[13px] font-medium text-ink">
-        {t(optional ? "setup_axes_label_optional" : "setup_axes_label")}
+        {label ?? t(optional ? "setup_axes_label_optional" : "setup_axes_label")}
       </legend>
       <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("setup_axes_hint")}</p>
       {axes.map((axis, index) => (

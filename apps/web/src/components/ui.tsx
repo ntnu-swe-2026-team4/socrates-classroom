@@ -322,6 +322,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   danger = false,
+  busy = false,
   extra,
   onConfirm,
   onCancel,
@@ -332,11 +333,13 @@ export function ConfirmDialog({
   confirmLabel: string;
   cancelLabel: string;
   danger?: boolean;
+  busy?: boolean;
   extra?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const confirmTitleId = useId();
+  const confirmBodyId = useId();
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
@@ -346,6 +349,8 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={confirmTitleId}
+        aria-describedby={body ? confirmBodyId : undefined}
+        aria-busy={busy}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
@@ -357,9 +362,13 @@ export function ConfirmDialog({
         <h2 id={confirmTitleId} className="font-serif text-[17px] text-ink">
           {title}
         </h2>
-        {body && <div className="mt-1.5 text-[13.5px] leading-relaxed text-ink-soft">{body}</div>}
+        {body && (
+          <div id={confirmBodyId} className="mt-1.5 text-[13.5px] leading-relaxed text-ink-soft">
+            {body}
+          </div>
+        )}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={onCancel}>
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
           {extra}
@@ -369,6 +378,7 @@ export function ConfirmDialog({
               danger ? "border-flag text-flag hover:border-flag hover:bg-flag-wash hover:text-flag" : undefined
             }
             onClick={onConfirm}
+            disabled={busy}
           >
             {confirmLabel}
           </Button>
@@ -438,7 +448,7 @@ export function FormDialog({
           <Button variant="ghost" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button type="submit" disabled={!canSubmit || submitting}>
+          <Button type="submit" disabled={!canSubmit || submitting} aria-label={submitting ? submitLabel : undefined}>
             {submitting ? <Spinner /> : submitLabel}
           </Button>
         </div>

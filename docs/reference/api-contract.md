@@ -223,7 +223,7 @@ interface User {
 
 誰決定群體報告的價值軸（#159）由後端 policy（`ReportAxesPolicy`：`teacher`／`ai`／`both`）決定：管理員可透過 `PUT /api/admin/settings` 設為 `teacher`（僅允許老師設軸）、`ai`（僅允許模型定軸）或 `both`（由老師開活動時選擇），變更立即生效且僅影響之後開啟的活動；未設定時 fallback 至 `providers.config.yaml` 的 `report.axes`（預設 `both`）。以 `teacher` 設軸開活動時，題目 MUST 具備 1–3 條 `axes`。
 
-**題目身分（#383）**：同一個池子內 `(classroom_id, title, statement, axes)` 相同即為同一題——`classroom_id` 非 `NULL` 走班級池，`classroom_id IS NULL AND owner_id IS NOT NULL` 走個人池（系統題不參與 dedup）。`axes` 的 JSON 由 server 以固定 key 順序序列化後落庫，key 順序不影響身分。建立類端點（`POST /topics`、`POST /classrooms/:id/topics`、`POST /topics/:id/copy`）同內容回 200 及既有題目、新內容回 201；既有題目的 `prompts`／`summary`／`copied_from` 不被覆寫。題目沒有 edit 端點。
+**題目身分（#383）**：同一個池子內 `(classroom_id, title, statement, axes)` 相同即為同一題——`classroom_id` 非 `NULL` 走班級池，`classroom_id IS NULL AND owner_id IS NOT NULL` 走個人池（系統題不參與 dedup）。`axes` 的 JSON 由 server 以固定 key 順序序列化後落庫，key 順序不影響身分。建立類端點（`POST /topics`、`POST /classrooms/:id/topics`、`POST /topics/:id/copy`）同內容回 200 及既有題目、新內容回 201；既有題目的 `prompts`／`summary`／`copied_from` 不被覆寫。系統題可由[管理員編輯](#管理員系統題632)。
 
 | Operation                                                                                                                                                                                                                                                                                                                                      | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -244,11 +244,27 @@ interface User {
 
 **`current` 語意（#135）**：`classrooms.current_activity_id` 是「最近一次 `mode = 'live'` 的活動」指標——`test` 永不寫入，所以一班最多一個 `current`；開新 `live` 活動即取代指標（舊活動留在 `activities` 歷史）。活動結束**不清除**指標，`current` 的顯式 `{status, finishedAt}` union（§6.3）區分進行中／已結束（結業報告入口與 `POST /join` 的 `activity_finished` 判定都靠它）。空班級的 `current` 為 `null`，其邀請碼在開活動前一律 404 `join_code_invalid`（§3）。
 
-`GET /api/classrooms` 的 `current.topicTitle`、`current.topicStatement` 與 `GET /api/classrooms/:id/activities` 的 `topicTitle` 依 `Accept-Language` 回傳。缺少譯文的欄位使用原文。
+`GET /api/classrooms` 的 `current.topicTitle`、`current.topicStatement` 與 `GET /api/classrooms/:id/activities` 的 `topicTitle` 依 `Accept-Language` 回傳。缺少譯文的欄位使用原文。教室名稱保留建立時填入的內容。
 
 `POST /api/admin/topics/backfill?after=<topicId>&retryFailed=true` 由管理員分批補排，回 `202 {scanned, queued, retried, nextCursor}`。`after` 與 `retryFailed` 皆可省略，`nextCursor` 為 `null` 代表掃描完畢。重跑沿用同一工作，`retryFailed=true` 才重排失敗項目。仍被歷史活動引用的 soft-deleted topic 也在範圍內。
 
 `POST /api/admin/topics/:id/source-language` 接受 `{sourceLang, axesLang?}`，管理員可為來源語言尚未判定的題目指定語言。成功回 `202 {queued}`，題目不存在回 `404`，已有來源語言回 `409`。
+
+### 管理員系統題（#632）
+
+以下端點使用 `guardAdmin`，未登入回 401，非管理員回 403。管理範圍為 `classroom_id IS NULL AND owner_id IS NULL` 的系統題，個人題與班級題的 ID 回 404。
+
+`AdminSystemTopic` 回傳 `Topic` 的原文及原始 `axes`，並加上 `translationStatuses`（鍵為 `zh`、`en`、`es`）。各語言可能為 `unqueued`（缺譯文且尚未排程）、`pending`（排程中或執行中）、`ready`（該語言可使用原文或完整譯文）、`failed`（來源偵測或翻譯失敗）。翻譯完成前，公開 API 沿用原文 fallback。
+
+| Route                                                     | 行為                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/topics` → `AdminSystemTopic[]`            | 列出未下架的系統題，回傳三語翻譯狀態。                                                                           |
+| `POST /api/admin/topics` → `AdminSystemTopic`（201）      | 建立系統題，排入 `topic-translate`。                                                                             |
+| `PATCH /api/admin/topics/:id` → `AdminSystemTopic`（200） | 提交完整表單，撤銷舊翻譯工作並重排。已下架回 404，更新競爭回 409。已開活動與報告保留編輯前的題目和軸。           |
+| `DELETE /api/admin/topics/:id` → 204                      | 以 `deleted_at` 下架。下架後從選題清單移除，無法再開新活動，既有活動與報告仍可讀取。對已下架的系統題重送回 204。 |
+| `POST /api/admin/topics/:id/retry` → `{queued}`（202）    | 重新排入缺漏或失敗的翻譯工作，`queued` 為本次排入數量。已下架回 404。                                            |
+
+建立及更新接受 `{title, statement, summary?, prompts, axes?, sourceLang?, axesSourceLang?}`。`summary` 可帶 `null` 清除，`axes` 預設 `[]`。省略 `sourceLang` 時由翻譯流程辨識語言，`axesSourceLang` 可指定價值軸使用的原文語言。實際寫入時在同一 D1 transaction 記錄 `admin_actions`，`target` 為 `topic:<id>`。
 
 ### 4.1 教室社群與邀請（#324）
 
