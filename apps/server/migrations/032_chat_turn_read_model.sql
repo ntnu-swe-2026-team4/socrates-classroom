@@ -25,13 +25,6 @@ CREATE TABLE chat_projection_checkpoints (
   FOREIGN KEY (activity_id, participant_id) REFERENCES activity_participants(activity_id, id) ON DELETE CASCADE
 );
 
--- live_projection_legacy flips meaning: it now marks "predates the D1 read
--- model", so a missing checkpoint on such an activity displays as unknown and
--- is backfilled by draining the DO entry log, while post-migration activities
--- can trust the "no checkpoint yet" default of an empty conversation.
 UPDATE activities SET live_projection_legacy = 1;
 
--- Retired with the LiveProgressProjection alarm: the read model table is the
--- only projection now. Pre-existing progress rows are superseded by draining
--- the DO entry logs (checkpoint-guarded backfill).
 DROP TABLE activity_live_progress;

@@ -7,8 +7,6 @@ import { turnEventsOf } from "../src/read-model";
 
 const NOW = 1_800_000_000_000;
 
-// Memory-only EntryRecord fixture for pure-function tests: pi's branded ids
-// mint through the protocol helpers so the fixture carries no assertions.
 function entry(fields: { id: number; kind: string; data?: Record<string, unknown>; text?: string }): EntryRecord {
   const base: EntryRecord = { id: entryIdOf(fields.id), conversationId: conversationIdOf("1"), kind: fields.kind };
   if (fields.text !== undefined) {
@@ -146,14 +144,12 @@ describe("turnEventsOf (the projection mapper)", () => {
   });
 
   it("continues turn numbering across scan windows via the projected prefix", () => {
-    // Window 1: only the user entry landed before the dispatch drained it.
     const firstWindow = turnEventsOf([entry({ id: 2, kind: "pi.user", text: "第一題" })], {
       now: NOW,
       firstTurn: 0,
       lastUserAt: NOW,
     });
     expect(firstWindow.map((event) => event.turn)).toEqual([1]);
-    // Window 2: the assistant answer arrives in a later dispatch; the prefix carries one user turn.
     const secondWindow = turnEventsOf([entry({ id: 3, kind: "pi.assistant", text: "先問你自己" })], {
       now: NOW,
       firstTurn: 1,

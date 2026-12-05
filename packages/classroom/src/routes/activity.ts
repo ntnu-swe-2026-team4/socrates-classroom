@@ -102,8 +102,6 @@ async function slotsPayload(
     { aid: activityId },
   );
   const ids = rows.map((row) => row.id);
-  // One-time checkpoint-guarded drain for conversations the read model has never
-  // seen (pre-deploy test threads); until it lands, slots read their last projected state.
   const missing = await unprojectedOf(env.DB, activityId, ids);
   if (missing.length) {
     executionCtx.waitUntil(
@@ -151,8 +149,6 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      // One-time checkpoint-guarded backfill: drain the DO entry logs of participants the
-      // read model has never seen. Finished activities are included so their panels heal too.
       const selected = backfillTargets(
         snapshot.students,
         Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),

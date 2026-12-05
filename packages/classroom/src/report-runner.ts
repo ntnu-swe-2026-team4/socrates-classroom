@@ -364,11 +364,6 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     for (let i = 0; i < participants.length; i += batch) {
       const batchIds = participants.slice(i, i + batch).map((participant) => participant.id);
       try {
-        // Drain before reading: one idempotent projectAll per participant makes the
-        // generation read-your-writes against the DO log — a trailing annotation that
-        // raced the projection cannot be missing from the report. Reports generate
-        // once per activity, so the per-generation RPC cost matches the old
-        // transcript scan; the steady-state hot paths (panel / slots) stay pure D1.
         await this.backfillProjections(activityId, batchIds);
         const stored = await storedTranscriptsOf(db, activityId, batchIds);
         for (const participant of participants.slice(i, i + batch)) {
@@ -664,11 +659,6 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
 
   private async backfillProjections(activityId: string, participantIds: readonly string[]): Promise<void> {
     try {
-      // Drain before reading: one idempotent projectAll per participant makes the
-      // generation read-your-writes against the DO log — a trailing annotation that
-      // raced the projection cannot be missing from the report. Reports generate
-      // once per activity, so the per-generation RPC cost matches the old
-      // transcript scan; the steady-state hot paths (panel / slots) stay pure D1.
       await Promise.allSettled(
         participantIds.map((participantId) => this.env.Chat.getByName(`${activityId}:${participantId}`).projectAll()),
       );

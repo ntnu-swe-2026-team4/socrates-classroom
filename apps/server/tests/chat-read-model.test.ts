@@ -51,8 +51,6 @@ describe("chat turn read model (#534)", () => {
     await speak(thread, guest.cookie, "幫我寫一個 python 排序");
     await speak(thread, guest.cookie, "好吧，那契約的自由界線呢");
 
-    // Seed an annotation the mock model cannot classify (emotion) straight into the
-    // durable log, exactly the shape the avatar extension writes after a real run.
     const stub = env.Chat.getByName(thread);
     const emotionEntryId = await runInDurableObject(stub, async (instance) => {
       const pi = await instance.harness.pi();

@@ -10,7 +10,6 @@ import { all, type Db } from "@socrates/lib";
 
 const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
-// #635: the live board shows each student's latest tone, mapped from the avatar's emotion.
 const toneOfEmotion = new Map<string, LiveTone>([
   ["happy", "engaged"],
   ["neutral", "neutral"],
@@ -64,13 +63,6 @@ interface EventRow {
   occurred_at: number;
 }
 
-/**
- * Derives the live-panel aggregate from projected events: rounds count the
- * student's own messages, flags keep the latest violation per type (on_topic
- * excluded, matching LiveFlag), tone follows the latest emotion (the #635
- * mapping). Order-independent: "latest" is decided by entry id and time, not
- * by row sequence, so the caller's ordering cannot change the result.
- */
 export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   let rounds = 0;
   let lastActiveAt: number | null = null;
@@ -145,9 +137,6 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     });
   }
   for (const [participantId, entry] of grouped) {
-    // No checkpoint yet: conversations that predate the read model (legacy flag)
-    // are genuinely unknown until their DO log is drained back in; newer activities
-    // default to an empty conversation, which the admission-driven drain keeps true.
     if (entry.checkpoint === null && entry.legacy === 1) {
       snapshot.students.push({
         id: participantId,

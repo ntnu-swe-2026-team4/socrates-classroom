@@ -30,15 +30,6 @@ function confidenceOf(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
 }
 
-/**
- * Maps one ascending page of the root conversation's append-only entry log into versioned chat-turn
- * events. The scan sees the full durable log, so the projection is unaffected by auto-compaction
- * truncating the active context. `firstTurn` and `lastUserAt` carry the context of the already
- * projected prefix — a scan window may start mid-conversation, and both are required so no caller
- * can silently reset the turn counter; annotation entries (emotion / violation) inherit the turn
- * and timestamp of the student message they follow, matching `readTranscript`'s positional
- * semantics.
- */
 export function turnEventsOf(
   entries: readonly EntryRecord[],
   options: { now: number; firstTurn: number; lastUserAt: number },
@@ -147,12 +138,6 @@ function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string
   }
 }
 
-/**
- * Appends the projection's events and advances its checkpoint in one D1 batch (D1 batches are
- * atomic): a replayed or concurrent drain converges through the entry-id primary key and the
- * monotonic checkpoint guard, so "events written without a checkpoint" and duplicate events on
- * retry are unrepresentable.
- */
 export async function projectTurnEvents(db: Db, projection: Projection): Promise<void> {
   const statements = projection.events.map((event) => ({
     sql: EVENT_INSERT,
@@ -179,12 +164,6 @@ export async function checkpointOf(db: Db, activityId: string, participantId: st
   return row?.last_entry_id ?? null;
 }
 
-/**
- * The projection context of the already-drained prefix (everything up to and including the
- * checkpoint): the number of student messages seen so far and the latest one's timestamp. Every
- * entry at or below the checkpoint is guaranteed projected — events and checkpoint commit in one
- * batch — so these counts are exact, and turn numbering cannot drift across dispatches.
- */
 export async function projectionHeadOf(
   db: Db,
   activityId: string,

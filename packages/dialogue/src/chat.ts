@@ -138,7 +138,6 @@ export class Chat extends DurableObject<DialogueEnv> {
     if (job.fn === LIVE_PROGRESS_JOB) return this.projection.dispatch();
   }
 
-  /** Full read-model drain now; the classroom backfill awaits this before a D1-only read. */
   async projectAll(): Promise<void> {
     await this.projection.projectNow();
   }
@@ -195,7 +194,6 @@ export class Chat extends DurableObject<DialogueEnv> {
     return submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
       const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
       if (h.id !== ROOT_SESSION) return submit();
-      // Every classroom thread (live and test alike) projects its settled turns into the read model.
       return this.projection.trackAdmission(submit);
     });
   }

@@ -149,7 +149,6 @@ it("a replayed projection drain writes no duplicate events (#534 idempotency)", 
         aid: activityId,
       })
     )?.n ?? 0;
-  // Converge first: the settled run's assistant and violation entries may land after the poll.
   await runInDurableObject(stub, (instance) => instance.projection.projectNow());
   const before = await countEvents();
   await runInDurableObject(stub, async (instance) => {
@@ -166,8 +165,6 @@ it("a replayed projection drain writes no duplicate events (#534 idempotency)", 
   );
   expect(checkpoint?.last_entry_id ?? 0).toBeGreaterThan(0);
 
-  // Replay over a rewound (stale) checkpoint: the entry-id primary key makes the
-  // full re-scan a no-op, so a stale checkpoint can never manufacture duplicates.
   const snapshot = await all(
     env.DB,
     "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
@@ -202,8 +199,6 @@ it("events and their checkpoint commit atomically: a failed checkpoint write rol
   const before = await countEvents();
   expect(before).toBeGreaterThan(0);
 
-  // With the checkpoint row in place, the next drain's advance is an UPDATE — aborting it
-  // must roll the whole batch back, leaving no events stranded without their checkpoint.
   await run(
     env.DB,
     `CREATE TRIGGER block_checkpoint_advance BEFORE UPDATE ON chat_projection_checkpoints

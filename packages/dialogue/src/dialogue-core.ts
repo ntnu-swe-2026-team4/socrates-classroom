@@ -231,8 +231,6 @@ export class RunDeadlineTracker {
         this.#storage.kv.delete(failureKey(session));
       }
       await this.lifecycle.jobs.cancel(job.id);
-      // Every settled turn schedules the read-model drain, so a settled turn
-      // without a scheduled projection cannot happen on this path.
       await this.#notifySettled?.();
     });
   }

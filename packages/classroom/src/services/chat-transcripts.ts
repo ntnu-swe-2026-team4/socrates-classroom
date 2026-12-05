@@ -1,13 +1,6 @@
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
 
-/**
- * Read side of the chat-turn read model (#534): classroom domains read projected
- * conversation events straight from D1 instead of RPC-scanning Chat DOs. The
- * `chat_turn_events` schema is the cross-domain boundary — dialogue owns the writer,
- * classroom owns these readers.
- */
-
 export interface StoredMessage {
   role: "user" | "assistant";
   turn: number;
@@ -56,8 +49,6 @@ function violationTypeOf(value: string | null): ViolationType {
   return VIOLATION_TYPES.find((candidate) => candidate === value) ?? "other";
 }
 
-// D1 caps bound parameters per statement (100): $aid plus one placeholder per participant.
-// Callers chunk to this size so a large router batch budget cannot exceed the platform limit.
 const PARTICIPANT_CHUNK = 50;
 
 export async function storedTranscriptsOf(
@@ -77,19 +68,14 @@ export async function storedTranscriptsOf(
        ORDER BY participant_id, entry_id`,
       paramsOf(activityId, chunk),
     );
+    const grouped = new Map<string, EventRow[]>();
     for (const row of rows) {
-      const bucket = transcripts.get(row.participant_id);
-      const parsed = bucket ?? { messages: [], violations: [] };
-      if (row.kind === "message" && (row.role === "user" || row.role === "assistant")) {
-        parsed.messages.push({ role: row.role, turn: row.turn, text: row.text ?? "" });
-      } else if (row.kind === "violation") {
-        parsed.violations.push({
-          turn: row.turn,
-          type: violationTypeOf(row.violation_type),
-          excerpt: row.excerpt ?? "",
-        });
-      }
-      transcripts.set(row.participant_id, parsed);
+      const bucket = grouped.get(row.participant_id);
+      if (bucket) bucket.push(row);
+      else grouped.set(row.participant_id, [row]);
+    }
+    for (const [participantId, rowsOfParticipant] of grouped) {
+      transcripts.set(participantId, transcriptOfEventRows(rowsOfParticipant));
     }
   }
   return transcripts;
