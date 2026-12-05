@@ -262,6 +262,30 @@ describe("RunDeadlineTracker", () => {
     expect(jobs.canceled).toEqual([job.id]);
   });
 
+  it("a run that ends without assistant text records the failure and notifies (#634)", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const notified: string[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      (s, id) => notified.push(`${s}:${id}`),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const checking = tracker.checkRun(job);
+    await settleWhenRegistered(session, { operationId: "op-1", session: ROOT_SESSION, status: "done", text: "" });
+    await checking;
+    expect(kv.get<RunFailure>(failureKey(ROOT_SESSION))).toEqual({ jobId: job.id, expiresAt: expect.any(Number) });
+    expect(notified).toEqual([`${ROOT_SESSION}:${job.id}`]);
+    expect(jobs.canceled).toEqual([job.id]);
+  });
+
   it("concurrent checks of one job coalesce into a single settle (#598)", async () => {
     const jobs = new FakeJobs();
     const kv = new FakeKv();
