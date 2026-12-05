@@ -90,7 +90,7 @@
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 配置化路由    | `apps/server/providers.config.yaml`（build-time 編譯）：provider 實例×credential×priority×traffic class；程式碼零模型 id                                                                                  |
 | fallback      | pi 原生 legs（鏈首綁 symbol）＋`settings.retry` 指數退避；gateway 只做決策（cooldown/記帳）                                                                                                               |
-| cooldown      | `(provider, model, credential)` 記帳；連續 5 error 開 60s cooldown、過期自然回；帳目由 `RoutingLedger` DO 跨 isolate 序列化持有（#196）                                                                   |
+| cooldown      | `(provider, model, credential)` 記帳；失敗分類（rate-limit／quota／credit／general）分級休息、`Retry-After` 於上限內照用；帳目由 `RoutingLedger` DO 跨 isolate 序列化持有（#473）                         |
 | Teacher keys  | 帳戶級 provider keys 與 model 順序見 [Gateway](../architecture/overview.md#5-gateway)                                                                                                                     |
 | BYOK 額度警示 | 每 provider 每月 USD 額度（`packages/gateway/src/endpoint/adapter.ts` `recordKeyedUsage` 記 tokens+cost，不存對話內容）；60/80/100% inline 檢測寄 email（同月同水位一次，UTC 月曆）；老師＋管理員（#146） |
 | Mock          | `LLM_PROVIDER=mock`：離線 faux 模型（測試預設）                                                                                                                                                           |

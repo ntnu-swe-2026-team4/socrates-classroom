@@ -1,6 +1,7 @@
 import type { LedgerKey } from "./gateway-schema";
+import { FAILURE_CLASSES, type FailureClass } from "./failure-class";
 
-export type SettleKind = "ok" | "error";
+export type SettleKind = "ok" | FailureClass;
 
 export interface LedgerCandidate {
   key: LedgerKey;
@@ -19,20 +20,39 @@ export interface LedgerReservation {
  */
 export const LEDGER_LEASE_TTL_MS = 600_000;
 
-export const COOLDOWN_MS = 60_000;
-export const MAX_FAILURES_FOR_COOLDOWN = 5;
+export const FAILURE_BASE_MS = 60_000;
+export const RATE_LIMIT_COOLDOWN_CAP_MS = 1_800_000;
+export const GENERAL_COOLDOWN_CAP_MS = 600_000;
+export const CREDIT_REST_MS = 1_800_000;
+export const QUOTA_REST_MS = 900_000;
 
-/**
- * pi surfaces no structured error status (only message strings), so the
- * ledger accounts ok/error only; cooldown comes from consecutive errors.
- */
 export type CooldownState =
   | { kind: "healthy"; failures: number }
-  | { kind: "cooling"; failures: number; until: number };
+  | { kind: "cooling"; failures: number; failureClass: FailureClass; until: number };
 
-export type CooldownEvent = { verdict: SettleKind; at: number };
+export type CooldownEvent = {
+  verdict: SettleKind;
+  at: number;
+  retryAfterMs: number | null;
+};
 
 export const initialCooldownState = (): CooldownState => ({ kind: "healthy", failures: 0 });
+
+export function cooldownDurationMs(failures: number, failureClass: FailureClass, retryAfterMs: number | null): number {
+  switch (failureClass) {
+    case "credit":
+      return CREDIT_REST_MS;
+    case "quota":
+      return QUOTA_REST_MS;
+    case "rate_limit":
+    case "general": {
+      const cap = failureClass === "rate_limit" ? RATE_LIMIT_COOLDOWN_CAP_MS : GENERAL_COOLDOWN_CAP_MS;
+      if (retryAfterMs !== null) return Math.min(retryAfterMs, cap);
+      const doubled = FAILURE_BASE_MS * 2 ** Math.max(0, failures - MAX_FAILURES_FOR_COOLDOWN);
+      return Math.min(doubled, cap);
+    }
+  }
+}
 
 /**
  * Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
@@ -43,7 +63,12 @@ export function transitionCooldown(state: CooldownState, event: CooldownEvent): 
   if (event.verdict === "ok") return { kind: "healthy", failures: 0 };
   const failures = state.failures + 1;
   if (state.kind === "cooling" || failures >= MAX_FAILURES_FOR_COOLDOWN) {
-    return { kind: "cooling", failures, until: event.at + COOLDOWN_MS };
+    return {
+      kind: "cooling",
+      failures,
+      failureClass: event.verdict,
+      until: event.at + cooldownDurationMs(failures, event.verdict, event.retryAfterMs),
+    };
   }
   return { kind: "healthy", failures };
 }
@@ -52,7 +77,21 @@ export function inCooldownState(state: CooldownState, now: number): boolean {
   return state.kind === "cooling" && now < state.until;
 }
 
-interface LedgerEntry {
+export function isCooldownState(value: unknown): value is CooldownState {
+  if (typeof value !== "object" || value === null) return false;
+  if (!Number.isFinite(Reflect.get(value, "failures"))) return false;
+  const kind = Reflect.get(value, "kind");
+  if (kind === "healthy") return true;
+  if (kind !== "cooling") return false;
+  const failureClass = Reflect.get(value, "failureClass");
+  return Number.isFinite(Reflect.get(value, "until")) && FAILURE_CLASSES.some((cls) => cls === failureClass);
+}
+
+export const MAX_FAILURES_FOR_COOLDOWN = 5;
+
+export const ledgerKeyOf = (key: LedgerKey): string => `${key.provider}|${key.model}|${key.credential}`;
+
+export interface LedgerEntry {
   requests: number;
   lastKind: SettleKind | null;
   lastAt: number;
@@ -67,7 +106,7 @@ export class GatewayLedger {
   readonly #providerInFlight = new Map<string, number>();
 
   #key(key: LedgerKey): string {
-    return `${key.provider}|${key.model}|${key.credential}`;
+    return ledgerKeyOf(key);
   }
 
   #providerKey(key: LedgerKey): string {
@@ -121,21 +160,31 @@ export class GatewayLedger {
   }
 
   /** Terminal settle by the lease holder: frees the slot and records the verdict. */
-  settle(key: LedgerKey, kind: SettleKind): void {
+  settle(key: LedgerKey, kind: SettleKind, retryAfterMs: number | null = null): void {
     this.end(key);
-    this.recordVerdict(key, kind);
+    this.recordVerdict(key, kind, retryAfterMs);
   }
 
   /**
    * Verdict without a slot: the lease was already swept (its in-flight count reclaimed), so only
    * the ok/error accounting applies — a late error still counts toward cooldown (#590).
    */
-  recordVerdict(key: LedgerKey, kind: SettleKind): void {
+  recordVerdict(key: LedgerKey, kind: SettleKind, retryAfterMs: number | null = null): void {
     const entry = this.#peek(key);
     entry.lastKind = kind;
     entry.lastAt = Date.now();
-    entry.cooldown = transitionCooldown(entry.cooldown, { verdict: kind, at: Date.now() });
+    entry.cooldown = transitionCooldown(entry.cooldown, { verdict: kind, at: Date.now(), retryAfterMs });
     this.#ledger.set(this.#key(key), entry);
+  }
+
+  cooldownState(key: LedgerKey): CooldownState {
+    return this.#peek(key).cooldown;
+  }
+
+  restoreCooldown(key: LedgerKey, cooldown: CooldownState): void {
+    const id = this.#key(key);
+    if (this.#ledger.has(id)) return;
+    this.#ledger.set(id, { ...emptyEntry(), cooldown });
   }
 
   hasRoom(entry: { maxConcurrency: number; providerMaxConcurrency?: number | null }, key: LedgerKey): boolean {
@@ -152,6 +201,7 @@ export class GatewayLedger {
     failures: number;
     lastKind: SettleKind | null;
     cooldown: boolean;
+    failureClass: FailureClass | null;
   } {
     const entry = this.#peek(key);
     return {
@@ -159,6 +209,7 @@ export class GatewayLedger {
       failures: entry.cooldown.failures,
       lastKind: entry.lastKind,
       cooldown: this.inCooldown(key),
+      failureClass: entry.cooldown.kind === "cooling" ? entry.cooldown.failureClass : null,
     };
   }
 }
