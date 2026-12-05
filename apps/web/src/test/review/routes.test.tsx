@@ -1229,6 +1229,7 @@ async function mountLiveRoster(students: unknown[]) {
         "/api/activities/activity-1/live": {
           activityId: "activity-1",
           asOf: LIVE_ASOF,
+          status: "active",
           finishedAt: null,
           students,
         },
