@@ -33,11 +33,6 @@ const BUCKET_MS: Record<UsageBucket, number> = {
 
 const BAR_MS: Record<UsageBucket, number> = { hour: 10, day: 14, week: 20 };
 
-/** Continuous bucket axis over [from, to) — the server returns only non-empty
- * points, the chart fills the gaps so the shape of quiet time stays visible.
- * Weeks are Monday-anchored, mirroring the server's `bucketExpr`/`bucketFloor`
- * grid (the epoch-floor grid alone is Thursday-anchored and would miss every
- * server point). */
 function bucketAxis(from: string, to: string, bucket: UsageBucket): string[] {
   const axis: string[] = [];
   const size = BUCKET_MS[bucket];
@@ -68,13 +63,9 @@ interface UsageObservationProps {
   variant: "teacher" | "admin";
 }
 
-/** Isomorphic LLM usage observation panel (#627): bucketed time series, ranked
- * breakdowns, and click-through request detail. Shared by the teacher settings
- * (own usage) and the admin console (platform + teacher pools). */
 export function UsageObservation({ variant }: UsageObservationProps) {
   const t = useT();
   const { locale } = useI18n();
-  // The bucket grid is UTC (labeled below), so the range label formats in UTC too.
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { timeZone: "UTC" });
   const admin = variant === "admin";
 

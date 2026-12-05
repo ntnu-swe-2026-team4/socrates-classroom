@@ -113,21 +113,14 @@ test("teacher series bars render with accessible names once loaded", async () =>
   renderPanel();
   const bar = await screen.findByRole("button", { name: "500 tokens, 3 requests" });
   expect(bar).toBeTruthy();
-  // Empty buckets are announced too, never silent unnamed buttons.
   expect(screen.getAllByRole("button", { name: "No usage in this bucket" }).length).toBeGreaterThan(0);
-  // The UTC range label echoes the server window.
   await waitFor(() => expect(screen.getByText(/· UTC$/u)).toBeTruthy());
 });
 
 test("week mode bars match the server's Monday-anchored buckets (not the epoch-Thursday grid)", async () => {
   renderPanel();
-  // Default view is daily; the daily grid shares the ISO date keys, so the
-  // Monday point is absent — the week point is the regression signal.
   await screen.findByRole("button", { name: "500 tokens, 3 requests" });
   fireEvent.click(screen.getByRole("tab", { name: "Weekly" }));
-  // Before the Monday-snap fix this never matched: the axis stepped in
-  // Thursday-anchored weeks, so points.get(axisStart) missed every point and
-  // every week bar rendered as an unnamed zero bar.
   const weekBar = await screen.findByRole("button", { name: "500 tokens, 3 requests" });
   expect(weekBar.getAttribute("aria-label")).toBe("500 tokens, 3 requests");
   expect(screen.getByRole("button", { name: "60 tokens, 1 requests" })).toBeTruthy();

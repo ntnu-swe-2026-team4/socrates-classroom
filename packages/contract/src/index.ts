@@ -824,8 +824,6 @@ export const UsageBreakdownItemSchema = z.object({
 });
 export type UsageBreakdownItem = z.infer<typeof UsageBreakdownItemSchema>;
 
-/** Breakdown result cap — single source of truth for the schema cap and the
- * SQL LIMIT in packages/auth usage routes. */
 export const USAGE_BREAKDOWN_LIMIT = 200;
 
 export const UsageBreakdownSchema = z.object({

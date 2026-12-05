@@ -8,9 +8,6 @@ export function pageBounds(input: { cursor?: string; limit?: number }) {
   if (!input.cursor) return { limit, at: null, after: null };
   try {
     const [at, after] = CursorSchema.parse(JSON.parse(atob(input.cursor)));
-    // Normalize to fixed-width .000Z: format-valid but no-millisecond cursors
-    // ("…00Z") compare as LATER than the stored "…00.000Z" text, which would
-    // re-include the boundary row. Honest cursors are already fixed-width.
     return { limit, at: new Date(Date.parse(at)).toISOString(), after };
   } catch {
     fail(422, "validation");
