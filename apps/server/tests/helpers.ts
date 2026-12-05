@@ -20,14 +20,13 @@ import {
 import { SUBMIT_STUDENT_INDICATORS } from "@socrates/classroom/extensions/report-submit";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
-import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
+import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
 import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { resetReport } from "@socrates/classroom/report-store";
 import type { ClassroomEnv } from "@socrates/classroom/env";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { Registry } from "@earendil-works/pi-durable";
 import type { ReportRunner } from "@socrates/classroom/report-runner";
@@ -331,7 +330,8 @@ export function entryFixture(fields: {
   return base;
 }
 
-export function toolTextOf(result: { output?: ToolResultMessage["content"] }): string {
+export function toolTextOf(result: ToolExecutionResult | ToolPark): string {
+  if (result.kind !== undefined) throw new Error(`tool parked (${result.kind}); expected a result`);
   const parts: string[] = [];
   for (const part of result.output ?? []) {
     if (part.type === "text") parts.push(part.text);
@@ -345,7 +345,7 @@ export function toolTextOf(result: { output?: ToolResultMessage["content"] }): s
 export function executeToolDirectly(
   tool: ToolRegistration<Record<string, unknown>>,
   args: Record<string, unknown>,
-): Promise<ToolExecutionResult> {
+): Promise<ToolExecutionResult | ToolPark> {
   return tool.execute(args, undefined as never, undefined as never);
 }
 

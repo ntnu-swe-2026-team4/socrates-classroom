@@ -1,4 +1,11 @@
-import { createRegistry, Harness, type EntryRecord, type Registry, type UserInput } from "@earendil-works/pi-durable";
+import {
+  createRegistry,
+  Harness,
+  type EntryRecord,
+  type HarnessSettings,
+  type Registry,
+  type UserInput,
+} from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import {
   fauxAssistantMessage,
@@ -45,6 +52,20 @@ export interface DialogueRun {
 export interface RunFailure {
   jobId: string;
   expiresAt: number;
+}
+
+export function dialogueHarnessSettings(registry: Registry, except: string): HarnessSettings {
+  return {
+    get extensions() {
+      return registry
+        .snapshot()
+        .installed()
+        .filter((extension) => extension.name !== except);
+    },
+    retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
+    compaction: { enabled: false },
+    afterFailedRun: "continue",
+  };
 }
 
 export function failureKey(session: string): string {
@@ -107,16 +128,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
           models: endpoint.models,
           registry,
           onWake,
-          settings: {
-            get extensions() {
-              return registry
-                .snapshot()
-                .installed()
-                .filter((extension) => extension.name !== btwName);
-            },
-            retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
-            afterFailedRun: "continue",
-          },
+          settings: dialogueHarnessSettings(registry, btwName),
           onReport: (report) =>
             console.warn("[pi]", report.kind, report.error instanceof Error ? report.error.name : typeof report.error),
         },

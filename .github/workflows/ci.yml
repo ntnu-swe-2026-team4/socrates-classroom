@@ -90,6 +90,8 @@ jobs:
         run: pnpm changelog:check
       - name: Docs check for SSOT map, links, anchors, retired paths, AGENTS.md
         run: pnpm docs:check
+      - name: Pi single-instance check (pi graph resolves to one instance)
+        run: pnpm pi:check
       - uses: actions/cache@v4
         with:
           path: .turbo
