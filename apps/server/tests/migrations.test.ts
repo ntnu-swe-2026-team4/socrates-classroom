@@ -551,3 +551,66 @@ describe("migration 020: topic lifecycle (#383)", () => {
     expect(live).toEqual([{ id: "t19_after_delete" }]);
   });
 });
+
+describe("migration 033: conclusion events in chat_turn_events (#666)", () => {
+  it("widens the kind CHECK, keeps rows and columns, and still cascades from participants", async () => {
+    const before = migrations.filter((migration) => migration.name < "033");
+    const widen = migrations.filter((migration) => migration.name.startsWith("033"));
+    expect(widen).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-12-05T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
+       VALUES ('a1', 'p_033', NULL, 'guest', '結束事件', NULL, $at)`,
+      { at },
+    );
+    const insertEvent = (entryId: number, kind: string, role: string | null = null) =>
+      run(
+        env.DB,
+        `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, occurred_at)
+         VALUES ('a1', 'p_033', $entryId, 1, $kind, 1, $role, $text, 1764892800000)`,
+        { entryId, kind, role, text: role === null ? null : "內容" },
+      );
+    await insertEvent(1, "message", "user");
+    await insertEvent(2, "message", "assistant");
+    await run(
+      env.DB,
+      `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, emotion, confidence, occurred_at)
+       VALUES ('a1', 'p_033', 3, 1, 'emotion', 1, 'confused', 0.75, 1764892800000)`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, violation_type, excerpt, occurred_at)
+       VALUES ('a1', 'p_033', 4, 1, 'violation', 1, 'math', '算一下', 1764892800000)`,
+    );
+    await expect(insertEvent(5, "conclusion_proposed")).rejects.toThrow();
+
+    const columnsBefore = await all<{ name: string }>(env.DB, "PRAGMA table_info(chat_turn_events)");
+    const rowsBefore = await all(env.DB, "SELECT * FROM chat_turn_events ORDER BY entry_id");
+    expect(rowsBefore).toHaveLength(4);
+
+    await applyD1Migrations(env.DB, widen);
+
+    const columnsAfter = await all<{ name: string }>(env.DB, "PRAGMA table_info(chat_turn_events)");
+    expect(columnsAfter.map((column) => column.name)).toEqual(columnsBefore.map((column) => column.name));
+    expect(await all(env.DB, "SELECT * FROM chat_turn_events ORDER BY entry_id")).toEqual(rowsBefore);
+
+    await insertEvent(5, "conclusion_proposed");
+    await insertEvent(6, "concluded");
+    await expect(insertEvent(7, "ended")).rejects.toThrow();
+    await expect(insertEvent(6, "concluded")).rejects.toThrow();
+    await expect(
+      run(
+        env.DB,
+        `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, occurred_at)
+         VALUES ('a1', 'p_missing', 1, 1, 'concluded', 1, 1764892800000)`,
+      ),
+    ).rejects.toThrow();
+    expect(await all(env.DB, "PRAGMA foreign_key_check")).toEqual([]);
+
+    await run(env.DB, "DELETE FROM activity_participants WHERE activity_id = 'a1' AND id = 'p_033'");
+    expect(await all(env.DB, "SELECT entry_id FROM chat_turn_events WHERE participant_id = 'p_033'")).toEqual([]);
+  });
+});

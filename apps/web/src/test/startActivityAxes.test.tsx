@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Topic } from "@socrates/contract";
 import { AddTopic, StartActivity } from "@/components/ClassroomTopics";
@@ -50,7 +50,7 @@ function renderStart(client = new QueryClient({ defaultOptions: { queries: { ret
 beforeEach(() => {
   setLocale("en");
   config.mockReset().mockResolvedValue({ reportAxes: "teacher" });
-  listClassroomTopics.mockResolvedValue([withAxes, legacy]);
+  listClassroomTopics.mockReset().mockResolvedValue([withAxes, legacy]);
   listTopics.mockResolvedValue([]);
   createClassroomTopic.mockReset();
   copyTopic.mockReset();
@@ -59,6 +59,55 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StartActivity: the picked topic's axes", () => {
+  it("opens canonical axes and starts the existing topic when those axes are unchanged", async () => {
+    startActivity.mockResolvedValue(started);
+    listClassroomTopics.mockResolvedValue([
+      {
+        ...withAxes,
+        axesSourceLang: "zh",
+        sourceAxes: [{ name: "正義", left: "規則", right: "結果" }],
+      },
+    ]);
+    const onStarted = renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toHaveProperty("value", "正義");
+    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    expect(startActivity).toHaveBeenCalledWith("c1", "t_axes", "live", "teacher", undefined, undefined, undefined);
+  });
+
+  it("sends the language selected for replacement axes", async () => {
+    startActivity.mockResolvedValue(started);
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Value axes language" }), { target: { value: "es" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Justicia" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "Reglas" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Resultados" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    await waitFor(() =>
+      expect(startActivity).toHaveBeenCalledWith(
+        "c1",
+        "t_axes",
+        "live",
+        "teacher",
+        [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
+        undefined,
+        "es",
+      ),
+    );
+  });
+
+  it("loads a different topic projection when the interface language changes", async () => {
+    listClassroomTopics.mockImplementation((_classroomId: unknown, language: unknown) =>
+      Promise.resolve([{ ...withAxes, title: language === "es" ? "Tema localizado" : withAxes.title }]),
+    );
+    renderStart();
+    await screen.findByRole("button", { name: /Topic with axes/ });
+    act(() => setLocale("es"));
+    expect(await screen.findByRole("button", { name: /Tema localizado/ })).toBeTruthy();
+  });
+
   it("unchanged axes start the topic itself, with no copy", async () => {
     startActivity.mockResolvedValue(started);
     const onStarted = renderStart();
@@ -67,7 +116,7 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_axes", "live", "teacher", undefined);
+    expect(startActivity).toHaveBeenCalledWith("c1", "t_axes", "live", "teacher", undefined, undefined, undefined);
   });
 
   it("sends edited axes in the start request and keeps them after a failed start", async () => {
@@ -87,9 +136,16 @@ describe("StartActivity: the picked topic's axes", () => {
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
     expect(startActivity).toHaveBeenCalledTimes(2);
-    expect(startActivity).toHaveBeenNthCalledWith(1, "c1", "t_legacy", "live", "teacher", [
-      { name: "Q", left: "L", right: "R" },
-    ]);
+    expect(startActivity).toHaveBeenNthCalledWith(
+      1,
+      "c1",
+      "t_legacy",
+      "live",
+      "teacher",
+      [{ name: "Q", left: "L", right: "R" }],
+      undefined,
+      "en",
+    );
     expect(startActivity.mock.calls[1]).toEqual(startActivity.mock.calls[0]);
   });
 
@@ -115,7 +171,7 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined);
+    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined, undefined, undefined);
   });
 });
 
@@ -136,7 +192,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined);
+    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined, undefined, undefined);
   });
 
   it("refreshes the policy after a rejection and retains unsaved axes", async () => {
@@ -168,7 +224,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
   });
 });
 
-it("saves value axes with a custom classroom topic", async () => {
+it("saves the selected source language and original axes with a custom classroom topic", async () => {
   config.mockResolvedValue({ reportAxes: "both" });
   createClassroomTopic.mockResolvedValue(withAxes);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -177,21 +233,24 @@ it("saves value axes with a custom classroom topic", async () => {
       <AddTopic classroomId="c1" />
     </QueryClientProvider>,
   );
-  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Fairness" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Equidad" } });
   fireEvent.change(screen.getByRole("textbox", { name: "Statement under discussion" }), {
-    target: { value: "What is fair?" },
+    target: { value: "¿Qué es justo?" },
   });
+  fireEvent.change(screen.getByRole("combobox", { name: "Topic language" }), { target: { value: "es" } });
   fireEvent.click(await screen.findByRole("button", { name: "Add an axis" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: " Justice " } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "Rules" } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Outcomes" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: " Justicia " } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "Reglas" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Resultados" } });
   fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
   await waitFor(() =>
     expect(createClassroomTopic).toHaveBeenCalledWith("c1", {
-      title: "Fairness",
-      statement: "What is fair?",
+      title: "Equidad",
+      statement: "¿Qué es justo?",
       prompts: [],
-      axes: [{ name: "Justice", left: "Rules", right: "Outcomes" }],
+      sourceLang: "es",
+      axesLang: "es",
+      axes: [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
     }),
   );
 });

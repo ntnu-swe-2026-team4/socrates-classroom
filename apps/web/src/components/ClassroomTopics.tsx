@@ -1,18 +1,57 @@
 import { useId, useState } from "react";
-import { classroomTopicsOptions, classroomsOptions, clientConfigOptions, topicsOptions } from "@/api/queries";
+import {
+  classroomTopicsOptions,
+  classroomTopicsScopeOptions,
+  classroomsOptions,
+  clientConfigOptions,
+  topicsOptions,
+} from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ActivityMode, ActivityStarted, ClassroomSummary, ReportAxes, Topic } from "@socrates/contract";
+import type { ActivityMode, ActivityStarted, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
 import { ApiError, api } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn } from "@/components/ui";
-import { useT } from "@/i18n";
+import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
 
 export function useClassroomTopics(classroomId: string | null) {
-  return useQuery(classroomTopicsOptions(classroomId));
+  const { locale } = useI18n();
+  return useQuery(classroomTopicsOptions(classroomId, apiLangOf(locale)));
 }
 
 function invalidateTopics(queryClient: ReturnType<typeof useQueryClient>, classroomId: string) {
-  return queryClient.invalidateQueries({ queryKey: classroomTopicsOptions(classroomId).queryKey });
+  return queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
+}
+
+function TopicLanguageSelect({
+  label,
+  lang,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  lang: Lang;
+  onChange: (lang: Lang) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Field label={label}>
+      <select
+        className="h-9 w-full rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink focus-visible:outline-ember disabled:opacity-60"
+        value={lang}
+        disabled={disabled}
+        onChange={(event) => {
+          const language = LANGS.find(({ code }) => apiLangOf(code) === event.target.value);
+          if (language) onChange(apiLangOf(language.code));
+        }}
+      >
+        {LANGS.map(({ code, label }) => (
+          <option key={code} value={apiLangOf(code)} lang={code}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
 }
 
 export function TopicPicker({
@@ -74,39 +113,64 @@ export function SystemTopicList({
 }
 
 export function AddTopic({ classroomId }: { classroomId: string }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const language = apiLangOf(locale);
   const queryClient = useQueryClient();
   const [source, setSource] = useState<"custom" | "ai">("custom");
   const [title, setTitle] = useState("");
   const [statement, setStatement] = useState("");
   const [direction, setDirection] = useState("");
   const [candidateId, setCandidateId] = useState<string | null>(null);
+  const [customSourceLang, setCustomSourceLang] = useState<Lang>();
   const [customAxes, setCustomAxes] = useState<AxisDraft[]>([]);
   const [generatedAxes, setGeneratedAxes] = useState<AxisDraft[]>([]);
+  const [customAxesLang, setCustomAxesLang] = useState<Lang>();
+  const [generatedAxesLang, setGeneratedAxesLang] = useState<Lang>();
   const config = useQuery(clientConfigOptions);
   const policy = config.data?.reportAxes;
   const axes = source === "custom" ? customAxes : generatedAxes;
   const setAxes = source === "custom" ? setCustomAxes : setGeneratedAxes;
+  const sourceLang = customSourceLang ?? language;
+  const axesLang = source === "custom" ? (customAxesLang ?? sourceLang) : (generatedAxesLang ?? language);
+  const setAxesLang = source === "custom" ? setCustomAxesLang : setGeneratedAxesLang;
   const generated = useMutation({ mutationFn: () => api.generateTopics(direction) });
   const candidate = generated.data?.find(({ id }) => id === candidateId);
   const create = useMutation({
-    mutationFn: (input: { title: string; statement: string; prompts: string[] }) =>
-      api.createClassroomTopic(classroomId, { ...input, axes: policy === "ai" ? [] : axesOf(axes) }),
+    mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) => {
+      const topicAxes = policy === "ai" ? [] : axesOf(axes);
+      return api.createClassroomTopic(classroomId, {
+        ...input,
+        axes: topicAxes,
+        ...(topicAxes.length > 0 ? { axesLang } : {}),
+      });
+    },
     onSuccess: async () => {
       if (source === "custom") {
         setTitle("");
         setStatement("");
         setCustomAxes([]);
+        setCustomAxesLang(undefined);
       } else {
         setCandidateId(null);
         setGeneratedAxes([]);
+        setGeneratedAxesLang(undefined);
       }
       await invalidateTopics(queryClient, classroomId);
     },
   });
   const canSave = policy !== undefined && (policy === "ai" || axesValid(axes, policy === "both")) && !create.isPending;
   const editor = (policy === "teacher" || policy === "both") && (
-    <AxesEditor axes={axes} onChange={setAxes} disabled={create.isPending} optional={policy === "both"} />
+    <>
+      <AxesEditor axes={axes} onChange={setAxes} disabled={create.isPending} optional={policy === "both"} />
+      {axes.length > 0 && (
+        <TopicLanguageSelect
+          label={t("setup_axes_language")}
+          lang={axesLang}
+          onChange={setAxesLang}
+          disabled={create.isPending}
+        />
+      )}
+    </>
   );
 
   return (
@@ -131,11 +195,17 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
           <Field label={t("setup_topic_statement")}>
             <Input value={statement} maxLength={2000} onChange={(event) => setStatement(event.target.value)} />
           </Field>
+          <TopicLanguageSelect
+            label={t("setup_topic_language")}
+            lang={sourceLang}
+            onChange={setCustomSourceLang}
+            disabled={create.isPending}
+          />
           {editor}
           <Button
             className="self-start"
             disabled={!title.trim() || !statement.trim() || !canSave}
-            onClick={() => create.mutate({ title: title.trim(), statement: statement.trim(), prompts: [] })}
+            onClick={() => create.mutate({ title: title.trim(), statement: statement.trim(), prompts: [], sourceLang })}
           >
             {create.isPending ? <Spinner /> : t("setup_topic_add")}
           </Button>
@@ -154,6 +224,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               onClick={() => {
                 setCandidateId(null);
                 setGeneratedAxes([]);
+                setGeneratedAxesLang(undefined);
                 generated.mutate();
               }}
             >
@@ -170,6 +241,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
                 if (id === candidateId) return;
                 setCandidateId(id);
                 setGeneratedAxes([]);
+                setGeneratedAxesLang(undefined);
               }}
             />
           )}
@@ -184,6 +256,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
                     title: candidate.title,
                     statement: candidate.statement,
                     prompts: candidate.prompts,
+                    sourceLang: candidate.sourceLang ?? undefined,
                   })
                 }
               >
@@ -204,13 +277,14 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
 }
 
 export function CopyTopic({ classroomId }: { classroomId: string }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
   const [sourceClassroom, setSourceClassroom] = useState("");
-  const system = useQuery(topicsOptions);
+  const system = useQuery(topicsOptions(lang));
   const rooms = useQuery(classroomsOptions);
   const others = (rooms.data ?? []).filter((room) => room.role === "teacher" && room.id !== classroomId);
-  const otherTopics = useQuery({ ...classroomTopicsOptions(sourceClassroom), enabled: sourceClassroom !== "" });
+  const otherTopics = useQuery(classroomTopicsOptions(sourceClassroom || null, lang));
   const copy = useMutation({
     mutationFn: (topicId: string) => api.copyTopic(topicId, classroomId),
     onSuccess: async () => {
@@ -290,14 +364,16 @@ export function StartActivity({
   allowTest: boolean;
   scheduled?: { id: string; topicId: string };
 }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
   const classroomTopics = useClassroomTopics(classroomId);
-  const systemTopics = useQuery(topicsOptions);
+  const systemTopics = useQuery(topicsOptions(lang));
   const config = useQuery(clientConfigOptions);
   const [picked, setPicked] = useState<string | null>(null);
   const [testMode, setTestMode] = useState(false);
   const [editedAxes, setAxes] = useState<AxisDraft[] | null>(null);
+  const [editedAxesLang, setAxesLang] = useState<Lang>();
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
   const reportAxesName = useId();
   const policy = config.data?.reportAxes;
@@ -307,20 +383,27 @@ export function StartActivity({
   const shared = (systemTopics.data ?? []).filter((topic) => topic.classroomId === null);
   const topics = [...own, ...shared];
   const pickedTopic = topics.find(({ id }) => id === (scheduled?.topicId ?? picked));
-  const axes = editedAxes ?? draftsOf(pickedTopic?.axes ?? []);
+  const sourceAxes = pickedTopic?.sourceAxes ?? pickedTopic?.axes ?? [];
+  const axes = editedAxes ?? draftsOf(sourceAxes);
+  const axesLang = editedAxesLang ?? pickedTopic?.axesSourceLang ?? pickedTopic?.sourceLang ?? lang;
   const start = useMutation({
-    mutationFn: (input: { topic: Topic; mode: ActivityMode; reportAxes: ReportAxes; axes: AxisDraft[] }) => {
-      const edited = axesOf(input.axes);
-      const topicAxes =
-        input.reportAxes === "teacher" && JSON.stringify(edited) !== JSON.stringify(input.topic.axes)
-          ? edited
-          : undefined;
-      return scheduled
-        ? api.startActivity(classroomId, input.topic.id, input.mode, input.reportAxes, topicAxes, scheduled.id)
-        : api.startActivity(classroomId, input.topic.id, input.mode, input.reportAxes, topicAxes);
+    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) => {
+      const edited = axesOf(axes);
+      const topicAxes = teacherAxes && JSON.stringify(edited) !== JSON.stringify(sourceAxes) ? edited : undefined;
+      return api.startActivity(
+        classroomId,
+        input.topicId,
+        input.mode,
+        input.reportAxes,
+        topicAxes,
+        scheduled?.id,
+        topicAxes ? axesLang : undefined,
+      );
     },
     onSuccess: async (started) => {
       setPicked(null);
+      setAxes(null);
+      setAxesLang(undefined);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey }),
         invalidateTopics(queryClient, classroomId),
@@ -337,7 +420,8 @@ export function StartActivity({
   const pick = (topicId: string) => {
     if (topicId === picked || start.isPending) return;
     setPicked(topicId);
-    setAxes(draftsOf(topics.find(({ id }) => id === topicId)?.axes ?? []));
+    setAxes(null);
+    setAxesLang(undefined);
   };
 
   if (classroomTopics.isPending || systemTopics.isPending || config.isPending) {
@@ -380,7 +464,17 @@ export function StartActivity({
           ))}
         </fieldset>
       )}
-      {pickedTopic && teacherAxes && <AxesEditor axes={axes} onChange={setAxes} disabled={start.isPending} />}
+      {pickedTopic && teacherAxes && (
+        <>
+          <AxesEditor axes={axes} onChange={setAxes} disabled={start.isPending} />
+          <TopicLanguageSelect
+            label={t("setup_axes_language")}
+            lang={axesLang}
+            onChange={setAxesLang}
+            disabled={start.isPending}
+          />
+        </>
+      )}
       {config.isError && (!policy || policyChanged) && (
         <Button
           variant="outline"
@@ -420,7 +514,7 @@ export function StartActivity({
           }
           onClick={() => {
             if (pickedTopic && reportAxes)
-              start.mutate({ topic: pickedTopic, mode: testMode ? "test" : "live", reportAxes, axes });
+              start.mutate({ topicId: pickedTopic.id, mode: testMode ? "test" : "live", reportAxes });
           }}
         >
           {start.isPending ? <Spinner /> : testMode ? t("classroom_start_test") : t("setup_activity_start")}

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { speak, stopSpeech } from "@/lib/speech";
 import {
   VoiceInputController,
   type MediaStreamLike,
@@ -6,6 +7,25 @@ import {
   type VoiceEnv,
 } from "@/lib/voiceInput";
 import { must, singletonCtor } from "./helpers";
+
+interface TtsRequest {
+  signal: AbortSignal;
+}
+const ttsRequests = vi.hoisted(() => {
+  const list: TtsRequest[] = [];
+  return { list };
+});
+
+vi.mock("@/api", () => ({
+  api: {
+    stt: vi.fn(async () => ""),
+    tts: (_text: string, _onAmplitude: unknown, signal?: AbortSignal) => {
+      const request = { signal: signal ?? new AbortController().signal };
+      ttsRequests.list.push(request);
+      return new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
+    },
+  },
+}));
 
 class FakeRecognition implements SpeechRecognitionLike {
   lang = "";
@@ -73,6 +93,7 @@ function makeEnv(overrides: Partial<VoiceEnv> = {}): VoiceEnv {
     cancelRaf: vi.fn(),
     lang: vi.fn(() => "zh-Hant"),
     stt: vi.fn(async () => "Final transcript"),
+    yieldSpeechChannel: vi.fn(),
     ...overrides,
   };
 }
@@ -129,6 +150,8 @@ function recognitionResult(
 
 beforeEach(() => {
   vi.useRealTimers();
+  ttsRequests.list.length = 0;
+  stopSpeech();
 });
 
 test("no getUserMedia in the environment reports unsupported and stays idle", async () => {
@@ -355,4 +378,52 @@ test("a normal fallback stop leaves no pending timer behind", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("#315: opening the mic yields the audio channel before capture begins", async () => {
+  const reading = speak("dialogue", "蘇格拉底正在朗讀這段回覆");
+  const events: string[] = [];
+  const h = mountController({
+    // bridge the injected env to the real arbiter and record the hand-off order
+    yieldSpeechChannel: vi.fn(() => {
+      events.push("yield");
+      stopSpeech();
+    }),
+    getUserMedia: vi.fn(() => {
+      events.push("capture");
+      const request = must(ttsRequests.list[0], "the reading should be playing when the mic opens");
+      expect(request.signal.aborted).toBe(true);
+      return Promise.resolve(makeStream());
+    }),
+  });
+
+  await h.controller.start();
+
+  expect(events).toEqual(["yield", "capture"]);
+  await expect(reading).resolves.toBe("interrupted");
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#315: the yield stops a reading from any speech source", async () => {
+  const reading = speak("assistant", "小助手正在朗讀");
+  const h = mountController({
+    yieldSpeechChannel: vi.fn(() => stopSpeech()),
+  });
+
+  await h.controller.start();
+
+  expect(must(ttsRequests.list[0], "assistant reading").signal.aborted).toBe(true);
+  await expect(reading).resolves.toBe("interrupted");
+});
+
+test("#315: capture with nothing playing still yields the channel exactly once", async () => {
+  const h = mountController();
+
+  await h.controller.start();
+
+  expect(h.env.yieldSpeechChannel).toHaveBeenCalledTimes(1);
+  expect(ttsRequests.list).toHaveLength(0);
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
 });

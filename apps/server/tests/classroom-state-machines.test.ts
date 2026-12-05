@@ -1,21 +1,21 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
-import { one, run } from "@socrates/lib/d1";
+import { batch, one, run } from "@socrates/lib/d1";
 import { nowIso } from "@socrates/lib";
-import type { EntryRecord } from "@earendil-works/pi-durable";
 import { ApiError, type StudentLive } from "@socrates/contract";
-import { conversationIdOf, entryIdOf } from "@socrates/dialogue/ws/protocol";
 import {
+  beginReportRun,
   completeReport,
   failPendingReport,
   isReportStatusTransition,
   isTerminalReportStatus,
   REPORT_STATUSES,
-  resetReport,
 } from "@socrates/classroom/report-store";
-import { ATTEMPTS_KEY, AXES_PLAN_KEY, EPISODE_KEY, ReportRunSuperseded } from "@socrates/classroom/report-runner";
+import { startReport } from "@socrates/classroom/report-launch";
+import { reportStepConfig } from "@socrates/classroom/report-workflow";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import {
   createGuestParticipant,
   displayKindOf,
@@ -24,25 +24,17 @@ import {
   memberOfClassroomSql,
   participantKindCaseSql,
 } from "@socrates/classroom/services/members";
-import {
-  appendLiveEntries,
-  backfillTargets,
-  normalizeLiveRow,
-  studentLiveStatusOf,
-} from "@socrates/classroom/services/activity-live";
-import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
+import { backfillTargets, liveAggregateOf, studentLiveStatusOf } from "@socrates/classroom/services/activity-live";
+import { transcriptOfEventRows } from "@socrates/classroom/services/chat-transcripts";
 import { seedFixture } from "../src/seed";
 import {
   call,
   classroomWithActivity,
   cookieOf,
-  dbThatFailsReportReset,
   dbThatFinishesBeforeParticipantInsert,
   dbThatResetsBeforeReportWrite,
-  pointRunnerDb,
   field,
   joinGuest,
-  probeReportGenerate,
   rows,
   speak,
   str,
@@ -116,9 +108,9 @@ describe("reports.status transition table", () => {
 });
 
 describe("report store conditional writes", () => {
-  it("resetReport inserts pending for a fresh activity and never resets a ready row", async () => {
+  it("beginReportRun inserts pending for a fresh activity and never resets a ready row", async () => {
     const fresh = await classroomWithActivity(teacherCookie, "報告狀態班 A");
-    expect(await resetReport(env.DB, fresh.activityId, 1, nowIso())).toBe("reset");
+    expect(await beginReportRun(env.DB, fresh.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
     expect(await reportRow(fresh.activityId)).toMatchObject({
       status: "pending",
       teacher_report: null,
@@ -134,13 +126,13 @@ describe("report store conditional writes", () => {
       { id: ready.activityId, at: nowIso() },
     );
     const before = await reportRow(ready.activityId);
-    expect(await resetReport(env.DB, ready.activityId, 1, nowIso())).toBe("already_ready");
+    expect(await beginReportRun(env.DB, ready.activityId, nowIso())).toEqual({ status: "already_ready" });
     expect(await reportRow(ready.activityId)).toEqual(before);
   });
 
   it("failPendingReport flips only pending rows of the same episode and clears their data", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 C");
-    await resetReport(env.DB, created.activityId, 1, nowIso());
+    await beginReportRun(env.DB, created.activityId, nowIso());
     await run(env.DB, "UPDATE reports SET student_reports = '{}' WHERE activity_id = $id", { id: created.activityId });
     expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(true);
     expect(await reportRow(created.activityId)).toMatchObject({
@@ -169,7 +161,7 @@ describe("report store conditional writes", () => {
     ).toBe(false);
     expect(await reportRow(created.activityId)).toBeNull();
 
-    await resetReport(env.DB, created.activityId, 1, nowIso());
+    await beginReportRun(env.DB, created.activityId, nowIso());
     expect(
       await completeReport(
         env.DB,
@@ -190,13 +182,13 @@ describe("report store conditional writes", () => {
     ).toBe(false);
     expect((await reportRow(created.activityId))?.status).toBe("ready");
     expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
-    expect(await resetReport(env.DB, created.activityId, 1, nowIso())).toBe("already_ready");
+    expect(await beginReportRun(env.DB, created.activityId, nowIso())).toEqual({ status: "already_ready" });
     expect(await reportRow(created.activityId)).toEqual(readyRow);
 
     const rerun = await classroomWithActivity(teacherCookie, "報告狀態班 E");
-    await resetReport(env.DB, rerun.activityId, 1, nowIso());
+    expect(await beginReportRun(env.DB, rerun.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
     expect(await failPendingReport(env.DB, rerun.activityId, 1, nowIso())).toBe(true);
-    expect(await resetReport(env.DB, rerun.activityId, 2, nowIso())).toBe("reset");
+    expect(await beginReportRun(env.DB, rerun.activityId, nowIso())).toEqual({ status: "reset", episode: 2 });
     expect(
       await completeReport(env.DB, rerun.activityId, 2, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(true);
@@ -207,20 +199,15 @@ describe("report store conditional writes", () => {
 
   it("a stale episode loses the D1 CAS even after a rerun resets status back to pending", async () => {
     const created = await classroomWithActivity(teacherCookie, "集數CAS班");
-    expect(await resetReport(env.DB, created.activityId, 1, nowIso())).toBe("reset");
+    expect(await beginReportRun(env.DB, created.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
 
-    // Episode 1 finishes generating and its completion write reaches D1 — but
-    // at that exact moment a rerun (startReport: DO episode bump + resetReport)
-    // lands, leaving status 'pending' under run_episode 2. Only the
-    // run_episode guard can reject the stale write; a status guard alone
-    // would still match 'pending' and overwrite episode 2's report.
     const stale = {
       kind: "ready" as const,
       classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
     };
     expect(
       await completeReport(
-        dbThatResetsBeforeReportWrite(env.DB, created.activityId, 2),
+        dbThatResetsBeforeReportWrite(env.DB, created.activityId),
         created.activityId,
         1,
         stale,
@@ -245,40 +232,33 @@ describe("report store conditional writes", () => {
   });
 });
 
-describe("ReportRunner run state machine", () => {
-  async function storageOf<T = unknown>(
-    stub: ReturnType<typeof env.ReportRunner.getByName>,
-    key: string,
-  ): Promise<T | undefined> {
-    return runInDurableObject(stub, (_runner, state) => state.storage.get<T>(key));
-  }
+describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
+  it("workflow steps retry with the gateway-bounded policy and no wall-clock timeout (#531)", () => {
+    const config = reportStepConfig();
+    expect(config).toEqual({
+      retries: {
+        limit: gatewayConfig.report.alarmAttempts - 1,
+        delay: gatewayConfig.report.alarmBackoffMs,
+        backoff: "linear",
+      },
+    });
+    expect("timeout" in config).toBe(false);
+  });
 
-  it("a rerun starts a new episode, resets attempts, and discards stale-episode generations", async () => {
+  it("startReport stamps run_episode 1 and the run lands ready; a ready report is terminal", async () => {
     const created = await classroomWithActivity(teacherCookie, "重跑班");
-    const stub = env.ReportRunner.getByName(created.activityId);
-    await runInDurableObject(stub, (_runner, state) => state.storage.put({ [EPISODE_KEY]: 7, [ATTEMPTS_KEY]: 3 }));
-
-    expect(await stub.startReport({ activityId: created.activityId })).toBe("started");
-    expect(await storageOf(stub, EPISODE_KEY)).toBe(8);
-    expect(await storageOf(stub, ATTEMPTS_KEY)).toBe(0);
+    expect(await startReport(env, { activityId: created.activityId })).toBe("started");
     expect(await reportRow(created.activityId)).toMatchObject({
       status: "pending",
       teacher_report: null,
       student_reports: null,
+      run_episode: 1,
     });
-
-    await expect(
-      runInDurableObject(stub, (runner) => probeReportGenerate(runner, created.activityId, 7)),
-    ).rejects.toBeInstanceOf(ReportRunSuperseded);
-    expect(await reportRow(created.activityId)).toMatchObject({
-      status: "pending",
-      teacher_report: null,
-      student_reports: null,
-    });
-
-    await runDurableObjectAlarm(stub);
     await expect.poll(async () => (await reportRow(created.activityId))?.status, { timeout: 30_000 }).toBe("ready");
-    expect(await storageOf(stub, EPISODE_KEY)).toBe(8);
+    const ready = await reportRow(created.activityId);
+
+    expect(await startReport(env, { activityId: created.activityId })).toBe("ready");
+    expect(await reportRow(created.activityId)).toEqual(ready);
   }, 60_000);
 
   it("startReport on a ready report returns ready and leaves the row untouched", async () => {
@@ -290,120 +270,38 @@ describe("ReportRunner run state machine", () => {
       { id: created.activityId, at: nowIso() },
     );
     const before = await reportRow(created.activityId);
-    expect(await env.ReportRunner.getByName(created.activityId).startReport({ activityId: created.activityId })).toBe(
-      "ready",
-    );
+    expect(await startReport(env, { activityId: created.activityId })).toBe("ready");
     expect(await reportRow(created.activityId)).toEqual(before);
-    expect(await storageOf(env.ReportRunner.getByName(created.activityId), EPISODE_KEY)).toBeUndefined();
   });
 
   it("rerunning from failed resets to pending and regenerates to ready", async () => {
     const created = await classroomWithActivity(teacherCookie, "重跑失敗班");
     await run(
       env.DB,
-      `INSERT INTO reports (activity_id, status, created_at, updated_at) VALUES ($id, 'failed', $at, $at)`,
+      `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at) VALUES ($id, 'failed', 1, $at, $at)`,
       { id: created.activityId, at: nowIso() },
     );
-    const stub = env.ReportRunner.getByName(created.activityId);
-    expect(await stub.startReport({ activityId: created.activityId })).toBe("started");
+    expect(await startReport(env, { activityId: created.activityId })).toBe("started");
     expect(await reportRow(created.activityId)).toMatchObject({
       status: "pending",
+      run_episode: 2,
       teacher_report: null,
       student_reports: null,
     });
-    await runDurableObjectAlarm(stub);
     await expect.poll(async () => (await reportRow(created.activityId))?.status, { timeout: 30_000 }).toBe("ready");
   }, 60_000);
 
-  it("exhausted attempts mark the pending report failed with cleared data", async () => {
-    const created = await classroomWithActivity(teacherCookie, "重試耗盡班");
-    const stub = env.ReportRunner.getByName(created.activityId);
-    expect(await stub.startReport({ activityId: created.activityId })).toBe("started");
-    await runInDurableObject(stub, (_runner, state) =>
-      state.storage.put(ATTEMPTS_KEY, gatewayConfig.report.alarmAttempts),
-    );
-    await runDurableObjectAlarm(stub);
-    expect(await reportRow(created.activityId)).toMatchObject({
-      status: "failed",
-      teacher_report: null,
-      student_reports: null,
-    });
-    expect(await storageOf(stub, ATTEMPTS_KEY)).toBe(gatewayConfig.report.alarmAttempts + 1);
-  });
-
-  it("a finished generation cannot overwrite a terminal row", async () => {
-    const created = await classroomWithActivity(teacherCookie, "終態保護班");
-    const stub = env.ReportRunner.getByName(created.activityId);
-    await finishActivity(created.activityId, "203.0.113.10");
-    await runDurableObjectAlarm(stub);
-    await expect.poll(async () => (await reportRow(created.activityId))?.status, { timeout: 30_000 }).toBe("ready");
-    const before = await reportRow(created.activityId);
-    const episode = (await storageOf<number>(stub, EPISODE_KEY)) ?? 0;
-    await runInDurableObject(stub, (runner) => probeReportGenerate(runner, created.activityId, episode));
-    expect(await reportRow(created.activityId)).toEqual(before);
-  }, 60_000);
-
-  it("alarm repairs a pending row whose run_episode lags the DO episode (startReport crash window)", async () => {
-    // startReport bumped the DO episode to 2, then crashed (eviction / D1
-    // failure) before resetReport stamped D1, leaving run_episode 1 in D1.
-    // Without the lag repair, every episode-2 completion CAS misses and the
-    // report is stranded in pending forever.
-    const created = await classroomWithActivity(teacherCookie, "集數修復班");
-    await run(
-      env.DB,
-      `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
-       VALUES ($id, 'pending', 1, $at, $at)`,
-      { id: created.activityId, at: nowIso() },
-    );
-    const stub = env.ReportRunner.getByName(created.activityId);
-    await runInDurableObject(stub, (_runner, state) =>
-      state.storage.put({ [EPISODE_KEY]: 2, [ATTEMPTS_KEY]: 0 }).then(() => state.storage.setAlarm(Date.now())),
-    );
-    expect(await runDurableObjectAlarm(stub)).toBe(true);
-    await expect
-      .poll(async () => reportRow(created.activityId), { timeout: 30_000 })
-      .toMatchObject({
-        status: "ready",
-        run_episode: 2,
-      });
-  }, 60_000);
-
-  it("a generation the alarm chain launches uses the axes plan shipped with the bumped episode", async () => {
-    // startReport crashes (eviction / D1 outage) at the D1 reset — after the DO
-    // episode bump, before the run's own alarm is scheduled. The old run's
-    // rearm/backoff alarm then fires for the new episode; the generation it
-    // launches must use the NEW plan, not the plan still left over from the
-    // previous run.
-    const created = await classroomWithActivity(teacherCookie, "axesPlanCrashClass");
-    const guest = await joinGuest(created.code, "axesCrashGuest");
+  it("the axes plan ships with the run: the regenerated report uses the teacher's axes first", async () => {
+    const created = await classroomWithActivity(teacherCookie, "axesPlanClass");
+    const guest = await joinGuest(created.code, "axesGuest");
     await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
-    const stub = env.ReportRunner.getByName(created.activityId);
-    await resetReport(env.DB, created.activityId, 1, nowIso());
-    await runInDurableObject(stub, (_runner, state) =>
-      state.storage.put({ [EPISODE_KEY]: 1, [ATTEMPTS_KEY]: 0, [AXES_PLAN_KEY]: { count: 1, teacher: [] } }),
-    );
-    await runInDurableObject(stub, (runner) => {
-      pointRunnerDb(runner, dbThatFailsReportReset(env.DB));
-    });
-    await expect(
-      runInDurableObject(stub, (runner) =>
-        runner.startReport({
-          activityId: created.activityId,
-          axes: { count: 1, teacher: [{ name: "New teacher axis", left: "a", right: "b" }] },
-        }),
-      ),
-    ).rejects.toThrow("d1_unavailable");
-    await runInDurableObject(stub, (runner, state) => {
-      pointRunnerDb(runner, env.DB);
-      return state.storage.setAlarm(Date.now());
-    });
-    expect(await runDurableObjectAlarm(stub)).toBe(true);
-    await expect
-      .poll(async () => reportRow(created.activityId), { timeout: 30_000 })
-      .toMatchObject({
-        status: "ready",
-        run_episode: 2,
-      });
+    expect(
+      await startReport(env, {
+        activityId: created.activityId,
+        axes: { count: 1, teacher: [{ name: "New teacher axis", left: "a", right: "b" }] },
+      }),
+    ).toBe("started");
+    await expect.poll(async () => (await reportRow(created.activityId))?.status, { timeout: 90_000 }).toBe("ready");
     const row = await one<{ teacher_report: string | null }>(
       env.DB,
       "SELECT teacher_report FROM reports WHERE activity_id = $id",
@@ -416,17 +314,7 @@ describe("ReportRunner run state machine", () => {
       .catch(null)
       .parse(parsed);
     expect(teacherReport?.classReport?.axes.map((axis) => axis.name)).toEqual(["New teacher axis"]);
-  }, 60_000);
-
-  it("recovers generation after DO eviction from the persisted episode", async () => {
-    const created = await classroomWithActivity(teacherCookie, "驅逐復原班");
-    const stub = env.ReportRunner.getByName(created.activityId);
-    await finishActivity(created.activityId, "203.0.113.11");
-    await evictDurableObject(stub);
-    await runDurableObjectAlarm(stub);
-    await expect.poll(async () => (await reportRow(created.activityId))?.status, { timeout: 30_000 }).toBe("ready");
-    expect(await storageOf(stub, EPISODE_KEY)).toBe(1);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe("participant kind rules share one source", () => {
@@ -558,77 +446,156 @@ describe("activity-live single status derivation", () => {
   const NOW = 1_800_000_000_000;
 
   it("studentLiveStatusOf: unknown, not_started, active and idle from one rule", () => {
-    expect(studentLiveStatusOf(null, null, NOW)).toBe("unknown");
-    expect(studentLiveStatusOf(0, null, NOW)).toBe("not_started");
-    expect(studentLiveStatusOf(3, NOW - 60_000, NOW)).toBe("active");
-    expect(studentLiveStatusOf(3, NOW - 180_000, NOW)).toBe("idle");
-    expect(studentLiveStatusOf(3, null, NOW)).toBe("unknown");
+    expect(studentLiveStatusOf(null, null, null, NOW)).toBe("unknown");
+    expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
+    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 180_000, null, NOW)).toBe("idle");
+    expect(studentLiveStatusOf(3, null, null, NOW)).toBe("unknown");
   });
 
-  it("normalizeLiveRow: legacy rows without a projection stay unknown; broken rows are unknown, not idle", () => {
-    expect(
-      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: true, now: NOW }),
-    ).toEqual({
-      status: "unknown",
-      rounds: null,
-      lastActiveAt: null,
-      flags: null,
-      tone: null,
+  it("studentLiveStatusOf: a concluded discussion wins over every other state", () => {
+    expect(studentLiveStatusOf(3, NOW - 60_000, NOW - 1_000, NOW)).toBe("concluded");
+    expect(studentLiveStatusOf(3, NOW - 600_000, NOW - 500_000, NOW)).toBe("concluded");
+    expect(studentLiveStatusOf(null, null, NOW - 1_000, NOW)).toBe("concluded");
+  });
+
+  it("liveAggregateOf: rounds, last-active, latest flag per type and latest tone", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
     });
-    expect(
-      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: false, now: NOW }),
-    ).toEqual({
-      status: "not_started",
+    const aggregate = liveAggregateOf([
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(2, "emotion", { emotion: "happy", occurred_at: 1_050 }),
+      event(3, "message", { role: "assistant" }),
+      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(5, "violation", { violation_type: "coding", occurred_at: 1_250 }),
+      event(6, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(7, "message", { role: "user", occurred_at: 1_400 }),
+      event(8, "emotion", { emotion: "confused", occurred_at: 1_450 }),
+    ]);
+    expect(aggregate).toEqual({
+      rounds: 2,
+      lastActiveAt: 1_400,
+      concludedAt: null,
+      conclusionProposed: false,
+      tone: "confused",
+      flags: [
+        { id: "5", type: "coding" },
+        { id: "6", type: "math" },
+      ],
+    });
+    expect(liveAggregateOf([])).toEqual({
       rounds: 0,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: [],
       tone: null,
     });
-    expect(
-      normalizeLiveRow({ rounds: 2, last_active_at: null, flags: "[]", tone: null }, { legacy: false, now: NOW }),
-    ).toEqual({
-      status: "unknown",
-      rounds: null,
-      lastActiveAt: null,
-      flags: null,
-      tone: null,
-    });
-    expect(
-      normalizeLiveRow(
-        { rounds: 1, last_active_at: NOW - 1_000, flags: "[]", tone: null },
-        { legacy: false, now: NOW },
-      ),
-    ).toEqual({
-      status: "active",
-      rounds: 1,
-      lastActiveAt: new Date(NOW - 1_000).toISOString(),
-      flags: [],
-      tone: null,
-    });
-    const toned = (tone: string, rounds: number | null) =>
-      normalizeLiveRow({ rounds, last_active_at: NOW - 1_000, flags: "[]", tone }, { legacy: true, now: NOW }).tone;
-    expect(toned("confused", 1)).toBe("confused");
-    expect(toned("furious", 1)).toBeNull();
-    expect(toned("confused", null)).toBeNull();
   });
 
-  it("appendLiveEntries stamps last-active time even when the user entry has no usable timestamp", () => {
-    const entry = (timestamp: number): EntryRecord => ({
-      id: entryIdOf(1),
-      conversationId: conversationIdOf("1"),
-      kind: "pi.user",
-      model: [{ role: "user", content: "hi", timestamp }],
+  it("liveAggregateOf: a proposal alone never counts as concluded, and the proposal flag never goes back", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
     });
-    const stamped = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
-      entry(1_234),
+    const proposed = liveAggregateOf([
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(2, "conclusion_proposed", { occurred_at: 1_100 }),
+      event(3, "message", { role: "user", occurred_at: 1_200 }),
     ]);
-    expect(stamped).toMatchObject({ rounds: 1, lastActiveAt: 1_234 });
-    const fallback = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
-      entry(Number.NaN),
+    expect(proposed).toMatchObject({ rounds: 2, concludedAt: null, conclusionProposed: true });
+    const concluded = liveAggregateOf([
+      event(5, "concluded", { occurred_at: 5_000 }),
+      event(2, "conclusion_proposed", { occurred_at: 1_100 }),
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(6, "concluded", { occurred_at: 9_000 }),
     ]);
-    expect(fallback.rounds).toBe(1);
-    expect(fallback.lastActiveAt).not.toBeNull();
-    expect(Number.isFinite(fallback.lastActiveAt)).toBe(true);
+    expect(concluded).toMatchObject({ rounds: 1, concludedAt: 5_000, conclusionProposed: true });
+  });
+
+  it("liveAggregateOf: latest flag and last-active are decided by entry id and time, not row order", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
+    });
+    const scrambled = [
+      event(6, "message", { role: "user", occurred_at: 1_400 }),
+      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(5, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(2, "violation", { violation_type: "coding", occurred_at: 1_100 }),
+      event(3, "message", { role: "assistant" }),
+    ];
+    expect(liveAggregateOf(scrambled)).toEqual({
+      rounds: 2,
+      lastActiveAt: 1_400,
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: [
+        { id: "4", type: "coding" },
+        { id: "5", type: "math" },
+      ],
+      tone: null,
+    });
+  });
+
+  it("transcriptOfEventRows rebuilds messages and violations in entry order", () => {
+    const row = (
+      kind: string,
+      extra: Record<string, unknown>,
+    ): Parameters<typeof transcriptOfEventRows>[0][number] => ({
+      participant_id: "p1",
+      kind,
+      turn: 1,
+      role: null,
+      text: null,
+      violation_type: null,
+      excerpt: null,
+      ...extra,
+    });
+    const transcript = transcriptOfEventRows([
+      row("message", { role: "user", text: "怎麼證明我存在", turn: 1 }),
+      row("violation", { violation_type: "coding", excerpt: "寫作業", turn: 1 }),
+      row("message", { role: "assistant", text: "先問你自己", turn: 1 }),
+      row("emotion", { emotion: "confused", turn: 1 }),
+    ]);
+    expect(transcript.messages).toEqual([
+      { role: "user", turn: 1, text: "怎麼證明我存在" },
+      { role: "assistant", turn: 1, text: "先問你自己" },
+    ]);
+    expect(transcript.violations).toEqual([{ turn: 1, type: "coding", excerpt: "寫作業" }]);
   });
 
   it("backfillTargets rotates across buckets and eventually covers every unknown", () => {
@@ -638,6 +605,8 @@ describe("activity-live single status derivation", () => {
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: null,
       tone: null,
     });
@@ -660,44 +629,97 @@ describe("activity-live single status derivation", () => {
   });
 });
 
-describe("activity live snapshot with a broken progress row", () => {
-  it("reads unknown instead of stuck idle and converges once the projection has entries", async () => {
-    const created = await classroomWithActivity(teacherCookie, "卡死復原班");
-    const guest = await joinGuest(created.code, "無時間訪客");
-    await run(
-      env.DB,
-      `INSERT INTO activity_live_progress (activity_id, participant_id, last_entry_id, rounds, last_active_at, flags)
-       VALUES ($aid, $pid, 0, 2, NULL, '[]')`,
-      { aid: created.activityId, pid: guest.participantId },
-    );
+describe("activity live snapshot over the read model (#534)", () => {
+  it("a missing checkpoint reads unknown on legacy activities and not_started on fresh ones", async () => {
+    const created = await classroomWithActivity(teacherCookie, "新舊界線班");
+    const legacyGuest = await joinGuest(created.code, "舊界訪客");
+    const fresh = await classroomWithActivity(teacherCookie, "全新活動班");
+    const freshGuest = await joinGuest(fresh.code, "新界訪客");
+    await run(env.DB, "UPDATE activities SET live_projection_legacy = 1 WHERE id = $aid", { aid: created.activityId });
 
-    const liveBody = async (): Promise<unknown> =>
-      await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json();
-    expect(rows(field(await liveBody(), "students"))).toContainEqual({
-      id: guest.participantId,
-      name: "無時間訪客",
+    const students = rows(
+      field(
+        await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+        "students",
+      ),
+    );
+    expect(students).toContainEqual({
+      id: legacyGuest.participantId,
+      name: "舊界訪客",
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: null,
       tone: null,
     });
+    expect(
+      rows(
+        field(
+          await (await call(`/api/activities/${fresh.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+          "students",
+        ),
+      ),
+    ).toContainEqual({
+      id: freshGuest.participantId,
+      name: "新界訪客",
+      status: "not_started",
+      rounds: 0,
+      lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: [],
+      tone: null,
+    });
+  });
 
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我看契約重於人情");
-    await expect
-      .poll(
-        async () => {
-          const students = rows(field(await liveBody(), "students"));
-          return students.find(
-            (student): student is StudentLive =>
-              typeof student === "object" &&
-              student !== null &&
-              !Array.isArray(student) &&
-              field(student, "id") === guest.participantId,
-          );
-        },
-        { timeout: 15_000 },
-      )
-      .toMatchObject({ status: "active", rounds: 1, lastActiveAt: expect.any(String) });
-  }, 30_000);
+  it("projected events drive the status: not_started until a turn, then active, flags carried", async () => {
+    const created = await classroomWithActivity(teacherCookie, "投影驅動班");
+    const guest = await joinGuest(created.code, "無時間訪客");
+    const at = 1_700_000_000_000;
+    await batch(env.DB, [
+      {
+        sql: `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, updated_at)
+              VALUES ($aid, $pid, 3, $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, occurred_at)
+              VALUES ($aid, $pid, 1, 1, 'message', 1, 'user', '我看契約重於人情', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, violation_type, excerpt, occurred_at)
+              VALUES ($aid, $pid, 2, 1, 'violation', 1, 'coding', '寫作業', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, emotion, occurred_at)
+              VALUES ($aid, $pid, 3, 1, 'emotion', 1, 'confused', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+    ]);
+
+    const students = rows(
+      field(
+        await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+        "students",
+      ),
+    );
+    expect(students).toContainEqual({
+      id: guest.participantId,
+      name: "無時間訪客",
+      status: "idle",
+      rounds: 1,
+      lastActiveAt: new Date(at).toISOString(),
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: [{ id: "2", type: "coding" }],
+      tone: "confused",
+    });
+  });
 });

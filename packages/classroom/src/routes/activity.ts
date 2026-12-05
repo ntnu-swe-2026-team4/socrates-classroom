@@ -43,8 +43,10 @@ import {
   topicOf,
 } from "../services/members";
 import { publishClassroom } from "../classroom-events";
+import { startReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -73,21 +75,30 @@ interface SlotRow {
 
 async function slotStats(env: ClassroomEnv, activityId: string, slot: SlotRow): Promise<ActivitySlot> {
   try {
-    const stub = env.Chat.get(env.Chat.idFromName(`${activityId}:${slot.id}`));
-    const { messages } = await stub.transcript();
-    const said = messages.filter((message) => message.role === "user").map((message) => message.text);
+    const [transcripts, concludedAt] = await Promise.all([
+      storedTranscriptsOf(env.DB, activityId, [slot.id]),
+      concludedAtOf(env.DB, activityId, slot.id),
+    ]);
+    const said = (transcripts.get(slot.id)?.messages ?? [])
+      .filter((message) => message.role === "user")
+      .map((message) => message.text);
     return {
       id: slot.id,
       name: slot.display_name,
       rounds: said.length,
       lastUtterance: said.at(-1) ?? "",
+      concludedAt: concludedAt === null ? null : new Date(concludedAt).toISOString(),
     };
   } catch {
-    return { id: slot.id, name: slot.display_name, rounds: 0, lastUtterance: "" };
+    return { id: slot.id, name: slot.display_name, rounds: 0, lastUtterance: "", concludedAt: null };
   }
 }
 
-async function slotsPayload(env: ClassroomEnv, activityId: string) {
+async function slotsPayload(
+  env: ClassroomEnv,
+  executionCtx: { waitUntil(promise: Promise<unknown>): void },
+  activityId: string,
+) {
   const rows = await all<SlotRow>(
     env.DB,
     `SELECT id, display_name FROM activity_participants
@@ -95,6 +106,13 @@ async function slotsPayload(env: ClassroomEnv, activityId: string) {
      ORDER BY joined_at, id`,
     { aid: activityId },
   );
+  const ids = rows.map((row) => row.id);
+  const missing = await unprojectedOf(env.DB, activityId, ids);
+  if (missing.length) {
+    executionCtx.waitUntil(
+      Promise.allSettled(missing.map((id) => env.Chat.getByName(`${activityId}:${id}`).projectAll())),
+    );
+  }
   const slots = await Promise.all(rows.map((row) => slotStats(env, activityId, row)));
   return { activityId, mode: "test" as const, maxSlots: ACTIVITY_SLOT_MAX, slots };
 }
@@ -117,7 +135,7 @@ export function activityRoutes() {
         if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");
         self = slot;
       }
-      const topic = await topicOf(c.env.DB, activity.topic_id);
+      const topic = await topicOf(c.env.DB, activity.topic_id, langOf(c));
       const payload: ActivityInfo = {
         id: activity.id,
         classroomId: classroom.id,
@@ -136,19 +154,15 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      if (!snapshot.finishedAt) {
-        const selected = backfillTargets(
-          snapshot.students,
-          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-          LIVE_BACKFILL_PER_POLL,
+      const selected = backfillTargets(
+        snapshot.students,
+        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+        LIVE_BACKFILL_PER_POLL,
+      );
+      if (selected.length) {
+        c.executionCtx.waitUntil(
+          Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
         );
-        if (selected.length) {
-          c.executionCtx.waitUntil(
-            Promise.allSettled(
-              selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).scheduleLiveProgress()),
-            ),
-          );
-        }
       }
       return c.json(snapshot);
     })
@@ -160,7 +174,7 @@ export function activityRoutes() {
       });
       if (classroom.teacher_id !== user.id) fail(403, "forbidden");
       if (activity.mode !== "test") fail(409, "conflict");
-      return c.json(await slotsPayload(c.env, activity.id));
+      return c.json(await slotsPayload(c.env, c.executionCtx, activity.id));
     })
     .post("/activities/:id/slots", guardUser(), validateJson(ActivitySlotCreateInputSchema), async (c) => {
       const user = requireUser(c);
@@ -228,7 +242,7 @@ export function activityRoutes() {
         { aid: activity.id },
       );
       if ((created?.n ?? 0) !== taken + input.count) fail(409, "conflict");
-      return c.json(await slotsPayload(c.env, activity.id), 201);
+      return c.json(await slotsPayload(c.env, c.executionCtx, activity.id), 201);
     })
     .post("/activities/:id/finish", async (c) => {
       await enforceIpLimit(c, "activity-finish", 6);
@@ -248,7 +262,7 @@ export function activityRoutes() {
         },
       );
       if (finished.meta.changes && activity.mode === "live") await publishClassroom(c.env, classroom.id, "activities");
-      await c.env.ReportRunner.getByName(activity.id).startReport({
+      await startReport(c.env, {
         activityId: activity.id,
         ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
       });

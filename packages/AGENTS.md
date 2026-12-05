@@ -16,12 +16,12 @@ Backend code is organized as a **7-package strict 3-layer DAG** (`apps/server` i
 | `packages/gateway`   | 1a    | De-businessified AI gateway (`createEndpoint`, `RoutingLedger` DO, YAML config/ledger/router/usage)                                                                | `packages/gateway/AGENTS.md`   |
 | `packages/agent`     | 1b    | Pi runtime helpers (`runProfile`, `AgentProfile`, `websearch` extension, `clef-prompt`, `faux-replay`)                                                             | `packages/agent/AGENTS.md`     |
 | `packages/auth`      | 2     | Account & identity domain: `oauth.ts`, `rate-limiter.ts` DO, routes (`auth`, `admin`, `notifications`, `teacher-keys`, `admin-keys`)                               | — (covered here)               |
-| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` & `ReportRunner` DOs, services, routes, report prompts & `report-submit`                                                       | `packages/classroom/AGENTS.md` |
+| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` DO, `ReportWorkflow` (Cloudflare Workflows) + report pipeline, services, routes, report prompts & structured submit tools      | `packages/classroom/AGENTS.md` |
 | `packages/dialogue`  | 2     | Socratic dialogue engine: `Chat` & `SoloChat` DOs, `ws/protocol.ts`, dialogue extensions & prompts, `solo`/`voice`/`lookup` routes                                 | `packages/dialogue/AGENTS.md`  |
 
 ## Cross-package invariants
 
-- **Strict DAG & explicit exports**: cross-package imports MUST go through declared `@socrates/*` `package.json` `exports` — relative filesystem escapes (`../../../`, `**/packages/**`, `**/apps/**`) and import cycles are Biome errors (`biome.jsonc`: `style/noRestrictedImports`, `suspicious/noImportCycles`).
+- **Cross-package invariants & tests**: cross-package imports MUST go through declared `@socrates/*` `package.json` `exports` — relative filesystem escapes (`../../../`, `**/packages/**`, `**/apps/**`) and import cycles are Biome errors (`biome.jsonc`: `style/noRestrictedImports`, `suspicious/noImportCycles`, covering static and dynamic `import()` edges; empirically verified for cross-package cycles in #583).
 - **Zero horizontal domain imports**: `auth`, `classroom`, and `dialogue` MUST NOT import each other. Cross-domain interactions are wired through narrow ports in `apps/server/src/index.ts`.
 - **Functional Core + Imperative Shell**: separate pure business rules and state transitions from D1 (`@socrates/lib/d1`), Hono routes, and Durable Object shells. `packages/lib` stays stateless primitives (zero state machines).
 - **Explicit state machines**: never encode lifecycle phases across multiple booleans, nullable timestamps, ad-hoc Maps, or undocumented method-call ordering. Model stateful lifecycles as tagged discriminated unions (`kind`) with pure `transition(state, event)` functions and exhaustive tests.
