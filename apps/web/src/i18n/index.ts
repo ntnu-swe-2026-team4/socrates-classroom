@@ -605,6 +605,7 @@ const messages = {
     admin_providers_zdr_desc: "貼上官方資料保留（retention）說明頁連結；核可後這把 key 的腿才會進 provider chain。",
     admin_providers_zdr_source: "官方 retention 說明 URL",
     admin_providers_zdr_verified: "查證日期：{date}",
+    admin_providers_zdr_stale: "ZDR 查證過期",
     admin_providers_conflict: "這個 provider 已有一把 admin key。",
     admin_providers_delete: "刪除",
     admin_providers_delete_title: "刪除 {provider} 的 admin key？",
@@ -624,7 +625,8 @@ const messages = {
     admin_providers_chain_desc:
       "build-time 設定的保底鏈；修改走 providers.config.yaml PR。health/cooldown 資料源待 #80。",
     admin_providers_chain_leg: "併發 {concurrency}・priority {priority}",
-    admin_providers_zdr_note: "學生流量只走通過 ZDR 查證的平台腿；未核可的 key 不會服務任何請求。",
+    admin_providers_zdr_note:
+      "學生流量只走通過 ZDR 查證且查證未過期的平台腿；未核可或查證過期的 key 不會服務任何請求。",
     admin_stat_users: "註冊帳號",
     admin_stat_classrooms: "教室",
     admin_stat_running: "進行中的活動",
@@ -1557,6 +1559,7 @@ const messages = {
       "Paste the official data-retention page; the leg joins the provider chain only after approval.",
     admin_providers_zdr_source: "Official retention statement URL",
     admin_providers_zdr_verified: "Verified on {date}",
+    admin_providers_zdr_stale: "ZDR verification stale",
     admin_providers_conflict: "This provider already has an admin key.",
     admin_providers_delete: "Delete",
     admin_providers_delete_title: "Delete the {provider} admin key?",
@@ -1577,7 +1580,8 @@ const messages = {
     admin_providers_chain_desc:
       "The build-time fallback chain; changes go through a providers.config.yaml PR. Health/cooldown data awaits #80.",
     admin_providers_chain_leg: "concurrency {concurrency} · priority {priority}",
-    admin_providers_zdr_note: "Student traffic only rides ZDR-verified platform legs; unapproved keys serve nothing.",
+    admin_providers_zdr_note:
+      "Student traffic only rides fresh, ZDR-verified platform legs; unapproved or stale keys serve nothing.",
     admin_stat_users: "Registered accounts",
     admin_stat_classrooms: "Classrooms",
     admin_stat_running: "Activities running",
@@ -2533,6 +2537,7 @@ const messages = {
       "Pega la página oficial de retención de datos; la leg entra en la cadena solo tras la aprobación.",
     admin_providers_zdr_source: "URL oficial de la declaración de retención",
     admin_providers_zdr_verified: "Verificado el {date}",
+    admin_providers_zdr_stale: "Verificación ZDR vencida",
     admin_providers_conflict: "Este proveedor ya tiene una admin key.",
     admin_providers_delete: "Eliminar",
     admin_providers_delete_title: "¿Eliminar la admin key de {provider}?",
@@ -2554,7 +2559,7 @@ const messages = {
       "La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml. Datos de health/cooldown pendientes de #80.",
     admin_providers_chain_leg: "concurrencia {concurrency} · prioridad {priority}",
     admin_providers_zdr_note:
-      "El tráfico estudiante solo usa legs de plataforma verificadas por ZDR; las claves sin aprobar no sirven nada.",
+      "El tráfico estudiante solo usa legs de plataforma verificadas por ZDR y no vencidas; las claves sin aprobar o vencidas no sirven nada.",
     admin_tabs: "Secciones de administración",
     admin_stat_users: "Cuentas registradas",
     admin_stat_classrooms: "Aulas",

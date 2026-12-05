@@ -644,6 +644,7 @@ export const AdminKeyStatusSchema = z.object({
   zdrStatus: z.enum(["unverified", "approved"]),
   zdrRetentionSource: z.string().nullable(),
   zdrVerifiedAt: z.string().nullable(),
+  zdrStale: z.boolean(),
   models: z.array(
     z.object({
       model: z.string(),

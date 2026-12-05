@@ -1772,6 +1772,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
               ? "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
               : null,
             zdrVerifiedAt: zdrApproved ? "2026-11-23" : null,
+            zdrStale: false,
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
           {
@@ -1784,9 +1785,10 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 0,
             sortOrder: 1,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdrStatus: "approved",
+            zdrRetentionSource: "https://openrouter.ai/docs/guides/features/zdr",
+            zdrVerifiedAt: "2026-10-01",
+            zdrStale: true,
             models: [],
           },
         ],
@@ -1833,6 +1835,9 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     const poolRow = must((await screen.findByText("····tok3")).closest("li"), "pool row");
     expect(within(poolRow).getByText("cloudflare-workers-ai")).toBeTruthy();
     expect(within(poolRow).getByText("ZDR unverified")).toBeTruthy();
+    const staleRow = must((await screen.findByText("····rou2")).closest("li"), "stale row");
+    expect(within(staleRow).getByText("ZDR verification stale")).toBeTruthy();
+    expect(within(staleRow).getByRole("button", { name: "Approve ZDR" })).toBeTruthy();
 
     expect(screen.getByText("Teacher keys survey")).toBeTruthy();
     const teacherRow = must(screen.getByText("林老師").closest("li"), "teacher row");
