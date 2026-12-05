@@ -6,11 +6,6 @@ export interface ReportActivityContext {
   engagementVisibility: EngagementVisibility;
 }
 
-/**
- * Sole Stored* → API normalization boundary: one stored teacher report and
- * one stored student-reports map become the API shapes exactly once, so no
- * route re-derives defaults (`?? null`, `?? []`, name fallbacks) ad hoc.
- */
 export function toApiTeacherReport(
   stored: StoredTeacherReport,
   reports: StoredStudentReports,

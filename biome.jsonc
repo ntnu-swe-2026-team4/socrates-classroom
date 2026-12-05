@@ -170,8 +170,6 @@
       "linter": {
         "rules": {
           "nursery": {
-            // z.codec decode bridges unknown → z.input<Payload>; the
-            // equivalence is argued in the comment, not expressible to TS.
             "noUnsafeTypeAssertion": "off"
           }
         }

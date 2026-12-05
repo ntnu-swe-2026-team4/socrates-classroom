@@ -280,7 +280,6 @@ export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
 
 export {
   StoredAdminJsonCodec,
-  StoredLiveFlagsCodec,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   upcastStudentReportEntryV0,

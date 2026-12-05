@@ -57,8 +57,6 @@ function toAdminAction(row: AdminActionRow): AdminAction {
   const parse = (raw: string | null): unknown => {
     if (raw === null) return null;
     try {
-      // The codec throws on unknown envelope versions (zod codecs do not
-      // convert thrown decode errors into failed parses), so degrade to null.
       const parsed = StoredAdminJsonCodec.safeParse(safeJsonParse(raw));
       return parsed.success ? parsed.data : null;
     } catch {

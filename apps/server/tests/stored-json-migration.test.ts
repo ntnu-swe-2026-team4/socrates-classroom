@@ -11,9 +11,6 @@ const migrations = inject("d1Migrations");
 const backfill = migrations.filter((migration) => migration.name.startsWith("035"));
 const before035 = migrations.filter((migration) => !migration.name.startsWith("035"));
 
-// applyD1Migrations records each migration once and skips re-application,
-// which would make this file's idempotency and re-run assertions vacuous —
-// execute the migration's statements directly instead.
 async function runBackfill(): Promise<void> {
   for (const query of backfill[0]?.queries ?? []) {
     await run(env.DB, query);
@@ -46,7 +43,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     const student = await registerStudent(created.code, "回填生");
     const participantId = await participantIdOf(created.activityId, student.cookie);
 
-    // Pre-populate legacy pre-envelope rows exactly as pre-035 writers left them.
     const at = new Date().toISOString();
     await run(
       env.DB,
@@ -84,7 +80,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     });
     expect(await enveloped("after_json", "admin_actions", "action = 'backfill.probe'", {})).toEqual({ enveloped: 0 });
 
-    // Run the backfill twice: the second pass must be a no-op (idempotent).
     await runBackfill();
     await runBackfill();
 
@@ -109,7 +104,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     expect(JSON.parse(String(action?.before_json))).toEqual({ v: 1, data: { status: "before" } });
     expect(JSON.parse(String(action?.after_json))).toEqual({ v: 1, data: { status: "after", models: ["m1"] } });
 
-    // GET /activities/:id/report (teacher view) reads the enveloped teacher report.
     const teacherReport = await call(`/api/activities/${created.activityId}/report`, {
       headers: { Cookie: teacherCookie },
     });
@@ -118,7 +112,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     expect(teacherBody.students).toHaveLength(1);
     expect(teacherBody.students[0]?.pseudonym).toBe("學生1");
 
-    // Same route as the student: legacy entry upcasts with canonical defaults.
     const ownReport = await call(`/api/activities/${created.activityId}/report`, {
       headers: { Cookie: student.cookie },
     });
@@ -129,13 +122,11 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     expect(own.indicators).toBeNull();
     expect(own.positions).toEqual([]);
 
-    // GET /me/reports finds the backfilled row through the enveloped json_each.
     const mine = await call("/api/me/reports", { headers: { Cookie: student.cookie } });
     expect(mine.status).toBe(200);
     const mineItems = z.object({ items: z.array(z.object({ activityId: z.string() })) }).parse(await mine.json());
     expect(mineItems.items.map((item) => item.activityId)).toContain(created.activityId);
 
-    // GET /admin/actions decodes the backfilled admin JSON envelopes.
     const actions = await call("/api/admin/actions", { headers: { Cookie: adminCookie } });
     expect(actions.status).toBe(200);
     const actionItems = z
@@ -159,12 +150,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
         id: created.activityId,
         at,
         teacher: JSON.stringify({ topicTitle: "t", classReport: null }),
-        // Both entry shapes are external corruption (app writers always wrote
-        // entries with a pseudonym): a JSON-null entry and an entry without
-        // the pseudonym the participantName fallback needs. The migration
-        // preserves them verbatim instead of dropping or half-upcasting;
-        // strict decode then rejects the row (report_failed), exactly as the
-        // pre-envelope schemas did.
         students: JSON.stringify({ p_null: null, p_nopseudo: { analysis: null, violations: [] } }),
       },
     );
@@ -185,8 +170,6 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     expect(res.status).toBe(500);
     expect(str(await res.json(), "code")).toBe("report_failed");
 
-    // A valid-JSON non-object root (only external corruption) must not crash
-    // the migration either — the guard skips it and the row stays bare.
     await run(env.DB, 'UPDATE reports SET student_reports = \'[{"pseudonym":"a"}]\' WHERE activity_id = $id', {
       id: created.activityId,
     });
