@@ -165,9 +165,7 @@ export function activityRoutes() {
         );
         if (selected.length) {
           c.executionCtx.waitUntil(
-            Promise.allSettled(
-              selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll()),
-            ),
+            Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
           );
         }
       }
