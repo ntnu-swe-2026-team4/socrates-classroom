@@ -16,6 +16,7 @@ import {
   systemTopicId,
 } from "./helpers";
 import { one, run } from "@socrates/lib/d1";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 
 const migrations = inject("d1Migrations");
@@ -212,7 +213,11 @@ it("keeps a removed student’s personal report and revokes their classroom and 
   );
   const liveResponse = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${activityId}:${participant}`, {
-      headers: { Upgrade: "websocket", Cookie: student.cookie },
+      headers: {
+        Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+        Cookie: student.cookie,
+      },
     }),
     env,
   );
@@ -222,7 +227,7 @@ it("keeps a removed student’s personal report and revokes their classroom and 
     liveSocket.addEventListener("close", (event) => resolve(event.code)),
   );
   liveSocket.accept();
-  await incoming.until((messages) => messages.some(({ type }) => type === "hello"));
+  await incoming.until((messages) => messages.some((m) => m.type === "event" && m.event === "hello"));
 
   expect((await request(`/classrooms/${classroomId}/members/${student.userId}`, owner, "DELETE")).status).toBe(204);
   expect(await terminated).toBe(1008);
@@ -235,7 +240,11 @@ it("keeps a removed student’s personal report and revokes their classroom and 
 
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${activityId}:${participant}`, {
-      headers: { Upgrade: "websocket", Cookie: student.cookie },
+      headers: {
+        Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+        Cookie: student.cookie,
+      },
     }),
     env,
   );
@@ -252,12 +261,22 @@ it("notifies authorized classroom sockets and closes a removed member’s connec
   expect(
     (
       await call(endpoint, {
-        headers: { Upgrade: "websocket", Cookie: student.cookie, Origin: "https://foreign.test" },
+        headers: {
+          Upgrade: "websocket",
+          "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+          Cookie: student.cookie,
+          Origin: "https://foreign.test",
+        },
       })
     ).status,
   ).toBe(403);
   const response = await call(endpoint, {
-    headers: { Upgrade: "websocket", Cookie: student.cookie, Origin: "http://worker.test" },
+    headers: {
+      Upgrade: "websocket",
+      "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+      Cookie: student.cookie,
+      Origin: "http://worker.test",
+    },
   });
   expect(response.status).toBe(101);
   const socket = must(response.webSocket, "classroom websocket");

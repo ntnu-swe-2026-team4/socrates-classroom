@@ -13,7 +13,8 @@ import {
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export type Lang = "zh" | "en" | "es";
+export const LangSchema = z.enum(["zh", "en", "es"]);
+export type Lang = z.infer<typeof LangSchema>;
 export const LANG_NAMES: Record<Lang, string> = {
   zh: "Traditional Chinese (繁體中文)",
   en: "English",
@@ -55,11 +56,15 @@ export const TopicDraftSchema = z.object({
   summary: z.string().optional(),
   prompts: z.array(z.string()),
   axes: z.array(AxisSchema),
+  sourceLang: LangSchema.nullable().optional(),
 });
 export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 
 export const TopicSchema = TopicDraftSchema.extend({
   classroomId: z.string().nullable(),
+  axesSourceLang: LangSchema.nullable().optional(),
+  sourceAxes: z.array(AxisSchema).optional(),
+  translationStatus: z.enum(["pending", "ready", "failed"]).optional(),
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
@@ -140,6 +145,7 @@ export const ActivitySlotSchema = z.object({
   name: z.string(),
   rounds: z.number().int(),
   lastUtterance: z.string(),
+  concludedAt: z.iso.datetime().nullable(),
 });
 export type ActivitySlot = z.infer<typeof ActivitySlotSchema>;
 
@@ -170,9 +176,11 @@ export type LiveTone = z.infer<typeof LiveToneSchema>;
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
-  status: z.enum(["not_started", "active", "idle", "unknown"]),
+  status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
+  concludedAt: z.iso.datetime().nullable(),
+  conclusionProposed: z.boolean(),
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
 });
@@ -197,6 +205,50 @@ export interface ViolationSlice {
   type: ViolationType;
   excerpt: string;
 }
+
+export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
+
+export const CHAT_TURN_EVENT_VERSION = 1;
+export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
+export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
+
+interface ChatTurnEventBase {
+  version: typeof CHAT_TURN_EVENT_VERSION;
+  entryId: number;
+  turn: number;
+  occurredAt: number;
+}
+
+export type ChatTurnEvent =
+  | (ChatTurnEventBase & { kind: "message"; role: "user" | "assistant"; text: string })
+  | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
+  | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string })
+  | (ChatTurnEventBase & { kind: "conclusion_proposed" })
+  | (ChatTurnEventBase & { kind: "concluded" });
+
+const ChatTurnEventBaseSchema = z.object({
+  version: z.literal(CHAT_TURN_EVENT_VERSION),
+  entryId: z.number().int().min(1),
+  turn: z.number().int().min(0),
+  occurredAt: z.number(),
+});
+
+export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("message"), role: z.enum(["user", "assistant"]), text: z.string() }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("emotion"),
+    emotion: z.enum(EMOTIONS),
+    confidence: z.number().min(0).max(1).nullable(),
+  }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("violation"),
+    violationType: z.enum(VIOLATION_TYPES),
+    excerpt: z.string(),
+  }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("conclusion_proposed") }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
+]);
 
 export const ReportPositionSchema = z.object({
   axis: z.string(),
@@ -409,7 +461,10 @@ export const TopicCreateInputSchema = z.object({
   summary: z.string().trim().max(500).optional(),
   prompts: z.array(z.string().trim().min(1).max(160)).max(6),
   axes: TopicAxesInputSchema.default([]),
+  sourceLang: LangSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
+export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
 });
@@ -419,6 +474,7 @@ export const ClassroomCreateInputSchema = z.object({
 export const TopicCopyInputSchema = z.object({
   classroomId: z.string().min(1),
   axes: TopicAxesInputSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
 export const ActivityStartInputSchema = z.object({
   topicId: z.string().min(1),
@@ -426,6 +482,7 @@ export const ActivityStartInputSchema = z.object({
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
   topicAxes: TopicAxesInputSchema.optional(),
+  axesLang: LangSchema.optional(),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
@@ -677,6 +734,14 @@ export type AdminAction = z.infer<typeof AdminActionSchema>;
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
+  // Millisecond precision is required, not stylistic: rows store
+  // strftime('%Y-%m-%dT%H:%M:%fZ') (always .mmmZ) and the feed compares
+  // bounds lexicographically, which is only order-correct when both sides
+  // carry the same fixed precision (a bare "...:00Z" would sort before
+  // "...:00.500Z").
+  since: z.iso.datetime({ precision: 3 }).optional(),
+  until: z.iso.datetime({ precision: 3 }).optional(),
+  target: z.string().trim().min(1).max(200).optional(),
 });
 
 export const ViolationChoiceSchema = z.object({
@@ -741,16 +806,59 @@ export class ApiError extends Error {
     super(code);
   }
 }
-export interface LiveProgress {
-  lastEntryId: number;
-  rounds: number;
-  lastActiveAt: number | null;
-  flags: LiveFlag[];
-  tone: LiveTone | null;
-}
 
 export * from "./reports";
-export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
+export * from "./conclusion";
+export {
+  SOCRATES_WS_PROTOCOL,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  WS_SHARED_ERROR_CODES,
+  WS_ERROR_CODES,
+  WsEntryIdSchema,
+  WsMethods,
+  WsRequestFrameSchema,
+  WsServerMessageSchema,
+  WsSettledOutcomeSchema,
+  parseServerMessage,
+  parseWsRequest,
+  requestedProtocols,
+  wsRequest,
+  WsCallError,
+  WsPendingCalls,
+  type ServerMessage,
+  type WsErrorCode,
+  type WsErrorResponse,
+  type WsHandlerOf,
+  type WsMethod,
+  type WsMethodErrorCode,
+  type WsMethodHandlers,
+  type WsOkResponse,
+  type WsParams,
+  type WsRequestFrame,
+  type WsRequestIssue,
+  type WsRequestParseResult,
+  type WsResult,
+  type WsServerEvent,
+  type WsSettledOutcome,
+  type WsSharedErrorCode,
+  type WsValue,
+} from "./ws";
+
+export {
+  initialWsClientState,
+  mergeWindowView,
+  transition as transitionWsClient,
+  wsCloseReasonOf,
+  wsCursorOf,
+  type WsClientCommand,
+  type WsClientEvent,
+  type WsClientState,
+  type WsClientTransition,
+  type WsCloseReason,
+  type WsOpsApplier,
+  type WsToolInfo,
+} from "./ws-client-fsm";
 
 export {
   CalendarEventCreateInputSchema,

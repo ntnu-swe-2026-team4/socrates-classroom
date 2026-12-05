@@ -16,6 +16,7 @@
 | 2026-12-01 | Trunk-Based 雙環境發佈與 Changelog Fragments | 合併 `main` 自動部署至隔離的遠端 dev server（Cloudflare Access 保護）；正式站經 Release PR 建立 SemVer tag 核准部署；日常 PR 以 `docs/changelog.d/` fragment 消除衝突                                                                                                       | [`guides/deployment.md`](../guides/deployment.md#cicd)                                        |
 | 2026-12-01 | 7-Package 嚴格三層 DAG 重構（Epic #498）     | 後端垂直拆分為 `contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`，搭配超薄 `apps/server` composition root 與 Biome `noImportCycles`／`noRestrictedImports` 邊界把關                                                                                | [`architecture/overview.md`](../architecture/overview.md#2-monorepo-7-package-dag-與目錄結構) |
 | 2026-12-02 | 獨立學生視角 preview 退場（#169）            | 不保留每班一個預覽帳號進入 live 活動的做法（`users.preview_classroom_id`，PR #155 未合併）；教師要體驗學生對話一律用測試模式活動（`activities.mode = 'test'`）與 teacher slots，報告照常產出且不混入 live 活動。保留預覽需另外維護 live 報告與 pseudonym 的隔離，成本不值得 | [`architecture/accounts.md`](../architecture/accounts.md)                                     |
+| 2026-12-03 | 題目三語落庫與非同步翻譯（#384、#630）       | 同班學生共用題目身分。題目與翻譯工作在同一 D1 transaction 提交，由 Cron 處理。`waitUntil` 有執行期限，Queue 或 Durable Object alarm 需處理跨資源的投遞失敗                                                                                                                  | [`architecture/overview.md`](../architecture/overview.md#題目翻譯)                            |
 
 ## 獨立設計提案與評測報告
 

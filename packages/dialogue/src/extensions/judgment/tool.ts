@@ -29,7 +29,7 @@ export function createReportViolationTool(report: (input: ViolationReport) => Pr
       const handle = await api.conversation(api.conversationId, context);
       if (handle) {
         await api.commit(async (tx) => {
-          await handle.submit(tx, {
+          await handle.admit(tx, {
             type: "write",
             entry: {
               kind: "app.violation",

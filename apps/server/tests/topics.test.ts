@@ -54,6 +54,12 @@ async function topicsOf(classroom: string, cookie: string) {
 const TEST_AXES = [{ name: "契約與人情", left: "契約優先", right: "人情優先" }];
 const OVERRIDE_AXES = [{ name: "公平與效率", left: "公平優先", right: "效率優先" }];
 
+async function localizedTopics(path: string, lang: string) {
+  const response = await call(path, { headers: { Cookie: teacher, "Accept-Language": lang } });
+  expect(response.status).toBe(200);
+  return rows(await response.json());
+}
+
 async function topicIdOf(res: Response): Promise<string> {
   expect(res.status).toBeGreaterThanOrEqual(200);
   return str(await res.json(), "id");
@@ -390,13 +396,24 @@ describe("topic lifecycle (#383)", () => {
 
   it("concurrent activity starts with the same edited axes converge on one snapshot", async () => {
     const { classroomId: racyId } = await createClassroom(teacher, "併發開課班");
-    const created = await postTopic(racyId, teacher, { title: "併發開課題", statement: "同時改軸", prompts: [] });
+    const created = await call(
+      `/api/classrooms/${racyId}/topics`,
+      jsonInit(
+        {
+          title: "併發開課題",
+          statement: "同時改軸",
+          prompts: [],
+          sourceLang: "zh",
+        },
+        teacher,
+      ),
+    );
     expect(created.status).toBe(201);
     const topic = { id: await topicIdOf(created) };
     const start = () =>
       call(
         `/api/classrooms/${racyId}/activities`,
-        jsonInit({ topicId: topic.id, reportAxes: "teacher", topicAxes: OVERRIDE_AXES }, teacher),
+        jsonInit({ topicId: topic.id, reportAxes: "teacher", topicAxes: OVERRIDE_AXES, axesLang: "zh" }, teacher),
       );
 
     const responses = await Promise.all([start(), start()]);
@@ -414,6 +431,11 @@ describe("topic lifecycle (#383)", () => {
     );
     expect(activities).toHaveLength(2);
     expect(new Set(activities.map((row) => row.topic_id))).toEqual(new Set([snapshots[0]?.id]));
+    expect(
+      await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
+        id: snapshots[0]?.id,
+      }),
+    ).toEqual([{ target: "en" }, { target: "es" }]);
   });
 
   it("delete needs the classroom owner and a topic of that classroom", async () => {
@@ -429,5 +451,136 @@ describe("topic lifecycle (#383)", () => {
     expect((await removeTopic(lifecycleId, topic.id, otherTeacher)).status).toBe(403);
     expect((await removeTopic(lifecycleId, "t_missing", teacher)).status).toBe(404);
     expect((await removeTopic(lifecycleId, topic.id, teacher)).status).toBe(204);
+  });
+});
+
+describe("topic translation (#630)", () => {
+  it("enqueues translation only after a generated candidate is saved", async () => {
+    const generated = await call("/api/topics/generate", jsonInit({ direction: "通學方式" }, teacher));
+    expect(generated.status).toBe(200);
+    const [candidate] = rows(await generated.json());
+    expect(candidate).toMatchObject({ sourceLang: "zh" });
+    expect(
+      await one(env.DB, "SELECT id FROM topics WHERE title = $title", { title: str(candidate, "title") }),
+    ).toBeNull();
+
+    const response = await call(`/api/classrooms/${classroomId}/topics`, jsonInit(candidate, teacher));
+    expect(response.status).toBe(201);
+    const id = await topicIdOf(response);
+    expect(
+      await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", { id }),
+    ).toEqual([{ target: "en" }, { target: "es" }]);
+  });
+
+  it("lets an admin assign an undetermined topic language once", async () => {
+    const id = await topicIdOf(
+      await call(
+        "/api/topics",
+        jsonInit(
+          {
+            title: "Unidentified title",
+            statement: "Unidentified statement",
+            prompts: [],
+          },
+          teacher,
+        ),
+      ),
+    );
+    const path = `/api/admin/topics/${id}/source-language`;
+    expect((await call(path, jsonInit({ sourceLang: "en" }, teacher))).status).toBe(403);
+    const admin = await login("admin@socrates.tw");
+    const response = await call(path, jsonInit({ sourceLang: "en" }, admin));
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ queued: 2 });
+    expect((await call(path, jsonInit({ sourceLang: "es" }, admin))).status).toBe(409);
+    expect(
+      await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
+        id,
+      }),
+    ).toEqual([
+      { target: "es", status: "pending" },
+      { target: "source", status: "ready" },
+      { target: "zh", status: "pending" },
+    ]);
+  });
+
+  it("enqueues each missing language once when a teacher creates a topic", async () => {
+    const path = `/api/classrooms/${classroomId}/topics`;
+    const input = { title: "公平的規則", statement: "規則應平等適用", prompts: ["為什麼？"], sourceLang: "zh" };
+    const first = await call(path, jsonInit(input, teacher));
+    expect(first.status).toBe(201);
+    const topic = await first.json();
+    expect(topic).toMatchObject({ title: input.title, sourceLang: "zh" });
+    const id = str(topic, "id");
+    const duplicate = await call(path, jsonInit({ ...input, sourceLang: "es" }, teacher));
+    expect(duplicate.status).toBe(200);
+    expect(await duplicate.json()).toMatchObject({ id, sourceLang: "zh" });
+    expect(
+      await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
+        id,
+      }),
+    ).toEqual([
+      { target: "en", status: "pending" },
+      { target: "es", status: "pending" },
+    ]);
+    expect((await localizedTopics(path, "es")).find((row) => str(row, "id") === id)).toMatchObject({
+      title: input.title,
+      translationStatus: "pending",
+    });
+  });
+
+  it("localizes a personal topic and copies available text while replacing axes", async () => {
+    const created = await call(
+      "/api/topics",
+      jsonInit(
+        {
+          title: "集體決策",
+          statement: "如何作決定？",
+          prompts: ["為什麼？"],
+          axes: TEST_AXES,
+          sourceLang: "zh",
+        },
+        teacher,
+      ),
+    );
+    const id = await topicIdOf(created);
+    await run(
+      env.DB,
+      `INSERT INTO topic_translations (topic_id, lang, title, statement, summary, prompts, axes)
+      VALUES ($id, 'en', 'Collective decisions', 'How should we decide?', 'A group decision', '["Why?"]', $axes)`,
+      { id, axes: JSON.stringify([{ name: "Trust", left: "Contract", right: "Favors" }]) },
+    );
+    expect((await localizedTopics("/api/topics", "en")).find((row) => str(row, "id") === id)).toMatchObject({
+      title: "Collective decisions",
+      statement: "How should we decide?",
+      summary: "A group decision",
+      prompts: ["Why?"],
+      axes: [{ name: "Trust", left: "Contract", right: "Favors" }],
+      sourceAxes: TEST_AXES,
+    });
+    const copied = await call(
+      `/api/topics/${id}/copy`,
+      jsonInit(
+        {
+          classroomId: secondClassroomId,
+          axes: [{ name: "Trust today", left: "Rules", right: "People" }],
+          axesLang: "en",
+        },
+        teacher,
+      ),
+    );
+    expect(copied.status).toBe(201);
+    const copyId = await topicIdOf(copied);
+    const classroomPath = `/api/classrooms/${secondClassroomId}/topics`;
+    expect((await localizedTopics(classroomPath, "en")).find((row) => str(row, "id") === copyId)).toMatchObject({
+      title: "Collective decisions",
+      axes: [{ name: "Trust today", left: "Rules", right: "People" }],
+      translationStatus: "ready",
+    });
+    expect(
+      await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
+        id: copyId,
+      }),
+    ).toEqual([{ target: "es" }, { target: "zh" }]);
   });
 });

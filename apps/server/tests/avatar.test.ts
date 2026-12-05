@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import { seedFixture } from "../src/seed";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf } from "./helpers";
 
 let thread: string;
@@ -13,7 +14,7 @@ let cookie: string;
 async function connect(name: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${name}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -61,12 +62,12 @@ describe("avatar extension (emotion via app.emotion entry, zero text pollution)"
   it("no AI binding: the answer completes normally, nothing throws, text carries no format tags", async () => {
     const socket = await connect(thread);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
 
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我覺得誠實比較重要" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "我覺得誠實比較重要" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
     await rx.until((f) => {
       const view = latestView(f);
       return view?.entries.some((entry) => entry.kind === "pi.assistant") ?? false;

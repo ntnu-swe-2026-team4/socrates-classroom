@@ -24,16 +24,18 @@ import {
   Spinner,
   cn,
 } from "@/components/ui";
-import { useT } from "@/i18n";
+import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveBoard } from "@/components/LiveBoard";
 
 export const Route = createFileRoute("/t/live/$id")({
   beforeLoad: async ({ context, params, location }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
-    const activity = await context.queryClient.ensureQueryData(teacherActivityOptions(params.id)).catch(() => {
-      throw redirect({ to: "/classrooms" });
-    });
+    const activity = await context.queryClient
+      .ensureQueryData(teacherActivityOptions(params.id, apiLangOf(localeSnapshot())))
+      .catch(() => {
+        throw redirect({ to: "/classrooms" });
+      });
     const rooms = await context.queryClient.ensureQueryData(classroomsOptions);
     const room = rooms.find((entry) => entry.id === activity.classroomId);
     if (room?.role !== "teacher") {
@@ -44,10 +46,10 @@ export const Route = createFileRoute("/t/live/$id")({
 });
 
 function LivePage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { id } = Route.useParams();
-  const activity = useQuery(teacherActivityOptions(id));
+  const activity = useQuery(teacherActivityOptions(id, apiLangOf(locale)));
   const board = useQuery({ ...activityLiveOptions(id), enabled: activity.data?.mode === "live" });
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
@@ -212,6 +214,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
+                    {slot.concludedAt ? `${t("live_status_concluded")} · ` : ""}
                     {slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance")}
                     {slot.lastUtterance ? ` · ${slot.lastUtterance}` : ""}
                   </span>

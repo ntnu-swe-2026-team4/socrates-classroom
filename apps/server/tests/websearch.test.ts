@@ -3,6 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -22,7 +23,7 @@ let cookie: string;
 async function connect(name: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${name}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -58,20 +59,20 @@ describe("websearch extension (web_search + get_search_content)", () => {
     const socket = await connect(thread);
     const rx = frames(socket);
     await rx.until((f) => {
-      const hello = f.find((m) => m.type === "hello");
+      const hello = f.find((m) => m.type === "event" && m.event === "hello");
       return hello !== undefined && "tools" in hello;
     });
-    const hello = rx.list.find((m) => m.type === "hello");
-    if (hello?.type === "hello") {
+    const hello = rx.list.find((m) => m.type === "event" && m.event === "hello");
+    if (hello?.type === "event" && hello.event === "hello") {
       const names = hello.tools.map((t) => t.name);
       expect(names).toContain("web_search");
       expect(names).toContain("get_search_content");
     }
 
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "正義是什麼？" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "正義是什麼？" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
     expect(socket.readyState).toBe(WebSocket.OPEN);
     socket.close();
   }, 30_000);
