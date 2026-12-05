@@ -508,6 +508,86 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     });
     expect(badModel.status).toBe(422);
 
+    // #670: a Workers AI model that failed the live tool-call test is neither listed nor accepted as a leg
+    const cfKey = await call("/api/settings/keys/cloudflare-workers-ai", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ key: "cf-token-tools-01" }),
+    });
+    expect(cfKey.status).toBe(200);
+    const toolless = await call("/api/settings/keys/cloudflare-workers-ai/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ model: "@cf/openai/gpt-oss-20b" }),
+    });
+    expect(toolless.status).toBe(422);
+    expect(str(await toolless.json(), "code")).toBe("byok_model_no_tools");
+    const toolCapable = await call("/api/settings/keys/cloudflare-workers-ai/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ model: "@cf/zai-org/glm-5.3" }),
+    });
+    expect(toolCapable.status).toBe(200);
+    // no tool_choice in its schema, but it returns tool_calls in the live test, so it stays allowed
+    const gptOss120b = await call("/api/settings/keys/cloudflare-workers-ai/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ model: "@cf/openai/gpt-oss-120b" }),
+    });
+    expect(gptOss120b.status).toBe(200);
+    // a tool-less leg saved before the gate existed can still have its concurrency edited
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
+       VALUES ((SELECT id FROM users WHERE email = 'demo@socrates.tw'), 'cloudflare-workers-ai', '@cf/openai/gpt-oss-20b', NULL, 9, '2026-12-01T00:00:00.000Z')`,
+    );
+    const legacyEdit = await call("/api/settings/keys/cloudflare-workers-ai/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ model: "@cf/openai/gpt-oss-20b", maxConcurrency: 2 }),
+    });
+    expect(legacyEdit.status).toBe(200);
+    expect(optNum(await legacyEdit.json(), "maxConcurrency")).toBe(2);
+    const cfCatalog = rows(
+      await (
+        await call("/api/settings/keys/providers/cloudflare-workers-ai/models", { headers: { Cookie: teacher } })
+      ).json(),
+    ).map((entry) => str(entry, "id"));
+    expect(cfCatalog).toContain("@cf/zai-org/glm-5.3");
+    expect(cfCatalog).toContain("@cf/openai/gpt-oss-120b");
+    expect(cfCatalog).not.toContain("@cf/openai/gpt-oss-20b");
+    const removeCf = await call("/api/settings/keys/cloudflare-workers-ai", {
+      method: "DELETE",
+      headers: { Cookie: teacher },
+    });
+    expect(removeCf.status).toBe(204);
+    // AI Gateway's unified API serves the same Workers AI models as `workers-ai/<id>`
+    const gatewayKey = await call("/api/settings/keys/cloudflare-ai-gateway", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ key: "cf-gateway-token-01" }),
+    });
+    expect(gatewayKey.status).toBe(200);
+    const gatewayToolless = await call("/api/settings/keys/cloudflare-ai-gateway/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ model: "workers-ai/@cf/openai/gpt-oss-20b" }),
+    });
+    expect(gatewayToolless.status).toBe(422);
+    expect(str(await gatewayToolless.json(), "code")).toBe("byok_model_no_tools");
+    const gatewayCatalog = rows(
+      await (
+        await call("/api/settings/keys/providers/cloudflare-ai-gateway/models", { headers: { Cookie: teacher } })
+      ).json(),
+    ).map((entry) => str(entry, "id"));
+    expect(gatewayCatalog).toContain("workers-ai/@cf/zai-org/glm-5.3");
+    expect(gatewayCatalog).not.toContain("workers-ai/@cf/openai/gpt-oss-20b");
+    const removeGateway = await call("/api/settings/keys/cloudflare-ai-gateway", {
+      method: "DELETE",
+      headers: { Cookie: teacher },
+    });
+    expect(removeGateway.status).toBe(204);
+
     const badLimit = await call("/api/settings/keys/openrouter/models", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },

@@ -6,7 +6,8 @@ import { fail, guardUser, nowIso, requireUser, validateJson } from "@socrates/li
 import type { AppEnv } from "../env";
 import { patched } from "../patch";
 import { encryptKey } from "@socrates/gateway/secret-box";
-import { keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
+import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
+import { supportsTools } from "@socrates/gateway/tool-support";
 
 const KeyInputSchema = z
   .object({
@@ -98,7 +99,7 @@ export function teacherKeyRoutes() {
       requireUser(c);
       const provider = keyableProvider(c.req.param("provider"));
       if (!provider) fail(404, "not_found");
-      return c.json(provider.getModels().map((model) => ({ id: model.id, name: model.name })));
+      return c.json(keyableModels(provider).map((model) => ({ id: model.id, name: model.name })));
     })
     .put("/settings/keys/order", guardUser(), validateJson(OrderInputSchema), async (c) => {
       const user = requireUser(c);
@@ -169,6 +170,8 @@ export function teacherKeyRoutes() {
         "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
         { uid: user.id, pid: provider, model: input.model },
       );
+      // Only new legs are gated: a leg saved before #670 stays editable (and deletable).
+      if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       if (existing) {
         await run(

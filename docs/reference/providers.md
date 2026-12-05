@@ -204,6 +204,19 @@ pnpm --filter @socrates/server run gen-config
 - **YAML 退守為災難保底**：build-time 不可變＋CI drift check 保留、不經 admin UI（binding 腿無 key、免費 neurons；D1 credential 層整層故障時對話與 judgment 仍有保底）。
 - **Provider 管理 UI（#360，#390 重構）**：`/admin?tab=providers`（`AdminProviderKeys`）仿 magpie Providers 頁的 provider row 互動（與 teacher 設定頁同款骨架：icon 把手拖曳排序＋上下步進＋展開收合）三區塊——平台池 admin keys（全互動：CRUD、key/腿排序、model legs 行內編輯、quota、ZDR 核可流程；key 順序即 `adminLegsOf` 鏈序）、Teacher keys 全員總覽（同款 row 外觀，唯讀＋代管停用：狀態承載於 `teacher_keys.disabled_at`（gateway 以 `disabled_at IS NULL` 作為啟用閘門），`disabled_by` 為停用者 metadata、作者帳號刪除時由 FK `ON DELETE SET NULL` 清空，停用腿即刻退出該老師 chain、老師端設定保留）、YAML 鏈靜態唯讀視圖（`GET /api/admin/platform-chain`；修改仍走 YAML PR，health/cooldown 資料源待 #80）。key 素材全程不出現在 UI（last4-only）。
 
+### 不支援 tool 的模型（#670）
+
+蘇格拉底對話、報告和判斷流程都靠模型呼叫 tool 才能完成動作：結束討論（`propose_conclusion`）、違規自報（`report_violation`）、網路搜尋（`web_search`），以及報告產生的 `submit_*` 系列（[`report-submit.ts`](../../packages/classroom/src/extensions/report-submit.ts)）。模型不支援 tool 時這些動作不會報錯，只會靜默失效：討論收不了尾、違規沒有回報、報告一直生不出來。
+
+- **清單**：[`packages/gateway/src/tool-support.ts`](../../packages/gateway/src/tool-support.ts) 維護不能呼叫 tool 的模型，目前只有 Workers AI 的 `@cf/openai/gpt-oss-20b`。pi 的 `cloudflare-workers-ai` 直接用這個 id，`cloudflare-ai-gateway` 走 AI Gateway 的 unified API 提供同一個模型，id 前面多了 `workers-ai/`，兩邊都會擋。
+- **判斷依據是實測**：2026-12-04 對 Workers AI 送出帶 tool 的請求，打 binding 對應的 `/ai/run`（一般與串流各一種）和 BYOK 走的 `/ai/v1/chat/completions`，兩個情境在每種端點各打 3 次：沒有參數的 `propose_conclusion` 收尾情境，和有參數的 `get_weather`。gpt-oss-20b 在天氣情境 9/9 會呼叫，收尾情境 0/9：它把一段 JSON（例如 `{}` 或 `{"status":"discussion_ended"}`）當成一般文字吐出來，不走 tool call，正是會靜默失效的情況。gpt-oss-120b、llama-4-scout 和對照組 glm-4.7-flash 兩個情境都是 9/9。
+- **模型頁的 schema 不能當依據**：gpt-oss-120b 和 llama-4-scout 的 API input schema 都沒有 `tool_choice` 欄位，仍會回 `tool_calls`。同樣沒有這個欄位、但還沒實測的 `@cf/ibm-granite/granite-4.0-h-micro`、`@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/mistralai/mistral-small-3.1-24b-instruct`、`@cf/qwen/qwen3-30b-a3b-fp8` 目前不擋，測出失效再補進清單。pi 的 model catalog 沒有 tool 能力欄位，所以清單要人工維護，上架新模型時要補測。
+- **API 會呼叫不等於對話裡穩定呼叫**：llama-4-scout 在上面的測試 9/9，但 #670 的留言回報它在 app 裡沒有提出結束討論。這是長 prompt 下的行為問題，靜態清單擋不住。
+- **BYOK（teacher 與 admin）**：`GET .../providers/:provider/models` 不列這些模型，設定頁選單選不到；直接呼叫 `PUT .../models` 新增腳位回 422 `byok_model_no_tools`，訊息說明哪些功能會失效。已存在的腳位仍可改併發上限或刪除。形狀見 [`api-contract.md`](./api-contract.md) §9。
+- **平台鏈**：`GatewayConfigSchema` 拒絕 binding provider 的 availability 腿指向清單內模型，CI 載入 `config.gen.ts` 時會直接紅（`gen-config` 本身只產檔，不跑 schema）。目前 YAML 的 `glm-5.3` 與 `glm-4.7-flash` 都支援 tool。
+- **其他 provider 一律假設支援 tool**。清單外的模型若實際不支援，上面的功能一樣會靜默失效，發現後補進清單。
+- **未處理**：清單上線前已存進 `teacher_key_models`／`admin_key_models` 的舊腳位，runtime 不會擋，設定頁也不會標示；這些模型的輸出長度上限另案處理。
+
 ### 上游失敗碼（#221 拍板，2026-11-21）
 
 上游限流／逾時**不另設 API 錯誤碼**：pi-durable 將所有上游失敗統一 settle 為 `model_error`＋自由文字 detail（pi generation.js 實測），區分 rate-limit／timeout 需解析 pi 內部訊息；且 upstream 的 leg trial-and-error／retry backoff 本就是 pi 範疇，到達 API 層的失敗一律 `llm_unavailable`（REST 502／WS error frame）。原保留碼 `llm_rate_limited`/`llm_timeout` 與 `already_streaming`（「舊客戶端」不存在——單一消費者原子部署）已自 `ERROR_CODES`/`messages.ts` 刪除；錯誤碼表見 [`api-contract.md`](./api-contract.md) §10。

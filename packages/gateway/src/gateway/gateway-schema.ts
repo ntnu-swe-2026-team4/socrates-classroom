@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supportsTools, WORKERS_AI_PROVIDER } from "../tool-support";
 
 export const ProviderKindSchema = z.enum(["openai-completions", "binding"]);
 
@@ -103,6 +104,12 @@ export const GatewayConfigSchema = z
         ctx.addIssue({
           code: "custom",
           message: `availability[${index}] model "${model}" is not offered by provider "${entry.provider}"`,
+          path: ["defaults", "availability", index, "model"],
+        });
+      } else if (def.kind === "binding" && !supportsTools(WORKERS_AI_PROVIDER, model)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `availability[${index}] model "${model}" cannot call tools (#670)`,
           path: ["defaults", "availability", index, "model"],
         });
       }
