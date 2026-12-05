@@ -280,13 +280,6 @@ export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
 export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
 
-/**
- * Asynchronous request-reply report status (#638): `GET
- * /activities/:id/report` answers `200` with this union for any existing
- * activity — generation-in-progress states are business states in the body,
- * never HTTP error codes. `404` is reserved for genuinely missing resources
- * (unknown activity, or a student absent from `student_reports`).
- */
 export const REPORT_FAILURE_CODES = ["generation_failed", "corrupted_report"] as const;
 export const ReportFailureCodeSchema = z.enum(REPORT_FAILURE_CODES);
 export type ReportFailureCode = (typeof REPORT_FAILURE_CODES)[number];
@@ -295,7 +288,6 @@ export const REPORT_MISSING_PARTS = ["class_report"] as const;
 export const ReportMissingPartSchema = z.enum(REPORT_MISSING_PARTS);
 export type ReportMissingPart = (typeof REPORT_MISSING_PARTS)[number];
 
-/** `POST /activities/:id/finish` result: the `202 Accepted` body (#638). */
 export const FinishActivityResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("started") }),
   z.object({ status: z.literal("ready") }),
