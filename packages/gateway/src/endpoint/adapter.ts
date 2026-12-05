@@ -217,13 +217,13 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
 
 /**
  * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
- * transition. Terminal events settle in event order (done→ok, error→its classified failure
- * class); the finally covers every other exit (throw, consumer `.return()`, stream ending without a
+ * transition. Terminal events settle in event order; the
+ * finally covers every other exit (throw, consumer `.return()`, stream ending without a
  * terminal event). One stall guard covers the remaining way a stream dies: no event — before
  * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
- * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing settles
- * `general` once (#473: a stall has no error surface to classify) and aborts the provider
- * request, so a consumer's pending `next()` unwinds instead of hanging forever. A consumer abandoning iteration without `.return()` has no
+ * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing aborts
+ * the provider request, so a consumer's pending `next()` unwinds
+ * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
  * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
  * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
  * the same abort source, the explicit channel) or as provider silence above. Verdicts are
@@ -276,7 +276,6 @@ async function* groupStream(
   const fireStall = (): void => {
     timer = null;
     if (settled.kind === "settled") return;
-    // Provider silence carries no failure signal beyond "the leg failed": general (#473).
     void settleOnce("general");
     stall.abort();
   };
@@ -297,8 +296,6 @@ async function* groupStream(
           await recordKeyedUsageSafe(context, decided, event.error);
         }
         if (event.reason === "aborted") await settleOnce("ok");
-        // The classifier runs once per upstream failure, here — the only site where pi's error
-        // surface (the composed errorMessage) is still in scope (#473).
         else {
           const { failureClass, retryAfterMs } = classifyFailure(event.error);
           await settleOnce(failureClass, retryAfterMs);
@@ -309,7 +306,6 @@ async function* groupStream(
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    // A stream that died without a terminal event has no error surface to classify: general.
     await settleOnce("general");
   }
 }
