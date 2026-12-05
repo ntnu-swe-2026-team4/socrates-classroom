@@ -6,14 +6,14 @@ Domain logic, extensions, prompts, gateway internals, and DO implementations liv
 
 ## Composition root layout (`apps/server/src/`)
 
-| File            | Responsibility                                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `index.ts`      | Worker `fetch` entry (`/api/*` & `/health` -> Hono, `/agents/*` -> `routeAgentRequest`; SPA static assets are served by the `assets` binding), DO class re-exports, and composition wiring |
-| `app.ts`        | Hono app assembly (`createApi` / `createApp`) mounting `@socrates/{auth,classroom,dialogue}` routes                                                                                        |
-| `rpc.ts`        | `AppEnv`-erased `RpcApi` declaration exported for frontend `hc<RpcApi>` (`build:types` -> `dist/types`)                                                                                    |
-| `env.ts`        | Composed Worker `Env` interface aggregating package env slices                                                                                                                             |
-| `routes/dev.ts` | Dev-only endpoints (`/api/dev/*`), gated by `ENVIRONMENT === "dev"`                                                                                                                        |
-| `seed.ts`       | Idempotent local/dev fixture SSOT (`pnpm seed`)                                                                                                                                            |
+| File            | Responsibility                                                                                                                                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`      | Worker `fetch` entry (`/api/*` & `/health` -> Hono, `/agents/*` -> `routeAgentRequest`; SPA static assets are served by the `assets` binding), DO class + `ReportWorkflow` (Cloudflare Workflow — the report execution host, #531) re-exports, and composition wiring |
+| `app.ts`        | Hono app assembly (`createApi` / `createApp`) mounting `@socrates/{auth,classroom,dialogue}` routes                                                                                                                                                                   |
+| `rpc.ts`        | `AppEnv`-erased `RpcApi` declaration exported for frontend `hc<RpcApi>` (`build:types` -> `dist/types`)                                                                                                                                                               |
+| `env.ts`        | Composed Worker `Env` interface aggregating package env slices                                                                                                                                                                                                        |
+| `routes/dev.ts` | Dev-only endpoints (`/api/dev/*`), gated by `ENVIRONMENT === "dev"`                                                                                                                                                                                                   |
+| `seed.ts`       | Idempotent local/dev fixture SSOT (`pnpm seed`)                                                                                                                                                                                                                       |
 
 ## Boundaries & invariants
 

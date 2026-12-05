@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
@@ -24,22 +24,22 @@ import {
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
-} from "@socrates/classroom/extensions/report-submit";
+} from "@socrates/classroom/report-submit";
 import {
   citesSpokenLines,
   indicatorsCiteSpokenLines,
   pointOnAxis,
-  reportAlarmPlan,
   toClassReport,
   toPlannedClassReport,
-} from "@socrates/classroom/report-runner";
+} from "@socrates/classroom/report-pipeline";
+import { REPORT_PROFILES } from "@socrates/classroom/profiles";
+import { startReport } from "@socrates/classroom/report-launch";
 import {
   call,
   classroomWithActivity,
   cookieOf,
   createClassroom,
   field,
-  probeOpenHarness,
   probeStudentIndicators,
   str,
   systemTopicId,
@@ -145,35 +145,8 @@ beforeAll(async () => {
   expect(finish.status).toBe(204);
 });
 
-describe("reportAlarmPlan", () => {
-  const base = { cap: 3, timeoutMs: 300_000, backoffMs: 4_000 };
-
-  it("generates under the cap; backoff scales with post-increment attempts", () => {
-    expect(reportAlarmPlan({ ...base, attempts: 1, inFlight: false })).toEqual({
-      action: "generate",
-      backoffMs: 4_000,
-    });
-    expect(reportAlarmPlan({ ...base, attempts: 3, inFlight: false })).toEqual({
-      action: "generate",
-      backoffMs: 12_000,
-    });
-  });
-
-  it("re-arms at the timeout interval while a run is still in flight", () => {
-    expect(reportAlarmPlan({ ...base, attempts: 1, inFlight: true })).toEqual({ action: "rearm", delayMs: 300_000 });
-    expect(reportAlarmPlan({ ...base, attempts: 3, inFlight: true })).toEqual({ action: "rearm", delayMs: 300_000 });
-  });
-
-  it("cap boundary: attempts == cap still acts, cap+1 is terminal on both paths", () => {
-    expect(reportAlarmPlan({ ...base, attempts: 3, inFlight: false }).action).toBe("generate");
-    expect(reportAlarmPlan({ ...base, attempts: 3, inFlight: true }).action).toBe("rearm");
-    expect(reportAlarmPlan({ ...base, attempts: 4, inFlight: false })).toEqual({ action: "terminal" });
-    expect(reportAlarmPlan({ ...base, attempts: 4, inFlight: true })).toEqual({ action: "terminal" });
-  });
-});
-
-describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shape)", () => {
-  it("finish schedules the topic axes as the complete report plan", async () => {
+describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 shape)", () => {
+  it("finish ships the topic's teacher axes into the run: the report leads with them", async () => {
     const classroom = await createClassroom(teacherCookie, "老師設軸班");
     const axes = [{ name: "價值取捨", left: "個人自由", right: "共同責任" }];
     const topic = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
@@ -190,17 +163,23 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
     });
     expect(started.status).toBe(201);
     const activityId = str(await started.json(), "activityId");
+    const account = await registerStudent(classroom.code, "小軸");
+    const participantId = await participantIdOf(activityId, account.cookie);
+    await speak(`${activityId}:${participantId}`, account.cookie, "我認為共同責任優先");
     const finish = await call(`/api/activities/${activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.21" },
     });
     expect(finish.status).toBe(204);
 
-    const plan = await runInDurableObject(env.ReportRunner.getByName(activityId), (_runner, state) =>
-      state.storage.get("axesPlan"),
+    const body = TeacherReportSchema.pick({ classReport: true }).parse(
+      await waitForReport(activityId, teacherCookie, 90_000),
     );
-    expect(plan).toEqual({ count: 1, teacher: axes });
-  });
+    const classReport = must(body.classReport, "class report");
+    expect(classReport.axes).toHaveLength(1);
+    expect(classReport.axes[0]).toMatchObject({ name: "價值取捨", low: "個人自由", high: "共同責任" });
+    for (const axis of classReport.axes) expect(axis.positions).toHaveLength(1);
+  }, 150_000);
 
   it.each(["teacher", "ai"] as const)(
     "finishes an empty %s activity with a ready report",
@@ -219,7 +198,6 @@ describe("report pipeline (transcript from Chat DO → ReportRunner → §7 shap
       });
       expect(finish.status).toBe(204);
 
-      await runDurableObjectAlarm(env.ReportRunner.getByName(activityId));
       await expect
         .poll(
           async () => {
@@ -475,12 +453,9 @@ describe("student reports cite only lines the student said", () => {
   }, 120_000);
 
   it("studentJudgment: a failed profile attempt is retried; the retry is kept (probe)", async () => {
-    const created = await classroomWithActivity(teacherCookie, "判斷重試班");
-    const result = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => {
-      const faux = runner.endpoint.faux;
-      if (!faux) throw new Error("faux endpoint expected in mock mode");
-      const none = { level: 0 as const, turns: [], evidence: "" };
-      faux.setResponses([
+    const none = { level: 0 as const, turns: [], evidence: "" };
+    const result = await probeStudentIndicators(
+      [
         fauxAssistantMessage([fauxText("")]),
         fauxAssistantMessage(
           [
@@ -495,18 +470,13 @@ describe("student reports cite only lines the student said", () => {
           ],
           { stopReason: "toolUse" },
         ),
-      ]);
-      const harness = await probeOpenHarness(runner);
-      return probeStudentIndicators(
-        runner,
-        harness,
-        { title: "t", statement: "s" },
-        "學生（1）：我會守約",
-        1,
-        null,
-        "zh",
-      );
-    });
+      ],
+      { title: "t", statement: "s" },
+      "學生（1）：我會守約",
+      1,
+      null,
+      "zh",
+    );
     expect(result?.s2.turns).toEqual([1]);
   }, 30_000);
 });
@@ -614,29 +584,20 @@ describe("thinking indicators (#255): a separate call from the student analysis"
   });
 
   it("a student whose conversation came back empty gets indicators null", async () => {
-    const created = await classroomWithActivity(teacherCookie, "空對話班");
-    const result = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => {
-      const harness = await probeOpenHarness(runner);
-      return probeStudentIndicators(runner, harness, { title: "t", statement: "s" }, "  ", 1, null, "zh");
-    });
+    const result = await probeStudentIndicators([], { title: "t", statement: "s" }, "  ", 1, null, "zh");
     expect(result).toBeNull();
-  }, 120_000);
+  });
 
-  it("only the indicators registry offers the indicators tool", async () => {
-    const created = await classroomWithActivity(teacherCookie, "指標工具班");
-    const names = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => ({
-      main: runner.registry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-      indicators: runner.indicatorsRegistry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-    }));
-    expect(names.main).not.toContain(SUBMIT_STUDENT_INDICATORS);
-    expect(names.indicators).toContain(SUBMIT_STUDENT_INDICATORS);
-    expect(names.indicators).not.toContain(SUBMIT_STUDENT_ANALYSIS);
+  it("each report profile offers exactly its own submit tool (no shared registry anymore)", () => {
+    expect(REPORT_PROFILES["student-report"].tool.name).toBe(SUBMIT_STUDENT_ANALYSIS);
+    expect(REPORT_PROFILES["student-indicators"].tool.name).toBe(SUBMIT_STUDENT_INDICATORS);
+    expect(REPORT_PROFILES["student-indicators"].tool.name).not.toBe(SUBMIT_STUDENT_ANALYSIS);
+    expect(REPORT_PROFILES["student-engagement"].tool.name).toBe(SUBMIT_STUDENT_ENGAGEMENT);
+    expect(REPORT_PROFILES["student-engagement"].tool.name).not.toBe(SUBMIT_STUDENT_INDICATORS);
+    expect(REPORT_PROFILES["class-report"].tool.name).toBe(SUBMIT_CLASS_REPORT);
+    expect(REPORT_PROFILES["class-report"].tool.name).not.toBe(SUBMIT_CLASS_AXES_REPORT);
+    expect(REPORT_PROFILES["class-report-axes"].tool.name).toBe(SUBMIT_CLASS_AXES_REPORT);
+    expect(REPORT_PROFILES["class-report-axes"].tool.name).not.toBe(SUBMIT_CLASS_REPORT);
   });
 });
 
@@ -759,23 +720,6 @@ describe("engagement (#267): a separate call, shown to the teacher by default", 
     const body = TeacherReportSchema.pick({ students: true }).parse(await res.json());
     expect(must(body.students[0], "empty conversation student row").engagement).toBeNull();
   });
-
-  it("only the engagement registry offers the engagement tool", async () => {
-    const created = await classroomWithActivity(teacherCookie, "認真度工具班");
-    const names = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => ({
-      indicators: runner.indicatorsRegistry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-      engagement: runner.engagementRegistry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-    }));
-    expect(names.indicators).not.toContain(SUBMIT_STUDENT_ENGAGEMENT);
-    expect(names.engagement).toContain(SUBMIT_STUDENT_ENGAGEMENT);
-    expect(names.engagement).not.toContain(SUBMIT_STUDENT_INDICATORS);
-  });
 });
 
 describe("class report with an axes plan passed in (#159)", () => {
@@ -850,24 +794,6 @@ describe("class report with an axes plan passed in (#159)", () => {
     }
   });
 
-  it("the existing report runs never see the axes tool; only the axes registry offers it", async () => {
-    const created = await classroomWithActivity(teacherCookie, "工具清單班");
-    const names = await runInDurableObject(env.ReportRunner.getByName(created.activityId), async (runner) => ({
-      main: runner.registry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-      axes: runner.axesRegistry
-        .snapshot()
-        .tools()
-        .map(({ tool }) => tool.name),
-    }));
-    expect(names.main).not.toContain(SUBMIT_CLASS_AXES_REPORT);
-    expect(names.main).toEqual(expect.arrayContaining([SUBMIT_STUDENT_ANALYSIS, SUBMIT_CLASS_REPORT]));
-    expect(names.axes).toContain(SUBMIT_CLASS_AXES_REPORT);
-    expect(names.axes).not.toContain(SUBMIT_CLASS_REPORT);
-  });
-
   it("an axes plan passed in: the report has the teacher's axes first, then the added ones up to the count", async () => {
     const created = await classroomWithActivity(teacherCookie, "老師軸班");
     const account = await registerStudent(created.code, "小軸");
@@ -877,7 +803,7 @@ describe("class report with an axes plan passed in (#159)", () => {
       id: created.activityId,
       at: new Date().toISOString(),
     });
-    await env.ReportRunner.getByName(created.activityId).startReport({
+    await startReport(env, {
       activityId: created.activityId,
       axes: { count: 2, teacher: [{ name: "契約與承諾", left: "契約至上", right: "人情優先" }] },
     });

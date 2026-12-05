@@ -12,13 +12,15 @@
       { "name": "Chat", "class_name": "Chat" },
       { "name": "SoloChat", "class_name": "SoloChat" },
       { "name": "ClassroomEvents", "class_name": "ClassroomEvents" },
-      { "name": "ReportRunner", "class_name": "ReportRunner" },
       { "name": "RateLimiter", "class_name": "RateLimiter" },
       { "name": "RoutingLedger", "class_name": "RoutingLedger" }
     ]
   },
+  "workflows": [
+    { "name": "socrates-server-test-report", "binding": "REPORT_WORKFLOW", "class_name": "ReportWorkflow" }
+  ],
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Chat", "SoloChat", "ClassroomEvents", "ReportRunner"] },
+    { "tag": "v1", "new_sqlite_classes": ["Chat", "SoloChat", "ClassroomEvents"] },
     { "tag": "v2", "new_sqlite_classes": ["RateLimiter"] },
     { "tag": "v3", "new_sqlite_classes": ["RoutingLedger"] }
   ],
@@ -26,7 +28,6 @@
     "ENVIRONMENT": "dev",
     "LLM_PROVIDER": "mock",
     "FAUX_TOKENS_PER_SECOND": "100",
-    "REPORT_ALARM_BACKOFF_MS": "50",
     "PUBLIC_BASE_URL": "",
     "SEED_TOKEN": "dev-seed-token",
     "AUTH_SECRET": "test-auth-secret",

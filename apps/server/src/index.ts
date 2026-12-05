@@ -1,6 +1,6 @@
 import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
-import { ReportRunner } from "@socrates/classroom/report-runner";
+import { ReportWorkflow } from "@socrates/classroom/report-workflow";
 import { activityTopicText, participantOf, teacherOfActivity } from "@socrates/classroom/services/members";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
@@ -19,7 +19,7 @@ export class Chat extends DialogueChat {
   }
 }
 
-export { SoloChat, ReportRunner, ClassroomEvents, RateLimiter, RoutingLedger };
+export { SoloChat, ReportWorkflow, ClassroomEvents, RateLimiter, RoutingLedger };
 export type { RpcApp } from "./app";
 
 export default {

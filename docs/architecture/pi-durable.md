@@ -37,7 +37,7 @@ flowchart TB
     subgraph Worker["Worker（apps/server composition root）"]
         API["/api/* — Hono REST"]
         AG["/agents/chat/:name — WebSocket"]
-        RR["ReportRunner DO（packages/classroom）"]
+        RW["ReportWorkflow（packages/classroom，Cloudflare Workflows）"]
     end
     subgraph Chat["Chat DO（packages/dialogue/src/chat.ts，一執行緒一 instance）"]
         WS["ws/sockets.ts"]
@@ -48,7 +48,7 @@ flowchart TB
     AG --> WS --> PH
     PH --- REG
     PH --- M
-    API -->|"finish 觸發"| RR
+    API -->|"finish 觸發"| RW
     API -->|"歷史讀取"| DB[("D1")]
     PH --- DB
     CHAT -->|"settled turns 投影 chat_turn_events（#534）"| DB
@@ -57,7 +57,7 @@ flowchart TB
 
 - 一個對話執行緒是一個 Chat DO instance；root session id 為 `"1"`（`ROOT_SESSION`）
 - pi 的資料在 DO SQLite 的 `pi_*` 表，與 D1 的產品資料分離；跨 DO 讀取走 #534 的 D1 Read Model 投影（見[下方](#跨-do-投影534)）
-- ReportRunner DO 負責報告生成（activity 級，alarm 驅動）
+- ReportWorkflow 負責報告生成（activity 級，Cloudflare Workflows step checkpoint；報告的 LLM 呼叫走 `runStructured` 單發 structured call，不開 PiHarness，#531）
 
 ## 兩層 API，不要混淆
 
@@ -123,14 +123,11 @@ watch 沒有 event cursor（官方設計，pi 的 NOTES.md：「Events have no c
 - `socrates`：學生對話（root），extensions 全開
 - `lookup`（#76）：查詢，websearch tools，maxTurns 3
 - `topic-gen`（#77）：出題，websearch tools，maxTurns 6
-- `student-report`、`class-report`（#74）：單人與群體報告，`report-submit` 的交件工具，maxTurns 4
-- `student-indicators`（#255）：單人報告的六項思辨力指標，`report-submit-indicators` 的交件工具，maxTurns 4
-- `student-engagement`（#267）：單人報告的認真度三維度，`report-submit-engagement` 的交件工具，maxTurns 4
-- `class-report-axes`（#159）：依老師的軸與軸數產生群體報告，`report-submit-axes` 的交件工具，maxTurns 4
+- `student-report`、`class-report`（#74）、`student-indicators`（#255）、`student-engagement`（#267）、`class-report-axes`（#159）：報告 profiles，#531 起不再掛 extension 也不開 harness——每個 profile 是一張 `{instructions, tool, trafficClass, thinkingLevel}` 表列，交件「工具」是 pi-ai `Tool` 宣告（無 execute），由 `runStructured` 單發驅動並以 Zod 驗證 tool call arguments
 
 準則：功能升格為 agent（有工具迴圈或長任務）；單發的分類（violation / 情緒）用 oneshot。profile 不寫 model——model 由 `@socrates/gateway` 依 traffic class 解析（`apps/server/providers.config.yaml`，#98）。
 
-驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，且 phase 只記錄已完成的 transition——`configure` 被 reject 後 handle 仍停在 created 可重試，不會讓後續 submit 走在未配置的 model 上（不得靜默走 default model，ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼——有答案但無 assistant 文字時 settle 為 `failed`（`empty_answer`），route shell 一律經 `profileTextOf` 解碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
+驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。structured-output 的單發任務（報告交件，#531）不走這條迴圈：`packages/agent/src/agents/structured.ts` 的 `runStructured` 直接 `streamSimple` 一個帶 submit `Tool`（`constrainedSampling: json_schema`）的請求，取 tool call arguments 交 Zod 驗證——零 harness、零 registry，routing 仍走 `createEndpoint`。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，且 phase 只記錄已完成的 transition——`configure` 被 reject 後 handle 仍停在 created 可重試，不會讓後續 submit 走在未配置的 model 上（不得靜默走 default model，ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼——有答案但無 assistant 文字時 settle 為 `failed`（`empty_answer`），route shell 一律經 `profileTextOf` 解碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
 
 ## Fallback legs
 

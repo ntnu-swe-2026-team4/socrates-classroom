@@ -43,6 +43,7 @@ import {
   topicOf,
 } from "../services/members";
 import { publishClassroom } from "../classroom-events";
+import { startReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
@@ -261,7 +262,7 @@ export function activityRoutes() {
         },
       );
       if (finished.meta.changes && activity.mode === "live") await publishClassroom(c.env, classroom.id, "activities");
-      await c.env.ReportRunner.getByName(activity.id).startReport({
+      await startReport(c.env, {
         activityId: activity.id,
         ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
       });

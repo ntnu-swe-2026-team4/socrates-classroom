@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "exports": {
     "./agents/profiles": "./src/agents/profiles.ts",
+    "./agents/structured": "./src/agents/structured.ts",
     "./clef-prompt": "./src/clef-prompt.ts",
     "./extensions/websearch/fetch": "./src/extensions/websearch/fetch.ts",
     "./extensions/websearch/index": "./src/extensions/websearch/index.ts",

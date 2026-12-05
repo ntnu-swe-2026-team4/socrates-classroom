@@ -1083,7 +1083,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     await expect(router.chain("interactive", own, legs)).resolves.toHaveLength(1);
   });
 
-  it("fail-open: budget degrades to 0 (report-runner falls back to its fixed batch) and settle failures are swallowed", async () => {
+  it("fail-open: budget degrades to 0 (the report pipeline falls back to its fixed batch) and settle failures are swallowed", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const broken = {
       getByName: () => ({
