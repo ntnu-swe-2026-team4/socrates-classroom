@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { activityOptions, classroomsOptions, reportOptions } from "@/api/queries";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
   api,
@@ -18,6 +18,7 @@ import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, type MessageKey, useI18n, useT } from "@/i18n";
 import { indicatorsToGoals } from "@/lib/thinking";
+import { downloadReportPdf, reportChartSvg } from "@/lib/reportPdf";
 
 export const Route = createFileRoute("/report/$id")({
   beforeLoad: async ({ context, location }) => {
@@ -39,6 +40,10 @@ function ReportPage() {
   const navigate = useNavigate();
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+  const savingVisibility = useIsMutating({ mutationKey: ["engagement-visibility", id] }) > 0;
   const report = useQuery(reportOptions(id));
   const err = report.isError && report.error instanceof ApiError ? report.error : null;
   const failed = err?.code === "report_failed";
@@ -96,7 +101,7 @@ function ReportPage() {
   const person = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
     : data;
-  if (person === undefined) {
+  if (person === undefined && !isTeacherView) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
         <p>{t("common_error")}</p>
@@ -105,7 +110,7 @@ function ReportPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-8">
+    <div ref={reportRef} className="mx-auto w-full max-w-4xl px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
         <div>
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("report_title")}</h1>
@@ -126,7 +131,65 @@ function ReportPage() {
 
       {isTeacherView && <EngagementSharing activityId={id} visibility={data.engagementVisibility} />}
 
-      {!isTeacherView && (
+      <div className="mt-5 flex flex-wrap gap-2" aria-busy={exporting}>
+        {isTeacherView && view === "group" && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void Promise.resolve()
+                .then(() => {
+                  const chart = reportRef.current ? reportChartSvg(reportRef.current) : null;
+                  if (data.classReport?.axes.length && !chart) throw new Error("Report chart unavailable");
+                  return downloadReportPdf({ kind: "group", report: data, chart }, locale);
+                })
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_group")}
+          </button>
+        )}
+        {person && (!isTeacherView || view === "individual") && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void downloadReportPdf({ kind: "person", report: data, person }, locale)
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_person")}
+          </button>
+        )}
+        {isTeacherView && data.students.length > 0 && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void downloadReportPdf({ kind: "all", report: data }, locale)
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_all")}
+          </button>
+        )}
+        {exporting && <p role="status">{t("report_pdf_generating")}</p>}
+        {exportError && <p role="alert">{t("report_pdf_error")}</p>}
+      </div>
+
+      {!isTeacherView && person && (
         <section className="mt-6 flex flex-col gap-6">
           <p className="text-[14px] text-ink-soft">{person.participantName}</p>
           <Positions positions={person.positions} />
@@ -228,6 +291,7 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
   const t = useT();
   const queryClient = useQueryClient();
   const save = useMutation({
+    mutationKey: ["engagement-visibility", activityId],
     mutationFn: (next: EngagementVisibility) => api.setEngagementVisibility(activityId, next),
     onSuccess: (saved) =>
       queryClient.setQueryData<Report>(reportOptions(activityId).queryKey, (report) =>
