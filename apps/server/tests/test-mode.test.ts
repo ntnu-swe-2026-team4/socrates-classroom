@@ -222,10 +222,10 @@ describe("test mode (#134): parallel dialogues and report", () => {
 
     const socket = await connect(`${activityId}:${must(slots[0], "slot 0").id}`, teacher);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我說完了" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "我說完了" } }));
     await rx.until((f) => {
       const entries = latestView(f)?.entries ?? [];
       const proposed = entries.findIndex((entry) => entry.kind === "app.conclusion_proposed");
@@ -233,8 +233,8 @@ describe("test mode (#134): parallel dialogues and report", () => {
     });
     expect(await concludedOf(0)).toBeNull();
 
-    socket.send(JSON.stringify({ type: "conclude", id: "c1" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "c1"));
+    socket.send(JSON.stringify({ id: "c1", method: "conclude", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "c1" && m.method === "conclude"));
     await expect.poll(() => concludedOf(0), { timeout: 15_000, interval: 500 }).toEqual(expect.any(String));
     expect(await concludedOf(1)).toBeNull();
     socket.close();

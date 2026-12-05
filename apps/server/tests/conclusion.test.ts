@@ -241,7 +241,8 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
       .toBe(true);
     expect(field(await studentOf(0), "conclusionProposed")).toBe(false);
 
-    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await send(rx, socket, "conclude", {}, "c1");
+    expect(resultFrameOf(rx.list, "c1", "conclude")?.value.concluded).toBe(true);
     await expect
       .poll(async () => field(await studentOf(3), "status"), { timeout: 15_000, interval: 500 })
       .toBe("concluded");
