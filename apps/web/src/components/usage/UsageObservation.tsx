@@ -161,7 +161,7 @@ export function UsageObservation({ variant }: UsageObservationProps) {
       ) : (
         <fieldset
           aria-label={t("usage_chart_label")}
-          className="flex h-28 items-end gap-0.5 overflow-x-auto rounded-none border-0 p-0 pb-1"
+          className="min-w-0 flex h-28 items-end gap-0.5 overflow-x-auto rounded-none border-0 p-0 pb-1"
         >
           {axis.map((start) => {
             const point = points.get(start);
