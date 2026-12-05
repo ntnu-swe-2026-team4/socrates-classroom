@@ -55,6 +55,7 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
        status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, updated_at = $at
      WHERE reports.status <> 'ready'
      RETURNING run_episode`,
+    { id: activityId, at },
   );
   if (row) return { status: "reset", episode: row.run_episode };
   return { status: "already_ready" };

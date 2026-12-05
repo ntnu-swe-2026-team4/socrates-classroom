@@ -151,18 +151,18 @@ describe("report store conditional writes", () => {
 
   it("markReportGenerating flips only pending rows of the same episode and stamps started_at", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 F");
-    await resetReport(env.DB, created.activityId, 1, nowIso());
+    await beginReportRun(env.DB, created.activityId, nowIso());
     expect(await markReportGenerating(env.DB, created.activityId, 1, nowIso())).toBeUndefined();
     expect(await reportRow(created.activityId)).toMatchObject({ status: "generating", started_at: expect.any(String) });
 
     const stale = await classroomWithActivity(teacherCookie, "報告狀態班 G");
-    await resetReport(env.DB, stale.activityId, 1, nowIso());
+    await beginReportRun(env.DB, stale.activityId, nowIso());
     await markReportGenerating(env.DB, stale.activityId, 1, nowIso());
-    await resetReport(env.DB, stale.activityId, 2, nowIso());
+    await beginReportRun(env.DB, stale.activityId, nowIso());
     expect(await reportRow(stale.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
 
     const superseded = await classroomWithActivity(teacherCookie, "報告狀態班 H");
-    await resetReport(env.DB, superseded.activityId, 1, nowIso());
+    await beginReportRun(env.DB, superseded.activityId, nowIso());
     await markReportGenerating(env.DB, superseded.activityId, 1, nowIso());
     await markReportGenerating(env.DB, superseded.activityId, 9, nowIso());
     expect(await reportRow(superseded.activityId)).toMatchObject({ status: "generating", run_episode: 1 });
