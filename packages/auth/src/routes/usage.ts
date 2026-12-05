@@ -35,14 +35,8 @@ const DEFAULT_SPAN_MS: Record<UsageBucket, number> = {
   week: 365 * 86_400_000,
 };
 
-/** Aggregation window cap: bounded scans, bounded result sets. */
 const MAX_SPAN_MS = 366 * 86_400_000;
 
-/** SQL fragment turning the UTC ISO `created_at` text into a bucket-start key.
- * Buckets are UTC-anchored (weeks Monday-anchored, ISO 8601): `created_at` is
- * UTC ISO text, so bucket keys stay fixed-width, index-friendly prefix ranges
- * and every caller agrees on one timeline. Local-timezone bucketing was
- * rejected: it breaks the prefix-range trick and makes buckets DST-ambiguous. */
 export function bucketExpr(bucket: UsageBucket): string {
   switch (bucket) {
     case "hour":
@@ -54,8 +48,6 @@ export function bucketExpr(bucket: UsageBucket): string {
   }
 }
 
-/** Mirror of `bucketExpr` for the detail window start: snaps `at` down onto
- * the bucket grid so the half-open window [at, at + size) can never straddle. */
 export function bucketFloor(at: string, bucket: UsageBucket): string {
   switch (bucket) {
     case "hour":
@@ -88,8 +80,6 @@ function resolveRange(query: RangeQuery, bucket: UsageBucket): Range {
   const toMs = Date.parse(to);
   if (Number.isNaN(fromMs) || Number.isNaN(toMs) || fromMs >= toMs) fail(422, "validation");
   if (toMs - fromMs > MAX_SPAN_MS) fail(422, "validation");
-  // Normalize to fixed-width .000Z so the half-open [from, to) string compares
-  // hold for schema-valid input that omits milliseconds (`...00Z` vs `...00.000Z`).
   return { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString() };
 }
 
@@ -139,9 +129,6 @@ function dimExpr(dimension: UsageDimension | AdminUsageDimension): string {
   }
 }
 
-/** The authenticated-user filter every teacher usage query is built from.
- * The scope takes the session user only — no route can bind another id, so
- * "teacher reads someone else's usage" is unrepresentable rather than guarded. */
 export interface UsageScope {
   scopeWhere: string;
   scopeParams: Record<string, unknown>;
@@ -166,8 +153,6 @@ function teacherUsageFrom(scope: UsageScope): string {
 }
 
 function adminUsageFrom(source: UsageSource): string {
-  // A parenthesized compound arm is a syntax error in SQLite — the UNION must
-  // sit directly inside the single pair of parens wrapping the subquery.
   const teacher =
     "SELECT " +
     USAGE_COLUMNS +
@@ -251,18 +236,24 @@ interface DetailRow {
   cost_usd: number;
 }
 
-/** Cursor composite decode: the second tuple element is "source:id". Parsed
- * at the boundary — a schema-valid but malformed cursor is a 422, never a NaN
- * bind that SQLite would silently treat as NULL and mis-page. */
+type UsagePool = "teacher" | "admin";
+
 const CURSOR_AFTER = /^(teacher|admin):(\d+)$/;
 
-/** Keyset page over a half-open bucket window; walk order and the cursor
- * tuple agree, so pages never repeat or skip a row across the admin UNION arms. */
+const CURSOR_POOLS: Record<string, UsagePool | undefined> = { teacher: "teacher", admin: "admin" };
+
+const SOURCE_POOLS: Record<UsageSource, readonly [UsagePool, ...UsagePool[]]> = {
+  all: ["admin", "teacher"],
+  platform: ["admin"],
+  teacher: ["teacher"],
+};
+
 function usageDetail(
   db: D1Database,
   from: string,
   params: Record<string, unknown>,
   query: { limit: number; cursor?: string },
+  pools: readonly UsagePool[],
 ) {
   return fetchPage<DetailRow, import("@socrates/contract").UsageDetailItem>(
     async (limit, cursorAt, after) => {
@@ -271,7 +262,9 @@ function usageDetail(
       if (after !== null) {
         const match = CURSOR_AFTER.exec(after);
         if (!match) fail(422, "validation");
-        sSource = match[1] ?? "";
+        const pool = match[1] === undefined ? undefined : CURSOR_POOLS[match[1]];
+        if (pool === undefined || !pools.includes(pool)) fail(422, "validation");
+        sSource = pool;
         afterId = Number(match[2] ?? 0);
       }
       return await all<DetailRow>(
@@ -348,7 +341,7 @@ export function usageTeacherRoutes() {
       const range = detailWindow(query.at, query.bucket);
       const scope = teacherUsageScope(user);
       const from = teacherUsageFrom(scope);
-      const page = await usageDetail(c.env.DB, from, scopedParams(scope, range), query);
+      const page = await usageDetail(c.env.DB, from, scopedParams(scope, range), query, ["teacher"]);
       return c.json(UsageDetailPageSchema.parse(page));
     });
 }
@@ -384,7 +377,7 @@ export function usageAdminRoutes() {
       const query = c.req.valid("query");
       const range = detailWindow(query.at, query.bucket);
       const from = adminUsageFrom(query.source);
-      const page = await usageDetail(c.env.DB, from, { ...range }, query);
+      const page = await usageDetail(c.env.DB, from, { ...range }, query, SOURCE_POOLS[query.source]);
       return c.json(UsageDetailPageSchema.parse(page));
     });
 }

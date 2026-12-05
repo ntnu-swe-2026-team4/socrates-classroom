@@ -18,12 +18,9 @@ async function seedUsage(): Promise<void> {
     "INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at) VALUES ('ak_obs', 'openrouter', 'enc', 'adm1', 0, '2026-02-01T00:00:00.000Z')",
   );
   const rows: Array<[string, string, string, number, number, number, number]> = [
-    // teacher A: two rows on 2026-02-10 (a Tuesday, Monday-anchored week of 02-09), one on 02-11
-    // Costs are binary-exact (powers of two) so SUM never drifts.
     [A, "2026-02-10T09:30:00.000Z", "z-ai/glm-5.3-flash", 10, 5, 15, 0.5],
     [A, "2026-02-10T15:00:00.000Z", "z-ai/glm-4.7-flash", 20, 10, 30, 0.25],
     [A, "2026-02-11T09:00:00.000Z", "z-ai/glm-5.3-flash", 100, 50, 150, 0.125],
-    // teacher B: unmistakable amounts on the same day as A's rows
     [B, "2026-02-10T10:00:00.000Z", "z-ai/glm-5.3-flash", 999, 999, 1998, 2],
   ];
   for (const [uid, at, model, input, output, total, cost] of rows) {
@@ -37,8 +34,6 @@ async function seedUsage(): Promise<void> {
     env.DB,
     "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 5, 10, 1, '2026-02-10T12:00:00.000Z')",
   );
-  // Cross-arm keyset tie: identical created_at in both pools, dated outside
-  // RANGE so the strict-equality assertions above stay untouched.
   await run(
     env.DB,
     "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 3, 4, 7, 0.125, '2026-04-06T08:00:00.000Z')",
@@ -48,11 +43,6 @@ async function seedUsage(): Promise<void> {
     env.DB,
     "INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ('ak_obs', 'openrouter', 'z-ai/glm-5.3-flash', 5, 4, 9, 1, '2026-04-06T08:00:00.000Z')",
   );
-  // No-ms boundary rows (teacher A, 2026-04-07): the row at exactly `from`
-  // must survive range normalization — raw-compare would drop it, since
-  // "…09:00:00.000Z" < "…09:00:00Z" — and the row at exactly `to` must stay
-  // excluded. Dated away from RANGE and the 04-06 tie window so no other
-  // strict-equality assertion moves.
   await run(
     env.DB,
     "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 2, 1, 3, 0.125, '2026-04-07T09:00:00.000Z')",
@@ -122,8 +112,6 @@ describe("teacher usage observation (#627)", () => {
     const seriesRes = await call(searchOf("/api/settings/usage/series", { ...RANGE, bucket: "day" }), { headers });
     expect(seriesRes.status).toBe(200);
     const series = UsageSeriesSchema.parse(await jsonOf(seriesRes));
-    // Strict equality: removing the auth-derived user_id filter in the query
-    // builder would leak B's 1998-token row into this array.
     expect(series.points).toEqual([
       {
         bucketStart: "2026-02-10T00:00:00.000Z",
@@ -143,7 +131,6 @@ describe("teacher usage observation (#627)", () => {
       },
     ]);
 
-    // A source param is meaningless on teacher endpoints, not honored.
     const leaked = await call(searchOf("/api/settings/usage/series", { ...RANGE, bucket: "day", source: "platform" }), {
       headers,
     });
@@ -175,7 +162,6 @@ describe("teacher usage observation (#627)", () => {
 
   test("bucket boundaries are half-open UTC instants, weeks Monday-anchored", async () => {
     const headers = { Cookie: lin };
-    // [from, to): the row at exactly `to` (15:00) is excluded, the row at `from` included.
     const day = UsageSeriesSchema.parse(
       await jsonOf(
         await call(
@@ -216,7 +202,6 @@ describe("teacher usage observation (#627)", () => {
       "2026-02-10T15:00:00.000Z",
     ]);
 
-    // 2026-02-10 is a Tuesday: both days collapse onto Monday 02-09.
     const week = UsageSeriesSchema.parse(
       await jsonOf(
         await call(
@@ -255,14 +240,16 @@ describe("teacher usage observation (#627)", () => {
       422,
     );
 
-    // Schema-valid cursor whose composite second element is malformed: must be
-    // a 422 at the boundary, never a NaN bind silently treated as NULL.
     const forged = btoa(JSON.stringify(["2026-02-10T00:00:00.000Z", "garbage"]));
     expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: forged }), { headers })).status).toBe(422);
     const forgedPool = btoa(JSON.stringify(["2026-02-10T00:00:00.000Z", "evil:1"]));
     expect((await call(searchOf(endpoint, { ...query, limit: "1", cursor: forgedPool }), { headers })).status).toBe(
       422,
     );
+    const forgedAdminPool = btoa(JSON.stringify(["2026-02-10T00:00:00.000Z", "admin:1"]));
+    expect(
+      (await call(searchOf(endpoint, { ...query, limit: "1", cursor: forgedAdminPool }), { headers })).status,
+    ).toBe(422);
   });
 
   test("range validation: inverted bounds and over-cap spans are 422", async () => {
@@ -279,11 +266,6 @@ describe("teacher usage observation (#627)", () => {
     );
     expect(overCap.status).toBe(422);
 
-    // No-millisecond instants are normalized before the string compares, so
-    // half-open [from, to) holds for schema-valid "…Z" input: the row seeded
-    // at exactly `from` ("…09:00:00.000Z") is included — raw-compare would
-    // wrongly drop it — and the row at exactly `to` ("…10:00:00.000Z") is
-    // excluded (raw-compare would wrongly keep it).
     const noMs = UsageSeriesSchema.parse(
       await jsonOf(
         await call(searchOf(endpoint, { from: "2026-04-07T09:00:00Z", to: "2026-04-07T10:00:00Z", bucket: "hour" }), {
@@ -308,16 +290,9 @@ describe("teacher usage observation (#627)", () => {
     const endpoint = "/api/settings/usage/detail";
     const query = { bucket: "day", at: "2026-04-07T00:00:00.000Z", limit: "1" };
 
-    // The honest first page starts at the newest row of the window (10:00) and
-    // mints a fixed-width cursor from it.
     const first = UsageDetailPageSchema.parse(await jsonOf(await call(searchOf(endpoint, query), { headers })));
     expect(first.items[0]?.createdAt).toBe("2026-04-07T10:00:00.000Z");
 
-    // A forged cursor whose `at` drops the milliseconds is schema-valid; if it
-    // were bound raw, "…10:00:00.000Z" < "…10:00:00Z" would re-include the row
-    // the cursor was minted from (the after id is small, so the keyset
-    // tie-break arm cannot re-include it either). pageBounds normalizes it to
-    // fixed-width, so only the earlier 09:00 row comes back.
     const forged = btoa(JSON.stringify(["2026-04-07T10:00:00Z", "teacher:1"]));
     const replay = UsageDetailPageSchema.parse(
       await jsonOf(await call(searchOf(endpoint, { ...query, cursor: forged }), { headers })),
@@ -380,9 +355,26 @@ describe("admin usage observation (#627, #358)", () => {
     );
     expect(page2.items.map((item) => item.source)).toEqual(["admin"]);
     expect(page2.nextCursor).toBeNull();
-
-    // The tie is split across arms exactly once — no row repeats, none is skipped.
     expect([...page1.items, ...page2.items].map((item) => item.totalTokens)).toEqual([7, 9]);
+  });
+
+  test("admin detail rejects cursor pool tokens outside its source scope", async () => {
+    const headers = { Cookie: admin };
+    const platform = { source: "platform", bucket: "day", at: "2026-04-06T00:00:00.000Z", limit: "1" };
+    const page = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/admin/usage/detail", platform), { headers })),
+    );
+    expect(page.items.map((item) => item.source)).toEqual(["admin"]);
+
+    const forgedTeacher = btoa(JSON.stringify(["2026-04-06T08:00:00.000Z", "teacher:1"]));
+    const replay = await call(searchOf("/api/admin/usage/detail", { ...platform, cursor: forgedTeacher }), { headers });
+    expect(replay.status).toBe(422);
+
+    const forgedAdmin = btoa(JSON.stringify(["2026-04-06T08:00:00.000Z", "admin:1"]));
+    const teacherScoped = { source: "teacher", bucket: "day", at: "2026-04-06T00:00:00.000Z", limit: "1" };
+    expect(
+      (await call(searchOf("/api/admin/usage/detail", { ...teacherScoped, cursor: forgedAdmin }), { headers })).status,
+    ).toBe(422);
   });
 
   test("credential breakdown names the decided credential on both pools", async () => {
