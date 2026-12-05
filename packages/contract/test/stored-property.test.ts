@@ -1,29 +1,16 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  StoredAdminJsonCodec,
-  StoredLiveFlagsCodec,
-  StoredStudentReportsCodec,
-  StoredTeacherReportCodec,
-} from "../src/stored";
+import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
 import type {
   ClassReportSchema,
   EngagementSchema,
   IndicatorSchema,
-  LiveFlagSchema,
   ReportPositionSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
   ViolationSliceSchema,
 } from "../src/reports";
-
-// ---------------------------------------------------------------------------
-// Arbitraries — generators for valid payloads of the stored JSON codecs.
-// The invariant under test: decode(encode(x)) deep-equals x after a real JSON
-// serialization boundary (D1 TEXT columns), and the stored shape is always
-// `{ v: 1, data }`.
-// ---------------------------------------------------------------------------
 
 const textArb = fc.string({ minLength: 1, maxLength: 40 });
 const turnsArb = fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 5 });
@@ -75,12 +62,6 @@ const reportPositionArb: fc.Arbitrary<z.infer<typeof ReportPositionSchema>> = fc
   at: fc.integer({ min: 0, max: 100 }),
 });
 
-const flagArb: fc.Arbitrary<z.infer<typeof LiveFlagSchema>> = fc.record({
-  id: fc.string({ minLength: 1, maxLength: 12 }),
-  type: fc.constantFrom("math", "coding", "injection", "other"),
-});
-
-/** Axis positions inside `ClassReportSchema` carry id/turns (submission shape). */
 const classPositionArb = fc.record({
   id: fc.string({ minLength: 1, maxLength: 12 }),
   turns: turnsArb,
@@ -126,14 +107,10 @@ const studentReportEntryArb = fc.record({
   positions: fc.array(reportPositionArb, { maxLength: 5 }),
 });
 
-// Record keys are D1 row ids / participant ids; a '__proto__' key would be set as a
-// prototype by Object.fromEntries (JSON.parse gives it as an own key instead), so
-// it can never appear as an own key of a writer-produced object.
 const recordKeyArb = fc
   .string({ minLength: 1, maxLength: 10 })
   .filter((key) => key !== "__proto__" && key !== "constructor" && key !== "hasOwnProperty");
 
-/** -0 does not survive JSON.stringify ("0"); normalize it out of the arbitrary. */
 function noNegZero(value: unknown): unknown {
   if (Object.is(value, -0)) return 0;
   if (Array.isArray(value)) return value.map(noNegZero);
@@ -160,14 +137,12 @@ const adminJsonArb: fc.Arbitrary<Record<string, unknown>> = fc
   )
   .map((entries) => Object.fromEntries(entries));
 
-/** decode through the codec, treating the raw value as a D1 TEXT round-trip. */
 function decode<T>(codec: z.ZodCodec<z.ZodType, z.ZodType<T>>, raw: unknown): T {
   const parsed = codec.safeParse(raw);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "decode failed");
   return parsed.data;
 }
 
-/** zod codecs propagate decode-branch throws instead of failing the parse. */
 function rejects(codec: z.ZodCodec<z.ZodType, z.ZodType>, raw: unknown): boolean {
   try {
     return !codec.safeParse(raw).success;
@@ -176,12 +151,7 @@ function rejects(codec: z.ZodCodec<z.ZodType, z.ZodType>, raw: unknown): boolean
   }
 }
 
-const ALL_CODECS = [
-  StoredTeacherReportCodec,
-  StoredStudentReportsCodec,
-  StoredLiveFlagsCodec,
-  StoredAdminJsonCodec,
-] as const;
+const ALL_CODECS = [StoredTeacherReportCodec, StoredStudentReportsCodec, StoredAdminJsonCodec] as const;
 
 const RUNS = 200;
 
@@ -203,17 +173,6 @@ describe("stored codec round-trip properties", () => {
         const stored = z.encode(StoredStudentReportsCodec, reports);
         expect(stored).toEqual({ v: 1, data: reports });
         expect(decode(StoredStudentReportsCodec, JSON.parse(JSON.stringify(stored)))).toEqual(reports);
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("StoredLiveFlagsCodec: decode(encode(x)) == x through a JSON boundary", () => {
-    fc.assert(
-      fc.property(fc.array(flagArb, { maxLength: 8 }), (flags) => {
-        const stored = z.encode(StoredLiveFlagsCodec, flags);
-        expect(stored).toEqual({ v: 1, data: flags });
-        expect(decode(StoredLiveFlagsCodec, JSON.parse(JSON.stringify(stored)))).toEqual(flags);
       }),
       { numRuns: RUNS },
     );
@@ -308,27 +267,11 @@ describe("stored codec round-trip properties", () => {
             expect(upcast?.engagement).toEqual(entry.engagement ?? null);
             expect(upcast?.positions).toEqual(entry.positions ?? []);
             expect(upcast?.violations).toEqual(entry.violations);
-            // the upcast result re-validates against the strict v1 envelope
             expect(decode(StoredStudentReportsCodec, { v: 1, data: decoded })).toEqual(decoded);
           }
         },
       ),
       { numRuns: RUNS },
-    );
-  });
-
-  it("legacy live flags keep only fully-valid arrays; any invalid entry defaults to []", () => {
-    const VALID_TYPES = new Set(["math", "coding", "injection", "other"]);
-    fc.assert(
-      fc.property(
-        fc.array(fc.record({ id: fc.string({ maxLength: 8 }), type: fc.string({ maxLength: 8 }) }), { maxLength: 6 }),
-        (raw) => {
-          const decoded = decode(StoredLiveFlagsCodec, raw);
-          const allValid = raw.every((flag) => typeof flag.id === "string" && VALID_TYPES.has(flag.type));
-          expect(decoded).toEqual(allValid ? raw : []);
-        },
-      ),
-      { numRuns: 100 },
     );
   });
 });

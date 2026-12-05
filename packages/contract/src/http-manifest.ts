@@ -106,40 +106,24 @@ import {
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
 
-/**
- * Auth level of one route, mirroring the authorization matrix in
- * `docs/reference/api-contract.md` §1.1. Documentation-only: the runtime gate
- * stays in `createApp` middleware plus each handler's guards.
- * - `public`: reachable without any cookie
- * - `session`: middleware runs, works for anonymous visitors too
- * - `user`: requires a session (some handlers additionally require classroom
- *   owner/member relationships — see the api-contract authorization matrix)
- * - `admin`: requires `isAdmin`
- * - `dev`: only available when the server runs in dev mode
- */
 export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 
 export interface HttpRouteResponse {
   readonly status: number;
   readonly description: string;
-  /** JSON body schema; omit for empty bodies (`204`, redirects, streams). */
   readonly schema?: z.ZodType;
-  /** Non-JSON success content (binary audio/images, SSE). */
   readonly contentKind?: "binary" | "event-stream";
   readonly headers?: Readonly<Record<string, z.ZodType>>;
 }
 
 export interface HttpRouteRequest {
   readonly query?: z.ZodType;
-  /** JSON request body schema. */
   readonly body?: z.ZodType;
-  /** Body is not JSON: multipart form upload or raw binary upload. */
   readonly bodyKind?: "multipart" | "binary";
 }
 
 export interface HttpRoute {
   readonly method: HttpMethod;
-  /** Full path as registered on the Hono app, e.g. `/api/activities/:id/report`. */
   readonly path: string;
   readonly tag: string;
   readonly summary: string;
@@ -148,7 +132,6 @@ export interface HttpRoute {
   readonly responses: readonly HttpRouteResponse[];
 }
 
-/** The one error envelope every route answers with on failure (`{ message, code }`). */
 export const ApiErrorEnvelopeSchema = z.object({
   message: z.string().describe("Localized error message (Accept-Language aware)"),
   code: z.enum(ERROR_CODES),
@@ -275,12 +258,6 @@ const TopicSourceLanguageInputSchema = z.object({
   axesLang: z.enum(["zh", "en", "es"]).optional(),
 });
 
-/**
- * Named component schemas for the generated OpenAPI document. Order is
- * deterministic (the generator sorts by name); identity is what the generator
- * matches during traversal, so entries must be the exact schema objects the
- * route specs reference.
- */
 export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ApiErrorEnvelope: ApiErrorEnvelopeSchema,
   ActivityInfo: ActivityInfoSchema,
@@ -355,7 +332,6 @@ const binary = (status: number, description: string, contentKind: "binary") =>
   ({ status, description, contentKind }) satisfies HttpRouteResponse;
 
 export const HTTP_ROUTES: readonly HttpRoute[] = [
-  // --- meta -------------------------------------------------------------
   {
     method: "get",
     path: "/api/config",
@@ -372,8 +348,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "public",
     responses: [json(HealthSchema, 200, "Server is healthy")],
   },
-
-  // --- dev ---------------------------------------------------------------
   {
     method: "get",
     path: "/api/dev/accounts",
@@ -399,8 +373,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "dev",
     responses: [json(DevSeedResultSchema, 200, "Fixture seeded")],
   },
-
-  // --- auth: email/password & OAuth -------------------------------------
   {
     method: "post",
     path: "/api/auth/login",
@@ -504,8 +476,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: EmailVerifyInputSchema },
     responses: [empty(204, "Email promoted")],
   },
-
-  // --- profile ------------------------------------------------------------
   {
     method: "get",
     path: "/api/me",
@@ -583,8 +553,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: EmailChangeCancelInputSchema },
     responses: [empty(204, "Pending change cleared")],
   },
-
-  // --- identity (login methods) ------------------------------------------
   {
     method: "get",
     path: "/api/me/identities",
@@ -637,8 +605,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: OAuthStartInputSchema },
     responses: [json(OAuthStartResultSchema, 200, "Provider authorization URL")],
   },
-
-  // --- join & activity invites -------------------------------------------
   {
     method: "get",
     path: "/api/join/:code",
@@ -684,8 +650,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: InviteJoinInputSchema },
     responses: [json(InviteJoinedSchema, 200, "Participant session started")],
   },
-
-  // --- classroom invites ---------------------------------------------------
   {
     method: "post",
     path: "/api/classrooms/:id/invites",
@@ -729,8 +693,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: InviteJoinInputSchema },
     responses: [json(ClassroomInviteRedeemedSchema, 200, "Redemption result")],
   },
-
-  // --- classrooms -----------------------------------------------------------
   {
     method: "get",
     path: "/api/classrooms",
@@ -785,8 +747,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
       json(ActivityStartedSchema, 201, "Activity started"),
     ],
   },
-
-  // --- topics ---------------------------------------------------------------
   {
     method: "get",
     path: "/api/topics",
@@ -822,8 +782,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: GenerateTopicsInputSchema },
     responses: [json(z.array(TopicDraftSchema), 200, "Generated topic drafts")],
   },
-
-  // --- community --------------------------------------------------------------
   {
     method: "get",
     path: "/api/classrooms/:id/members",
@@ -937,8 +895,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
       json(ContentItemSchema, 201, "Reply created"),
     ],
   },
-
-  // --- calendar ------------------------------------------------------------------
   {
     method: "get",
     path: "/api/classrooms/:id/calendar-events",
@@ -974,8 +930,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     responses: [empty(204, "Event deleted")],
   },
-
-  // --- activity & report ------------------------------------------------------------
   {
     method: "get",
     path: "/api/activities/:id",
@@ -1049,8 +1003,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     responses: [json(ReportStatusResponseSchema, 200, "pending | generating | failed | ready | partial")],
   },
-
-  // --- dialogue -----------------------------------------------------------------
   {
     method: "post",
     path: "/api/lookup",
@@ -1060,8 +1012,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: LookupInputSchema },
     responses: [json(TermExplanationSchema, 200, "Markdown explanation")],
   },
-
-  // --- solo ----------------------------------------------------------------------
   {
     method: "get",
     path: "/api/solo/threads",
@@ -1104,8 +1054,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     responses: [empty(204, "Thread deleted")],
   },
-
-  // --- voice --------------------------------------------------------------------
   {
     method: "post",
     path: "/api/stt",
@@ -1124,8 +1072,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: TtsInputSchema },
     responses: [binary(200, "Synthesized audio (audio/mpeg or audio/wav)", "binary")],
   },
-
-  // --- teacher keys (BYOK) -------------------------------------------------------
   {
     method: "get",
     path: "/api/settings/keys",
@@ -1202,8 +1148,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     responses: [empty(204, "Key removed")],
   },
-
-  // --- admin keys (platform BYOK & ZDR) --------------------------------------------
   {
     method: "get",
     path: "/api/admin/teacher-keys",
@@ -1323,8 +1267,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "admin",
     responses: [empty(204, "Model removed")],
   },
-
-  // --- admin ------------------------------------------------------------
   {
     method: "get",
     path: "/api/admin/actions",
@@ -1399,8 +1341,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: NotificationInputSchema },
     responses: [json(NotificationSchema, 201, "Notification created")],
   },
-
-  // --- topic translation admin ----------------------------------------------
   {
     method: "post",
     path: "/api/admin/topics/backfill",
@@ -1419,8 +1359,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     request: { body: TopicSourceLanguageInputSchema },
     responses: [json(TopicTranslationQueuedSchema, 202, "Translation jobs queued")],
   },
-
-  // --- notifications ---------------------------------------------------------
   {
     method: "get",
     path: "/api/notifications",
@@ -1437,8 +1375,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     responses: [empty(204, "Seen watermark updated")],
   },
-
-  // --- usage observation (#656) ------------------------------------------
   {
     method: "get",
     path: "/api/settings/usage/series",
@@ -1513,7 +1449,6 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
   },
 ];
 
-/** Lifecycle status union shared by activity-scoped info shapes. */
 export const ActivityLifecycleSchema = withLifecycle({ id: z.string() });
 
 export const HTTP_TAGS = [

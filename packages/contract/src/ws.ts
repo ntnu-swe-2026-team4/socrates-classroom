@@ -36,9 +36,7 @@ const WsAbortValueSchema = z.object({ aborted: z.boolean() });
 const WsWatchValueSchema = z.null();
 const WsConcludeValueSchema = z.object({ concluded: z.boolean() });
 
-/** Runtime-guarded host transcript view (`@earendil-works/pi-durable`). */
 export const WsConversationViewSchema = z.custom<ConversationView>(isConversationView);
-/** Runtime-guarded chord delta op (`@earendil-works/chord`). */
 export const WsOpSchema = z.custom<Op>(isOp);
 
 export const WsMethods = {
@@ -208,9 +206,7 @@ const WsEventSchema = z.discriminatedUnion("event", [
   z.object({
     type: z.literal("event"),
     event: z.literal("view"),
-    /** Per-watch frame sequence; a fresh watch stream restarts at 0. */
     seq: z.number().int().nonnegative(),
-    /** Newest entry id of the view (entries.at(-1)?.id ?? before ?? 0), the resync cursor. */
     cursor: z.number().int().nonnegative(),
     view: WsConversationViewSchema,
   }),
@@ -218,9 +214,7 @@ const WsEventSchema = z.discriminatedUnion("event", [
     .object({
       type: z.literal("event"),
       event: z.literal("ops"),
-      /** Inclusive start of this batch's frame-sequence range; MUST equal the client's local seq. */
       from: z.number().int().nonnegative(),
-      /** Exclusive end of the range; the schema enforces to > from. */
       to: z.number().int().nonnegative(),
       cursor: z.number().int().nonnegative(),
       ops: z.array(WsOpSchema),
@@ -336,8 +330,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isWsMethod(value: string): value is WsMethod {
-  // Object.hasOwn, not `in`: inherited prototype keys ("constructor",
-  // "toString") must not classify as WS methods.
   return Object.hasOwn(WsMethods, value);
 }
 

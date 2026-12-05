@@ -26,14 +26,9 @@ import {
 } from "../src/index";
 import type { ActivityInfoSchema } from "../src/index";
 
-// Arbitraries shared by the contract property tests. Every arbitrary generates
-// values that already satisfy the owning schema, so the properties can assert
-// exact round-trip identity through a JSON serialization boundary.
-
 export const textArb = fc.string({ minLength: 1, maxLength: 40 });
 export const turnsArb = fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 5 });
 
-/** Text for trim()-validating string fields: no leading/trailing whitespace. */
 export const trimmedTextArb = fc
   .string({ minLength: 1, maxLength: 60 })
   .map((value) => value.trim())
@@ -41,14 +36,8 @@ export const trimmedTextArb = fc
 
 export const isoArb = fc.integer({ min: 0, max: 4_102_444_799_999 }).map((ms) => new Date(ms).toISOString());
 
-/** `z.string().date()` (`YYYY-MM-DD`). */
 export const dateArb = isoArb.map((iso) => iso.slice(0, 10));
 
-/**
- * Zod 4's email pattern requires an alphanumeric-anchored domain label, a
- * letters-only TLD, and a local part not ending in '.' or "'" — build the
- * address from parts that always satisfy it.
- */
 export const emailArb = fc
   .tuple(
     fc.stringMatching(/^[A-Za-z0-9_+-](?:[A-Za-z0-9_'+-]*[A-Za-z0-9_+-])?$/),
@@ -117,7 +106,6 @@ export const flagArb: fc.Arbitrary<z.infer<typeof LiveFlagSchema>> = fc.record({
   type: fc.constantFrom("math", "coding", "injection", "other"),
 });
 
-/** Axis positions inside `ClassReportSchema` carry id/turns (submission shape). */
 export const classPositionArb = fc.record({
   id: idArb,
   turns: turnsArb,
@@ -191,10 +179,6 @@ export const studentReportArb: fc.Arbitrary<z.infer<typeof StudentReportSchema>>
   positions: fc.array(reportPositionArb, { maxLength: 5 }),
 });
 
-// ---------------------------------------------------------------------------
-// Composite HTTP arbitraries
-// ---------------------------------------------------------------------------
-
 export const reportStatusResponseArb: fc.Arbitrary<z.infer<typeof ReportStatusResponseSchema>> = fc.oneof(
   fc.record({ status: fc.constant("pending") }),
   fc.record({ status: fc.constant("generating"), startedAt: isoArb }),
@@ -241,8 +225,6 @@ export const identitySummaryArb = fc
       }),
     reauthExpiresAt: fc.option(isoArb, { nil: null }),
   })
-  // invariants: methods must be exactly the set derived from email + oauth keys
-  // (and nonempty); pendingEmail must differ from the current email
   .map(({ email, pendingEmail, oauth, reauthExpiresAt }) => {
     const methods = [...(email !== null ? ["email" as const] : []), ...Object.keys(oauth)];
     const conflicting = pendingEmail !== null && email !== null && pendingEmail === email.email;
@@ -330,7 +312,6 @@ const studentLiveArb = fc.record({
   tone: fc.option(fc.constantFrom("engaged", "neutral", "confused", "dismissive"), { nil: null }),
 });
 
-/** Wrap a shape arbitrary in the withLifecycle active/finished envelope. */
 function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {
   return fc.oneof(
     shapeArb.map((shape) => ({ ...shape, status: "active", finishedAt: null })),
@@ -375,14 +356,10 @@ export const calendarEventArb = fc
       .map((event) => Object.fromEntries(Object.entries(event).filter(([, value]) => value !== undefined))),
   ) as fc.Arbitrary<z.infer<typeof CalendarEventSchema>>;
 
-// Record keys are D1 row ids / participant ids; a '__proto__' key would be set
-// as a prototype by Object.fromEntries (JSON.parse gives it as an own key
-// instead), so it can never be an own key of a writer-produced object.
 export const recordKeyArb = fc
   .string({ minLength: 1, maxLength: 10 })
   .filter((key) => key !== "__proto__" && key !== "constructor" && key !== "hasOwnProperty");
 
-/** -0 does not survive JSON.stringify ("0"); normalize it out of arbitraries. */
 export function noNegZero(value: unknown): unknown {
   if (Object.is(value, -0)) return 0;
   if (Array.isArray(value)) return value.map(noNegZero);
@@ -392,7 +369,6 @@ export function noNegZero(value: unknown): unknown {
   return value;
 }
 
-/** Parse a valid value, then push it through a JSON serialization boundary. */
 export function throughJson<T>(schema: { parse(value: unknown): T }, value: T): T {
   return schema.parse(JSON.parse(JSON.stringify(value)));
 }

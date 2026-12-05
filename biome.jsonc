@@ -186,8 +186,6 @@
       "linter": {
         "rules": {
           "nursery": {
-            // the generator bridges Zod internals (z.toJSONSchema override
-            // contexts) to JSON trees; assertions there are load-bearing
             "noUnsafeTypeAssertion": "off"
           }
         }
