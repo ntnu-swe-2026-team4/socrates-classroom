@@ -356,6 +356,8 @@ const messages = {
     identity_err_reauth_required: "請先再驗證一次身分。",
     settings_title: "設定",
     settings_lang: "介面語言",
+    settings_viewpoint: "教室視角",
+    settings_viewpoint_desc: "選擇進入教室列表時要開啟的視角；此偏好只保存在這個裝置上，不會跨裝置同步。",
     settings_keys_title: "API keys（自備金鑰）",
     settings_keys_desc:
       "這些 API keys 優先用於你的單人對話，以及你開設的教室對話與報告。每個 provider 可設定一把 key 和多個 model，拖曳可調整使用順序。",
@@ -1267,6 +1269,9 @@ const messages = {
     identity_err_reauth_required: "Confirm your identity again first.",
     settings_title: "Settings",
     settings_lang: "Language",
+    settings_viewpoint: "Classroom viewpoint",
+    settings_viewpoint_desc:
+      "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices.",
     settings_keys_title: "API keys (bring your own)",
     settings_keys_desc:
       "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to change the order.",
@@ -2238,6 +2243,9 @@ const messages = {
     identity_err_reauth_required: "Confirma tu identidad de nuevo primero.",
     settings_title: "Ajustes",
     settings_lang: "Idioma",
+    settings_viewpoint: "Perspectiva del aula",
+    settings_viewpoint_desc:
+      "Elige qué vista se abre al entrar a la lista de aulas. Esta preferencia se guarda solo en este dispositivo y nunca se sincroniza entre dispositivos.",
     settings_keys_title: "Claves API (propias)",
     settings_keys_desc:
       "Tus claves de API tienen prioridad en el diálogo individual y en el diálogo y los informes de las aulas que administras. Añade una clave por proveedor con varios modelos. Arrastra para cambiar el orden.",
