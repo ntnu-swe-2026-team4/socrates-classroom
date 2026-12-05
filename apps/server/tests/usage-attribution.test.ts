@@ -602,7 +602,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(res.stopReason).toBe("error");
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.usage.totalTokens).toBe(42);
-    // #473: settle verdicts are failure classes; an unparseable provider error rests as "general".
     expect(settleCalls).toEqual([{ lease: "lease-err", verdict: "general" }]);
     expect(settleOrder).toEqual(["usage", "settle"]);
   });
@@ -771,7 +770,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     });
     expect(res.stopReason).toBe("error");
     expect(res.errorMessage).toContain("credential_unavailable:test-blank");
-    // #473: a gateway-local credential failure is not an upstream class; it rests as "general".
     expect(settleCalls).toEqual(["lease-blank:general"]);
   });
 
@@ -1131,7 +1129,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(res.errorMessage).toContain("stalled provider aborted");
     await vi.waitFor(
       () => {
-        // #473: provider silence carries no class signal, so the stall settles "general".
         expect(settleCalls).toEqual([{ lease: "lease-stall", verdict: "general" }]);
       },
       { timeout: 5_000, interval: 25 },

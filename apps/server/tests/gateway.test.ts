@@ -119,7 +119,7 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
       failures: 7,
       failureClass: "general" as const,
       until: 999_999,
-    }; // hypothetical long window
+    };
     expect(transitionCooldown(cooled, { verdict: "ok", at: 1_000, retryAfterMs: null })).toEqual({
       kind: "healthy",
       failures: 0,
@@ -132,7 +132,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
 
   it("an error inside an open window re-arms it at the doubled general-failure duration", () => {
     const cooled = { kind: "cooling" as const, failures: 5, failureClass: "general" as const, until: 61_000 };
-    // at 60_999 still inside the window: the window slides to the failure-6 rung (60s << 1)
     const next = transitionCooldown(cooled, at(60_999));
     expect(next).toEqual({ kind: "cooling", failures: 6, failureClass: "general", until: 60_999 + 120_000 });
     expect(inCooldownState(next, 61_000)).toBe(true);
@@ -163,7 +162,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
   });
 
   it("rest durations are class-specific: flat rests for quota-like classes, the ladder for the rest", () => {
-    // threshold failure rests the base; each further consecutive failure doubles it
     expect(cooldownDurationMs(5, "general", null)).toBe(60_000);
     expect(cooldownDurationMs(6, "general", null)).toBe(120_000);
     expect(cooldownDurationMs(8, "general", null)).toBe(480_000);
@@ -172,7 +170,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     expect(cooldownDurationMs(9, "rate_limit", null)).toBe(960_000);
     expect(cooldownDurationMs(10, "rate_limit", null)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
     expect(cooldownDurationMs(30, "rate_limit", null)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
-    // magpie's flat rests
     expect(cooldownDurationMs(5, "credit", null)).toBe(CREDIT_REST_MS);
     expect(cooldownDurationMs(5, "quota", null)).toBe(QUOTA_REST_MS);
     expect(cooldownDurationMs(30, "credit", null)).toBe(CREDIT_REST_MS);
@@ -183,7 +180,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     expect(cooldownDurationMs(5, "rate_limit", 3_600_000)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
     expect(cooldownDurationMs(5, "general", 90_000)).toBe(90_000);
     expect(cooldownDurationMs(5, "general", 900_000)).toBe(GENERAL_COOLDOWN_CAP_MS);
-    // flat rests ignore Retry-After: their duration is the class's, not the server's hint
     expect(cooldownDurationMs(5, "credit", 1_000)).toBe(CREDIT_REST_MS);
     expect(cooldownDurationMs(5, "quota", 1_000)).toBe(QUOTA_REST_MS);
   });
@@ -240,7 +236,6 @@ describe("failure classification (#473: pi's composed error text is the only cha
       failureClass: "rate_limit",
       retryAfterMs: 3_600_000,
     });
-    // pi's own ladder wording when Retry-After exceeds its cap (#473)
     expect(classify("Server requested 30s retry delay (max: 60s). Rate limit exceeded")).toEqual({
       failureClass: "rate_limit",
       retryAfterMs: 30_000,
@@ -300,7 +295,6 @@ describe("class-based rests through the state machine (#473)", () => {
       state = transitionCooldown(state, { verdict: "rate_limit", at: 1_000, retryAfterMs: null });
     state = transitionCooldown(state, { verdict: "rate_limit", at: 5_000, retryAfterMs: null });
     expect(state).toEqual({ kind: "cooling", failures: 5, failureClass: "rate_limit", until: 65_000 });
-    // failure 6 re-arms at the doubled rung
     state = transitionCooldown(state, { verdict: "rate_limit", at: 10_000, retryAfterMs: null });
     expect(state).toEqual({ kind: "cooling", failures: 6, failureClass: "rate_limit", until: 130_000 });
   });
@@ -345,13 +339,13 @@ describe("rest persistence (#473: the rest survives a DO restart; ok clears the 
     expect(await first.status(key)).toMatchObject({ cooldown: true, failureClass: "general" });
 
     await evictAllDurableObjects();
-    now += 30_000; // still inside the 60s rest
+    now += 30_000;
 
     const restarted = ledgerShard("teacher:t_persist");
     expect(await restarted.reserve(candidate, 60_000)).toBeNull();
     expect(await restarted.status(key)).toMatchObject({ cooldown: true });
 
-    now += 31_000; // past the rest: the member returns without any probe
+    now += 31_000;
     expect(await restarted.reserve(candidate, 60_000)).not.toBeNull();
     expect(await restarted.status(key)).toMatchObject({ cooldown: false });
   });
@@ -483,7 +477,6 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     const stub = ledgerShard("teacher:t_live");
     expect(await stub.status(key)).toMatchObject({ cooldown: true, failureClass: "rate_limit" });
 
-    // Retry-After said 3s: the rest is the server's word, not the 60s base
     now += 3_100;
     expect(await stub.status(key)).toMatchObject({ cooldown: false });
   }, 20_000);
@@ -502,7 +495,6 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     expect(errorEvent.reason).toBe("error");
     expect(errorEvent.error.errorMessage).toBe(RATE_LIMIT_MESSAGE);
 
-    // #221: the API-level code set keeps llm_unavailable and never re-introduces split codes
     const { ERROR_CODES } = await import("@socrates/contract");
     expect(ERROR_CODES).toContain("llm_unavailable");
     expect(ERROR_CODES).not.toContain("llm_rate_limited");
