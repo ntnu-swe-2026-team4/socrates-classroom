@@ -33,7 +33,6 @@ import {
   type WsMethod,
   type WsOkResponse,
 } from "@socrates/contract";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { Registry } from "@earendil-works/pi-durable";
 import type { ReportRunner } from "@socrates/classroom/report-runner";
