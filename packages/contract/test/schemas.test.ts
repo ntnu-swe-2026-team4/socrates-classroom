@@ -241,6 +241,7 @@ describe("report response schemas", () => {
 
   it("TeacherReportSchema parses a ready report with shown engagement", () => {
     const report = TeacherReportSchema.parse({
+      role: "teacher",
       topicTitle: "t",
       classReport: null,
       engagementVisibility: { classReport: true, student: true },
@@ -262,6 +263,7 @@ describe("report response schemas", () => {
 
   it("rejects engagement that mixes the disclosure variants", () => {
     const base = {
+      role: "teacher" as const,
       topicTitle: "t",
       classReport: null,
       engagementVisibility: { classReport: false, student: false },
@@ -297,6 +299,7 @@ describe("report response schemas", () => {
   it("StudentReportSchema parses with hidden engagement", () => {
     expect(
       StudentReportSchema.parse({
+        role: "student",
         topicTitle: "t",
         participantName: "小明",
         pseudonym: "學生1",

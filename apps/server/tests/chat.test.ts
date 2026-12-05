@@ -1112,7 +1112,7 @@ describe("activity_finished reaches the client as a named error code", () => {
       method: "POST",
       headers: { Cookie: teacherCookie },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
     socket.send(JSON.stringify({ id: "late", method: "submit", params: { input: "遲來的訊息" } }));
     await rx.until((f) => f.some((m) => m.type === "response" && m.ok === false && m.id === "late"));
     const frame = rx.list.find((m) => m.type === "response" && m.ok === false && m.id === "late");

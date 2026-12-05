@@ -6,7 +6,7 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
 import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
-import { completeReport, failPendingReport } from "./report-store";
+import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
 import {
   type PersistedJudgments,
@@ -58,6 +58,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     const config = reportStepConfig();
     try {
       await step.do("verify-current", config, () => assertCurrentRun(this.deps, activityId, episode));
+      await step.do("mark-generating", config, () => markReportGenerating(this.deps.db, activityId, episode, nowIso()));
       const ctx = await step.do("load-context", config, () => loadActivityContext(this.deps, activityId));
       const transcripts: Record<string, RawTranscript | null> = {};
       for (let i = 0; i < ctx.participants.length; i += ctx.batchSize) {

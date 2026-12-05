@@ -130,8 +130,8 @@ export function reportOptions(id: string) {
   return queryOptions({
     queryKey: ["report", id],
     queryFn: () => api.report(id),
-    retry: (failureCount, error) => error instanceof ApiError && error.code === "report_pending" && failureCount < 30,
-    retryDelay: 4000,
+    refetchInterval: ({ state }) =>
+      state.data?.status === "pending" || state.data?.status === "generating" ? 4000 : false,
   });
 }
 

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
-import { byCodeUnit, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+import { byCodeUnit, ReportStatusResponseSchema, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
@@ -279,16 +279,16 @@ describe("test mode (#134): parallel dialogues and report", () => {
       method: "POST",
       headers: { Cookie: teacher, "CF-Connecting-IP": "198.51.100.62" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const report = await vi.waitFor(
       async () => {
         const res = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacher } });
         expect(res.status).toBe(200);
-        const reportBody = await res.json();
-        const students: unknown = field(reportBody, "students");
-        if (!Array.isArray(students)) throw new Error("report students is not an array");
-        return { classReport: field(reportBody, "classReport"), students };
+        const settled = ReportStatusResponseSchema.parse(await res.json());
+        if (settled.status !== "ready" && settled.status !== "partial") throw new Error("report unsettled");
+        if (settled.report.role !== "teacher") throw new Error("expected the teacher report");
+        return settled.report;
       },
       { timeout: 60_000, interval: 500 },
     );
