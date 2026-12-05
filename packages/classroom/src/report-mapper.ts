@@ -12,6 +12,7 @@ export function toApiTeacherReport(
   context: ReportActivityContext,
 ): TeacherReport {
   return {
+    role: "teacher",
     topicTitle: context.topicTitle,
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
@@ -27,6 +28,7 @@ export function toApiStudentReport(
   const own = reports[participantId];
   if (!own) throw new Error(`missing student report entry: ${participantId}`);
   return {
+    role: "student",
     topicTitle: context.topicTitle,
     participantName: own.participantName,
     pseudonym: own.pseudonym,

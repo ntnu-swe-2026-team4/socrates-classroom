@@ -4,7 +4,11 @@ import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { InviteInfoSchema, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+import {
+  InviteInfoSchema,
+  ReportStatusResponseSchema,
+  SOCRATES_WS_PROTOCOL,
+} from "@socrates/contract";
 import { pseudonymRanks } from "@socrates/classroom/report-pipeline";
 import { seedFixture } from "../src/seed";
 import {
@@ -352,7 +356,7 @@ describe("activity invites", () => {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.41" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const preview = await call(`/api/invites/${token}`);
     expect(preview.status).toBe(200);
@@ -391,16 +395,16 @@ describe("activity invites", () => {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.42" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const report = await vi.waitFor(
       async () => {
         const res = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
         expect(res.status).toBe(200);
-        const reportBody = await res.json();
-        const students: unknown = field(reportBody, "students");
-        if (!Array.isArray(students)) throw new Error("report students is not an array");
-        return students;
+        const settled = ReportStatusResponseSchema.parse(await res.json());
+        if (settled.status !== "ready" && settled.status !== "partial") throw new Error("report unsettled");
+        if (settled.report.role !== "teacher") throw new Error("expected the teacher report");
+        return settled.report.students;
       },
       { timeout: 60_000, interval: 500 },
     );

@@ -44,7 +44,7 @@ import type {
   OAuthProviders,
   OAuthStartResult,
   ReauthResult,
-  Report,
+  ReportStatusResponse,
   ReportAxes,
   SoloThread,
   SoloThreadCreateInput,
@@ -95,6 +95,7 @@ import {
   SignupInputSchema,
   SoloThreadCreateInputSchema,
   SoloThreadUpdateInputSchema,
+  ReportStatusResponseSchema,
   SttResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
@@ -225,7 +226,7 @@ export interface Api {
   activityInfo(activityId: string, participantId?: string, lang?: Lang): Promise<ActivityInfo>;
   activityLive(activityId: string, signal?: AbortSignal): Promise<ActivityLive>;
   finishActivity(activityId: string): Promise<void>;
-  report(activityId: string): Promise<Report>;
+  report(activityId: string): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
   listSoloThreads(): Promise<SoloThread[]>;
   getSoloThread(id: string): Promise<SoloThread>;
@@ -775,7 +776,9 @@ export const httpApi: Api = {
     await unwrap(await client.activities[":id"].finish.$post({ param: { id: activityId } }));
   },
   async report(activityId) {
-    return unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } }));
+    return ReportStatusResponseSchema.parse(
+      await unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } })),
+    );
   },
   async setEngagementVisibility(activityId, visibility) {
     return unwrap(

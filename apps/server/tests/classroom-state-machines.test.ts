@@ -11,6 +11,7 @@ import {
   failPendingReport,
   isReportStatusTransition,
   isTerminalReportStatus,
+  markReportGenerating,
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
 import { startReport } from "@socrates/classroom/report-launch";
@@ -58,13 +59,14 @@ beforeAll(async () => {
 async function reportRow(activityId: string): Promise<{
   status: string;
   run_episode: number;
+  started_at: string | null;
   teacher_report: string | null;
   student_reports: string | null;
   updated_at: string;
 } | null> {
   return await one(
     env.DB,
-    "SELECT status, run_episode, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
+    "SELECT status, run_episode, started_at, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
     {
       id: activityId,
     },
@@ -76,16 +78,22 @@ async function finishActivity(activityId: string, ip: string): Promise<void> {
     method: "POST",
     headers: { Cookie: teacherCookie, "CF-Connecting-IP": ip },
   });
-  expect(finish.status).toBe(204);
+  expect(finish.status).toBe(202);
 }
 
 describe("reports.status transition table", () => {
   const legal = new Set([
     "none>pending",
+    "pending>generating",
     "pending>ready",
     "pending>partial",
     "pending>failed",
     "pending>pending",
+    "generating>generating",
+    "generating>ready",
+    "generating>partial",
+    "generating>failed",
+    "generating>pending",
     "partial>pending",
     "failed>pending",
   ]);
@@ -100,7 +108,7 @@ describe("reports.status transition table", () => {
 
   it("only ready, partial and failed are terminal", () => {
     for (const status of REPORT_STATUSES) {
-      expect(isTerminalReportStatus(status)).toBe(status !== "pending");
+      expect(isTerminalReportStatus(status)).toBe(status !== "pending" && status !== "generating");
     }
     expect(isTerminalReportStatus("none")).toBe(false);
     expect(isTerminalReportStatus("bogus")).toBe(false);
@@ -139,6 +147,25 @@ describe("report store conditional writes", () => {
     const before = await reportRow(ready.activityId);
     expect(await beginReportRun(env.DB, ready.activityId, nowIso())).toEqual({ status: "already_ready" });
     expect(await reportRow(ready.activityId)).toEqual(before);
+  });
+
+  it("markReportGenerating flips only pending rows of the same episode and stamps started_at", async () => {
+    const created = await classroomWithActivity(teacherCookie, "報告狀態班 F");
+    await resetReport(env.DB, created.activityId, 1, nowIso());
+    expect(await markReportGenerating(env.DB, created.activityId, 1, nowIso())).toBeUndefined();
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "generating", started_at: expect.any(String) });
+
+    const stale = await classroomWithActivity(teacherCookie, "報告狀態班 G");
+    await resetReport(env.DB, stale.activityId, 1, nowIso());
+    await markReportGenerating(env.DB, stale.activityId, 1, nowIso());
+    await resetReport(env.DB, stale.activityId, 2, nowIso());
+    expect(await reportRow(stale.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
+
+    const superseded = await classroomWithActivity(teacherCookie, "報告狀態班 H");
+    await resetReport(env.DB, superseded.activityId, 1, nowIso());
+    await markReportGenerating(env.DB, superseded.activityId, 1, nowIso());
+    await markReportGenerating(env.DB, superseded.activityId, 9, nowIso());
+    expect(await reportRow(superseded.activityId)).toMatchObject({ status: "generating", run_episode: 1 });
   });
 
   it("failPendingReport flips only pending rows of the same episode and clears their data", async () => {
