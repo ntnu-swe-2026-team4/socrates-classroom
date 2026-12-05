@@ -947,6 +947,61 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     side.socket.close();
   }, 20_000);
 
+  it("a btw side-session round on a keyed leg is accounted like the root's (#356)", async () => {
+    const student = await joinStudent("副視窗記帳生");
+    const provider = "btw-gateway";
+    const now = new Date().toISOString();
+    const enc = await encryptKey(env, "sk-or-v1-btwkey");
+    await batch(env.DB, [
+      {
+        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
+              VALUES ('ak_btw', $provider, $enc, 'btwa', 0, $now, 5, 'approved')`,
+        params: { provider, enc, now },
+      },
+      {
+        sql: `INSERT INTO admin_key_models (admin_key_id, model, sort_order, updated_at)
+              VALUES ('ak_btw', 'admin-model', 0, $now)`,
+        params: { now },
+      },
+    ]);
+
+    const thread = `${activityId}:${await participantIdOf(activityId, student.cookie)}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    await runInDurableObject(stub, (instance) => {
+      const faux = fauxProvider({ provider, models: [{ id: "admin-model" }] });
+      faux.setResponses([fauxAssistantMessage("Why?"), fauxAssistantMessage("And?")]);
+      registerTestProvider(instance.core.endpoint, faux.provider);
+    });
+
+    const main = await opened(thread, student.cookie);
+    main.socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await main.rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    main.socket.send(JSON.stringify({ id: "m1", method: "submit", params: { input: "主對話先開場" } }));
+    await main.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "m1"));
+
+    const side = await opened(thread, student.cookie);
+    side.socket.send(JSON.stringify({ id: "b1", method: "btw", params: {} }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b1"));
+    side.socket.send(JSON.stringify({ id: "b2", method: "submit", params: { input: "副視窗提問" } }));
+    await side.rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "b2"));
+
+    await expect
+      .poll(
+        () =>
+          all(env.DB, "SELECT admin_key_id, model FROM admin_key_usage WHERE provider_id = $provider", { provider }),
+        { timeout: 5000 },
+      )
+      .toEqual([
+        { admin_key_id: "ak_btw", model: "admin-model" },
+        { admin_key_id: "ak_btw", model: "admin-model" },
+      ]);
+    expect(
+      await all(env.DB, "SELECT user_id FROM teacher_key_usage WHERE provider_id = $provider", { provider }),
+    ).toEqual([]);
+    main.socket.close();
+    side.socket.close();
+  }, 20_000);
+
   it("a bound side session that no longer exists rejects messages as UnknownSession instead of forwarding (#595)", async () => {
     const student = await joinStudent("消失的副視窗");
     const thread = `${activityId}:${student.participantId}`;
