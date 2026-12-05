@@ -613,7 +613,7 @@ admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫�
 
 ### 9.5 LLM 用量觀測（#627）
 
-既有 usage 表（`teacher_key_usage` migration 009／`admin_key_usage` migration 022，credential attribution 語意繼承 #356）的時間序列聚合 API。**單一 GROUP BY 查詢**（拒絕 N+1：每 bucket 一輪查詢的 round-trip 與 D1 per-query 開銷不可接受；也拒絕 rollup 預聚合表——寫入放大不適合低頻觀測場景）。索引：`teacher_key_usage(user_id, created_at)`、`teacher_key_usage(created_at)`、`admin_key_usage(created_at)`（migration 030），range scan 不落全表掃描。
+既有 usage 表（`teacher_key_usage` migration 009／`admin_key_usage` migration 022，credential attribution 語意繼承 #356）的時間序列聚合 API。**單一 GROUP BY 查詢**（拒絕 N+1：每 bucket 一輪查詢的 round-trip 與 D1 per-query 開銷不可接受；也拒絕 rollup 預聚合表——寫入放大不適合低頻觀測場景）。索引：`teacher_key_usage(user_id, created_at)`、`teacher_key_usage(created_at)`、`admin_key_usage(created_at)`（migration 034），range scan 不落全表掃描。
 
 - **Bucket 語意**：一律 UTC 對齊（`hour`／`day` 由 ISO `created_at` 前綴切格；`week`＝ISO 8601 週，週一 00:00 UTC 起算）。每個 bucket 是 half-open 區間 `[from, to)`；detail 的 `at` 自動 snap 到 bucket 格線，視窗 `[at, at + bucket size)`。拒絕 local-timezone bucketing：DST 使 bucket 寬度不均、破壞 index-friendly prefix range 與確定性；前端以「UTC」標示時間軸。
 - **teacher endpoints**（`requireUser`）：資料範圍由 query builder（`teacherUsageScope`）從 session user 派生 `user_id = $uid`——契約中不存在可指定他人 id 的參數，「讀別人的用量」不可表示，而非 if 防護；teacher 永遠讀不到 `admin_key_usage`（無 source 參數，傳了也被忽略）。
