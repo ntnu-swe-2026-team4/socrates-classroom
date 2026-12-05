@@ -166,15 +166,52 @@ describe("turnEventsOf (the projection mapper)", () => {
     ]);
   });
 
+  it("projects the proposal and the end of a discussion as lifecycle events on the current turn", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "我說完了" }),
+        entry({ id: 2, kind: "app.conclusion_proposed", data: {} }),
+        entry({ id: 3, kind: "pi.assistant", text: "可以按結束" }),
+        entry({ id: 4, kind: "app.concluded", data: { at: 1_700_000_005_000 } }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "message", turn: 1, role: "user" }),
+      expect.objectContaining({ kind: "conclusion_proposed", entryId: 2, turn: 1 }),
+      expect.objectContaining({ kind: "message", turn: 1, role: "assistant" }),
+      expect.objectContaining({ kind: "concluded", entryId: 4, turn: 1, occurredAt: 1_700_000_005_000 }),
+    ]);
+  });
+
+  it("stamps a concluded event with the drain time when its entry carries no usable time", () => {
+    const events = turnEventsOf([entry({ id: 1, kind: "app.concluded", data: { at: "soon" } })], {
+      now: NOW,
+      firstTurn: 3,
+      lastUserAt: NOW - 1,
+    });
+    expect(events).toEqual([expect.objectContaining({ kind: "concluded", turn: 3, occurredAt: NOW })]);
+  });
+
   it("every projected event satisfies the contract schema round trip", () => {
     const events = turnEventsOf(
       [
         entry({ id: 1, kind: "pi.user", text: "幫我寫 python" }),
         entry({ id: 2, kind: "app.emotion", data: { emotion: "confused", confidence: 0.8 } }),
         entry({ id: 3, kind: "app.violation", data: { type: "coding", excerpt: "python" } }),
+        entry({ id: 4, kind: "app.conclusion_proposed", data: {} }),
+        entry({ id: 5, kind: "app.concluded", data: { at: 1_700_000_005_000 } }),
       ],
       { now: NOW, firstTurn: 0, lastUserAt: NOW },
     );
+    expect(events.map((event) => event.kind)).toEqual([
+      "message",
+      "emotion",
+      "violation",
+      "conclusion_proposed",
+      "concluded",
+    ]);
     for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
   });
 });

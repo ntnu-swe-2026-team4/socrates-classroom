@@ -5,13 +5,26 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { type ConclusionState, conclusionOf, type ServerMessage, transition } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf, str } from "./helpers";
+import {
+  call,
+  classroomWithActivity,
+  cookieOf,
+  field,
+  frames,
+  latestView,
+  must,
+  participantIdOf,
+  rows,
+  str,
+} from "./helpers";
 
 const migrations = inject("d1Migrations");
 let threads: string[];
 let cookies: string[];
 let soloThread: string;
 let soloCookie: string;
+let teacherCookie: string;
+let liveActivityId: string;
 
 async function connect(path: string, cookie: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
@@ -83,10 +96,12 @@ beforeAll(async () => {
     body: JSON.stringify({ email: "demo@socrates.tw", password: "demo-demo" }),
   });
   const teacher = cookieOf(login);
+  teacherCookie = teacher;
   const created = await classroomWithActivity(teacher, "收尾班");
+  liveActivityId = created.activityId;
   threads = [];
   cookies = [];
-  for (const name of ["甲", "乙", "丙"]) {
+  for (const name of ["甲", "乙", "丙", "丁"]) {
     const joined = await call("/api/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -188,6 +203,32 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     expect(errorCode(await submitWhenIdle(rx, socket, "還有一件事", "s3"))).toBe("DialogueConcluded");
     socket.close();
   }, 30_000);
+
+  it("the teacher's live board shows a student as concluded after the end, but not after a proposal alone", async () => {
+    const studentOf = async (index: number) => {
+      const response = await call(`/api/activities/${liveActivityId}/live`, { headers: { Cookie: teacherCookie } });
+      const id = threads[index]?.split(":")[1];
+      return rows(field(await response.json(), "students")).find((student) => str(student, "id") === id);
+    };
+    const { socket, rx } = await open(must(threads[3], "thread 3"), must(cookies[3], "cookie 3"));
+    await propose(rx, socket, "s1");
+    await expect.poll(async () => field(await studentOf(3), "rounds"), { timeout: 15_000, interval: 500 }).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    expect(field(await studentOf(3), "status")).not.toBe("concluded");
+    expect(field(await studentOf(3), "concludedAt")).toBeNull();
+    await expect
+      .poll(async () => field(await studentOf(3), "conclusionProposed"), { timeout: 15_000, interval: 500 })
+      .toBe(true);
+    expect(field(await studentOf(0), "conclusionProposed")).toBe(false);
+
+    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await expect
+      .poll(async () => field(await studentOf(3), "status"), { timeout: 15_000, interval: 500 })
+      .toBe("concluded");
+    expect(field(await studentOf(3), "concludedAt")).toEqual(expect.any(String));
+    expect(field(await studentOf(0), "status")).not.toBe("concluded");
+    socket.close();
+  }, 60_000);
 
   it("solo threads conclude and lock the same way", async () => {
     const { socket, rx } = await open(soloThread, soloCookie);

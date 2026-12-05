@@ -81,6 +81,17 @@ export async function storedTranscriptsOf(
   return transcripts;
 }
 
+export async function concludedAtOf(db: Db, activityId: string, participantId: string): Promise<number | null> {
+  const rows = await all<{ occurred_at: number }>(
+    db,
+    `SELECT occurred_at FROM chat_turn_events
+     WHERE activity_id = $aid AND participant_id = $pid AND kind = 'concluded'
+     ORDER BY entry_id LIMIT 1`,
+    { aid: activityId, pid: participantId },
+  );
+  return rows[0]?.occurred_at ?? null;
+}
+
 export async function unprojectedOf(db: Db, activityId: string, participantIds: readonly string[]): Promise<string[]> {
   const missing: string[] = [];
   for (let offset = 0; offset < participantIds.length; offset += PARTICIPANT_CHUNK) {

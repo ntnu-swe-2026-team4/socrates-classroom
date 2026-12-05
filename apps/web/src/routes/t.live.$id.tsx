@@ -214,6 +214,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
+                    {slot.concludedAt ? `${t("live_status_concluded")} · ` : ""}
                     {slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance")}
                     {slot.lastUtterance ? ` · ${slot.lastUtterance}` : ""}
                   </span>

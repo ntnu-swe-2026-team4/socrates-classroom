@@ -552,11 +552,17 @@ describe("activity-live single status derivation", () => {
   const NOW = 1_800_000_000_000;
 
   it("studentLiveStatusOf: unknown, not_started, active and idle from one rule", () => {
-    expect(studentLiveStatusOf(null, null, NOW)).toBe("unknown");
-    expect(studentLiveStatusOf(0, null, NOW)).toBe("not_started");
-    expect(studentLiveStatusOf(3, NOW - 60_000, NOW)).toBe("active");
-    expect(studentLiveStatusOf(3, NOW - 180_000, NOW)).toBe("idle");
-    expect(studentLiveStatusOf(3, null, NOW)).toBe("unknown");
+    expect(studentLiveStatusOf(null, null, null, NOW)).toBe("unknown");
+    expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
+    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 180_000, null, NOW)).toBe("idle");
+    expect(studentLiveStatusOf(3, null, null, NOW)).toBe("unknown");
+  });
+
+  it("studentLiveStatusOf: a concluded discussion wins over every other state", () => {
+    expect(studentLiveStatusOf(3, NOW - 60_000, NOW - 1_000, NOW)).toBe("concluded");
+    expect(studentLiveStatusOf(3, NOW - 600_000, NOW - 500_000, NOW)).toBe("concluded");
+    expect(studentLiveStatusOf(null, null, NOW - 1_000, NOW)).toBe("concluded");
   });
 
   it("liveAggregateOf: rounds, last-active, latest flag per type and latest tone", () => {
@@ -587,13 +593,52 @@ describe("activity-live single status derivation", () => {
     expect(aggregate).toEqual({
       rounds: 2,
       lastActiveAt: 1_400,
+      concludedAt: null,
+      conclusionProposed: false,
       tone: "confused",
       flags: [
         { id: "5", type: "coding" },
         { id: "6", type: "math" },
       ],
     });
-    expect(liveAggregateOf([])).toEqual({ rounds: 0, lastActiveAt: null, flags: [], tone: null });
+    expect(liveAggregateOf([])).toEqual({
+      rounds: 0,
+      lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: [],
+      tone: null,
+    });
+  });
+
+  it("liveAggregateOf: a proposal alone never counts as concluded, and the proposal flag never goes back", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
+    });
+    const proposed = liveAggregateOf([
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(2, "conclusion_proposed", { occurred_at: 1_100 }),
+      event(3, "message", { role: "user", occurred_at: 1_200 }),
+    ]);
+    expect(proposed).toMatchObject({ rounds: 2, concludedAt: null, conclusionProposed: true });
+    const concluded = liveAggregateOf([
+      event(5, "concluded", { occurred_at: 5_000 }),
+      event(2, "conclusion_proposed", { occurred_at: 1_100 }),
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(6, "concluded", { occurred_at: 9_000 }),
+    ]);
+    expect(concluded).toMatchObject({ rounds: 1, concludedAt: 5_000, conclusionProposed: true });
   });
 
   it("liveAggregateOf: latest flag and last-active are decided by entry id and time, not row order", () => {
@@ -622,6 +667,8 @@ describe("activity-live single status derivation", () => {
     expect(liveAggregateOf(scrambled)).toEqual({
       rounds: 2,
       lastActiveAt: 1_400,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: [
         { id: "4", type: "coding" },
         { id: "5", type: "math" },
@@ -664,6 +711,8 @@ describe("activity-live single status derivation", () => {
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: null,
       tone: null,
     });
@@ -706,6 +755,8 @@ describe("activity live snapshot over the read model (#534)", () => {
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: null,
       tone: null,
     });
@@ -722,6 +773,8 @@ describe("activity live snapshot over the read model (#534)", () => {
       status: "not_started",
       rounds: 0,
       lastActiveAt: null,
+      concludedAt: null,
+      conclusionProposed: false,
       flags: [],
       tone: null,
     });
@@ -769,6 +822,8 @@ describe("activity live snapshot over the read model (#534)", () => {
       status: "idle",
       rounds: 1,
       lastActiveAt: new Date(at).toISOString(),
+      concludedAt: null,
+      conclusionProposed: false,
       flags: [{ id: "2", type: "coding" }],
       tone: "confused",
     });

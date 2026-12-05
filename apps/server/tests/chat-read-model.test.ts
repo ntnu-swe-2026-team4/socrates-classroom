@@ -189,6 +189,12 @@ describe("chat turn read model (#534)", () => {
         },
         { timeout: 20_000 },
       )
-      .toEqual({ id: slotId, name: expect.any(String), rounds: 1, lastUtterance: expect.stringContaining("python") });
+      .toEqual({
+        id: slotId,
+        name: expect.any(String),
+        rounds: 1,
+        lastUtterance: expect.stringContaining("python"),
+        concludedAt: null,
+      });
   }, 60_000);
 });

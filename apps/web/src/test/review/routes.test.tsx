@@ -1142,6 +1142,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     status: index === 999 ? "active" : "not_started",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
+    concludedAt: null,
+    conclusionProposed: false,
     flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
     tone: index === 999 ? "confused" : null,
   }));
@@ -1181,6 +1183,95 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   }
 });
 
+const LIVE_ASOF = "2026-11-23T01:00:00.000Z";
+
+function liveStudent(
+  id: string,
+  name: string,
+  status: string,
+  lastActiveAt: string | null,
+  concludedAt: string | null,
+  conclusionProposed = false,
+) {
+  return { id, name, status, rounds: 3, lastActiveAt, concludedAt, conclusionProposed, flags: [], tone: null };
+}
+
+async function mountLiveRoster(students: unknown[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          finishedAt: null,
+          students,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  const dispose = await mountRoute("/t/live/activity-1");
+  const table = await screen.findByRole("table", { name: "Live student roster" });
+  const names = () =>
+    within(table)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent);
+  return { table, names, dispose };
+}
+
+test("#666: an ended student is labelled, filterable, and listed after everyone still talking", async () => {
+  const user = userEvent.setup();
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:50:00.000Z", null),
+    liveStudent("c", "Active Al", "active", LIVE_ASOF, null),
+  ]);
+  try {
+    expect(names()).toEqual(["Idle Ivy", "Active Al", "Ended Ann"]);
+    expect(must(within(table).getAllByRole("row")[3], "ended row").textContent).toContain("Ended");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "concluded");
+    expect(names()).toEqual(["Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: among ended students, the one who finished earliest is listed last", async () => {
+  const { names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("d", "Ended Bob", "concluded", "2026-11-23T00:40:00.000Z", "2026-11-23T00:42:00.000Z"),
+    liveStudent("e", "Ended Cy", "concluded", "2026-11-23T00:30:00.000Z", "2026-11-23T00:32:00.000Z"),
+  ]);
+  try {
+    expect(names()).toEqual(["Ended Bob", "Ended Cy", "Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: a student the model proposed to end is labelled without changing the status or the order", async () => {
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Proposed Pat", "active", LIVE_ASOF, null, true),
+    liveStudent("b", "Plain Pam", "active", LIVE_ASOF, null),
+    liveStudent("c", "Ended Ed", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z", true),
+  ]);
+  try {
+    expect(names()).toEqual(["Plain Pam", "Proposed Pat", "Ended Ed"]);
+    const rows = within(table).getAllByRole("row");
+    expect(must(rows[2], "proposed row").textContent).toContain("Proposed to end");
+    expect(must(rows[1], "plain row").textContent).not.toContain("Proposed to end");
+    expect(must(rows[3], "ended row").textContent).not.toContain("Proposed to end");
+  } finally {
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
@@ -1211,6 +1302,8 @@ test("#182: announces only new flags and hides the roster after permission is re
               status: "active",
               rounds: 1,
               lastActiveAt: asOf,
+              concludedAt: null,
+              conclusionProposed: false,
               flags: [{ id: flag, type: "coding" }],
               tone: null,
             },

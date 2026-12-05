@@ -1,6 +1,7 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import {
   CHAT_TURN_EVENT_VERSION,
+  conclusionEventOf,
   EMOTIONS,
   VIOLATION_TYPES,
   type ChatTurnEvent,
@@ -28,6 +29,11 @@ function excerptOf(value: unknown): string {
 
 function confidenceOf(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+}
+
+function concludedAtOf(entryRecord: EntryRecord): number | null {
+  const at = dataField(entryRecord.data, "at");
+  return typeof at === "number" && Number.isFinite(at) && at > 0 ? at : null;
 }
 
 export function turnEventsOf(
@@ -73,6 +79,22 @@ export function turnEventsOf(
         emotion,
         confidence: confidenceOf(dataField(entryRecord.data, "confidence")),
         occurredAt: lastUserAt,
+      });
+    } else if (conclusionEventOf(entryRecord)?.kind === "proposed") {
+      events.push({
+        version: CHAT_TURN_EVENT_VERSION,
+        kind: "conclusion_proposed",
+        entryId,
+        turn,
+        occurredAt: entryTimestampOf(entryRecord) ?? lastUserAt,
+      });
+    } else if (conclusionEventOf(entryRecord)?.kind === "concluded") {
+      events.push({
+        version: CHAT_TURN_EVENT_VERSION,
+        kind: "concluded",
+        entryId,
+        turn,
+        occurredAt: concludedAtOf(entryRecord) ?? entryTimestampOf(entryRecord) ?? options.now,
       });
     } else if (entryRecord.kind === "app.violation") {
       events.push({
@@ -131,6 +153,9 @@ function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string
       return { ...base, emotion: event.emotion, confidence: event.confidence };
     case "violation":
       return { ...base, vtype: event.violationType, excerpt: event.excerpt };
+    case "conclusion_proposed":
+    case "concluded":
+      return base;
     default: {
       const _exhaustive: never = event;
       return _exhaustive;

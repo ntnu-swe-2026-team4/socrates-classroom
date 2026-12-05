@@ -45,7 +45,7 @@ import {
 import { publishClassroom } from "../classroom-events";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
-import { storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
+import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -74,7 +74,10 @@ interface SlotRow {
 
 async function slotStats(env: ClassroomEnv, activityId: string, slot: SlotRow): Promise<ActivitySlot> {
   try {
-    const transcripts = await storedTranscriptsOf(env.DB, activityId, [slot.id]);
+    const [transcripts, concludedAt] = await Promise.all([
+      storedTranscriptsOf(env.DB, activityId, [slot.id]),
+      concludedAtOf(env.DB, activityId, slot.id),
+    ]);
     const said = (transcripts.get(slot.id)?.messages ?? [])
       .filter((message) => message.role === "user")
       .map((message) => message.text);
@@ -83,9 +86,10 @@ async function slotStats(env: ClassroomEnv, activityId: string, slot: SlotRow): 
       name: slot.display_name,
       rounds: said.length,
       lastUtterance: said.at(-1) ?? "",
+      concludedAt: concludedAt === null ? null : new Date(concludedAt).toISOString(),
     };
   } catch {
-    return { id: slot.id, name: slot.display_name, rounds: 0, lastUtterance: "" };
+    return { id: slot.id, name: slot.display_name, rounds: 0, lastUtterance: "", concludedAt: null };
   }
 }
 

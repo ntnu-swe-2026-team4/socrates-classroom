@@ -15,6 +15,7 @@ import {
   frames,
   joinGuest,
   latestAssistantText,
+  latestView,
   num,
   registerStudent,
   rows,
@@ -208,6 +209,37 @@ describe("test mode (#134): teacher slots", () => {
 });
 
 describe("test mode (#134): parallel dialogues and report", () => {
+  it("the slot list shows which slot has ended its discussion (#666)", async () => {
+    const activityId = await newTestActivity();
+    await call(`/api/activities/${activityId}/slots`, jsonInit({ count: 2 }, teacher));
+    const { slots } = await slotsOf(activityId);
+    const concludedOf = async (index: number) => {
+      const response = await call(`/api/activities/${activityId}/slots`, { headers: { Cookie: teacher } });
+      const slot = rows(field(await response.json(), "slots"))[index];
+      return field(slot, "concludedAt");
+    };
+    expect(await concludedOf(0)).toBeNull();
+
+    const socket = await connect(`${activityId}:${must(slots[0], "slot 0").id}`, teacher);
+    const rx = frames(socket);
+    await rx.until((f) => f.some((m) => m.type === "hello"));
+    socket.send(JSON.stringify({ type: "watch" }));
+    await rx.until((f) => f.some((m) => m.type === "view"));
+    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我說完了" }));
+    await rx.until((f) => {
+      const entries = latestView(f)?.entries ?? [];
+      const proposed = entries.findIndex((entry) => entry.kind === "app.conclusion_proposed");
+      return proposed !== -1 && entries.slice(proposed + 1).some((entry) => entry.kind === "pi.assistant");
+    });
+    expect(await concludedOf(0)).toBeNull();
+
+    socket.send(JSON.stringify({ type: "conclude", id: "c1" }));
+    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "c1"));
+    await expect.poll(() => concludedOf(0), { timeout: 15_000, interval: 500 }).toEqual(expect.any(String));
+    expect(await concludedOf(1)).toBeNull();
+    socket.close();
+  }, 30_000);
+
   it("three slots keep separate transcripts, then finish produces a report without moving the live activity", async () => {
     const activityId = await newTestActivity();
     await call(`/api/activities/${activityId}/slots`, jsonInit({ count: 3 }, teacher));
