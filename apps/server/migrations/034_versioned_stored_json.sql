@@ -43,11 +43,6 @@ WHERE student_reports IS NOT NULL
   AND json_type(student_reports) = 'object'
   AND json_type(student_reports, '$.v') IS NOT 'integer';
 
-UPDATE activity_live_progress SET flags = json_object('v', 1, 'data', json(flags))
-WHERE json_valid(flags)
-  AND json_type(flags) = 'array'
-  AND json_type(flags, '$.v') IS NOT 'integer';
-
 UPDATE admin_actions SET before_json = json_object('v', 1, 'data', json(before_json))
 WHERE before_json IS NOT NULL
   AND json_valid(before_json)
