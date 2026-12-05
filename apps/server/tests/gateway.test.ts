@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe("gateway ledger (pi has no structured error state → records ok/error only; consecutive errors trigger cooldown)", () => {
-  const key = { provider: "dgx-spark", model: "GLM-5.3-Flash", credential: "platform" };
+  const key = { provider: "workers-ai", model: "@cf/zai-org/glm-5.3", credential: "platform" };
 
   it("cooldown expires naturally without probing", () => {
     const ledger = new GatewayLedger();
@@ -158,7 +158,7 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
 });
 
 describe("router chain walk (config-driven, cooldown-filtered)", () => {
-  it("mock env (no AI binding, no DGX URL): empty chain → pick returns null", async () => {
+  it("mock env (no AI binding): empty chain → pick returns null", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const env = fakeEnv({ LLM_PROVIDER: "mock" });
     const router = getRouter(env);
@@ -344,7 +344,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
 
   it("teacher leg precedes the platform chain; canServe rejection falls through to the platform chain", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
-    const router = getRouter(ledgerEnv({ DGX_BASE_URL: "http://spark:8888/v1" }));
+    const router = getRouter(ledgerEnv({}));
     const chain = await router.chain("interactive", undefined, [teacherLeg]);
     expect(must(chain[0], "first chain leg")).toMatchObject({
       provider: "openrouter",
@@ -786,21 +786,24 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 });
 
 describe("authContextOf (platform env backs only config-declared provider names)", () => {
-  it("resolves a config-declared env name; refuses pi builtin keys and platform secrets", async () => {
-    const { authContextOf } = await import("@socrates/gateway/endpoint/adapter");
+  it("resolves exactly the env names providers declare (derivation pinned); refuses pi builtin keys and platform secrets", async () => {
+    const { authContextOf, PROVIDER_ENV_NAMES } = await import("@socrates/gateway/endpoint/adapter");
+    const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const { portsOf } = await import("@socrates/gateway/endpoint");
+    const declared = Object.values(gatewayConfig.providers).flatMap((def) => (def.baseUrlEnv ? [def.baseUrlEnv] : []));
+    expect([...PROVIDER_ENV_NAMES].sort((a, b) => a.localeCompare(b))).toEqual(
+      [...declared].sort((a, b) => a.localeCompare(b)),
+    );
     const ctx = authContextOf(
       portsOf(
         fakeEnv({
           LLM_PROVIDER: "mock",
-          DGX_BASE_URL: "http://spark:8888/v1",
           OPENROUTER_API_KEY: "platform-secret",
           AUTH_SECRET: "auth-secret",
         }),
       ),
     );
-    // dgx-spark 退出 config：其 baseUrlEnv 不再被宣告，env 解析拒絕（tunnel 回歸時隨 provider block 恢復）
-    await expect(ctx.env("DGX_BASE_URL")).resolves.toBeUndefined();
+    await expect(ctx.env("TOTALLY_UNDECLARED_ENV")).resolves.toBeUndefined();
     await expect(ctx.env("OPENROUTER_API_KEY")).resolves.toBeUndefined();
     await expect(ctx.env("AUTH_SECRET")).resolves.toBeUndefined();
     await expect(ctx.fileExists("~/.aws/credentials")).resolves.toBe(false);
@@ -930,7 +933,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
 });
 
 describe("AI-only production registry (F1 regression: YAML provider id vs createAI id)", () => {
-  it("pick resolves the workers-ai members through the real models registry without DGX or teacher keys", async () => {
+  it("pick resolves the workers-ai members through the real models registry without teacher keys", async () => {
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const { portsOf } = await import("@socrates/gateway/endpoint");
     const { getRouter } = await import("@socrates/gateway/gateway/router");

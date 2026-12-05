@@ -13,12 +13,12 @@
 
 **學生流量（生產鏈）全 ZDR；Coding Plan 不碰學生資料。**
 
-> 2026-11-10：自架 DGX Spark 腿**暫時移除**（等 Cloudflare Tunnel 上線＋key 管控後回歸，回歸 = 把 provider block 加回 `providers.config.yaml`，零程式碼變更）。移除期間平台鏈單一 provider（全 Cloudflare），排查單純。
+> 2026-11-10：自架 DGX Spark 腿已**退出產品線**（硬體不穩定，非暫時性移除）。未來若重啟 self-hosted 端點，走 **admin 設定的 custom URL**（runtime 值）——這與現行 build-time 編譯進 bundle 的 `providers.config.yaml` 機制不同，需要獨立設計（含：runtime URL 值的傳遞管道、`baseUrlEnv` 憑證宣告，以及 provider 進入 models registry 的註冊路徑——現行 `modelsBundleOf` 只註冊 pi builtin catalog 與 `AI` binding 腿，config 宣告的 platform `openai-completions` provider 不會自動可服務）。該機制另案追蹤，本文件僅記錄方向、不含實作。
 > fallback MUST **鎖模型白名單**（只准 0-day retention 的模型），不能只鎖 provider。
 
 ---
 
-## 1. 自架 DGX Spark ×2（暫時移除，2026-11-10）
+## 1. 自架 DGX Spark ×2（歷史紀錄，已退出產品線）
 
 - **端點**（來源：`~/.pi/agent/models.json` 的 `dgx-spark-x2`；對外一律經 **Cloudflare Tunnel** 暴露，原文 IP 已移除，內網位址見 team 內部紀錄）：
   - 2× DGX Spark — GLM-5.3-Flash EXL3，1M ctx（僅此一組，無其他 Spark）
@@ -170,13 +170,13 @@ pnpm --filter @socrates/server run gen-config
 
 ### 平台憑證（platform credentials）
 
-| 事實              | 內容                                                                                                                                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 憑證宣告          | YAML 的 `credential: platform`＋`baseUrlEnv`（目前唯一：`DGX_BASE_URL`）                                                                                                                                    |
-| 解析範圍          | `envSecretOf` port（`packages/gateway/src/endpoint.ts`）**只解析 YAML 宣告的 env 名**——pi builtin keys（`OPENROUTER_API_KEY` 等）一律 undefined：teacher key 缺失時誠實失敗，不靜默吃平台 key               |
-| production 值     | text bindings 的值來自 config 本身（`loadEnv` 只在 dev 生效）；**`cf deploy --secrets-file` 只上傳 secrets，不設 text bindings**（cf CLI 驗證，2026-11-09）。`DGX_BASE_URL` production 預設空＝該腿自動跳過 |
-| secrets           | `AUTH_SECRET`／`BYOK_ENC_KEY`／`SEED_TOKEN`（`bindings.secret()`）走 `--secrets-file`——見 [`guides/deployment.md`](../guides/deployment.md#secrets)                                                         |
-| 新增 api-key 腿時 | YAML 宣告 provider＋credential env 名 → `cloudflare.config.ts` 加 `bindings.secret()` → secrets-file 餵值 → `defaults.availability`（或 traffic class）加入該腿                                             |
+| 事實              | 內容                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 憑證宣告          | YAML 的 `credential: platform`＋`baseUrlEnv`（機制保留，目前無使用者——未來 self-hosted 端點的接入方式見文件開頭說明：需 admin custom URL 機制另案設計）                                                         |
+| 解析範圍          | `envSecretOf` port（`packages/gateway/src/endpoint.ts`）**只解析 YAML 宣告的 env 名**——pi builtin keys（`OPENROUTER_API_KEY` 等）一律 undefined：teacher key 缺失時誠實失敗，不靜默吃平台 key                   |
+| production 值     | text bindings 的值來自 config 本身（`loadEnv` 只在 dev 生效）；**`cf deploy --secrets-file` 只上傳 secrets，不設 text bindings**（cf CLI 驗證，2026-11-09）。text bindings 的 production 值預設空＝該腿自動跳過 |
+| secrets           | `AUTH_SECRET`／`BYOK_ENC_KEY`／`SEED_TOKEN`（`bindings.secret()`）走 `--secrets-file`——見 [`guides/deployment.md`](../guides/deployment.md#secrets)                                                             |
+| 新增 api-key 腿時 | YAML 宣告 provider＋credential env 名 → `cloudflare.config.ts` 加 `bindings.secret()` → secrets-file 餵值 → `defaults.availability`（或 traffic class）加入該腿                                                 |
 
 ### Teacher keys（老師自帶 key）
 
