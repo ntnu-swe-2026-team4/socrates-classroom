@@ -68,6 +68,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const AdminSystemTopicSchema = TopicSchema.extend({
+  classroomId: z.null(),
+  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+});
+export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
+
 export const JoinInfoSchema = z.object({
   code: z.string(),
   classroomName: z.string(),
@@ -465,6 +471,12 @@ export const TopicCreateInputSchema = z.object({
   axesLang: LangSchema.optional(),
 });
 export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
+export const AdminSystemTopicInputSchema = TopicCreateInputSchema.omit({ axesLang: true }).extend({
+  summary: TopicCreateInputSchema.shape.summary.nullable(),
+  axesSourceLang: LangSchema.optional(),
+});
+export type AdminSystemTopicInput = z.input<typeof AdminSystemTopicInputSchema>;
+
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
 });

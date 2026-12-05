@@ -3,6 +3,7 @@ import {
   classroomTopicsOptions,
   classroomTopicsScopeOptions,
   classroomsOptions,
+  classroomsScopeOptions,
   clientConfigOptions,
   topicsOptions,
 } from "@/api/queries";
@@ -282,7 +283,7 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   const queryClient = useQueryClient();
   const [sourceClassroom, setSourceClassroom] = useState("");
   const system = useQuery(topicsOptions(lang));
-  const rooms = useQuery(classroomsOptions);
+  const rooms = useQuery(classroomsOptions(lang));
   const others = (rooms.data ?? []).filter((room) => room.role === "teacher" && room.id !== classroomId);
   const otherTopics = useQuery(classroomTopicsOptions(sourceClassroom || null, lang));
   const copy = useMutation({
@@ -405,7 +406,7 @@ export function StartActivity({
       setAxes(null);
       setAxesLang(undefined);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
         invalidateTopics(queryClient, classroomId),
       ]);
       onStarted(started);

@@ -20,6 +20,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   "admin_user.enable",
   "settings.report_axes",
   "notification.broadcast",
+  "system_topic.create",
+  "system_topic.update",
+  "system_topic.delete",
+  "system_topic.retry",
   "topic_translation.backfill",
   "topic_translation.source_language",
 ] as const;
@@ -38,16 +42,18 @@ export interface AdminActionEntry {
  * Batch-composable audit row. Summaries MUST be plain JSON without key
  * material — last4 only.
  */
-export function adminActionEntry(entry: AdminActionEntry): SqlEntry {
+export function adminActionEntry(entry: AdminActionEntry, condition?: SqlEntry): SqlEntry {
   return {
     sql: `INSERT INTO admin_actions (actor_id, action, target, before_json, after_json)
-          VALUES ($actor, $action, $target, $before, $after)`,
+          SELECT $auditActor, $auditAction, $auditTarget, $auditBefore, $auditAfter
+          ${condition ? `WHERE (${condition.sql})` : ""}`,
     params: {
-      actor: entry.actorId,
-      action: entry.action,
-      target: entry.target,
-      before: entry.before === undefined || entry.before === null ? null : JSON.stringify(entry.before),
-      after: entry.after === undefined || entry.after === null ? null : JSON.stringify(entry.after),
+      ...condition?.params,
+      auditActor: entry.actorId,
+      auditAction: entry.action,
+      auditTarget: entry.target,
+      auditBefore: entry.before === undefined || entry.before === null ? null : JSON.stringify(entry.before),
+      auditAfter: entry.after === undefined || entry.after === null ? null : JSON.stringify(entry.after),
     },
   };
 }

@@ -43,7 +43,7 @@ function ReportPage() {
   const err = report.isError && report.error instanceof ApiError ? report.error : null;
   const failed = err?.code === "report_failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
-  const rooms = useQuery({ ...classroomsOptions, enabled: failed });
+  const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: failed });
 
   if (report.isPending || (failed && (activity.isPending || rooms.isPending))) {
     return (
