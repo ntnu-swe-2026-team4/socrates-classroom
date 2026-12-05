@@ -50,7 +50,6 @@ async function actions(): Promise<Array<Record<string, unknown>>> {
   );
 }
 
-// Written JSON is enveloped ({ v: 1, data }); unwrap for payload assertions.
 function payload(column: unknown): unknown {
   return StoredAdminJsonCodec.decode(JSON.parse(String(column)));
 }
