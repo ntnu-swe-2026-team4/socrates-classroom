@@ -1,7 +1,3 @@
--- #638: add the asynchronous report lifecycle — a run flips pending ->
--- generating (with the ISO timestamp the status API exposes as startedAt)
--- while it is in flight. Recreate the table to widen the status CHECK; D1
--- cannot ALTER a CHECK constraint.
 CREATE TABLE reports_new (
   activity_id     TEXT PRIMARY KEY REFERENCES activities(id) ON DELETE CASCADE,
   status          TEXT NOT NULL CHECK (status IN ('pending', 'generating', 'partial', 'ready', 'failed')),
