@@ -24,15 +24,10 @@ const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus
   failed: ["pending"],
 };
 
-/**
- * Flip a freshly started run into `generating` with the ISO timestamp the
- * status API exposes as `startedAt`. Best-effort: a superseded episode's CAS
- * miss leaves the newer episode's row untouched.
- */
 export async function markReportGenerating(db: Db, activityId: string, episode: number, at: string): Promise<void> {
   await run(
     db,
-    `UPDATE reports SET status = 'generating', started_at = $at
+    `UPDATE reports SET status = 'generating', started_at = COALESCE(started_at, $at)
      WHERE activity_id = $id AND run_episode = $episode AND status IN ('pending', 'generating')`,
     { id: activityId, episode, at },
   );
@@ -57,10 +52,9 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
     `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
      VALUES ($id, 'pending', 1, $at, $at)
      ON CONFLICT(activity_id) DO UPDATE SET
-       status = 'pending', run_episode = reports.run_episode + 1, teacher_report = NULL, student_reports = NULL, updated_at = $at
+       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, updated_at = $at
      WHERE reports.status <> 'ready'
      RETURNING run_episode`,
-    { id: activityId, at },
   );
   if (row) return { status: "reset", episode: row.run_episode };
   return { status: "already_ready" };
