@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
-import { byCodeUnit } from "@socrates/contract";
+import { byCodeUnit, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
@@ -74,7 +74,7 @@ async function slotsOf(activityId: string): Promise<{ maxSlots: number; slots: S
 async function connect(thread: string, cookie: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -222,10 +222,10 @@ describe("test mode (#134): parallel dialogues and report", () => {
 
     const socket = await connect(`${activityId}:${must(slots[0], "slot 0").id}`, teacher);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我說完了" }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "我說完了" } }));
     await rx.until((f) => {
       const entries = latestView(f)?.entries ?? [];
       const proposed = entries.findIndex((entry) => entry.kind === "app.conclusion_proposed");
@@ -233,8 +233,8 @@ describe("test mode (#134): parallel dialogues and report", () => {
     });
     expect(await concludedOf(0)).toBeNull();
 
-    socket.send(JSON.stringify({ type: "conclude", id: "c1" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "c1"));
+    socket.send(JSON.stringify({ id: "c1", method: "conclude", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "c1" && m.method === "conclude"));
     await expect.poll(() => concludedOf(0), { timeout: 15_000, interval: 500 }).toEqual(expect.any(String));
     expect(await concludedOf(1)).toBeNull();
     socket.close();
@@ -258,9 +258,9 @@ describe("test mode (#134): parallel dialogues and report", () => {
 
     const first = await connect(`${activityId}:${slots[0]?.id}`, teacher);
     const rx = frames(first);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    first.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    first.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
     const transcript = latestAssistantText(rx.list);
     expect(transcript).toContain("問題甲");
     expect(transcript).not.toContain("問題乙");
@@ -270,9 +270,9 @@ describe("test mode (#134): parallel dialogues and report", () => {
     const student = (await registerStudent(code, "不能進 slot 的成員")).cookie;
     const intruder = await connect(`${activityId}:${slots[1]?.id}`, student);
     const intruderRx = frames(intruder);
-    intruder.send(JSON.stringify({ type: "watch" }));
+    intruder.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await intruderRx.until((f) => f.length > 0 || intruder.readyState === WebSocket.CLOSED);
-    expect(intruderRx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(intruderRx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     intruder.close();
 
     const finish = await call(`/api/activities/${activityId}/finish`, {

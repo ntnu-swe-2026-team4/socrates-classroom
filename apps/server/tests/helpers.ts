@@ -26,7 +26,13 @@ import { run } from "@socrates/lib/d1";
 import { resetReport } from "@socrates/classroom/report-store";
 import type { ClassroomEnv } from "@socrates/classroom/env";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
-import type { ServerMessage } from "@socrates/contract";
+import {
+  SOCRATES_WS_PROTOCOL,
+  type ServerMessage,
+  type WsErrorResponse,
+  type WsMethod,
+  type WsOkResponse,
+} from "@socrates/contract";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { Registry } from "@earendil-works/pi-durable";
 import type { ReportRunner } from "@socrates/classroom/report-runner";
@@ -117,8 +123,8 @@ export function assistantText(view: ConversationView): string {
 export function latestView(list: ServerMessage[]): ConversationView | undefined {
   let view: ConversationView | undefined;
   for (const frame of list) {
-    if (frame.type === "view") view = frame.view;
-    if (frame.type === "ops" && view) view = applyImmutable(view, frame.ops);
+    if (frame.type === "event" && frame.event === "view") view = frame.view;
+    if (frame.type === "event" && frame.event === "ops" && view) view = applyImmutable(view, frame.ops);
   }
   return view;
 }
@@ -280,7 +286,7 @@ export async function classroomWithActivity(
 export async function speak(thread: string, cookie: string, question: string): Promise<void> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -288,11 +294,11 @@ export async function speak(thread: string, cookie: string, question: string): P
   const socket = must(response?.webSocket, "chat websocket");
   socket.accept();
   const rx = frames(socket);
-  await rx.until((f) => f.some((m) => m.type === "hello"));
-  socket.send(JSON.stringify({ type: "watch" }));
-  await rx.until((f) => f.some((m) => m.type === "view"));
-  socket.send(JSON.stringify({ type: "submit", id: "s1", input: question }));
-  await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+  socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+  socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: question } }));
+  await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
   await rx.until((f) => latestAssistantText(f).includes("直覺判斷"));
   socket.close();
 }
@@ -361,10 +367,34 @@ export function forgedAs<T>(value: unknown): T {
   return value as T;
 }
 
-export type ResultFrame = Extract<ServerMessage, { type: "result" }>;
+export type ResultFrame<M extends WsMethod = WsMethod> = Extract<WsOkResponse, { method: M }>;
 
-export function resultFrameOf(list: ServerMessage[], id: string): ResultFrame | undefined {
-  return list.find((message): message is ResultFrame => message.type === "result" && message.id === id);
+export function resultFrameOf<M extends WsMethod>(
+  list: ServerMessage[],
+  id: string,
+  method: M,
+): ResultFrame<M> | undefined {
+  return list.find(
+    (message): message is ResultFrame<M> =>
+      message.type === "response" && message.ok && message.id === id && message.method === method,
+  );
+}
+
+export function errorFrameOf(list: ServerMessage[], id: string): WsErrorResponse | undefined {
+  return list.find(
+    (message): message is WsErrorResponse => message.type === "response" && !message.ok && message.id === id,
+  );
+}
+
+export function isHelloEvent(
+  message: ServerMessage | null,
+): message is Extract<ServerMessage, { type: "event"; event: "hello" }> {
+  return message?.type === "event" && message.event === "hello";
+}
+
+export function isEventOf<E extends Extract<ServerMessage, { type: "event" }>["event"]>(event: E) {
+  return (message: ServerMessage | null): message is Extract<ServerMessage, { type: "event"; event: E }> =>
+    message?.type === "event" && message.event === event;
 }
 
 export function symbolValue<T>(obj: object, key: symbol): T | undefined {

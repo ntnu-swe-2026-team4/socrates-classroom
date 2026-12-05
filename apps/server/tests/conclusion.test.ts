@@ -3,17 +3,26 @@ import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { type ConclusionState, conclusionOf, type ServerMessage, transition } from "@socrates/contract";
+import {
+  type ConclusionState,
+  conclusionOf,
+  SOCRATES_WS_PROTOCOL,
+  type ServerMessage,
+  transition,
+} from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import {
   call,
   classroomWithActivity,
   cookieOf,
+  errorFrameOf,
   field,
   frames,
+  isHelloEvent,
   latestView,
   must,
   participantIdOf,
+  resultFrameOf,
   rows,
   str,
 } from "./helpers";
@@ -28,7 +37,9 @@ let liveActivityId: string;
 
 async function connect(path: string, cookie: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/${path}`, { headers: { Upgrade: "websocket", Cookie: cookie } }),
+    new Request(`https://example.com/agents/${path}`, {
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
+    }),
     env,
   );
   expect(response?.status).toBe(101);
@@ -40,37 +51,43 @@ async function connect(path: string, cookie: string): Promise<WebSocket> {
 async function open(path: string, cookie: string) {
   const socket = await connect(path, cookie);
   const rx = frames(socket);
-  await rx.until((f) => f.some((m) => m.type === "hello"));
-  socket.send(JSON.stringify({ type: "watch" }));
-  await rx.until((f) => f.some((m) => m.type === "view"));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+  socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
   return { socket, rx };
 }
 
 function helloConclusion(list: ServerMessage[]): string | undefined {
-  const hello = list.find((m) => m.type === "hello");
-  return hello?.type === "hello" ? hello.conclusion : undefined;
+  const hello = list.find(isHelloEvent);
+  return hello?.conclusion;
 }
 
 function outcomeOf(list: ServerMessage[], id: string): ServerMessage | undefined {
-  return list.find((m) => (m.type === "result" || m.type === "error") && m.id === id);
+  return list.find((m) => m.type === "response" && m.id === id);
 }
 
 function errorCode(message: ServerMessage | undefined): string | undefined {
-  return message?.type === "error" ? message.code : undefined;
+  return message?.type === "response" && !message.ok ? message.error.code : undefined;
 }
 
 function hasEntry(list: ServerMessage[], kind: string): boolean {
   return latestView(list)?.entries.some((entry) => entry.kind === kind) ?? false;
 }
 
-async function send(rx: ReturnType<typeof frames>, socket: WebSocket, message: Record<string, unknown>, id: string) {
-  socket.send(JSON.stringify({ ...message, id }));
+async function send(
+  rx: ReturnType<typeof frames>,
+  socket: WebSocket,
+  method: string,
+  params: Record<string, unknown>,
+  id: string,
+) {
+  socket.send(JSON.stringify({ id, method, params }));
   await rx.until((f) => outcomeOf(f, id) !== undefined);
   return outcomeOf(rx.list, id);
 }
 
 async function propose(rx: ReturnType<typeof frames>, socket: WebSocket, id: string) {
-  await send(rx, socket, { type: "submit", input: "我說完了" }, id);
+  await send(rx, socket, "submit", { input: "我說完了" }, id);
   await rx.until((f) => {
     const entries = latestView(f)?.entries ?? [];
     const proposed = entries.findIndex((entry) => entry.kind === "app.conclusion_proposed");
@@ -80,7 +97,7 @@ async function propose(rx: ReturnType<typeof frames>, socket: WebSocket, id: str
 
 async function submitWhenIdle(rx: ReturnType<typeof frames>, socket: WebSocket, input: string, id: string) {
   for (let attempt = 0; attempt < 20; attempt++) {
-    const outcome = await send(rx, socket, { type: "submit", input }, `${id}-${attempt}`);
+    const outcome = await send(rx, socket, "submit", { input }, `${id}-${attempt}`);
     if (errorCode(outcome) !== "ConversationBusy") return outcome;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -158,14 +175,14 @@ describe("conclusion state machine (open → proposed → concluded)", () => {
 describe("dialogue conclusion (#433: the model proposes, the student ends, the thread locks)", () => {
   it("registers propose_conclusion and refuses to conclude without a pending proposal", async () => {
     const { socket, rx } = await open(must(threads[0], "thread 0"), must(cookies[0], "cookie 0"));
-    const hello = rx.list.find((m) => m.type === "hello");
-    expect(hello?.type === "hello" ? hello.tools.map((tool) => tool.name) : []).toContain("propose_conclusion");
+    const hello = rx.list.find(isHelloEvent);
+    expect(hello === undefined ? [] : hello.tools.map((tool) => tool.name)).toContain("propose_conclusion");
     expect(helloConclusion(rx.list)).toBe("open");
 
-    expect(errorCode(await send(rx, socket, { type: "conclude" }, "c1"))).toBe("NoConclusionProposal");
-    expect(outcomeOf(rx.list, "c1")?.type).toBe("error");
-    const submitted = await send(rx, socket, { type: "submit", input: "我覺得要看情況" }, "s1");
-    expect(submitted?.type).toBe("result");
+    expect(errorCode(await send(rx, socket, "conclude", {}, "c1"))).toBe("NoConclusionProposal");
+    expect(errorFrameOf(rx.list, "c1")?.error.code).toBe("NoConclusionProposal");
+    const submitted = await send(rx, socket, "submit", { input: "我覺得要看情況" }, "s1");
+    expect(submitted?.type === "response" && submitted.ok).toBe(true);
     socket.close();
   }, 30_000);
 
@@ -173,18 +190,20 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     const { socket, rx } = await open(must(threads[1], "thread 1"), must(cookies[1], "cookie 1"));
     await propose(rx, socket, "s1");
 
-    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await send(rx, socket, "conclude", {}, "c1");
+    expect(resultFrameOf(rx.list, "c1", "conclude")?.value.concluded).toBe(true);
     await rx.until((f) => hasEntry(f, "app.concluded"));
-    expect(await send(rx, socket, { type: "conclude" }, "c2")).toMatchObject({ type: "result", result: true });
+    await send(rx, socket, "conclude", {}, "c2");
+    expect(resultFrameOf(rx.list, "c2", "conclude")?.value.concluded).toBe(true);
 
-    expect(errorCode(await send(rx, socket, { type: "submit", input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
-    expect(errorCode(await send(rx, socket, { type: "btw" }, "b1"))).toBe("DialogueConcluded");
+    expect(errorCode(await send(rx, socket, "submit", { input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
+    expect(errorCode(await send(rx, socket, "btw", {}, "b1"))).toBe("DialogueConcluded");
     socket.close();
 
     const again = await open(must(threads[1], "thread 1"), must(cookies[1], "cookie 1"));
     expect(helloConclusion(again.rx.list)).toBe("concluded");
     expect(hasEntry(again.rx.list, "app.concluded")).toBe(true);
-    expect(errorCode(await send(again.rx, again.socket, { type: "submit", input: "重新連線" }, "s3"))).toBe(
+    expect(errorCode(await send(again.rx, again.socket, "submit", { input: "重新連線" }, "s3"))).toBe(
       "DialogueConcluded",
     );
     again.socket.close();
@@ -196,10 +215,11 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     const second = await open(must(threads[2], "thread 2"), must(cookies[2], "cookie 2"));
     expect(helloConclusion(second.rx.list)).toBe("proposed");
     second.socket.close();
-    expect((await submitWhenIdle(rx, socket, "等等，我還有理由", "s2"))?.type).toBe("result");
+    expect((await submitWhenIdle(rx, socket, "等等，我還有理由", "s2"))?.type === "response").toBe(true);
     await rx.until((f) => latestView(f)?.entries.at(-1)?.kind !== "pi.user");
 
-    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await send(rx, socket, "conclude", {}, "c1");
+    expect(resultFrameOf(rx.list, "c1", "conclude")?.value.concluded).toBe(true);
     expect(errorCode(await submitWhenIdle(rx, socket, "還有一件事", "s3"))).toBe("DialogueConcluded");
     socket.close();
   }, 30_000);
@@ -221,7 +241,8 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
       .toBe(true);
     expect(field(await studentOf(0), "conclusionProposed")).toBe(false);
 
-    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
+    await send(rx, socket, "conclude", {}, "c1");
+    expect(resultFrameOf(rx.list, "c1", "conclude")?.value.concluded).toBe(true);
     await expect
       .poll(async () => field(await studentOf(3), "status"), { timeout: 15_000, interval: 500 })
       .toBe("concluded");
@@ -233,8 +254,9 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
   it("solo threads conclude and lock the same way", async () => {
     const { socket, rx } = await open(soloThread, soloCookie);
     await propose(rx, socket, "s1");
-    expect(await send(rx, socket, { type: "conclude" }, "c1")).toMatchObject({ type: "result", result: true });
-    expect(errorCode(await send(rx, socket, { type: "submit", input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
+    await send(rx, socket, "conclude", {}, "c1");
+    expect(resultFrameOf(rx.list, "c1", "conclude")?.value.concluded).toBe(true);
+    expect(errorCode(await send(rx, socket, "submit", { input: "還有一件事" }, "s2"))).toBe("DialogueConcluded");
     socket.close();
   }, 30_000);
 });

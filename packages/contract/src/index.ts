@@ -809,7 +809,41 @@ export class ApiError extends Error {
 
 export * from "./reports";
 export * from "./conclusion";
-export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
+export {
+  SOCRATES_WS_PROTOCOL,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  WS_SHARED_ERROR_CODES,
+  WS_ERROR_CODES,
+  WsEntryIdSchema,
+  WsMethods,
+  WsRequestFrameSchema,
+  WsServerMessageSchema,
+  WsSettledOutcomeSchema,
+  parseServerMessage,
+  parseWsRequest,
+  requestedProtocols,
+  wsRequest,
+  WsCallError,
+  WsPendingCalls,
+  type ServerMessage,
+  type WsErrorCode,
+  type WsErrorResponse,
+  type WsHandlerOf,
+  type WsMethod,
+  type WsMethodErrorCode,
+  type WsMethodHandlers,
+  type WsOkResponse,
+  type WsParams,
+  type WsRequestFrame,
+  type WsRequestIssue,
+  type WsRequestParseResult,
+  type WsResult,
+  type WsServerEvent,
+  type WsSettledOutcome,
+  type WsSharedErrorCode,
+  type WsValue,
+} from "./ws";
 
 export {
   CalendarEventCreateInputSchema,

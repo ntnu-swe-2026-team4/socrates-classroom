@@ -1,6 +1,7 @@
 import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { PiHarness, PiOperationResult, PiSession } from "agents/harness/pi";
 import type { DurableObjectStorage } from "@cloudflare/workers-types";
+import type { WsSettledOutcome } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import { failureKey, RunDeadlineTracker, RUN_DEADLINE_JOB, type RunFailure } from "../src/dialogue-core";
 import { ROOT_SESSION } from "agents/harness/pi";
@@ -67,10 +68,19 @@ class FakeSession {
   get waitCount(): number {
     return this.#waitCount;
   }
-  wait(operationId: string): Promise<PiOperationResult> {
+  wait(operationId: string, signal?: AbortSignal): Promise<PiOperationResult> {
     this.#waitCount++;
-    return new Promise((resolve) => {
-      this.#waits.set(operationId, resolve);
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new Error("The operation wait was aborted"));
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.#waits.set(operationId, (result) => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(result);
+      });
     });
   }
   waitRegistered(operationId: string): boolean {
@@ -103,11 +113,12 @@ function trackerOf(
   kv: FakeKv,
   session: (id: string) => object,
   notify: (session: string, jobId: string) => void = () => {},
+  notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void = () => {},
 ): RunDeadlineTracker {
   const lifecycle = { jobs } as unknown as Lifecycle;
   const storage = { kv } as unknown as DurableObjectStorage;
   const harness = { session } as unknown as PiHarness;
-  return new RunDeadlineTracker(() => lifecycle, storage, harness, notify);
+  return new RunDeadlineTracker(() => lifecycle, storage, harness, notify, notifySettled);
 }
 
 function waitUntilCollector(): { collected: Promise<unknown>[]; waitUntil: (p: Promise<unknown>) => void } {
@@ -409,5 +420,151 @@ describe("RunDeadlineTracker", () => {
     expect(notified).toEqual([]);
     expect(kv.map.size).toBe(0);
     expect(jobs.jobs.size).toBe(0);
+  });
+
+  it("a completed run emits one settled outcome with the answer text", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const settled: Array<{ session: string; operationId: string; outcome: WsSettledOutcome }> = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      () => {},
+      (s, op, outcome) => settled.push({ session: s, operationId: op, outcome }),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const checking = tracker.checkRun(job);
+    await settleWhenRegistered(session, {
+      operationId: "op-1",
+      session: ROOT_SESSION,
+      status: "done",
+      text: "你的直覺是什麼？",
+    });
+    await checking;
+    expect(settled).toEqual([
+      { session: ROOT_SESSION, operationId: "op-1", outcome: { status: "done", text: "你的直覺是什麼？" } },
+    ]);
+    expect(jobs.canceled).toEqual([job.id]);
+  });
+
+  it("an aborted run emits settled aborted without a failure record", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const settled: WsSettledOutcome[] = [];
+    const notified: string[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      (s, id) => notified.push(`${s}:${id}`),
+      (_session, _operationId, outcome) => settled.push(outcome),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const checking = tracker.checkRun(job);
+    await settleWhenRegistered(session, {
+      operationId: "op-1",
+      session: ROOT_SESSION,
+      status: "unanswered",
+      reason: "aborted",
+    });
+    await checking;
+    expect(settled).toEqual([{ status: "aborted" }]);
+    expect(notified).toEqual([]);
+    expect(kv.map.size).toBe(0);
+  });
+
+  it("a deadline hit emits settled unanswered with reason deadline plus the failure broadcast", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const settled: WsSettledOutcome[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      () => {},
+      (_session, _operationId, outcome) => settled.push(outcome),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 1_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const checking = tracker.checkRun(job);
+    await checking;
+    expect(settled).toEqual([{ status: "unanswered", reason: "deadline" }]);
+    expect(kv.map.has(failureKey(ROOT_SESSION))).toBe(true);
+  });
+
+  it("an idempotent re-ack (accepted false) still gets a deadline job and a settled replay", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const settled: WsSettledOutcome[] = [];
+    const session = new FakeSession();
+    session.submit = async () => ({ operationId: "op-1", session: ROOT_SESSION, accepted: false });
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      () => {},
+      (_session, _operationId, outcome) => settled.push(outcome),
+    );
+    const { collected, waitUntil } = waitUntilCollector();
+    const receipt = await tracker.submitWithDeadline(
+      session as unknown as PiSession,
+      "重送",
+      { whenBusy: "reject", operationId: "op-1" },
+      waitUntil,
+    );
+    expect(receipt.accepted).toBe(false);
+    expect(jobs.pushed).toHaveLength(1);
+    expect(collected).toHaveLength(1);
+    await settleWhenRegistered(session, {
+      operationId: "op-1",
+      session: ROOT_SESSION,
+      status: "done",
+      text: "已完成的回答",
+    });
+    await Promise.all(collected);
+    expect(settled).toEqual([{ status: "done", text: "已完成的回答" }]);
+  });
+
+  it("a never-submitted operation emits no settled event (#597)", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const settled: WsSettledOutcome[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      () => {},
+      (_session, _operationId, outcome) => settled.push(outcome),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "never-submitted" },
+    });
+    const checking = tracker.checkRun(job);
+    await settleWhenRegistered(session, {
+      operationId: "never-submitted",
+      session: ROOT_SESSION,
+      status: "unanswered",
+      reason: "not_found",
+    });
+    await checking;
+    expect(settled).toEqual([]);
   });
 });

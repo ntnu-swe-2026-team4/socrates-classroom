@@ -10,15 +10,21 @@ import { WS_MAX_RETRIES, useOnUnmount } from "@/hooks/useSubscription";
 import {
   ConversationTranscript,
   type ConversationView,
-  type Cursor,
   type EntryId,
   type EntryRecord,
-  type Page,
   type TranscriptItem,
   type TranscriptView,
 } from "@earendil-works/pi-durable";
-import type { ClientMessage, ConclusionKind } from "@socrates/contract";
-import { conclusionOf, parseServerMessage } from "@socrates/contract";
+import {
+  SOCRATES_WS_PROTOCOL,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  WsCallError,
+  WsPendingCalls,
+  type ConclusionKind,
+  parseServerMessage,
+} from "@socrates/contract";
+import { conclusionOf } from "@socrates/contract";
 
 export type DialoguePhase = "idle" | "thinking" | "streaming" | "speaking";
 export type DialogueAgent = "chat" | "solo-chat";
@@ -68,6 +74,10 @@ export type WindowedEntry = Pick<EntryRecord, "id" | "kind" | "model">;
 
 const ANSWER_STOP_REASONS = new Set(["stop", "length"]);
 
+function canSend(value: unknown): value is { send: (data: string) => void } {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "send") === "function";
+}
+
 export function intermediateAssistant(entry: WindowedEntry): boolean {
   const message = entry.model?.[0];
   if (message?.role !== "assistant") return false;
@@ -84,10 +94,6 @@ export function answered(entries: readonly WindowedEntry[]): boolean {
   return entries.some(
     (entry) => entry.kind === "pi.assistant" && !intermediateAssistant(entry) && textOf(entry.model?.[0]).trim() !== "",
   );
-}
-
-function canSend(value: unknown): value is { send: (data: string) => void } {
-  return typeof value === "object" && value !== null && typeof Reflect.get(value, "send") === "function";
 }
 
 export function runFailureOf(view: ConversationView | null): unknown {
@@ -169,7 +175,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const [ttsFailed, setTtsFailed] = useState(false);
   const [ttsSkipped, setTtsSkipped] = useState(false);
   const [knownConclusion, setKnownConclusion] = useState<ConclusionKind>("open");
-  const concludeRef = useRef<string | null>(null);
+  const concludeRef = useRef(false);
   const viewRef = useRef<ConversationView | null>(null);
   const socketRef = useRef<{ send: (data: string) => void; readyState: number; OPEN: number } | null>(null);
   const pendingRef = useRef<string | null>(null);
@@ -183,22 +189,17 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const playedEmotionRef = useRef<EntryId | null>(null);
   const [sentAutoSend, setSentAutoSend] = useState<string | null>(null);
   if (sentAutoSend !== null && !options?.autoSend) setSentAutoSend(null);
-  const entriesWaiters = useRef(
-    new Map<string, { resolve: (page: Page<EntryRecord, Cursor>) => void; reject: (reason: Error) => void }>(),
-  );
+  const [pendingCalls] = useState(() => new WsPendingCalls());
+  const transmit = useCallback((frame: string): boolean => {
+    const target = socketRef.current;
+    if (target === null || target.readyState !== target.OPEN) return false;
+    target.send(frame);
+    return true;
+  }, []);
   const loader = useCallback(
-    (query: { minEntryId?: EntryId; maxEntryId?: EntryId; order?: "ascending" | "descending" }, limit: number) => {
-      return new Promise<Page<EntryRecord, Cursor>>((resolve, reject) => {
-        if (socketRef.current === null || socketRef.current.readyState !== socketRef.current.OPEN) {
-          reject(new Error("socket_closed"));
-          return;
-        }
-        const id = crypto.randomUUID();
-        entriesWaiters.current.set(id, { resolve, reject });
-        socketRef.current.send(JSON.stringify({ type: "entries", id, query, limit } satisfies ClientMessage));
-      });
-    },
-    [],
+    (query: { minEntryId?: EntryId; maxEntryId?: EntryId; order?: "ascending" | "descending" }, limit: number) =>
+      pendingCalls.call("entries", { query, limit }, transmit),
+    [pendingCalls, transmit],
   );
   const transcriptRef = useRef<ConversationTranscript | null>(null);
   const [transcriptView, setTranscriptView] = useState<TranscriptView | null>(null);
@@ -261,12 +262,14 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       });
   }
 
-  function completePending() {
+  function completePending(finalText?: string) {
     pendingRef.current = null;
     setPendingView(false);
     setBaseline(null);
     failedInputRef.current = null;
-    const text = lastAssistantText(viewRef.current);
+    // The server's settled event carries the authoritative final text of this round;
+    // view-derived text is only a fallback (arbitration paths predate settled events).
+    const text = finalText ?? lastAssistantText(viewRef.current);
     if (text) {
       speakAnswer(text);
     } else {
@@ -327,7 +330,11 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     if (typeof raw !== "string") return;
     const frame = parseServerMessage(raw);
     if (frame === null) return;
-    switch (frame.type) {
+    if (frame.type === "response") {
+      pendingCalls.settle(frame);
+      return;
+    }
+    switch (frame.event) {
       case "hello": {
         setKnownConclusion(frame.conclusion);
         return;
@@ -345,7 +352,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         try {
           next = applyImmutable(base, frame.ops);
         } catch {
-          socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+          void pendingCalls.call("watch", {}, transmit).catch(() => {});
           return;
         }
         adopt(next);
@@ -357,64 +364,26 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         tryAutoSend();
         return;
       }
-      case "result": {
-        if (frame.id === concludeRef.current) {
-          concludeRef.current = null;
-          setKnownConclusion("concluded");
-          return;
-        }
-        const result = frame.result;
-        if (
-          result &&
-          typeof result === "object" &&
-          "operationId" in result &&
-          typeof result.operationId === "string" &&
-          "accepted" in result &&
-          typeof result.accepted === "boolean"
-        ) {
-          if (result.operationId === pendingAutoSend.current) {
-            pendingAutoSend.current = null;
-            if (result.accepted) {
-              options?.onAutoSent?.({ accepted: true });
-            } else {
-              setSentAutoSend(null);
-            }
-          }
-          if (!result.accepted && frame.id === pendingRef.current) completePending();
-          options?.onSubmitReceipt?.();
-          return;
-        }
-        const waiter = entriesWaiters.current.get(frame.id);
-        if (waiter === undefined) return;
-        entriesWaiters.current.delete(frame.id);
-        if (frame.result && typeof frame.result === "object" && "items" in frame.result) {
-          const items = frame.result.items;
-          const next = "next" in frame.result ? frame.result.next : undefined;
-          waiter.resolve({ items: Array.isArray(items) ? items : [], next });
-        } else {
-          waiter.reject(new Error("entries_result_invalid"));
-        }
+      case "run_failed": {
+        if (pendingRef.current !== null) failPending("llm_unavailable");
         return;
       }
-      case "error": {
-        const id = frame.id;
-        if (id === undefined) {
-          if (pendingRef.current !== null) failPending(frame.code ?? "llm_unavailable");
-          return;
+      case "settled": {
+        if (frame.operationId !== pendingRef.current) return;
+        if (frame.outcome.status === "done") {
+          // The settled event may arrive before this round's entries stream in, so speak the
+          // event's authoritative text rather than whatever the view currently holds.
+          completePending(frame.outcome.text.trim() || undefined);
+        } else if (frame.outcome.status === "unanswered") {
+          failPending("llm_unavailable");
+        } else {
+          pendingRef.current = null;
+          setPendingView(false);
+          setBaseline(null);
+          phaseRef.current = "idle";
+          setPhase("idle");
+          syncEmotion();
         }
-        const waiter = entriesWaiters.current.get(id);
-        if (waiter !== undefined) {
-          entriesWaiters.current.delete(id);
-          waiter.reject(new Error("entries_failed"));
-          return;
-        }
-        if (id === concludeRef.current) {
-          concludeRef.current = null;
-          if (frame.code === "DialogueConcluded") setKnownConclusion("concluded");
-          else setError({ code: frame.code ?? "llm_unavailable" });
-          return;
-        }
-        if (id === pendingRef.current) failPending(frame.code ?? "llm_unavailable");
         return;
       }
     }
@@ -425,11 +394,19 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     agent,
     name: dialogueName(agent, threadId, userId),
     query: { lang: locale },
+    protocols: SOCRATES_WS_PROTOCOL,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
-      if (canSend(event.target)) {
-        event.target.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
-      }
+      // The socket reference lands in socketRef one layout effect after mount; the open
+      // event's own target is the only sender guaranteed to exist at this moment.
+      const target = event.target;
+      void pendingCalls
+        .call("watch", {}, (frame) => {
+          if (!canSend(target)) return false;
+          target.send(frame);
+          return true;
+        })
+        .catch(() => {});
       queueMicrotask(() => tryAutoSend());
     },
     onMessage: (event) => onFrame(event.data),
@@ -437,8 +414,9 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       speechToken.current += 1;
       stopSpeech("dialogue");
     },
-    onClose: () => {
-      concludeRef.current = null;
+    onClose: (event) => {
+      if (event.code === WS_PROTOCOL_MISMATCH_CLOSE) setError({ code: WS_PROTOCOL_MISMATCH_REASON });
+      concludeRef.current = false;
       if (pendingAutoSend.current !== null && pendingRef.current !== null) {
         pendingAutoSend.current = null;
         pendingRef.current = null;
@@ -449,8 +427,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         phaseRef.current = "idle";
         setPhase("idle");
       }
-      for (const waiter of entriesWaiters.current.values()) waiter.reject(new Error("socket_closed"));
-      entriesWaiters.current.clear();
+      pendingCalls.failAll("socket closed");
       options?.onDisconnect?.();
     },
   });
@@ -483,8 +460,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     markIntent("dialogue");
     speechToken.current += 1;
     stopSpeech("dialogue");
-    const id = crypto.randomUUID();
-    pendingRef.current = id;
+    const opId = operationId ?? crypto.randomUUID();
+    pendingRef.current = opId;
     pendingAutoSend.current = operationId ?? null;
     sentOnceRef.current = true;
     setPendingView(true);
@@ -495,17 +472,46 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     setTtsSkipped(false);
     phaseRef.current = "thinking";
     setPhase("thinking");
-    socket.send(JSON.stringify({ type: "submit", id, input: trimmed, operationId } satisfies ClientMessage));
+    pendingCalls
+      .call("submit", { input: trimmed, operationId: opId }, transmit)
+      .then(() => {
+        if (pendingAutoSend.current === opId) {
+          pendingAutoSend.current = null;
+          options?.onAutoSent?.({ accepted: true });
+        }
+        options?.onSubmitReceipt?.();
+      })
+      .catch((error: unknown) => {
+        // A close-driven rejection (failAll on reconnect) is transient: the re-established
+        // watch re-arbitrates the run, so only surface errors delivered on an open socket.
+        if (socket.readyState !== WebSocket.OPEN || pendingRef.current !== opId) return;
+        if (pendingAutoSend.current === opId) {
+          pendingAutoSend.current = null;
+          setSentAutoSend(null);
+        }
+        failPending(error instanceof WsCallError ? error.code : "llm_unavailable");
+      });
     return true;
   }
 
   function conclude(): boolean {
     const socket = socketRef.current;
-    if (!socket || socket.readyState !== socket.OPEN || concludeRef.current !== null) return false;
-    const id = crypto.randomUUID();
-    concludeRef.current = id;
+    if (!socket || socket.readyState !== socket.OPEN || concludeRef.current) return false;
+    concludeRef.current = true;
     setError(null);
-    socket.send(JSON.stringify({ type: "conclude", id } satisfies ClientMessage));
+    pendingCalls
+      .call("conclude", {}, transmit)
+      .then(() => {
+        concludeRef.current = false;
+        setKnownConclusion("concluded");
+      })
+      .catch((error: unknown) => {
+        concludeRef.current = false;
+        if (socket.readyState !== WebSocket.OPEN) return;
+        const code = error instanceof WsCallError ? error.code : "llm_unavailable";
+        if (code === "DialogueConcluded") setKnownConclusion("concluded");
+        else setError({ code });
+      });
     return true;
   }
 
@@ -539,7 +545,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       options?.onAutoSent?.({ accepted: true });
     }
     if (pendingRef.current) {
-      socket.send(JSON.stringify({ type: "abort", id: pendingRef.current } satisfies ClientMessage));
+      void pendingCalls.call("abort", {}, transmit).catch(() => {});
       pendingRef.current = null;
       setPendingView(false);
       setBaseline(null);

@@ -30,7 +30,7 @@ vi.mock("agents/react", () => ({
 
 function emitView(entries: object[]) {
   agent.options?.onMessage?.({
-    data: JSON.stringify({ type: "view", view: { conversation: { id: 1 }, entries, docs: {} } }),
+    data: JSON.stringify({ type: "event", event: "view", view: { conversation: { id: 1 }, entries, docs: {} } }),
   });
 }
 

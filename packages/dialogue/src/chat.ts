@@ -67,7 +67,10 @@ export class Chat extends DurableObject<DialogueEnv> {
     this.ctx.storage,
     this.core.harness,
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
-    () => this.projection.schedule(),
+    (session, operationId, outcome) => {
+      this.sockets.notifySettled(session, operationId, outcome);
+      void this.projection.schedule();
+    },
   );
 
   readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);

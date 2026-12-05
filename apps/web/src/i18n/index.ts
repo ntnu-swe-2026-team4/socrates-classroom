@@ -418,6 +418,7 @@ const messages = {
     dlg_conclude_hint: "討論已告一段落，可以結束這次討論。",
     dlg_conclude: "結束討論",
     dlg_concluded: "討論已結束，對話已關閉。",
+    dlg_err_reload: "連線階段已過期，請重新載入頁面。",
     dlg_tts_failed: "語音播放失敗。",
     dlg_replay: "重播",
 
@@ -1361,6 +1362,7 @@ const messages = {
     dlg_conclude_hint: "The discussion has reached a natural close. You can end it now.",
     dlg_conclude: "End discussion",
     dlg_concluded: "The discussion has ended; the dialogue is closed.",
+    dlg_err_reload: "This session has expired. Reload the page to continue.",
     dlg_tts_failed: "Audio playback failed.",
     dlg_replay: "Replay",
 
@@ -2339,6 +2341,7 @@ const messages = {
     dlg_conclude_hint: "La discusión ha llegado a un cierre. Puedes terminarla ahora.",
     dlg_conclude: "Terminar la discusión",
     dlg_concluded: "La discusión ha terminado; el diálogo está cerrado.",
+    dlg_err_reload: "Esta sesión ha expirado. Recarga la página para continuar.",
     dlg_tts_failed: "Error al reproducir el audio.",
     dlg_replay: "Reproducir",
 

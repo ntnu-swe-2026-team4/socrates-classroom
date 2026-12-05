@@ -4,6 +4,7 @@ import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { pseudonymRanks } from "@socrates/classroom/report-runner";
 import { seedFixture } from "../src/seed";
 import {
@@ -47,7 +48,7 @@ async function joinInvite(token: string, name?: string): Promise<Response> {
 async function connect(thread: string, cookie: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -179,16 +180,16 @@ describe("activity invites", () => {
     const other = await joinGuest(classroomCode, "另一位訪客");
     const socket = await connect(`${activityId}:${other.participantId}`, cookie);
     const rx = frames(socket);
-    socket.send(JSON.stringify({ type: "watch" }));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await rx.until((f) => f.length > 0 || socket.readyState === WebSocket.CLOSED);
-    expect(rx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(rx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     socket.close();
 
     const forged = await connect(`${activityId}:${joinedId}`, other.cookie);
     const forgedRx = frames(forged);
-    forged.send(JSON.stringify({ type: "watch" }));
+    forged.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await forgedRx.until((f) => f.length > 0 || forged.readyState === WebSocket.CLOSED);
-    expect(forgedRx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(forgedRx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     forged.close();
   });
 
