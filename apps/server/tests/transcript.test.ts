@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readTranscript } from "@socrates/dialogue/chat";
-import { collapseViolations } from "@socrates/classroom/report-runner";
+import { collapseViolations } from "@socrates/classroom/report-pipeline";
 import { entryFixture as entry } from "./helpers";
 
 describe("readTranscript (transcript() is the raw entry scan)", () => {

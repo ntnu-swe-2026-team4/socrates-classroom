@@ -16,7 +16,6 @@ import {
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
-import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { createAI } from "agents/models/pi-ai";
@@ -24,6 +23,7 @@ import { aiRunOf } from "../ai-run";
 import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
 import { LEDGER_LEASE_TTL_MS } from "../gateway/ledger";
+import { classifyFailure } from "../gateway/failure-class";
 import { isKeyedCredential, Router, type RouteDecision } from "../gateway/router";
 import type {
   LlmCredentialRef,
@@ -125,45 +125,6 @@ function firstResolvable(models: MutableModels): Model<Api> | undefined {
   return undefined;
 }
 
-function registerDgx(ports: LlmEndpointPorts, models: MutableModels): void {
-  const def = gatewayConfig.providers["dgx-spark"];
-  const baseUrl = def?.baseUrlEnv ? ports.envSecretOf(def.baseUrlEnv) : undefined;
-  if (def?.kind !== "openai-completions" || !baseUrl) return;
-  const model = def.models?.[0];
-  if (!model) return;
-  if (model.contextWindow === undefined || model.maxTokens === undefined) {
-    throw new Error("providers.config.yaml: dgx-spark model requires contextWindow and maxTokens");
-  }
-  const provider = createProvider({
-    id: "dgx-spark",
-    name: "dgx-spark",
-    baseUrl,
-    auth: {
-      apiKey: {
-        name: "DGX (team-hosted, keyless)",
-        resolve: async () => ({ auth: { apiKey: "keyless" }, source: "keyless" }),
-      },
-    },
-    models: [
-      {
-        id: model.id,
-        name: model.id,
-        api: "openai-completions",
-        provider: "dgx-spark",
-        baseUrl,
-        reasoning: model.reasoning ?? false,
-        input: model.input ?? ["text"],
-        contextWindow: model.contextWindow,
-        maxTokens: model.maxTokens,
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        ...(def.compat ? { compat: def.compat } : {}),
-      },
-    ],
-    api: { "openai-completions": openAICompletionsApi() },
-  });
-  models.setProvider(provider);
-}
-
 function fauxBundleOf(tokensPerSecond?: number): ModelsBundle {
   const faux = fauxProvider(tokensPerSecond ? { tokensPerSecond, tokenSize: { min: 2, max: 4 } } : {});
   const models = createModels();
@@ -198,7 +159,6 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
     models.setProvider(wrapped);
     fallbackHead = models.getModel(head.provider, head.model);
   }
-  registerDgx(ports, models);
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf().default, faux: null };
 }
 
@@ -257,12 +217,12 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
 
 /**
  * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
- * transition. Terminal events settle in event order (done→ok, error→error/ok-for-abort); the
+ * transition. Terminal events settle in event order; the
  * finally covers every other exit (throw, consumer `.return()`, stream ending without a
  * terminal event). One stall guard covers the remaining way a stream dies: no event — before
  * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
- * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing settles
- * `error` once and aborts the provider request, so a consumer's pending `next()` unwinds
+ * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing aborts
+ * the provider request, so a consumer's pending `next()` unwinds
  * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
  * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
  * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
@@ -299,11 +259,11 @@ async function* groupStream(
     clearTimeout(timer);
     timer = null;
   };
-  const settleOnce = async (verdict: LlmVerdict): Promise<void> => {
+  const settleOnce = async (verdict: LlmVerdict, retryAfterMs: number | null = null): Promise<void> => {
     if (settled.kind === "settled") return;
     settled = { kind: "settled" };
     disarm();
-    if (decision) await context.router.settle(decision, verdict);
+    if (decision) await context.router.settle(decision, verdict, retryAfterMs);
   };
 
   /** One abort source for the provider request: the caller's signal plus the stall guard. */
@@ -316,7 +276,7 @@ async function* groupStream(
   const fireStall = (): void => {
     timer = null;
     if (settled.kind === "settled") return;
-    void settleOnce("error");
+    void settleOnce("general");
     stall.abort();
   };
 
@@ -335,14 +295,18 @@ async function* groupStream(
         if (decided && event.reason === "error" && carriesUsage(event.error)) {
           await recordKeyedUsageSafe(context, decided, event.error);
         }
-        await settleOnce(event.reason === "aborted" ? "ok" : "error");
+        if (event.reason === "aborted") await settleOnce("ok");
+        else {
+          const { failureClass, retryAfterMs } = classifyFailure(event.error);
+          await settleOnce(failureClass, retryAfterMs);
+        }
       }
       yield event;
     }
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    await settleOnce("error");
+    await settleOnce("general");
   }
 }
 

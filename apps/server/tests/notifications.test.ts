@@ -87,6 +87,10 @@ describe("notifications feed and read watermark (#239)", () => {
 
   test("a new announcement after seen becomes unread again", async () => {
     await call("/api/notifications/seen", { method: "POST", headers: { Cookie: student } });
+    // The watermark comparison is ms-resolution and an item stamped at the
+    // watermark counts as read (#603); keep the compose strictly after it so
+    // the boundary instant itself cannot flake the assertion under load.
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await compose(admin, `新未讀 ${Date.now()}`);
     expect((await feed(student)).unread).toBe(1);
   });

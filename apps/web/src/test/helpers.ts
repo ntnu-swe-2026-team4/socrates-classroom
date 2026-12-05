@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import { parseWsRequest, SOCRATES_WS_PROTOCOL, type ServerMessage, type WsRequestFrame } from "@socrates/contract";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
 import type { Op } from "@earendil-works/chord/delta";
 
@@ -26,29 +26,13 @@ export function fakeStream(trackStop: () => void): MediaStream {
   return { getTracks: () => [track] } as unknown as MediaStream;
 }
 
-// Client frames come back as parsed JSON with a verified discriminant; the
-// per-variant payload is the submitter's own contract, re-checked by the hook.
-export function clientFrames(sent: readonly string[]): ClientMessage[] {
-  const frames: ClientMessage[] = [];
+// Client frames come back parsed and schema-verified through the contract's
+// own request parser, so a test only ever sees frames the server would accept.
+export function clientFrames(sent: readonly string[]): WsRequestFrame[] {
+  const frames: WsRequestFrame[] = [];
   for (const raw of sent) {
-    let frame: unknown;
-    try {
-      frame = JSON.parse(raw);
-    } catch {
-      continue;
-    }
-    if (typeof frame !== "object" || frame === null) continue;
-    const type: unknown = Reflect.get(frame, "type");
-    const id: unknown = Reflect.get(frame, "id");
-    if (type === "abort" && (id === undefined || typeof id === "string")) {
-      frames.push({ type: "abort", ...(typeof id === "string" ? { id } : {}) });
-    } else if (type === "btw" && (id === undefined || typeof id === "string")) {
-      frames.push({ type: "btw", ...(typeof id === "string" ? { id } : {}) });
-    } else if (type === "submit" && typeof Reflect.get(frame, "input") !== "undefined") {
-      frames.push(frame as ClientMessage);
-    } else if (type === "watch" || type === "entries") {
-      frames.push(frame as ClientMessage);
-    }
+    const parsed = parseWsRequest(raw);
+    if (parsed.ok) frames.push(parsed.request);
   }
   return frames;
 }
@@ -80,11 +64,25 @@ export function viewOf(entries: readonly EntryRecord[], before?: number): Conver
   };
 }
 
-export function viewFrame(entries: readonly EntryRecord[], before?: number): ServerMessage {
-  return { type: "view", view: viewOf(entries, before) };
+export function helloFrame(): ServerMessage {
+  return { type: "event", event: "hello", protocol: SOCRATES_WS_PROTOCOL, tools: [], conclusion: "open" };
 }
 
-export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {}): ServerMessage {
+export function cursorOf(entries: readonly EntryRecord[], before?: number): number {
+  return entries.at(-1)?.id ?? before ?? 0;
+}
+
+export function viewFrame(entries: readonly EntryRecord[], before?: number, seq = 0): ServerMessage {
+  return {
+    type: "event",
+    event: "view",
+    seq,
+    cursor: cursorOf(entries, before),
+    view: viewOf(entries, before),
+  };
+}
+
+export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {}, from = 0): ServerMessage {
   const reset: Op = [
     "r",
     {
@@ -93,5 +91,12 @@ export function opsFrame(entries: readonly EntryRecord[], docs: JsonObject = {})
       docs,
     },
   ];
-  return { type: "ops", ops: [reset] };
+  return {
+    type: "event",
+    event: "ops",
+    from,
+    to: from + 1,
+    cursor: cursorOf(entries),
+    ops: [reset],
+  };
 }

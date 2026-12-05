@@ -4,7 +4,7 @@ import { AdminActionSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { z } from "zod";
-import { all } from "@socrates/lib/d1";
+import { all, run } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, field, str } from "./helpers";
 
@@ -122,6 +122,15 @@ describe("admin action audit log (#359)", () => {
     expect(missing.status).toBe(404);
     expect(await actions()).toEqual(before);
 
+    // The newly audited mutations roll back the same way: a duplicate-email
+    // user create must leave no admin_user.create row behind.
+    const dupeUser = await call(
+      "/api/admin/users",
+      jsonInit({ name: "重複", email: "admin@socrates.tw", password: "demo-demo-demo" }, admin),
+    );
+    expect(dupeUser.status).toBe(409);
+    expect(await actions()).toEqual(before);
+
     await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
   });
 
@@ -147,6 +156,167 @@ describe("admin action audit log (#359)", () => {
       const nextPage = AdminActionFeedSchema.parse(await next.json());
       expect(nextPage.items.length).toBeGreaterThan(0);
       expect(nextPage.items.every((item) => item.id < cursor)).toBe(true);
+    }
+  });
+
+  test("the feed filters by target prefix and time window", async () => {
+    const key = await createAdminKey(admin, "sk-or-v1-auditfilter");
+    const user = await call(
+      "/api/admin/users",
+      jsonInit({ name: "稽核測試", email: "audit-filter@socrates.tw", password: "demo-demo-demo" }, admin),
+    );
+    expect(user.status).toBe(201);
+    const userId = str(await user.json(), "id");
+
+    const byUser = AdminActionFeedSchema.parse(
+      await (
+        await call(`/api/admin/actions?target=${encodeURIComponent(`user:${userId}`)}`, { headers: { Cookie: admin } })
+      ).json(),
+    );
+    expect(byUser.items.length).toBeGreaterThanOrEqual(1);
+    expect(byUser.items.every((item) => item.target === `user:${userId}`)).toBe(true);
+
+    const byKeyPrefix = AdminActionFeedSchema.parse(
+      await (await call("/api/admin/actions?target=admin_key", { headers: { Cookie: admin } })).json(),
+    );
+    expect(byKeyPrefix.items.length).toBeGreaterThanOrEqual(1);
+    expect(byKeyPrefix.items.every((item) => item.target.startsWith("admin_key"))).toBe(true);
+    expect(byKeyPrefix.items.some((item) => item.target.startsWith("user:"))).toBe(false);
+
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const until = new Date(Date.now() + 60_000).toISOString();
+    const windowed = AdminActionFeedSchema.parse(
+      await (
+        await call(`/api/admin/actions?since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}`, {
+          headers: { Cookie: admin },
+        })
+      ).json(),
+    );
+    expect(windowed.items.length).toBeGreaterThanOrEqual(1);
+
+    const empty = AdminActionFeedSchema.parse(
+      await (await call("/api/admin/actions?until=2000-01-01T00:00:00.000Z", { headers: { Cookie: admin } })).json(),
+    );
+    expect(empty.items).toEqual([]);
+
+    // Second-precision bounds are rejected, not mis-compared: rows store
+    // ms-precision ISO and the feed compares lexicographically, so a bare
+    // "...:00Z" would sort before "...:00.500Z" and cut the boundary second.
+    const coarse = await call("/api/admin/actions?since=2026-01-01T00:00:00Z", { headers: { Cookie: admin } });
+    expect(coarse.status).toBe(422);
+
+    const bad = await call("/api/admin/actions?since=not-a-date", { headers: { Cookie: admin } });
+    expect(bad.status).toBe(422);
+
+    // %, _ and \ in the target are matched literally, not as wildcards.
+    await run(env.DB, "INSERT INTO admin_actions (actor_id, action, target, created_at) VALUES ($a, $act, $t, $at)", {
+      a: "u_fx_admin",
+      act: "admin_key.update",
+      t: "admin_ke%sentinel",
+      at: new Date().toISOString(),
+    });
+    const escaped = AdminActionFeedSchema.parse(
+      await (
+        await call(`/api/admin/actions?target=${encodeURIComponent("admin_ke%")}`, { headers: { Cookie: admin } })
+      ).json(),
+    );
+    expect(escaped.items.length).toBe(1);
+    expect(escaped.items[0]?.target).toBe("admin_ke%sentinel");
+    const noWildcard = AdminActionFeedSchema.parse(
+      await (
+        await call(`/api/admin/actions?target=${encodeURIComponent("admin_keX")}`, { headers: { Cookie: admin } })
+      ).json(),
+    );
+    expect(noWildcard.items).toEqual([]);
+
+    await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
+  });
+
+  test("user, settings, and notification mutations also write audit rows", async () => {
+    const current = await call("/api/admin/settings", { headers: { Cookie: admin } });
+    expect(current.status).toBe(200);
+    const currentAxes = field(await current.json(), "reportAxes");
+
+    const user = await call(
+      "/api/admin/users",
+      jsonInit({ name: "稽核帳號", email: "audit-user@socrates.tw", password: "demo-demo-demo" }, admin),
+    );
+    expect(user.status).toBe(201);
+    const userId = str(await user.json(), "id");
+    let rows = await actions();
+    expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "admin_user.create", target: `user:${userId}` });
+    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ name: "稽核帳號", email: "audit-user@socrates.tw" });
+
+    const disabled = await call(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Cookie: admin },
+      body: JSON.stringify({ disabled: true }),
+    });
+    expect(disabled.status).toBe(200);
+    rows = await actions();
+    expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "admin_user.disable", target: `user:${userId}` });
+    expect(JSON.parse(String(rows[0]?.before_json))).toEqual({ disabled: false });
+    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ disabled: true });
+
+    const settings = await call("/api/admin/settings", putInit({ reportAxes: "teacher" }, admin));
+    expect(settings.status).toBe(200);
+    rows = await actions();
+    expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "settings.report_axes", target: "settings" });
+    expect(JSON.parse(String(rows[0]?.before_json))).toEqual({ reportAxes: currentAxes });
+    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ reportAxes: "teacher" });
+
+    const notification = await call(
+      "/api/admin/notifications",
+      jsonInit({ title: "稽核測試通知", body: "audit log coverage" }, admin),
+    );
+    expect(notification.status).toBe(201);
+    const notificationId = str(await notification.json(), "id");
+    rows = await actions();
+    expect(rows[0]).toMatchObject({
+      actor_id: "u_fx_admin",
+      action: "notification.broadcast",
+      target: `notification:${notificationId}`,
+    });
+    expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ title: "稽核測試通知" });
+    expect(JSON.stringify(rows)).not.toContain("sk-or-");
+  });
+
+  test("topic translation admin endpoints write audit rows (#658)", async () => {
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, title, statement, summary, prompts, created_at, source_lang)
+       VALUES ('zz_audit_topic', 'u_fx_lin', '稽核主題', '稽核陳述', null, '[]', '2026-01-01', NULL)`,
+    );
+    try {
+      const source = await call(
+        "/api/admin/topics/zz_audit_topic/source-language",
+        jsonInit({ sourceLang: "zh" }, admin),
+      );
+      expect(source.status).toBe(202);
+      let rows = await actions();
+      expect(rows[0]).toMatchObject({
+        actor_id: "u_fx_admin",
+        action: "topic_translation.source_language",
+        target: "topic:zz_audit_topic",
+      });
+      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ sourceLang: "zh", axesLang: null });
+
+      const backfill = await call("/api/admin/topics/backfill?after=zz_audit_", {
+        method: "POST",
+        headers: { Cookie: admin },
+      });
+      expect(backfill.status).toBe(202);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({
+        actor_id: "u_fx_admin",
+        action: "topic_translation.backfill",
+        target: "topic_translation_jobs",
+      });
+      expect(JSON.parse(String(rows[0]?.after_json))).toEqual({ after: "zz_audit_", retryFailed: false });
+      expect(JSON.stringify(rows)).not.toContain("sk-or-");
+    } finally {
+      await run(env.DB, "DELETE FROM topic_translation_jobs WHERE topic_id = 'zz_audit_topic'");
+      await run(env.DB, "DELETE FROM topics WHERE id = 'zz_audit_topic'");
     }
   });
 

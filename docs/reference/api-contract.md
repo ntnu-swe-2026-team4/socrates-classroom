@@ -1,6 +1,6 @@
 # API 契約
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-03
 > 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
 > 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
 
@@ -210,7 +210,11 @@ interface User {
 
 ## 4. 老師：議題集與開課（#77、#135）
 
-`TopicDraft` 形狀：`{id, title, statement, summary?, prompts, axes}`；`Topic` 為 `TopicDraft` 加上 `classroomId`（`null` 表示系統題或個人題，#135）。`axes` 為 `Axis[]`（`{name, left, right}`，各欄位 trim 後 1–40 字元），0–3 條且 `name` MUST NOT 重複（#159）。
+`TopicDraft` 形狀為 `{id, title, statement, summary?, prompts, axes, sourceLang?}`。`Topic` 加上 `classroomId`（`null` 表示系統題或個人題，#135）、`axesSourceLang` 與 `sourceAxes`。`axes` 為 `Axis[]`（`{name, left, right}`，各欄位 trim 後 1–40 字元），0–3 條且 `name` MUST NOT 重複（#159）。
+
+`sourceLang` 與 `axesSourceLang` 使用 `zh`、`en`、`es`。舊題語言尚待判定時可為 `null`。建題 MAY 傳 `sourceLang` 與 `axesLang`，其中 `axesLang` 省略時繼承 `sourceLang`。複製與開活動時，`axesLang` 指定覆寫軸的語言，省略時沿用原軸語言。編輯與 dedup 比較使用 `sourceAxes`。AI 候選的 `sourceLang` 對應生成語言，mock 題為 `zh`。
+
+題庫、活動、進場與邀請預覽的 `Topic` 依 `Accept-Language` 讀取五個內容欄位。未完成的內容使用原文。`translationStatus` 為請求語言的 `pending`、`ready` 或 `failed`，來源語言的內容已完整時亦為 `ready`。舊題未排入翻譯且缺少譯文時省略此欄位。建立類端點回原文。新題與缺少的語言工作一起提交，copy 或 snapshot 沿用現有譯文，覆寫 `axes` 時補翻軸。
 
 誰決定群體報告的價值軸（#159）由後端 policy（`ReportAxesPolicy`：`teacher`／`ai`／`both`）決定：管理員可透過 `PUT /api/admin/settings` 設為 `teacher`（僅允許老師設軸）、`ai`（僅允許模型定軸）或 `both`（由老師開活動時選擇），變更立即生效且僅影響之後開啟的活動；未設定時 fallback 至 `providers.config.yaml` 的 `report.axes`（預設 `both`）。以 `teacher` 設軸開活動時，題目 MUST 具備 1–3 條 `axes`。
 
@@ -220,20 +224,24 @@ interface User {
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET /api/config` → `{reportAxes}`                                                                                                                                                                                                                                                                                                             | 免登入；回傳 `ClientConfig`（`reportAxes`: `"teacher" \| "ai" \| "both"`），供前端決定開活動時是否顯示設軸模式選擇與填軸介面（#159）                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `GET /api/classrooms/:id/topics` → `Topic[]`                                                                                                                                                                                                                                                                                                   | 該班議題集（只含 `classroom_id = :id` 且未刪除）。班級成員可讀、非成員 403；不含系統題                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `POST /api/classrooms/:id/topics` `{title, statement, summary?, prompts, axes?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                                             | 該班 owner 專屬；寫入 `topics.classroom_id`。`axes` 預設 `[]`，最多 3 條 `{name, left, right}` 且 `name` MUST NOT 重複。dedup key 為 `(classroom_id, title, statement, axes)`（#383）：同內容再送一次回 200 及既有題目（含其 `prompts`／`summary`，不覆寫），不新增列                                                                                                                                                                                                                                                                                                                                        |
-| `POST /api/topics/:id/copy` `{classroomId, axes?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                                                                           | snapshot 成新 id 並歸入目標班級，`topics.copied_from` 記來源；body MAY 帶 `axes`（規格同上，未帶時沿用來源的 `axes`）。來源 MUST 為系統題、自己的個人題，或自己帶的班級議題，且未刪除（其他 → 404）；目標班級 MUST 為 owner（403）。改任一邊不影響另一邊。目標班已有同內容同 `axes` 的題目時回 200 及既有列（不覆寫其 `copied_from`，見 #383）                                                                                                                                                                                                                                                               |
+| `POST /api/classrooms/:id/topics` `{title, statement, summary?, prompts, axes?, sourceLang?, axesLang?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                     | 該班 owner 專屬；寫入 `topics.classroom_id`。`axes` 預設 `[]`，最多 3 條 `{name, left, right}` 且 `name` MUST NOT 重複。dedup key 為 `(classroom_id, title, statement, axes)`（#383）：同內容再送一次回 200 及既有題目（含其 `prompts`／`summary`，不覆寫），不新增列                                                                                                                                                                                                                                                                                                                                        |
+| `POST /api/topics/:id/copy` `{classroomId, axes?, axesLang?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                                                                | snapshot 成新 id 並歸入目標班級，`topics.copied_from` 記來源；body MAY 帶 `axes`（規格同上，未帶時沿用來源的 `axes`）。來源 MUST 為系統題、自己的個人題，或自己帶的班級議題，且未刪除（其他 → 404）；目標班級 MUST 為 owner（403）。改任一邊不影響另一邊。目標班已有同內容同 `axes` 的題目時回 200 及既有列（不覆寫其 `copied_from`，見 #383）                                                                                                                                                                                                                                                               |
 | `GET /api/topics` → `Topic[]`                                                                                                                                                                                                                                                                                                                  | 系統題（`classroom_id IS NULL AND owner_id IS NULL`）＋自己的個人題（皆不含已刪除）；**不含任何班級的議題集**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `POST /api/topics` `{title, statement, summary?, prompts, axes?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                                                            | 手動出個人題（`classroom_id = NULL`，`axes` 規格同上）；legacy 入口，班級議題請走 `POST /classrooms/:id/topics`。dedup key 為 `(owner_id, title, statement, axes)`（#383），同內容再送一次回 200 及既有題目                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `POST /api/topics` `{title, statement, summary?, prompts, axes?, sourceLang?, axesLang?}` → `Topic`（201 新建／200 已存在）                                                                                                                                                                                                                    | 手動出個人題（`classroom_id = NULL`，`axes` 規格同上）；legacy 入口，班級議題請走 `POST /classrooms/:id/topics`。dedup key 為 `(owner_id, title, statement, axes)`（#383），同內容再送一次回 200 及既有題目                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `DELETE /api/classrooms/:id/topics/:topicId` → 204                                                                                                                                                                                                                                                                                             | 該班 owner 專屬（非 owner 403）。soft delete（`topics.deleted_at`，#383）：題目從所有清單消失、不能再開新活動（404），但既有活動、班級 `current`、歷史頁與報告仍以原題目渲染；重複呼叫回 204。刪除後可用同內容重新建立（新 id）                                                                                                                                                                                                                                                                                                                                                                              |
 | `POST /api/topics/generate` `{direction}` → `TopicDraft[]`                                                                                                                                                                                                                                                                                     | agent 生成（topic-gen profile，#77/#113）；候選未落庫（無 `classroomId`）且回傳 `axes: []`，要投放得再呼叫 `POST /classrooms/:id/topics`。失敗 → 502 `llm_unavailable`；只有 `LLM_PROVIDER=mock` 回固定題（回應帶 X-Socrates-Fallback: mock）                                                                                                                                                                                                                                                                                                                                                                |
 | `POST /api/classrooms` `{name}` → `{classroomId, code, url}`（201）                                                                                                                                                                                                                                                                            | **只建班級，不建活動**——空班級（無議題、無活動）是合法狀態；`url` 為 `PUBLIC_BASE_URL/join/:code`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `POST /api/classrooms/:id/activities` `{topicId, mode?, reportAxes?, topicAxes?, calendarEventId?}` → `{classroomId, code, url, activityId, mode}`（201）                                                                                                                                                                                      | 開活動（同 code、新 activityId）。`topicId` MUST 為該班議題集、本人個人題或系統題（另一班的議題 → 404）。`reportAxes`（`"teacher" \| "ai"`）指定本活動由誰設軸：policy 為 `both` 時由老師選擇（省略時沿用 `"ai"`）；policy 鎖定時省略即套用該鎖定值，帶入另一種則回 422 `report_axes_not_allowed`。生效值寫入 `activities.report_axes`（之後變更設定不影響既有活動）；老師模式使用題目既有的軸或傳入的 `topicAxes`，生效的軸 MUST 有 1–3 條（否則 422 `topic_axes_required`）。`mode` 預設 `live`；`live` 會把 `classrooms.current_activity_id` 指向新活動，`test` **不會**（學生任何入口都不會看到，見 §6） |
+| `POST /api/classrooms/:id/activities` `{topicId, mode?, reportAxes?, topicAxes?, axesLang?, calendarEventId?}` → `{classroomId, code, url, activityId, mode}`（201）                                                                                                                                                                           | 開活動（同 code、新 activityId）。`topicId` MUST 為該班議題集、本人個人題或系統題（另一班的議題 → 404）。`reportAxes`（`"teacher" \| "ai"`）指定本活動由誰設軸：policy 為 `both` 時由老師選擇（省略時沿用 `"ai"`）；policy 鎖定時省略即套用該鎖定值，帶入另一種則回 422 `report_axes_not_allowed`。生效值寫入 `activities.report_axes`（之後變更設定不影響既有活動）；老師模式使用題目既有的軸或傳入的 `topicAxes`，生效的軸 MUST 有 1–3 條（否則 422 `topic_axes_required`）。`mode` 預設 `live`；`live` 會把 `classrooms.current_activity_id` 指向新活動，`test` **不會**（學生任何入口都不會看到，見 §6） |
 | `GET /api/classrooms` → `ClassroomSummary[]`（登入者）                                                                                                                                                                                                                                                                                         | **owned ∪ joined**：自己開的教室與已加入的教室，同一帳號可兩者兼具。`role` 是該教室的關係（owner＝`teacher`，否則 `student`）；`code/url` 只回給 owner；`current` 可為 `null`（空班級），否則嵌入當前活動（topic＋finished）。教室單筆不另設端點——前端以本列表過濾                                                                                                                                                                                                                                                                                                                                           |
 | **題目生命週期（#383）**：`DELETE /api/classrooms/:id/topics/:topicId` 是 soft delete——列入 `topics.deleted_at` 後不再出現在任何清單、不能用來開新活動，但 `activities.topic_id` 不動，既有活動的 `GET /api/activities/:id`、班級 `current`、歷史頁與報告照舊渲染該題。因此刪除不做引用檢查、也不改寫歷史；刪除後可用同內容重新建立（新 id）。 |
 
 若 `topicAxes` 與原題的軸不同，Worker 建立歸入目標班級的題目 snapshot（保留 `copied_from`），活動指向新題目；目標班級已有同內容同軸的題目時沿用既有列，不重複建立（#383）。題目 snapshot、活動及 live 的 `current_activity_id` 更新一起寫入。省略 `topicAxes` 或傳入相同的軸會沿用原題。AI 模式帶入 `topicAxes` 回 422 `report_axes_not_allowed`。 |
 
 **`current` 語意（#135）**：`classrooms.current_activity_id` 是「最近一次 `mode = 'live'` 的活動」指標——`test` 永不寫入，所以一班最多一個 `current`；開新 `live` 活動即取代指標（舊活動留在 `activities` 歷史）。活動結束**不清除**指標，`current.finished` 區分進行中／已結束（結業報告入口與 `POST /join` 的 `activity_finished` 判定都靠它）。空班級的 `current` 為 `null`，其邀請碼在開活動前一律 404 `join_code_invalid`（§3）。
+
+`POST /api/admin/topics/backfill?after=<topicId>&retryFailed=true` 由管理員分批補排，回 `202 {scanned, queued, retried, nextCursor}`。`after` 與 `retryFailed` 皆可省略，`nextCursor` 為 `null` 代表掃描完畢。重跑沿用同一工作，`retryFailed=true` 才重排失敗項目。仍被歷史活動引用的 soft-deleted topic 也在範圍內。
+
+`POST /api/admin/topics/:id/source-language` 接受 `{sourceLang, axesLang?}`，管理員可為來源語言尚未判定的題目指定語言。成功回 `202 {queued}`，題目不存在回 `404`，已有來源語言回 `409`。
 
 ### 4.1 教室社群與邀請（#324）
 
@@ -285,6 +293,7 @@ interface User {
 ### 5.1 通道
 
 - `GET /agents/chat/:name?lang=<介面語言>`（WebSocket 升級）——**對話唯一通道**（先前的 SSE 端點已退役）。`lang`：學生目前的介面語言（前端送 `zh-TW`／`en`／`es`；WebSocket 無法帶自訂的 Accept-Language）。語言碼為 `zh`／`en`／`es`（可帶 `-地區`，如 `zh-TW`、`en-US`）才採用，其他值不改它；只採用學生本人連線帶來的值，老師旁觀的連線不改它；沒帶過時為中文。蘇格拉底如何依語言取 prompt 見 `docs/architecture/pi-durable.md`
+- **子協定交涉（RFC 6455，#639）**：升級請求 MUST 帶 `Sec-WebSocket-Protocol: socrates.v2`（`SOCRATES_WS_PROTOCOL`）。伺服器只接受提出 `socrates.v2` 的升級；101 回應 MUST echo 同名子協定，且 onConnect 的 hello 帶 `protocol: "socrates.v2"`。未提出或提出其他版本 → close `4002`（`WS_PROTOCOL_MISMATCH_CLOSE`，reason `protocol_version_mismatch`），不說 hello。瀏覽器端子協定未獲 echo 時連線直接失敗；連上後才被降級關閉（如 hibernation 喚醒後 attachment 版本不符）時，前端顯示「請重新載入頁面」的過期提示
 - thread name 協定：`{activityId}:{participantId}`（**一人一 thread 已不再是規則**——同一帳號在同一活動可以有多個 participant，#132／#134；DO name 即路由鍵）
 - 授權：升級請求帶 cookie，`socrates_session` 與 `socrates_participant` **兩顆都接受**（#133）。onConnect 以登入 session 驗班級資格或本人活動訪客資格。匿名訪客以 participant cookie 驗證（簽章 `aid`／`pid` MUST 等於 thread 名）；**`submit` 的擁有者規則是「該 participant slot 屬於這條連線」**：participant 帶 `user_id` 時 MUST 等於 session 的 uid，`user_id = null` 的訪客則靠 participant cookie 證明持有（`ChatSockets` 每次 submit 重讀 participant；老師在自己班代打 → error frame code `SubmitForbidden`），班級 owner 可觀察全班（watch/entries/abort）；未通過 → close 1008（無 hello）；hibernation 喚醒後 reverify 確定撤權（ApiError）→ close 1008；reverify 暫時性錯誤（D1 失敗等）或 watch 遺失（session 驅逐）→ close 1011（客戶端重連即重試）
 - 每則 client message 先做一次**身分重驗**：帳號 session 核對 `disabled_at`／`session_version`、班級資格或本人活動訪客資格，匿名訪客核對 participant 是否仍存在——不符 → close 1008（停用與撤銷即刻生效，含已建立連線）
@@ -292,31 +301,55 @@ interface User {
 
 ### 5.2 Client → Server
 
+每個請求是一個帶 `id` 的 JSON-RPC 式 request frame（`WsRequestFrame`，`packages/contract/src/ws.ts`）；客戶端以 `wsRequest(id, method, params)`（內含 Zod 驗證）產生，**每個 request 恰好對應一個 response**：
+
 ```ts
-type ClientMessage =
-  | { type: "watch"; id?: string; from?: EntryId }                       // 附掛（重連帶 from 續看）
-  | { type: "submit"; id?: string; input: string; operationId?: string } // 發言（input＝string；pi 的 content parts 形狀未開放；冪等鍵可選）
-  | { type: "abort"; id?: string }
-  | { type: "btw"; id?: string; session?: string }                       // 本連線改綁 side session（§5.4）
-  | { type: "entries"; id: string; query: {...}; limit: number };        // 分頁載入歷史（query 必填；上限 100）
+type WsRequestFrame =
+  | { id: string; method: "watch"; params: { from?: EntryId } }    // 附掛（重連帶 from 續看：最後 cursor + 1，見 §5.3）
+  | { id: string; method: "submit"; params: { input: string; operationId?: string } } // 發言（input≤2000 字；冪等鍵可選；客戶端未帶時 MUST 自產 operationId 以配對 settled 事件）
+  | { id: string; method: "abort"; params: {} }
+  | { id: string; method: "conclude"; params: {} } // 學生按〔結束討論〕（§5.6）
+  | { id: string; method: "btw"; params: { session?: string } }    // 本連線改綁 side session（§5.4）
+  | { id: string; method: "entries"; params: { query: {...}; limit: number } }; // 分頁載入歷史（上限 100）
 ```
 
-- **no queue**：submit 一律 `whenBusy: "reject"`——run 進行中第二發被拒（§5.3 error frame），**永不排隊**
+- 無法解析的 frame（非 JSON、缺 `id`／`method`）→ `protocol_error` event；`method` 不存在 → response error code `unknown_method`；`params` 不合 schema → `invalid_params`
+- **no queue**：submit 一律 `whenBusy: "reject"`——run 進行中第二發被拒（response error code `ConversationBusy`），**永不排隊**
 
 ### 5.3 Server → Client
 
 ```ts
 type ServerMessage =
-  | { type: "hello"; tools: { name: string; description: string }[] }    // 連線首發（在 SDK 的 cf_agent_identity 之後）
-  | { type: "view"; view: ConversationView }                              // watch 附掛時整份視圖
-  | { type: "ops"; ops: Op[] }                                            // 之後每次變更的 chord 增量
-  | { type: "result"; id: string; result: ... }                           // 對帶 id 指令的回覆；submit 的 result＝admission receipt（非 run 完成）
-  | { type: "error"; id?: string; message: string; code?: string };      // 帶 id：該指令失敗（code＝pi 錯誤名，如 ConversationBusy）；無 id：run 失敗廣播（code=llm_unavailable）
+  | WsOkResponse // { type: "response"; id; ok: true; method; value }（value 形狀依 method：submit → { operationId, session }；btw → { session }；abort → { aborted }；entries → Page；watch → null；conclude → { concluded }）
+  | WsErrorResponse // { type: "response"; id; ok: false; error: { code; message } }
+  | WsServerEvent; // { type: "event"; event: ... }
+
+type WsServerEvent =
+  | {
+      event: "hello";
+      protocol: "socrates.v2";
+      tools: { name; description }[];
+      conclusion: "open" | "proposed" | "concluded";
+    } // 連線首發（在 SDK 的 cf_agent_identity 之後）；conclusion＝該 thread 的結束狀態（§5.6）
+  | { event: "view"; seq: number; cursor: EntryId; view: ConversationView } // watch 附掛時整份視圖；seq 為此 watch generation 的 frame sequence，首個 view 為 0
+  | { event: "ops"; from: number; to: number; cursor: EntryId; ops: Op[] } // 之後每次變更的 chord 增量；[from, to) 為 frame sequence 區間（schema 強制 to > from），cursor 為套用後的最新 entry id
+  | { event: "settled"; operationId: string; session: string; outcome: WsSettledOutcome } // run 收尾廣播
+  | { event: "run_failed"; code: "llm_unavailable" } // run 失敗廣播（自記錄起保留 120 秒，重連補收）
+  | { event: "protocol_error"; message: string };
+
+type WsSettledOutcome =
+  | { status: "done"; text: string }
+  | { status: "unanswered"; reason: string } // deadline／未產生回答
+  | { status: "aborted" };
 ```
 
+- **1-request-1-response**：每個 request frame 恰好收到一個 response（`ok: true` 帶該 method 的 `value`，或 `ok: false` 帶 error）；response 的 `method` MUST 與 request 一致。客戶端以 `WsPendingCalls` 以 `id` 配對，並核對 method 一致（不一致視為 protocol error）
+- **response ≠ run 完成**：submit 的 response 只是 admission receipt（受理，帶最終 `operationId`）；回合實際收尾以 **`settled` event** 為準（依 `operationId` 配對；`done`／`unanswered`／`aborted`）
+- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
-- **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成。Admission receipt 代表已受理。串流中的 partial 寫在 `pi.live` doc。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
-- **Run 失敗與逾時（#148/#597）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播無 `id` 的 `llm_unavailable`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
+- **排序與重同步（#640）**：每個 watch generation 擁有獨立的 frame sequence——`view` 帶 `seq: 0`，之後每個 `ops` 帶 `from`（MUST 等於 client 當地 seq）與 `to`（= from + 1）；`cursor` 一律為該 view 的最新 entry id（`entries.at(-1)?.id ?? before ?? 0`）。客戶端 MUST 追蹤當地 seq：`ops.from` 不等於當地 seq 即 sequence gap，MUST 捨棄該 frame 並以 `watch { from: cursor + 1 }` 重同步（斷線漏收的 ops 由此自動收斂，不必整份重抓）。客戶端連線 FSM（`packages/contract/src/ws-client-fsm.ts`，純函式 `transition`）：`connecting → negotiated → synced ⇄ resyncing → closed`——`negotiated` 收到 ops、套用 ops 失敗、或 seq gap 都進 `resyncing` 並重送 `watch`；`closed` 保留最後 cursor 與 view，重連時帶 `resume` 以 `watch { from: lastCursor + 1 }` 增量續看，`mergeWindowView` 保留窗口之前的 entries。伺服器保證同一 watch generation 內 frame 依 seq 順序送出且不重不漏；generation 切換（重新 watch）後 seq 歸零重計
+- **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成，`settled` event 為權威收尾。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
+- **Run 失敗與逾時（#148/#597/#639）**：Chat DO 只為**已被受理**的 run 排 deadline job（約 120 秒）；deadline 觸發時 run 已完成或已中止則靜默清狀態。run 失敗或達到 deadline 仍無結果時，向同一個 session 廣播 `run_failed` event 與 `settled { status: "unanswered" }`；deadline job 對應的 operation 從未被提交（孤兒 job）時直接取消、**不**發假 failure。失敗通知自記錄起保留 120 秒，供重連後重新 watch 同一個 session 時補收。若同一個 session 另有待追蹤的 operation，則暫緩補送上一輪的失敗通知。
 - **情緒**：`view.entries` 的 `app.emotion` entry（`{emotion, probabilities, confidence}`，#111）——UI 依機率驅動表情，文字零污染
 - **違規**：`app.violation` entry（`{type, probability, excerpt, source, key}`，`key` 為冪等鍵（conversation＋run window＋text hash），#71/#598）——老師面板讀 D1（#73 輪詢），學生端不消費
 - **歷史**：WS `watch` 首個 view（window 預設最新 50 則 entries）或 `entries` 指令；pi transcript（DO storage）為唯一真相
@@ -326,11 +359,11 @@ type ServerMessage =
 副視窗的「順帶一問」：學生暫離蘇格拉底，問定義、思想實驗的設定（例：電車難題）、背景事實。
 
 - 實作為 pi 原生 fork：從 root 最新 entry fork 出新 conversation，agent 只選 `btw` extension（`prompts/btw.md`；無 websearch／judgment／avatar）。side session 看得到 fork 點之前的主對話，**它的 entries 只寫在 fork 裡**——不進 root 的 model context，也不進報告 transcript
-- 副視窗**另開一條連線**到同一 thread，送 `{ type: "btw", id }`：server fork 後把該連線綁到 side session，立即推該 session 的 `view`，再回 `result: { session }`。之後該連線的 `watch`／`submit`／`abort`／`entries` 全部作用在 side session，frame 形狀與 root 相同
-- 再接回（副視窗重整、換分頁）：`{ type: "btw", id, session }` 附掛既有 side session；`session` MUST 是本 thread root 的 fork，否則 error code `UnknownSession`。綁定存在連線 state，hibernation 喚醒後保留；已綁定的 session 消失後，該連線的訊息一律回 `UnknownSession`（不轉投 root），客戶端需重新 `btw` 綁定
+- 副視窗**另開一條連線**到同一 thread，送 `{ id, method: "btw", params: {} }`：server fork 後把該連線綁到 side session，立即推該 session 的 `view`，再回 `{ ok: true, method: "btw", value: { session } }`。之後該連線的 `watch`／`submit`／`abort`／`entries` 全部作用在 side session，frame 形狀與 root 相同
+- 再接回（副視窗重整、換分頁）：`{ id, method: "btw", params: { session } }` 附掛既有 side session；`session` MUST 是本 thread root 的 fork，否則 error code `UnknownSession`。綁定存在連線 state，hibernation 喚醒後保留；已綁定的 session 消失後，該連線的訊息一律回 `UnknownSession`（不轉投 root），客戶端需重新 `btw` 綁定
 - 每次不帶 `session` 的 `btw` 都 fork 新的 side session（fork 點＝當下 root 最新 entry）；舊 side session 留在 DO storage
 - 錯誤 code：`NothingToFork`（root 尚無 entry）、`UnknownSession`、`SubmitForbidden`（開新 side session 與 submit 同權限：限 thread 學生本人；老師可附掛觀察）
-- 規則同 root：no queue（side session 與 root 各自 busy，互不阻擋）、活動結束後 submit → `ActivityFinished`、run 失敗的無 id `llm_unavailable` 廣播只送給綁在該 session 的連線
+- 規則同 root：no queue（side session 與 root 各自 busy，互不阻擋）、活動結束後 submit → error code `ActivityFinished`、run 失敗的 `run_failed` 與 `settled` 廣播只送給綁在該 session 的連線
 
 ### 5.5 單人自由提問對話（Solo chat，#281）
 
@@ -355,7 +388,26 @@ type ServerMessage =
 - 連線時驗證 `socrates_session` 和 D1 thread ownership，喚醒及收到指令時重新驗證。驗證失敗以 close 1008 結束連線。
 - 對話的 credential owner 和 fallback 見 [Gateway](../architecture/overview.md#5-gateway)。
 - `DELETE` 後拒絕新連線與既有連線的後續指令。D1 刪除不會清除 Durable Object transcript。
-- 通訊協定：完全維持既有 WebSocket chord protocol（§5.2、§5.3、§5.4 BTW side session 均支援），既有客戶端邏輯可 100% 複用
+- 通訊協定：完全維持既有 WebSocket chord protocol（§5.1 子協定交涉、§5.2、§5.3、§5.4 BTW side session、§5.6 對話結束均支援）
+
+### 5.6 對話結束（#433）
+
+結束討論必須被系統記錄，不能只靠對話文字。模型在收尾的最後一步呼叫 `propose_conclusion` tool 提議結束，學生按〔結束討論〕送 `conclude` 才真正結束，之後該 thread 唯讀。教室對話（含測試模式 slot）與單人對話（§5.5）共用同一組 frame。
+
+```mermaid
+stateDiagram-v2
+    [*] --> open
+    open --> proposed: propose_conclusion
+    proposed --> concluded: conclude（學生）
+    concluded --> concluded: conclude（冪等）
+```
+
+- **狀態**：`open`／`proposed`／`concluded`（`ConclusionState`，`packages/contract/src/conclusion.ts`），只往前走，`concluded` 為終態。`hello` event 的 `conclusion` 帶目前狀態；前端取 `hello` 與 `view.entries` 折疊結果中較後面者。
+- **單一真相**：DO kv（key `dialogue-conclusion`）。`propose_conclusion` 寫 `app.conclusion_proposed` entry 並把 kv 設為 `proposed`；`conclude` MUST 先把 kv 設為 `concluded`，再寫 `app.concluded` entry（`{ at }`，epoch ms）。順序是刻意的：中斷時 thread 維持已鎖，不會出現畫面顯示已結束、後端卻放行。kv 已寫入而 entry 寫入失敗時不補寫。`hello` 只讀 kv，不掃描 transcript。
+- **按鈕**：`proposed` 時前端顯示〔結束討論〕，直到學生按下為止；學生繼續發言不會讓它消失，模型也不需要再呼叫 `propose_conclusion`。
+- **`conclude`**：限 thread 學生本人（與 submit 同權限，否則 `SubmitForbidden`）；`open` 時回 error code `NoConclusionProposal`；成功回 `{ ok: true, method: "conclude", value: { concluded: true } }`，已 `concluded` 時冪等。斷線後重送安全。
+- **鎖**：`concluded` 後，`submit`（root 與 side session）與不帶 `session`（即開新 side session）的 `btw` 一律 response error code `DialogueConcluded`。進行中的 run 不會被中止，它的回覆仍會寫在 `app.concluded` 之後；`abort` 同樣不鎖，結束後仍可中止那次還在進行的回覆。
+- **前端限定**：查詢（`POST /api/lookup`）與語音辨識（`POST /api/stt`）是不帶 thread 的獨立一次性呼叫，也不寫入對話，後端不鎖，只由前端停用。
 
 ## 6. 老師即時面板（#73）與測試模式 slot（#134）
 
@@ -363,13 +415,13 @@ type ServerMessage =
 
 老師可以用測試模式自己跑完整對話，不需要學生在場。`activities.mode = 'test'` 的活動**不寫** `classrooms.current_activity_id`，所以班級邀請碼、`GET /classrooms` 的 `current`、首頁均看不到它；同時 `activityAccess` 在 test 活動對非該班 owner 一律 403，報告頁、WS 亦同。
 
-| Operation                                                                | 說明                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/activities/:id/slots` → `ActivitySlots`                        | 老師專屬（該班 owner）。僅 `mode = 'test'`（否則 409 `conflict`）→ `{activityId, mode, maxSlots: 6, slots}`；每個 slot 為 `{id, name, rounds, lastUtterance}`（`id` = participant id，rounds 由 Chat DO 的 pi transcript 即時彙總）                             |
-| `POST /api/activities/:id/slots` `{count: 1–6}` → `ActivitySlots`（201） | 建立 `kind = 'teacher'`、`user_id` = 老師的 participant slot；名稱由伺服器依 `Accept-Language` 產生（`測試 1`／`Test 1`／`Prueba 1`）。總數上限 6（`ACTIVITY_SLOT_MAX`；超出 → 409 `conflict`）；活動已結束 → 409 `activity_finished`。slot 不新增 `members` 列 |
+| Operation                                                                | 說明                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/activities/:id/slots` → `ActivitySlots`                        | 老師專屬（該班 owner）。僅 `mode = 'test'`（否則 409 `conflict`）→ `{activityId, mode, maxSlots: 6, slots}`；每個 slot 為 `{id, name, rounds, lastUtterance, concludedAt}`（`id` = participant id，rounds 由 D1 read model 的 `chat_turn_events` 讀出，#534；`concludedAt` 為該 slot 結束討論的 ISO 8601 timestamp，未結束為 `null`，取自 `concluded` 事件，見 §5.6，#666） |
+| `POST /api/activities/:id/slots` `{count: 1–6}` → `ActivitySlots`（201） | 建立 `kind = 'teacher'`、`user_id` = 老師的 participant slot；名稱由伺服器依 `Accept-Language` 產生（`測試 1`／`Test 1`／`Prueba 1`）。總數上限 6（`ACTIVITY_SLOT_MAX`；超出 → 409 `conflict`）；活動已結束 → 409 `activity_finished`。slot 不新增 `members` 列                                                                                                             |
 
 - 每個 slot 是一條獨立的 Chat DO thread（`{activityId}:{participantId}`），同一老師帳號可同時在 1–6 條 thread 上 `submit`（slot 的 `user_id` 就是老師）；這也取代了「單人模式」（#136 已定）
-- `finish` 照常觸發 ReportRunner，報告母體就是這些 slot（§7）；`GET /activities/:id?participantId=` 讓老師取得 slot 的 thread 名（見 §3）
+- `finish` 照常觸發 ReportWorkflow，報告母體就是這些 slot（§7）；`GET /activities/:id?participantId=` 讓老師取得 slot 的 thread 名（見 §3）
 
 ### 6.2 即時面板（#73）
 
@@ -384,23 +436,25 @@ type ServerMessage =
 
 每列 `StudentLive` 欄位如下。
 
-| 欄位                     | 語意                                                                                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`, `name`             | Participant ID 與活動內顯示名稱。                                                                                                                                                                                                    |
-| `status`                 | `not_started` 表示 snapshot 內尚無已同步的發言。最近 120 秒曾發言為 `active`，其餘已發言者為 `idle`。摘要尚未初始化（legacy 活動未回填，或已發言但缺最後發言時間）時為 `unknown`，由即時端點的回填掃描收斂，不會永久停留在其他狀態。 |
-| `rounds`, `lastActiveAt` | 已 commit 的學生發言數、最後一次學生發言的 ISO 8601 timestamp。未發言時分別為 `0` 與 `null`，摘要未知時兩者為 `null`。                                                                                                               |
-| `flags`                  | 每種類別保留最新一筆 `{id, type}`。ID 在同一 participant 內穩定。沒有已記錄的標記為 `[]`，摘要未知為 `null`。標記是供老師確認的訊號。                                                                                                |
-| `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`。                                                                                             |
+| 欄位                     | 語意                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `name`             | Participant ID 與活動內顯示名稱。                                                                                                                                                                                                                                                                                                          |
+| `status`                 | `concluded` 表示學生已按下〔結束討論〕（§5.6），優先於其他狀態；只被模型提議、學生尚未按下不算。其餘：`not_started` 表示 snapshot 內尚無已同步的發言。最近 120 秒曾發言為 `active`，其餘已發言者為 `idle`。摘要尚未初始化（legacy 活動未回填，或已發言但缺最後發言時間）時為 `unknown`，由即時端點的回填掃描收斂，不會永久停留在其他狀態。 |
+| `concludedAt`            | 學生結束討論的 ISO 8601 timestamp，取自 `concluded` 事件（來源為 `app.concluded` 紀錄）。未結束或摘要未知為 `null`。                                                                                                                                                                                                                       |
+| `conclusionProposed`     | 模型是否已提議結束（取自 `conclusion_proposed` 事件）。提議後只進不退：學生沒按、繼續聊也維持 `true`；`concluded` 後也是 `true`。不影響 `status` 與排序，只供前端在非 `concluded` 的列加註。摘要未知為 `false`。                                                                                                                           |
+| `rounds`, `lastActiveAt` | 已 commit 的學生發言數、最後一次學生發言的 ISO 8601 timestamp。未發言時分別為 `0` 與 `null`，摘要未知時兩者為 `null`。                                                                                                                                                                                                                     |
+| `flags`                  | 每種類別保留最新一筆 `{id, type}`。ID 在同一 participant 內穩定。沒有已記錄的標記為 `[]`，摘要未知為 `null`。標記是供老師確認的訊號。                                                                                                                                                                                                      |
+| `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`。                                                                                                                                                                                                   |
 
 老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `finishedAt` 後可停止輪詢。實作採用 [D1 projection](../decisions/scale-design-v2.md#6-d13event-layer已落地之-d1-projection)。
 
 ## 7. 活動結束與報告（#74/#78/#79/#72）
 
-| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/activities/:id/finish` → `204`                                                       | 老師結束活動 → ReportRunner DO `startReport`（alarm 驅動，非同步）。冪等；老師專屬                                                                                                                                                                                                                                                                                                                                                                               |
-| `GET /api/activities/:id/report` → `TeacherReport \| StudentReport`                             | 生成中 404 `report_pending`（前端輪詢至 200）；失敗 500 `report_failed`（重打 `finish` 可重觸發）；**partial**＝群體生成失敗（第一次失敗即落 partial；重試不存在於 alarm 迴圈）但個別報告已存——200 回應，`classReport: null`、`positions: []`（重打 `finish` 可重觸發全量；alarm 層的重試耗盡才是 `failed`）。**角色分流**：老師見全班＋個人；帳號可讀本人 participant 的報告（含離班後），無 classReport；學生的報告不存在（無 transcript 等）→ 404 `not_found` |
-| `PUT /api/activities/:id/engagement-visibility` `EngagementVisibility` → `EngagementVisibility` | 老師設定認真度（`engagement`）除了老師的單人報告之外還顯示在哪裡（#267）：`classReport`＝群體報告（以 pseudonym 列出），`student`＝學生本人的報告。兩者都 MUST 帶（缺欄位 422 `validation`）；預設皆 `false`；隨時可改、可在報告生成前後設定，讀取報告時才套用（不重新生成）。老師專屬（非 owner 403 `forbidden`），test 活動同樣可設                                                                                                                            |
+| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/activities/:id/finish` → `204`                                                       | 老師結束活動 → `startReport`（D1 run_episode 原子 upsert，ReportWorkflow 非同步執行）。冪等；老師專屬                                                                                                                                                                                                                                                                                                                                                                 |
+| `GET /api/activities/:id/report` → `TeacherReport \| StudentReport`                             | 生成中 404 `report_pending`（前端輪詢至 200）；失敗 500 `report_failed`（重打 `finish` 可重觸發）；**partial**＝群體生成失敗（class-report step 重試耗盡後落 partial；個別報告已存）——200 回應，`classReport: null`、`positions: []`（重打 `finish` 可重觸發全量；其他 step 的 step-level 重試耗盡才是 `failed`）。**角色分流**：老師見全班＋個人；帳號可讀本人 participant 的報告（含離班後），無 classReport；學生的報告不存在（無 transcript 等）→ 404 `not_found` |
+| `PUT /api/activities/:id/engagement-visibility` `EngagementVisibility` → `EngagementVisibility` | 老師設定認真度（`engagement`）除了老師的單人報告之外還顯示在哪裡（#267）：`classReport`＝群體報告（以 pseudonym 列出），`student`＝學生本人的報告。兩者都 MUST 帶（缺欄位 422 `validation`）；預設皆 `false`；隨時可改、可在報告生成前後設定，讀取報告時才套用（不重新生成）。老師專屬（非 owner 403 `forbidden`），test 活動同樣可設                                                                                                                                 |
 
 **報告形狀（#74，PR #109 的分析為核心；`pseudonym` 生成一次存 D1，活動內穩定；#72 全去識別化）**：
 
@@ -422,7 +476,7 @@ interface EngagementVisibility { classReport: boolean; student: boolean }  // �
 interface ClassReport {
   students: {id; summary: {step; turns}[]}[];   // 逐生摘要（cause → result 步驟＋出處行號）；空陣列＝全班未表態
   unstated: string[];                            // 未表態者
-  axes: {name; low; high; positions: {id; turns; view; end: "low"|"middle"|"high"; at: 0-100}[]; why}[];  // 立場軸＋落點；空陣列＝無分歧（overview 照實寫）；報告依老師的軸與軸數產生時（ReportRunner `startReport` 帶 `axes`），每條軸列出全班，無符合條件的發言時回空陣列
+  axes: {name; low; high; positions: {id; turns; view; end: "low"|"middle"|"high"; at: 0-100}[]; why}[];  // 立場軸＋落點；空陣列＝無分歧（overview 照實寫）；報告依老師的軸與軸數產生時（`startReport` 帶 `axes`），每條軸列出全班，無符合條件的發言時回空陣列
   overview: string[];                            // 全班整理
 }
 
@@ -469,7 +523,7 @@ interface ViolationSlice {
 - **報告母體＝有對話的 `activity_participants`**（#132）：沒進活動的班級成員、進了活動但**一句都沒說**的參與者都不產生空報告——本人報告頁 404 `not_found`，classReport 的 roster 也只含真的有對話的人；test 活動（#134）的母體就是它的 `teacher` slot；`student_reports` 的 JSON key 與 WS thread 名的後半段同為 participant id；pseudonym 序號**不依加入順序**（#133）：以 `HMAC(AUTH_SECRET, (activityId, participantId))` 排序後給 1..n，避免老師用報到時序反推訪客身分（既有 pseudonym 存 D1，活動內穩定不變）
 - 報告母體為空時，兩種設軸模式均直接生成可讀的群體報告。`classReport.students`、`unstated`、`axes` 與個別報告 `students` 皆為空陣列，`overview` 以老師的語言說明無人發言。
 - **`ClassReport.students[].id`／`positions[].id`＝pseudonym**（LLM prompt 餵的就是 pseudonym；嚴禁放 participantId 或 userId——全班互見會洩漏真實 id，#72）
-- transcript 來源：Chat DO RPC（`stub.transcript()`，DO→DO；外部無 request 面）；violations 同源自 `app.violation` entries——**pi transcript 是唯一真相，violations 不落第二份儲存**
+- transcript 來源：D1 read model（`chat_turn_events`，由 Chat DO 的 pi entry log 投影，#534）；報告生成前先對該批 participant 冖等 drain（`projectAll`），生成當下與 DO log 讀寫一致；violations／emotion 同源投影——pi entry log 是唯一真相，`chat_turn_events` 為其唯讀投影（機制見 [`architecture/pi-durable.md`](../architecture/pi-durable.md#跨-do-投影534)）
 - 逐生分析與 transcript 抓取以 Router budget 批次進行（`budget("batch")`＝鏈上各 leg maxConcurrency 總和；10k 班級的生成時間與供應端限流考量）
 - 立場星圖（#79）不新增契約欄位：前端直接從 `classReport.axes[].positions` 映射——座標＝`at`（0–100 線性對到軸的兩端），每條軸一個維度，學生沒談到的軸沒有 position（前端放在該軸中間、標為空心、不納入分群）；報告依老師的軸與軸數產生時，每位學生在每條軸上都有 position，沒談到的是 `end: "middle"`、`at: 50`。分群在前端做（階層式 Ward，#58），不落儲存
 - hexagon（#78 六角圖）直接由 `indicators` 映射（`C1–A2`，四級 0–3：未觀察到／初步／部分／達成，右側附上依據與行號；`indicators` 為 `null` 時不顯示）
@@ -551,11 +605,11 @@ interface ViolationSlice {
 
 ### 9.4 管理員：動作稽核（#359；母單 #353）
 
-admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫入以同一個 D1 `batch()` 提交——稽核失敗即整個操作失敗。`admin_actions`（migration 023）：`{id, actorId, action, target, before, after, createdAt}`；`before`／`after` 為純 JSON 摘要，**MUST NOT 含 key 素材**（last4-only）；`actor_id` FK `users` ON DELETE SET NULL（#233 慣例——帳號刪除保留紀錄、actor 為 null）。動作命名：`admin_key.create`／`admin_key.update`／`admin_key.delete`／`admin_key_model.upsert`／`admin_key_model.delete`／`admin_key.order`／`admin_key_model.order`（#390）；ZDR 核可（#357）與 teacher key 代管停用（#360）落地時寫入同一表。
+admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫入以同一個 D1 `batch()` 提交——稽核失敗即整個操作失敗。`admin_actions`（migration 023）：`{id, actorId, action, target, before, after, createdAt}`；`before`／`after` 為純 JSON 摘要，**MUST NOT 含 key 素材**（last4-only）；`actor_id` FK `users` ON DELETE SET NULL（#233 慣例——帳號刪除保留紀錄、actor 為 null）。動作命名：`admin_key.create`／`admin_key.update`／`admin_key.delete`／`admin_key_model.upsert`／`admin_key_model.delete`／`admin_key.order`／`admin_key_model.order`（#390）；ZDR 核可（#357）與 teacher key 代管停用（#360）落地時寫入同一表。admin 面板的其餘寫入同樣不例外：`admin_user.create`／`admin_user.disable`／`admin_user.enable`（#359 收斂）、`settings.report_axes`（report axes policy 更新）、`notification.broadcast`（系統通知發送）、`topic_translation.backfill`（translation job backfill 掃描頁）與 `topic_translation.source_language`（#658——admin 指定 topic source language，#359 收斂）。動作名為封閉聯集（`ADMIN_AUDIT_ACTIONS`，`packages/lib/src/audit.ts`）：寫入側拼錯的動作名無法編譯，讀取側維持 `string`（DB 是 SSOT，舊列必須可讀）。
 
-| Operation                                                                    | 說明                                                                                                                |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/actions?limit&cursor` → `{items: AdminAction[], nextCursor}` | requireAdmin；新到舊（`id` DESC），`limit` 預設 30、上限 100，`cursor`＝上一頁最後一筆 `id`；匿名 401／非 admin 403 |
+| Operation                                                                                       | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/actions?limit&cursor&since&until&target` → `{items: AdminAction[], nextCursor}` | requireAdmin；新到舊（`id` DESC），`limit` 預設 30、上限 100，`cursor`＝上一頁最後一筆 `id`；匿名 401／非 admin 403。篩選（#359 console 收尾）：`since`／`until`＝ISO datetime 邊界（含端點；**必須 ms 精度** `…:00.000Z`，否則 422——`created_at` 為 `strftime('%Y-%m-%dT%H:%M:%fZ')` 固定格式，字串比較只在兩側精度一致時保持時間序）；`target`＝target 前綴比對（`LIKE '…%'`，`%`／`_`／`\` 皆 escape），如 `admin_key` 涵蓋該 key 全部動作、`user:<id>` 只看該帳號 |
 
 ## 10. 錯誤碼
 
@@ -567,7 +621,7 @@ admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫�
 | 入場                   | `join_code_invalid` / `tos_required` / `name_taken` / `activity_finished`（新成員加入已結束活動）                                                                                                                                                                                                                                                                                                                                                                                   | 404/422/409/409                              |
 | 活動邀請（#133）       | `invite_invalid` / `invite_revoked` / `invite_expired`                                                                                                                                                                                                                                                                                                                                                                                                                              | 404/410/410                                  |
 | 帳號                   | `account_disabled`（停用帳號的請求／登入）                                                                                                                                                                                                                                                                                                                                                                                                                                          | 403                                          |
-| 對話（WS error frame） | pi 錯誤名作 code（`ConversationBusy`＝忙線拒寫、`ActivityFinished`＝活動已結束拒寫、`SubmitForbidden`＝非本人 thread 代打）；內部錯誤只回 generic 訊息不洩細節                                                                                                                                                                                                                                                                                                                      | —                                            |
+| 對話（WS error frame） | pi 錯誤名作 code（`ConversationBusy`＝忙線拒寫、`ActivityFinished`＝活動已結束拒寫、`DialogueConcluded`＝對話已結束拒寫、`NoConclusionProposal`＝模型尚未提議就送 `conclude`、`SubmitForbidden`＝非本人 thread 代打）；內部錯誤只回 generic 訊息不洩細節                                                                                                                                                                                                                            | —                                            |
 | 報告                   | `report_pending` / `report_failed`                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 404 / 500                                    |
 | 議題／活動（#159）     | `topic_axes_required`（以 `teacher` 模式開活動，但題目無價值軸）／`report_axes_not_allowed`（請求帶入 policy 不允許的模式，或在 AI 模式傳入 `topicAxes`）                                                                                                                                                                                                                                                                                                                           | 422 / 422                                    |
 | 語音／LLM              | `llm_unavailable`（binding 或上游失敗，含 topics/generate、lookup；`LLM_PROVIDER=mock` 不丟這個碼）。上游限流／逾時**不另設碼**（拍板理由見 [`providers.md`](./providers.md) §上游失敗碼）                                                                                                                                                                                                                                                                                          | 502                                          |

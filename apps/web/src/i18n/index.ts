@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import type { Lang } from "@socrates/contract";
 
 export const locales = ["zh-TW", "en", "es"] as const;
 export const LANGS = [
@@ -7,6 +8,10 @@ export const LANGS = [
   { code: "es", label: "Español" },
 ] as const;
 export type Locale = (typeof locales)[number];
+
+export function apiLangOf(locale: Locale): Lang {
+  return locale === "zh-TW" ? "zh" : locale;
+}
 
 const messages = {
   "zh-TW": {
@@ -186,6 +191,8 @@ const messages = {
     setup_title: "開課",
     setup_class_label: "教室名稱",
     setup_topic_title: "自訂主題標題",
+    setup_topic_language: "題目語言",
+    setup_axes_language: "價值軸語言",
     setup_class_placeholder: "例如：公民課 · 第四週",
     setup_topic_custom: "自訂",
     setup_topic_ai: "AI 生成",
@@ -349,6 +356,8 @@ const messages = {
     identity_err_reauth_required: "請先再驗證一次身分。",
     settings_title: "設定",
     settings_lang: "介面語言",
+    settings_viewpoint: "教室視角",
+    settings_viewpoint_desc: "選擇進入教室列表時要開啟的視角；此偏好只保存在這個裝置上，不會跨裝置同步。",
     settings_keys_title: "API keys（自備金鑰）",
     settings_keys_desc:
       "這些 API keys 優先用於你的單人對話，以及你開設的教室對話與報告。每個 provider 可設定一把 key 和多個 model，拖曳可調整使用順序。",
@@ -407,6 +416,10 @@ const messages = {
     common_send: "送出",
     dlg_error: "回應中斷了，請再試一次。",
     dlg_err_finished: "活動已結束，對話已關閉。",
+    dlg_conclude_hint: "討論已告一段落，可以結束這次討論。",
+    dlg_conclude: "結束討論",
+    dlg_concluded: "討論已結束，對話已關閉。",
+    dlg_err_reload: "連線階段已過期，請重新載入頁面。",
     dlg_tts_failed: "語音播放失敗。",
     dlg_replay: "重播",
 
@@ -566,6 +579,19 @@ const messages = {
     admin_tab_notify: "系統通知",
     admin_tabs: "管理分頁",
     admin_tab_providers: "Provider 管理",
+    admin_tab_audit: "稽核日誌",
+    admin_audit_target: "對象（前綴比對）",
+    admin_audit_since: "起始時間",
+    admin_audit_until: "結束時間",
+    admin_audit_apply: "套用篩選",
+    admin_audit_clear: "清除",
+    admin_audit_empty: "沒有符合條件的紀錄。",
+    admin_audit_load_more: "載入更多",
+    admin_audit_actor: "操作者",
+    admin_audit_actor_removed: "帳號已刪除",
+    admin_audit_before: "前",
+    admin_audit_after: "後",
+    admin_audit_diff: "變更摘要",
     admin_providers_pool_title: "平台池 admin keys",
     admin_providers_pool_desc: "平台池的 runtime keyed 腿：新增、設定月額度、通過 ZDR 核可後生效；不用等發版。",
     admin_providers_pool_empty: "還沒有 admin key。",
@@ -624,6 +650,8 @@ const messages = {
     live_status_active: "近期有發言",
     live_status_idle: "閒置",
     live_status_silent: "還沒開口",
+    live_status_concluded: "已結束",
+    live_status_proposed: "已提議結束",
     live_flag_count: "{n} 則違規",
     live_col_tone: "語氣",
     live_tone_engaged: "投入",
@@ -1072,6 +1100,8 @@ const messages = {
     setup_title: "New class",
     setup_class_label: "Classroom name",
     setup_topic_title: "Custom topic title",
+    setup_topic_language: "Topic language",
+    setup_axes_language: "Value axes language",
     setup_class_placeholder: "e.g. Civics · Week 4",
     setup_topic_custom: "Custom",
     setup_topic_ai: "AI generate",
@@ -1243,6 +1273,9 @@ const messages = {
     identity_err_reauth_required: "Confirm your identity again first.",
     settings_title: "Settings",
     settings_lang: "Language",
+    settings_viewpoint: "Classroom viewpoint",
+    settings_viewpoint_desc:
+      "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices.",
     settings_keys_title: "API keys (bring your own)",
     settings_keys_desc:
       "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to change the order.",
@@ -1328,6 +1361,10 @@ const messages = {
       "But he never answers directly; question after question, he leads you toward your own answer.",
     dlg_error: "The response was interrupted. Please try again.",
     dlg_err_finished: "The activity has ended; the dialogue is closed.",
+    dlg_conclude_hint: "The discussion has reached a natural close. You can end it now.",
+    dlg_conclude: "End discussion",
+    dlg_concluded: "The discussion has ended; the dialogue is closed.",
+    dlg_err_reload: "This session has expired. Reload the page to continue.",
     dlg_tts_failed: "Audio playback failed.",
     dlg_replay: "Replay",
 
@@ -1496,6 +1533,19 @@ const messages = {
     admin_tab_notify: "Notices",
     admin_tabs: "Admin sections",
     admin_tab_providers: "Providers",
+    admin_tab_audit: "Audit log",
+    admin_audit_target: "Target (prefix match)",
+    admin_audit_since: "Since",
+    admin_audit_until: "Until",
+    admin_audit_apply: "Apply filters",
+    admin_audit_clear: "Clear",
+    admin_audit_empty: "No actions match the filters.",
+    admin_audit_load_more: "Load more",
+    admin_audit_actor: "Actor",
+    admin_audit_actor_removed: "account deleted",
+    admin_audit_before: "Before",
+    admin_audit_after: "After",
+    admin_audit_diff: "Change summary",
     admin_providers_pool_title: "Platform pool admin keys",
     admin_providers_pool_desc:
       "Runtime keyed legs of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed.",
@@ -1557,6 +1607,8 @@ const messages = {
     live_status_active: "Recently active",
     live_status_idle: "Idle",
     live_status_silent: "Not started",
+    live_status_concluded: "Ended",
+    live_status_proposed: "Proposed to end",
     live_flag_count: "{n} flagged",
     live_col_tone: "Tone",
     live_tone_engaged: "Engaged",
@@ -2020,6 +2072,8 @@ const messages = {
     setup_title: "Nueva clase",
     setup_class_label: "Nombre del aula",
     setup_topic_title: "Título del tema personalizado",
+    setup_topic_language: "Idioma del tema",
+    setup_axes_language: "Idioma de los ejes de valores",
     setup_class_placeholder: "p. ej. Cívica · Semana 4",
     setup_topic_custom: "Personalizado",
     setup_topic_ai: "Generar con IA",
@@ -2197,6 +2251,9 @@ const messages = {
     identity_err_reauth_required: "Confirma tu identidad de nuevo primero.",
     settings_title: "Ajustes",
     settings_lang: "Idioma",
+    settings_viewpoint: "Perspectiva del aula",
+    settings_viewpoint_desc:
+      "Elige qué vista se abre al entrar a la lista de aulas. Esta preferencia se guarda solo en este dispositivo y nunca se sincroniza entre dispositivos.",
     settings_keys_title: "Claves API (propias)",
     settings_keys_desc:
       "Tus claves de API tienen prioridad en el diálogo individual y en el diálogo y los informes de las aulas que administras. Añade una clave por proveedor con varios modelos. Arrastra para cambiar el orden.",
@@ -2284,6 +2341,10 @@ const messages = {
       "Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.",
     dlg_error: "La respuesta se interrumpió. Inténtalo de nuevo.",
     dlg_err_finished: "La actividad ha terminado; el diálogo está cerrado.",
+    dlg_conclude_hint: "La discusión ha llegado a un cierre. Puedes terminarla ahora.",
+    dlg_conclude: "Terminar la discusión",
+    dlg_concluded: "La discusión ha terminado; el diálogo está cerrado.",
+    dlg_err_reload: "Esta sesión ha expirado. Recarga la página para continuar.",
     dlg_tts_failed: "Error al reproducir el audio.",
     dlg_replay: "Reproducir",
 
@@ -2452,6 +2513,19 @@ const messages = {
     admin_tab_users: "Usuarios",
     admin_tab_notify: "Avisos",
     admin_tab_providers: "Proveedores",
+    admin_tab_audit: "Registro de auditoría",
+    admin_audit_target: "Objetivo (coincidencia de prefijo)",
+    admin_audit_since: "Desde",
+    admin_audit_until: "Hasta",
+    admin_audit_apply: "Aplicar filtros",
+    admin_audit_clear: "Limpiar",
+    admin_audit_empty: "Ninguna acción coincide con los filtros.",
+    admin_audit_load_more: "Cargar más",
+    admin_audit_actor: "Autor",
+    admin_audit_actor_removed: "cuenta eliminada",
+    admin_audit_before: "Antes",
+    admin_audit_after: "Después",
+    admin_audit_diff: "Resumen del cambio",
     admin_providers_pool_title: "Admin keys del pool de plataforma",
     admin_providers_pool_desc:
       "Legs con key del pool en runtime: añade claves, fija cuotas mensuales y aprueba ZDR sin desplegar.",
@@ -2515,6 +2589,8 @@ const messages = {
     live_status_active: "Actividad reciente",
     live_status_idle: "Inactivo",
     live_status_silent: "Sin empezar",
+    live_status_concluded: "Finalizado",
+    live_status_proposed: "Fin propuesto",
     live_flag_count: "{n} marcas",
     live_col_tone: "Tono",
     live_tone_engaged: "Implicado",

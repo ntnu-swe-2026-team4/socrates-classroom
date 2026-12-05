@@ -11,9 +11,22 @@ import {
   GatewayLedger,
   initialCooldownState,
   inCooldownState,
+  isCooldownState,
   transitionCooldown,
+  cooldownDurationMs,
+  CREDIT_REST_MS,
+  GENERAL_COOLDOWN_CAP_MS,
+  RATE_LIMIT_COOLDOWN_CAP_MS,
+  QUOTA_REST_MS,
+  FAILURE_BASE_MS,
 } from "@socrates/gateway/gateway/ledger";
+import { classifyFailure } from "@socrates/gateway/gateway/failure-class";
 import { LEDGER_TOMBSTONE_CAP, LEDGER_TOMBSTONE_TTL_MS } from "@socrates/gateway/routing-ledger";
+import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
+import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
+import { createProvider } from "@earendil-works/pi-ai/models";
+import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
+import type { AssistantMessageEvent, Model } from "@earendil-works/pi-ai";
 import { run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import type { LedgerKey } from "@socrates/gateway/gateway/gateway-schema";
@@ -39,13 +52,13 @@ afterEach(async () => {
 });
 
 describe("gateway ledger (pi has no structured error state → records ok/error only; consecutive errors trigger cooldown)", () => {
-  const key = { provider: "dgx-spark", model: "GLM-5.3-Flash", credential: "platform" };
+  const key = { provider: "workers-ai", model: "@cf/zai-org/glm-5.3", credential: "platform" };
 
   it("cooldown expires naturally without probing", () => {
     const ledger = new GatewayLedger();
     for (let i = 0; i < 5; i += 1) {
       ledger.record(key);
-      ledger.settle(key, "error");
+      ledger.settle(key, "general");
     }
     expect(ledger.inCooldown(key)).toBe(true);
     expect(ledger.inCooldown(key, Date.now() + 61_000)).toBe(false);
@@ -55,20 +68,20 @@ describe("gateway ledger (pi has no structured error state → records ok/error 
     const ledger = new GatewayLedger();
     for (let i = 0; i < 5; i += 1) {
       ledger.record(key);
-      ledger.settle(key, "error");
+      ledger.settle(key, "general");
     }
     expect(ledger.inCooldown(key)).toBe(true);
 
     const ledger2 = new GatewayLedger();
     for (let i = 0; i < 4; i += 1) {
       ledger2.record(key);
-      ledger2.settle(key, "error");
+      ledger2.settle(key, "general");
     }
     ledger2.record(key);
     ledger2.settle(key, "ok");
     for (let i = 0; i < 4; i += 1) {
       ledger2.record(key);
-      ledger2.settle(key, "error");
+      ledger2.settle(key, "general");
     }
     expect(ledger2.inCooldown(key)).toBe(false);
   });
@@ -80,13 +93,13 @@ describe("gateway ledger (pi has no structured error state → records ok/error 
     expect(ledger.inFlight(key)).toBe(2);
     ledger.settle(key, "ok");
     expect(ledger.inFlight(key)).toBe(1);
-    ledger.settle(key, "error");
+    ledger.settle(key, "general");
     expect(ledger.inFlight(key)).toBe(0);
   });
 });
 
 describe("cooldown state machine (transitionCooldown is the sole entry/exit rule)", () => {
-  const at = (ms: number) => ({ verdict: "error" as const, at: ms });
+  const at = (ms: number) => ({ verdict: "general" as const, at: ms, retryAfterMs: null });
 
   it("healthy accumulates failures until the threshold opens a window", () => {
     let state = initialCooldownState();
@@ -95,33 +108,40 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     expect(state).toEqual({ kind: "healthy", failures: 4 });
     expect(inCooldownState(state, 2_000)).toBe(false);
     state = transitionCooldown(state, at(5_000));
-    expect(state).toEqual({ kind: "cooling", failures: 5, until: 5_000 + 60_000 });
+    expect(state).toEqual({ kind: "cooling", failures: 5, failureClass: "general", until: 5_000 + 60_000 });
     expect(inCooldownState(state, 64_999)).toBe(true);
     expect(inCooldownState(state, 65_000)).toBe(false);
   });
 
   it("ok resets to healthy from anywhere", () => {
-    const cooled = { kind: "cooling" as const, failures: 7, until: 999_999 }; // hypothetical long window
-    expect(transitionCooldown(cooled, { verdict: "ok", at: 1_000 })).toEqual({ kind: "healthy", failures: 0 });
-    expect(transitionCooldown(initialCooldownState(), { verdict: "ok", at: 1_000 })).toEqual({
+    const cooled = {
+      kind: "cooling" as const,
+      failures: 7,
+      failureClass: "general" as const,
+      until: 999_999,
+    };
+    expect(transitionCooldown(cooled, { verdict: "ok", at: 1_000, retryAfterMs: null })).toEqual({
+      kind: "healthy",
+      failures: 0,
+    });
+    expect(transitionCooldown(initialCooldownState(), { verdict: "ok", at: 1_000, retryAfterMs: null })).toEqual({
       kind: "healthy",
       failures: 0,
     });
   });
 
-  it("an error inside an open window re-arms it: sustained failure stays down instead of probing on expiry", () => {
-    const cooled = { kind: "cooling" as const, failures: 5, until: 61_000 };
-    // at 60_999 still inside the window: the window slides instead of admitting at 61_000
+  it("an error inside an open window re-arms it at the doubled general-failure duration", () => {
+    const cooled = { kind: "cooling" as const, failures: 5, failureClass: "general" as const, until: 61_000 };
     const next = transitionCooldown(cooled, at(60_999));
-    expect(next).toEqual({ kind: "cooling", failures: 6, until: 120_999 });
+    expect(next).toEqual({ kind: "cooling", failures: 6, failureClass: "general", until: 60_999 + 120_000 });
     expect(inCooldownState(next, 61_000)).toBe(true);
   });
 
   it("a post-expiry error re-opens from the healthy branch (old behavior preserved)", () => {
     // expiry only affects reads (inCooldownState), never the stored state: the machine has no timer
-    const cooled = { kind: "cooling" as const, failures: 5, until: 1_000 };
+    const cooled = { kind: "cooling" as const, failures: 5, failureClass: "general" as const, until: 1_000 };
     const next = transitionCooldown(cooled, at(70_000));
-    expect(next).toEqual({ kind: "cooling", failures: 6, until: 130_000 });
+    expect(next).toEqual({ kind: "cooling", failures: 6, failureClass: "general", until: 70_000 + 120_000 });
   });
 
   it("a swept lease's late error verdict still counts toward cooldown (#590)", () => {
@@ -130,15 +150,44 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     for (let i = 0; i < 4; i += 1) {
       ledger.record(key);
       ledger.begin(key);
-      ledger.settle(key, "error");
+      ledger.settle(key, "general");
     }
     // lease swept by the TTL alarm: the slot is reclaimed without a settle call
     ledger.record(key);
     ledger.begin(key);
     ledger.end(key);
-    ledger.recordVerdict(key, "error");
+    ledger.recordVerdict(key, "general");
     expect(ledger.inCooldown(key)).toBe(true);
     expect(ledger.inFlight(key)).toBe(0);
+  });
+
+  it("rest durations are class-specific: flat rests for quota-like classes, the ladder for the rest", () => {
+    expect(cooldownDurationMs(5, "general", null)).toBe(60_000);
+    expect(cooldownDurationMs(6, "general", null)).toBe(120_000);
+    expect(cooldownDurationMs(8, "general", null)).toBe(480_000);
+    expect(cooldownDurationMs(9, "general", null)).toBe(GENERAL_COOLDOWN_CAP_MS);
+    expect(cooldownDurationMs(6, "rate_limit", null)).toBe(120_000);
+    expect(cooldownDurationMs(9, "rate_limit", null)).toBe(960_000);
+    expect(cooldownDurationMs(10, "rate_limit", null)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
+    expect(cooldownDurationMs(30, "rate_limit", null)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
+    expect(cooldownDurationMs(5, "credit", null)).toBe(CREDIT_REST_MS);
+    expect(cooldownDurationMs(5, "quota", null)).toBe(QUOTA_REST_MS);
+    expect(cooldownDurationMs(30, "credit", null)).toBe(CREDIT_REST_MS);
+  });
+
+  it("Retry-After from the upstream body is respected within the class cap, never below it guessed", () => {
+    expect(cooldownDurationMs(5, "rate_limit", 45_000)).toBe(45_000);
+    expect(cooldownDurationMs(5, "rate_limit", 3_600_000)).toBe(RATE_LIMIT_COOLDOWN_CAP_MS);
+    expect(cooldownDurationMs(5, "general", 90_000)).toBe(90_000);
+    expect(cooldownDurationMs(5, "general", 900_000)).toBe(GENERAL_COOLDOWN_CAP_MS);
+    expect(cooldownDurationMs(5, "credit", 1_000)).toBe(CREDIT_REST_MS);
+    expect(cooldownDurationMs(5, "quota", 1_000)).toBe(QUOTA_REST_MS);
+  });
+
+  it("hydrated cooldown shapes with a non-finite counter are rejected (#473)", () => {
+    expect(
+      isCooldownState({ kind: "cooling", failures: Number.POSITIVE_INFINITY, failureClass: "general", until: 1_000 }),
+    ).toBe(false);
   });
 
   it("a late ok after a sweep resets the count but never resurrects a slot", () => {
@@ -147,7 +196,7 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
     for (let i = 0; i < 5; i += 1) {
       ledger.record(key);
       ledger.begin(key);
-      ledger.settle(key, "error");
+      ledger.settle(key, "general");
     }
     ledger.begin(key);
     ledger.end(key);
@@ -157,8 +206,303 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
   });
 });
 
+describe("failure classification (#473: pi's composed error text is the only channel; unparseable → general)", () => {
+  const classify = (errorMessage?: string) => classifyFailure({ errorMessage });
+
+  it("a composed 429 classifies rate_limit and parses the body's Retry-After", () => {
+    expect(
+      classify(
+        '(429): {"error":{"message":"Rate limit exceeded: free-models per-day: limit reached, please try again in 3s"}}',
+      ),
+    ).toEqual({ failureClass: "rate_limit", retryAfterMs: 3_000 });
+    expect(classify("429: Rate limit exceeded")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
+    expect(classify("Too many requests, slow down")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
+  });
+
+  it("Retry-After parsing accepts spelled-out, unit-less, and pi-ladder wordings (#473)", () => {
+    expect(classify("Rate limit exceeded, please try again in 60 seconds")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 60_000,
+    });
+    expect(classify("Rate limit exceeded, please try again in 1 minute")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 60_000,
+    });
+    expect(classify("429: Too Many Requests. Retry-After: 120")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 120_000,
+    });
+    expect(classify("Rate limit exceeded, please try again in 1 hour")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 3_600_000,
+    });
+    expect(classify("Server requested 30s retry delay (max: 60s). Rate limit exceeded")).toEqual({
+      failureClass: "rate_limit",
+      retryAfterMs: 30_000,
+    });
+  });
+
+  it("a general failure whose body carries a retry hint is honored within the cap", () => {
+    expect(classify("500: upstream unavailable, try again in 45s")).toEqual({
+      failureClass: "general",
+      retryAfterMs: 45_000,
+    });
+  });
+
+  it("credit exhaustion: the 402 status or the body's money wording — even under other statuses", () => {
+    expect(classify('(402): {"error":{"message":"Insufficient credits"}}')).toEqual({
+      failureClass: "credit",
+      retryAfterMs: null,
+    });
+    expect(classify("Insufficient balance: your plan has run out")).toEqual({
+      failureClass: "credit",
+      retryAfterMs: null,
+    });
+    expect(classify("Your credit balance is too low")).toEqual({ failureClass: "credit", retryAfterMs: null });
+  });
+
+  it("quota exhaustion beats a bare 429: OpenAI returns insufficient_quota under 429", () => {
+    expect(classify("429: You exceeded your current quota, please check your plan and billing details.")).toEqual({
+      failureClass: "quota",
+      retryAfterMs: null,
+    });
+    expect(classify("billing error on the account")).toEqual({ failureClass: "quota", retryAfterMs: null });
+  });
+
+  it("misclassification boundaries: unparseable and non-exhaustion shapes fall to general", () => {
+    expect(classify("500: Internal Server Error")).toEqual({ failureClass: "general", retryAfterMs: null });
+    expect(classify("403 status code (no body)")).toEqual({ failureClass: "general", retryAfterMs: null });
+    expect(classify("Connection error while talking to the provider")).toEqual({
+      failureClass: "general",
+      retryAfterMs: null,
+    });
+    expect(classify(undefined)).toEqual({ failureClass: "general", retryAfterMs: null });
+    expect(classify("")).toEqual({ failureClass: "general", retryAfterMs: null });
+  });
+
+  it("a 500 whose body mentions quota is quota: wording beats status, but a bare status never guesses a class", () => {
+    expect(classify('500: {"error":{"message":"daily quota exceeded"}}')).toEqual({
+      failureClass: "quota",
+      retryAfterMs: null,
+    });
+  });
+});
+
+describe("class-based rests through the state machine (#473)", () => {
+  it("a rate_limit threshold failure rests the 60s base; the ladder doubles inside the window", () => {
+    let state = transitionCooldown(initialCooldownState(), { verdict: "rate_limit", at: 1_000, retryAfterMs: null });
+    for (let i = 0; i < 3; i += 1)
+      state = transitionCooldown(state, { verdict: "rate_limit", at: 1_000, retryAfterMs: null });
+    state = transitionCooldown(state, { verdict: "rate_limit", at: 5_000, retryAfterMs: null });
+    expect(state).toEqual({ kind: "cooling", failures: 5, failureClass: "rate_limit", until: 65_000 });
+    state = transitionCooldown(state, { verdict: "rate_limit", at: 10_000, retryAfterMs: null });
+    expect(state).toEqual({ kind: "cooling", failures: 6, failureClass: "rate_limit", until: 130_000 });
+  });
+
+  it("a Retry-After rest is the server's word within the cap, not the ladder rung", () => {
+    let state = transitionCooldown(initialCooldownState(), { verdict: "rate_limit", at: 1_000, retryAfterMs: 45_000 });
+    for (let i = 0; i < 3; i += 1)
+      state = transitionCooldown(state, { verdict: "rate_limit", at: 1_000, retryAfterMs: 45_000 });
+    state = transitionCooldown(state, { verdict: "rate_limit", at: 5_000, retryAfterMs: 45_000 });
+    expect(state).toEqual({ kind: "cooling", failures: 5, failureClass: "rate_limit", until: 50_000 });
+  });
+
+  it("a credit-classified failure rests the flat 30 minutes from the threshold failure", () => {
+    let state = transitionCooldown(initialCooldownState(), { verdict: "credit", at: 1_000, retryAfterMs: null });
+    for (let i = 0; i < 3; i += 1)
+      state = transitionCooldown(state, { verdict: "credit", at: 1_000, retryAfterMs: null });
+    state = transitionCooldown(state, { verdict: "credit", at: 5_000, retryAfterMs: null });
+    expect(state).toEqual({ kind: "cooling", failures: 5, failureClass: "credit", until: 5_000 + CREDIT_REST_MS });
+    expect(inCooldownState(state, 5_000 + CREDIT_REST_MS - 1)).toBe(true);
+    expect(inCooldownState(state, 5_000 + CREDIT_REST_MS)).toBe(false);
+  });
+
+  it("FAILURE_BASE_MS stays aligned with #99's platform 429 TTL", () => {
+    expect(FAILURE_BASE_MS).toBe(60_000);
+  });
+});
+
+describe("rest persistence (#473: the rest survives a DO restart; ok clears the snapshot)", () => {
+  const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_persist" };
+  const candidate = [{ key, maxConcurrency: 1 }];
+
+  it("a restarted shard hydrates the rest from storage and admits again only past expiry", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    const first = ledgerShard("teacher:t_persist");
+    for (let i = 0; i < 5; i += 1) {
+      const { lease } = must(await first.reserve(candidate, 60_000), "reservation");
+      await first.settle(lease, "general");
+    }
+    expect(await first.status(key)).toMatchObject({ cooldown: true, failureClass: "general" });
+
+    await evictAllDurableObjects();
+    now += 30_000;
+
+    const restarted = ledgerShard("teacher:t_persist");
+    expect(await restarted.reserve(candidate, 60_000)).toBeNull();
+    expect(await restarted.status(key)).toMatchObject({ cooldown: true });
+
+    now += 31_000;
+    expect(await restarted.reserve(candidate, 60_000)).not.toBeNull();
+    expect(await restarted.status(key)).toMatchObject({ cooldown: false });
+  });
+
+  it("an ok settle after a restart deletes the snapshot instead of keeping a stale rest", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    const first = ledgerShard("teacher:t_persist_ok");
+    for (let i = 0; i < 5; i += 1) {
+      const { lease } = must(await first.reserve(candidate, 60_000), "reservation");
+      await first.settle(lease, "general");
+    }
+    await evictAllDurableObjects();
+
+    const restarted = ledgerShard("teacher:t_persist_ok");
+    now += 61_000;
+    const { lease } = must(await restarted.reserve(candidate, 60_000), "post-rest reservation");
+    await restarted.settle(lease, "ok");
+    await evictAllDurableObjects();
+
+    const again = ledgerShard("teacher:t_persist_ok");
+    expect(await again.reserve(candidate, 60_000)).not.toBeNull();
+    expect(await again.status(key)).toMatchObject({ cooldown: false });
+  });
+});
+
+describe("endpoint-path classification (#473: the endpoint settles the classified rest; the external frame is unchanged)", () => {
+  const RATE_LIMIT_MESSAGE =
+    '(429): {"error":{"message":"Rate limit exceeded: free-models per-day: limit reached, please try again in 3s"}}';
+  const leg = {
+    provider: "test-live",
+    model: "m-1",
+    credential: "teacher:t_live",
+    maxConcurrency: 4,
+    providerMaxConcurrency: null,
+    priority: 0,
+  };
+
+  function errorEventOf(message: string): AssistantMessageEvent {
+    return {
+      type: "error",
+      reason: "error",
+      error: {
+        role: "assistant",
+        content: [],
+        api: "openai-completions",
+        provider: "test-live",
+        model: "m-1",
+        usage: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+        stopReason: "error",
+        errorMessage: message,
+        timestamp: Date.now(),
+      },
+    };
+  }
+
+  function erroringProvider(message: string) {
+    const stream = (model: Model<"openai-completions">) =>
+      lazyStream(model, async () =>
+        (async function* (): AsyncGenerator<AssistantMessageEvent> {
+          yield errorEventOf(message);
+        })(),
+      );
+    return createProvider({
+      id: "test-live",
+      name: "test-live",
+      baseUrl: "https://example.test",
+      auth: { apiKey: { name: "Test API key", resolve: async () => ({ auth: { apiKey: "sk-test" }, source: "key" }) } },
+      models: [
+        {
+          id: "m-1",
+          name: "m-1",
+          api: "openai-completions",
+          provider: "test-live",
+          baseUrl: "https://example.test",
+          reasoning: false,
+          input: ["text"],
+          contextWindow: 128_000,
+          maxTokens: 4096,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      ],
+      api: { "openai-completions": { stream, streamSimple: stream } },
+    });
+  }
+
+  function livePorts() {
+    const namespace = must(env.RoutingLedger, "RoutingLedger binding");
+    return {
+      mode: "mock" as const,
+      ledger: namespace,
+      keyedMembersOf: async () => [leg],
+      keyOf: async () => "sk-test",
+      recordKeyedUsage: async () => {},
+      envSecretOf: () => undefined,
+    };
+  }
+
+  async function streamOnce(endpoint: LlmEndpoint): Promise<AssistantMessageEvent[]> {
+    const model = endpoint.groupOf("t_live", "interactive");
+    const events: AssistantMessageEvent[] = [];
+    const stream = endpoint.models.streamSimple(model, { messages: [{ role: "user", content: "hi", timestamp: 0 }] });
+    for await (const event of stream) events.push(event);
+    return events;
+  }
+
+  it("an upstream 429 settles rate_limit and the Retry-After rest expires on the server's word", async () => {
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+
+    const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
+    const ports = livePorts();
+    const endpoint = createEndpoint(ports);
+    registerTestProvider(endpoint, erroringProvider(RATE_LIMIT_MESSAGE));
+
+    for (let i = 0; i < 5; i += 1) await streamOnce(endpoint);
+
+    const key = { provider: "test-live", model: "m-1", credential: "teacher:t_live" };
+    const stub = ledgerShard("teacher:t_live");
+    expect(await stub.status(key)).toMatchObject({ cooldown: true, failureClass: "rate_limit" });
+
+    now += 3_100;
+    expect(await stub.status(key)).toMatchObject({ cooldown: false });
+  }, 20_000);
+
+  it("the external error frame is byte-identical: classification never leaks into the yielded event", async () => {
+    const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
+    const endpoint = createEndpoint(livePorts());
+    registerTestProvider(endpoint, erroringProvider(RATE_LIMIT_MESSAGE));
+
+    const events = await streamOnce(endpoint);
+    const errorEvent = must(
+      events.find((event) => event.type === "error"),
+      "error event",
+    );
+    expect(new Set(Object.keys(errorEvent))).toEqual(new Set(["type", "reason", "error"]));
+    expect(errorEvent.reason).toBe("error");
+    expect(errorEvent.error.errorMessage).toBe(RATE_LIMIT_MESSAGE);
+
+    const { ERROR_CODES } = await import("@socrates/contract");
+    expect(ERROR_CODES).toContain("llm_unavailable");
+    expect(ERROR_CODES).not.toContain("llm_rate_limited");
+  }, 20_000);
+});
+
 describe("router chain walk (config-driven, cooldown-filtered)", () => {
-  it("mock env (no AI binding, no DGX URL): empty chain → pick returns null", async () => {
+  it("mock env (no AI binding): empty chain → pick returns null", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const env = fakeEnv({ LLM_PROVIDER: "mock" });
     const router = getRouter(env);
@@ -344,7 +688,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
 
   it("teacher leg precedes the platform chain; canServe rejection falls through to the platform chain", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
-    const router = getRouter(ledgerEnv({ DGX_BASE_URL: "http://spark:8888/v1" }));
+    const router = getRouter(ledgerEnv({}));
     const chain = await router.chain("interactive", undefined, [teacherLeg]);
     expect(must(chain[0], "first chain leg")).toMatchObject({
       provider: "openrouter",
@@ -363,7 +707,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive"), "interactive decision");
       failed.push(decision);
-      await router.settle(decision, "error");
+      await router.settle(decision, "general");
     }
     const cooled = must(failed[0], "first failed decision");
     const chain = await router.chain("interactive");
@@ -377,7 +721,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg]), "interactive teacher decision");
       expect(decision.key.credential).toBe("teacher:u_teacher");
-      await router.settle(decision, "error");
+      await router.settle(decision, "general");
     }
     const platform = must(await router.pick("interactive", undefined, [teacherLeg]), "fallback decision");
     expect(platform.key.credential).toBe("platform");
@@ -598,7 +942,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const isolateB = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await isolateA.pick("interactive", own, twoLegs(4)), "teacher decision");
-      await isolateA.settle(decision, "error");
+      await isolateA.settle(decision, "general");
     }
     const chain = await isolateB.chain("interactive", own, twoLegs(4));
     expect(chain.map((entry) => entry.model)).toEqual(["z-ai/glm-5.3-flash"]);
@@ -645,14 +989,14 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const stub = ledgerShard("teacher:t_late");
     for (let i = 0; i < 4; i += 1) {
       const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
-      await stub.settle(lease, "error");
+      await stub.settle(lease, "general");
     }
     const { lease } = must(await stub.reserve(candidate, 60_000), "swept reservation");
     now += 60_000;
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0, cooldown: false });
 
-    await stub.settle(lease, "error");
+    await stub.settle(lease, "general");
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, cooldown: true });
     expect(await stub.reserve(candidate, 60_000)).toBeNull();
   });
@@ -663,11 +1007,11 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const stub = ledgerShard("teacher:t_once");
     for (let i = 0; i < 4; i += 1) {
       const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
-      await stub.settle(lease, "error");
+      await stub.settle(lease, "general");
     }
     const { lease } = must(await stub.reserve(candidate, 60_000), "guard reservation");
     await stub.settle(lease, "ok");
-    await stub.settle(lease, "error");
+    await stub.settle(lease, "general");
     expect(await stub.status(key)).toMatchObject({ cooldown: false, leases: 0, tombstones: 0 });
   });
 
@@ -677,7 +1021,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const stub = ledgerShard("teacher:t_rel");
     const { lease } = must(await stub.reserve(candidate, 60_000), "reservation");
     await stub.release(lease);
-    await stub.settle(lease, "error");
+    await stub.settle(lease, "general");
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0, tombstones: 0, cooldown: false });
   });
 
@@ -703,8 +1047,8 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 
     const late = must(await stub.reserve(candidate, 60_000), "late reservation");
     expect(await stub.status(key)).toMatchObject({ leases: 1, tombstones: LEDGER_TOMBSTONE_CAP });
-    await stub.settle(late.lease, "error");
-    await stub.settle(swept[LEDGER_TOMBSTONE_CAP - 1]?.lease ?? "missing", "error");
+    await stub.settle(late.lease, "general");
+    await stub.settle(swept[LEDGER_TOMBSTONE_CAP - 1]?.lease ?? "missing", "general");
     expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP - 1 });
 
     now += LEDGER_TOMBSTONE_TTL_MS + 1;
@@ -735,11 +1079,11 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const decision = must(await router.pick("interactive", own, legs), "fail-open decision");
     expect(decision.kind).toBe("routed-untracked");
     expect(await router.pick("interactive", own, legs)).not.toBeNull();
-    await expect(router.settle(decision, "error")).resolves.toBe(true);
+    await expect(router.settle(decision, "general")).resolves.toBe(true);
     await expect(router.chain("interactive", own, legs)).resolves.toHaveLength(1);
   });
 
-  it("fail-open: budget degrades to 0 (report-runner falls back to its fixed batch) and settle failures are swallowed", async () => {
+  it("fail-open: budget degrades to 0 (the report pipeline falls back to its fixed batch) and settle failures are swallowed", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const broken = {
       getByName: () => ({
@@ -753,7 +1097,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     await expect(router.budget("batch", legs, own)).resolves.toBe(0);
     const decision = must(await router.pick("batch", own, legs), "batch decision");
     expect(decision).toMatchObject({ kind: "leased", lease: "l1" });
-    await expect(router.settle(decision, "error")).resolves.toBe(false);
+    await expect(router.settle(decision, "general")).resolves.toBe(false);
   });
 
   it("a hanging settle RPC never stalls past its deadline; the verdict outcome is reported unknown", async () => {
@@ -777,7 +1121,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const decision = must(await router.pick("batch", own, legs), "hung ledger decision");
     expect(decision).toMatchObject({ kind: "leased", lease: "l-hang" });
 
-    const settled = router.settle(decision, "error");
+    const settled = router.settle(decision, "general");
     await settleStarted;
     const at = Date.now();
     await expect(settled).resolves.toBe(false);
@@ -786,21 +1130,24 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 });
 
 describe("authContextOf (platform env backs only config-declared provider names)", () => {
-  it("resolves a config-declared env name; refuses pi builtin keys and platform secrets", async () => {
-    const { authContextOf } = await import("@socrates/gateway/endpoint/adapter");
+  it("resolves exactly the env names providers declare (derivation pinned); refuses pi builtin keys and platform secrets", async () => {
+    const { authContextOf, PROVIDER_ENV_NAMES } = await import("@socrates/gateway/endpoint/adapter");
+    const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const { portsOf } = await import("@socrates/gateway/endpoint");
+    const declared = Object.values(gatewayConfig.providers).flatMap((def) => (def.baseUrlEnv ? [def.baseUrlEnv] : []));
+    expect([...PROVIDER_ENV_NAMES].sort((a, b) => a.localeCompare(b))).toEqual(
+      [...declared].sort((a, b) => a.localeCompare(b)),
+    );
     const ctx = authContextOf(
       portsOf(
         fakeEnv({
           LLM_PROVIDER: "mock",
-          DGX_BASE_URL: "http://spark:8888/v1",
           OPENROUTER_API_KEY: "platform-secret",
           AUTH_SECRET: "auth-secret",
         }),
       ),
     );
-    // dgx-spark 退出 config：其 baseUrlEnv 不再被宣告，env 解析拒絕（tunnel 回歸時隨 provider block 恢復）
-    await expect(ctx.env("DGX_BASE_URL")).resolves.toBeUndefined();
+    await expect(ctx.env("TOTALLY_UNDECLARED_ENV")).resolves.toBeUndefined();
     await expect(ctx.env("OPENROUTER_API_KEY")).resolves.toBeUndefined();
     await expect(ctx.env("AUTH_SECRET")).resolves.toBeUndefined();
     await expect(ctx.fileExists("~/.aws/credentials")).resolves.toBe(false);
@@ -914,7 +1261,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg, adminLeg]), "teacher decision");
       expect(decision.key.credential).toBe("teacher:u_chain");
-      await router.settle(decision, "error");
+      await router.settle(decision, "general");
     }
     const entries = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
     expect(entries.map((entry) => entry.credential)).toEqual(["admin:ak_a", "platform", "platform"]);
@@ -922,7 +1269,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg, adminLeg]), "admin decision");
       expect(decision.key.credential).toBe("admin:ak_a");
-      await router.settle(decision, "error");
+      await router.settle(decision, "general");
     }
     const afterBothCooled = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
     expect(afterBothCooled.map((entry) => entry.credential)).toEqual(["platform", "platform"]);
@@ -930,7 +1277,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
 });
 
 describe("AI-only production registry (F1 regression: YAML provider id vs createAI id)", () => {
-  it("pick resolves the workers-ai members through the real models registry without DGX or teacher keys", async () => {
+  it("pick resolves the workers-ai members through the real models registry without teacher keys", async () => {
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const { portsOf } = await import("@socrates/gateway/endpoint");
     const { getRouter } = await import("@socrates/gateway/gateway/router");

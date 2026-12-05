@@ -4,7 +4,7 @@ import {
   defineTask,
   hook,
   GenerationTask,
-  runEndTask,
+  hookTask,
   type ConversationId,
   type Cursor,
   type Entry,
@@ -128,7 +128,7 @@ export function createJudgmentExtension(
                 source: "classifier",
               };
               await runtime.commit(async (tx) => {
-                await handle.submit(tx, { type: "write", entry: { kind: "app.violation", data: { ...data, key } } });
+                await handle.admit(tx, { type: "write", entry: { kind: "app.violation", data: { ...data, key } } });
               }, context);
             }
           }
@@ -170,7 +170,7 @@ export function createJudgmentExtension(
             .filter((text) => text.trim());
           if (spoken.length === 0) return undefined;
           const window = { first: run.first, last: run.last };
-          return { tasks: spoken.map((latest) => runEndTask(ViolationTask, { latest, window })) };
+          return { tasks: spoken.map((latest) => hookTask(ViolationTask, { latest, window })) };
         },
       }),
     ],

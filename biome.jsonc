@@ -178,13 +178,19 @@
     {
       "includes": [
         "packages/contract/src/ws.ts",
+        "packages/contract/test/ws.test.ts",
+        "packages/contract/test/ws-client-fsm.test.ts",
         "packages/dialogue/src/ws/protocol.ts",
         "packages/dialogue/test/**",
+        "packages/agent/test/profiles.test.ts",
+        "packages/gateway/test/ai-run.test.ts",
         "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
         "apps/server/tests/helpers.ts",
-        "apps/web/src/test/helpers.ts"
+        "apps/web/src/test/helpers.ts",
+        "apps/web/src/test/useBtw.test.tsx",
+        "apps/web/src/test/ws-seq-sync.test.ts"
       ],
       "linter": {
         "rules": {
