@@ -1,4 +1,4 @@
-import type { Ai } from "@cloudflare/workers-types";
+import type { Ai, D1Database } from "@cloudflare/workers-types";
 import type { SendEmailBinding } from "@socrates/lib/mail-types";
 import type { LlmLedgerNamespace } from "./endpoint/contract";
 

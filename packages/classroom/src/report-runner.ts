@@ -159,6 +159,13 @@ function renderTranscript(
   return { text, violations: transcript?.violations ?? [] };
 }
 
+function alarmBackoffOverride(env: ClassroomEnv): number | null {
+  const raw = env.REPORT_ALARM_BACKOFF_MS;
+  if (raw === undefined || raw.trim() === "") return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 export function reportAlarmPlan(input: {
   attempts: number;
   cap: number;
@@ -217,6 +224,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     const { report } = gatewayConfig;
     const activityId = this.ctx.id.name ?? "";
     const db = this.env.DB;
+    const backoffMs = alarmBackoffOverride(this.env) ?? report.alarmBackoffMs;
     const episode = (await this.ctx.storage.get<number>(EPISODE_KEY)) ?? 0;
     if (this.#inFlight?.episode === episode) {
       const attempts = ((await this.ctx.storage.get<number>(ATTEMPTS_KEY)) ?? 0) + 1;
@@ -226,7 +234,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
         cap: report.alarmAttempts,
         inFlight: true,
         timeoutMs: report.alarmTimeoutMs,
-        backoffMs: report.alarmBackoffMs,
+        backoffMs,
       });
       if (plan.action === "terminal") {
         this.#inFlight = null;
@@ -276,7 +284,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
       cap: report.alarmAttempts,
       inFlight: false,
       timeoutMs: report.alarmTimeoutMs,
-      backoffMs: report.alarmBackoffMs,
+      backoffMs,
     });
     if (plan.action === "terminal") {
       await failPendingReport(db, activityId, episode, nowIso());
@@ -298,8 +306,7 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     } catch (error) {
       if (error instanceof ReportRunSuperseded) return;
       console.error("[report] generation failed", error instanceof Error ? error.name : typeof error);
-      const backoffMs = plan.action === "generate" ? plan.backoffMs : report.alarmBackoffMs;
-      await this.ctx.storage.setAlarm(Date.now() + backoffMs);
+      await this.ctx.storage.setAlarm(Date.now() + (plan.action === "generate" ? plan.backoffMs : backoffMs));
     } finally {
       clearTimeout(watchdog);
     }

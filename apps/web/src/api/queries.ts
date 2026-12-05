@@ -1,7 +1,7 @@
 import type { CalendarEvent, Lang, Topic } from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { api, ApiError } from "@/api";
+import { api, ApiError, type AdminActionFilters } from "@/api";
 import { readTermHistory } from "./local";
 
 export const clientConfigOptions = queryOptions({
@@ -164,6 +164,15 @@ export function adminKeyProviderModelsOptions(provider: string) {
     queryKey: ["adminKeyProviderModels", provider],
     queryFn: () => api.adminKeyProviderModels(provider),
     staleTime: Infinity,
+  });
+}
+
+export function adminActionsOptions(filters: AdminActionFilters = {}) {
+  return infiniteQueryOptions({
+    queryKey: ["admin-actions", filters],
+    queryFn: ({ pageParam }) => api.adminActions(filters, pageParam === 0 ? undefined : pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 }
 

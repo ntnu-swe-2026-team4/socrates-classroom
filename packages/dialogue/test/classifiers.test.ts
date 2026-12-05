@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
-import { createEmotionClassifier, emotionOf } from "@socrates/dialogue/extensions/avatar/index";
-import { createClefViolationClassifier } from "@socrates/dialogue/extensions/judgment/classify";
-import { topicBlock } from "@socrates/dialogue/prompts/assemble";
-import { must } from "./helpers";
+import { topicBlock } from "../src/prompts/assemble";
+import { createEmotionClassifier, emotionOf } from "../src/extensions/avatar/index";
+import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
+
+function must<T>(value: T | undefined | null, what: string): T {
+  if (value === undefined || value === null) throw new Error(`fixture missing: ${what}`);
+  return value;
+}
 
 function clefRun(answer: unknown, mode: "ok" | "throw" = "ok"): ClassifierRun {
   return async () => {

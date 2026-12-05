@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { NotificationInputSchema, type Notification, type NotificationFeed } from "@socrates/contract";
 import { all, one, run } from "@socrates/lib";
+import { batchWithAdminAction } from "@socrates/lib";
 import {
   fail,
   guardAdmin,
@@ -82,10 +83,20 @@ export function notificationRoutes() {
         const input = c.req.valid("json");
         const id = newId("n_");
         const at = nowIso();
-        await run(
+        await batchWithAdminAction(
           c.env.DB,
-          "INSERT INTO notifications (id, title, body, created_by, created_at) VALUES ($id, $title, $body, $by, $at)",
-          { id, title: input.title, body: input.body, by: admin.id, at },
+          [
+            {
+              sql: "INSERT INTO notifications (id, title, body, created_by, created_at) VALUES ($id, $title, $body, $by, $at)",
+              params: { id, title: input.title, body: input.body, by: admin.id, at },
+            },
+          ],
+          {
+            actorId: admin.id,
+            action: "notification.broadcast",
+            target: `notification:${id}`,
+            after: { title: input.title },
+          },
         );
         const row = await one<NotificationRow>(
           c.env.DB,

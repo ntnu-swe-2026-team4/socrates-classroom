@@ -23,10 +23,10 @@
     { "tag": "v3", "new_sqlite_classes": ["RoutingLedger"] }
   ],
   "vars": {
-    // Test-only fixtures sharing names with production secrets; never real credentials.
     "ENVIRONMENT": "dev",
     "LLM_PROVIDER": "mock",
-    "FAUX_TOKENS_PER_SECOND": "4",
+    "FAUX_TOKENS_PER_SECOND": "100",
+    "REPORT_ALARM_BACKOFF_MS": "50",
     "PUBLIC_BASE_URL": "",
     "SEED_TOKEN": "dev-seed-token",
     "AUTH_SECRET": "test-auth-secret",

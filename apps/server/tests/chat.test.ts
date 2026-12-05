@@ -601,6 +601,9 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
 
       const deadline = await runInDurableObject<Chat, unknown>(stub, async (instance) => {
         const chat = instance;
+        must(instance.core.endpoint.faux, "faux model").setResponses([
+          fauxAssistantMessage("這段回應刻意很長，讓 run 在 deadline 觸發時仍在串流。".repeat(200)),
+        ]);
         const session = chat.harness.session(ROOT_SESSION);
         const receipt = await session.submit("正義是什麼？".repeat(100), { whenBusy: "reject" });
         expect(receipt.accepted).toBe(true);

@@ -31,16 +31,17 @@ openssl rand -base64 32     # 貼進 .env.local 的 AUTH_SECRET=
 
 以下指令皆於專案根目錄執行：
 
-| 指令              | 作用                                                                           |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev`        | 單一全端 dev server（SPA HMR + Worker + 本地 D1，`:5173`）                     |
-| `pnpm test`       | vitest（server：真 workerd + D1 + DO；web：jsdom；mock provider）              |
-| `pnpm typecheck`  | server 與 web 的 TypeScript 檢查                                               |
-| `pnpm lint`       | Biome 檢查（`pnpm format` 自動修）                                             |
-| `pnpm docs:check` | 文件樹一致性檢核（SSOT map、內部連結／anchor、舊路徑禁令、`AGENTS.md` 純英文） |
-| `pnpm migrate`    | 套用本地 D1 migrations                                                         |
-| `pnpm seed`       | 灌示範資料（需 dev server 運行中）                                             |
-| `pnpm deploy`     | 部署到 Cloudflare（`apps/web`）                                                |
+| 指令              | 作用                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`        | 單一全端 dev server（SPA HMR + Worker + 本地 D1，`:5173`）                                               |
+| `pnpm test:unit`  | 7 個 packages 的純 Node 單測（turbo，秒級、不啟動 workerd；單包用 `pnpm --filter @socrates/<pkg> test`） |
+| `pnpm test`       | 全測試圖經 Turborepo（packages 單測 + server 真 workerd/D1/DO + web jsdom；mock provider）               |
+| `pnpm typecheck`  | 全 workspace TypeScript 檢查（turbo，含 server build:types）                                             |
+| `pnpm lint`       | Biome 檢查（`pnpm format` 自動修）                                                                       |
+| `pnpm docs:check` | 文件樹一致性檢核（SSOT map、內部連結／anchor、舊路徑禁令、`AGENTS.md` 純英文）                           |
+| `pnpm migrate`    | 套用本地 D1 migrations                                                                                   |
+| `pnpm seed`       | 灌示範資料（需 dev server 運行中）                                                                       |
+| `pnpm deploy`     | 部署到 Cloudflare（`apps/web`）                                                                          |
 
 ## Git Pre-commit Hooks（選配）
 
