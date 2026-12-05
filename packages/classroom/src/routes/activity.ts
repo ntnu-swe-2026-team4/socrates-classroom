@@ -48,6 +48,8 @@ const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
+const REPORT_RETRY_AFTER_SECONDS = "4";
+
 function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
   if (raw === null) return undefined;
   try {
@@ -268,7 +270,9 @@ export function activityRoutes() {
       return c.json(
         { status: result },
         202,
-        result === "started" ? { Location: `/api/activities/${activity.id}/report`, "Retry-After": "4" } : {},
+        result === "started"
+          ? { Location: `/api/activities/${activity.id}/report`, "Retry-After": REPORT_RETRY_AFTER_SECONDS }
+          : {},
       );
     })
     .put("/activities/:id/engagement-visibility", guardUser(), validateJson(EngagementVisibilitySchema), async (c) => {
@@ -360,7 +364,9 @@ export function activityRoutes() {
       });
       if (!row || row.status === "pending") return c.json({ status: "pending" });
       if (row.status === "generating") {
-        return c.json({ status: "generating", startedAt: row.started_at ?? nowIso() });
+        return row.started_at
+          ? c.json({ status: "generating", startedAt: row.started_at })
+          : c.json({ status: "pending" });
       }
       if (row.status === "failed") {
         return c.json({ status: "failed", error: { code: "generation_failed" } });
@@ -373,9 +379,6 @@ export function activityRoutes() {
         if (teacher === undefined || students === undefined) {
           return c.json({ status: "failed", error: { code: "corrupted_report" } });
         }
-        // The union makes an illegal combination unrepresentable at the API
-        // boundary: ready MUST carry a non-null classReport, so a legacy
-        // 'ready' row without one (pre-#638 writer) degrades to partial.
         const report = toApiTeacherReport(teacher, students, context);
         if (row.status !== "partial" && report.classReport !== null) {
           return c.json({ status: "ready" as const, report });
