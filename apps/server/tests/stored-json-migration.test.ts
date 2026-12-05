@@ -2,10 +2,10 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
-import { StudentReportSchema, TeacherReportSchema } from "@socrates/contract";
+import { ReportStatusResponseSchema } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, participantIdOf, registerStudent, str } from "./helpers";
+import { call, classroomWithActivity, cookieOf, participantIdOf, registerStudent } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const backfill = migrations.filter((migration) => migration.name.startsWith("035"));
@@ -108,15 +108,20 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
       headers: { Cookie: teacherCookie },
     });
     expect(teacherReport.status).toBe(200);
-    const teacherBody = TeacherReportSchema.parse(await teacherReport.json());
-    expect(teacherBody.students).toHaveLength(1);
-    expect(teacherBody.students[0]?.pseudonym).toBe("學生1");
+    const teacherBody = ReportStatusResponseSchema.parse(await teacherReport.json());
+    if (teacherBody.status !== "ready" && teacherBody.status !== "partial") throw new Error("report unsettled");
+    if (teacherBody.report.role !== "teacher") throw new Error("expected the teacher report");
+    expect(teacherBody.report.students).toHaveLength(1);
+    expect(teacherBody.report.students[0]?.pseudonym).toBe("學生1");
 
     const ownReport = await call(`/api/activities/${created.activityId}/report`, {
       headers: { Cookie: student.cookie },
     });
     expect(ownReport.status).toBe(200);
-    const own = StudentReportSchema.parse(await ownReport.json());
+    const settled = ReportStatusResponseSchema.parse(await ownReport.json());
+    if (settled.status !== "ready" && settled.status !== "partial") throw new Error("report unsettled");
+    if (settled.report.role !== "student") throw new Error("expected the student report");
+    const own = settled.report;
     expect(own.pseudonym).toBe("學生1");
     expect(own.participantName).toBe("學生1");
     expect(own.indicators).toBeNull();
@@ -167,8 +172,11 @@ describe("migration 035: versioned stored-JSON backfill (#637)", () => {
     });
 
     const res = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
-    expect(res.status).toBe(500);
-    expect(str(await res.json(), "code")).toBe("report_failed");
+    expect(res.status).toBe(200);
+    const settled = ReportStatusResponseSchema.parse(await res.json());
+    expect(settled.status).toBe("failed");
+    if (settled.status !== "failed") throw new Error("unreachable");
+    expect(settled.error.code).toBe("corrupted_report");
 
     await run(env.DB, 'UPDATE reports SET student_reports = \'[{"pseudonym":"a"}]\' WHERE activity_id = $id', {
       id: created.activityId,

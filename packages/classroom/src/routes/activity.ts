@@ -48,6 +48,8 @@ const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
+const REPORT_RETRY_AFTER_SECONDS = "4";
+
 function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
   if (raw === null) return undefined;
   try {
@@ -261,11 +263,17 @@ export function activityRoutes() {
         },
       );
       if (finished.meta.changes && activity.mode === "live") await publishClassroom(c.env, classroom.id, "activities");
-      await startReport(c.env, {
+      const result = await startReport(c.env, {
         activityId: activity.id,
         ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
       });
-      return c.body(null, 204);
+      return c.json(
+        { status: result },
+        202,
+        result === "started"
+          ? { Location: `/api/activities/${activity.id}/report`, "Retry-After": REPORT_RETRY_AFTER_SECONDS }
+          : {},
+      );
     })
     .put("/activities/:id/engagement-visibility", guardUser(), validateJson(EngagementVisibilitySchema), async (c) => {
       const user = requireUser(c);
@@ -346,24 +354,40 @@ export function activityRoutes() {
             { aid: activity.id, uid: user.id },
           );
       if (!isTeacher && !owned.length) await classroomAccess(c.env.DB, classroom.id, user);
-      const row = await one<{ status: string; teacher_report: string | null; student_reports: string | null }>(
-        c.env.DB,
-        "SELECT status, teacher_report, student_reports FROM reports WHERE activity_id = $id",
-        { id: activity.id },
-      );
-      if (!row || row.status === "pending") fail(404, "report_pending");
-      if (row.status === "failed") fail(500, "report_failed");
+      const row = await one<{
+        status: string;
+        started_at: string | null;
+        teacher_report: string | null;
+        student_reports: string | null;
+      }>(c.env.DB, "SELECT status, started_at, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
+        id: activity.id,
+      });
+      if (!row || row.status === "pending") return c.json({ status: "pending" });
+      if (row.status === "generating") {
+        return row.started_at
+          ? c.json({ status: "generating", startedAt: row.started_at })
+          : c.json({ status: "pending" });
+      }
+      if (row.status === "failed") {
+        return c.json({ status: "failed", error: { code: "generation_failed" } });
+      }
       const topic = await topicOf(c.env.DB, activity.topic_id);
       const context = { topicTitle: topic.title, engagementVisibility: engagementVisibilityOf(activity) };
       const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
       const students = storedReport(row.student_reports, StoredStudentReportsCodec);
       if (isTeacher) {
-        if (teacher === undefined || students === undefined) fail(500, "report_failed");
-        return c.json(toApiTeacherReport(teacher, students, context));
+        if (teacher === undefined || students === undefined) {
+          return c.json({ status: "failed", error: { code: "corrupted_report" } });
+        }
+        const report = toApiTeacherReport(teacher, students, context);
+        if (row.status !== "partial" && report.classReport !== null) {
+          return c.json({ status: "ready" as const, report });
+        }
+        return c.json({ status: "partial" as const, report, missing: ["class_report"] });
       }
-      if (!students) fail(500, "report_failed");
+      if (!students) return c.json({ status: "failed" as const, error: { code: "corrupted_report" as const } });
       const own = owned.find(({ id }) => students[id] !== undefined);
       if (!own) fail(404, "not_found");
-      return c.json(toApiStudentReport(own.id, students, context));
+      return c.json({ status: "ready" as const, report: toApiStudentReport(own.id, students, context) });
     });
 }

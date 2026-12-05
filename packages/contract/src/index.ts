@@ -252,6 +252,7 @@ export const TeacherStudentEntrySchema = z.object({
 });
 
 export const TeacherReportSchema = z.object({
+  role: z.literal("teacher"),
   topicTitle: z.string(),
   classReport: ClassReportSchema.nullable(),
   engagementVisibility: EngagementVisibilitySchema,
@@ -259,6 +260,7 @@ export const TeacherReportSchema = z.object({
 });
 
 export const StudentReportSchema = z.object({
+  role: z.literal("student"),
   topicTitle: z.string(),
   participantName: z.string(),
   pseudonym: z.string(),
@@ -277,6 +279,39 @@ export type TeacherReport = z.infer<typeof TeacherReportSchema>;
 export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
 export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
+
+export const REPORT_FAILURE_CODES = ["generation_failed", "corrupted_report"] as const;
+export const ReportFailureCodeSchema = z.enum(REPORT_FAILURE_CODES);
+export type ReportFailureCode = (typeof REPORT_FAILURE_CODES)[number];
+
+export const REPORT_MISSING_PARTS = ["class_report"] as const;
+export const ReportMissingPartSchema = z.enum(REPORT_MISSING_PARTS);
+export type ReportMissingPart = (typeof REPORT_MISSING_PARTS)[number];
+
+export const FinishActivityResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("started") }),
+  z.object({ status: z.literal("ready") }),
+]);
+export type FinishActivityResult = z.infer<typeof FinishActivityResultSchema>;
+
+const ReportReadyTeacherSchema = TeacherReportSchema.extend({ classReport: ClassReportSchema });
+const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.null() });
+
+export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("pending") }),
+  z.object({ status: z.literal("generating"), startedAt: z.iso.datetime() }),
+  z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
+  z.object({
+    status: z.literal("ready"),
+    report: z.discriminatedUnion("role", [ReportReadyTeacherSchema, StudentReportSchema]),
+  }),
+  z.object({
+    status: z.literal("partial"),
+    report: z.discriminatedUnion("role", [ReportPartialTeacherSchema, StudentReportSchema]),
+    missing: z.array(ReportMissingPartSchema).min(1),
+  }),
+]);
+export type ReportStatusResponse = z.infer<typeof ReportStatusResponseSchema>;
 
 export {
   StoredAdminJsonCodec,
@@ -892,8 +927,6 @@ export const ERROR_CODES = [
   "account_disabled",
   "activity_finished",
   "llm_unavailable",
-  "report_pending",
-  "report_failed",
   "byok_provider_invalid",
   "oauth_unavailable",
   "oauth_state_invalid",

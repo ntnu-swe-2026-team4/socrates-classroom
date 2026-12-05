@@ -319,7 +319,7 @@ it("starts a scheduled discussion once and keeps its report on the same event", 
   });
   expect((await request(`/activities/${activityId}`, student)).status).toBe(200);
   expect((await request(`${eventPath}/${id}`, owner, "DELETE")).status).toBe(409);
-  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(204);
+  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(202);
   const finishedPage = CalendarPageSchema.parse(await (await request(range, student)).json());
   expect(finishedPage.items[0]).toMatchObject({
     id,
