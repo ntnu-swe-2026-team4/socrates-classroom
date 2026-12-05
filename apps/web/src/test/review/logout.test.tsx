@@ -43,7 +43,7 @@ test("S01: successful logout removes private reports from the shared client", as
     pseudonym: "學生1",
     analysis: null,
     indicators: { c1: none, c2: none, s1: none, s2: none, a1: none, a2: none },
-    engagement: null,
+    engagement: { visibility: "hidden" },
     violations: [],
     positions: [],
   };

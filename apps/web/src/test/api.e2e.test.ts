@@ -63,10 +63,10 @@ describe("httpApi contract (browser-side actual code)", () => {
   });
 
   test("joinAsGuest: POST /api/join contract shape + activity id persisted", async () => {
-    handler.mockReturnValue(json({ user: null, activityId: "a_1", participantId: "p_1", kind: "guest" }));
+    handler.mockReturnValue(json({ kind: "guest", activityId: "a_1", participantId: "p_1" }));
     const payload = await httpApi.joinAsGuest("socrat", { name: "小明", tosAccepted: true });
     expect(payload.activityId).toBe("a_1");
-    expect(payload.user).toBeNull();
+    if (payload.kind !== "guest") throw new Error("expected guest join result");
     expect(payload.participantId).toBe("p_1");
     const [path, init] = lastCall();
     expect(path).toBe("/api/join");

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { TopicDraftSchema } from "@socrates/contract";
+import { ClassroomSummarySchema, JoinResultSchema, TopicDraftSchema } from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";
@@ -107,13 +107,10 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       body: JSON.stringify({ code, name: "R6生", tosAccepted: true }),
     });
     expect(joined.status).toBe(200);
-    const joinedBody = await joined.json();
-    const user: unknown = field(joinedBody, "user");
-    const participantId = str(joinedBody, "participantId");
-    const aid = str(joinedBody, "activityId");
-    expect(user).toBeNull();
-    expect(participantId).toBeTruthy();
-    expect(aid).toBe(activityId);
+    const joinedBody = JoinResultSchema.parse(await joined.json());
+    if (joinedBody.kind !== "guest") throw new Error("expected guest join result");
+    expect(joinedBody.participantId).toBeTruthy();
+    expect(joinedBody.activityId).toBe(activityId);
     expect(cookieOf(joined).startsWith("socrates_participant=")).toBe(true);
 
     const noTos = await call("/api/join", {
@@ -129,7 +126,9 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     const unauthorized = await call("/api/classrooms");
     expect(unauthorized.status).toBe(401);
 
-    const teacherList = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
+    const teacherList = z
+      .array(ClassroomSummarySchema)
+      .parse(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const own = must(
       teacherList.find((entry) => {
         const current: unknown = field(entry, "current");
@@ -142,7 +141,9 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
 
     const joined = await registerStudent(code, "R6生C");
     const student = joined.cookie;
-    const studentList = rows(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
+    const studentList = z
+      .array(ClassroomSummarySchema)
+      .parse(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
     const member = must(
       studentList.find((entry) => {
         const current: unknown = field(entry, "current");
@@ -367,7 +368,9 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       body: JSON.stringify({ code: created.code, tosAccepted: true }),
     });
     expect(rejoin.status).toBe(200);
-    expect(str(await rejoin.json(), "activityId")).toBe(created.activityId);
+    const rejoined = JoinResultSchema.parse(await rejoin.json());
+    expect(rejoined.kind).toBe("classroom_only");
+    expect(rejoined.activityId).toBe(created.activityId);
   }, 15_000);
 
   test("authorization matrix spot checks: outsider 403 / owner-only 403 / cross-class report IDOR", async () => {

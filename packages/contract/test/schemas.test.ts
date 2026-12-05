@@ -1,0 +1,426 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import {
+  ActivityInfoSchema,
+  ActivityLiveSchema,
+  AdminKeyStatusSchema,
+  CalendarEventSchema,
+  ClassroomSummarySchema,
+  IdentitySummarySchema,
+  InviteInfoSchema,
+  JoinResultSchema,
+  StoredStudentReportsSchema,
+  StoredTeacherReportSchema,
+  StudentReportSchema,
+  TeacherReportSchema,
+} from "../src/index";
+import { withLifecycle } from "../src/lifecycle";
+
+describe("withLifecycle", () => {
+  const Schema = withLifecycle({ id: z.string() });
+
+  it("accepts the two legal states and narrows finishedAt accordingly", () => {
+    expect(Schema.parse({ id: "a_1", status: "active", finishedAt: null })).toEqual({
+      id: "a_1",
+      status: "active",
+      finishedAt: null,
+    });
+    const finished = Schema.parse({ id: "a_1", status: "finished", finishedAt: "2026-01-01T00:00:00.000Z" });
+    expect(finished).toEqual({ id: "a_1", status: "finished", finishedAt: "2026-01-01T00:00:00.000Z" });
+  });
+
+  it("rejects the illegal cross-field combinations", () => {
+    expect(Schema.safeParse({ id: "a_1", status: "active", finishedAt: "2026-01-01T00:00:00.000Z" }).success).toBe(
+      false,
+    );
+    expect(Schema.safeParse({ id: "a_1", status: "finished", finishedAt: null }).success).toBe(false);
+    expect(Schema.safeParse({ id: "a_1", status: "ended", finishedAt: null }).success).toBe(false);
+    expect(Schema.safeParse({ id: "a_1", finishedAt: null }).success).toBe(false);
+  });
+
+  it("rejects non-ISO finishedAt", () => {
+    expect(Schema.safeParse({ id: "a_1", status: "finished", finishedAt: "yesterday" }).success).toBe(false);
+  });
+});
+
+describe("JoinResultSchema", () => {
+  it("accepts each kind with exactly its legal fields", () => {
+    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
+    expect(JoinResultSchema.parse({ kind: "member", user, activityId: "a_1", participantId: "p_1" })).toEqual({
+      kind: "member",
+      user,
+      activityId: "a_1",
+      participantId: "p_1",
+    });
+    expect(JoinResultSchema.parse({ kind: "guest", activityId: "a_1", participantId: "p_1" })).toEqual({
+      kind: "guest",
+      activityId: "a_1",
+      participantId: "p_1",
+    });
+    expect(JoinResultSchema.parse({ kind: "classroom_only", user, activityId: "a_1" })).toEqual({
+      kind: "classroom_only",
+      user,
+      activityId: "a_1",
+    });
+  });
+
+  it("rejects unknown kinds and variant-crossing fields", () => {
+    expect(JoinResultSchema.safeParse({ kind: "teacher", activityId: "a_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ kind: "guest", activityId: "a_1", user: null }).success).toBe(false);
+    expect(
+      JoinResultSchema.safeParse({
+        kind: "classroom_only",
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        activityId: "a_1",
+        participantId: "p_1",
+      }).success,
+    ).toBe(false);
+    expect(
+      JoinResultSchema.safeParse({ kind: "member", user: null, activityId: "a_1", participantId: "p_1" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("AdminKeyStatusSchema.zdr", () => {
+  const base = {
+    id: "ak_1",
+    provider: "openrouter",
+    last4: "abcd",
+    maxConcurrency: null,
+    monthlyQuotaUsd: null,
+    monthCostUsd: 0,
+    monthTokens: 0,
+    sortOrder: 0,
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    models: [],
+  };
+
+  it("accepts unverified and approved states", () => {
+    expect(AdminKeyStatusSchema.parse({ ...base, zdr: { status: "unverified" } }).zdr).toEqual({
+      status: "unverified",
+    });
+    expect(
+      AdminKeyStatusSchema.parse({
+        ...base,
+        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" },
+      }).zdr,
+    ).toEqual({ status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" });
+  });
+
+  it("rejects approved without the attestation fields and legacy flat columns", () => {
+    expect(AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved" } }).success).toBe(false);
+    expect(
+      AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved", retentionSource: "https://e.com" } })
+        .success,
+    ).toBe(false);
+    expect(
+      AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "unverified" }, zdrStatus: "approved" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("IdentitySummarySchema", () => {
+  it("accepts an email-only, an SSO-only, and a combined account", () => {
+    expect(
+      IdentitySummarySchema.parse({
+        email: { email: "a@example.com", verified: true },
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }).methods,
+    ).toEqual(["email"]);
+    expect(
+      IdentitySummarySchema.parse({
+        email: null,
+        pendingEmail: null,
+        oauth: { google: { email: null, linkedAt: "2026-01-01T00:00:00.000Z" } },
+        methods: ["google"],
+        reauthExpiresAt: null,
+      }).oauth.google?.linkedAt,
+    ).toBe("2026-01-01T00:00:00.000Z");
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: { email: "a@example.com", verified: true },
+        pendingEmail: null,
+        oauth: { google: { email: null, linkedAt: "2026-01-01T00:00:00.000Z" } },
+        methods: ["email", "google"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires at least one sign-in method", () => {
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: {},
+        methods: [],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects methods outside the provider set and duplicate provider links via the map shape", () => {
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: {},
+        methods: ["carrier_pigeon"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+    const forgedWithUnknownProvider = {
+      email: null,
+      pendingEmail: null,
+      oauth: Object.assign(Object.create(null), {
+        google: { email: null, linkedAt: "2026-01-01T00:00:00.000Z" },
+        google2: {},
+      }),
+      methods: ["google"],
+      reauthExpiresAt: null,
+    };
+    expect(IdentitySummarySchema.safeParse(forgedWithUnknownProvider).success).toBe(false);
+  });
+
+  it("rejects methods that do not exactly match the derived email/oauth set", () => {
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: null,
+        pendingEmail: null,
+        oauth: { google: { email: null, linkedAt: "2026-01-01T00:00:00.000Z" } },
+        methods: [],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      IdentitySummarySchema.safeParse({
+        email: { email: "a@example.com", verified: true },
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email", "email"],
+        reauthExpiresAt: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a pendingEmail equal to the current email or malformed", () => {
+    const base = {
+      email: { email: "a@example.com", verified: true },
+      oauth: {},
+      methods: ["email"],
+      reauthExpiresAt: null,
+    };
+    expect(IdentitySummarySchema.safeParse({ ...base, pendingEmail: "a@example.com" }).success).toBe(false);
+    expect(IdentitySummarySchema.safeParse({ ...base, pendingEmail: "not-an-email" }).success).toBe(false);
+    expect(IdentitySummarySchema.safeParse({ ...base, pendingEmail: "b@example.com" }).success).toBe(true);
+  });
+});
+
+describe("report response schemas", () => {
+  const indicators = {
+    c1: { level: 0, turns: [1], evidence: "e" },
+    c2: { level: 0, turns: [1], evidence: "e" },
+    s1: { level: 0, turns: [1], evidence: "e" },
+    s2: { level: 0, turns: [1], evidence: "e" },
+    a1: { level: 0, turns: [1], evidence: "e" },
+    a2: { level: 0, turns: [1], evidence: "e" },
+  };
+  const analysis = { stated: false as const, doing: { text: "d", turns: [1] } };
+
+  it("TeacherReportSchema parses a ready report with shown engagement", () => {
+    const report = TeacherReportSchema.parse({
+      topicTitle: "t",
+      classReport: null,
+      engagementVisibility: { classReport: true, student: true },
+      students: [
+        {
+          participantId: "p_1",
+          participantName: "小明",
+          pseudonym: "學生1",
+          analysis,
+          indicators,
+          engagement: { visibility: "shown", value: null },
+          violations: [],
+          positions: [],
+        },
+      ],
+    });
+    expect(report.students[0]?.engagement).toEqual({ visibility: "shown", value: null });
+  });
+
+  it("rejects engagement that mixes the disclosure variants", () => {
+    const base = {
+      topicTitle: "t",
+      classReport: null,
+      engagementVisibility: { classReport: false, student: false },
+      students: [
+        {
+          participantId: "p_1",
+          participantName: "小明",
+          pseudonym: "學生1",
+          analysis: null,
+          indicators: null,
+          violations: [],
+          positions: [],
+        },
+      ],
+    };
+    expect(
+      TeacherReportSchema.safeParse({ ...base, students: [{ ...base.students[0], engagement: null }] }).success,
+    ).toBe(false);
+    expect(
+      TeacherReportSchema.safeParse({
+        ...base,
+        students: [{ ...base.students[0], engagement: { visibility: "shown" } }],
+      }).success,
+    ).toBe(false);
+    expect(
+      TeacherReportSchema.safeParse({
+        ...base,
+        students: [{ ...base.students[0], engagement: { visibility: "hidden", value: null } }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("StudentReportSchema parses with hidden engagement", () => {
+    expect(
+      StudentReportSchema.parse({
+        topicTitle: "t",
+        participantName: "小明",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: { visibility: "hidden" },
+        violations: [],
+        positions: [],
+      }).engagement,
+    ).toEqual({ visibility: "hidden" });
+  });
+});
+
+describe("Stored* legacy parsers", () => {
+  it("StoredTeacherReportSchema parses the historical JSON", () => {
+    expect(StoredTeacherReportSchema.parse({ topicTitle: "t", classReport: null })).toEqual({
+      topicTitle: "t",
+      classReport: null,
+    });
+    expect(StoredTeacherReportSchema.safeParse({ topicTitle: "t" }).success).toBe(false);
+  });
+
+  it("StoredStudentReportsSchema parses rows from before indicators, engagement, and participantName existed", () => {
+    const legacy = {
+      p_1: { pseudonym: "學生1", analysis: null, violations: [], positions: [] },
+    };
+    const parsed = StoredStudentReportsSchema.parse(legacy);
+    expect(parsed.p_1?.pseudonym).toBe("學生1");
+    expect(parsed.p_1?.indicators).toBeUndefined();
+    expect(StoredStudentReportsSchema.safeParse({ p_1: { analysis: null } }).success).toBe(false);
+  });
+});
+
+describe("lifecycle applied across the wire types", () => {
+  it("InviteInfoSchema, ActivityInfoSchema, ActivityLiveSchema accept both states", () => {
+    const topic = { id: "t_1", classroomId: null, title: "t", statement: "s", prompts: [], axes: [] };
+    expect(
+      InviteInfoSchema.safeParse({
+        token: "k",
+        activityId: "a",
+        classroomName: "c",
+        topic,
+        status: "active",
+        finishedAt: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      InviteInfoSchema.safeParse({
+        token: "k",
+        activityId: "a",
+        classroomName: "c",
+        topic,
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+      }).success,
+    ).toBe(true);
+    expect(
+      ActivityInfoSchema.safeParse({
+        id: "a_1",
+        classroomId: "c_1",
+        classroomName: "c",
+        participantId: null,
+        mode: "live",
+        topic,
+        status: "active",
+        finishedAt: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        students: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("CalendarEventSchema.activity and ClassroomSummarySchema.current carry the lifecycle", () => {
+    const event = CalendarEventSchema.safeParse({
+      id: "cal_1",
+      classroomId: "c_1",
+      title: "t",
+      startsAt: "2026-01-01T00:00:00.000Z",
+      endsAt: null,
+      note: "",
+      topicId: null,
+      activity: { id: "a_1", status: "finished", finishedAt: "2026-01-01T00:00:00.000Z" },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect(event.success).toBe(true);
+    const summary = ClassroomSummarySchema.safeParse({
+      id: "c_1",
+      name: "c",
+      role: "teacher",
+      teacherName: "T",
+      memberCount: 1,
+      code: null,
+      url: null,
+      current: {
+        activityId: "a_1",
+        topicId: "t_1",
+        topicTitle: "t",
+        topicStatement: "s",
+        status: "active",
+        finishedAt: null,
+      },
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect(summary.success).toBe(true);
+    expect(
+      ClassroomSummarySchema.safeParse({
+        id: "c_1",
+        name: "c",
+        role: "teacher",
+        teacherName: "T",
+        memberCount: 1,
+        code: null,
+        url: null,
+        current: { activityId: "a_1", topicId: "t_1", topicTitle: "t", topicStatement: "s", finished: false },
+        createdAt: "2026-01-01T00:00:00.000Z",
+      }).success,
+    ).toBe(false);
+  });
+});

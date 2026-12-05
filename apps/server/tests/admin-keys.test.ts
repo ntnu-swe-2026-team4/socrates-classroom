@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminKeyEchoSchema, AdminKeyModelEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
+import { AdminKeyModelEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
@@ -42,7 +42,7 @@ async function login(email: string, password = FIXTURE_PASSWORD): Promise<string
 async function createAdminKey(cookie: string, provider = "openrouter", key = "sk-or-v1-abcdefgh") {
   const res = await call("/api/admin/keys", jsonInit({ provider, key }, cookie));
   expect(res.status).toBe(201);
-  const created = AdminKeyEchoSchema.parse(await res.json());
+  const created = AdminKeyStatusSchema.parse(await res.json());
   return { id: created.id, provider: created.provider, last4: created.last4 };
 }
 

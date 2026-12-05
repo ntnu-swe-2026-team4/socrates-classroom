@@ -16,7 +16,6 @@ import type {
   AdminTeacherKeyStatus,
   AdminUser,
   AdminKeyStatus,
-  AdminKeyEcho,
   AdminKeyModelEcho,
   BindEmailInput,
   BindEmailResult,
@@ -173,18 +172,18 @@ export interface Api {
     key: string;
     maxConcurrency?: number | null;
     monthlyQuotaUsd?: number | null;
-  }): Promise<AdminKeyEcho>;
+  }): Promise<AdminKeyStatus>;
   updateAdminKey(
     id: string,
     input: { key?: string; maxConcurrency?: number | null; monthlyQuotaUsd?: number | null },
-  ): Promise<AdminKeyEcho>;
+  ): Promise<AdminKeyStatus>;
   deleteAdminKey(id: string): Promise<void>;
   orderAdminKeys(keys: string[]): Promise<void>;
   orderAdminKeyModels(id: string, models: string[]): Promise<void>;
   adminKeyProviderModels(provider: string): Promise<KeyModelInfo[]>;
   putAdminKeyModel(id: string, model: string, maxConcurrency?: number | null): Promise<AdminKeyModelEcho>;
   deleteAdminKeyModel(id: string, model: string): Promise<void>;
-  approveAdminKeyZdr(id: string, input: { retentionSource: string; verifiedAt: string }): Promise<AdminKeyEcho>;
+  approveAdminKeyZdr(id: string, input: { retentionSource: string; verifiedAt: string }): Promise<AdminKeyStatus>;
   adminTeacherKeys(): Promise<AdminTeacherKeyStatus[]>;
   setAdminTeacherKeyDisabled(userId: string, provider: string, disabled: boolean): Promise<void>;
   adminPlatformChain(): Promise<AdminProviderChain>;

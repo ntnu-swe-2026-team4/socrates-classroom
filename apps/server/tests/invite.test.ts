@@ -4,7 +4,7 @@ import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+import { InviteInfoSchema, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { pseudonymRanks } from "@socrates/classroom/report-pipeline";
 import { seedFixture } from "../src/seed";
 import {
@@ -14,7 +14,6 @@ import {
   field,
   frames,
   joinGuest,
-  optStr,
   participantIdOf,
   must,
   registerStudent,
@@ -102,8 +101,8 @@ describe("activity invites", () => {
     const { token } = await createInvite();
     const preview = await call(`/api/invites/${token}`);
     expect(preview.status).toBe(200);
-    const previewBody = await preview.json();
-    expect(str(previewBody, "activityId")).toBe(activityId);
+    const previewBody: unknown = await preview.json();
+    expect(InviteInfoSchema.parse(previewBody)).toMatchObject({ activityId, status: "active" });
     expect(str(previewBody, "classroomName")).toBe("邀請班");
     const topic: unknown = field(previewBody, "topic");
     const title = str(topic, "title");
@@ -357,7 +356,11 @@ describe("activity invites", () => {
 
     const preview = await call(`/api/invites/${token}`);
     expect(preview.status).toBe(200);
-    expect(optStr(await preview.json(), "finishedAt")).not.toBeNull();
+    const finishedPreview: unknown = await preview.json();
+    expect(InviteInfoSchema.parse(finishedPreview)).toMatchObject({
+      status: "finished",
+      finishedAt: expect.any(String),
+    });
 
     const res = await joinInvite(token, "太晚來的訪客");
     expect(res.status).toBe(409);
