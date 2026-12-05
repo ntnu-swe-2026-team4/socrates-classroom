@@ -40,10 +40,12 @@ flowchart TB
     API -->|"finish 觸發"| RR
     API -->|"歷史讀取"| DB[("D1")]
     PH --- DB
+    CHAT -->|"settled turns 投影 chat_turn_events（#534）"| DB
+    RR -->|"transcripts 讀取"| DB
 ```
 
 - 一個對話執行緒是一個 Chat DO instance；root session id 為 `"1"`（`ROOT_SESSION`）
-- pi 的資料在 DO SQLite 的 `pi_*` 表，與 D1 的產品資料分離
+- pi 的資料在 DO SQLite 的 `pi_*` 表，與 D1 的產品資料分離；跨 DO 讀取走 #534 的 D1 Read Model 投影（見[下方](#跨-do-投影534)）
 - ReportRunner DO 負責報告生成（activity 級，alarm 驅動）
 
 ## 兩層 API，不要混淆
@@ -156,6 +158,17 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 registry MUST 是 DO 的 instance field：pi 對 registry 的訂閱持續到 Harness 關閉，而 evicted object 永不關閉，module scope 的 registry 會跨實例洩漏（官方文件明言）。
 
+## 跨 DO 投影（#534）
+
+pi 的 append-only entry log（DO SQLite，`pi_*`）就是 conversation 狀態的 transactional outbox——entry 寫入與對話狀態共享同一個 transaction。`TurnProjection`（`packages/dialogue/src/turn-projection.ts`）以 cursor watermark 把 root conversation 的 entry log drain 成 D1 Read Model（`chat_turn_events`：versioned turn／role／text／emotion／violation events，一 entry 一 row）:
+
+- **掃描吃完整 log，不吃 active context**：`entries({ minEntryId: checkpoint + 1 })` 升冪分頁——auto-compaction 截斷 `messages()` 的 active context 不會截斷投影
+- **原子 watermark**：events insert（PK `(activity_id, participant_id, entry_id)` 冖等）與 checkpoint 推進（`WHERE last_entry_id < excluded`）同一個 D1 `batch()`——crash／eviction／並發 drain 重放靠 PK 與 monotonic guard 收斂，duplicate events 不可表現
+- **turn 連續性**：turn 計數與 annotation 時間戳由已投影前綴（`projectionHeadOf`）seed，跨 dispatch 的掃描窗口不失憶
+- **觸發點完備**：submit 受理、run settlement（`RunDeadlineTracker` notify）、panel 遇 `unknown` 的 bucketed backfill、report／slots 讀取前的 `projectAll()`（report 為無條件 drain-before-read；slots 僅對無 checkpoint 者）；lifecycle job durable（alarm 驅動）。終止採兩段式確認（`drain` → `confirm`）：一次 dispatch 觀察到 quiet（無新 entry 且 root 閒置）後再排程一次確認 pass，第二次仍 quiet 才停止——emotion／violation task 的 entry 與 terminal commit 落在末輪掃描後的 D1 寫入窗口內也不會被滯留在 checkpoint 之後（殘餘機率為兩次窗口同時命中的平方級，report 路徑另由 drain-before-read 消除）
+- **取捨**：投影為 eventual consistency（drain 排程延遲 2 秒，與舊 `LiveProgressProjection` 相同節奏，前端互動路徑零新增工作）；報告讀取為 read-your-writes（backfill await）；面板對「無 checkpoint 且活動早於 Read Model」顯示 `unknown` 並由 backfill 收斂，對新活動信任「無 checkpoint＝空對話」的 sound default
+- 退役物：`LiveProgressProjection` alarm、`activity_live_progress` 表、`Chat.transcript()` RPC（老師面板／test-mode slots／報告輸入全部改讀 D1）
+
 ## 測試
 
 `LLM_PROVIDER=mock` 或無 `AI` binding 時註冊 faux provider（測試 runner 以 `FAUX_TOKENS_PER_SECOND=100` 加速，見下方 test-only vars）：
@@ -182,7 +195,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 | 儲存格式跨 minor 不相容                   | 升級單向門                                                                                                                                                                                                                                                                                                 |
 | DNS rebinding 殘餘                        | websearch 的 SSRF 防護在 URL 層（WHATWG 正規化＋私網/協定/NAT64 檢查）；Workers 無 DNS pre-resolution hook，故依賴：per-hop `validateUrl`＋redirect 目的地須同站（sameSite）＋Workers egress 隔離。2026-11-10 起搜尋與抓取對全網開放（allowlist 與 search-hit 閘門移除），DNS rebinding 殘餘為已接受的邊界 |
 | 同一學生多分頁                            | 兩分頁共用同一 Chat DO：另一分頁 run 失敗的 id-less 廣播會清掉本分頁 pending（單分頁是主流情境，接受）                                                                                                                                                                                                     |
-| report transcript 走 `session.messages()` | `messages()` 回傳「最新 head 之後」的 active context——context 壓力觸發 auto-compaction 後，compaction 點之前的 `app.violation`（合規紀錄）不會進報告。課堂對話規模遠低於 context window（~200 entries vs 1M），觸發需極端長度；未來若成為議題，改由 `entries()` cursor 分頁採收 violations                 |
+| report transcript 走 `session.messages()` | 報告路徑已於 #534 改讀 D1 Read Model（`entries()` cursor 投影，不受 compaction 截斷）；仍吃 `messages()` 的只剩 SoloChat（個人對話）與 Chat 的 WS view（view 顯示 active context 本就是 UX 意圖）                                                                                                          |
 
 ## 來源
 

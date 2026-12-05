@@ -140,6 +140,7 @@ export class RunDeadlineTracker {
   readonly #storage: DurableObjectStorage;
   readonly #harness: PiHarness;
   readonly #notifyRunFailure: (session: string, jobId: string) => void;
+  readonly #notifySettled: (() => Promise<void> | void) | undefined;
   readonly #runChecks = new Map<string, Promise<void>>();
   readonly #sessionGates = new Map<string, Promise<unknown>>();
 
@@ -148,11 +149,13 @@ export class RunDeadlineTracker {
     storage: DurableObjectStorage,
     harness: PiHarness,
     notifyRunFailure: (session: string, jobId: string) => void,
+    notifySettled?: () => Promise<void> | void,
   ) {
     this.#getLifecycle = getLifecycle;
     this.#storage = storage;
     this.#harness = harness;
     this.#notifyRunFailure = notifyRunFailure;
+    this.#notifySettled = notifySettled;
   }
 
   get lifecycle(): Lifecycle {
@@ -228,6 +231,7 @@ export class RunDeadlineTracker {
         this.#storage.kv.delete(failureKey(session));
       }
       await this.lifecycle.jobs.cancel(job.id);
+      await this.#notifySettled?.();
     });
   }
 
@@ -305,13 +309,18 @@ function textOf(content: Message["content"]): string {
     .join("");
 }
 
+export function entryTextOf(entry: { model?: readonly Message[] }): string {
+  return textOf(entry.model?.[0]?.content ?? "");
+}
+
+export function entryTimestampOf(entry: { model?: readonly Message[] }): number | undefined {
+  const timestamp = entry.model?.[0]?.timestamp;
+  return typeof timestamp === "number" && Number.isFinite(timestamp) ? timestamp : undefined;
+}
+
 export interface TranscriptReadout {
   messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
   violations: Array<{ turn: number; type: ViolationType; excerpt: string }>;
-}
-
-function entryText(entry: { model?: readonly Message[] }): string {
-  return textOf(entry.model?.[0]?.content ?? "");
 }
 
 export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout {
@@ -321,9 +330,9 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
   for (const entry of items) {
     if (entry.kind === "pi.user") {
       turn += 1;
-      messages.push({ role: "user", turn, text: entryText(entry) });
+      messages.push({ role: "user", turn, text: entryTextOf(entry) });
     } else if (entry.kind === "pi.assistant") {
-      messages.push({ role: "assistant", turn, text: entryText(entry) });
+      messages.push({ role: "assistant", turn, text: entryTextOf(entry) });
     } else if (entry.kind === "app.violation") {
       const data = entry.data;
       const type =

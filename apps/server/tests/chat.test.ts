@@ -6,6 +6,7 @@ import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider, type Message, type TranscriptContext } from "@earendil-works/pi-ai";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
+import { readTranscript } from "@socrates/dialogue/chat";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
 import type { ServerMessage } from "@socrates/contract";
@@ -880,8 +881,15 @@ describe("btw side session (#121): a fork of the root that never writes back", (
 
   async function rootUserTexts(thread: string): Promise<string[]> {
     const chat = env.Chat.get(env.Chat.idFromName(thread));
-    const { messages } = await chat.transcript();
-    return messages.filter((message) => message.role === "user").map((message) => message.text);
+    const entries = await runInDurableObject(chat, async (instance) => {
+      const pi = await instance.harness.pi();
+      const root = await pi.conversation(ROOT_CONVERSATION_ID, BACKGROUND_CONTEXT);
+      const page = await root?.entries({ order: "ascending" }, 1000, undefined, BACKGROUND_CONTEXT);
+      return [...(page?.items ?? [])];
+    });
+    return readTranscript(entries)
+      .messages.filter((message) => message.role === "user")
+      .map((m) => m.text);
   }
 
   async function opened(thread: string, cookie: string) {

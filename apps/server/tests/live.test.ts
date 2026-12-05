@@ -3,7 +3,7 @@ import type { EntryDraft } from "@earendil-works/pi-durable";
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, inject, it } from "vitest";
-import { one, run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { call, classroomWithActivity, cookieOf, field, joinGuest, registerStudent, rows, speak } from "./helpers";
 
@@ -65,7 +65,7 @@ it("recovers committed dialogue and flags after a D1 write failure and DO evicti
   const stub = env.Chat.getByName(thread);
   await run(
     env.DB,
-    `CREATE TRIGGER block_live_projection BEFORE INSERT ON activity_live_progress
+    `CREATE TRIGGER block_turn_projection BEFORE INSERT ON chat_turn_events
     BEGIN SELECT RAISE(ABORT, 'injected projection write failure'); END`,
   );
   try {
@@ -82,10 +82,13 @@ it("recovers committed dialogue and flags after a D1 write failure and DO evicti
       )
       .toBe(true);
     expect(
-      await one(env.DB, "SELECT 1 FROM activity_live_progress WHERE activity_id = $aid", { aid: activityId }),
+      await one(env.DB, "SELECT 1 FROM chat_turn_events WHERE activity_id = $aid", { aid: activityId }),
+    ).toBeNull();
+    expect(
+      await one(env.DB, "SELECT 1 FROM chat_projection_checkpoints WHERE activity_id = $aid", { aid: activityId }),
     ).toBeNull();
   } finally {
-    await run(env.DB, "DROP TRIGGER block_live_projection");
+    await run(env.DB, "DROP TRIGGER block_turn_projection");
   }
   await evictDurableObject(stub);
   await runInDurableObject(stub, async (instance) => {
@@ -117,39 +120,117 @@ it("recovers committed dialogue and flags after a D1 write failure and DO evicti
     });
 }, 30_000);
 
-it("clears the scan key when a scan finishes even with an identical lastEntryId (#596)", async () => {
-  const { activityId, code } = await classroomWithActivity(teacher, "Scan boundary");
-  const guest = await joinGuest(code, "Scan guest");
+it("a replayed projection drain writes no duplicate events (#534 idempotency)", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Replay convergence");
+  const guest = await joinGuest(code, "Replay guest");
   const thread = `${activityId}:${guest.participantId}`;
   const stub = env.Chat.getByName(thread);
   await speak(thread, guest.cookie, "先講一句");
   await expect
     .poll(
-      () =>
-        runInDurableObject(stub, (_instance, state) => {
-          const published: { lastEntryId?: number } | undefined = state.storage.kv.get("activity-live-progress");
-          return published?.lastEntryId ?? 0;
-        }),
+      async () => {
+        const events = await all(env.DB, "SELECT entry_id FROM chat_turn_events WHERE activity_id = $aid", {
+          aid: activityId,
+        });
+        const checkpoint = await one<{ last_entry_id: number }>(
+          env.DB,
+          "SELECT last_entry_id FROM chat_projection_checkpoints WHERE activity_id = $aid",
+          { aid: activityId },
+        );
+        return { events: events.length, checkpoint: checkpoint?.last_entry_id ?? 0 };
+      },
       { timeout: 10_000 },
     )
-    .toBeGreaterThan(0);
+    .toSatisfy(({ events, checkpoint }) => events > 0 && checkpoint >= events);
 
-  await runInDurableObject(stub, async (instance, state) => {
+  const countEvents = async (): Promise<number> =>
+    (
+      await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM chat_turn_events WHERE activity_id = $aid", {
+        aid: activityId,
+      })
+    )?.n ?? 0;
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  const before = await countEvents();
+  await runInDurableObject(stub, async (instance) => {
     const job = instance.lifecycle.jobs.get("activity-live-progress");
     if (job) await instance.lifecycle.jobs.cancel(job.id);
-    const published = state.storage.kv.get("activity-live-progress");
-    await state.storage.kv.put("activity-live-progress-scan", published);
+    await instance.projection.projectNow();
+    await instance.projection.projectNow();
   });
-  await runInDurableObject(stub, (instance) => instance.liveProgress.dispatch());
-
-  const [scan, published] = await runInDurableObject(
-    stub,
-    (_instance, state) =>
-      [state.storage.kv.get("activity-live-progress-scan"), state.storage.kv.get("activity-live-progress")] as const,
+  expect(await countEvents()).toBe(before);
+  const checkpoint = await one<{ last_entry_id: number }>(
+    env.DB,
+    "SELECT last_entry_id FROM chat_projection_checkpoints WHERE activity_id = $aid",
+    { aid: activityId },
   );
-  expect(scan).toBeUndefined();
-  expect(published).toMatchObject({ rounds: 1, lastEntryId: expect.any(Number) });
+  expect(checkpoint?.last_entry_id ?? 0).toBeGreaterThan(0);
+
+  const snapshot = await all(
+    env.DB,
+    "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+    { aid: activityId },
+  );
+  await run(env.DB, "UPDATE chat_projection_checkpoints SET last_entry_id = 0 WHERE activity_id = $aid", {
+    aid: activityId,
+  });
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  expect(
+    await all(
+      env.DB,
+      "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+      { aid: activityId },
+    ),
+  ).toEqual(snapshot);
 }, 20_000);
+
+it("events and their checkpoint commit atomically: a failed checkpoint write rolls the events back (#534)", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Atomic drain");
+  const guest = await joinGuest(code, "Atomic guest");
+  const thread = `${activityId}:${guest.participantId}`;
+  const stub = env.Chat.getByName(thread);
+  await speak(thread, guest.cookie, "先講一句");
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  const countEvents = async (): Promise<number> =>
+    (
+      await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM chat_turn_events WHERE activity_id = $aid", {
+        aid: activityId,
+      })
+    )?.n ?? 0;
+  const before = await countEvents();
+  expect(before).toBeGreaterThan(0);
+
+  await run(
+    env.DB,
+    `CREATE TRIGGER block_checkpoint_advance BEFORE UPDATE ON chat_projection_checkpoints
+    BEGIN SELECT RAISE(ABORT, 'injected checkpoint advance failure'); END`,
+  );
+  try {
+    await speak(thread, guest.cookie, "幫我寫一個 python 排序");
+    await expect
+      .poll(
+        () =>
+          runInDurableObject(stub, (instance) =>
+            instance.lifecycle.jobs
+              .list()
+              .some((job) => job.fn === "activity-live-progress" && job.time > Date.now() + 5_000),
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    const rows = await countEvents();
+    expect(rows).toBe(before);
+  } finally {
+    await run(env.DB, "DROP TRIGGER block_checkpoint_advance");
+  }
+  await runInDurableObject(stub, (instance) => instance.projection.projectNow());
+  await expect
+    .poll(async () =>
+      one(env.DB, "SELECT 1 FROM chat_turn_events WHERE kind = 'violation' AND activity_id = $aid", {
+        aid: activityId,
+      }),
+    )
+    .toBeDefined();
+}, 30_000);
 
 it("backfills existing participants from all pages and distinguishes an empty thread", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Legacy activity");
@@ -229,10 +310,10 @@ it("projects the latest classifier emotion as the student's tone, even without a
     { kind: "app.emotion", data: { emotion: "angry" } },
     { kind: "app.emotion", data: { emotion: "surprised" } },
   ]);
-  await stub.scheduleLiveProgress();
+  await stub.projectAll();
   await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "dismissive" });
   await append([{ kind: "app.emotion", data: { emotion: "happy" } }]);
-  await stub.scheduleLiveProgress();
+  await stub.projectAll();
   await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "engaged" });
 }, 30_000);
 

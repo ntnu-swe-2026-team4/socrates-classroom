@@ -2,11 +2,9 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
-import { one, run } from "@socrates/lib/d1";
+import { batch, one, run } from "@socrates/lib/d1";
 import { nowIso } from "@socrates/lib";
-import type { EntryRecord } from "@earendil-works/pi-durable";
 import { ApiError, type StudentLive } from "@socrates/contract";
-import { conversationIdOf, entryIdOf } from "@socrates/dialogue/ws/protocol";
 import {
   completeReport,
   failPendingReport,
@@ -24,12 +22,8 @@ import {
   memberOfClassroomSql,
   participantKindCaseSql,
 } from "@socrates/classroom/services/members";
-import {
-  appendLiveEntries,
-  backfillTargets,
-  normalizeLiveRow,
-  studentLiveStatusOf,
-} from "@socrates/classroom/services/activity-live";
+import { backfillTargets, liveAggregateOf, studentLiveStatusOf } from "@socrates/classroom/services/activity-live";
+import { transcriptOfEventRows } from "@socrates/classroom/services/chat-transcripts";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { seedFixture } from "../src/seed";
 import {
@@ -565,70 +559,102 @@ describe("activity-live single status derivation", () => {
     expect(studentLiveStatusOf(3, null, NOW)).toBe("unknown");
   });
 
-  it("normalizeLiveRow: legacy rows without a projection stay unknown; broken rows are unknown, not idle", () => {
-    expect(
-      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: true, now: NOW }),
-    ).toEqual({
-      status: "unknown",
-      rounds: null,
-      lastActiveAt: null,
-      flags: null,
-      tone: null,
+  it("liveAggregateOf: rounds, last-active, latest flag per type and latest tone", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
     });
-    expect(
-      normalizeLiveRow({ rounds: null, last_active_at: null, flags: null, tone: null }, { legacy: false, now: NOW }),
-    ).toEqual({
-      status: "not_started",
-      rounds: 0,
-      lastActiveAt: null,
-      flags: [],
-      tone: null,
+    const aggregate = liveAggregateOf([
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(2, "emotion", { emotion: "happy", occurred_at: 1_050 }),
+      event(3, "message", { role: "assistant" }),
+      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(5, "violation", { violation_type: "coding", occurred_at: 1_250 }),
+      event(6, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(7, "message", { role: "user", occurred_at: 1_400 }),
+      event(8, "emotion", { emotion: "confused", occurred_at: 1_450 }),
+    ]);
+    expect(aggregate).toEqual({
+      rounds: 2,
+      lastActiveAt: 1_400,
+      tone: "confused",
+      flags: [
+        { id: "5", type: "coding" },
+        { id: "6", type: "math" },
+      ],
     });
-    expect(
-      normalizeLiveRow({ rounds: 2, last_active_at: null, flags: "[]", tone: null }, { legacy: false, now: NOW }),
-    ).toEqual({
-      status: "unknown",
-      rounds: null,
-      lastActiveAt: null,
-      flags: null,
-      tone: null,
-    });
-    expect(
-      normalizeLiveRow(
-        { rounds: 1, last_active_at: NOW - 1_000, flags: "[]", tone: null },
-        { legacy: false, now: NOW },
-      ),
-    ).toEqual({
-      status: "active",
-      rounds: 1,
-      lastActiveAt: new Date(NOW - 1_000).toISOString(),
-      flags: [],
-      tone: null,
-    });
-    const toned = (tone: string, rounds: number | null) =>
-      normalizeLiveRow({ rounds, last_active_at: NOW - 1_000, flags: "[]", tone }, { legacy: true, now: NOW }).tone;
-    expect(toned("confused", 1)).toBe("confused");
-    expect(toned("furious", 1)).toBeNull();
-    expect(toned("confused", null)).toBeNull();
+    expect(liveAggregateOf([])).toEqual({ rounds: 0, lastActiveAt: null, flags: [], tone: null });
   });
 
-  it("appendLiveEntries stamps last-active time even when the user entry has no usable timestamp", () => {
-    const entry = (timestamp: number): EntryRecord => ({
-      id: entryIdOf(1),
-      conversationId: conversationIdOf("1"),
-      kind: "pi.user",
-      model: [{ role: "user", content: "hi", timestamp }],
+  it("liveAggregateOf: latest flag and last-active are decided by entry id and time, not row order", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      occurred_at: 0,
+      ...extra,
     });
-    const stamped = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
-      entry(1_234),
+    const scrambled = [
+      event(6, "message", { role: "user", occurred_at: 1_400 }),
+      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(1, "message", { role: "user", occurred_at: 1_000 }),
+      event(5, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(2, "violation", { violation_type: "coding", occurred_at: 1_100 }),
+      event(3, "message", { role: "assistant" }),
+    ];
+    expect(liveAggregateOf(scrambled)).toEqual({
+      rounds: 2,
+      lastActiveAt: 1_400,
+      flags: [
+        { id: "4", type: "coding" },
+        { id: "5", type: "math" },
+      ],
+      tone: null,
+    });
+  });
+
+  it("transcriptOfEventRows rebuilds messages and violations in entry order", () => {
+    const row = (
+      kind: string,
+      extra: Record<string, unknown>,
+    ): Parameters<typeof transcriptOfEventRows>[0][number] => ({
+      participant_id: "p1",
+      kind,
+      turn: 1,
+      role: null,
+      text: null,
+      violation_type: null,
+      excerpt: null,
+      ...extra,
+    });
+    const transcript = transcriptOfEventRows([
+      row("message", { role: "user", text: "怎麼證明我存在", turn: 1 }),
+      row("violation", { violation_type: "coding", excerpt: "寫作業", turn: 1 }),
+      row("message", { role: "assistant", text: "先問你自己", turn: 1 }),
+      row("emotion", { emotion: "confused", turn: 1 }),
     ]);
-    expect(stamped).toMatchObject({ rounds: 1, lastActiveAt: 1_234 });
-    const fallback = appendLiveEntries({ lastEntryId: 0, rounds: 0, lastActiveAt: null, flags: [], tone: null }, [
-      entry(Number.NaN),
+    expect(transcript.messages).toEqual([
+      { role: "user", turn: 1, text: "怎麼證明我存在" },
+      { role: "assistant", turn: 1, text: "先問你自己" },
     ]);
-    expect(fallback.rounds).toBe(1);
-    expect(fallback.lastActiveAt).not.toBeNull();
-    expect(Number.isFinite(fallback.lastActiveAt)).toBe(true);
+    expect(transcript.violations).toEqual([{ turn: 1, type: "coding", excerpt: "寫作業" }]);
   });
 
   it("backfillTargets rotates across buckets and eventually covers every unknown", () => {
@@ -660,44 +686,91 @@ describe("activity-live single status derivation", () => {
   });
 });
 
-describe("activity live snapshot with a broken progress row", () => {
-  it("reads unknown instead of stuck idle and converges once the projection has entries", async () => {
-    const created = await classroomWithActivity(teacherCookie, "卡死復原班");
-    const guest = await joinGuest(created.code, "無時間訪客");
-    await run(
-      env.DB,
-      `INSERT INTO activity_live_progress (activity_id, participant_id, last_entry_id, rounds, last_active_at, flags)
-       VALUES ($aid, $pid, 0, 2, NULL, '[]')`,
-      { aid: created.activityId, pid: guest.participantId },
-    );
+describe("activity live snapshot over the read model (#534)", () => {
+  it("a missing checkpoint reads unknown on legacy activities and not_started on fresh ones", async () => {
+    const created = await classroomWithActivity(teacherCookie, "新舊界線班");
+    const legacyGuest = await joinGuest(created.code, "舊界訪客");
+    const fresh = await classroomWithActivity(teacherCookie, "全新活動班");
+    const freshGuest = await joinGuest(fresh.code, "新界訪客");
+    await run(env.DB, "UPDATE activities SET live_projection_legacy = 1 WHERE id = $aid", { aid: created.activityId });
 
-    const liveBody = async (): Promise<unknown> =>
-      await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json();
-    expect(rows(field(await liveBody(), "students"))).toContainEqual({
-      id: guest.participantId,
-      name: "無時間訪客",
+    const students = rows(
+      field(
+        await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+        "students",
+      ),
+    );
+    expect(students).toContainEqual({
+      id: legacyGuest.participantId,
+      name: "舊界訪客",
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
       flags: null,
       tone: null,
     });
+    expect(
+      rows(
+        field(
+          await (await call(`/api/activities/${fresh.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+          "students",
+        ),
+      ),
+    ).toContainEqual({
+      id: freshGuest.participantId,
+      name: "新界訪客",
+      status: "not_started",
+      rounds: 0,
+      lastActiveAt: null,
+      flags: [],
+      tone: null,
+    });
+  });
 
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我看契約重於人情");
-    await expect
-      .poll(
-        async () => {
-          const students = rows(field(await liveBody(), "students"));
-          return students.find(
-            (student): student is StudentLive =>
-              typeof student === "object" &&
-              student !== null &&
-              !Array.isArray(student) &&
-              field(student, "id") === guest.participantId,
-          );
-        },
-        { timeout: 15_000 },
-      )
-      .toMatchObject({ status: "active", rounds: 1, lastActiveAt: expect.any(String) });
-  }, 30_000);
+  it("projected events drive the status: not_started until a turn, then active, flags carried", async () => {
+    const created = await classroomWithActivity(teacherCookie, "投影驅動班");
+    const guest = await joinGuest(created.code, "無時間訪客");
+    const at = 1_700_000_000_000;
+    await batch(env.DB, [
+      {
+        sql: `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, updated_at)
+              VALUES ($aid, $pid, 3, $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, occurred_at)
+              VALUES ($aid, $pid, 1, 1, 'message', 1, 'user', '我看契約重於人情', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, violation_type, excerpt, occurred_at)
+              VALUES ($aid, $pid, 2, 1, 'violation', 1, 'coding', '寫作業', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+      {
+        sql: `INSERT INTO chat_turn_events
+              (activity_id, participant_id, entry_id, event_version, kind, turn, emotion, occurred_at)
+              VALUES ($aid, $pid, 3, 1, 'emotion', 1, 'confused', $at)`,
+        params: { aid: created.activityId, pid: guest.participantId, at },
+      },
+    ]);
+
+    const students = rows(
+      field(
+        await (await call(`/api/activities/${created.activityId}/live`, { headers: { Cookie: teacherCookie } })).json(),
+        "students",
+      ),
+    );
+    expect(students).toContainEqual({
+      id: guest.participantId,
+      name: "無時間訪客",
+      status: "idle",
+      rounds: 1,
+      lastActiveAt: new Date(at).toISOString(),
+      flags: [{ id: "2", type: "coding" }],
+      tone: "confused",
+    });
+  });
 });

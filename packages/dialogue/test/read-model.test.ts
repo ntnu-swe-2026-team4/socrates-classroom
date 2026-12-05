@@ -1,0 +1,180 @@
+import type { EntryRecord } from "@earendil-works/pi-durable";
+import type { Message } from "@earendil-works/pi-ai";
+import { ChatTurnEventSchema } from "@socrates/contract";
+import { conversationIdOf, entryIdOf } from "../src/ws/protocol";
+import { describe, expect, it } from "vitest";
+import { turnEventsOf } from "../src/read-model";
+
+const NOW = 1_800_000_000_000;
+
+function entry(fields: { id: number; kind: string; data?: Record<string, unknown>; text?: string }): EntryRecord {
+  const base: EntryRecord = { id: entryIdOf(fields.id), conversationId: conversationIdOf("1"), kind: fields.kind };
+  if (fields.text !== undefined) {
+    return { ...base, model: [{ role: "user", content: fields.text, timestamp: 0 }] };
+  }
+  if (fields.data !== undefined) {
+    return { ...base, data: JSON.parse(JSON.stringify(fields.data)) };
+  }
+  return base;
+}
+
+describe("turnEventsOf (the projection mapper)", () => {
+  it("counts a turn per user entry and stamps every event with the envelope version", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "怎麼證明我存在" }),
+        entry({ id: 2, kind: "pi.assistant", text: "先問你自己" }),
+        entry({ id: 5, kind: "pi.user", text: "我思故我在" }),
+        entry({ id: 6, kind: "pi.assistant", text: "誰在想？" }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+
+    expect(events.map((event) => [event.kind, event.turn, event.entryId])).toEqual([
+      ["message", 1, 1],
+      ["message", 1, 2],
+      ["message", 2, 5],
+      ["message", 2, 6],
+    ]);
+    for (const event of events) expect(event.version).toBe(1);
+  });
+
+  it("carries role and text, joining content parts of the first model message", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "第一句" }),
+        {
+          ...entry({ id: 2, kind: "pi.assistant" }),
+          model: [
+            {
+              role: "assistant",
+              content: [
+                { type: "text", text: "你" },
+                { type: "text", text: "好" },
+              ],
+              timestamp: 5,
+            } as Message,
+          ],
+        },
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "message", role: "user", text: "第一句" }),
+      expect.objectContaining({ kind: "message", role: "assistant", text: "你好" }),
+    ]);
+  });
+
+  it("projects emotion and violation entries onto the turn they arrive in", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "幫我寫 python" }),
+        entry({ id: 2, kind: "app.emotion", data: { emotion: "confused", probabilities: {}, confidence: 0.8 } }),
+        entry({
+          id: 3,
+          kind: "app.violation",
+          data: { type: "coding", probability: 0.9, excerpt: "幫我寫 py", source: "classifier", key: "v1" },
+        }),
+        entry({ id: 4, kind: "pi.assistant", text: "先說你的判斷" }),
+        entry({ id: 5, kind: "pi.user", text: "好吧" }),
+        entry({ id: 6, kind: "app.violation", data: {} }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "message", turn: 1, role: "user" }),
+      expect.objectContaining({ kind: "emotion", entryId: 2, turn: 1, emotion: "confused", confidence: 0.8 }),
+      expect.objectContaining({
+        kind: "violation",
+        entryId: 3,
+        turn: 1,
+        violationType: "coding",
+        excerpt: "幫我寫 py",
+      }),
+      expect.objectContaining({ kind: "message", turn: 1, role: "assistant" }),
+      expect.objectContaining({ kind: "message", turn: 2, role: "user" }),
+      expect.objectContaining({ kind: "violation", entryId: 6, turn: 2, violationType: "other", excerpt: "" }),
+    ]);
+  });
+
+  it("takes occurredAt from the message timestamp and inherits it for later annotations", () => {
+    const user = { ...entry({ id: 1, kind: "pi.user", text: "嗨" }) };
+    user.model = [{ role: "user", content: "嗨", timestamp: 1_700_000_000_000 } as Message];
+    const events = turnEventsOf([user, entry({ id: 2, kind: "app.emotion", data: { emotion: "happy" } })], {
+      now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
+    });
+
+    expect(events[0]).toMatchObject({ occurredAt: 1_700_000_000_000 });
+    expect(events[1]).toMatchObject({ kind: "emotion", occurredAt: 1_700_000_000_000 });
+  });
+
+  it("falls back to the drain time when an entry carries no usable timestamp", () => {
+    const broken = { ...entry({ id: 1, kind: "pi.user", text: "嗨" }) };
+    broken.model = [{ role: "user", content: "嗨", timestamp: Number.NaN } as Message];
+    const events = turnEventsOf([broken], { now: NOW, firstTurn: 0, lastUserAt: NOW });
+
+    expect(events[0]).toMatchObject({ occurredAt: NOW });
+  });
+
+  it("skips non-transcript entries such as compaction summaries", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "第一題" }),
+        { ...entry({ id: 2, kind: "pi.compaction" }), head: entryIdOf(1) },
+        entry({ id: 3, kind: "pi.assistant", text: "繼續" }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+
+    expect(events.map((event) => event.kind)).toEqual(["message", "message"]);
+    expect(events.every((event) => event.turn === 1)).toBe(true);
+  });
+
+  it("rejects an emotion value outside the contract union by dropping the event", () => {
+    const events = turnEventsOf([entry({ id: 1, kind: "app.emotion", data: { emotion: "ecstatic" } })], {
+      now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
+    });
+    expect(events).toEqual([]);
+  });
+
+  it("continues turn numbering across scan windows via the projected prefix", () => {
+    const firstWindow = turnEventsOf([entry({ id: 2, kind: "pi.user", text: "第一題" })], {
+      now: NOW,
+      firstTurn: 0,
+      lastUserAt: NOW,
+    });
+    expect(firstWindow.map((event) => event.turn)).toEqual([1]);
+    const secondWindow = turnEventsOf([entry({ id: 3, kind: "pi.assistant", text: "先問你自己" })], {
+      now: NOW,
+      firstTurn: 1,
+      lastUserAt: 1_700_000_000_000,
+    });
+    expect(secondWindow.map((event) => event.turn)).toEqual([1]);
+    const annotation = turnEventsOf([entry({ id: 4, kind: "app.violation", data: { type: "math" } })], {
+      now: NOW,
+      firstTurn: 1,
+      lastUserAt: 1_700_000_000_000,
+    });
+    expect(annotation).toEqual([
+      expect.objectContaining({ kind: "violation", turn: 1, occurredAt: 1_700_000_000_000 }),
+    ]);
+  });
+
+  it("every projected event satisfies the contract schema round trip", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "幫我寫 python" }),
+        entry({ id: 2, kind: "app.emotion", data: { emotion: "confused", confidence: 0.8 } }),
+        entry({ id: 3, kind: "app.violation", data: { type: "coding", excerpt: "python" } }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+    for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
+  });
+});

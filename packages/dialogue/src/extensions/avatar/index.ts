@@ -12,10 +12,9 @@ import {
 import type { Context } from "@earendil-works/chord/context";
 import EMOTION_RAW from "../../prompts/emotion-classify.md?raw";
 import { type ClassifierRun, clefChoicePrompt, clefScoreOf, readChoiceResult } from "@socrates/agent/clef-prompt";
+import { EMOTIONS, type Emotion } from "@socrates/contract";
 
-export type Emotion = "happy" | "angry" | "confused" | "neutral";
-
-const EMOTIONS: readonly Emotion[] = ["happy", "angry", "confused", "neutral"];
+export type { Emotion };
 
 export interface EmotionJudgment {
   emotion: Emotion;

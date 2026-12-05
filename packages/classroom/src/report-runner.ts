@@ -35,6 +35,7 @@ import {
 } from "./extensions/report-submit";
 import { all, one, run } from "@socrates/lib";
 import { nowIso } from "@socrates/lib";
+import { storedTranscriptsOf, type StoredTranscript } from "./services/chat-transcripts";
 import {
   completeReport,
   failPendingReport,
@@ -131,6 +132,14 @@ interface RawTranscript {
   messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
   turns: number;
   violations: ViolationSlice[];
+}
+
+function rawTranscriptOf(stored: StoredTranscript | undefined): RawTranscript {
+  return {
+    messages: stored?.messages ?? [],
+    turns: (stored?.messages ?? []).filter((message) => message.role === "user").length,
+    violations: collapseViolations(stored?.violations ?? []),
+  };
 }
 
 export function collapseViolations(violations: readonly ViolationSlice[]): ViolationSlice[] {
@@ -353,15 +362,16 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     const batch = await this.batchSize(participants.length, teacherId);
     const transcripts = new Map<string, RawTranscript>();
     for (let i = 0; i < participants.length; i += batch) {
-      await Promise.all(
-        participants.slice(i, i + batch).map(async (participant) => {
-          try {
-            transcripts.set(participant.id, await this.transcriptOf(activityId, participant.id));
-          } catch (error) {
-            console.error("[report] transcript fetch failed", error instanceof Error ? error.name : typeof error);
-          }
-        }),
-      );
+      const batchIds = participants.slice(i, i + batch).map((participant) => participant.id);
+      try {
+        await this.backfillProjections(activityId, batchIds);
+        const stored = await storedTranscriptsOf(db, activityId, batchIds);
+        for (const participant of participants.slice(i, i + batch)) {
+          transcripts.set(participant.id, rawTranscriptOf(stored.get(participant.id)));
+        }
+      } catch (error) {
+        console.error("[report] transcript fetch failed", error instanceof Error ? error.name : typeof error);
+      }
     }
 
     const roster = participants.filter((participant) => {
@@ -647,20 +657,14 @@ export class ReportRunner extends DurableObject<ClassroomEnv> {
     return teacherOfActivity(this.env.DB, this.ctx.id.name ?? "");
   }
 
-  private async transcriptOf(activityId: string, participantId: string): Promise<RawTranscript> {
-    const stub = this.env.Chat.get(this.env.Chat.idFromName(`${activityId}:${participantId}`));
-    const data = await stub.transcript();
-    return {
-      messages: data.messages,
-      turns: data.messages.filter((message) => message.role === "user").length,
-      violations: collapseViolations(
-        data.violations.map((violation) => ({
-          turn: violation.turn,
-          type: violation.type,
-          excerpt: violation.excerpt,
-        })),
-      ),
-    };
+  private async backfillProjections(activityId: string, participantIds: readonly string[]): Promise<void> {
+    try {
+      await Promise.allSettled(
+        participantIds.map((participantId) => this.env.Chat.getByName(`${activityId}:${participantId}`).projectAll()),
+      );
+    } catch (error) {
+      console.error("[report] projection drain failed", error instanceof Error ? error.name : typeof error);
+    }
   }
 
   private async persist(
