@@ -1,0 +1,1 @@
+- 單人對話點選建議議題時，該議題會作為辯題（`## Topic:`）注入蘇格拉底 prompt，不再一律套用預設的電車難題：前端以 `topicId`（`SOLO_TOPIC_IDS` enum）建立 thread，伺服器存入 `solo_threads.topic_id`（migration 030），`SoloChat` 依學生介面語言從 `solo-topics.ts` 解析辯題標題與陳述；自行輸入的問題仍不帶 topic（後續判定見 #643）（#633）

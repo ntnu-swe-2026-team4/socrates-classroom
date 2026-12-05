@@ -347,13 +347,13 @@ type ServerMessage =
 
 #### 5.5.1 REST 端點
 
-| Operation                                                 | 說明                                                             |
-| --------------------------------------------------------- | ---------------------------------------------------------------- |
-| `GET /api/solo/threads` → `SoloThread[]`                  | 列出登入者的所有 solo thread（依 `updated_at DESC`）。未登入 401 |
-| `POST /api/solo/threads` `{title?}` → `SoloThread`（201） | 建立新 solo thread（`id` 為 `solo_…`）。未登入 401               |
-| `GET /api/solo/threads/:id` → `SoloThread`                | 取得單一 thread 資訊。非本人 404                                 |
-| `PATCH /api/solo/threads/:id` `{title}` → `SoloThread`    | 變更 thread 標題。非本人 404                                     |
-| `DELETE /api/solo/threads/:id` → 204                      | 移除 thread 的 D1 紀錄並撤銷存取。非本人 404                     |
+| Operation                                                           | 說明                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/solo/threads` → `SoloThread[]`                            | 列出登入者的所有 solo thread（依 `updated_at DESC`）。未登入 401                                                                                                                                                                                                |
+| `POST /api/solo/threads` `{title?, topicId?}` → `SoloThread`（201） | 建立新 solo thread（`id` 為 `solo_…`）。`topicId` 為 `SOLO_TOPIC_IDS`（`effort`／`freedom`／`report_friend`）之一，存入 `solo_threads.topic_id`；`SoloChat` 依學生介面語言把對應辯題以 `## Topic:` 注入 Socrates prompt（#633）。不在清單內的值 422。未登入 401 |
+| `GET /api/solo/threads/:id` → `SoloThread`                          | 取得單一 thread 資訊。非本人 404                                                                                                                                                                                                                                |
+| `PATCH /api/solo/threads/:id` `{title}` → `SoloThread`              | 變更 thread 標題。非本人 404                                                                                                                                                                                                                                    |
+| `DELETE /api/solo/threads/:id` → 204                                | 移除 thread 的 D1 紀錄並撤銷存取。非本人 404                                                                                                                                                                                                                    |
 
 `SoloThread`：`{ id: string, title: string, createdAt: string, updatedAt: string }`
 

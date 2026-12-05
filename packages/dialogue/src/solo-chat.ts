@@ -8,10 +8,13 @@ import { SESSION_COOKIE, accountState, cookieValue, lookupSession } from "@socra
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
 import { one, run } from "@socrates/lib";
-import type { Lang } from "@socrates/contract";
+import type { Lang, SoloTopicId } from "@socrates/contract";
 import { normalizeLang, nowIso } from "@socrates/lib";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import { parseSoloThreadName } from "./thread-name";
+import type { Topic } from "./prompts/assemble";
+import { parseSoloTopicId, soloTopic } from "./solo-topics";
+import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
 import {
   createDialogueCore,
   RunDeadlineTracker,
@@ -24,11 +27,13 @@ import {
 
 export class SoloChat extends DurableObject<DialogueEnv> {
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
+  #topicCache: TopicCache<SoloTopicId> = emptyTopicCache();
 
   readonly core = createDialogueCore(this.env, {
     credentialOwner: async () => this.#ownerId(),
     getLang: () => this.studentLang(),
     onConclusionProposed: () => this.conclusion.markProposed(),
+    getTopic: () => this.topic(),
   });
 
   readonly tracker = new RunDeadlineTracker(
@@ -94,6 +99,34 @@ export class SoloChat extends DurableObject<DialogueEnv> {
 
   #ownerId(): string | null {
     return parseSoloThreadName(this.ctx.id.name)?.userId ?? null;
+  }
+
+  private async topic(): Promise<Topic | null> {
+    return soloTopic(await this.topicId(), await this.studentLang());
+  }
+
+  private async topicId(): Promise<SoloTopicId | null> {
+    const cached = topicCached(this.#topicCache, Date.now());
+    if (!cached.stale) return cached.topic;
+    const name = parseSoloThreadName(this.ctx.id.name);
+    if (!name) {
+      this.#topicCache = { kind: "loaded", topic: null };
+      return null;
+    }
+    try {
+      const row = await one<{ topic_id: string | null }>(
+        this.env.DB,
+        "SELECT topic_id FROM solo_threads WHERE id = $id AND user_id = $uid",
+        { id: name.threadId, uid: name.userId },
+      );
+      const topic = parseSoloTopicId(row?.topic_id);
+      this.#topicCache = { kind: "loaded", topic };
+      return topic;
+    } catch (error) {
+      console.warn("[solo-chat] topic load failed", error instanceof Error ? error.name : typeof error);
+      this.#topicCache = { kind: "failed", retryAt: Date.now() + TOPIC_RETRY_MS };
+      return null;
+    }
   }
 
   private async studentLang(): Promise<Lang> {

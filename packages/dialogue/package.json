@@ -18,6 +18,7 @@
     "./routes/solo": "./src/routes/solo.ts",
     "./routes/voice": "./src/routes/voice.ts",
     "./solo-chat": "./src/solo-chat.ts",
+    "./solo-topics": "./src/solo-topics.ts",
     "./thread-name": "./src/thread-name.ts",
     "./ws/protocol": "./src/ws/protocol.ts"
   },

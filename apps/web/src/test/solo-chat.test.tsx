@@ -316,3 +316,24 @@ test("ends a discussion from the proposal notice and locks the dialogue (#433)",
   expect(screen.getByRole("button", { name: "By the way" })).toHaveProperty("disabled", true);
   expect(screen.getByRole("button", { name: "Lookup" })).toHaveProperty("disabled", true);
 });
+
+function createThreadBodies(fetch: Mock): unknown[] {
+  return fetch.mock.calls
+    .filter(([url, init]) => url === "/api/solo/threads" && init?.method === "POST")
+    .map(([, init]) => JSON.parse(String(init?.body)));
+}
+
+test("a suggested topic starts the thread with its topic id; a typed question starts one without (#633)", async () => {
+  const { fetch, router } = mountChat("/chat");
+  fireEvent.click(await screen.findByRole("button", { name: "Where are the limits of freedom?" }));
+  await waitFor(() => expect(router.state.location.href).toBe(`/chat/${thread.id}`));
+  expect(createThreadBodies(fetch)).toEqual([{ title: "Where are the limits of freedom?", topicId: "freedom" }]);
+
+  cleanup();
+  const typed = mountChat("/chat");
+  const input = await screen.findByRole("textbox", { name: "Type a question you want to think through…" });
+  fireEvent.change(input, { target: { value: "Where are the limits of freedom?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(typed.router.state.location.href).toBe(`/chat/${thread.id}`));
+  expect(createThreadBodies(typed.fetch)).toEqual([{ title: "Where are the limits of freedom?" }]);
+});
