@@ -26,8 +26,10 @@ export type StudentLiveStatus = StudentLive["status"];
 export function studentLiveStatusOf(
   rounds: number | null,
   lastActiveAt: number | null,
+  concludedAt: number | null,
   now: number,
 ): StudentLiveStatus {
+  if (concludedAt !== null) return "concluded";
   if (rounds === null) return "unknown";
   if (rounds === 0) return "not_started";
   if (lastActiveAt === null) return "unknown";
@@ -49,6 +51,8 @@ export function backfillTargets(students: readonly StudentLive[], bucket: number
 export interface LiveAggregate {
   rounds: number;
   lastActiveAt: number | null;
+  concludedAt: number | null;
+  conclusionProposed: boolean;
   flags: LiveFlag[];
   tone: LiveTone | null;
 }
@@ -66,12 +70,18 @@ interface EventRow {
 export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   let rounds = 0;
   let lastActiveAt: number | null = null;
+  let concludedAt: number | null = null;
+  let conclusionProposed = false;
   let latestEmotion: { entryId: number; emotion: string } | null = null;
   const flags = new Map<string, LiveFlag>();
   for (const event of events) {
     if (event.kind === "message" && event.role === "user") {
       rounds++;
       lastActiveAt = lastActiveAt === null || event.occurred_at >= lastActiveAt ? event.occurred_at : lastActiveAt;
+    } else if (event.kind === "conclusion_proposed") {
+      conclusionProposed = true;
+    } else if (event.kind === "concluded") {
+      concludedAt ??= event.occurred_at;
     } else if (event.kind === "violation") {
       const parsed = LiveFlagSchema.safeParse({ id: String(event.entry_id), type: event.violation_type });
       if (!parsed.success) continue;
@@ -87,6 +97,8 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   return {
     rounds,
     lastActiveAt,
+    concludedAt,
+    conclusionProposed,
     flags: [...flags.values()],
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
   };
@@ -144,6 +156,8 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
         status: "unknown",
         rounds: null,
         lastActiveAt: null,
+        concludedAt: null,
+        conclusionProposed: false,
         flags: null,
         tone: null,
       });
@@ -153,9 +167,11 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     snapshot.students.push({
       id: participantId,
       name: entry.name,
-      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, now),
+      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
       rounds: derived.rounds,
       lastActiveAt: derived.lastActiveAt === null ? null : new Date(derived.lastActiveAt).toISOString(),
+      concludedAt: derived.concludedAt === null ? null : new Date(derived.concludedAt).toISOString(),
+      conclusionProposed: derived.conclusionProposed,
       flags: derived.flags,
       tone: derived.tone,
     });

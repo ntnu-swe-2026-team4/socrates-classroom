@@ -171,7 +171,7 @@ registry MUST 是 DO 的 instance field：pi 對 registry 的訂閱持續到 Har
 
 ## 跨 DO 投影（#534）
 
-pi 的 append-only entry log（DO SQLite，`pi_*`）就是 conversation 狀態的 transactional outbox——entry 寫入與對話狀態共享同一個 transaction。`TurnProjection`（`packages/dialogue/src/turn-projection.ts`）以 cursor watermark 把 root conversation 的 entry log drain 成 D1 Read Model（`chat_turn_events`：versioned turn／role／text／emotion／violation events，一 entry 一 row）:
+pi 的 append-only entry log（DO SQLite，`pi_*`）就是 conversation 狀態的 transactional outbox——entry 寫入與對話狀態共享同一個 transaction。`TurnProjection`（`packages/dialogue/src/turn-projection.ts`）以 cursor watermark 把 root conversation 的 entry log drain 成 D1 Read Model（`chat_turn_events`：versioned turn／role／text／emotion／violation events 與對話生命週期事件 `conclusion_proposed`／`concluded`，一 entry 一 row；後兩者由 `app.conclusion_proposed`／`app.concluded` 映射，`concluded` 的 `occurred_at` 取該紀錄的 `at`，#666）:
 
 - **掃描吃完整 log，不吃 active context**：`entries({ minEntryId: checkpoint + 1 })` 升冪分頁——auto-compaction 截斷 `messages()` 的 active context 不會截斷投影
 - **原子 watermark**：events insert（PK `(activity_id, participant_id, entry_id)` 冖等）與 checkpoint 推進（`WHERE last_entry_id < excluded`）同一個 D1 `batch()`——crash／eviction／並發 drain 重放靠 PK 與 monotonic guard 收斂，duplicate events 不可表現

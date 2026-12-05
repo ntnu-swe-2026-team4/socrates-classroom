@@ -145,6 +145,7 @@ export const ActivitySlotSchema = z.object({
   name: z.string(),
   rounds: z.number().int(),
   lastUtterance: z.string(),
+  concludedAt: z.iso.datetime().nullable(),
 });
 export type ActivitySlot = z.infer<typeof ActivitySlotSchema>;
 
@@ -175,9 +176,11 @@ export type LiveTone = z.infer<typeof LiveToneSchema>;
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
-  status: z.enum(["not_started", "active", "idle", "unknown"]),
+  status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
+  concludedAt: z.iso.datetime().nullable(),
+  conclusionProposed: z.boolean(),
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
 });
@@ -207,7 +210,7 @@ export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
 export const CHAT_TURN_EVENT_VERSION = 1;
-export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation"] as const;
+export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
 export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
 
 interface ChatTurnEventBase {
@@ -220,7 +223,9 @@ interface ChatTurnEventBase {
 export type ChatTurnEvent =
   | (ChatTurnEventBase & { kind: "message"; role: "user" | "assistant"; text: string })
   | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
-  | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string });
+  | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string })
+  | (ChatTurnEventBase & { kind: "conclusion_proposed" })
+  | (ChatTurnEventBase & { kind: "concluded" });
 
 const ChatTurnEventBaseSchema = z.object({
   version: z.literal(CHAT_TURN_EVENT_VERSION),
@@ -241,6 +246,8 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
     violationType: z.enum(VIOLATION_TYPES),
     excerpt: z.string(),
   }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("conclusion_proposed") }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
 ]);
 
 export const ReportPositionSchema = z.object({

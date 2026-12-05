@@ -86,7 +86,11 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
-    conclude: () => this.conclusion.conclude(),
+    conclude: async () => {
+      const at = await this.conclusion.conclude();
+      await this.projection.schedule();
+      return at;
+    },
     conclusionOf: () => this.conclusion.state().kind,
   });
 

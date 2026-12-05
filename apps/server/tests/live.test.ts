@@ -53,6 +53,8 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
     status: "not_started",
     rounds: 0,
     lastActiveAt: null,
+    concludedAt: null,
+    conclusionProposed: false,
     flags: [],
     tone: null,
   });
