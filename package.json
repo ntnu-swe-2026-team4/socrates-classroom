@@ -16,9 +16,10 @@
   },
   "scripts": {
     "dev": "pnpm --filter @socrates/web dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:unit": "turbo run test:unit",
     "lint": "biome check .",
     "format": "biome format --write .",
     "migrate": "pnpm --filter @socrates/web migrate",
@@ -26,12 +27,14 @@
     "deploy": "pnpm --filter @socrates/web deploy",
     "changelog:check": "node scripts/changelog.ts check",
     "docs:check": "node scripts/check-docs.ts",
+    "pi:check": "node scripts/check-pi-single-instance.ts",
     "changelog:new": "node scripts/changelog.ts new",
     "changelog:release": "node scripts/changelog.ts release",
     "changelog:notes": "node scripts/changelog.ts notes"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
-    "biome-plugin-tanstack-query": "^1.1.1"
+    "biome-plugin-tanstack-query": "^1.1.1",
+    "turbo": "2.11.13"
   }
 }

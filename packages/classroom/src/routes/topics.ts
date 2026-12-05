@@ -5,12 +5,19 @@ import {
   TopicCreateInputSchema,
   TopicGenSchema,
   ApiError,
+  type Lang,
   type TopicDraft,
 } from "@socrates/contract";
-import { all } from "@socrates/lib";
 import { fail, guardUser, langOf, newId, rateLimit, requireUser, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
-import { classroomAccess, createOrGetTopic, parsePrompts, type TopicRow } from "../services/members";
+import {
+  classroomAccess,
+  createOrGetTopic,
+  listTopics,
+  parsePrompts,
+  serializeAxes,
+  type TopicRow,
+} from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
@@ -26,11 +33,15 @@ function mockTopics(direction: string) {
   };
 }
 
-function withGeneratedTopicIds(topics: Array<{ title: string; statement: string; prompts: string[] }>): TopicDraft[] {
+function withGeneratedTopicIds(
+  topics: Array<{ title: string; statement: string; prompts: string[] }>,
+  sourceLang: Lang,
+): TopicDraft[] {
   return topics.map((topic, index) => ({
     id: `gen_${Date.now()}_${index}`,
     ...topic,
     axes: [],
+    sourceLang,
   }));
 }
 
@@ -39,12 +50,7 @@ export function topicsRoutes() {
     .get("/topics", async (c) => {
       const user = requireUser(c);
       const pool = topicPoolSql(["system", "personal"], { userId: user.id });
-      const rows = await all<TopicRow>(
-        c.env.DB,
-        `SELECT * FROM topics WHERE ${pool.sql} ORDER BY created_at, id`,
-        pool.params,
-      );
-      return c.json(rows.map(parsePrompts));
+      return c.json(await listTopics(c.env.DB, pool, langOf(c)));
     })
     .post("/topics/:id/copy", guardUser(), validateJson(TopicCopyInputSchema), async (c) => {
       const user = requireUser(c);
@@ -53,6 +59,8 @@ export function topicsRoutes() {
       if (!isTeacher) fail(403, "forbidden");
       const source = await copyableTopic<TopicRow>(c.env.DB, c.req.param("id"), user.id);
       const original = parsePrompts(source);
+      const axes = input.axes ?? original.axes;
+      const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
       const { row, created } = await createOrGetTopic(c.env.DB, {
         id: newId("t_"),
         ownerId: user.id,
@@ -62,7 +70,10 @@ export function topicsRoutes() {
         statement: source.statement,
         summary: source.summary,
         prompts: original.prompts,
-        axes: input.axes ?? original.axes,
+        axes,
+        sourceLang: source.source_lang,
+        axesLang: (inheritAxes ? undefined : input.axesLang) ?? source.axes_source_lang,
+        inheritAxes,
       });
       return c.json(parsePrompts(row), created ? 201 : 200);
     })
@@ -78,6 +89,8 @@ export function topicsRoutes() {
         summary: input.summary,
         prompts: input.prompts,
         axes: input.axes,
+        sourceLang: input.sourceLang,
+        axesLang: input.axesLang,
       });
       return c.json(parsePrompts(row), created ? 201 : 200);
     })
@@ -85,24 +98,25 @@ export function topicsRoutes() {
       const input = c.req.valid("json");
       requireUser(c);
       if (c.env.LLM_PROVIDER === "mock") {
-        return c.json(withGeneratedTopicIds(mockTopics(input.direction).topics), 200, {
+        return c.json(withGeneratedTopicIds(mockTopics(input.direction).topics, "zh"), 200, {
           "X-Socrates-Fallback": "mock",
         });
       }
       if (!c.env.AI) fail(502, "llm_unavailable");
       try {
         const user = requireUser(c);
+        const lang = langOf(c);
         const { harness, endpoint } = await openClassroomHarness(c.env, "topic-gen");
         const result = await runProfile(
           harness,
           endpoint,
           CLASSROOM_PROFILES["topic-gen"],
-          topicGenInput(input.direction, langOf(c)),
+          topicGenInput(input.direction, lang),
           user.id,
         );
         const parsed = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
         if (!parsed.success) throw new Error("schema_mismatch");
-        return c.json(withGeneratedTopicIds(parsed.data.topics));
+        return c.json(withGeneratedTopicIds(parsed.data.topics, lang));
       } catch (error) {
         if (error instanceof ApiError) throw error;
         console.error("[topics/generate] failed", error instanceof Error ? error.name : typeof error);

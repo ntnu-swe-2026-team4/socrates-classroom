@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { must } from "../helpers";
+import { helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,9 +28,21 @@ vi.mock("agents/react", () => ({
   },
 }));
 
-function emitView(entries: object[]) {
+let greeted = false;
+
+function emitView<T extends { id: number }>(entries: T[]) {
+  if (!greeted) {
+    greeted = true;
+    agent.options?.onMessage?.({ data: JSON.stringify(helloFrame()) });
+  }
   agent.options?.onMessage?.({
-    data: JSON.stringify({ type: "view", view: { conversation: { id: 1 }, entries, docs: {} } }),
+    data: JSON.stringify({
+      type: "event",
+      event: "view",
+      seq: 0,
+      cursor: entries.at(-1)?.id ?? 0,
+      view: { conversation: { id: 1 }, entries, docs: {} },
+    }),
   });
 }
 
@@ -59,6 +71,7 @@ const history = [
 beforeEach(() => {
   localStorage.clear();
   setLocale("en");
+  greeted = false;
   agent.options = null;
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
@@ -1142,6 +1155,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     status: index === 999 ? "active" : "not_started",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
+    concludedAt: null,
+    conclusionProposed: false,
     flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
     tone: index === 999 ? "confused" : null,
   }));
@@ -1181,6 +1196,95 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   }
 });
 
+const LIVE_ASOF = "2026-11-23T01:00:00.000Z";
+
+function liveStudent(
+  id: string,
+  name: string,
+  status: string,
+  lastActiveAt: string | null,
+  concludedAt: string | null,
+  conclusionProposed = false,
+) {
+  return { id, name, status, rounds: 3, lastActiveAt, concludedAt, conclusionProposed, flags: [], tone: null };
+}
+
+async function mountLiveRoster(students: unknown[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          finishedAt: null,
+          students,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  const dispose = await mountRoute("/t/live/activity-1");
+  const table = await screen.findByRole("table", { name: "Live student roster" });
+  const names = () =>
+    within(table)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent);
+  return { table, names, dispose };
+}
+
+test("#666: an ended student is labelled, filterable, and listed after everyone still talking", async () => {
+  const user = userEvent.setup();
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:50:00.000Z", null),
+    liveStudent("c", "Active Al", "active", LIVE_ASOF, null),
+  ]);
+  try {
+    expect(names()).toEqual(["Idle Ivy", "Active Al", "Ended Ann"]);
+    expect(must(within(table).getAllByRole("row")[3], "ended row").textContent).toContain("Ended");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "concluded");
+    expect(names()).toEqual(["Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: among ended students, the one who finished earliest is listed last", async () => {
+  const { names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("d", "Ended Bob", "concluded", "2026-11-23T00:40:00.000Z", "2026-11-23T00:42:00.000Z"),
+    liveStudent("e", "Ended Cy", "concluded", "2026-11-23T00:30:00.000Z", "2026-11-23T00:32:00.000Z"),
+  ]);
+  try {
+    expect(names()).toEqual(["Ended Bob", "Ended Cy", "Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: a student the model proposed to end is labelled without changing the status or the order", async () => {
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Proposed Pat", "active", LIVE_ASOF, null, true),
+    liveStudent("b", "Plain Pam", "active", LIVE_ASOF, null),
+    liveStudent("c", "Ended Ed", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z", true),
+  ]);
+  try {
+    expect(names()).toEqual(["Plain Pam", "Proposed Pat", "Ended Ed"]);
+    const rows = within(table).getAllByRole("row");
+    expect(must(rows[2], "proposed row").textContent).toContain("Proposed to end");
+    expect(must(rows[1], "plain row").textContent).not.toContain("Proposed to end");
+    expect(must(rows[3], "ended row").textContent).not.toContain("Proposed to end");
+  } finally {
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
@@ -1211,6 +1315,8 @@ test("#182: announces only new flags and hides the roster after permission is re
               status: "active",
               rounds: 1,
               lastActiveAt: asOf,
+              concludedAt: null,
+              conclusionProposed: false,
               flags: [{ id: flag, type: "coding" }],
               tone: null,
             },
@@ -1870,6 +1976,220 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
       expect(calls).toContainEqual({
         path: "/api/admin/keys/order",
         body: { keys: ["ak_2", "ak_1"] },
+      }),
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#360: the concurrency editor flags an invalid draft before any save attempt", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/admin/keys/providers": [],
+        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
+    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model leg row");
+    fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
+    fireEvent.change(draft, { target: { value: "0" } });
+    expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
+    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1/models")).toHaveLength(0);
+    fireEvent.change(draft, { target: { value: "8" } });
+    expect(screen.queryByText("Enter a whole number from 1 to 100, or leave it empty")).toBeNull();
+    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "PUT",
+        path: "/api/admin/keys/ak_1/models",
+        body: { model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: 8 },
+      }),
+    );
+    await waitFor(() =>
+      expect(within(legRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#360: the monthly quota editor clears its inline error once the draft is valid again", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "PUT" && path === "/api/admin/keys/ak_1") {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/admin/keys/providers": [],
+        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Monthly quota USD (optional)" }));
+    const draft = screen.getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    fireEvent.change(draft, { target: { value: "0" } });
+    expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1")).toHaveLength(0);
+    fireEvent.change(draft, { target: { value: "25" } });
+    expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({ method: "PUT", path: "/api/admin/keys/ak_1", body: { monthlyQuotaUsd: 25 } }),
+    );
+    await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "Monthly quota USD (optional)" })).toBeNull());
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#360: the add-key sheet blocks an invalid quota before any create attempt", async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (init?.method === "POST" && path === "/api/admin/keys") {
+        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+        return new Response(
+          JSON.stringify({
+            id: "ak_2",
+            provider: "openai",
+            last4: "tok9",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 25,
+            monthCostUsd: 0,
+            monthTokens: 0,
+            sortOrder: 1,
+            updatedAt: "2026-12-04T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [],
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
+        "/api/admin/keys": [
+          {
+            id: "ak_1",
+            provider: "cloudflare-workers-ai",
+            last4: "tok3",
+            maxConcurrency: null,
+            monthlyQuotaUsd: 20,
+            monthCostUsd: 3.5,
+            monthTokens: 12000,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdrStatus: "unverified",
+            zdrRetentionSource: null,
+            zdrVerifiedAt: null,
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+          },
+        ],
+        "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
+        "/api/admin/teacher-keys": [],
+        "/api/admin/platform-chain": { mode: "static", legs: [] },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/admin?tab=providers");
+  const user = userEvent.setup();
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Add key" }));
+    fireEvent.click(await screen.findByRole("button", { name: "OpenAI" }));
+    const dialog = screen.getByRole("dialog", { name: "Add key" });
+    fireEvent.change(screen.getByLabelText("Key (stored encrypted; only the last four show afterwards)"), {
+      target: { value: "sk-test-0001" },
+    });
+    const quota = within(dialog).getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    fireEvent.change(quota, { target: { value: "0" } });
+    expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Add key" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.change(quota, { target: { value: "25" } });
+    expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Add key" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "POST",
+        path: "/api/admin/keys",
+        body: { provider: "openai", key: "sk-test-0001", monthlyQuotaUsd: 25 },
       }),
     );
   } finally {

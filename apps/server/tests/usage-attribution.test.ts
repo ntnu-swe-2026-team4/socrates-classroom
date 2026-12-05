@@ -602,7 +602,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(res.stopReason).toBe("error");
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.usage.totalTokens).toBe(42);
-    expect(settleCalls).toEqual([{ lease: "lease-err", verdict: "error" }]);
+    expect(settleCalls).toEqual([{ lease: "lease-err", verdict: "general" }]);
     expect(settleOrder).toEqual(["usage", "settle"]);
   });
 
@@ -770,7 +770,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     });
     expect(res.stopReason).toBe("error");
     expect(res.errorMessage).toContain("credential_unavailable:test-blank");
-    expect(settleCalls).toEqual(["lease-blank:error"]);
+    expect(settleCalls).toEqual(["lease-blank:general"]);
   });
 
   it("a consumer that aborts mid-stream without .return() settles ok through its AbortSignal and records no usage (#590)", async () => {
@@ -1129,7 +1129,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(res.errorMessage).toContain("stalled provider aborted");
     await vi.waitFor(
       () => {
-        expect(settleCalls).toEqual([{ lease: "lease-stall", verdict: "error" }]);
+        expect(settleCalls).toEqual([{ lease: "lease-stall", verdict: "general" }]);
       },
       { timeout: 5_000, interval: 25 },
     );

@@ -1,5 +1,5 @@
 import { LANG_NAMES, type Lang } from "@socrates/contract";
-import type { ReportAxesPlan } from "../extensions/report-submit";
+import type { ReportAxesPlan } from "../report-submit";
 
 function topicBlock(title: string, statement: string): string {
   return `## Topic: ${title}\n${statement}`;

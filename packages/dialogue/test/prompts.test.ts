@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { instructionsFor } from "@socrates/agent/agents/profiles";
+import { byCodeUnit, VIOLATION_TYPES } from "@socrates/contract";
+import BTW_RAW from "../src/prompts/btw.md?raw";
+import { lookupInput, violationToolReply } from "../src/prompts/assemble";
+import { DIALOGUE_PROFILES } from "../src/profiles";
+import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
+import { EMOTION_QUESTION } from "../src/extensions/avatar/index";
+import { VIOLATION_QUESTIONS } from "../src/extensions/judgment/classify";
+
+const LANGS = ["zh", "en", "es"] as const;
+
+describe("prompts (#161): what the report models receive is pinned", () => {
+  for (const lang of LANGS) {
+    it(`socrates instructions in ${lang}: one file per language, no placeholder`, () => {
+      expect(SOCRATES_PROMPTS[lang]).not.toMatch(/{{[^}]*}}/);
+      expect(SOCRATES_PROMPTS[lang]).toMatchSnapshot();
+    });
+  }
+
+  for (const lang of LANGS) {
+    it(`lookup instructions in ${lang}`, () => {
+      expect(instructionsFor(DIALOGUE_PROFILES.lookup, lang)).toMatchSnapshot();
+    });
+  }
+
+  it("btw instructions", () => {
+    expect(BTW_RAW.trim()).toMatchSnapshot();
+  });
+
+  for (const lang of LANGS) {
+    it(`lookup inputs in ${lang}`, () => {
+      expect(lookupInput("功利主義", lang)).toMatchSnapshot();
+    });
+  }
+
+  it("the report_violation replies", () => {
+    expect(violationToolReply(false)).toMatchSnapshot();
+    expect(violationToolReply(true)).toMatchSnapshot();
+  });
+
+  it("the Clef questions: one criterion per choice, read from the md assets", () => {
+    expect(JSON.stringify(VIOLATION_QUESTIONS)).toMatchSnapshot();
+    expect(JSON.stringify(EMOTION_QUESTION)).toMatchSnapshot();
+    for (const question of [VIOLATION_QUESTIONS.general, VIOLATION_QUESTIONS.topic]) {
+      expect(Object.keys(question.criteria).sort(byCodeUnit)).toEqual([...VIOLATION_TYPES].sort(byCodeUnit));
+    }
+    expect(Object.keys(EMOTION_QUESTION.criteria).sort(byCodeUnit)).toEqual(["angry", "confused", "happy", "neutral"]);
+  });
+});

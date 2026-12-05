@@ -11,7 +11,7 @@ export const FAIL_FAST_SECRETS = ["AUTH_SECRET", "BYOK_ENC_KEY"] as const;
 export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiterBindings {
   Chat: DurableObjectNamespace<import("@socrates/dialogue/chat").Chat>;
   SoloChat: DurableObjectNamespace<import("@socrates/dialogue/solo-chat").SoloChat>;
-  ReportRunner: DurableObjectNamespace<import("@socrates/classroom/report-runner").ReportRunner>;
+  REPORT_WORKFLOW: import("@socrates/classroom/env").ReportWorkflowStarter;
   RateLimiter: DurableObjectNamespace<import("@socrates/auth/rate-limiter").RateLimiter>;
   ClassroomEvents: DurableObjectNamespace<import("@socrates/classroom/classroom-events").ClassroomEvents>;
   RoutingLedger?: DurableObjectNamespace<import("@socrates/gateway/routing-ledger").RoutingLedger>;

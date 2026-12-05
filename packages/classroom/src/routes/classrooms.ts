@@ -10,18 +10,18 @@ import {
 } from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
 import { all, type NamedSqlEntry, namedBatch, one, run, type SqlEntry } from "@socrates/lib";
-import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
+import { fail, guardUser, langOf, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import {
   classroomAccess,
   createOrGetTopic,
   deleteClassroomTopic,
   findClassroomTopicByContent,
+  listTopics,
   parsePrompts,
   serializeAxes,
   topicCopyInsert,
   topicForActivity,
-  type TopicRow,
 } from "../services/members";
 import { reportAxesFor } from "../services/settings";
 import { topicPoolSql } from "../services/topic-visibility";
@@ -43,7 +43,7 @@ function baseUrl(env: { PUBLIC_BASE_URL?: string }): string {
   return env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? "";
 }
 
-type ActivityCreationStep = "copy_topic" | "insert_activity" | "link_calendar_event" | "take_classroom_slot";
+type ActivityCreationStep = `copy_topic_${number}` | "insert_activity" | "link_calendar_event" | "take_classroom_slot";
 
 const classroomIdleSql = (current: string): string => `(${current}.id IS NULL OR ${current}.finished_at IS NOT NULL)`;
 
@@ -67,13 +67,15 @@ async function createActivity(
   topicId: string,
   mode: ActivityMode,
   reportAxes: ReportAxes,
-  copy?: SqlEntry,
+  copy: SqlEntry[] = [],
   scheduled?: { eventId: string; condition: SqlEntry },
 ): Promise<string | null> {
   const id = newId("a_");
   const at = nowIso();
-  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [];
-  if (copy) entries.push({ name: "copy_topic", sql: copy.sql, params: copy.params });
+  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = copy.map((entry, index) => ({
+    ...entry,
+    name: `copy_topic_${index}`,
+  }));
   entries.push({
     name: "insert_activity",
     sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, created_at)
@@ -200,12 +202,7 @@ export function classroomsRoutes() {
       const user = requireUser(c);
       const { classroom } = await classroomAccess(c.env.DB, c.req.param("id"), user);
       const pool = topicPoolSql(["classroom"], { userId: user.id, classroomId: classroom.id });
-      const rows = await all<TopicRow>(
-        c.env.DB,
-        `SELECT * FROM topics WHERE ${pool.sql} ORDER BY created_at, id`,
-        pool.params,
-      );
-      return c.json(rows.map(parsePrompts));
+      return c.json(await listTopics(c.env.DB, pool, langOf(c)));
     })
     .post("/classrooms/:id/topics", guardUser(), validateJson(TopicCreateInputSchema), async (c) => {
       const user = requireUser(c);
@@ -221,6 +218,8 @@ export function classroomsRoutes() {
         summary: input.summary,
         prompts: input.prompts,
         axes: input.axes,
+        sourceLang: input.sourceLang,
+        axesLang: input.axesLang,
       });
       return c.json(parsePrompts(row), created ? 201 : 200);
     })
@@ -262,14 +261,14 @@ export function classroomsRoutes() {
         ? { title: topic.title, statement: topic.statement, axes: snapshotAxes }
         : undefined;
       let topicId = topic.id;
-      let copy: SqlEntry | undefined;
+      let copy: SqlEntry[] | undefined;
       if (snapshotKey) {
         const snapshot = await findClassroomTopicByContent(c.env.DB, classroom.id, snapshotKey);
         topicId = snapshot?.id ?? newId("t_");
         if (!snapshot) {
           copy = topicCopyInsert(
             topic,
-            { id: topicId, userId: user.id, classroomId: classroom.id, axes: snapshotAxes },
+            { id: topicId, userId: user.id, classroomId: classroom.id, axes: snapshotAxes, axesLang: input.axesLang },
             condition,
           );
         }

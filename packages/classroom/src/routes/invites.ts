@@ -17,6 +17,7 @@ import {
 import {
   enforceIpLimit,
   fail,
+  langOf,
   newId,
   nowIso,
   rateLimit,
@@ -77,7 +78,7 @@ export function inviteRoutes() {
         token: invite.token,
         activityId: activity.id,
         classroomName: classroom.name,
-        topic: await topicOf(c.env.DB, activity.topic_id),
+        topic: await topicOf(c.env.DB, activity.topic_id, langOf(c)),
         finishedAt: activity.finished_at,
       });
     })
