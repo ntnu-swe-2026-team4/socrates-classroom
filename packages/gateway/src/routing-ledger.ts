@@ -30,12 +30,9 @@ type LeaseState = ActiveLease | SweptTombstone;
 export const LEDGER_TOMBSTONE_TTL_MS = LEDGER_LEASE_TTL_MS;
 export const LEDGER_TOMBSTONE_CAP = 64;
 
-/** Storage prefix for the persisted cooldown snapshots (#473). */
 const COOLDOWN_STORAGE_PREFIX = "cooldown:";
-/** Persisted rests older than this are pruned at hydrate; the longest rest is 30 min. */
 const COOLDOWN_PERSIST_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** Boundary guard for hydrated storage: only well-formed keys are restored. */
 function isLedgerKey(value: unknown): value is LedgerKey {
   return (
     typeof value === "object" &&
@@ -56,9 +53,7 @@ type AlarmState = { kind: "disarmed" } | { kind: "armed"; at: number };
 /**
  * One instance per credential (`teacher:<id>`, `platform`): in-flight counters and cooldowns are
  * only meaningful inside a single shard, and the shard key is what makes them globally exact.
- * Accounting lives in memory; persistence is a write-through cooldown snapshot per settle
- * (#473) so a restarted instance hydrates its rests instead of losing them. A lost snapshot is
- * a looser limit, never a stuck one.
+ * Accounting lives in memory; a lost instance is a looser limit, never a stuck one.
  */
 export class RoutingLedger extends DurableObject<LlmEnv> {
   readonly #ledger = new GatewayLedger();
@@ -178,7 +173,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     return earliest;
   }
 
-  /** Rest expiry is read-time (inCooldownState): a cooled member re-enters without any alarm. */
   async #hydrate(): Promise<void> {
     if (this.#hydration === null) {
       this.#hydration = this.#restore().catch((error: unknown) => {
@@ -189,7 +183,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     await this.#hydration;
   }
 
-  /** Restored entries only fill keys this instance has not touched; pruned by rest age. */
   async #restore(): Promise<void> {
     const now = Date.now();
     for (const value of (await this.ctx.storage.list({ prefix: COOLDOWN_STORAGE_PREFIX })).values()) {
@@ -202,7 +195,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     }
   }
 
-  /** Healthy entries persist as absence: an ok settle deletes the snapshot instead of growing it. */
   async #persistCooldown(key: LedgerKey): Promise<void> {
     const storageKey = COOLDOWN_STORAGE_PREFIX + ledgerKeyOf(key);
     const state = this.#ledger.cooldownState(key);

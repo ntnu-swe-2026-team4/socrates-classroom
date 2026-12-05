@@ -20,22 +20,12 @@ export interface LedgerReservation {
  */
 export const LEDGER_LEASE_TTL_MS = 600_000;
 
-/**
- * Failure-class rests (#473): flat rests copied from magpie's rest-after-marked waterfall
- * (verified 2026-11-26) for the quota-like classes, and the exponential ladder for the rest.
- * The 60s base matches #99's platform cooldown map (429/timeout TTL 60s).
- */
 export const FAILURE_BASE_MS = 60_000;
 export const RATE_LIMIT_COOLDOWN_CAP_MS = 1_800_000;
 export const GENERAL_COOLDOWN_CAP_MS = 600_000;
 export const CREDIT_REST_MS = 1_800_000;
 export const QUOTA_REST_MS = 900_000;
 
-/**
- * pi settles every upstream failure as a bare verdict plus free-text detail (#221), so the
- * cooldown state carries the adapter-classified class instead of an HTTP status: classes the
- * classifier cannot distinguish honestly are `"general"` by construction, never guessed.
- */
 export type CooldownState =
   | { kind: "healthy"; failures: number }
   | { kind: "cooling"; failures: number; failureClass: FailureClass; until: number };
@@ -43,17 +33,11 @@ export type CooldownState =
 export type CooldownEvent = {
   verdict: SettleKind;
   at: number;
-  /** Retry-After the adapter parsed from the upstream body; absent unless the body said so. */
   retryAfterMs: number | null;
 };
 
 export const initialCooldownState = (): CooldownState => ({ kind: "healthy", failures: 0 });
 
-/**
- * Rest duration for one failure: the flat rests for quota-like classes, and within the
- * doubling classes' caps either the adapter-parsed Retry-After or the exponential ladder over
- * consecutive failures (the threshold failure rests the base, each further failure doubles).
- */
 export function cooldownDurationMs(failures: number, failureClass: FailureClass, retryAfterMs: number | null): number {
   switch (failureClass) {
     case "credit":
@@ -70,9 +54,11 @@ export function cooldownDurationMs(failures: number, failureClass: FailureClass,
   }
 }
 
-/** Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
+/**
+ * Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
  * threshold error opens a window, and errors inside an open window re-arm it (the leg stays
- * down under sustained failure instead of probing on every expiry). */
+ * down under sustained failure instead of probing on every expiry).
+ */
 export function transitionCooldown(state: CooldownState, event: CooldownEvent): CooldownState {
   if (event.verdict === "ok") return { kind: "healthy", failures: 0 };
   const failures = state.failures + 1;
@@ -91,7 +77,6 @@ export function inCooldownState(state: CooldownState, now: number): boolean {
   return state.kind === "cooling" && now < state.until;
 }
 
-/** Boundary guard for hydrated storage: persisted shapes are validated, never trusted. */
 export function isCooldownState(value: unknown): value is CooldownState {
   if (typeof value !== "object" || value === null) return false;
   if (!Number.isFinite(Reflect.get(value, "failures"))) return false;
@@ -104,7 +89,6 @@ export function isCooldownState(value: unknown): value is CooldownState {
 
 export const MAX_FAILURES_FOR_COOLDOWN = 5;
 
-/** Ledger key format: shared by every consumer of the ledger (persistence keys included). */
 export const ledgerKeyOf = (key: LedgerKey): string => `${key.provider}|${key.model}|${key.credential}`;
 
 export interface LedgerEntry {
@@ -193,12 +177,10 @@ export class GatewayLedger {
     this.#ledger.set(this.#key(key), entry);
   }
 
-  /** Persisted-cooldown readback (#473): the storage layer snapshots this per settle. */
   cooldownState(key: LedgerKey): CooldownState {
     return this.#peek(key).cooldown;
   }
 
-  /** Hydration fill: persisted state only fills keys this instance has not touched. */
   restoreCooldown(key: LedgerKey, cooldown: CooldownState): void {
     const id = this.#key(key);
     if (this.#ledger.has(id)) return;
