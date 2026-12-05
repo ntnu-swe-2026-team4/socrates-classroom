@@ -53,9 +53,6 @@ vi.mock("@/api/queries", () => ({
   }),
 }));
 
-// Regression fixture for the week-axis anchor: the server's week buckets are
-// Monday-anchored ("2026-02-09T00:00:00.000Z"), which never lands on the
-// Thursday-anchored epoch grid a naive floor(Date/size)*size produces.
 const weekSeries: UsageSeries = {
   bucket: "week",
   from: "2026-02-01T00:00:00.000Z",
