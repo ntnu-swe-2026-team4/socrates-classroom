@@ -108,6 +108,17 @@ describe("reports.status transition table", () => {
 });
 
 describe("report store conditional writes", () => {
+  const CAS_STUDENTS = {
+    p1: {
+      participantName: "小明",
+      pseudonym: "學生1",
+      analysis: null,
+      indicators: null,
+      engagement: null,
+      violations: [],
+      positions: [],
+    },
+  };
   it("beginReportRun inserts pending for a fresh activity and never resets a ready row", async () => {
     const fresh = await classroomWithActivity(teacherCookie, "報告狀態班 A");
     expect(await beginReportRun(env.DB, fresh.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
@@ -144,11 +155,20 @@ describe("report store conditional writes", () => {
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed" });
   });
 
-  it("completeReport writes only over pending and keeps status and data consistent", async () => {
+  it("completeReport writes envelope-wrapped JSON and only over pending", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 D");
     const classReport = { students: [], unstated: [], axes: [], overview: ["o"] };
-    const students = JSON.stringify({ p1: { pseudonym: "學生1" } });
-
+    const students = {
+      p1: {
+        participantName: "小明",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: null,
+        violations: [],
+        positions: [],
+      },
+    };
     expect(
       await completeReport(
         env.DB,
@@ -174,8 +194,8 @@ describe("report store conditional writes", () => {
     ).toBe(true);
     const readyRow = await reportRow(created.activityId);
     expect(readyRow).toMatchObject({ status: "ready" });
-    expect(JSON.parse(readyRow?.teacher_report ?? "{}")).toEqual({ topicTitle: "t", classReport });
-    expect(readyRow?.student_reports).toBe(students);
+    expect(JSON.parse(readyRow?.teacher_report ?? "{}")).toEqual({ v: 1, data: { topicTitle: "t", classReport } });
+    expect(JSON.parse(readyRow?.student_reports ?? "{}")).toEqual({ v: 1, data: students });
 
     expect(
       await completeReport(env.DB, created.activityId, 1, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
@@ -193,8 +213,12 @@ describe("report store conditional writes", () => {
       await completeReport(env.DB, rerun.activityId, 2, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(true);
     const partialRow = await reportRow(rerun.activityId);
-    expect(partialRow).toMatchObject({ status: "partial", student_reports: students });
-    expect(JSON.parse(partialRow?.teacher_report ?? "{}")).toEqual({ topicTitle: "t", classReport: null });
+    expect(partialRow).toMatchObject({ status: "partial" });
+    expect(JSON.parse(partialRow?.student_reports ?? "{}")).toEqual({ v: 1, data: students });
+    expect(JSON.parse(partialRow?.teacher_report ?? "{}")).toEqual({
+      v: 1,
+      data: { topicTitle: "t", classReport: null },
+    });
   });
 
   it("a stale episode loses the D1 CAS even after a rerun resets status back to pending", async () => {
@@ -211,7 +235,7 @@ describe("report store conditional writes", () => {
         created.activityId,
         1,
         stale,
-        { topicTitle: "t", students: '{"p1":{}}' },
+        { topicTitle: "t", students: CAS_STUDENTS },
         nowIso(),
       ),
     ).toBe(false);
@@ -226,7 +250,7 @@ describe("report store conditional writes", () => {
     expect(await reportRow(created.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
 
     expect(
-      await completeReport(env.DB, created.activityId, 2, stale, { topicTitle: "t", students: '{"p1":{}}' }, nowIso()),
+      await completeReport(env.DB, created.activityId, 2, stale, { topicTitle: "t", students: CAS_STUDENTS }, nowIso()),
     ).toBe(true);
     expect(await reportRow(created.activityId)).toMatchObject({ status: "ready", run_episode: 2 });
   });
@@ -309,11 +333,13 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     );
     const parsed: unknown = JSON.parse(row?.teacher_report ?? "null");
     const teacherReport = z
-      .object({ classReport: z.object({ axes: z.array(z.object({ name: z.string() })) }).nullable() })
+      .object({
+        data: z.object({ classReport: z.object({ axes: z.array(z.object({ name: z.string() })) }).nullable() }),
+      })
       .nullable()
       .catch(null)
       .parse(parsed);
-    expect(teacherReport?.classReport?.axes.map((axis) => axis.name)).toEqual(["New teacher axis"]);
+    expect(teacherReport?.data.classReport?.axes.map((axis) => axis.name)).toEqual(["New teacher axis"]);
   }, 120_000);
 });
 
