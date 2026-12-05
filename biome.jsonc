@@ -176,6 +176,22 @@
       }
     },
     {
+      "includes": [
+        "packages/contract/specs/gen-specs.ts",
+        "packages/contract/test/arbitraries.ts",
+        "packages/contract/test/stored-property.test.ts",
+        "packages/contract/test/ws-property.test.ts",
+        "packages/contract/test/http-property.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/src/test/**", "apps/web/dev/**"],
       "linter": {
         "rules": {
