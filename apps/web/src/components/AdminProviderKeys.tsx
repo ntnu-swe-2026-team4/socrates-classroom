@@ -507,7 +507,7 @@ function AdminKeyEditor({
             value={keyDraft}
             onChange={(event) => setKeyDraft(event.target.value)}
             autoComplete="off"
-            placeholder="sk-…"
+            placeholder={t("settings_keys_placeholder")}
             aria-label={t("settings_keys_replace_key")}
             className="rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-[13px] text-ink"
           />
@@ -747,7 +747,7 @@ function AdminKeySheet({
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
                 autoComplete="off"
-                placeholder="sk-…"
+                placeholder={t("settings_keys_placeholder")}
                 aria-label={t("admin_providers_key")}
                 className="rounded-lg border border-line-strong bg-paper px-3 py-2 text-[14px] text-ink"
               />
