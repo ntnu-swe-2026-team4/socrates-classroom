@@ -215,6 +215,27 @@ describe("ws client FSM", () => {
     ]);
   });
 
+  it("an opened-while-synced re-watch folds the incremental window into the retained view", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 3 }, { id: 5 }]) });
+    model.dispatch({ type: "opened", resume: false });
+    model.dispatch({ type: "view", seq: 0, cursor: 9, view: viewOf([{ id: 7 }, { id: 9 }], 5) });
+    expect(model.state.kind).toBe("synced");
+    expect(model.synced?.view.entries.map((entry) => entry.id)).toEqual([3, 5, 7, 9]);
+  });
+
+  it("a view for a different conversation replaces the retained view wholesale", () => {
+    const model = new Model();
+    model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });
+    model.dispatch({ type: "view", seq: 0, cursor: 5, view: viewOf([{ id: 3 }, { id: 5 }]) });
+    const rebound = viewOf([{ id: 11 }]);
+    rebound.conversation = { id: conversationIdOf(2) };
+    model.dispatch({ type: "view", seq: 0, cursor: 11, view: rebound });
+    expect(model.state.kind).toBe("synced");
+    expect(model.synced?.view.entries.map((entry) => entry.id)).toEqual([11]);
+  });
+
   it("opened while resyncing re-emits the incremental watch", () => {
     const model = new Model();
     model.dispatch({ type: "hello", protocol: "socrates.v2", tools: [] });

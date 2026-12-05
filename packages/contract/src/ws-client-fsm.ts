@@ -164,15 +164,29 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
           view: mergeWindowView(state.view, event.view),
         });
       }
-      // negotiated (initial view) or synced (rebind / server resume): both carry a fresh full view.
+      if (state.kind === "negotiated") {
+        return keep({
+          kind: "synced",
+          protocol: SOCRATES_WS_PROTOCOL,
+          tools: state.tools,
+          seq: event.seq,
+          cursor: event.cursor,
+          session: null,
+          view: event.view,
+        });
+      }
+      const view =
+        state.view.conversation.id === event.view.conversation.id
+          ? mergeWindowView(state.view, event.view)
+          : event.view;
       return keep({
         kind: "synced",
         protocol: SOCRATES_WS_PROTOCOL,
         tools: state.tools,
         seq: event.seq,
         cursor: event.cursor,
-        session: state.kind === "synced" ? state.session : null,
-        view: event.view,
+        session: state.session,
+        view,
       });
     }
     case "ops": {
