@@ -160,9 +160,13 @@ async function ensureUser(db: Db, account: FixtureAccount, hash: string, at: str
 }
 
 async function ensureTopic(db: Db, topic: (typeof FIXTURE_TOPICS)[number], at: string): Promise<string> {
-  const existing = await one<{ id: string }>(db, "SELECT id FROM topics WHERE title = $title AND owner_id IS NULL", {
-    title: topic.title,
-  });
+  const existing = await one<{ id: string }>(
+    db,
+    `SELECT id FROM topics WHERE classroom_id IS NULL AND owner_id IS NULL
+      AND (id = $id OR (title = $title AND deleted_at IS NULL))
+      ORDER BY (id = $id) DESC, created_at, id LIMIT 1`,
+    { id: topic.id, title: topic.title },
+  );
   if (existing) return existing.id;
   await run(
     db,

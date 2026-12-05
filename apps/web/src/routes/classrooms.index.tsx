@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { classroomsOptions, myReportsOptions } from "@/api/queries";
+import { classroomsOptions, classroomsScopeOptions, myReportsOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartNoAxesColumn, ChevronDown, Plus, Users } from "lucide-react";
@@ -10,7 +10,7 @@ import { meOf } from "@/api/me";
 import { api, ApiError } from "@/api";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { Button, Field, FormDialog, Input, PageHeader, cn } from "@/components/ui";
-import { useFormatDate, useT } from "@/i18n";
+import { apiLangOf, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
 
 type View = "enrolled" | "teaching";
@@ -27,11 +27,11 @@ export const Route = createFileRoute("/classrooms/")({
 });
 
 function ClassroomsPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const me = useQuery(meQueryOptions);
-  const classrooms = useQuery(classroomsOptions);
+  const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const [code, setCode] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -47,7 +47,7 @@ function ClassroomsPage() {
     onSuccess: async (created) => {
       setName("");
       setCreating(false);
-      await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+      await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       void navigate({ to: "/classrooms/$classroomId", params: { classroomId: created.classroomId } });
     },
   });

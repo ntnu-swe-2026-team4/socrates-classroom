@@ -1,8 +1,9 @@
-import { History, LayoutDashboard, Megaphone, Plug, Users } from "lucide-react";
+import { History, LayoutDashboard, Library, Megaphone, Plug, Users } from "lucide-react";
 
 export const ADMIN_SECTIONS = [
   { tab: "overview", label: "admin_tab_overview", icon: LayoutDashboard },
   { tab: "users", label: "admin_tab_users", icon: Users },
+  { tab: "topics", label: "admin_tab_topics", icon: Library },
   { tab: "providers", label: "admin_tab_providers", icon: Plug },
   { tab: "audit", label: "admin_tab_audit", icon: History },
   { tab: "notify", label: "admin_tab_notify", icon: Megaphone },

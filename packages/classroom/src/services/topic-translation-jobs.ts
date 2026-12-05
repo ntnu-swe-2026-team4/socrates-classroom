@@ -64,7 +64,7 @@ export async function backfillTopicTranslations(db: Db, after: string, retryFail
   const nextCursor = rows.length > BACKFILL_PAGE_SIZE ? (ids.at(-1) ?? null) : null;
   if (ids.length === 0) return { scanned: 0, queued: 0, retried: 0, nextCursor };
 
-  const enqueue = ids.flatMap(enqueueTopicTranslations);
+  const enqueue = ids.flatMap((id) => enqueueTopicTranslations(id));
   const work = retryFailed
     ? [
         ...enqueue,

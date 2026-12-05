@@ -8,7 +8,7 @@ import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { DotField } from "@/components/DotField";
 import { Button, Card, PageHeader } from "@/components/ui";
-import { useFormatDate, useT, type MessageKey } from "@/i18n";
+import { apiLangOf, useFormatDate, useI18n, type MessageKey } from "@/i18n";
 
 export const Route = createFileRoute("/home")({
   beforeLoad: async ({ context, preload }) => {
@@ -43,9 +43,9 @@ function StatCardHint({ label }: { label: string }) {
 }
 
 function HomePage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const me = useQuery(meQueryOptions);
-  const classrooms = useQuery(classroomsOptions);
+  const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const chats = useQuery({ ...soloThreadsOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
   const formatDate = useFormatDate();
   const chatList = chats.data ?? [];

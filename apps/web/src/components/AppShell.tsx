@@ -1,5 +1,5 @@
 import { Suspense, lazy, useRef, useState } from "react";
-import { classroomsOptions } from "@/api/queries";
+import { classroomsScopeOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
 import { AVATAR_CLASS, useProfile } from "@/lib/profile";
@@ -140,7 +140,7 @@ function useSessionSync() {
       }
       if (now && before && now.isAdmin !== before.isAdmin) {
         queryClient.setQueryData(meQueryOptions.queryKey, now);
-        await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+        await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       }
     } catch {
       return;

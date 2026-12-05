@@ -7,6 +7,7 @@ import { api, ApiError } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
+import { AdminSystemTopics } from "@/components/AdminSystemTopics";
 import { NotificationComposer } from "@/components/Notifications";
 import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn } from "@/components/ui";
 import { ADMIN_SECTIONS, type AdminTab } from "@/lib/adminSections";
@@ -57,6 +58,7 @@ function AdminConsolePage() {
         </nav>
         {tab === "overview" && <Overview />}
         {tab === "users" && <Users />}
+        {tab === "topics" && <AdminSystemTopics />}
         {tab === "providers" && <AdminProviderKeys />}
         {tab === "audit" && <AdminAuditLog />}
         {tab === "notify" && <NotificationComposer />}
