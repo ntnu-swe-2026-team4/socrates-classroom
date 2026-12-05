@@ -49,16 +49,17 @@ cf --version
 
 `apps/web/cloudflare.config.ts`——TypeScript 設定，取代 `wrangler.jsonc`。本專案使用的鍵：
 
-| 鍵                                                                           | 本專案值                                                                                                          |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `worker.entrypoint`                                                          | `../server/src/index.ts`（Worker 原始碼在 apps/server）                                                           |
-| `worker.compatibilityDate / Flags`                                           | `2026-11-01` / `nodejs_compat`                                                                                    |
-| `worker.env.DB`                                                              | `bindings.d1({ name: "socrates", id: <固定 UUID> })`                                                              |
-| `worker.env.AI`                                                              | `bindings.ai({})`（dev 設 `CF_REMOTE_AI=true` 時 `dev.remote: true`）                                             |
-| `worker.env.Chat / SoloChat / ClassroomEvents / RateLimiter / RoutingLedger` | `bindings.durableObject({ worker, exportName })`                                                                  |
-| `worker.env.REPORT_WORKFLOW`                                                 | `bindings.workflow({ name, worker, exportName: "ReportWorkflow" })`                                               |
-| `worker.exports`                                                             | `exports.durableObject({ storage: "sqlite" })`＋`exports.workflow({ name })`——**取代 wrangler 的 migrations**     |
-| `worker.env.*`（text/secret）                                                | vars 與 secrets 宣告（dev：`.dev.vars` 存在時整檔優先，否則 `loadEnv` 讀 `.env.local` override——見下方 §Secrets） |
+| 鍵                                                                           | 本專案值                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `worker.entrypoint`                                                          | `../server/src/index.ts`（Worker 原始碼在 apps/server）                                                                                                                              |
+| `worker.compatibilityDate / Flags`                                           | `2026-11-01` / `nodejs_compat`                                                                                                                                                       |
+| `worker.env.DB`                                                              | `bindings.d1({ name: "socrates", id: <固定 UUID> })`                                                                                                                                 |
+| `worker.env.AI`                                                              | `bindings.ai({})`（dev 設 `CF_REMOTE_AI=true` 時 `dev.remote: true`）                                                                                                                |
+| `worker.env.Chat / SoloChat / ClassroomEvents / RateLimiter / RoutingLedger` | `bindings.durableObject({ worker, exportName })`                                                                                                                                     |
+| `worker.env.REPORT_WORKFLOW`                                                 | `bindings.workflow({ name, worker, exportName: "ReportWorkflow" })`                                                                                                                  |
+| `worker.exports`                                                             | `exports.durableObject({ storage: "sqlite" })`＋`exports.workflow({ name })`——**取代 wrangler 的 migrations**                                                                        |
+| `worker.exports.ReportRunner`                                                | `exports.durableObject({ state: "deleted" })`——退役 tombstone（#531），刪除舊 DO namespace 與其 storage；namespace 清空後 cf 會在 reconciliation 輸出標註 stale、可從 `exports` 移除 |
+| `worker.env.*`（text/secret）                                                | vars 與 secrets 宣告（dev：`.dev.vars` 存在時整檔優先，否則 `loadEnv` 讀 `.env.local` override——見下方 §Secrets）                                                                    |
 
 注意：
 
@@ -102,6 +103,7 @@ cf deploy --prebuilt --mode production --secrets-file .env.production.local
 - dry-run 驗證（免憑證，fork PR 安全）：`cf deploy --prebuilt --mode production --dry-run`
 - 前端是同一 Worker 的 Static Assets——不需要另外的靜態部署
 - 團隊日常部署走 CI（push main）；手動 deploy 僅用於緊急修補——先確認本地 HEAD 與 main 一致
+- **退役 Durable Object class（#531）**：`exports` 是宣告式對帳——namespace 已 provision 但 `exports` 無對應 entry 時，deploy 會以 `orphaned_provisioned_namespace` 拒絕；`deleted` tombstone 才會刪除 namespace（**永久銷毀其 storage，不可回滾**，rollback 不能跨 lifecycle change）。#531 的 `ReportRunner` tombstone 首次 deploy 即套用：其 DO storage 只持有 run 機器（episode／attempts／axes 快取），報告本體一直在 D1 `reports`，刪除不失資料；tombstone 變 stale 後依 reconciliation 輸出移除 entry
 
 ## D1 migrations
 

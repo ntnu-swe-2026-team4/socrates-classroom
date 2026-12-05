@@ -1,8 +1,3 @@
-/*
- * cf CLI (beta) config: single Worker (API + web assets + Chat DO + ReportWorkflow).
- * Lives in apps/web (vite root, plugin reads it here); Worker source is apps/server.
- * dev (vite dev) reads .env* via loadEnv to override text bindings; build/deploy (production) use fallback.
- */
 import { loadEnv } from "vite";
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
@@ -87,6 +82,7 @@ export default defineConfig(({ mode }) => {
       domains: [target.domain],
       exports: {
         Chat: exports.durableObject({ storage: "sqlite" }),
+        ReportRunner: exports.durableObject({ state: "deleted" }),
         ReportWorkflow: exports.workflow({ name: `${target.workerName}-report` }),
         SoloChat: exports.durableObject({ storage: "sqlite" }),
         ClassroomEvents: exports.durableObject({ storage: "sqlite" }),
