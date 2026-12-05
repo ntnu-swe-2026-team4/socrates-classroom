@@ -1,21 +1,3 @@
-/**
- * Generates `docs/reference/openapi.json` (OpenAPI 3.1.0) and
- * `docs/reference/asyncapi.json` (AsyncAPI 3.0.0) from the typed contracts in
- * `packages/contract`:
- *
- * - HTTP: `src/http-manifest.ts` route manifest + Zod 4 native
- *   `z.toJSONSchema()` (JSON Schema 2020-12, OpenAPI 3.1's dialect).
- * - WebSocket: `src/ws.ts` (`WsMethods`, server frames, `socrates.v2`).
- *
- * Route coverage against the live Hono app is enforced by
- * `apps/server/tests/spec-coverage.test.ts`; document structure and WS
- * completeness are enforced by `packages/contract/test/specs.test.ts`; drift
- * between this generator and the committed files by `pnpm specs:check`.
- *
- * CLI: `gen` (write files) | `check` (fail when the committed files differ).
- * Run via `pnpm specs:gen` / `pnpm specs:check` (esbuild-bundled by
- * `scripts/specs.mjs`).
- */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
@@ -33,8 +15,6 @@ import {
   type WsMethod,
 } from "../src/ws";
 
-// Resolved from cwd (pnpm runs at the repo root) — import.meta.url is the
-// esbuild bundle's temp location, not the source tree.
 const REPO_ROOT = process.env.SOCRATES_REPO_ROOT ?? process.cwd();
 const OPENAPI_PATH = resolve(REPO_ROOT, "docs/reference/openapi.json");
 const ASYNCAPI_PATH = resolve(REPO_ROOT, "docs/reference/asyncapi.json");
@@ -47,12 +27,6 @@ const NAME_BY_SCHEMA = new Map<z.ZodType, string>(
   Object.entries(SPEC_COMPONENT_SCHEMAS).map(([name, schema]) => [schema as z.ZodType, name]),
 );
 
-/**
- * JSON Schema stand-ins for the `z.custom` nodes in `src/ws.ts` — runtime
- * guards over host-library types (`@earendil-works/pi-durable` /
- * `@earendil-works/chord`) that carry no compile-time schema. The guards'
- * invariants are what crosses the wire, so the approximations mirror them.
- */
 const PLACEHOLDER_SCHEMAS = new Map<z.ZodType, JsonSchema>();
 
 const entryRecordSchema: JsonSchema = {
@@ -113,9 +87,6 @@ PLACEHOLDER_SCHEMAS.set(WsConversationViewSchema, conversationViewSchema);
 PLACEHOLDER_SCHEMAS.set(WsOpSchema, wsOpSchema);
 
 function toJSONSchema(schema: z.ZodType, isRoot: boolean): JsonSchema {
-  // The override mutates `ctx.jsonSchema` in place (Zod ignores its return
-  // value), replacing matched nodes with component `$ref`s — one schema home
-  // in `components.schemas`, no inline duplication.
   const replace = (node: JsonSchema, replacement: JsonSchema) => {
     for (const key of Object.keys(node)) delete node[key];
     Object.assign(node, replacement);
@@ -133,14 +104,11 @@ function toJSONSchema(schema: z.ZodType, isRoot: boolean): JsonSchema {
       }
     },
   }) as JsonSchema;
-  // Any residual `$defs` would shadow `components.schemas`; refs now point at
-  // `#/components/schemas/…` only.
   delete out.$defs;
   delete out.$schema;
   return out;
 }
 
-/** Deterministic deep key sort + stable 2-space JSON serialization. */
 function stableStringify(value: unknown): string {
   return `${JSON.stringify(
     value,
@@ -153,10 +121,6 @@ function stableStringify(value: unknown): string {
     2,
   )}\n`;
 }
-
-// ---------------------------------------------------------------------------
-// OpenAPI 3.1
-// ---------------------------------------------------------------------------
 
 function pathParamsOf(path: string): string[] {
   return [...path.matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1] ?? "");
@@ -289,10 +253,6 @@ function buildOpenapi(): Record<string, unknown> {
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// AsyncAPI 3.0 (WebSocket `socrates.v2`)
-// ---------------------------------------------------------------------------
 
 const WS_ENTRY_RECORD = "WsEntryRecord";
 
@@ -451,11 +411,6 @@ function buildAsyncapi(): Record<string, unknown> {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Structure validation + CLI
-// ---------------------------------------------------------------------------
-
-/** Every `$ref` in the document must resolve against its root's JSON pointer space. */
 function validateRefs(doc: unknown, label: string): void {
   const pointers = new Map<string, unknown>();
   const index = (node: unknown, base: string): void => {
@@ -488,7 +443,6 @@ function validateRefs(doc: unknown, label: string): void {
     }
   };
   walk(doc);
-  // Round-trip through JSON to reject undefined / non-serializable nodes.
   const roundTripped = stableParse(JSON.stringify(doc)) as unknown;
   if (stableStringify(roundTripped) !== stableStringify(doc)) {
     throw new Error(`${label}: serialization is not stable`);

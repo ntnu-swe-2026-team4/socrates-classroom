@@ -22,7 +22,6 @@ import {
 
 const RUNS = 200;
 
-/** Every generated value must survive parse -> JSON wire -> parse unchanged. */
 function expectJsonRoundTrip<T>(parse: (value: unknown) => T, value: T): void {
   const parsed = parse(value);
   expect(throughJson({ parse }, parsed)).toEqual(parsed);
@@ -60,7 +59,6 @@ describe("HTTP contract union properties", () => {
     for (const value of illegal) {
       expect(ReportStatusResponseSchema.safeParse(value).success).toBe(false);
     }
-    // the partial variant requires classReport: null on the teacher role
     expect(
       ReportStatusResponseSchema.safeParse({
         status: "partial",
