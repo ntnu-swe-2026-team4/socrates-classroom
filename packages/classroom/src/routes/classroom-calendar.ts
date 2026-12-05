@@ -25,7 +25,6 @@ interface CalendarEventRow {
   updated_at: string;
 }
 
-// finished_at lives on the joined activities row; write paths guarantee activity_id IS NULL.
 type CalendarEventWithActivityRow = CalendarEventRow & { finished_at: string | null };
 
 const CalendarCursorSchema = z.tuple([
