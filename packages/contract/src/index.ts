@@ -229,13 +229,11 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
   ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
 ]);
 
-
 export const StudentReportEntrySchema = StudentReportEntryV1Schema;
 
 
 export { VIOLATION_TYPES, ViolationSliceSchema, ReportPositionSchema } from "./reports";
 export type { ViolationType } from "./reports";
-
 
 export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
   z.strictObject({ visibility: z.literal("hidden") }),

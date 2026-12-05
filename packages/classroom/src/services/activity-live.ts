@@ -36,7 +36,6 @@ export function studentLiveStatusOf(
   return now - lastActiveAt < LIVE_ACTIVE_WINDOW_MS ? "active" : "idle";
 }
 
-export function backfillTargets(
 export function backfillTargets(students: readonly StudentLive[], bucket: number, limit: number): StudentLive[] {
   const pending = students.filter((student) => student.status === "unknown");
   if (pending.length === 0 || limit <= 0) return [];
