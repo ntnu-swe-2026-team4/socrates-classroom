@@ -365,6 +365,30 @@ test("#437: an unverified account is gated out of the shell with resend and logo
   }
 });
 
+test("#664: a tour already finished on another browser is not shown again on this one", async () => {
+  const requested: string[] = [];
+  vi.stubGlobal("fetch", async (path: string) => {
+    requested.push(path);
+    if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
+    return Response.json({ items: [], unread: 0 });
+  });
+  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/home");
+  await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
+  expect(requested).toContain("/api/me/preferences");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+});
+
+test("#678: without account preferences on the server, the tour still follows this browser", async () => {
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/api/me/preferences"
+      ? Response.json({ code: "not_found", message: "Not Found" }, { status: 404 })
+      : Response.json({ items: [], unread: 0 }),
+  );
+  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
+  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+});
+
 test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {
   const user = userEvent.setup();
   mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");

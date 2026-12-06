@@ -27,6 +27,8 @@ import type {
   LoginMethod,
   Notification,
   PasswordChangeInput,
+  Preferences,
+  PreferencesPatch,
   Profile,
   ProfileUpdateInput,
   Axis,
@@ -93,6 +95,8 @@ import {
   NotificationInputSchema,
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
+  PreferencesPatchSchema,
+  PreferencesSchema,
   PasswordResetInputSchema,
   ProfileSchema,
   ProfileUpdateInputSchema,
@@ -107,6 +111,7 @@ import {
   type ErrorCode,
 } from "@socrates/contract";
 import type { RpcApi } from "@server/rpc";
+import { disconnectPreferences } from "@/lib/preferences";
 import { clearLocalUserState, persistActivityId, recordTerm } from "./local";
 
 export class ApiError extends Error {
@@ -152,6 +157,8 @@ export interface Api {
   authProviders(): Promise<OAuthProviders>;
   identities(): Promise<IdentitySummary>;
   meProfile(): Promise<Profile>;
+  preferences(): Promise<Preferences>;
+  updatePreferences(patch: PreferencesPatch): Promise<Preferences>;
   updateMe(input: ProfileUpdateInput): Promise<Profile>;
   uploadAvatar(bytes: Blob): Promise<Profile>;
   deleteAvatar(): Promise<void>;
@@ -510,6 +517,7 @@ export const httpApi: Api = {
     return user;
   },
   async logout() {
+    await disconnectPreferences();
     await unwrap(await client.auth.logout.$post());
     clearLocalUserState();
     announceSession();
@@ -534,6 +542,18 @@ export const httpApi: Api = {
   },
   async meProfile() {
     return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
+  },
+  async preferences() {
+    return PreferencesSchema.parse(await unwrap(await fetch("/api/me/preferences")));
+  },
+  async updatePreferences(patch) {
+    const res = await fetch("/api/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(PreferencesPatchSchema.parse(patch)),
+      keepalive: true,
+    });
+    return PreferencesSchema.parse(await unwrap(res));
   },
   async updateMe(input) {
     return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));

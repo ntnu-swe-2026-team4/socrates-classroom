@@ -8,6 +8,15 @@ export const meQueryOptions = queryOptions({
   staleTime: Infinity,
 });
 
+export function preferencesQueryOptions(userId: string) {
+  return queryOptions({
+    queryKey: ["me", "preferences", userId],
+    queryFn: () => api.preferences(),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
 export const profileQueryOptions = queryOptions({
   queryKey: ["me", "profile"],
   queryFn: () => api.meProfile(),

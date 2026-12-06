@@ -1,38 +1,44 @@
+import { TERM_HISTORY_LIMIT, type TermQuery, TermQuerySchema } from "@socrates/contract";
+import { pushPreference } from "@/lib/preferences";
+
 const TERM_KEY = "socrates_terms";
 const ACTIVITY_KEY = "socrates_activity";
 
-export interface TermQuery {
-  term: string;
-  at: string;
+export type { TermQuery };
+
+export function storedTermHistory(): TermQuery[] | undefined {
+  try {
+    const raw = localStorage.getItem(TERM_KEY);
+    if (raw === null) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry) => {
+      const query = TermQuerySchema.safeParse(entry);
+      return query.success ? [query.data] : [];
+    });
+  } catch {
+    return undefined;
+  }
 }
 
 export function readTermHistory(): TermQuery[] {
+  return storedTermHistory() ?? [];
+}
+
+export function writeTermHistory(history: TermQuery[] | null): void {
   try {
-    const raw = localStorage.getItem(TERM_KEY);
-    if (raw === null) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const queries: TermQuery[] = [];
-    for (const entry of parsed) {
-      if (typeof entry !== "object" || entry === null) continue;
-      const term = Reflect.get(entry, "term");
-      const at = Reflect.get(entry, "at");
-      if (typeof term === "string" && typeof at === "string") queries.push({ term, at });
-    }
-    return queries;
-  } catch {
-    return [];
-  }
+    if (history === null) localStorage.removeItem(TERM_KEY);
+    else localStorage.setItem(TERM_KEY, JSON.stringify(history));
+  } catch {}
 }
 
 export function recordTerm(term: string): TermQuery[] {
   const history = [
     { term, at: new Date().toISOString() },
     ...readTermHistory().filter((query) => query.term !== term),
-  ].slice(0, 30);
-  try {
-    localStorage.setItem(TERM_KEY, JSON.stringify(history));
-  } catch {}
+  ].slice(0, TERM_HISTORY_LIMIT);
+  writeTermHistory(history);
+  pushPreference({ termHistory: history });
   return history;
 }
 

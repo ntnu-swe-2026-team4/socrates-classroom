@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { pushPreference } from "@/lib/preferences";
 
 export const TOUR_STEPS = ["home", "chat", "classrooms", "notifications", "theme", "account"] as const;
 export type TourStep = (typeof TOUR_STEPS)[number];
@@ -11,7 +12,7 @@ function storageKey(userId: string): string {
   return `tour-seen:${userId}`;
 }
 
-function seen(userId: string): boolean {
+export function tourSeen(userId: string): boolean {
   const key = storageKey(userId);
   if (memory.has(key)) return true;
   try {
@@ -36,13 +37,23 @@ export function startTour(): void {
   emit();
 }
 
-export function finishTour(userId: string): void {
+function rememberSeen(userId: string): void {
   const key = storageKey(userId);
-  requested = false;
   memory.add(key);
   try {
     localStorage.setItem(key, "1");
   } catch {}
+}
+
+export function finishTour(userId: string): void {
+  requested = false;
+  rememberSeen(userId);
+  pushPreference({ tourSeen: true });
+  emit();
+}
+
+export function adoptTourSeen(userId: string): void {
+  rememberSeen(userId);
   emit();
 }
 
@@ -55,7 +66,7 @@ export function resetTourMemory(): void {
 export function useTourActive(userId: string | undefined): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => userId !== undefined && (requested || !seen(userId)),
+    () => userId !== undefined && (requested || !tourSeen(userId)),
     () => false,
   );
 }
