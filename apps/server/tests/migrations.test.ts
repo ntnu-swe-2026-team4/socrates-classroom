@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { all, run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
 const legacyMigrations = migrations.filter((migration) => migration.name < "014");
@@ -612,5 +612,120 @@ describe("migration 033: conclusion events in chat_turn_events (#666)", () => {
 
     await run(env.DB, "DELETE FROM activity_participants WHERE activity_id = 'a1' AND id = 'p_033'");
     expect(await all(env.DB, "SELECT entry_id FROM chat_turn_events WHERE participant_id = 'p_033'")).toEqual([]);
+  });
+});
+
+describe("migration 038: usage ledger cache/reasoning columns and nullable cost (#474)", () => {
+  it("rebuilds both usage tables: legacy rows survive, cache columns land, cost becomes nullable", async () => {
+    const widen = migrations.filter((migration) => migration.name.startsWith("038"));
+    expect(widen).toHaveLength(1);
+    const base = migrations.filter((migration) => !migration.name.startsWith("038"));
+    await applyD1Migrations(env.DB, base);
+
+    const at = "2026-11-21T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t38', 'ledger老師', 't38@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
+       VALUES ('u_t38', 'openrouter', 'enc', 'zzzz', 0, $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, updated_at)
+       VALUES ('ak_38', 'openrouter', 'enc', 'zzzz', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ('u_t38', 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, 0.003, 0)`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ('ak_38', 'openrouter', 'z-ai/glm-5.3-flash', 20, 8, 28, 0.011, 0)`,
+    );
+
+    await applyD1Migrations(env.DB, widen);
+
+    const legacyTeacher = await all<{
+      input_tokens: number;
+      cost_usd: number;
+      cache_read: number | null;
+      cache_write: number | null;
+      reasoning: number | null;
+    }>(env.DB, "SELECT input_tokens, cost_usd, cache_read, cache_write, reasoning FROM teacher_key_usage");
+    expect(legacyTeacher).toEqual([
+      { input_tokens: 10, cost_usd: 0.003, cache_read: null, cache_write: null, reasoning: null },
+    ]);
+    const legacyAdmin = await all<{
+      cost_usd: number;
+      cache_read: number | null;
+      cache_write: number | null;
+      reasoning: number | null;
+    }>(env.DB, "SELECT cost_usd, cache_read, cache_write, reasoning FROM admin_key_usage");
+    expect(legacyAdmin).toEqual([{ cost_usd: 0.011, cache_read: null, cache_write: null, reasoning: null }]);
+
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning)
+       VALUES ('u_t38', 'openrouter', 'z-ai/glm-5.3-flash', 100, 50, 1500, 0.02, 1, 900, 400, 30)`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ('u_t38', 'workers-ai', '@cf/zai-org/glm-5.3', 7, 3, 10, NULL, 0)`,
+    );
+    const unpriced = await all<{ cost_usd: number | null }>(
+      env.DB,
+      "SELECT cost_usd FROM teacher_key_usage WHERE provider_id = 'workers-ai'",
+    );
+    expect(unpriced).toEqual([{ cost_usd: null }]);
+    const pricedSpend = await one<{ spend: number }>(
+      env.DB,
+      "SELECT COALESCE(SUM(cost_usd), 0) AS spend FROM teacher_key_usage",
+    );
+    expect(pricedSpend?.spend).toBeCloseTo(0.023, 6);
+
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning)
+       VALUES ('ak_38', 'openrouter', 'z-ai/glm-5.3-flash', 100, 50, 1500, 0.02, 1, 900, 400, 30)`,
+    );
+
+    const teacherIndexes = await all<{ name: string }>(
+      env.DB,
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'teacher_key_usage' AND name NOT LIKE 'sqlite_%'",
+    );
+    expect(
+      teacherIndexes
+        .map((row) => row.name)
+        .sort((a, b) => a.localeCompare(b))
+        .join("\n"),
+    ).toEqual(
+      ["idx_teacher_key_usage_created", "idx_teacher_key_usage_key_time", "idx_teacher_key_usage_user_time"].join("\n"),
+    );
+    const adminIndexes = await all<{ name: string }>(
+      env.DB,
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'admin_key_usage' AND name NOT LIKE 'sqlite_%'",
+    );
+    expect(
+      adminIndexes
+        .map((row) => row.name)
+        .sort((a, b) => a.localeCompare(b))
+        .join("\n"),
+    ).toEqual(["idx_admin_key_usage_created", "idx_admin_key_usage_time"].join("\n"));
+
+    expect(await all(env.DB, "PRAGMA foreign_key_check")).toEqual([]);
+    await run(env.DB, "DELETE FROM users WHERE id = 'u_t38'");
+    expect(await all(env.DB, "SELECT * FROM teacher_key_usage WHERE user_id = 'u_t38'")).toEqual([]);
+    await run(env.DB, "DELETE FROM admin_keys WHERE id = 'ak_38'");
+    expect(await all(env.DB, "SELECT * FROM admin_key_usage WHERE admin_key_id = 'ak_38'")).toEqual([]);
   });
 });

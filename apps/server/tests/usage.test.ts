@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
-import { recordAdminUsage, recordTeacherUsage } from "@socrates/gateway/gateway/usage";
+import { recordAdminUsage, recordTeacherUsage, type UsageSample } from "@socrates/gateway/gateway/usage";
 
 interface SentEmail {
   to: string | { email: string; name: string } | (string | { email: string; name: string })[];
@@ -499,5 +499,90 @@ describe("admin usage recording and quota alerts (#354)", () => {
     await recordAdminUsage(mailEnv(sent), "ak_q4", sample("mistral", 0.06));
     expect(sent).toHaveLength(1);
     expect(await adminAlertedThresholds("ak_q4")).toEqual([60]);
+  });
+
+  it("persists cache read/write and reasoning token splits from the pi usage sample (#474)", async () => {
+    await seedTeacher("u_qa16", null, "qa16@example.com");
+    await recordTeacherUsage(env, "u_qa16", {
+      provider: "openrouter",
+      model: "anthropic/claude-opus-4.7",
+      usage: {
+        input: 100,
+        output: 40,
+        cacheRead: 900,
+        cacheWrite: 300,
+        cacheWrite1h: 100,
+        reasoning: 12,
+        totalTokens: 1340,
+        cost: { input: 0.003, output: 0.002, cacheRead: 0.0009, cacheWrite: 0.0012, total: 0.0071 },
+      },
+    });
+
+    const row = await one<{
+      input_tokens: number;
+      output_tokens: number;
+      total_tokens: number;
+      cost_usd: number;
+      cache_read: number;
+      cache_write: number;
+      reasoning: number;
+    }>(
+      env.DB,
+      "SELECT input_tokens, output_tokens, total_tokens, cost_usd, cache_read, cache_write, reasoning FROM teacher_key_usage WHERE user_id = 'u_qa16'",
+    );
+    expect(row).toEqual({
+      input_tokens: 100,
+      output_tokens: 40,
+      total_tokens: 1340,
+      cost_usd: 0.0071,
+      cache_read: 900,
+      cache_write: 300,
+      reasoning: 12,
+    });
+  });
+
+  it("persists the same splits for admin keys and leaves reasoning nullable when the provider omits it (#474)", async () => {
+    await seedAdminKey("ak_cache", "openrouter-cache", null);
+    await recordAdminUsage(env, "ak_cache", {
+      provider: "openrouter",
+      model: "anthropic/claude-opus-4.7",
+      usage: {
+        input: 50,
+        output: 20,
+        cacheRead: 600,
+        cacheWrite: 0,
+        totalTokens: 670,
+        cost: { input: 0.001, output: 0.001, cacheRead: 0.0006, cacheWrite: 0, total: 0.0026 },
+      },
+    });
+
+    const row = await one<{
+      cache_read: number;
+      cache_write: number;
+      reasoning: number | null;
+    }>(env.DB, "SELECT cache_read, cache_write, reasoning FROM admin_key_usage WHERE admin_key_id = 'ak_cache'");
+    expect(row).toEqual({ cache_read: 600, cache_write: 0, reasoning: null });
+  });
+
+  it("records a sample without a pi cost object as cost NULL, not zero (#474)", async () => {
+    await seedTeacher("u_qa17", null, "qa17@example.com");
+    await recordTeacherUsage(env, "u_qa17", {
+      provider: "openrouter",
+      model: "@cf/zai-org/glm-5.3",
+      usage: {
+        input: 10,
+        output: 5,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 15,
+      } as unknown as UsageSample["usage"],
+    });
+
+    const row = await one<{ cost_usd: number | null }>(
+      env.DB,
+      "SELECT cost_usd FROM teacher_key_usage WHERE user_id = 'u_qa17'",
+    );
+    expect(row).toEqual({ cost_usd: null });
+    expect(await monthSpend("u_qa17")).toBe(0);
   });
 });
