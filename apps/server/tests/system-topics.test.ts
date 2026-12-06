@@ -59,7 +59,7 @@ it("migrations install the system catalog independently of demo fixtures", async
 
 it("replaying the catalog migration preserves legacy topics, translations, and activity references", async () => {
   const catalogMigration = must(
-    migrations.find(({ name }) => name === "032_seed_system_topics.sql"),
+    migrations.find(({ name }) => name === "037_seed_system_topics.sql"),
     "system catalog migration",
   );
   await applyD1Migrations(
