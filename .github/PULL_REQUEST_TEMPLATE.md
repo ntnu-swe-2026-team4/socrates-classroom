@@ -2,7 +2,7 @@
 
 這個 PR 解決什麼問題、如何解決，以及為什麼需要這個變更？
 每個被解決的 issue 請使用 "Closes #123" 標記。
-請附上測試時產出的成果：before/after 截圖、GIF、影片或 benchmark。截圖請直接拖曳貼進本節；圖片檔不得 commit 進 repository。
+如有 UI 變更請附上測試時產出的成果：before/after 截圖、GIF或影片。截圖請直接拖曳貼進下方；素材不得 commit 進 repo。
 
 （在此貼上截圖）
 
