@@ -2,14 +2,11 @@ import { z } from "zod";
 import {
   ClassReportSchema,
   EngagementSchema,
+  EngagementVisibilitySchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
-  type ClassReport,
-  type Engagement,
-  type EngagementVisibility,
-  type StudentAnalysis,
-  type ThinkingIndicators,
 } from "./reports";
+import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -79,6 +76,8 @@ export const ACTIVITY_MODES = ["live", "test"] as const;
 export const ActivityModeSchema = z.enum(ACTIVITY_MODES);
 export type ActivityMode = z.infer<typeof ActivityModeSchema>;
 
+export { withLifecycle } from "./lifecycle";
+
 export const ACTIVITY_SLOT_MAX = 6;
 
 export const ClassroomCreatedSchema = z.object({
@@ -106,12 +105,11 @@ export const ActivityInviteSchema = z.object({
 });
 export type ActivityInvite = z.infer<typeof ActivityInviteSchema>;
 
-export const InviteInfoSchema = z.object({
+export const InviteInfoSchema = withLifecycle({
   token: z.string(),
   activityId: z.string(),
   classroomName: z.string(),
   topic: TopicSchema,
-  finishedAt: z.string().nullable(),
 });
 export type InviteInfo = z.infer<typeof InviteInfoSchema>;
 
@@ -129,14 +127,13 @@ export const InviteJoinedSchema = z.object({
 });
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
-export const ActivityInfoSchema = z.object({
+export const ActivityInfoSchema = withLifecycle({
   id: z.string(),
   classroomId: z.string(),
   classroomName: z.string(),
   participantId: z.string().nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
-  finishedAt: z.string().nullable(),
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
 
@@ -186,9 +183,8 @@ export const StudentLiveSchema = z.object({
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
-export const ActivityLiveSchema = z.object({
+export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
-  finishedAt: z.iso.datetime().nullable(),
   asOf: z.iso.datetime(),
   students: z.array(StudentLiveSchema),
 });
@@ -199,12 +195,6 @@ export const ViolationSliceSchema = z.object({
   type: z.enum(VIOLATION_TYPES),
   excerpt: z.string(),
 });
-
-export interface ViolationSlice {
-  turn: number;
-  type: ViolationType;
-  excerpt: string;
-}
 
 export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
@@ -274,47 +264,52 @@ export const StoredTeacherReportSchema = z.object({
 
 export const StoredStudentReportsSchema = z.record(z.string(), StudentReportEntrySchema);
 
-export interface ReportPosition {
-  axis: string;
-  view: string;
-  end: "low" | "middle" | "high";
-  at: number;
-}
+export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
+  z.strictObject({ visibility: z.literal("hidden") }),
+  z.strictObject({ visibility: z.literal("shown"), value: EngagementSchema.nullable() }),
+]);
+export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 
-export interface StudentReportEntry {
-  participantId: string;
-  participantName: string;
-  pseudonym: string;
-  analysis: StudentAnalysis | null;
-  indicators: ThinkingIndicators | null;
-  engagement: Engagement | null;
-  violations: ViolationSlice[];
-  positions: ReportPosition[];
-}
+export const TeacherStudentEntrySchema = z.object({
+  participantId: z.string(),
+  participantName: z.string(),
+  pseudonym: z.string(),
+  analysis: StudentAnalysisSchema.nullable(),
+  indicators: ThinkingIndicatorsSchema.nullable(),
+  engagement: EngagementDisclosureSchema,
+  violations: z.array(ViolationSliceSchema),
+  positions: z.array(ReportPositionSchema),
+});
 
-export interface TeacherReport {
-  topicTitle: string;
-  classReport: ClassReport | null;
-  engagementVisibility: EngagementVisibility;
-  students: StudentReportEntry[];
-}
+export const TeacherReportSchema = z.object({
+  topicTitle: z.string(),
+  classReport: ClassReportSchema.nullable(),
+  engagementVisibility: EngagementVisibilitySchema,
+  students: z.array(TeacherStudentEntrySchema),
+});
 
-export interface StudentReport {
-  topicTitle: string;
-  participantName: string;
-  pseudonym: string;
-  analysis: StudentAnalysis | null;
-  indicators: ThinkingIndicators | null;
-  engagement: Engagement | null;
-  violations: ViolationSlice[];
-  positions: ReportPosition[];
-}
+export const StudentReportSchema = z.object({
+  topicTitle: z.string(),
+  participantName: z.string(),
+  pseudonym: z.string(),
+  analysis: StudentAnalysisSchema.nullable(),
+  indicators: ThinkingIndicatorsSchema.nullable(),
+  engagement: EngagementDisclosureSchema,
+  violations: z.array(ViolationSliceSchema),
+  positions: z.array(ReportPositionSchema),
+});
+
+export type ReportPosition = z.infer<typeof ReportPositionSchema>;
+export type ViolationSlice = z.infer<typeof ViolationSliceSchema>;
+export type TeacherReport = z.infer<typeof TeacherReportSchema>;
+export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
 
 export const TermExplanationSchema = z.object({ term: z.string(), markdown: z.string() });
 export type TermExplanation = z.infer<typeof TermExplanationSchema>;
 
 const emailField = z.email().transform((value) => value.toLowerCase());
+const EmailSchema = z.email().brand<"Email">();
 
 export const PROFILE_NAME_MAX = 80;
 export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
@@ -348,18 +343,29 @@ export type EmailChangeCancelInput = z.infer<typeof EmailChangeCancelInputSchema
 
 export const EMAIL_CHANGE_TTL_MINUTES = 30;
 
-export const IdentitySummarySchema = z.object({
-  email: z.object({ email: z.string(), verified: z.boolean() }).nullable(),
-  pendingEmail: z.string().nullable(),
-  oauth: z.array(
-    z.object({
-      provider: z.enum(OAUTH_PROVIDERS),
-      email: z.string().nullable(),
-      linkedAt: z.string(),
-    }),
-  ),
-  reauthExpiresAt: z.iso.datetime().nullable(),
-});
+export const IdentitySummarySchema = z
+  .object({
+    email: z.object({ email: EmailSchema, verified: z.boolean() }).nullable(),
+    pendingEmail: EmailSchema.nullable(),
+    oauth: z.partialRecord(z.enum(OAUTH_PROVIDERS), z.object({ email: z.string().nullable(), linkedAt: z.string() })),
+    methods: z.array(LoginMethodSchema).nonempty(),
+    reauthExpiresAt: z.iso.datetime().nullable(),
+  })
+  .refine(
+    (identity) => {
+      const derived = new Set([
+        ...(identity.email !== null ? (["email"] as const) : []),
+        ...Object.keys(identity.oauth),
+      ]);
+      return derived.size === identity.methods.length && identity.methods.every((method) => derived.has(method));
+    },
+    { message: "methods must match email/oauth" },
+  )
+  .refine(
+    (identity) =>
+      identity.pendingEmail === null || identity.email === null || identity.pendingEmail !== identity.email.email,
+    { message: "pendingEmail must differ from the current email" },
+  );
 export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
@@ -414,12 +420,24 @@ export const JoinInputSchema = z.object({
   name: z.string().trim().max(80).optional(),
   tosAccepted: z.boolean(),
 });
-export const JoinResultSchema = z.object({
-  user: UserSchema.nullable(),
-  activityId: z.string(),
-  participantId: z.string().nullable(),
-  kind: z.enum(["member", "guest"]).nullable(),
-});
+export const JoinResultSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("member"),
+    user: UserSchema,
+    activityId: z.string(),
+    participantId: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("guest"),
+    activityId: z.string(),
+    participantId: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("classroom_only"),
+    user: UserSchema,
+    activityId: z.string(),
+  }),
+]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
 export const AdminUserSchema = z.object({
   id: z.string(),
@@ -517,15 +535,12 @@ export const ClassroomSummarySchema = z.object({
   memberCount: z.number(),
   code: z.string().nullable(),
   url: z.string().nullable(),
-  current: z
-    .object({
-      activityId: z.string(),
-      topicId: z.string(),
-      topicTitle: z.string(),
-      topicStatement: z.string(),
-      finished: z.boolean(),
-    })
-    .nullable(),
+  current: withLifecycle({
+    activityId: z.string(),
+    topicId: z.string(),
+    topicTitle: z.string(),
+    topicStatement: z.string(),
+  }).nullable(),
   createdAt: z.string(),
 });
 export type ClassroomSummary = z.infer<typeof ClassroomSummarySchema>;
@@ -638,7 +653,17 @@ export const TeacherKeyModelEchoSchema = z.object({
 });
 export type TeacherKeyModelEcho = z.infer<typeof TeacherKeyModelEchoSchema>;
 
-export const AdminKeyStatusSchema = z.object({
+export const ZdrVerificationSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("unverified") }),
+  z.strictObject({
+    status: z.literal("approved"),
+    retentionSource: z.url().max(500),
+    verifiedAt: z.string().date(),
+  }),
+]);
+export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
+
+export const AdminKeyStatusSchema = z.strictObject({
   id: z.string(),
   provider: z.string(),
   last4: z.string(),
@@ -648,9 +673,7 @@ export const AdminKeyStatusSchema = z.object({
   monthTokens: z.number(),
   sortOrder: z.number(),
   updatedAt: z.string(),
-  zdrStatus: z.enum(["unverified", "approved"]),
-  zdrRetentionSource: z.string().nullable(),
-  zdrVerifiedAt: z.string().nullable(),
+  zdr: ZdrVerificationSchema,
   models: z.array(
     z.object({
       model: z.string(),
@@ -660,18 +683,6 @@ export const AdminKeyStatusSchema = z.object({
   ),
 });
 export type AdminKeyStatus = z.infer<typeof AdminKeyStatusSchema>;
-
-export const AdminKeyEchoSchema = z.object({
-  id: z.string(),
-  provider: z.string(),
-  last4: z.string().optional(),
-  maxConcurrency: z.number().int().min(1).max(100).nullable(),
-  monthlyQuotaUsd: z.number().positive().nullable(),
-  zdrStatus: z.enum(["unverified", "approved"]).optional(),
-  zdrRetentionSource: z.string().nullable().optional(),
-  zdrVerifiedAt: z.string().nullable().optional(),
-});
-export type AdminKeyEcho = z.infer<typeof AdminKeyEchoSchema>;
 
 export const AdminKeyCreateInputSchema = z.object({
   provider: z.string().min(1).max(100),

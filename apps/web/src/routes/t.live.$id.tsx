@@ -53,7 +53,7 @@ function LivePage() {
   const board = useQuery({ ...activityLiveOptions(id), enabled: activity.data?.mode === "live" });
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
-  const finished = Boolean(board.data?.finishedAt || activity.data?.finishedAt);
+  const finished = board.data?.status === "finished" || activity.data?.status === "finished";
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => api.finishActivity(id),

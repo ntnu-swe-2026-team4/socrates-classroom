@@ -93,14 +93,14 @@ export function activityLiveOptions(activityId: string) {
     gcTime: 0,
     retry: (count, error) => count < 1 && !liveActivityUnavailable(error),
     refetchInterval: ({ state }) => {
-      if (state.data?.finishedAt || liveActivityUnavailable(state.error)) return false;
+      if (state.data?.status === "finished" || liveActivityUnavailable(state.error)) return false;
       return state.error ? 15_000 : 5_000;
     },
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: ({ state }) =>
-      state.data?.finishedAt || liveActivityUnavailable(state.error) ? false : "always",
+      state.data?.status === "finished" || liveActivityUnavailable(state.error) ? false : "always",
     refetchOnReconnect: ({ state }) =>
-      state.data?.finishedAt || liveActivityUnavailable(state.error) ? false : "always",
+      state.data?.status === "finished" || liveActivityUnavailable(state.error) ? false : "always",
   });
 }
 
