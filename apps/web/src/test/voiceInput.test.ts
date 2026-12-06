@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { speak, stopSpeech } from "@/lib/speech";
 import {
+  joinSpeech,
   VoiceInputController,
   type MediaStreamLike,
   type SpeechRecognitionLike,
@@ -32,12 +33,16 @@ class FakeRecognition implements SpeechRecognitionLike {
   continuous = false;
   interimResults = false;
   started = false;
+  starts = 0;
+  refuseStart = false;
   stopped = false;
   onresult: SpeechRecognitionLike["onresult"] = null;
   onerror: ((event: { error?: string }) => void) | null = null;
   onend: (() => void) | null = null;
   start() {
+    if (this.refuseStart) throw new DOMException("already started", "InvalidStateError");
     this.started = true;
+    this.starts += 1;
   }
   stop() {
     this.stopped = true;
@@ -280,15 +285,97 @@ test("other recognition errors map to failed", async () => {
   expect(h.states.at(-1)).toBe("idle");
 });
 
-test("recognition ending on its own runs the stop flow and delivers the captured text", async () => {
+test("#688: Chrome cutting recognition mid-speech restarts it and keeps every word", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("我覺得救五個人", "比較重要"));
+  recognition.onend?.();
+  expect(recognition.starts).toBe(2);
+  expect(h.states.at(-1)).toBe("listening");
+  expect(h.onFinal).not.toHaveBeenCalled();
+
+  recognition.onresult?.(recognitionResult("因為人數比較多", ""));
+  expect(h.interims.at(-1)).toBe("我覺得救五個人比較重要因為人數比較多");
+
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("我覺得救五個人比較重要因為人數比較多");
+  expect(h.env.stt).not.toHaveBeenCalled();
+});
+
+test("#688: segments of a spaced language are joined with a space across restarts", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor, lang: vi.fn(() => "en") });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("I would pull", " the lever"));
+  recognition.onend?.();
+  recognition.onresult?.(recognitionResult("because five is more than one", ""));
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("I would pull the lever because five is more than one");
+});
+
+test("#688: a user stop never restarts recognition", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("答完", ""));
+  await h.controller.stop();
+  recognition.onend?.();
+  expect(recognition.starts).toBe(1);
+  expect(h.onFinal).toHaveBeenCalledTimes(1);
+  expect(h.onFinal).toHaveBeenCalledWith("答完");
+});
+
+test("#688: repeated cuts with no speech in between end the session and deliver what was said", async () => {
   const { recognition, recognitionCtor } = makeRecognitionCtor();
   const h = mountController({ recognitionCtor });
   await h.controller.start();
   recognition.onresult?.(recognitionResult("答完", ""));
   recognition.onend?.();
+  recognition.onend?.();
+  recognition.onend?.();
+  expect(h.states.at(-1)).toBe("listening");
+  recognition.onend?.();
   await vi.waitFor(() => expect(h.states.at(-1)).toBe("idle"));
+  expect(recognition.starts).toBe(4);
   expect(h.onFinal).toHaveBeenCalledWith("答完");
-  expect(h.env.stt).not.toHaveBeenCalled();
+});
+
+test("#688: hearing speech again resets the restart budget", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  for (const word of ["一", "二", "三", "四", "五"]) {
+    recognition.onresult?.(recognitionResult(word, ""));
+    recognition.onend?.();
+  }
+  expect(h.states.at(-1)).toBe("listening");
+  expect(recognition.starts).toBe(6);
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("一二三四五");
+});
+
+test("#688: a restart the browser refuses ends the session with the text so far", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("先講到這裡", ""));
+  recognition.refuseStart = true;
+  recognition.onend?.();
+  await vi.waitFor(() => expect(h.states.at(-1)).toBe("idle"));
+  expect(h.onFinal).toHaveBeenCalledWith("先講到這裡");
+  expect(h.errors).toEqual([]);
+});
+
+test("#688: joinSpeech adds a space only between spaced-script words", () => {
+  expect(joinSpeech("", "你好")).toBe("你好");
+  expect(joinSpeech("你好", "")).toBe("你好");
+  expect(joinSpeech("你好", "世界")).toBe("你好世界");
+  expect(joinSpeech("hello", "world")).toBe("hello world");
+  expect(joinSpeech("hola,", "qué tal")).toBe("hola, qué tal");
+  expect(joinSpeech("你好，", "世界")).toBe("你好，世界");
+  expect(joinSpeech("está", "bien")).toBe("está bien");
+  expect(joinSpeech("hello ", " world")).toBe("hello world");
 });
 
 test("the fallback path collects recorder chunks and uploads them through stt exactly once", async () => {

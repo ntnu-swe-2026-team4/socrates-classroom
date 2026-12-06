@@ -79,6 +79,17 @@ export const defaultVoiceEnv: VoiceEnv = {
   yieldSpeechChannel: () => stopSpeech(),
 };
 
+const MAX_SILENT_RESTARTS = 3;
+const SPACED_SCRIPT_TAIL = /[A-Za-z0-9À-ɏ,.;:!?]$/;
+const SPACED_SCRIPT_HEAD = /^[A-Za-z0-9À-ɏ]/;
+
+export function joinSpeech(head: string, tail: string): string {
+  const left = head.trimEnd();
+  const right = tail.trimStart();
+  if (!left || !right) return left || right;
+  return SPACED_SCRIPT_TAIL.test(left) && SPACED_SCRIPT_HEAD.test(right) ? `${left} ${right}` : left + right;
+}
+
 export interface VoiceCallbacks {
   onFinal(text: string): void;
   onAmplitude(value: number): void;
@@ -92,8 +103,10 @@ interface VoiceSession {
   recorder: MediaRecorderLike | null;
   chunks: Blob[];
   recognition: SpeechRecognitionLike | null;
+  committedText: string;
   finalText: string;
   liveText: string;
+  silentRestarts: number;
   raf: number;
   ctx: AudioContextLike | null;
   stopTimer?: ReturnType<typeof setTimeout>;
@@ -248,8 +261,10 @@ export class VoiceInputController {
       recorder: null,
       chunks: [],
       recognition: null,
+      committedText: "",
       finalText: "",
       liveText: "",
+      silentRestarts: 0,
       raf: 0,
       ctx: null,
     };
@@ -277,7 +292,8 @@ export class VoiceInputController {
             if (result?.isFinal) s.finalText += transcript;
             else interimText += transcript;
           }
-          s.liveText = (s.finalText + interimText).trim();
+          s.silentRestarts = 0;
+          s.liveText = joinSpeech(s.committedText, (s.finalText + interimText).trim());
           this.cb.onInterim(s.liveText);
         };
         recognition.onerror = (event) => {
@@ -288,8 +304,20 @@ export class VoiceInputController {
           this.emitError(kind === "not-allowed" || kind === "service-not-allowed" ? "denied" : "failed");
         };
         recognition.onend = () => {
-          if (this.session?.recognition !== recognition || this.stopRequested) return;
-          void this.stop();
+          const s = this.session;
+          if (s?.recognition !== recognition || this.stopRequested) return;
+          s.committedText = s.liveText;
+          s.finalText = "";
+          if (s.silentRestarts >= MAX_SILENT_RESTARTS) {
+            void this.stop();
+            return;
+          }
+          s.silentRestarts += 1;
+          try {
+            recognition.start();
+          } catch {
+            void this.stop();
+          }
         };
         recognition.start();
         session0.recognition = recognition;
