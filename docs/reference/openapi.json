@@ -6065,6 +6065,9 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "requests": {
                             "maximum": 9007199254740991,
                             "minimum": 0,
@@ -6201,6 +6204,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "ownerName": {
+                            "type": "string"
                           },
                           "provider": {
                             "type": "string"
@@ -10834,6 +10840,9 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "requests": {
                             "maximum": 9007199254740991,
                             "minimum": 0,
@@ -10960,6 +10969,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "ownerName": {
+                            "type": "string"
                           },
                           "provider": {
                             "type": "string"
