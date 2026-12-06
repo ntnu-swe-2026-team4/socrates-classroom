@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { cn } from "@/components/ui";
-import { LANGS, setLocale, useI18n, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
+import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { createFrameLoop } from "@/lib/frameLoop";
 import { onReducedMotionChange } from "@/lib/motion";
@@ -1606,6 +1607,7 @@ function HoldTurn({
 
 function ComicLanding() {
   const { t, locale } = useI18n();
+  const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [awake, setAwake] = useState(false);
@@ -1747,7 +1749,7 @@ function ComicLanding() {
                   title={lang.label}
                   aria-label={lang.label}
                   aria-pressed={locale === lang.code}
-                  onClick={() => setLocale(lang.code)}
+                  onClick={() => chooseLocale(lang.code)}
                   className={cn(
                     "cursor-pointer px-1.5 py-1 text-[12px] tracking-[0.08em]",
                     PLATE_FOCUS,

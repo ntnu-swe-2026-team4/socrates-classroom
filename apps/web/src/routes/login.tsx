@@ -9,7 +9,8 @@ import { ArrowLeft } from "lucide-react";
 import { api, ApiError, type User } from "@/api";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner } from "@/components/ui";
-import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
 type Mode = "login" | "register";
@@ -120,6 +121,7 @@ function NoticeBar() {
 function LoginPage() {
   const t = useT();
   const { locale } = useI18n();
+  const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search = Route.useSearch();
@@ -184,7 +186,7 @@ function LoginPage() {
                 type="button"
                 lang={code}
                 aria-pressed={locale === code}
-                onClick={() => setLocale(code)}
+                onClick={() => chooseLocale(code)}
                 className={cn(
                   "cursor-pointer px-3 text-[12.5px] not-first:border-l-[1.5px] not-first:border-comic-ink",
                   locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",

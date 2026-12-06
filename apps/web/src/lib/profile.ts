@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { profileQueryOptions } from "@/api/me";
-import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor } from "@socrates/contract";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/api";
+import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { apiLangOf, localeOfLang, setLocale, type Locale } from "@/i18n";
+import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor, type Lang } from "@socrates/contract";
 
 export { AVATAR_COLORS, PROFILE_NAME_MAX };
 
@@ -52,6 +54,33 @@ export function useProfile(user: { id: string; name: string } | null | undefined
   const userId = user?.id;
   const derived = useMemo(() => (data && userId ? profileFrom(userId, data) : null), [data, userId]);
   return derived ?? fallback;
+}
+
+let adoptedLocaleFor: string | null = null;
+let languageWrites: Promise<unknown> = Promise.resolve();
+
+export function adoptAccountLocale(userId: string, lang: Lang): void {
+  if (adoptedLocaleFor === userId) return;
+  adoptedLocaleFor = userId;
+  setLocale(localeOfLang(lang));
+}
+
+export function resetAccountLocaleAdoption(): void {
+  adoptedLocaleFor = null;
+  languageWrites = Promise.resolve();
+}
+
+export function useChooseLocale(): (locale: Locale) => void {
+  const queryClient = useQueryClient();
+  return (locale) => {
+    setLocale(locale);
+    if (!queryClient.getQueryData(meQueryOptions.queryKey)) return;
+    const lang = apiLangOf(locale);
+    languageWrites = languageWrites
+      .then(() => api.updateMe({ lang }))
+      .then((profile) => queryClient.setQueryData(profileQueryOptions.queryKey, profile))
+      .catch(() => {});
+  };
 }
 
 export interface CropWindow {

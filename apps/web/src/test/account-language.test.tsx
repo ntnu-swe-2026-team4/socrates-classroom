@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { localeSnapshot, setLocale, type Locale } from "@/i18n";
+import { adoptAccountLocale, resetAccountLocaleAdoption, useChooseLocale } from "@/lib/profile";
+
+const signedIn = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
+const profileWith = (lang: string) => ({ name: "Teacher", email: "t@example.com", lang, avatar: null });
+
+let client = new QueryClient();
+let patches: unknown[] = [];
+
+function Chooser({ locale }: { locale: Locale }) {
+  const choose = useChooseLocale();
+  return (
+    <button type="button" onClick={() => choose(locale)}>
+      {locale}
+    </button>
+  );
+}
+
+function wrap(children: ReactNode) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+beforeEach(() => {
+  client = new QueryClient();
+  patches = [];
+  resetAccountLocaleAdoption();
+  setLocale("zh-TW");
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(String(input), "http://localhost").pathname;
+    if (path === "/api/me" && init?.method === "PATCH") {
+      const body: { lang: string } = JSON.parse(String(init.body));
+      patches.push(body);
+      return Response.json(profileWith(body.lang));
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+test("choosing a language while signed out only changes this browser", async () => {
+  render(wrap(<Chooser locale="en" />));
+  fireEvent.click(screen.getByRole("button", { name: "en" }));
+  expect(localeSnapshot()).toBe("en");
+  await Promise.resolve();
+  expect(patches).toEqual([]);
+});
+
+test("choosing a language while signed in saves it to the account, in the order chosen", async () => {
+  client.setQueryData(meQueryOptions.queryKey, signedIn);
+  render(
+    wrap(
+      <>
+        <Chooser locale="en" />
+        <Chooser locale="es" />
+      </>,
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "en" }));
+  fireEvent.click(screen.getByRole("button", { name: "es" }));
+  expect(localeSnapshot()).toBe("es");
+  await waitFor(() => expect(patches).toEqual([{ lang: "en" }, { lang: "es" }]));
+  await waitFor(() => expect(client.getQueryData(profileQueryOptions.queryKey)?.lang).toBe("es"));
+});
+
+test("the account language is adopted once per signed-in user, so later choices are not overridden", () => {
+  act(() => adoptAccountLocale("u1", "es"));
+  expect(localeSnapshot()).toBe("es");
+  act(() => setLocale("en"));
+  act(() => adoptAccountLocale("u1", "es"));
+  expect(localeSnapshot()).toBe("en");
+  act(() => adoptAccountLocale("u2", "zh"));
+  expect(localeSnapshot()).toBe("zh-TW");
+});
