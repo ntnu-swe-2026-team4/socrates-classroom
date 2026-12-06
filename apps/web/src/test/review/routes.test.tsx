@@ -2355,3 +2355,56 @@ test("#318: the join page sends account holders to login with the invite address
     vi.unstubAllGlobals();
   }
 });
+
+function finishedActivity(participantId: string | null) {
+  return {
+    id: "activity-1",
+    classroomId: "class-1",
+    classroomName: "Class",
+    participantId,
+    mode: "live",
+    topic,
+    status: "finished",
+    finishedAt: "2026-12-01T00:00:00.000Z",
+  };
+}
+
+function stubActivity(activity: unknown) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
+      if (path === "/api/activities/activity-1") return Response.json(activity);
+      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+}
+
+test("#679: reopening an ended activity shows the saved dialogue with the input closed", async () => {
+  stubActivity(finishedActivity("p_1"));
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    await waitFor(() => expect(agent.options).not.toBeNull());
+    emitView(history);
+    expect(await screen.findByText("My saved question")).toBeTruthy();
+    expect(screen.getByText("The activity has ended; the dialogue is closed.")).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#679: an ended activity the student never joined says there is nothing to review and links back", async () => {
+  stubActivity(finishedActivity(null));
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    expect(
+      await screen.findByText("You didn't take part in this activity, so there is no dialogue to review."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to classroom" }).getAttribute("href")).toBe("/classrooms/class-1");
+    expect(agent.options).toBeNull();
+  } finally {
+    dispose();
+  }
+});

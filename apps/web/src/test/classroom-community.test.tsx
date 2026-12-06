@@ -430,3 +430,31 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   expect(parseJoinTarget("join/x/abc")).toBeNull();
   expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
 });
+
+test("#679: after an activity ends a student can reopen their dialogue from the classroom, a teacher cannot", async () => {
+  const ended = {
+    activityId: "act-now",
+    topicId: "t-1",
+    topicTitle: "Trolley",
+    topicStatement: "Pull the lever?",
+    status: "finished",
+    finished: true,
+  };
+  const past = { id: "act-past", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Justice" };
+  const respond = (asRole: "student" | "teacher") => (url: URL) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, current: ended }]);
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
+  };
+
+  mount("/classrooms/room", respond("student"));
+  expect((await screen.findByRole("link", { name: "Review dialogue" })).getAttribute("href")).toBe(
+    "/dialogue?activityId=act-past",
+  );
+  expect(screen.getByRole("button", { name: "Review dialogue" })).toBeTruthy();
+
+  cleanup();
+  mount("/classrooms/room", respond("teacher"));
+  expect(await screen.findByText("Justice")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Review dialogue" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Review dialogue" })).toBeNull();
+});
