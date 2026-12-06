@@ -3,16 +3,16 @@ import { activityOptions, classroomsOptions, reportOptions } from "@/api/queries
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ApiError,
   api,
   type Engagement,
   type EngagementVisibility,
-  type Report,
   type ReportPosition,
+  type ReportStatusResponse,
   type StudentAnalysis,
   type ViolationSlice,
 } from "@/api";
 import { meOf } from "@/api/me";
+import { ApiError } from "@/api";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
@@ -40,8 +40,7 @@ function ReportPage() {
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
   const report = useQuery(reportOptions(id));
-  const err = report.isError && report.error instanceof ApiError ? report.error : null;
-  const failed = err?.code === "report_failed";
+  const failed = report.data?.status === "failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
   const rooms = useQuery({ ...classroomsOptions, enabled: failed });
 
@@ -53,33 +52,9 @@ function ReportPage() {
     );
   }
   if (report.isError) {
-    const pending = err?.code === "report_pending";
-    if (failed) {
-      const isTeacher =
-        activity.data != null &&
-        rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
-      return (
-        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
-          {isTeacher ? (
-            <>
-              <p>{err?.message ?? t("common_error")}</p>
-              <button
-                type="button"
-                onClick={() => void navigate({ to: "/t/live/$id", params: { id } })}
-                className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember"
-              >
-                {t("report_refinish")}
-              </button>
-            </>
-          ) : (
-            <p>{t("report_failed_student")}</p>
-          )}
-        </div>
-      );
-    }
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
-        <p>{pending ? t("report_generating") : (err?.message ?? t("common_error"))}</p>
+        <p>{report.error instanceof ApiError ? report.error.message : t("common_error")}</p>
         <button
           type="button"
           onClick={() => report.refetch()}
@@ -90,9 +65,39 @@ function ReportPage() {
       </div>
     );
   }
-
-  const data = report.data;
-  const isTeacherView = "students" in data;
+  if (failed) {
+    const isTeacher =
+      activity.data != null &&
+      rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+        {isTeacher ? (
+          <>
+            <p>{t("report_failed_teacher")}</p>
+            <button
+              type="button"
+              onClick={() => void navigate({ to: "/t/live/$id", params: { id } })}
+              className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember"
+            >
+              {t("report_refinish")}
+            </button>
+          </>
+        ) : (
+          <p>{t("report_failed_student")}</p>
+        )}
+      </div>
+    );
+  }
+  const data = report.data?.status === "ready" || report.data?.status === "partial" ? report.data.report : undefined;
+  if (!data) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+        <Spinner className="h-6 w-6" />
+        <p>{t("report_generating")}</p>
+      </div>
+    );
+  }
+  const isTeacherView = data.role === "teacher";
   const person = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
     : data;
@@ -233,9 +238,15 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
   const save = useMutation({
     mutationFn: (next: EngagementVisibility) => api.setEngagementVisibility(activityId, next),
     onSuccess: (saved) =>
-      queryClient.setQueryData<Report>(reportOptions(activityId).queryKey, (report) =>
-        report && "students" in report ? { ...report, engagementVisibility: saved } : report,
-      ),
+      queryClient.setQueryData<ReportStatusResponse>(reportOptions(activityId).queryKey, (current) => {
+        if (current?.status === "ready" && current.report.role === "teacher") {
+          return { ...current, report: { ...current.report, engagementVisibility: saved } };
+        }
+        if (current?.status === "partial" && current.report.role === "teacher") {
+          return { ...current, report: { ...current.report, engagementVisibility: saved } };
+        }
+        return current;
+      }),
   });
   const shown = save.isPending && save.variables ? save.variables : visibility;
   const toggle = (patch: Partial<EngagementVisibility>) => {

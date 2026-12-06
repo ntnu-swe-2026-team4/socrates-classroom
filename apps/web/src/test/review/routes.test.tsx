@@ -1487,13 +1487,7 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
         new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
       if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
-        return json(
-          {
-            code: "report_failed",
-            message: "Report generation failed. Finish the activity again to retry.",
-          },
-          500,
-        );
+        return json({ status: "failed", error: { code: "generation_failed" } });
       }
       if (path === "/api/activities/activity-1") {
         if (options.activityError) return json({ code: "internal_error", message: "boom" }, 500);
@@ -1508,7 +1502,7 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
   );
 }
 
-test("#316: report_failed shows student guidance without the teacher button for a classroom student", async () => {
+test("#638: report failed shows student guidance without the teacher button for a classroom student", async () => {
   stubFailedReport({
     rooms: [roomSummary("student"), { ...roomSummary("teacher"), id: "class-other" }],
   });
@@ -1522,19 +1516,19 @@ test("#316: report_failed shows student guidance without the teacher button for 
   }
 });
 
-test("#316: report_failed shows the teacher refinish button for the classroom owner", async () => {
+test("#638: report failed shows the teacher refinish button for the classroom owner", async () => {
   stubFailedReport({ rooms: [roomSummary("teacher")] });
   const dispose = await mountRoute("/report/activity-1");
   try {
     expect(await screen.findByRole("button", { name: "Back to the session — finish again to retry" })).toBeTruthy();
-    expect(screen.getByText("Report generation failed. Finish the activity again to retry.")).toBeTruthy();
+    expect(screen.getByText("Report generation failed — finish the activity again to retry.")).toBeTruthy();
     expect(screen.queryByText("Report generation failed — ask your teacher to run it again.")).toBeNull();
   } finally {
     dispose();
   }
 });
 
-test("#316: report_failed falls back to student guidance when role lookup fails", async () => {
+test("#638: report failed falls back to student guidance when role lookup fails", async () => {
   stubFailedReport({ rooms: null, activityError: true });
   const dispose = await mountRoute("/report/activity-1");
   try {
@@ -1555,14 +1549,18 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          participantName: "Student",
-          pseudonym: "Student",
-          analysis: null,
-          indicators: null,
-          engagement: { visibility: "hidden" },
-          violations: [],
-          positions: [],
+          status: "ready",
+          report: {
+            role: "student",
+            topicTitle: topic.title,
+            participantName: "Student",
+            pseudonym: "Student",
+            analysis: null,
+            indicators: null,
+            engagement: { visibility: "hidden" },
+            violations: [],
+            positions: [],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -1602,21 +1600,26 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
       }
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          classReport: null,
-          engagementVisibility: visibility,
-          students: [
-            {
-              participantId: "p1",
-              participantName: "Ana",
-              pseudonym: "S1",
-              analysis: null,
-              indicators: null,
-              engagement: { visibility: "shown", value: engagementFixture },
-              violations: [],
-              positions: [],
-            },
-          ],
+          status: "partial",
+          missing: ["class_report"],
+          report: {
+            role: "teacher",
+            topicTitle: topic.title,
+            classReport: null,
+            engagementVisibility: visibility,
+            students: [
+              {
+                participantId: "p1",
+                participantName: "Ana",
+                pseudonym: "S1",
+                analysis: null,
+                indicators: null,
+                engagement: { visibility: "shown", value: engagementFixture },
+                violations: [],
+                positions: [],
+              },
+            ],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -1707,14 +1710,18 @@ test.each([
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          participantName: "Student",
-          pseudonym: "S1",
-          analysis: null,
-          indicators: null,
-          engagement,
-          violations: [],
-          positions: [],
+          status: "ready",
+          report: {
+            role: "student",
+            topicTitle: topic.title,
+            participantName: "Student",
+            pseudonym: "S1",
+            analysis: null,
+            indicators: null,
+            engagement,
+            violations: [],
+            positions: [],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);

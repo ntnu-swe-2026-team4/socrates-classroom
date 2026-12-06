@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { ClassroomSummarySchema, JoinResultSchema, TopicDraftSchema } from "@socrates/contract";
+import {
+  ClassroomSummarySchema,
+  JoinResultSchema,
+  ReportStatusResponseSchema,
+  TopicDraftSchema,
+} from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";
@@ -330,7 +335,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     expect(TopicDraftSchema.parse(await copiedOverride.json()).axes).toEqual(overrideAxes);
   });
 
-  test("finish → report semantics (pending → 404 report_pending; late join blocked; rejoin keeps the activity)", async () => {
+  test("finish → report semantics (pending status union; late join blocked; rejoin keeps the activity)", async () => {
     const created = await classroomWithActivity(teacher, "R6 報告班");
     const student = (await registerStudent(created.code, "R6生報")).cookie;
     await speak(
@@ -340,19 +345,27 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     );
 
     const report0 = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacher } });
-    expect(report0.status).toBe(404);
-    expect(str(await report0.json(), "code")).toBe("report_pending");
+    expect(report0.status).toBe(200);
+    expect(ReportStatusResponseSchema.parse(await report0.json())).toEqual({ status: "pending" });
 
     const finish = await call(`/api/activities/${created.activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacher, "CF-Connecting-IP": "198.51.100.10" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
+    expect(finish.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    expect(finish.headers.get("Retry-After")).toBe("4");
+    expect(await finish.json()).toEqual({ status: "started" });
     const again = await call(`/api/activities/${created.activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacher, "CF-Connecting-IP": "198.51.100.11" },
     });
-    expect(again.status).toBe(204);
+    expect(again.status).toBe(202);
+    expect(again.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    expect(await again.json()).toEqual({ status: "started" });
+
+    const missing = await call("/api/activities/a_missing/report", { headers: { Cookie: teacher } });
+    expect(missing.status).toBe(404);
 
     const lateJoin = await call("/api/join", {
       method: "POST",
@@ -834,33 +847,38 @@ describe("report (#74: finish → pending → ready → GET)", () => {
       method: "POST",
       headers: { Cookie: teacher },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const report = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacher } });
-    expect([200, 404]).toContain(report.status);
-    if (report.status === 404) {
-      expect(str(await report.json(), "code")).toBe("report_pending");
-    }
+    expect(report.status).toBe(200);
+    const early = ReportStatusResponseSchema.parse(await report.json());
+    expect(early.status === "pending" || early.status === "generating").toBe(true);
 
     const settled = await vi.waitFor(
       async () => {
         const res = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacher } });
         expect(res.status).toBe(200);
-        return await res.json();
+        const body = ReportStatusResponseSchema.safeParse(await res.json());
+        if (!body.success || body.data.status === "pending" || body.data.status === "generating") {
+          throw new Error("report unsettled");
+        }
+        return body.data;
       },
       { timeout: 60_000, interval: 500 },
     );
-    expect(str(settled, "topicTitle")).toBe(str(topic, "title"));
-    expect(Array.isArray(field(settled, "students"))).toBe(true);
+    const settledBody = ReportStatusResponseSchema.parse(settled);
+    if (settledBody.status !== "ready" && settledBody.status !== "partial") throw new Error("report not settled");
+    if (settledBody.report.role !== "teacher") throw new Error("expected the teacher report");
+    expect(settledBody.report.topicTitle).toBe(str(topic, "title"));
+    expect(Array.isArray(settledBody.report.students)).toBe(true);
 
     const asStudent = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: student } });
     expect(asStudent.status).toBe(200);
-    const studentReport: unknown = await asStudent.json();
-    expect(typeof studentReport === "object" && studentReport !== null).toBe(true);
-    expect(str(studentReport, "pseudonym")).toBeTruthy();
-    expect(field(studentReport, "analysis")).toBeDefined();
-    expect(field(studentReport, "students")).toBeUndefined();
-    expect(field(studentReport, "classReport")).toBeUndefined();
+    const studentSettled = ReportStatusResponseSchema.parse(await asStudent.json());
+    if (studentSettled.status !== "ready") throw new Error("student report not ready");
+    if (studentSettled.report.role !== "student") throw new Error("expected the student report");
+    expect(studentSettled.report.pseudonym).toBeTruthy();
+    expect(studentSettled.report.analysis).toBeDefined();
   }, 120_000);
 });
 
@@ -874,7 +892,7 @@ describe("rate limiting + register gate (round-6 restores)", () => {
         method: "POST",
         headers: { Cookie: teacher, "CF-Connecting-IP": ip },
       });
-      if (i < 6) expect(last?.status).toBe(204);
+      if (i < 6) expect(last?.status).toBe(202);
     }
     expect(last?.status).toBe(429);
     const body = await last?.json();
@@ -893,7 +911,7 @@ describe("rate limiting + register gate (round-6 restores)", () => {
       method: "POST",
       headers: { Cookie: teacher, "CF-Connecting-IP": "198.51.100.31" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
     const registered = await call("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -3,6 +3,7 @@ import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { ROOT_CONVERSATION_ID, type EntryRecord } from "@earendil-works/pi-durable";
 import { readTranscript } from "@socrates/dialogue/chat";
+import { ReportStatusResponseSchema } from "@socrates/contract";
 import { batch, all, one } from "@socrates/lib/d1";
 import { beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { seedFixture } from "../src/seed";
@@ -149,14 +150,14 @@ describe("chat turn read model (#534)", () => {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: teacher },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
     await vi.waitFor(
       async () => {
         const response = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacher } });
-        const body: unknown = await response.json().catch(() => null);
-        if (response.status === 404 && field(body, "code") === "report_pending") throw new Error("report_pending");
         expect(response.status).toBe(200);
-        const students = rows(field(body, "students"));
+        const settled = ReportStatusResponseSchema.parse(await response.json());
+        if (settled.status !== "ready" && settled.status !== "partial") throw new Error("report unsettled");
+        const students = rows(field(settled.report, "students"));
         const own = students.find((student) => field(student, "participantId") === guest.participantId);
         expect(own, "D1-only participant must appear in the report").toBeDefined();
         expect(rows(field(own, "violations"))).toEqual([

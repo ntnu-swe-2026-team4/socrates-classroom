@@ -9,6 +9,7 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  ReportStatusResponseSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentReportSchema,
@@ -241,6 +242,7 @@ describe("report response schemas", () => {
 
   it("TeacherReportSchema parses a ready report with shown engagement", () => {
     const report = TeacherReportSchema.parse({
+      role: "teacher",
       topicTitle: "t",
       classReport: null,
       engagementVisibility: { classReport: true, student: true },
@@ -262,6 +264,7 @@ describe("report response schemas", () => {
 
   it("rejects engagement that mixes the disclosure variants", () => {
     const base = {
+      role: "teacher" as const,
       topicTitle: "t",
       classReport: null,
       engagementVisibility: { classReport: false, student: false },
@@ -297,6 +300,7 @@ describe("report response schemas", () => {
   it("StudentReportSchema parses with hidden engagement", () => {
     expect(
       StudentReportSchema.parse({
+        role: "student",
         topicTitle: "t",
         participantName: "小明",
         pseudonym: "學生1",
@@ -307,6 +311,66 @@ describe("report response schemas", () => {
         positions: [],
       }).engagement,
     ).toEqual({ visibility: "hidden" });
+  });
+
+  it("ReportStatusResponseSchema rejects illegal state combinations", () => {
+    const studentReport = {
+      role: "student" as const,
+      topicTitle: "t",
+      participantName: "小明",
+      pseudonym: "學生1",
+      analysis: null,
+      indicators: null,
+      engagement: { visibility: "hidden" as const },
+      violations: [],
+      positions: [],
+    };
+    expect(ReportStatusResponseSchema.safeParse({ status: "pending" }).success).toBe(true);
+    expect(ReportStatusResponseSchema.safeParse({ status: "generating" }).success).toBe(false);
+    expect(ReportStatusResponseSchema.safeParse({ status: "failed" }).success).toBe(false);
+    expect(ReportStatusResponseSchema.safeParse({ status: "failed", error: { code: "bogus_code" } }).success).toBe(
+      false,
+    );
+    expect(ReportStatusResponseSchema.safeParse({ status: "partial", report: studentReport }).success).toBe(false);
+    expect(
+      ReportStatusResponseSchema.safeParse({
+        status: "partial",
+        report: {
+          role: "teacher",
+          topicTitle: "t",
+          classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+          engagementVisibility: { classReport: false, student: false },
+          students: [],
+        },
+        missing: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      ReportStatusResponseSchema.safeParse({
+        status: "ready",
+        report: {
+          role: "teacher",
+          topicTitle: "t",
+          classReport: null,
+          engagementVisibility: { classReport: false, student: false },
+          students: [],
+        },
+      }).success,
+    ).toBe(false);
+    expect(ReportStatusResponseSchema.safeParse({ status: "ready", report: studentReport }).success).toBe(true);
+    expect(
+      ReportStatusResponseSchema.safeParse({
+        status: "partial",
+        report: {
+          role: "teacher",
+          topicTitle: "t",
+          classReport: null,
+          engagementVisibility: { classReport: false, student: false },
+          students: [],
+        },
+        missing: ["class_report"],
+      }).success,
+    ).toBe(true);
   });
 });
 

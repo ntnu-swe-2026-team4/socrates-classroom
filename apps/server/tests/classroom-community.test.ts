@@ -3,6 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { routeAgentRequest } from "agents";
 import { beforeAll, expect, inject, it } from "vitest";
 import { z } from "zod";
+import { ReportStatusResponseSchema } from "@socrates/contract";
 import {
   call,
   classroomWithActivity,
@@ -111,7 +112,7 @@ it("rejects a closed activity or revoked combined invite without admitting the a
     (await request(`/classroom-invites/${revoked.token}/join`, student.cookie, "POST", { tosAccepted: true })).status,
   ).toBe(410);
   const { token } = await invite(classroomId, "classroom_activity", activityId);
-  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(204);
+  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(202);
   expect(
     (await request(`/classroom-invites/${token}/join`, student.cookie, "POST", { tosAccepted: true })).status,
   ).toBe(409);
@@ -235,7 +236,9 @@ it("keeps a removed student’s personal report and revokes their classroom and 
   expect((await request(`/activities/${activityId}/report`, outsider.cookie)).status).toBe(403);
   const personal = await request(`/activities/${activityId}/report`, student.cookie);
   expect(personal.status).toBe(200);
-  expect(await personal.json()).toMatchObject({ participantName: "Report subject" });
+  const personalBody = ReportStatusResponseSchema.parse(await personal.json());
+  if (personalBody.status !== "ready" && personalBody.status !== "partial") throw new Error("report unsettled");
+  expect(personalBody.report).toMatchObject({ role: "student", participantName: "Report subject" });
   expect(await (await request("/me/reports", student.cookie)).json()).toMatchObject({ items: [{ activityId }] });
 
   const response = await routeAgentRequest(
