@@ -11,6 +11,10 @@ const CONFIG = {
           "cost": "paid"
         },
         {
+          "id": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+          "cost": "paid"
+        },
+        {
           "id": "@cf/zai-org/glm-4.7-flash",
           "cost": "free"
         }
@@ -81,10 +85,17 @@ const CONFIG = {
       },
       {
         "provider": "workers-ai",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+        "credential": "platform",
+        "maxConcurrency": 20,
+        "priority": 2
+      },
+      {
+        "provider": "workers-ai",
         "model": "@cf/zai-org/glm-4.7-flash",
         "credential": "platform",
         "maxConcurrency": 50,
-        "priority": 2
+        "priority": 3
       }
     ]
   },

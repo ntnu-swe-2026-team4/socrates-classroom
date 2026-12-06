@@ -5,11 +5,12 @@
 
 ## Pool 定位
 
-| 角色                   | Provider                        | 模型                        | ZDR                                        |
-| ---------------------- | ------------------------------- | --------------------------- | ------------------------------------------ |
-| 開發專用               | GLM Coding Plan Global（`zai`） | GLM-5.3 / GLM-5.3-Flash     | ✗（且條款禁產品後端）                      |
-| 生產主力（priority 1） | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-5.3`       | ✓（官方明文 Zero retention + No training） |
-| 壓底（priority 2）     | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-4.7-flash` | ✓（同上）                                  |
+| 角色                     | Provider                        | 模型                                       | ZDR                                        |
+| ------------------------ | ------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| 開發專用                 | GLM Coding Plan Global（`zai`） | GLM-5.3 / GLM-5.3-Flash                    | ✗（且條款禁產品後端）                      |
+| 生產主力（priority 1）   | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-5.3`                      | ✓（官方明文 Zero retention + No training） |
+| 中繼（priority 2，#708） | CF Workers AI（`AI` binding）   | `@cf/deepseek-ai/deepseek-v4.1-flash-1017` | ✓（同上）                                  |
+| 壓底（priority 3）       | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-4.7-flash`                | ✓（同上）                                  |
 
 **學生流量（生產鏈）全 ZDR；Coding Plan 不碰學生資料。**
 
@@ -57,7 +58,7 @@
 - **免費額度（2026-11-05 官方 pricing/limits 查證）**：**10,000 Neurons/day**（Free 與 Paid 方案皆有，00:00 UTC 重置）；超過按 **$0.011/1k Neurons**（需 Workers Paid）。⚠️ **local dev（wrangler/vite remote）的推論也計入 limits**
 - **付費模型清單**（需 Workers Paid **或** 預付 AI Gateway credits）：`@cf/zai-org/glm-5.2`／`glm-5.3`／**`glm-5.3-flash`**、`@cf/moonshotai/kimi-k2.6`／`kimi-k2.7-code`、`@cf/deepseek-ai/deepseek-v4*`——**注意：`@cf/zai-org/glm-4.7-flash` 不在清單（免費 neurons 可用）**
 - **速率**：文字生成預設 **300 req/min**；付費清單模型：標準計費 **20 req/min**、預付 credits **50 req/min**（每帳號每模型）
-- **壓底策略（同模型不換腦）**：`@cf/zai-org/glm-5.3`＝與自架頭部同 z-ai glm-5.3 家族（failover 語氣連續，#401 拍板；舊主力 `glm-5.3-flash` 已於 2026-11-20 下架，見 §8）→ 排第一，402/403（未付費）由 breaker 降級 → `glm-4.7-flash`（免費 neurons、300 rpm）收尾。**部署前提：正式帳號需 Workers Paid 或 AI Gateway credits**，Free 對 5.3 回 403
+- **壓底策略（同模型不換腦，#708 修正範圍）**：`@cf/zai-org/glm-5.3`＝與自架頭部同 z-ai glm-5.3 家族（failover 語氣連續，#401 拍板；舊主力 `glm-5.3-flash` 已於 2026-11-20 下架，見 §8）→ 排第一，402/403（未付費）由 breaker 降級 → `@cf/deepseek-ai/deepseek-v4.1-flash-1017`（#708，2026-12-06 加入中繼：與 5.3 同為 1,048,576 window，head concurrency 滿載或 cooldown 期間的輪次不再落入 131k 成員而 context overflow 失敗；$0.30/$1.20 per 1M、官方 model 頁明載 function calling、2026-12-06 查證不在 #670 tool deny-list；rate limit 付費清單檔（標準 20 rpm；unified billing 下 50 rpm，見下方 Unified billing 條目））→ `glm-4.7-flash`（免費 neurons、300 rpm、131,072 window）收尾，僅在前面兩腿都不可用時承接短對話。**#401 語氣連續性的範圍限縮**：由 head 承擔（絕大多數輪次不換腦）；131k overflow 失敗（一輪完全沒有回應）的代價大於一次換腦的語氣差異。**部署前提：正式帳號需 Workers Paid 或 AI Gateway credits**，Free 對 5.3 回 403
 - **AI Gateway credits（2026-11-05 官方 Unified Billing）**：**純預付、無免費月度額度**，購買收 5% 手續費（僅信用卡）；推論價格 pass-through。Web Search API（ceramic $0.25/1k）與付費清單模型都吃這個——**402 web_search_payment_required＝credits 為零**，載入後即通。**Unified billing 已切（2026-11-23）**：`createAI` 以 gateway id `default` 路由 Workers AI 推論（[`endpoint/adapter.ts`](../../packages/gateway/src/endpoint/adapter.ts)，與 websearch 同一個 gateway、同一份餘額），付費清單模型因此吃 50 rpm 檔；gateway 的 logging/caching 維持關閉（ZDR 底線）
 - **語音模型（2026-11-05 官方目錄查證；TTS 於 2026-11-27 重新查證）**：
   - STT：`@cf/openai/whisper-large-v3-turbo`（ZDR yes、$0.000513/audio-min）；binding 輸入＝base64 字串（schema `audio: string｜{body,contentType}`）
