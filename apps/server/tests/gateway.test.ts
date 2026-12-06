@@ -786,7 +786,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
       axes: "both",
     },
     teacherChain: { maxConcurrency: 4 },
-    adminChain: { maxConcurrency: 4 },
+    adminChain: { maxConcurrency: 4, attestationFreshnessWeeks: 4 },
     trafficClasses: {},
   };
 
@@ -816,6 +816,21 @@ describe("gateway schema (availability reference validation — typos fail fast 
       },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("missing adminChain.attestationFreshnessWeeks → parse rejects (fail fast on the ZDR gate config)", async () => {
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const result = GatewayConfigSchema.safeParse({
+      ...base,
+      adminChain: { maxConcurrency: 4 },
+      defaults: { availability: [] },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join("/"))).toContain(
+        "adminChain/attestationFreshnessWeeks",
+      );
+    }
   });
 
   it("classifier/voice binding ids: typo or missing key fails fast", async () => {
@@ -1198,14 +1213,14 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(

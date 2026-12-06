@@ -103,13 +103,24 @@ describe("AdminKeyStatusSchema.zdr", () => {
     expect(
       AdminKeyStatusSchema.parse({
         ...base,
-        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" },
+        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08", stale: false },
       }).zdr,
-    ).toEqual({ status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" });
+    ).toEqual({
+      status: "approved",
+      retentionSource: "https://example.com/zdr",
+      verifiedAt: "2026-11-08",
+      stale: false,
+    });
   });
 
   it("rejects approved without the attestation fields and legacy flat columns", () => {
     expect(AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved" } }).success).toBe(false);
+    expect(
+      AdminKeyStatusSchema.safeParse({
+        ...base,
+        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" },
+      }).success,
+    ).toBe(false);
     expect(
       AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved", retentionSource: "https://e.com" } })
         .success,

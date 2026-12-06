@@ -248,7 +248,11 @@ function AdminKeyRow({
                 : t("settings_keys_models", { n: entry.models.length })}
             </span>
             {entry.zdr.status === "approved" ? (
-              <Badge tone="moss">{t("admin_providers_zdr_approved")}</Badge>
+              entry.zdr.stale ? (
+                <Badge tone="flag">{t("admin_providers_zdr_stale")}</Badge>
+              ) : (
+                <Badge tone="moss">{t("admin_providers_zdr_approved")}</Badge>
+              )
             ) : (
               <Badge tone="flag">{t("admin_providers_zdr_unverified")}</Badge>
             )}
@@ -260,7 +264,7 @@ function AdminKeyRow({
             ) : null}
           </span>
         </button>
-        {entry.zdr.status !== "approved" && (
+        {(entry.zdr.status !== "approved" || entry.zdr.stale) && (
           <Button variant="outline" size="sm" onClick={() => onZdr(entry)}>
             {t("admin_providers_zdr_approve")}
           </Button>
@@ -374,7 +378,7 @@ function AdminKeyEditor({
 
   return (
     <div className="flex flex-col gap-3 border-t border-line bg-card px-3 py-3">
-      {entry.zdr.status !== "approved" ? (
+      {entry.zdr.status !== "approved" || entry.zdr.stale ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => onZdr(entry)}>
             {t("admin_providers_zdr_approve")}

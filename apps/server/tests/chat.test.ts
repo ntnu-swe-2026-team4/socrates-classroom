@@ -421,8 +421,8 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const enc = await encryptKey(env, "sk-or-v1-adminattr");
     await batch(env.DB, [
       {
-        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-              VALUES ('ak_attr', $provider, $enc, 'attr', 0, $now, 5, 'approved')`,
+        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+              VALUES ('ak_attr', $provider, $enc, 'attr', 0, $now, 5, 'approved', strftime('%Y-%m-%d','now'))`,
         params: { provider, enc, now },
       },
       {
@@ -954,8 +954,8 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     const enc = await encryptKey(env, "sk-or-v1-btwkey");
     await batch(env.DB, [
       {
-        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-              VALUES ('ak_btw', $provider, $enc, 'btwa', 0, $now, 5, 'approved')`,
+        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+              VALUES ('ak_btw', $provider, $enc, 'btwa', 0, $now, 5, 'approved', strftime('%Y-%m-%d','now'))`,
         params: { provider, enc, now },
       },
       {
