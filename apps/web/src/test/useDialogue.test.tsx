@@ -110,6 +110,13 @@ function assistantEntry(id: number, text: string, stopReason?: AssistantMessage[
   return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind: "pi.assistant", model: [message] };
 }
 
+function thinkingOnlyEntry(id: number): EntryRecord {
+  const entry = assistantEntry(id, "");
+  const [message] = entry.model ?? [];
+  if (message?.role === "assistant") message.content = [{ type: "thinking", thinking: "下一個要問的問題是……" }];
+  return entry;
+}
+
 function emotionEntry(id: number): EntryRecord {
   return {
     id: entryIdOf(id),
@@ -541,6 +548,29 @@ describe("lain round-3: reconnect rollover + empty assistant entries", () => {
     emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, ""), assistantEntry(3, "真正的回答")]));
     await waitFor(() => expect(result.current.pending).toBe(false));
     expect(tts).toHaveBeenCalledWith("真正的回答", expect.anything(), expect.anything(), expect.anything());
+  });
+
+  it.each([
+    ["an empty text block", assistantEntry(2, "")],
+    ["thinking only", thinkingOnlyEntry(2)],
+  ])("a reply that ends with %s is failed by the settled event (#634)", (_label, reply) => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => {
+      result.current.send("問題");
+    });
+    emit(opsFrame([userEntry(1, "問題"), reply]));
+    expect(result.current.pending).toBe(true);
+    emit(
+      settledEvent(must(submitOperationId(), "submit operationId"), {
+        status: "unanswered",
+        reason: "empty_reply",
+      }),
+    );
+    expect(result.current.pending).toBe(false);
+    expect(result.current.phase).toBe("idle");
+    expect(result.current.error).toEqual({ code: "llm_unavailable" });
+    expect(tts).not.toHaveBeenCalled();
   });
 
   it("reconnect full view with a trailing empty assistant entry completes the round (idle, no TTS)", async () => {
