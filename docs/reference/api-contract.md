@@ -3,6 +3,7 @@
 > 更新日期：2026-12-03
 > 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
 > 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
+> 結構化規格由程式生成：`docs/reference/openapi.json`（OpenAPI 3.1，HTTP）與 `docs/reference/asyncapi.json`（AsyncAPI 3.0，`socrates.v2` WS）由 `pnpm specs:gen` 從 `packages/contract` 產生，`pnpm specs:check` 於 CI 強制零漂移；本文件僅保留語義說明（auth／cookie／限流／錯誤語意），欄位形狀以生成規格為準。
 
 ## 1. 慣例
 

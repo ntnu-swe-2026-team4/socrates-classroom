@@ -86,6 +86,8 @@ jobs:
         run: |
           pnpm --filter @socrates/server run gen-config
           git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
+      - name: Spec drift check (OpenAPI + AsyncAPI regen and diff)
+        run: node scripts/specs.mjs check
       - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
       - name: Docs check for SSOT map, links, anchors, retired paths, AGENTS.md
