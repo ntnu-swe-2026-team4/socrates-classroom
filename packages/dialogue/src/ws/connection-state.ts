@@ -24,6 +24,7 @@ export const UNBOUND: SessionBinding = { kind: "unbound" };
 export interface SocketAttachment {
   readonly identity: SocketIdentity;
   readonly binding: SessionBinding;
+  readonly protocol?: string;
   readonly notifiedRunFailure?: string;
 }
 
@@ -65,19 +66,22 @@ export function parseSocketAttachment(value: unknown): SocketAttachment | null {
   if (typeof value !== "object" || value === null) return null;
   const identity = parseSocketIdentity(Reflect.get(value, "auth"));
   if (identity === null) return null;
+  const protocol = Reflect.get(value, "protocol");
   const notifiedRunFailure = Reflect.get(value, "notifiedRunFailure");
   return {
     identity,
     binding: parseBinding(Reflect.get(value, "session")),
+    ...(typeof protocol === "string" ? { protocol } : {}),
     ...(typeof notifiedRunFailure === "string" ? { notifiedRunFailure } : {}),
   };
 }
 
 export function serializeAttachment(attachment: SocketAttachment): Record<string, unknown> {
-  const { identity, binding, notifiedRunFailure } = attachment;
+  const { identity, binding, protocol, notifiedRunFailure } = attachment;
   return {
     auth: identity,
     ...(binding.kind === "unbound" ? {} : { session: sessionOf(binding) }),
+    ...(protocol === undefined ? {} : { protocol }),
     ...(notifiedRunFailure === undefined ? {} : { notifiedRunFailure }),
   };
 }

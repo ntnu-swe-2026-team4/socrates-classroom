@@ -414,7 +414,7 @@ function CalendarActivityLink({
 }) {
   const t = useT();
   const className = buttonStyles({ variant: "outline", size: "sm" });
-  if (activity.finishedAt) {
+  if (activity.status === "finished") {
     return (
       <Link to="/report/$id" params={{ id: activity.id }} className={className}>
         {t("classroom_view_report")}

@@ -2,14 +2,9 @@ import { describe, expect, it } from "vitest";
 import cfConfig from "../../cloudflare.config";
 
 const workerOwnedPrefixes = ["/api/*", "/agents/*", "/health"] as const;
-const durableObjectBindings = [
-  "Chat",
-  "SoloChat",
-  "ClassroomEvents",
-  "ReportRunner",
-  "RateLimiter",
-  "RoutingLedger",
-] as const;
+const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
+
+const workflowBindings = ["REPORT_WORKFLOW"] as const;
 
 describe("cloudflare config shape", () => {
   it("runs the worker first for every worker-owned path prefix in production and dev", () => {
@@ -42,6 +37,19 @@ describe("cloudflare config shape", () => {
     for (const name of durableObjectBindings) {
       expect(dev.env[name]).toMatchObject({ worker: "socrates-classroom-dev", exportName: name });
       expect(prod.env[name]).toMatchObject({ worker: "socrates-classroom", exportName: name });
+    }
+
+    for (const name of workflowBindings) {
+      expect(dev.env[name]).toMatchObject({
+        name: "socrates-classroom-dev-report",
+        worker: "socrates-classroom-dev",
+        exportName: "ReportWorkflow",
+      });
+      expect(prod.env[name]).toMatchObject({
+        name: "socrates-classroom-report",
+        worker: "socrates-classroom",
+        exportName: "ReportWorkflow",
+      });
     }
 
     expect(dev.env.PUBLIC_BASE_URL).toMatchObject({ type: "text", value: "https://dev.socrates.g36maid.dev" });

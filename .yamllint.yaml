@@ -6,7 +6,6 @@ ignore: |
   .playwright-cli/
 
 rules:
-  # GitHub Actions' `on:` key is flagged by the truthy rule
   truthy:
     check-keys: false
   document-start: disable

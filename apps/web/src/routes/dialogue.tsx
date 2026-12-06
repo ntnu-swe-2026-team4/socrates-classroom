@@ -54,7 +54,11 @@ function DialoguePage() {
         statement={topic?.statement}
         prompts={topic?.prompts}
         closedNotice={
-          activityQuery.isError ? t("common_error") : activityQuery.data?.finishedAt ? t("dlg_err_finished") : undefined
+          activityQuery.isError
+            ? t("common_error")
+            : activityQuery.data?.status === "finished"
+              ? t("dlg_err_finished")
+              : undefined
         }
         autoSend={q}
         onActivityFinished={activityRefetch}

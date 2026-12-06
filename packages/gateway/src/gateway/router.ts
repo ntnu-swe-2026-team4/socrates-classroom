@@ -159,9 +159,11 @@ export class Router {
    * for untracked routes (nothing owed) and confirmed RPCs, `false` when the outcome is unknown
    * (binding vanished, rejection, deadline) and the TTL sweep + late-verdict path takes over.
    */
-  async settle(decision: RouteDecision, kind: SettleKind): Promise<boolean> {
+  async settle(decision: RouteDecision, kind: SettleKind, retryAfterMs: number | null = null): Promise<boolean> {
     if (decision.kind === "routed-untracked") return true;
-    const outcome = await this.#call(decision.key.credential, "settle", (stub) => stub.settle(decision.lease, kind));
+    const outcome = await this.#call(decision.key.credential, "settle", (stub) =>
+      stub.settle(decision.lease, kind, retryAfterMs),
+    );
     return outcome.kind === "ok";
   }
 
@@ -171,7 +173,7 @@ export class Router {
       return await operation();
     } catch (error) {
       if (error instanceof Error && error.name === "ConversationBusy") await this.release(decision);
-      else await this.settle(decision, "error");
+      else await this.settle(decision, "general");
       throw error;
     }
   }

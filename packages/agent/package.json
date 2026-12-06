@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "exports": {
     "./agents/profiles": "./src/agents/profiles.ts",
+    "./agents/structured": "./src/agents/structured.ts",
     "./clef-prompt": "./src/clef-prompt.ts",
     "./extensions/websearch/fetch": "./src/extensions/websearch/fetch.ts",
     "./extensions/websearch/index": "./src/extensions/websearch/index.ts",
@@ -21,9 +22,12 @@
     "@socrates/gateway": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
+    "test": "vitest run",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }

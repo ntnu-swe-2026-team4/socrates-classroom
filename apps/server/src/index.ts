@@ -1,11 +1,11 @@
 import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
-import { ReportRunner } from "@socrates/classroom/report-runner";
-import { appendLiveEntries, saveLiveProgress } from "@socrates/classroom/services/activity-live";
+import { ReportWorkflow } from "@socrates/classroom/report-workflow";
 import { activityTopicText, participantOf, teacherOfActivity } from "@socrates/classroom/services/members";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
 import { RoutingLedger } from "@socrates/gateway/routing-ledger";
+import { SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
 import { routeAgentRequest } from "agents";
 import { createApp } from "./app";
 import type { Env } from "./env";
@@ -15,16 +15,11 @@ const apiApp = createApp();
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, {
-      liveProgressSink: { append: appendLiveEntries, save: saveLiveProgress },
-      participantOf,
-      teacherOfActivity,
-      activityTopicText,
-    });
+    super(ctx, env, { participantOf, teacherOfActivity, activityTopicText });
   }
 }
 
-export { SoloChat, ReportRunner, ClassroomEvents, RateLimiter, RoutingLedger };
+export { SoloChat, ReportWorkflow, ClassroomEvents, RateLimiter, RoutingLedger };
 export type { RpcApp } from "./app";
 
 export default {
@@ -34,7 +29,18 @@ export default {
       return apiApp.fetch(request, env, ctx);
     }
     try {
-      return (await routeAgentRequest(request, env, { cors: false })) ?? new Response("Not found", { status: 404 });
+      const response = await routeAgentRequest(request, env, { cors: false });
+      if (response === null) return new Response("Not found", { status: 404 });
+      // RFC 6455 subprotocol negotiation: the browser fails any handshake whose requested subprotocols go
+      // unacknowledged, so the 101 MUST echo socrates.v2 back when the client offered it.
+      if (response.status === 101 && response.webSocket && requestedProtocols(request).has(SOCRATES_WS_PROTOCOL)) {
+        return new Response(null, {
+          status: 101,
+          webSocket: response.webSocket,
+          headers: { "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL },
+        });
+      }
+      return response;
     } catch (error) {
       console.error("chat request failed", error);
       return Response.json({ error: "internal_error" }, { status: 500 });

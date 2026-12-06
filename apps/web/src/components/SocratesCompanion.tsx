@@ -28,6 +28,7 @@ const EDGE_GAP = 8;
 const DRAG_SLOP = 4;
 const KEY_STEP = 0.05;
 const DOCK_SETTLE_FRAMES = 3;
+const DOCK_TRANSITION_HOLD_MS = 1500;
 const OPEN_HEIGHT = "calc(2.25rem + 3px + min(196px, 26dvh))";
 
 const unit = (value: number) => Math.min(1, Math.max(0, value));
@@ -179,14 +180,22 @@ function useDockRect(): DockRect | null {
       }
     };
     let settledFrames = 0;
-    const loop = createFrameLoop(() => {
+    let holdUntil = 0;
+    const loop = createFrameLoop((now) => {
       const before = cacheRef.current;
       sync();
       if (cacheRef.current === null) return false;
       settledFrames = cacheRef.current === before ? settledFrames + 1 : 0;
-      return settledFrames < DOCK_SETTLE_FRAMES;
+      return settledFrames < DOCK_SETTLE_FRAMES || now < holdUntil;
     });
-    const schedule = loop.wake;
+    const schedule = () => {
+      settledFrames = 0;
+      loop.wake();
+    };
+    const follow = () => {
+      holdUntil = performance.now() + DOCK_TRANSITION_HOLD_MS;
+      schedule();
+    };
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, {
       childList: true,
@@ -195,10 +204,16 @@ function useDockRect(): DockRect | null {
       attributeFilter: ["class", "style"],
     });
     window.addEventListener("resize", schedule);
+    document.addEventListener("transitionrun", follow, true);
+    document.addEventListener("transitionend", schedule, true);
+    document.addEventListener("transitioncancel", schedule, true);
     sync();
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", schedule);
+      document.removeEventListener("transitionrun", follow, true);
+      document.removeEventListener("transitionend", schedule, true);
+      document.removeEventListener("transitioncancel", schedule, true);
       loop.stop();
     };
   }, []);

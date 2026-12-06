@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withLifecycle } from "./lifecycle";
 
 export const ClassroomContentInputSchema = z.object({ body: z.string().trim().min(1).max(4000) });
 
@@ -42,7 +43,7 @@ export const CalendarEventSchema = CalendarEventFieldsSchema.extend({
   id: z.string(),
   classroomId: z.string(),
   topicId: z.string().nullable(),
-  activity: z.object({ id: z.string(), finishedAt: CalendarDateTimeSchema.nullable() }).nullable(),
+  activity: withLifecycle({ id: z.string() }).nullable(),
   createdAt: CalendarDateTimeSchema,
   updatedAt: CalendarDateTimeSchema,
 });

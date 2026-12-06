@@ -10,6 +10,7 @@ dist-ssr/
 .cache/
 .vite/
 .tanstack/
+.turbo/
 
 # Cloudflare Workers & Local Emulation
 .cloudflare/

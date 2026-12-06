@@ -4,20 +4,21 @@ import { useDialogue } from "@/hooks/useDialogue";
 import { setLocale } from "@/i18n";
 import { companion } from "@/lib/companion";
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import type { ClientMessage, ServerMessage } from "@socrates/contract";
-import { must } from "./helpers";
+import type { ConclusionKind, ServerMessage, WsErrorCode, WsRequestFrame } from "@socrates/contract";
+import { helloFrame, must } from "./helpers";
 import { clientFrames, entryIdOf, conversationIdOf, opsFrame as opsFrameOf, viewFrame as viewFrameOf } from "./helpers";
 import type { JsonObject } from "@earendil-works/pi-durable";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
-function clientFrame(raw: string): ClientMessage | null {
+function clientFrame(raw: string): WsRequestFrame | null {
   return clientFrames([raw])[0] ?? null;
 }
 type AgentOptions = {
   onOpen?: (event: { target: unknown }) => void;
   onMessage?: (event: { data: unknown }) => void;
-  onClose?: () => void;
+  onClose?: (event: { code: number }) => void;
   maxRetries?: number;
+  protocols?: string;
   query?: { lang?: string };
 };
 
@@ -56,9 +57,26 @@ vi.mock("agents/react", () => ({
 const tts = vi.fn();
 vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => tts(...args) } }));
 
+let greeted = false;
+let opsSeq = 0;
+
+// The FSM treats a view or ops before hello as a protocol violation, so the first
+// frame of every connection greets first; ops frames are renumbered into the
+// contiguous per-watch sequence the server would emit.
 function emit(frame: ServerMessage) {
+  if (!greeted) {
+    greeted = true;
+    emit(helloFrame());
+  }
+  let wire = frame;
+  if (frame.type === "event" && frame.event === "view") {
+    opsSeq = frame.seq;
+  } else if (frame.type === "event" && frame.event === "ops") {
+    wire = { ...frame, from: opsSeq, to: opsSeq + 1 };
+    opsSeq += 1;
+  }
   act(() => {
-    agent.options?.onMessage?.({ data: JSON.stringify(frame) });
+    agent.options?.onMessage?.({ data: JSON.stringify(wire) });
   });
 }
 
@@ -119,13 +137,36 @@ function opsFrame(entries: EntryRecord[], docs: JsonObject = {}): ServerMessage 
 }
 
 function submitId(): string | undefined {
-  const frame = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.type === "submit");
-  return frame?.type === "submit" ? frame.id : undefined;
+  const frame = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.method === "submit");
+  return frame?.id;
+}
+
+// The submit response the server sends once the run is admitted.
+function submitResponse(id: string): ServerMessage {
+  return { type: "response", id, ok: true, method: "submit", value: { operationId: id, session: "s_1" } };
+}
+
+function errorResponse(id: string | undefined, code: WsErrorCode): ServerMessage {
+  return { type: "response", id: id ?? crypto.randomUUID(), ok: false, error: { code, message: code } };
+}
+
+function settledEvent(
+  operationId: string,
+  outcome: { status: "done"; text: string } | { status: "unanswered"; reason: string } | { status: "aborted" },
+): ServerMessage {
+  return { type: "event", event: "settled", operationId, session: "s_1", outcome };
+}
+
+// The operationId the hook minted for its in-flight submit.
+function submitOperationId(): string | undefined {
+  const frame = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.method === "submit");
+  return frame?.method === "submit" ? frame.params.operationId : undefined;
 }
 
 beforeEach(() => {
   agent.options = null;
   agent.sent = [];
+  greeted = false;
   tts.mockReset();
   tts.mockResolvedValue(undefined);
 });
@@ -133,7 +174,7 @@ beforeEach(() => {
 describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
   it("subscribes to the conversation once when the socket opens", () => {
     renderHook(() => useDialogue("a_1", "u_1"));
-    expect(agent.sent.map((raw) => JSON.parse(raw)).filter((frame) => frame.type === "watch")).toHaveLength(1);
+    expect(agent.sent.map((raw) => JSON.parse(raw)).filter((frame) => frame.method === "watch")).toHaveLength(1);
   });
 
   it("the socket carries the live interface language, so switching it reconnects with the new one (#429)", () => {
@@ -155,7 +196,7 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
 
   it("main flow: result=admission does not complete; the assistant entry landing moves speaking → idle", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    expect(JSON.parse(must(agent.sent[0], "first frame"))).toMatchObject({ type: "watch" });
+    expect(JSON.parse(must(agent.sent[0], "first frame"))).toMatchObject({ method: "watch" });
 
     emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
 
@@ -164,7 +205,7 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     });
     expect(result.current.phase).toBe("thinking");
 
-    emit({ type: "result", id: submitId() ?? "none", result: null });
+    emit(submitResponse(submitId() ?? "none"));
     expect(result.current.phase).toBe("thinking");
 
     emit(opsFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答"), userEntry(3, "正義是什麼？")]));
@@ -262,11 +303,11 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
       void result.current.loadEarlier();
     });
     await act(async () => {});
-    const op = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.type === "entries");
-    expect(op).toMatchObject({ type: "entries", query: { maxEntryId: 3 } });
+    const op = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.method === "entries");
+    expect(op).toMatchObject({ method: "entries", params: { query: { maxEntryId: 3 } } });
 
-    if (op?.type !== "entries") throw new Error("entries frame missing");
-    emit({ type: "result", id: op.id, result: { items: [userEntry(0, "更早")] } } satisfies ServerMessage);
+    if (op?.method !== "entries") throw new Error("entries frame missing");
+    emit({ type: "response", id: op.id, ok: true, method: "entries", value: { items: [userEntry(0, "更早")] } });
     await waitFor(() => expect(result.current.messages[0]).toEqual({ id: "e0", role: "user", text: "更早" }));
     expect(result.current.canLoadEarlier).toBe(false);
   });
@@ -326,7 +367,7 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("C2: reconnect view without this round's user entry waits for an explicit failure", () => {
+  it("C2: reconnect view without this round's user entry waits for an explicit failure", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
     act(() => result.current.send("斷線前的問題"));
@@ -335,7 +376,8 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     expect(result.current.error).toBeNull();
     expect(result.current.pending).toBe(true);
 
-    emit({ type: "error", id: submitId(), message: "Request failed" });
+    emit({ type: "event", event: "run_failed", code: "llm_unavailable" });
+    await act(async () => {});
     expect(result.current.phase).toBe("idle");
     expect(result.current.error).toEqual({ code: "llm_unavailable" });
     expect(result.current.pending).toBe(false);
@@ -350,14 +392,15 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     expect(must(tts.mock.calls[0], "tts call")[0]).toBe("孤兒的答案");
   });
 
-  it("run failure broadcast: id-less error clears pending; ignored when none is pending", () => {
+  it("run failure broadcast: id-less error clears pending; ignored when none is pending", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
-    emit({ type: "error", message: "The model run failed", code: "llm_unavailable" });
+    emit({ type: "event", event: "run_failed", code: "llm_unavailable" });
     expect(result.current.error).toBeNull();
 
     act(() => result.current.send("問題"));
-    emit({ type: "error", message: "The model run failed", code: "llm_unavailable" });
+    emit({ type: "event", event: "run_failed", code: "llm_unavailable" });
+    await act(async () => {});
     expect(result.current.phase).toBe("idle");
     expect(result.current.error).toEqual({ code: "llm_unavailable" });
   });
@@ -366,21 +409,17 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
     act(() => result.current.send("我的問題"));
-    emit({ type: "error", id: "別的操作", message: "x", code: "internal" });
+    emit({ type: "response", id: "別的操作", ok: false, error: { code: "internal_error", message: "x" } });
     expect(result.current.phase).toBe("thinking");
     expect(result.current.pending).toBe(true);
   });
 
-  it("ConversationBusy: error frame carries a code → error state, back to idle", () => {
+  it("ConversationBusy: error frame carries a code → error state, back to idle", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
     act(() => void result.current.send("問題"));
-    emit({
-      type: "error",
-      id: submitId(),
-      message: "Conversation is busy",
-      code: "ConversationBusy",
-    });
+    emit(errorResponse(submitId(), "ConversationBusy"));
+    await act(async () => {});
     expect(result.current.phase).toBe("idle");
     expect(result.current.error).toEqual({ code: "ConversationBusy" });
   });
@@ -418,17 +457,18 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     playExpression.mockRestore();
   });
 
-  it("retryLast: resends the failed input", () => {
+  it("retryLast: resends the failed input", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
     act(() => result.current.send("被打拒的問題"));
     const submitted = agent.sent.filter((raw) => raw.includes("submit"));
     expect(submitted).toHaveLength(1);
-    emit({ type: "error", id: JSON.parse(must(submitted[0], "submit frame")).id, message: "ConversationBusy" });
+    emit(errorResponse(JSON.parse(must(submitted[0], "submit frame")).id, "ConversationBusy"));
+    await act(async () => {});
     act(() => result.current.retryLast());
     const resent = agent.sent.filter((raw) => raw.includes("submit"));
     expect(resent).toHaveLength(2);
-    expect(JSON.parse(must(resent[1], "resent frame"))).toMatchObject({ input: "被打拒的問題" });
+    expect(JSON.parse(must(resent[1], "resent frame"))).toMatchObject({ params: { input: "被打拒的問題" } });
   });
 
   it("retryLast: cleared after a successful answer — no stale input remains", () => {
@@ -527,9 +567,9 @@ describe("useDialogue (autoSend: queued first question)", () => {
     const submits = () =>
       agent.sent
         .map((raw) => clientFrame(raw))
-        .filter((frame): frame is Extract<ClientMessage, { type: "submit" }> => frame?.type === "submit");
+        .filter((frame): frame is Extract<WsRequestFrame, { method: "submit" }> => frame?.method === "submit");
     expect(submits()).toHaveLength(1);
-    expect(must(submits()[0], "first submit").input).toBe("什麼是正義？");
+    expect(must(submits()[0], "first submit").params.input).toBe("什麼是正義？");
     expect(result.current.pending).toBe(true);
     expect(onAutoSent).toHaveBeenCalledTimes(1);
 
@@ -547,7 +587,7 @@ describe("useDialogue (autoSend: queued first question)", () => {
     const submits = () =>
       agent.sent
         .map((raw) => clientFrame(raw))
-        .filter((frame): frame is Extract<ClientMessage, { type: "submit" }> => frame?.type === "submit");
+        .filter((frame): frame is Extract<WsRequestFrame, { method: "submit" }> => frame?.method === "submit");
     expect(submits()).toHaveLength(1);
 
     emit(opsFrame([userEntry(1, "什麼是正義？"), assistantEntry(2, "先想想看")]));
@@ -588,14 +628,14 @@ describe("useDialogue (autoSend: queued first question)", () => {
     const submits = () =>
       agent.sent
         .map((raw) => clientFrame(raw))
-        .filter((frame): frame is Extract<ClientMessage, { type: "submit" }> => frame?.type === "submit");
+        .filter((frame): frame is Extract<WsRequestFrame, { method: "submit" }> => frame?.method === "submit");
     expect(submits()).toHaveLength(1);
 
     act(() => {
       releaseTts?.();
     });
     await waitFor(() => expect(submits()).toHaveLength(2));
-    expect(must(submits()[1], "second submit").input).toBe("第二題");
+    expect(must(submits()[1], "second submit").params.input).toBe("第二題");
   });
 });
 
@@ -604,7 +644,7 @@ describe("useDialogue (session callbacks)", () => {
     const onDisconnect = vi.fn();
     renderHook(() => useDialogue("a_1", "u_1", { onDisconnect }));
     act(() => {
-      agent.options?.onClose?.();
+      agent.options?.onClose?.({ code: 1000 });
     });
     expect(onDisconnect).toHaveBeenCalledTimes(1);
   });
@@ -616,7 +656,8 @@ describe("useDialogue (session callbacks)", () => {
     act(() => {
       expect(result.current.send("問題")).toBe(true);
     });
-    emit({ type: "error", message: "activity finished", code: "ActivityFinished" } satisfies ServerMessage);
+    emit(errorResponse(submitId(), "ActivityFinished"));
+    await act(async () => {});
     expect(onActivityFinished).toHaveBeenCalledTimes(1);
     expect(result.current.error?.code).toBe("ActivityFinished");
   });
@@ -638,26 +679,117 @@ describe("useDialogue (session callbacks)", () => {
   });
 });
 
+describe("useDialogue (v2 settled events)", () => {
+  it("a settled=done event completes the pending round without an error", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => {
+      expect(result.current.send("問題")).toBe(true);
+    });
+    expect(result.current.pending).toBe(true);
+    const operationId = submitOperationId();
+    emit(settledEvent(must(operationId, "submit operationId"), { status: "done", text: "" }));
+    expect(result.current.pending).toBe(false);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("settled=done arriving before the answer's ops speaks the settled text, not the previous round", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("新問題")).toBe(true);
+    });
+    // No ops for the new round have arrived yet when the settlement lands.
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: "權威答案" }));
+    expect(result.current.pending).toBe(false);
+    await waitFor(() =>
+      expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything(), expect.anything()),
+    );
+    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything(), expect.anything());
+  });
+
+  it("a settled=unanswered event fails the pending round with llm_unavailable", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => {
+      expect(result.current.send("問題")).toBe(true);
+    });
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "unanswered", reason: "deadline" }));
+    expect(result.current.phase).toBe("idle");
+    expect(result.current.error).toEqual({ code: "llm_unavailable" });
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("a settled=aborted event clears the pending round without an error", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => {
+      expect(result.current.send("問題")).toBe(true);
+    });
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "aborted" }));
+    expect(result.current.phase).toBe("idle");
+    expect(result.current.error).toBeNull();
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("a settled event for another operation does not touch the in-flight round", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => {
+      expect(result.current.send("問題")).toBe(true);
+    });
+    emit(settledEvent("別的操作", { status: "unanswered", reason: "deadline" }));
+    expect(result.current.phase).toBe("thinking");
+    expect(result.current.pending).toBe(true);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("a 4002 close surfaces the version-mismatch error for the reload prompt", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    act(() => {
+      agent.options?.onClose?.({ code: 4002 });
+    });
+    expect(result.current.error).toEqual({ code: "protocol_version_mismatch" });
+  });
+
+  it("a normal close does not surface the version-mismatch error", () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    act(() => {
+      agent.options?.onClose?.({ code: 1000 });
+    });
+    expect(result.current.error).toBeNull();
+  });
+
+  it("the socket offers the socrates.v2 subprotocol", () => {
+    renderHook(() => useDialogue("a_1", "u_1"));
+    expect(agent.options?.protocols).toBe("socrates.v2");
+  });
+});
+
 describe("useDialogue: discussion conclusion (#433)", () => {
   function markerEntry(id: number, kind: string, data: JsonObject = {}): EntryRecord {
     return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind, data };
   }
 
-  function concludeId(): string | undefined {
-    const frame = clientFrames(agent.sent).find((sent) => sent.type === "conclude");
-    return frame?.type === "conclude" ? frame.id : undefined;
+  function helloEvent(conclusion: ConclusionKind): ServerMessage {
+    return { type: "event", event: "hello", protocol: "socrates.v2", tools: [], conclusion };
+  }
+
+  function concludeId(): string {
+    const frame = clientFrames(agent.sent).find((sent) => sent.method === "conclude");
+    return must(frame, "conclude frame").id;
   }
 
   it("takes the state from hello even when the proposal is outside the view window", () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(helloEvent("proposed"));
     emit(viewFrame([userEntry(80, "繼續"), assistantEntry(81, "好")], 79));
     expect(result.current.conclusion).toBe("proposed");
   });
 
   it("folds live entries: a proposal then an end", () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    emit({ type: "hello", tools: [], conclusion: "open" });
+    emit(helloEvent("open"));
     emit(viewFrame([userEntry(1, "我說完了")]));
     expect(result.current.conclusion).toBe("open");
     emit(opsFrame([userEntry(1, "我說完了"), markerEntry(2, "app.conclusion_proposed")]));
@@ -672,45 +804,47 @@ describe("useDialogue: discussion conclusion (#433)", () => {
     expect(result.current.conclusion).toBe("concluded");
   });
 
-  it("sends conclude once and treats its result as the end", () => {
+  it("sends conclude once and treats its result as the end", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(helloEvent("proposed"));
     emit(viewFrame([markerEntry(1, "app.conclusion_proposed")]));
     act(() => {
       expect(result.current.conclude()).toBe(true);
       expect(result.current.conclude()).toBe(false);
     });
-    const id = must(concludeId(), "conclude id");
-    emit({ type: "result", id, result: true });
+    emit({ type: "response", id: concludeId(), ok: true, method: "conclude", value: { concluded: true } });
+    await act(async () => {});
     expect(result.current.conclusion).toBe("concluded");
     expect(result.current.error).toBeNull();
   });
 
-  it("lets the student press conclude again after the socket dropped before the answer", () => {
+  it("lets the student press conclude again after the socket dropped before the answer", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    emit(helloEvent("proposed"));
     emit(viewFrame([markerEntry(1, "app.conclusion_proposed")]));
     act(() => {
       expect(result.current.conclude()).toBe(true);
     });
     act(() => {
-      agent.options?.onClose?.();
+      agent.options?.onClose?.({ code: 1000 });
     });
-    emit({ type: "hello", tools: [], conclusion: "proposed" });
+    await act(async () => {});
+    emit(helloEvent("proposed"));
     act(() => {
       expect(result.current.conclude()).toBe(true);
     });
-    expect(clientFrames(agent.sent).filter((sent) => sent.type === "conclude")).toHaveLength(2);
+    expect(clientFrames(agent.sent).filter((sent) => sent.method === "conclude")).toHaveLength(2);
   });
 
-  it("a DialogueConcluded refusal ends the discussion instead of raising an error notice", () => {
+  it("a DialogueConcluded refusal ends the discussion instead of raising an error notice", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
-    emit({ type: "hello", tools: [], conclusion: "open" });
+    emit(helloEvent("open"));
     emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
     act(() => {
       result.current.send("還有一件事");
     });
-    emit({ type: "error", id: must(submitId(), "submit id"), message: "ended", code: "DialogueConcluded" });
+    emit(errorResponse(must(submitId(), "submit id"), "DialogueConcluded"));
+    await act(async () => {});
     expect(result.current.conclusion).toBe("concluded");
     expect(result.current.error).toBeNull();
   });

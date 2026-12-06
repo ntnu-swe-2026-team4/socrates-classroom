@@ -17,7 +17,6 @@ import {
 import type { AppEnv } from "../env";
 import {
   createGuestParticipant,
-  displayKindOf,
   ensureParticipant,
   participantOf,
   topicOf,
@@ -86,12 +85,10 @@ export function joinRoutes() {
           await publishClassroom(c.env, classroom.id, "members");
         }
         const participant = finished ? null : await ensureParticipant(c.env.DB, activityId, user, nowIso());
-        const payload: JoinResult = {
-          user,
-          activityId,
-          participantId: participant?.id ?? null,
-          kind: participant ? displayKindOf(participant.kind) : null,
-        };
+        const payload: JoinResult =
+          participant === null
+            ? { kind: "classroom_only", user, activityId }
+            : { kind: "member", user, activityId, participantId: participant.id };
         return c.json(payload);
       }
 
@@ -100,7 +97,7 @@ export function joinRoutes() {
         const participant = await participantOf(c.env.DB, activityId, held.participantId);
         if (participant && participant.user_id === null) {
           await startParticipantSession(c, activityId, participant.id);
-          const payload: JoinResult = { user: null, activityId, participantId: participant.id, kind: "guest" };
+          const payload: JoinResult = { kind: "guest", activityId, participantId: participant.id };
           return c.json(payload);
         }
       }
@@ -110,7 +107,7 @@ export function joinRoutes() {
       if (!name) fail(422, "validation");
       const participant = await createGuestParticipant(c.env.DB, activityId, name, nowIso());
       await startParticipantSession(c, activityId, participant.id);
-      const payload: JoinResult = { user: null, activityId, participantId: participant.id, kind: "guest" };
+      const payload: JoinResult = { kind: "guest", activityId, participantId: participant.id };
       return c.json(payload);
     });
 }

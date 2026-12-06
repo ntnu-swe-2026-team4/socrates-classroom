@@ -9,6 +9,7 @@ import { api } from "@/api";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
+import { viewpointKey } from "@/lib/viewpoint";
 import { setLocale } from "@/i18n";
 import type { User } from "@socrates/contract";
 
@@ -24,7 +25,11 @@ vi.mock("@/api", async (importOriginal) => {
   return { ...actual, api: { ...actual.api, me: calls.me, logout: calls.logout } };
 });
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: { children: ReactNode; to?: string }) => <a href={to ?? "#"}>{children}</a>,
+  Link: ({ children, to, onClick }: { children: ReactNode; to?: string; onClick?: () => void }) => (
+    <a href={to ?? "#"} onClick={onClick}>
+      {children}
+    </a>
+  ),
   useNavigate: () => calls.navigate,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
     select({ location: { pathname: calls.pathname } }),
@@ -88,6 +93,17 @@ test("opening the rail bell shows notices and clears the unread count through th
     fireEvent.keyDown(panel, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "System notices" })).toBeNull();
     expect(await screen.findByRole("button", { name: "Notifications" })).toBeTruthy();
+  } finally {
+    client.clear();
+  }
+});
+
+test("choosing a classrooms view in the rail persists the viewpoint", async () => {
+  const user = userEvent.setup();
+  const client = mountShell(teacher, "/classrooms");
+  try {
+    await user.click(await screen.findByRole("link", { name: "Manage" }));
+    expect(localStorage.getItem(viewpointKey("u1"))).toBe("teaching");
   } finally {
     client.clear();
   }

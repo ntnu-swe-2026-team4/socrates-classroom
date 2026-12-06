@@ -22,6 +22,7 @@ import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
 import { teacherKeyRoutes } from "@socrates/auth/routes/teacher-keys";
 import { adminKeyRoutes } from "@socrates/auth/routes/admin-keys";
 import { adminRoutes } from "@socrates/auth/routes/admin";
+import { usageAdminRoutes, usageTeacherRoutes } from "@socrates/auth/routes/usage";
 import { notificationRoutes } from "@socrates/auth/routes/notifications";
 import { soloRoutes } from "@socrates/dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
@@ -54,6 +55,8 @@ export function createApi() {
     .route("/", teacherKeyRoutes())
     .route("/", adminKeyRoutes())
     .route("/", adminRoutes(adminPorts))
+    .route("/", usageTeacherRoutes())
+    .route("/", usageAdminRoutes())
     .route("/", notificationRoutes())
     .route("/", soloRoutes())
     .route("/", devRoutes());

@@ -1,4 +1,11 @@
-import { createRegistry, Harness, type EntryRecord, type Registry, type UserInput } from "@earendil-works/pi-durable";
+import {
+  createRegistry,
+  Harness,
+  type EntryRecord,
+  type HarnessSettings,
+  type Registry,
+  type UserInput,
+} from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import {
   fauxAssistantMessage,
@@ -28,7 +35,8 @@ import { socratesExtension, type TopicSource } from "./extensions/socrates";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
-import { settlementOf } from "./run-settlement";
+import type { WsSettledOutcome } from "@socrates/contract";
+import { settlementOf, settledOutcomeOf } from "./run-settlement";
 
 export type BtwExtension = Extension;
 
@@ -45,6 +53,20 @@ export interface DialogueRun {
 export interface RunFailure {
   jobId: string;
   expiresAt: number;
+}
+
+export function dialogueHarnessSettings(registry: Registry, except: string): HarnessSettings {
+  return {
+    get extensions() {
+      return registry
+        .snapshot()
+        .installed()
+        .filter((extension) => extension.name !== except);
+    },
+    retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
+    compaction: { enabled: false },
+    afterFailedRun: "continue",
+  };
 }
 
 export function failureKey(session: string): string {
@@ -107,16 +129,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
           models: endpoint.models,
           registry,
           onWake,
-          settings: {
-            get extensions() {
-              return registry
-                .snapshot()
-                .installed()
-                .filter((extension) => extension.name !== btwName);
-            },
-            retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 },
-            afterFailedRun: "continue",
-          },
+          settings: dialogueHarnessSettings(registry, btwName),
           onReport: (report) =>
             console.warn("[pi]", report.kind, report.error instanceof Error ? report.error.name : typeof report.error),
         },
@@ -140,6 +153,7 @@ export class RunDeadlineTracker {
   readonly #storage: DurableObjectStorage;
   readonly #harness: PiHarness;
   readonly #notifyRunFailure: (session: string, jobId: string) => void;
+  readonly #notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void;
   readonly #runChecks = new Map<string, Promise<void>>();
   readonly #sessionGates = new Map<string, Promise<unknown>>();
 
@@ -148,11 +162,13 @@ export class RunDeadlineTracker {
     storage: DurableObjectStorage,
     harness: PiHarness,
     notifyRunFailure: (session: string, jobId: string) => void,
+    notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void,
   ) {
     this.#getLifecycle = getLifecycle;
     this.#storage = storage;
     this.#harness = harness;
     this.#notifyRunFailure = notifyRunFailure;
+    this.#notifySettled = notifySettled;
   }
 
   get lifecycle(): Lifecycle {
@@ -205,8 +221,15 @@ export class RunDeadlineTracker {
     if (run === null) return;
     const { session, operationId } = run;
     const handle = this.#harness.session(session);
+    let deadlineHit = false;
     const wait = new AbortController();
-    const timer = setTimeout(() => wait.abort(), Math.max(1_000, job.time - Date.now()));
+    const timer = setTimeout(
+      () => {
+        deadlineHit = true;
+        wait.abort();
+      },
+      Math.max(1_000, job.time - Date.now()),
+    );
     const result = await handle
       .wait(operationId, wait.signal)
       .catch(() => undefined)
@@ -218,6 +241,7 @@ export class RunDeadlineTracker {
         await this.lifecycle.jobs.cancel(job.id);
         return;
       }
+      this.#notifySettled(session, operationId, settledOutcomeOf(result, deadlineHit));
       if (settlement === "failed") {
         this.#storage.kv.put(failureKey(session), {
           jobId: job.id,
@@ -241,7 +265,8 @@ export class RunDeadlineTracker {
     return await this.#withSession(handle.id, async () => {
       const olderJobs = this.runDeadlineJobs(handle.id);
       const receipt = await handle.submit(input, { ...options, operationId });
-      if (!receipt.accepted) return receipt;
+      // An idempotent re-ack (operationId submitted before) also gets a deadline job: its settle waits on the
+      // stored or in-flight operation, so the re-acking client still receives exactly one settled event.
       const job = await this.lifecycle.jobs.push({
         fn: RUN_DEADLINE_JOB,
         time: Date.now() + RUN_TIMEOUT_MS,
@@ -305,13 +330,18 @@ function textOf(content: Message["content"]): string {
     .join("");
 }
 
+export function entryTextOf(entry: { model?: readonly Message[] }): string {
+  return textOf(entry.model?.[0]?.content ?? "");
+}
+
+export function entryTimestampOf(entry: { model?: readonly Message[] }): number | undefined {
+  const timestamp = entry.model?.[0]?.timestamp;
+  return typeof timestamp === "number" && Number.isFinite(timestamp) ? timestamp : undefined;
+}
+
 export interface TranscriptReadout {
   messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
   violations: Array<{ turn: number; type: ViolationType; excerpt: string }>;
-}
-
-function entryText(entry: { model?: readonly Message[] }): string {
-  return textOf(entry.model?.[0]?.content ?? "");
 }
 
 export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout {
@@ -321,9 +351,9 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
   for (const entry of items) {
     if (entry.kind === "pi.user") {
       turn += 1;
-      messages.push({ role: "user", turn, text: entryText(entry) });
+      messages.push({ role: "user", turn, text: entryTextOf(entry) });
     } else if (entry.kind === "pi.assistant") {
-      messages.push({ role: "assistant", turn, text: entryText(entry) });
+      messages.push({ role: "assistant", turn, text: entryTextOf(entry) });
     } else if (entry.kind === "app.violation") {
       const data = entry.data;
       const type =

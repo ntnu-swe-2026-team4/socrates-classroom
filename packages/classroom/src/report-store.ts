@@ -1,62 +1,74 @@
-import type { ClassReport } from "@socrates/contract";
+import {
+  type ClassReport,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+  type StoredStudentReports,
+} from "@socrates/contract";
+import { z } from "zod";
 import { type Db, one, run } from "@socrates/lib";
 
-export const REPORT_STATUSES = ["pending", "ready", "partial", "failed"] as const;
+export const REPORT_STATUSES = ["generating", "pending", "ready", "partial", "failed"] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 export type ReportStatusOrNone = ReportStatus | "none";
 
 export type ReportOutcome = { kind: "ready"; classReport: ClassReport } | { kind: "partial" };
 
-export type ReportReset = "reset" | "already_ready";
+export type ReportRunBegin = { status: "reset"; episode: number } | { status: "already_ready" };
 
 const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus[]> = {
   none: ["pending"],
-  pending: ["ready", "partial", "failed", "pending"],
+  pending: ["generating", "ready", "partial", "failed", "pending"],
+  generating: ["ready", "partial", "failed", "pending", "generating"],
   ready: [],
   partial: ["pending"],
   failed: ["pending"],
 };
 
+export async function markReportGenerating(db: Db, activityId: string, episode: number, at: string): Promise<void> {
+  await run(
+    db,
+    `UPDATE reports SET status = 'generating', started_at = COALESCE(started_at, $at)
+     WHERE activity_id = $id AND run_episode = $episode AND status IN ('pending', 'generating')`,
+    { id: activityId, episode, at },
+  );
+}
+
 export function isReportStatusTransition(from: ReportStatusOrNone, to: ReportStatus): boolean {
   return LEGAL_REPORT_TRANSITIONS[from].includes(to);
 }
 
-export function isTerminalReportStatus(status: string): status is Exclude<ReportStatus, "pending"> {
+export function isTerminalReportStatus(status: string): status is Exclude<ReportStatus, "pending" | "generating"> {
   return status === "ready" || status === "partial" || status === "failed";
 }
 
-// Every write stamps the run's episode, and every completion guards on it, so a
-// superseded run loses its D1 CAS even after a rerun resets status to pending.
-export async function resetReport(db: Db, activityId: string, episode: number, at: string): Promise<ReportReset> {
-  const written = await run(
+export interface CompletedReportData {
+  topicTitle: string;
+  students: StoredStudentReports;
+}
+
+export async function beginReportRun(db: Db, activityId: string, at: string): Promise<ReportRunBegin> {
+  const row = await one<{ run_episode: number }>(
     db,
     `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
-     VALUES ($id, 'pending', $episode, $at, $at)
+     VALUES ($id, 'pending', 1, $at, $at)
      ON CONFLICT(activity_id) DO UPDATE SET
-       status = 'pending', run_episode = $episode, teacher_report = NULL, student_reports = NULL, updated_at = $at
-     WHERE reports.status <> 'ready'`,
-    { id: activityId, episode, at },
+       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, updated_at = $at
+     WHERE reports.status <> 'ready'
+     RETURNING run_episode`,
+    { id: activityId, at },
   );
-  if ((written.meta.changes ?? 0) > 0) return "reset";
-  const row = await one<{ status: string }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
-    id: activityId,
-  });
-  return row?.status === "ready" ? "already_ready" : "reset";
+  if (row) return { status: "reset", episode: row.run_episode };
+  return { status: "already_ready" };
 }
 
 export async function failPendingReport(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {
   const written = await run(
     db,
     `UPDATE reports SET status = 'failed', teacher_report = NULL, student_reports = NULL, updated_at = $at
-     WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode`,
+     WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
     { id: activityId, episode, at },
   );
   return (written.meta.changes ?? 0) > 0;
-}
-
-export interface CompletedReportData {
-  topicTitle: string;
-  students: string;
 }
 
 export async function completeReport(
@@ -67,15 +79,14 @@ export async function completeReport(
   data: CompletedReportData,
   at: string,
 ): Promise<boolean> {
-  const teacher = JSON.stringify({
-    topicTitle: data.topicTitle,
-    classReport: outcome.kind === "ready" ? outcome.classReport : null,
-  });
+  const classReport = outcome.kind === "ready" ? outcome.classReport : null;
+  const teacher = JSON.stringify(z.encode(StoredTeacherReportCodec, { topicTitle: data.topicTitle, classReport }));
+  const students = JSON.stringify(z.encode(StoredStudentReportsCodec, data.students));
   const written = await run(
     db,
     `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, updated_at = $at
-     WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode`,
-    { id: activityId, episode, status: outcome.kind, teacher, students: data.students, at },
+     WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
+    { id: activityId, episode, status: outcome.kind, teacher, students, at },
   );
   return (written.meta.changes ?? 0) > 0;
 }

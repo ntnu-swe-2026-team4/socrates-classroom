@@ -84,6 +84,16 @@ const expandRow = async () => {
   await screen.findByRole("button", { name: "Delete provider" });
 };
 
+test("#471: the key field hints at no particular provider's key format", async () => {
+  renderKeys();
+  await expandRow();
+  const field = screen.getByLabelText("Replace key");
+  expect(field.getAttribute("placeholder")).toBe("Paste the key your provider gave you");
+  for (const input of document.querySelectorAll("input[placeholder]")) {
+    expect(input.getAttribute("placeholder")).not.toMatch(/^sk-/);
+  }
+});
+
 test("deleting a provider asks for confirmation and only then calls the API", async () => {
   renderKeys();
   await expandRow();

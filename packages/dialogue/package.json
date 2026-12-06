@@ -10,7 +10,7 @@
     "./extensions/avatar/index": "./src/extensions/avatar/index.ts",
     "./extensions/judgment/classify": "./src/extensions/judgment/classify.ts",
     "./extensions/socrates": "./src/extensions/socrates.ts",
-    "./live-progress-types": "./src/live-progress-types.ts",
+    "./read-model": "./src/read-model.ts",
     "./profiles": "./src/profiles.ts",
     "./prompts/*.md": "./src/prompts/*.md",
     "./prompts/assemble": "./src/prompts/assemble.ts",
@@ -41,6 +41,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }

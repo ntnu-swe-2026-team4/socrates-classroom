@@ -6,12 +6,15 @@
   "exports": {
     "./classroom-events": "./src/classroom-events.ts",
     "./env": "./src/env.ts",
-    "./extensions/report-submit": "./src/extensions/report-submit.ts",
     "./profiles": "./src/profiles.ts",
     "./prompts/*.md": "./src/prompts/*.md",
     "./prompts/inputs": "./src/prompts/inputs.ts",
-    "./report-runner": "./src/report-runner.ts",
+    "./report-faux": "./src/report-faux.ts",
+    "./report-launch": "./src/report-launch.ts",
+    "./report-pipeline": "./src/report-pipeline.ts",
     "./report-store": "./src/report-store.ts",
+    "./report-submit": "./src/report-submit.ts",
+    "./report-workflow": "./src/report-workflow.ts",
     "./routes/activity": "./src/routes/activity.ts",
     "./routes/classroom-calendar": "./src/routes/classroom-calendar.ts",
     "./routes/classroom-community": "./src/routes/classroom-community.ts",
@@ -23,6 +26,7 @@
     "./routes/topic-translation-admin": "./src/routes/topic-translation-admin.ts",
     "./routes/topics": "./src/routes/topics.ts",
     "./services/activity-live": "./src/services/activity-live.ts",
+    "./services/chat-transcripts": "./src/services/chat-transcripts.ts",
     "./services/members": "./src/services/members.ts",
     "./services/settings": "./src/services/settings.ts",
     "./services/topic-translation-jobs": "./src/services/topic-translation-jobs.ts",
@@ -41,9 +45,12 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
+    "test": "vitest run",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }
