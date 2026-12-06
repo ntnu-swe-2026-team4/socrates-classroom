@@ -50,6 +50,7 @@ import {
   resumeSession,
   sealAccountToken,
   sealPayload,
+  secureCookie,
   sendEmailChangeNoticeEmail,
   sendEmailChangeVerifyEmail,
   sendEmailVerificationEmail,
@@ -309,7 +310,7 @@ async function beginOAuth(c: Ctx, provider: OAuthProvider, draft: OAuthPendingDr
   };
   setCookie(c, OAUTH_COOKIE, await sealPayload({ env: c.env }, pending), {
     httpOnly: true,
-    secure: true,
+    secure: secureCookie(c),
     sameSite: "Lax",
     path: OAUTH_COOKIE_PATH,
     maxAge: OAUTH_TTL_SECONDS,
@@ -761,7 +762,7 @@ export function authRoutes(ports: IdentityPorts) {
       const provider = c.req.param("provider");
       if (!isOAuthProvider(provider)) fail(404, "not_found");
       const pending = readOAuthPending(await openPayload({ env: c.env }, getCookie(c, OAUTH_COOKIE)));
-      deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH, secure: true });
+      deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH, secure: secureCookie(c) });
       const returnTo = pending && pending.intent !== "login" ? safeReturnTo(pending.returnTo) : undefined;
       const failed = (code: ErrorCode) => oauthFailure(c, code, returnTo);
       const state = c.req.query("state");

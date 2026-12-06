@@ -1,6 +1,6 @@
 # API 契約
 
-> 更新日期：2026-12-03
+> 更新日期：2026-12-04
 > 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
 > 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
 > 結構化規格由程式生成：`docs/reference/openapi.json`（OpenAPI 3.1，HTTP）與 `docs/reference/asyncapi.json`（AsyncAPI 3.0，`socrates.v2` WS）由 `pnpm specs:gen` 從 `packages/contract` 產生，`pnpm specs:check` 於 CI 強制零漂移；本文件僅保留語義說明（auth／cookie／限流／錯誤語意），欄位形狀以生成規格為準。
@@ -22,6 +22,8 @@
 | 型別共享 | `createApi`（`apps/server/src/app.ts`）→ `AppEnv`-erased `RpcApi`（`apps/server/src/rpc.ts`）；web 端消費 declaration 產物 `hc<RpcApi>("/api")`（R6）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 登入方式變更另有短效 sudo cookie `socrates_reauth`（`HttpOnly`、`SameSite=Lax`、`Secure`、path `/api`、10 分鐘；#138，§2.4），一般登入不核發，登出清除，`session_version` 變更即失效。登入方式管理的 per-IP 限流為 `oauth` 30、`reauth` 10、`identity-bind` 10、`identity-unbind` 10 次／分鐘。
+
+Cookie transport policy：`socrates_session`、`socrates_participant`、`socrates_reauth` 與 `socrates_oauth` 的 `Secure` MUST 預設啟用。僅當 `ENVIRONMENT=dev`、request scheme 為 `http:` 且 hostname 為 `localhost`、`127.0.0.1` 或 `[::1]` 時省略 `Secure`，供 Safari 等瀏覽器在本機測試。`HttpOnly` 與 `SameSite=Lax` MUST 維持啟用。
 
 所有 `/api/*` 回應預設 `Cache-Control: private, no-store`，包含錯誤回應；個別 route 可顯式覆寫。`/health` 與 static assets 不套用此預設值。
 
