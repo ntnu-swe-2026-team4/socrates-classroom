@@ -48,7 +48,7 @@ function updateFlags(students: StudentLive[], previous = new Map<string, string>
 
 export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: boolean }) {
   const { t, locale } = useI18n();
-  const { students, asOf, finishedAt } = snapshot;
+  const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
@@ -98,7 +98,7 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
           {t("live_roster_title")}
         </h2>
         <p className="text-xs text-ink-soft">
-          {t(finishedAt ? "live_ended" : stale ? "live_stale" : "live_updated", { time })}
+          {t(lifecycle === "finished" ? "live_ended" : stale ? "live_stale" : "live_updated", { time })}
         </p>
       </div>
 
