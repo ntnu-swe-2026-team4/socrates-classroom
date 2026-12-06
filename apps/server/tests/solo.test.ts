@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
-import { routeAgentRequest } from "agents";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
@@ -12,7 +11,7 @@ import { all, batch } from "@socrates/lib/d1";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { z } from "zod";
-import { frames, isEventOf, isHelloEvent, latestView, str } from "./helpers";
+import { routeAgentRequest, frames, isEventOf, isHelloEvent, latestView, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -364,7 +363,7 @@ describe("Solo chat WebSocket communication", () => {
     }
   });
 
-  it("a transient verification failure closes the socket with 1011 (not 1008) and reconnect recovers", async () => {
+  it("a transient verification failure at upgrade closes with 1011 (not 1008) and reconnect recovers", async () => {
     const created = await call("/api/solo/threads", {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: userCookie },
@@ -374,14 +373,9 @@ describe("Solo chat WebSocket communication", () => {
     const { id } = SoloThreadSchema.parse(await created.json());
     const thread = `${userId}:${id}`;
 
-    const socket = await connectSolo(thread, userCookie);
     const originalDb = env.DB;
+    let socket: WebSocket | undefined;
     try {
-      const rx = frames(socket);
-      await rx.until((messages) => messages.some(isHelloEvent));
-      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
-      await rx.until((messages) => messages.some(isEventOf("view")));
-
       Object.defineProperty(env, "DB", {
         value: {
           prepare: () => {
@@ -389,13 +383,11 @@ describe("Solo chat WebSocket communication", () => {
           },
         },
       });
-
-      socket.send(
-        JSON.stringify({ id: "outage", method: "submit", params: { input: "還在嗎？" } } satisfies WsRequestFrame),
-      );
+      const failing = await connectSolo(thread, userCookie);
+      socket = failing;
       const closeCode = new Promise<number | null>((resolve) => {
         const bail = setTimeout(() => resolve(null), 8_000);
-        socket.addEventListener(
+        failing.addEventListener(
           "close",
           (event) => {
             clearTimeout(bail);
@@ -405,10 +397,9 @@ describe("Solo chat WebSocket communication", () => {
         );
       });
       expect(await closeCode).toBe(1011);
-      expect(rx.list.some((m) => m.type === "event" && m.event === "run_failed")).toBe(false);
     } finally {
       Object.defineProperty(env, "DB", { value: originalDb });
-      socket.close();
+      socket?.close();
     }
 
     const recovered = await connectSolo(thread, userCookie);

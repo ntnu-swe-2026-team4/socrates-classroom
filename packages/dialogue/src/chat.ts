@@ -4,20 +4,11 @@ import { DurableObject } from "cloudflare:workers";
 import { Lifecycle, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import {
-  SESSION_COOKIE,
-  PARTICIPANT_COOKIE,
-  accountState,
-  cookieValue,
-  lookupParticipant,
-  lookupSession,
-} from "@socrates/lib";
+import { one, PRINCIPAL_HEADER, parsePrincipal, normalizeLang, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
-import { one } from "@socrates/lib";
-import { ApiError, type Lang } from "@socrates/contract";
-import { normalizeLang } from "@socrates/lib";
+import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
@@ -43,11 +34,6 @@ class ActivityFinishedError extends Error {
 export interface ChatPorts {
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
   readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
-  readonly participantOf: (
-    db: D1Database,
-    activityId: string,
-    participantId: string,
-  ) => Promise<{ kind: "member" | "guest" | "teacher"; user_id: string | null } | null>;
 }
 
 export class Chat extends DurableObject<DialogueEnv> {
@@ -77,7 +63,7 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
-      const identity = await this.authorize(request);
+      const identity = this.principalOf(request);
       if (identity) await this.rememberStudentLang(request, identity);
       return identity;
     },
@@ -87,8 +73,8 @@ export class Chat extends DurableObject<DialogueEnv> {
       this.conclusion.assertOpen();
       return forkBtw(this.core.harness, this.core.btw);
     },
-    revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
+    connectionsOf: () => this.webSockets.getConnections(),
     conclude: async () => {
       const at = await this.conclusion.conclude();
       await this.projection.schedule();
@@ -100,13 +86,11 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
   readonly projection: TurnProjection;
-  readonly #participantOf: ChatPorts["participantOf"];
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
-    this.#participantOf = ports.participantOf;
     this.#teacherOfActivity = ports.teacherOfActivity;
     this.#activityTopicText = ports.activityTopicText;
     this.projection = new TurnProjection(
@@ -134,7 +118,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   async onStart(): Promise<void> {
-    await this.sockets.reattach(this.webSockets.getConnections(), (identity) => this.reverify(identity));
+    await this.sockets.reattach(this.webSockets.getConnections(), (identity) => this.revalidate(identity));
     for (const job of this.lifecycle.jobs.list()) {
       if (job.fn === RUN_DEADLINE_JOB) this.ctx.waitUntil(this.tracker.checkRun(job));
     }
@@ -182,7 +166,7 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
     const lang = new URL(request.url).searchParams.get("lang");
-    if (!lang || !/^(zh|en|es)\b/i.test(lang) || !(await this.canSubmit(identity))) return;
+    if (!lang || !/^(zh|en|es)\b/i.test(lang) || !this.canSubmit(identity)) return;
     await this.ctx.storage.put(STUDENT_LANG_KEY, normalizeLang(lang));
   }
 
@@ -205,75 +189,40 @@ export class Chat extends DurableObject<DialogueEnv> {
     });
   }
 
-  private participantPort(db: D1Database, activityId: string, participantId: string) {
-    return this.#participantOf(db, activityId, participantId);
-  }
-
-  private async canSubmit(identity: SocketIdentity): Promise<boolean> {
+  /**
+   * The only identity source: the edge-injected principal, already verified
+   * against cookies and classroom rows in the Worker. The DO just binds the
+   * grant to its own thread name — a mismatched or missing principal is
+   * anonymous, never trusted.
+   */
+  private principalOf(request: Request): SocketIdentity | null {
     const name = parseChatThreadName(this.ctx.id.name);
-    if (!name || identity.participantId !== name.participantId) return false;
-    const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
-    if (!participant) return false;
-    return identity.kind === "member" ? participant.user_id === identity.userId : participant.user_id === null;
-  }
-
-  private async authorize(request: Request): Promise<SocketIdentity | null> {
-    const raw = decodeURIComponent(new URL(request.url).pathname.split("/chat/").at(-1) ?? "");
-    const name = parseChatThreadName(raw);
     if (!name) return null;
-    const cookie = request.headers.get("Cookie") ?? "";
-    const lookup = await lookupSession(this.env, cookieValue(cookie, SESSION_COOKIE));
-    if (lookup.kind === "ok") {
-      if (!lookup.session.user.emailVerified) return null;
-      const identity: SocketIdentity = {
-        kind: "member",
-        userId: lookup.session.user.id,
-        participantId: name.participantId,
-        version: lookup.session.version,
-      };
-      return (await this.activityPermitsThread(name.activityId, name.participantId, lookup.session.user.id))
-        ? identity
-        : null;
-    }
-    if (lookup.kind !== "missing") return null;
-    const held = await lookupParticipant(this.env, cookieValue(cookie, PARTICIPANT_COOKIE));
-    if (!held || held.activityId !== name.activityId || held.participantId !== name.participantId) return null;
-    const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
-    if (participant?.kind !== "guest" || participant.user_id !== null) return null;
-    return { kind: "guest", participantId: name.participantId };
+    const principal: Principal | null = parsePrincipal(request.headers.get(PRINCIPAL_HEADER));
+    if (!principal || principal.grantedFor !== this.ctx.id.name) return null;
+    if (principal.kind === "guest") return { kind: "guest", participantId: name.participantId };
+    return {
+      kind: "member",
+      userId: principal.userId,
+      participantId: name.participantId,
+      version: principal.version,
+      expiresAt: principal.expiresAt,
+      maySubmit: principal.maySubmit,
+    };
   }
 
-  private async reverify(identity: SocketIdentity): Promise<ReverifyOutcome> {
+  private canSubmit(identity: SocketIdentity): boolean {
     const name = parseChatThreadName(this.ctx.id.name);
-    if (!name || identity.participantId !== name.participantId) return "revoked";
-    try {
-      if (identity.kind === "guest") {
-        const participant = await this.participantPort(this.env.DB, name.activityId, name.participantId);
-        return participant?.kind === "guest" && participant.user_id === null ? "member" : "revoked";
-      }
-      const state = await accountState(this.env.DB, identity.userId);
-      if (!state || state.disabled || state.version !== identity.version) return "revoked";
-      return (await this.activityPermitsThread(name.activityId, name.participantId, identity.userId))
-        ? "member"
-        : "revoked";
-    } catch (error) {
-      return error instanceof ApiError ? "revoked" : "error";
-    }
+    return (
+      name !== null &&
+      identity.participantId === name.participantId &&
+      (identity.kind === "guest" || identity.maySubmit)
+    );
   }
 
-  private async activityPermitsThread(activityId: string, participantId: string, userId: string): Promise<boolean> {
-    const matching = await one(
-      this.env.DB,
-      `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
-       LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.id = $pid
-       WHERE a.id = $aid AND (c.teacher_id = $uid OR (
-         a.mode = 'live' AND p.user_id = $uid AND (p.kind = 'guest' OR EXISTS (
-           SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid
-         ))
-       ))`,
-      { aid: activityId, pid: participantId, uid: userId },
-    );
-    return matching !== null;
+  private revalidate(identity: SocketIdentity): ReverifyOutcome {
+    const name = parseChatThreadName(this.ctx.id.name);
+    return name && identity.participantId === name.participantId ? "member" : "revoked";
   }
 
   async disconnectMember(userId: string): Promise<void> {

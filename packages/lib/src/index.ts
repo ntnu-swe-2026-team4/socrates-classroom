@@ -6,4 +6,5 @@ export * from "./mail";
 export * from "./mail-types";
 export * from "./messages";
 export * from "./pagination";
+export * from "./principal";
 export * from "./session";

@@ -1,17 +1,11 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import {
-  type ConclusionState,
-  conclusionOf,
-  SOCRATES_WS_PROTOCOL,
-  type ServerMessage,
-  transition,
-} from "@socrates/contract";
+import { type ConclusionState, conclusionOf, type ServerMessage, transition } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import {
+  agentUpgrade,
   call,
   classroomWithActivity,
   cookieOf,
@@ -25,6 +19,7 @@ import {
   resultFrameOf,
   rows,
   str,
+  upgradedWebSocket,
 } from "./helpers";
 
 const migrations = inject("d1Migrations");
@@ -35,17 +30,9 @@ let soloCookie: string;
 let teacherCookie: string;
 let liveActivityId: string;
 
+/** WS tests go through the real worker entry so the edge principal hook runs, as in production. */
 async function connect(path: string, cookie: string): Promise<WebSocket> {
-  const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/${path}`, {
-      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
-    }),
-    env,
-  );
-  expect(response?.status).toBe(101);
-  const socket = must(response?.webSocket, "dialogue websocket");
-  socket.accept();
-  return socket;
+  return upgradedWebSocket(await agentUpgrade(`/agents/${path}`, cookie), "dialogue websocket");
 }
 
 async function open(path: string, cookie: string) {
