@@ -6,13 +6,14 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 
 ### 1. Guides (`docs/guides/`) — task-oriented
 
-| Domain                                                            | Single source           | Update when                                                      |
-| ----------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| Local development (setup, secrets, commands, DB, mock)            | `guides/development.md` | when dev commands, prerequisites, or local behavior changes      |
-| Cloudflare `cf` CLI, multi-env deploy, secrets & CI/CD            | `guides/deployment.md`  | when the `cf` workflow, environments, or CI/CD changes           |
-| Third-party SSO setup (Google / Facebook OAuth)                   | `guides/sso.md`         | when OAuth providers, redirect URIs, or secret rotation changes  |
-| Product overview, quickstart & entry portal                       | `../README.md`          | when product positioning, top-level stack, or entry links change |
-| Contribution workflow (issue-first, PR, docs sync & release flow) | `../CONTRIBUTING.md`    | when the contribution or release workflow changes                |
+| Domain                                                            | Single source            | Update when                                                        |
+| ----------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------ |
+| Local development (setup, secrets, commands, DB, mock)            | `guides/development.md`  | when dev commands, prerequisites, or local behavior changes        |
+| Cloudflare `cf` CLI, multi-env deploy, secrets & CI/CD            | `guides/deployment.md`   | when the `cf` workflow, environments, or CI/CD changes             |
+| Third-party SSO setup (Google / Facebook OAuth)                   | `guides/sso.md`          | when OAuth providers, redirect URIs, or secret rotation changes    |
+| Product overview, quickstart & entry portal                       | `../README.md`           | when product positioning, top-level stack, or entry links change   |
+| Contribution workflow (issue-first, PR, docs sync & release flow) | `../CONTRIBUTING.md`     | when the contribution or release workflow changes                  |
+| UI review checklist (critical paths, RWD, i18n, a11y, perf)       | `guides/ui-checklist.md` | when UI quality gates, route paths, or tooling expectations change |
 
 ### 2. Architecture (`docs/architecture/`) — understanding-oriented
 
@@ -59,7 +60,8 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 - **Formatting**: Biome formats Markdown — after `pnpm format`, you MUST verify tables and semantics survived.
 - **Dates**: MUST NOT write ambiguous dates. Doc dates, verification stamps, and changelog entries MUST use `YYYY-MM-DD`; a year-month alone is unverifiable, and "recently"/"lately" is not a date.
 - **Diagrams**: MUST use Mermaid (`flowchart` / `sequenceDiagram` / `stateDiagram`, etc.) and MUST NOT use ASCII art.
-- **Automated check**: run `pnpm docs:check` (enforced in CI `.github/actions/gate/action.yml`) to verify recursive SSOT map coverage, `docs/README.md` index parity, relative link/anchor validity, retired path bans, and pure-English `AGENTS.md` files.
+- **Images**: docs MUST NOT contain image assets or committed screenshots. Review evidence media (screenshots, recordings, GIFs of verification runs) MUST NOT be committed to the repository — paste them directly into the PR (GitHub attachment upload), and reference them only by that hosted URL when needed. MUST NOT add evidence image files (`*.png` / `*.jpg` / `*.gif` / `*.webp` used as PR screenshots or verification artifacts) under `docs/` or any other tracked directory; the `docs/assets/` directory MUST NOT be recreated. This does NOT exempt or remove legitimate application assets that ship to users (e.g. `public/story/`, `apps/web/src/assets/`) — those follow their owning module's rules.
+- **Automated check**: run `pnpm docs:check` (enforced in CI `.github/workflows/ci.yml`, reused by `deploy.yml` via `workflow_call`) to verify recursive SSOT map coverage, `docs/README.md` index parity, relative link/anchor validity, retired path bans, and pure-English `AGENTS.md` files.
 
 ## Language
 

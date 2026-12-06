@@ -49,15 +49,17 @@ cf --version
 
 `apps/web/cloudflare.config.ts`——TypeScript 設定，取代 `wrangler.jsonc`。本專案使用的鍵：
 
-| 鍵                                                                                          | 本專案值                                                                                                          |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `worker.entrypoint`                                                                         | `../server/src/index.ts`（Worker 原始碼在 apps/server）                                                           |
-| `worker.compatibilityDate / Flags`                                                          | `2026-11-01` / `nodejs_compat`                                                                                    |
-| `worker.env.DB`                                                                             | `bindings.d1({ name: "socrates", id: <固定 UUID> })`                                                              |
-| `worker.env.AI`                                                                             | `bindings.ai({})`（dev 設 `CF_REMOTE_AI=true` 時 `dev.remote: true`）                                             |
-| `worker.env.Chat / SoloChat / ClassroomEvents / ReportRunner / RateLimiter / RoutingLedger` | `bindings.durableObject({ worker, exportName })`                                                                  |
-| `worker.exports`                                                                            | `exports.durableObject({ storage: "sqlite" })`——**取代 wrangler 的 migrations**                                   |
-| `worker.env.*`（text/secret）                                                               | vars 與 secrets 宣告（dev：`.dev.vars` 存在時整檔優先，否則 `loadEnv` 讀 `.env.local` override——見下方 §Secrets） |
+| 鍵                                                                           | 本專案值                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `worker.entrypoint`                                                          | `../server/src/index.ts`（Worker 原始碼在 apps/server）                                                                                                                              |
+| `worker.compatibilityDate / Flags`                                           | `2026-11-01` / `nodejs_compat`                                                                                                                                                       |
+| `worker.env.DB`                                                              | `bindings.d1({ name: "socrates", id: <固定 UUID> })`                                                                                                                                 |
+| `worker.env.AI`                                                              | `bindings.ai({})`（dev 設 `CF_REMOTE_AI=true` 時 `dev.remote: true`）                                                                                                                |
+| `worker.env.Chat / SoloChat / ClassroomEvents / RateLimiter / RoutingLedger` | `bindings.durableObject({ worker, exportName })`                                                                                                                                     |
+| `worker.env.REPORT_WORKFLOW`                                                 | `bindings.workflow({ name, worker, exportName: "ReportWorkflow" })`                                                                                                                  |
+| `worker.exports`                                                             | `exports.durableObject({ storage: "sqlite" })`＋`exports.workflow({ name })`——**取代 wrangler 的 migrations**                                                                        |
+| `worker.exports.ReportRunner`                                                | `exports.durableObject({ state: "deleted" })`——退役 tombstone（#531），刪除舊 DO namespace 與其 storage；namespace 清空後 cf 會在 reconciliation 輸出標註 stale、可從 `exports` 移除 |
+| `worker.env.*`（text/secret）                                                | vars 與 secrets 宣告（dev：`.dev.vars` 存在時整檔優先，否則 `loadEnv` 讀 `.env.local` override——見下方 §Secrets）                                                                    |
 
 注意：
 
@@ -82,7 +84,7 @@ cf --version
 `cf dev` = Vite（`@cloudflare/vite-plugin`）+ 本地 workerd：D1/R2 是本地模擬、`AI` binding 以 `dev.remote` 打真實 Workers AI。
 
 - 單一 server：`http://localhost:5173`（SPA 與 `/api` 同源，workerd 跑在 vite 內）
-- 首次啟動 D1 是空的：`pnpm seed`（走 `POST /api/dev/seed`，需 `SEED_TOKEN` 與 `ENVIRONMENT=dev`）
+- 需要示範帳號與教室時，依[開發指南](development.md#fixture-與-dev-操作台130)執行 `pnpm seed`
 - `cf dev` 會偵測 `cloudflare.config.ts` 的變更
 
 ## 建置與部署
@@ -101,6 +103,7 @@ cf deploy --prebuilt --mode production --secrets-file .env.production.local
 - dry-run 驗證（免憑證，fork PR 安全）：`cf deploy --prebuilt --mode production --dry-run`
 - 前端是同一 Worker 的 Static Assets——不需要另外的靜態部署
 - 團隊日常部署走 CI（push main）；手動 deploy 僅用於緊急修補——先確認本地 HEAD 與 main 一致
+- **退役 Durable Object class（#531）**：`exports` 是宣告式對帳——namespace 已 provision 但 `exports` 無對應 entry 時，deploy 會以 `orphaned_provisioned_namespace` 拒絕；`deleted` tombstone 才會刪除 namespace（**永久銷毀其 storage，不可回滾**，rollback 不能跨 lifecycle change）。#531 的 `ReportRunner` tombstone 首次 deploy 即套用：其 DO storage 只持有 run 機器（episode／attempts／axes 快取），報告本體一直在 D1 `reports`，刪除不失資料；tombstone 變 stale 後依 reconciliation 輸出移除 entry
 
 ## D1 migrations
 
@@ -137,7 +140,7 @@ Google／Facebook 登入另需 text binding `GOOGLE_CLIENT_ID`／`FACEBOOK_APP_I
 cf deploy --prebuilt --mode production --secrets-file .env.production.local
 ```
 
-平台 LLM 憑證不在 secrets——provider 憑證走 `providers.config.yaml` 宣告的 env 名（`packages/gateway/src/endpoint.ts` 的 `envSecretOf` 只解析 YAML 裡宣告的名字）；teacher keys 是老師自填、加密落 D1。**注意**：`--secrets-file` 只上傳 secrets，不設 text bindings——`DGX_BASE_URL` 等 text bindings 的 production 值來自 config 本身（預設空＝該腿跳過）。完整規則與新增 provider 腿的步驟見 [`reference/providers.md`](../reference/providers.md#10-設定與運維)。
+平台 LLM 憑證不在 secrets——provider 憑證走 `providers.config.yaml` 宣告的 env 名（`packages/gateway/src/endpoint.ts` 的 `envSecretOf` 只解析 YAML 裡宣告的名字）；teacher keys 是老師自填、加密落 D1。**注意**：`--secrets-file` 只上傳 secrets，不設 text bindings——text bindings 的 production 值來自 config 本身（預設空＝該腿跳過）。完整規則與新增 provider 腿的步驟見 [`reference/providers.md`](../reference/providers.md#10-設定與運維)。
 
 ## workspaces 限制（重要）
 
@@ -160,8 +163,8 @@ secrets 管理一律走 `cf deploy --secrets-file`（見上方 Secrets）——w
 
 見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)、[`deploy.yml`](../../.github/workflows/deploy.yml) 與 [`release.yml`](../../.github/workflows/release.yml)：
 
-- **PR CI（`ci.yml`）**：執行共用閘門 [`.github/actions/gate`](../../.github/actions/gate/action.yml)（`mode: production`）→ production secret-drift 與 `--dry-run`，再建置 `--mode dev` 驗證 dev secret-drift 與 `--dry-run`（全程免憑證，fork PR 安全）。
-- **遠端 dev 自動部署（`deploy.yml` on `push main`）**：進入 GitHub Environment `dev` → 共用閘門（`--mode dev`）→ 由建置產物 `worker.config.json` 讀出對應的 D1 UUID 套用 migrations（杜絕跨環境誤刷正式庫）→ `cf deploy --prebuilt --mode dev --tag dev-<shortsha>` 部署至 `dev.socrates.g36maid.dev`。
+- **PR CI（`ci.yml`）**：並行閘門（`static`：lint / yamllint / config-drift / changelog / docs / turbo typecheck；`packages-unit`：7 包純 Node 單測；`web`：apps/web vitest → production secret-drift 與 `--dry-run`，再建置 `--mode dev` 驗證 dev secret-drift 與 `--dry-run`，全程免憑證，fork PR 安全；`server-integration`：workerd sharding，僅 PR 且全數變更為 apps/web/docs 時跳過）。
+- **遠端 dev 自動部署（`deploy.yml` on `workflow_run`）**：push main 觸發 `ci.yml`（push 到 main 時 `TURBO_FORCE=true` 全量重跑不吃快取）完成全套驗證；`deploy.yml` 以 `workflow_run`（`CI` completed、`branches: [main]`、conclusion 必須 `success`，否則不部署）接手，`verify` job 在此路徑跳過——驗證才剛由觸發的 CI run 完成，不重複執行 → 進入 GitHub Environment `dev`，checkout 觸發 run 的 `head_sha` → `cf build --mode dev` → 由建置產物 `worker.config.json` 讀出對應的 D1 UUID 套用 migrations（杜絕跨環境誤刷正式庫）→ `cf deploy --prebuilt --mode dev --tag dev-<shortsha>` 部署至 `dev.socrates.g36maid.dev`。
 - **正式站發佈（`release.yml` → `deploy.yml` via `workflow_call`）**：合併 Release PR（貼 `release` label、分支 `release/*` 或標題 `chore(release): vX.Y.Z`）或手動 `workflow_dispatch` 後，於同一 workflow 對該 merge commit 建立 annotated SemVer tag `vX.Y.Z` 與 GitHub Release，再透過 reusable `workflow_call`（避開 `GITHUB_TOKEN` 推 tag 不觸發下游 `push` workflow 的限制）進入 GitHub Environment `production`（經 Required Reviewers 核准）執行正式站 D1 migrations 與 `cf deploy --prebuilt --mode production --tag vX.Y.Z`。
 - **緊急 hotfix**：手動推送 `vX.Y.Z` tag 亦可直接觸發 `deploy.yml` 的 `production` 部署。
 - **GitHub Environments 與 Secrets 隔離**：Secrets 分別設定於 `dev` 與 `production` Environments（`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`AUTH_SECRET`、`BYOK_ENC_KEY`、`SEED_TOKEN`、`GOOGLE_CLIENT_SECRET`、`FACEBOOK_APP_SECRET`；`dev` 應使用獨立於正式站的 `AUTH_SECRET`／`BYOK_ENC_KEY`／`SEED_TOKEN`），`GOOGLE_CLIENT_ID`／`FACEBOOK_APP_ID` 設於各 Environment variable 於 build 時帶入。`deploy.yml` 以 `--secrets-file` 注入並將每個版本標記 `--tag`，可於 Cloudflare Dashboard 即時回滾至任意舊版。

@@ -36,6 +36,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     this.ctx.storage,
     this.core.harness,
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
+    (session, operationId, outcome) => this.sockets.notifySettled(session, operationId, outcome),
   );
 
   readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);

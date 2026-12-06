@@ -3,7 +3,7 @@ import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/contract"
 import { all, one, run } from "@socrates/lib";
 import type { ClassroomEnv } from "../env";
 import { publishClassroom } from "../classroom-events";
-import { fail, guardUser, requireUser, validateQuery } from "@socrates/lib";
+import { fail, guardUser, langOf, requireUser, validateQuery } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import { classroomAccess } from "../services/members";
 import { fetchPage } from "@socrates/lib";
@@ -86,12 +86,13 @@ export function classroomCommunityRoutes() {
         (limit, at, after) =>
           all<ListedActivity>(
             c.env.DB,
-            `SELECT a.id, a.mode, a.created_at, a.finished_at, t.title AS topic_title
+            `SELECT a.id, a.mode, a.created_at, a.finished_at, COALESCE(v.title, t.title) AS topic_title
              FROM activities a JOIN topics t ON t.id = a.topic_id
+             LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
              WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
                AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
              ORDER BY a.created_at DESC, a.id DESC LIMIT $limit`,
-            { cid: classroom.id, teacher: isTeacher ? 1 : 0, at, after, limit },
+            { cid: classroom.id, teacher: isTeacher ? 1 : 0, lang: langOf(c), at, after, limit },
           ),
         c.req.valid("query"),
         (row) => [row.created_at, row.id],

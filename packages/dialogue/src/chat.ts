@@ -12,8 +12,7 @@ import {
   lookupParticipant,
   lookupSession,
 } from "@socrates/lib";
-import type { LiveProgressSink } from "./live-progress-types";
-import { LIVE_PROGRESS_JOB, LiveProgressProjection } from "./live-progress";
+import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
 import { one } from "@socrates/lib";
@@ -42,7 +41,6 @@ class ActivityFinishedError extends Error {
   }
 }
 export interface ChatPorts {
-  readonly liveProgressSink: LiveProgressSink;
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
   readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
   readonly participantOf: (
@@ -69,6 +67,10 @@ export class Chat extends DurableObject<DialogueEnv> {
     this.ctx.storage,
     this.core.harness,
     (session, failureId) => this.sockets.notifyRunFailure(session, failureId),
+    (session, operationId, outcome) => {
+      this.sockets.notifySettled(session, operationId, outcome);
+      void this.projection.schedule();
+    },
   );
 
   readonly conclusion = new DialogueConclusion(this.ctx.storage, this.core.harness);
@@ -87,13 +89,17 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     revalidate: (identity) => this.reverify(identity),
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
-    conclude: () => this.conclusion.conclude(),
+    conclude: async () => {
+      const at = await this.conclusion.conclude();
+      await this.projection.schedule();
+      return at;
+    },
     conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
-  readonly liveProgress: LiveProgressProjection;
+  readonly projection: TurnProjection;
   readonly #participantOf: ChatPorts["participantOf"];
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
@@ -103,12 +109,11 @@ export class Chat extends DurableObject<DialogueEnv> {
     this.#participantOf = ports.participantOf;
     this.#teacherOfActivity = ports.teacherOfActivity;
     this.#activityTopicText = ports.activityTopicText;
-    this.liveProgress = new LiveProgressProjection(
+    this.projection = new TurnProjection(
       this.ctx,
       this.env.DB,
       () => this.lifecycle.jobs,
       () => this.core.harness.pi(),
-      ports.liveProgressSink,
     );
   }
 
@@ -137,11 +142,11 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   async onJob({ job }: LifecycleJobContext): Promise<LifecycleJobOutcome> {
     if (job.fn === RUN_DEADLINE_JOB) await this.tracker.checkRun(job);
-    if (job.fn === LIVE_PROGRESS_JOB) return this.liveProgress.dispatch();
+    if (job.fn === LIVE_PROGRESS_JOB) return this.projection.dispatch();
   }
 
-  async scheduleLiveProgress(): Promise<void> {
-    await this.liveProgress.schedule();
+  async projectAll(): Promise<void> {
+    await this.projection.projectNow();
   }
 
   private async teacherId(): Promise<string | null> {
@@ -195,13 +200,9 @@ export class Chat extends DurableObject<DialogueEnv> {
 
     return submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
       const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
-      if (activity?.mode !== "live" || h.id !== ROOT_SESSION) return submit();
-      return this.liveProgress.trackAdmission(submit);
+      if (h.id !== ROOT_SESSION) return submit();
+      return this.projection.trackAdmission(submit);
     });
-  }
-
-  async transcript(): Promise<TranscriptReadout> {
-    return readTranscript(await this.core.harness.session(ROOT_SESSION).messages());
   }
 
   private participantPort(db: D1Database, activityId: string, participantId: string) {

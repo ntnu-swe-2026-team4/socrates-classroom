@@ -143,6 +143,57 @@ describe("SocratesCompanion", () => {
     expect(scene.setSpeaking).toHaveBeenLastCalledWith(false);
   });
 
+  it("#515: keeps following the dock through a panel transition that starts a frame late", async () => {
+    let rect = new DOMRect(40, 60, 240, 240);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.hasAttribute(COMPANION_DOCK_ATTR) ? rect : new DOMRect();
+    });
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      queue.push(callback);
+      return queue.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const pump = (frames: number, at = performance.now()) => {
+      act(() => {
+        for (let i = 0; i < frames; i += 1) {
+          const batch = queue.splice(0, queue.length);
+          for (const callback of batch) callback(at);
+        }
+      });
+    };
+    const left = () => {
+      const parent = model().parentElement;
+      if (!(parent instanceof HTMLElement)) throw new Error("docked model has no parent element");
+      return parent.style.left;
+    };
+
+    renderDocked();
+    await act(async () => {});
+    pump(10);
+    expect(left()).toBe("40px");
+
+    await act(async () => {
+      document.body.classList.toggle("panel-closing");
+    });
+    pump(1);
+    rect = new DOMRect(120, 60, 240, 240);
+    pump(1);
+    expect(left()).toBe("120px");
+    pump(10);
+
+    act(() => {
+      document.body.dispatchEvent(new Event("transitionrun", { bubbles: true }));
+    });
+    pump(6);
+    rect = new DOMRect(300, 60, 240, 240);
+    pump(1);
+    expect(left()).toBe("300px");
+
+    pump(5, performance.now() + 5000);
+    expect(queue).toHaveLength(0);
+  });
+
   it("settles the dock tracker after stable frames and re-wakes on layout change", async () => {
     let rect = new DOMRect(40, 60, 240, 240);
     let reads = 0;

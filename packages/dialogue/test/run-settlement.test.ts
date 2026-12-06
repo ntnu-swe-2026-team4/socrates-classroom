@@ -4,6 +4,12 @@ import { settlementOf } from "../src/run-settlement";
 describe("settlementOf", () => {
   it("treats a done run as completed", () => {
     expect(settlementOf({ operationId: "op", session: "1", status: "done" })).toBe("completed");
+    expect(settlementOf({ operationId: "op", session: "1", status: "done", text: "你怎麼看？" })).toBe("completed");
+  });
+
+  it("treats a done run whose final reply has no text as failed (#634): pi reports text empty for an empty text block and a thinking-only reply alike", () => {
+    expect(settlementOf({ operationId: "op", session: "1", status: "done", text: "" })).toBe("failed");
+    expect(settlementOf({ operationId: "op", session: "1", status: "done", text: " \n" })).toBe("failed");
   });
 
   it("treats an aborted run as aborted, not failed", () => {

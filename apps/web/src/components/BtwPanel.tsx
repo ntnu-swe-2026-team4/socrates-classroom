@@ -123,15 +123,34 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               role="alert"
               className="flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink-soft"
             >
-              <span className="min-w-0 flex-1">{t(nothingToFork ? "btw_err_nothing" : "dlg_error")}</span>
-              {!nothingToFork && error.code !== "ActivityFinished" && (
+              <span className="min-w-0 flex-1">
+                {t(
+                  error.code === "protocol_version_mismatch"
+                    ? "dlg_err_reload"
+                    : nothingToFork
+                      ? "btw_err_nothing"
+                      : "dlg_error",
+                )}
+              </span>
+              {error.code === "protocol_version_mismatch" ? (
                 <button
                   type="button"
-                  onClick={retryLast}
+                  onClick={() => location.reload()}
                   className="shrink-0 cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12px] text-ember transition-colors hover:border-ember"
                 >
-                  {t("dlg_retry")}
+                  {t("dlg_reconnect")}
                 </button>
+              ) : (
+                !nothingToFork &&
+                error.code !== "ActivityFinished" && (
+                  <button
+                    type="button"
+                    onClick={retryLast}
+                    className="shrink-0 cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12px] text-ember transition-colors hover:border-ember"
+                  >
+                    {t("dlg_retry")}
+                  </button>
+                )
               )}
             </div>
           )}

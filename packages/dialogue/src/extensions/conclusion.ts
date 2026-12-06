@@ -19,7 +19,7 @@ export function createProposeConclusionTool(onProposed: () => void) {
         const handle = await api.conversation(api.conversationId, context);
         if (handle) {
           await api.commit(async (tx) => {
-            await handle.submit(tx, { type: "write", entry: { kind: CONCLUSION_PROPOSED_KIND, data: {} } });
+            await handle.admit(tx, { type: "write", entry: { kind: CONCLUSION_PROPOSED_KIND, data: {} } });
           }, context);
           await api.memo("conclusion_proposed", true, context);
         }

@@ -1,12 +1,23 @@
+import { useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { meOf } from "@/api/me";
+import { useQuery } from "@tanstack/react-query";
+import { meOf, meQueryOptions } from "@/api/me";
 import { Button, Card, PageHeader, Segmented, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
+import { UsageObservation } from "@/components/usage/UsageObservation";
 import { locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
+import { classroomsOptions } from "@/api/queries";
+import {
+  defaultViewpoint,
+  readViewpoint,
+  VIEWPOINT_ITEMS,
+  writeViewpoint,
+  type ClassroomsViewpoint,
+} from "@/lib/viewpoint";
 import { CURRENT_VERSION, openChangelog, releasesPageUrl } from "@/lib/changelog";
 import { startTour } from "@/lib/tour";
 import {
@@ -180,6 +191,7 @@ function SettingsPage() {
               </div>
             </Card>
           )}
+          {section === "general" && <ViewpointCard />}
           {section === "general" && (
             <>
               <Card className="flex flex-col items-start gap-3 p-5">
@@ -220,10 +232,45 @@ function SettingsPage() {
               <VoiceCard />
             </>
           )}
-          {section === "keys" && <ProviderKeys />}
+          {section === "keys" && (
+            <div className="space-y-4">
+              <ProviderKeys />
+              <UsageObservation variant="teacher" />
+            </div>
+          )}
         </section>
       </div>
     </div>
+  );
+}
+
+function ViewpointCard() {
+  const t = useT();
+  const me = useQuery(meQueryOptions);
+  const userId = me.data?.id;
+  const classrooms = useQuery(classroomsOptions);
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <p className="font-serif text-[15.5px] text-ink">{t("settings_viewpoint")}</p>
+      {userId && <ViewpointToggle key={userId} userId={userId} fallback={defaultViewpoint(classrooms.data ?? [])} />}
+      <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_viewpoint_desc")}</p>
+    </Card>
+  );
+}
+
+function ViewpointToggle({ userId, fallback }: { userId: string; fallback: ClassroomsViewpoint }) {
+  const t = useT();
+  const [chosen, setChosen] = useState<ClassroomsViewpoint | null>(null);
+  return (
+    <Segmented
+      value={chosen ?? readViewpoint(userId) ?? fallback}
+      onChange={(next) => {
+        writeViewpoint(userId, next);
+        setChosen(next);
+      }}
+      items={VIEWPOINT_ITEMS.map((item) => ({ value: item.value, label: t(item.label) }))}
+      label={t("settings_viewpoint")}
+    />
   );
 }
 

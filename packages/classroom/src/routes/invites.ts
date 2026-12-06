@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
-import { InviteJoinInputSchema, type InviteJoined } from "@socrates/contract";
+import { InviteJoinInputSchema, type InviteInfo, type InviteJoined } from "@socrates/contract";
 import { one } from "@socrates/lib";
 import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
 import {
@@ -74,13 +74,17 @@ export function inviteRoutes() {
     .get("/invites/:token", async (c) => {
       await enforceIpLimit(c, "invite-preview", 60);
       const { invite, activity, classroom } = await resolveInvite(c.env.DB, c.req.param("token"));
-      return c.json({
+      const info = {
         token: invite.token,
         activityId: activity.id,
         classroomName: classroom.name,
         topic: await topicOf(c.env.DB, activity.topic_id, langOf(c)),
-        finishedAt: activity.finished_at,
-      });
+      };
+      const payload: InviteInfo =
+        activity.finished_at === null
+          ? { ...info, status: "active", finishedAt: null }
+          : { ...info, status: "finished", finishedAt: activity.finished_at };
+      return c.json(payload);
     })
     .post("/invites/:token/join", rateLimit("invite-join", 30), validateJson(InviteJoinInputSchema), async (c) => {
       const input = c.req.valid("json");

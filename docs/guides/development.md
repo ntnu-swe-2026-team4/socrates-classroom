@@ -31,16 +31,17 @@ openssl rand -base64 32     # 貼進 .env.local 的 AUTH_SECRET=
 
 以下指令皆於專案根目錄執行：
 
-| 指令              | 作用                                                                           |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev`        | 單一全端 dev server（SPA HMR + Worker + 本地 D1，`:5173`）                     |
-| `pnpm test`       | vitest（server：真 workerd + D1 + DO；web：jsdom；mock provider）              |
-| `pnpm typecheck`  | server 與 web 的 TypeScript 檢查                                               |
-| `pnpm lint`       | Biome 檢查（`pnpm format` 自動修）                                             |
-| `pnpm docs:check` | 文件樹一致性檢核（SSOT map、內部連結／anchor、舊路徑禁令、`AGENTS.md` 純英文） |
-| `pnpm migrate`    | 套用本地 D1 migrations                                                         |
-| `pnpm seed`       | 灌示範資料（需 dev server 運行中）                                             |
-| `pnpm deploy`     | 部署到 Cloudflare（`apps/web`）                                                |
+| 指令              | 作用                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`        | 單一全端 dev server（SPA HMR + Worker + 本地 D1，`:5173`）                                               |
+| `pnpm test:unit`  | 7 個 packages 的純 Node 單測（turbo，秒級、不啟動 workerd；單包用 `pnpm --filter @socrates/<pkg> test`） |
+| `pnpm test`       | 全測試圖經 Turborepo（packages 單測 + server 真 workerd/D1/DO + web jsdom；mock provider）               |
+| `pnpm typecheck`  | 全 workspace TypeScript 檢查（turbo，含 server build:types）                                             |
+| `pnpm lint`       | Biome 檢查（`pnpm format` 自動修）                                                                       |
+| `pnpm docs:check` | 文件樹一致性檢核（SSOT map、內部連結／anchor、舊路徑禁令、`AGENTS.md` 純英文）                           |
+| `pnpm migrate`    | 套用本地 D1 migrations                                                                                   |
+| `pnpm seed`       | 灌示範資料（需 dev server 運行中）                                                                       |
+| `pnpm deploy`     | 部署到 Cloudflare（`apps/web`）                                                                          |
 
 ## Git Pre-commit Hooks（選配）
 
@@ -76,7 +77,7 @@ Hook 設定見 [`prek.toml`](../../prek.toml)（含 Biome、yamllint、YAML 檢�
 pnpm seed
 ```
 
-- Fixture 的 SSOT 是 `apps/server/src/seed.ts`：8 個**固定 id、固定名稱、共用密碼 `demo-demo`** 的帳號（1 管理員、2 老師、5 學生；陳老師同時是「高二哲學選修 A」的成員）、3 個系統題、2 間教室（「高二哲學選修 A」3 位成員、「倫理學讀書會」空班級），每間教室各有一個進行中的活動
+- `apps/server/src/seed.ts` 定義 8 個**固定 id、固定名稱、共用密碼 `demo-demo`** 的帳號（1 管理員、2 老師、5 學生，陳老師同時是「高二哲學選修 A」的成員），以及 2 間教室（「高二哲學選修 A」3 位成員、「倫理學讀書會」空班級）。每間教室各有一個進行中的活動，以固定 id 引用 D1 migration 提供的[預設系統題](../reference/api-contract.md#4-老師議題集與開課77135)
 - `pnpm seed` → `POST /api/dev/seed`（需 `SEED_TOKEN`＋`ENVIRONMENT=dev`，與 LLM 模式無關）：冪等 upsert（以 id／email／教室名稱找既有 row），重跑不會改 id、不會動既有對話資料；fixture 不含任何 transcript
 - `/dev/accounts`：列出 fixture 帳號，每列「以此身分開啟」（`POST /api/dev/login` 發 session，不需密碼）與班級／邀請連結入口。切換會覆蓋目前 session；要同時扮演多個角色請開無痕視窗
 - 管理員帳號帶 `is_admin`（僅 seed 建立，#136/#210）：在 `/admin` console（#185）可建立帳號、停用／復用（停用對已登入的 session 立刻生效——下一個請求即 403）、發系統公告；無 mode 定稿後沒有班級管理權限可切
@@ -105,6 +106,8 @@ pnpm seed
 - **真語音（`CF_REMOTE_AI=true`＋非 mock `LLM_PROVIDER`）**：TTS／STT 都從 unified billing credits 扣款（模型與費率見 providers.md §4）——帳號缺 Workers Paid 或 credits 為零時固定 502（前端「語音播放失敗」／「語音輸入失敗」）；`CF_REMOTE_AI=true` 只保證免費對話腿，不涵蓋語音
 
 ## 常見問題
+
+- **Safari 在本機登入後，教室或個人資料回 401** → 確認執行目前的 `pnpm dev`，再由 `/dev/accounts` 或 `/login` 重新登入。[Safari 不支援 HTTP localhost 的 `Secure` cookie 例外](https://bugs.webkit.org/show_bug.cgi?id=232088)；本機開發使用的 cookie transport policy 見 [API 慣例](../reference/api-contract.md#1-慣例)。
 
 - **登入回 500 `internal_error`（`/login`、示範教師按鈕、`/auth/register` 全都一樣）** → `.env.local` 沒有 `AUTH_SECRET`（空值與未設等價）。`packages/lib/src/session.ts` 的 `secretOf()` 對它 fail-fast，回應固定 `{ "code": "internal_error" }`、server log 印 `AUTH_SECRET is not set`。請依 [§ 環境設定與 Secrets](#環境設定與-secretsenvlocal) 補上 `AUTH_SECRET` 並重啟 dev（若存在 `.dev.vars` 則改補於該檔）。
 

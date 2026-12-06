@@ -355,7 +355,13 @@ export function DialogueView({
                   <Turn key={`e${entry.id}`} speaker={entry.kind === "pi.user" ? "user" : "assistant"} text={content} />
                 );
               })}
-              <div aria-live="polite">{draft && <Turn speaker="assistant" text={draft} caret={streaming} />}</div>
+              <div aria-live="polite">
+                {draft ? (
+                  <Turn speaker="assistant" text={draft} caret={streaming} />
+                ) : (
+                  phase === "thinking" && <ThinkingTurn />
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -405,8 +411,20 @@ export function DialogueView({
             {error && (
               <Notice
                 tone="alert"
-                text={t(error.code === "ActivityFinished" ? "dlg_err_finished" : "dlg_error")}
-                action={error.code !== "ActivityFinished" ? { label: t("dlg_retry"), onClick: retryLast } : undefined}
+                text={t(
+                  error.code === "protocol_version_mismatch"
+                    ? "dlg_err_reload"
+                    : error.code === "ActivityFinished"
+                      ? "dlg_err_finished"
+                      : "dlg_error",
+                )}
+                action={
+                  error.code === "protocol_version_mismatch"
+                    ? { label: t("dlg_reconnect"), onClick: () => location.reload() }
+                    : error.code === "ActivityFinished"
+                      ? undefined
+                      : { label: t("dlg_retry"), onClick: retryLast }
+                }
               />
             )}
             {ttsFailed && !error && (
@@ -615,6 +633,27 @@ function Notice({
           {action.label}
         </button>
       )}
+    </div>
+  );
+}
+
+const THINKING_DOT = "size-1.5 rounded-full bg-ink-soft motion-safe:animate-bounce";
+
+export function ThinkingTurn() {
+  const t = useT();
+  return (
+    <div className="anim-rise flex items-start gap-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">
+        {t("bubble_socrates")}
+      </span>
+      <p className="flex min-h-8 items-center gap-2 text-[13.5px] text-ink-soft">
+        <span aria-hidden className="flex items-center gap-1">
+          <i className={THINKING_DOT} />
+          <i className={cn(THINKING_DOT, "[animation-delay:150ms]")} />
+          <i className={cn(THINKING_DOT, "[animation-delay:300ms]")} />
+        </span>
+        {t("dlg_thinking")}
+      </p>
     </div>
   );
 }

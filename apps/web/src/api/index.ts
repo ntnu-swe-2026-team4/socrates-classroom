@@ -24,6 +24,7 @@ export type {
   JoinResult,
   Report,
   ReportPosition,
+  ReportStatusResponse,
   StudentAnalysis,
   StudentLive,
   TeacherReport,
@@ -34,4 +35,5 @@ export type {
   ViolationSlice,
 } from "@socrates/contract";
 export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
+export type { AdminActionFilters } from "./http";
 export type { TermQuery } from "./local";

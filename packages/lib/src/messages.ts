@@ -76,20 +76,15 @@ const M: Record<ErrorCode, Entry> = {
     en: "Socrates cannot respond right now. Try again.",
     es: "Sócrates no puede responder ahora. Inténtalo de nuevo.",
   },
-  report_pending: {
-    zh: "報告還在生成中，請稍後再讀取。",
-    en: "The report is still being generated.",
-    es: "El informe aún se está generando.",
-  },
-  report_failed: {
-    zh: "報告生成失敗，請重新結束活動以重試。",
-    en: "Report generation failed. Finish the activity again to retry.",
-    es: "La generación del informe falló. Vuelve a finalizar la actividad.",
-  },
   byok_provider_invalid: {
     zh: "不支援這個 provider。",
     en: "This provider is not supported.",
     es: "Este proveedor no es compatible.",
+  },
+  byok_model_no_tools: {
+    zh: "這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。",
+    en: "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.",
+    es: "Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.",
   },
   email_taken: {
     zh: "這個信箱已經註冊過了，請直接登入。",

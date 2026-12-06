@@ -276,7 +276,7 @@ test("a student uses the same calendar event to join and later find the report",
             endsAt: null,
             note: "",
             topicId: "ethics",
-            activity: { id: "activity", finishedAt },
+            activity: { id: "activity", status: finishedAt ? "finished" : "active", finishedAt },
           },
         ]),
       );

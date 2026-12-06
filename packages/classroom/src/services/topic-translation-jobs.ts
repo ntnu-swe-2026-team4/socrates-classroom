@@ -1,6 +1,7 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { type Lang, LangSchema, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
 import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
+import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
 import { z } from "zod";
 import type { ClassroomEnv } from "../env";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
@@ -51,7 +52,7 @@ class TranslationError extends Error {
   }
 }
 
-export async function backfillTopicTranslations(db: Db, after: string, retryFailed: boolean) {
+export async function backfillTopicTranslations(db: Db, after: string, retryFailed: boolean, audit?: AdminActionEntry) {
   const rows = await all<{ id: string }>(
     db,
     `SELECT t.id FROM topics t WHERE t.id > $after
@@ -74,7 +75,7 @@ export async function backfillTopicTranslations(db: Db, after: string, retryFail
         },
       ]
     : enqueue;
-  const result = await batch(db, work);
+  const result = await (audit ? batchWithAdminAction(db, work, audit) : batch(db, work));
   return {
     scanned: ids.length,
     queued: result.slice(0, enqueue.length).reduce((count, item) => count + item.meta.changes, 0),

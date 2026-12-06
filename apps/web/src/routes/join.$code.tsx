@@ -53,17 +53,22 @@ function JoinPage() {
     setSubmitting(true);
     setFailed(null);
     try {
-      const { activityId, user } = await api.joinAsGuest(code, {
+      const joined = await api.joinAsGuest(code, {
         name: signedIn ? undefined : name.trim(),
         tosAccepted: tos,
       });
-      queryClient.setQueryData(meQueryOptions.queryKey, user);
-      await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
-      if (draft || !user) {
-        await navigate({ to: "/dialogue", search: { activityId, ...(draft ? { q: draft } : {}) } });
+      if (joined.kind === "guest") {
+        queryClient.setQueryData(meQueryOptions.queryKey, null);
+        await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
         return;
       }
-      const activity = await api.activityInfo(activityId).catch(() => null);
+      queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
+      await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+      if (joined.kind === "member" && draft) {
+        await navigate({ to: "/dialogue", search: { activityId: joined.activityId, q: draft } });
+        return;
+      }
+      const activity = await api.activityInfo(joined.activityId).catch(() => null);
       await navigate(
         activity ? { to: "/classrooms/$classroomId", params: { classroomId: activity.classroomId } } : { to: "/home" },
       );

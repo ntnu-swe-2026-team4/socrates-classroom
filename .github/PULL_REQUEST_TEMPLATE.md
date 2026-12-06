@@ -2,7 +2,9 @@
 
 這個 PR 解決什麼問題、如何解決，以及為什麼需要這個變更？
 每個被解決的 issue 請使用 "Closes #123" 標記。
-請附上測試時產出的成果：before/after 截圖、GIF、影片或 benchmark。
+如有 UI 變更，請附上測試時產出的成果：before/after 截圖、GIF或影片。截圖請直接拖曳貼進下方；素材不得 commit 進 repo。
+
+（在此貼上截圖）
 
 ## 設計審查（Design Review）
 
@@ -31,7 +33,7 @@ Reviewer 要如何快速驗證？請提供環境設定與操作步驟。
 ## 自我審查（Self-review）
 
 - [ ] 我已檢視自己的 diff，確認品質、安全（security）、可靠度與效能。
-- [ ] UI 變更已遵循 checklist。
+- [ ] UI 變更已遵循 [checklist](docs/guides/ui-checklist.md)。
 - [ ] 測試已涵蓋新增或變更的行為。
 - [ ] 文件無偏移：該更新的文件都已更新，並列在「文件更新」。
 
