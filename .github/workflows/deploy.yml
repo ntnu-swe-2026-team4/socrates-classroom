@@ -44,7 +44,6 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       force: true
-      ref: ${{ inputs.ref }}
     secrets: inherit
 
   deploy:
