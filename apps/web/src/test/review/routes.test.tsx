@@ -1570,6 +1570,9 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
   try {
     expect(await screen.findByRole("heading", { name: "Class report" })).toBeTruthy();
     expect(screen.getByText(topic.title)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download student report PDF" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download group report PDF" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download all student reports PDF" })).toBeNull();
   } finally {
     dispose();
   }
@@ -1627,6 +1630,19 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
   );
   return puts;
 }
+
+test("#452: teachers can download the group report and a combined set of student reports", async () => {
+  stubTeacherReport({ classReport: false, student: false });
+  const dispose = await mountRoute("/report/activity-1");
+  try {
+    expect(await screen.findByRole("button", { name: "Download group report PDF" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download all student reports PDF" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Individual" }));
+    expect(screen.getByRole("button", { name: "Download student report PDF" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
 
 test("#267: the teacher toggles engagement sharing; both options start off", async () => {
   const puts = stubTeacherReport({ classReport: false, student: false });
