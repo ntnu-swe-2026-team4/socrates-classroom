@@ -63,9 +63,9 @@ flowchart TD
 
 非同步面：GitHub Actions 工作流程見 §8（詳見 [`guides/deployment.md`](../guides/deployment.md#cicd)）。
 
-教室社群以 D1 為資料來源。每間教室的 `ClassroomEvents` DO 用 WebSocket Hibernation API 管理連線，保存 session metadata 並將 D1 commit 後的事件推送至該班當下的成員。事件契約見 [API contract](../reference/api-contract.md#42-教室事件324)。
+教室社群以 D1 為資料來源。每間教室的 `ClassroomEvents` DO 用 WebSocket Hibernation API 管理連線，保存 session metadata 並將 D1 commit 後的事件推送至該班當下的成員。事件契約見 [API contract](../reference/api-contract.md)。
 
-教室行事曆使用獨立的 `classroom_calendar_events` D1 表。排程可以先關聯議題，`activities` 在老師確認開始時才建立，並承載 participant、transcript 與 report 的關係。D1 batch 檢查教室目前的活動與排程狀態，再一起寫入 live activity、排程關聯與目前活動。REST 契約見 [教室行事曆](../reference/api-contract.md#43-教室行事曆348)。
+教室行事曆使用獨立的 `classroom_calendar_events` D1 表。排程可以先關聯議題，`activities` 在老師確認開始時才建立，並承載 participant、transcript 與 report 的關係。D1 batch 檢查教室目前的活動與排程狀態，再一起寫入 live activity、排程關聯與目前活動。REST 契約見 [教室行事曆](../reference/api-contract.md)。
 
 ## 2. Monorepo 7-Package DAG 與目錄結構
 
@@ -187,8 +187,8 @@ flowchart LR
 ```
 
 - **per-student 三階段**：`studentReport`（重試 2；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
-- **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md#7-活動結束與報告74787972)）
-- **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）
+- **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md)）
+- **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）；所有非 null JSON 欄位（`reports.teacher_report`／`student_reports`、`admin_actions.before_json`／`after_json`）以 versioned `{ "v": 1, "data": <payload> }` envelope 儲存（#637）：寫入經 `packages/contract/src/stored.ts` 的 `Stored*Codec` 驗證並封裝最新版，讀取按版本 upcast、未知版本 fail-loud（報告欄位讀取失敗以 #638 status union 的 `corrupted_report` 呈現），migration 035 冪等回填既有裸 JSON 列，legacy 學生報告條目同時 upcast 至嚴格 v1 形狀（`participantName` 回落 pseudonym、缺判斷為 `null`、缺 `positions` 為 `[]`）
 
 模型呼叫經 `@socrates/agent` 的 `runStructured`（`packages/classroom/src/report-pipeline.ts`）：單次 pi-ai structured call＋submit tool 宣告（`constrainedSampling: json_schema, strict: "prefer"`）＋Zod 驗證，不再啟動 `PiHarness`／`MemoryStorage`、沒有 `report-submit-*` extensions——routing／ledger／BYOK 仍全走 `createEndpoint` 單一出口。落點不重算（`classReport` 為準）、違規切片與 transcript 讀 D1 Read Model（`chat_turn_events`，`services/chat-transcripts.ts`；讀取前先冪等 drain `Chat.projectAll()` 把未投影的對話寫進 read model，#534）。
 

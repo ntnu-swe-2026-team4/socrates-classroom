@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminKeyStatusSchema } from "@socrates/contract";
+import { AdminKeyStatusSchema, StoredAdminJsonCodec } from "@socrates/contract";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { all } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
@@ -153,7 +153,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       "SELECT action, after_json FROM admin_actions ORDER BY id DESC LIMIT 1",
     );
     expect(rows[0]?.action).toBe("admin_key.zdr_approve");
-    const after: unknown = JSON.parse(String(rows[0]?.after_json));
+    const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "zdrStatus")).toBe("approved");
     expect(field(after, "models")).toEqual([GLM_FLASH]);
     expect(JSON.stringify(rows[0])).not.toContain("cf-token");
@@ -197,7 +197,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       env.DB,
       "SELECT after_json FROM admin_actions WHERE action = 'admin_key.zdr_approve' ORDER BY id DESC LIMIT 1",
     );
-    const after: unknown = JSON.parse(String(rows[0]?.after_json));
+    const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "models")).toEqual([firstModel, secondModel]);
     expect((await legsOfKey()).map((leg) => leg.model)).toEqual([firstModel, secondModel]);
 

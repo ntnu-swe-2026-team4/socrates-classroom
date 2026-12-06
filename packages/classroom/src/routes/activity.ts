@@ -1,20 +1,13 @@
 import { Hono } from "hono";
-import type { ZodType } from "zod";
 import { z } from "zod";
-import type {
-  ActivityInfo,
-  ActivitySlot,
-  EngagementVisibility,
-  StudentReport,
-  TeacherReport,
-} from "@socrates/contract";
+import type { ActivityInfo, ActivitySlot, EngagementVisibility } from "@socrates/contract";
 import {
   ACTIVITY_SLOT_MAX,
   ActivitySlotCreateInputSchema,
   ClassroomPageQuerySchema,
   EngagementVisibilitySchema,
-  StoredStudentReportsSchema,
-  StoredTeacherReportSchema,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
 } from "@socrates/contract";
 import { all, batch, one, run } from "@socrates/lib";
 import {
@@ -47,6 +40,7 @@ import { startReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
+import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -54,10 +48,10 @@ const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
-function storedReport<T>(raw: string | null, schema: ZodType<T>): T | undefined {
+function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
   if (raw === null) return undefined;
   try {
-    const parsed = schema.safeParse(JSON.parse(raw));
+    const parsed = codec.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
@@ -310,7 +304,13 @@ export function activityRoutes() {
              JOIN reports r ON r.activity_id = a.id
              WHERE p.user_id = $uid AND a.mode = 'live' AND r.status IN ('partial', 'ready')
                AND ($at IS NULL OR (r.created_at, a.id) < ($at, $after))
-               AND EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(r.student_reports) THEN r.student_reports END)
+               AND EXISTS (SELECT 1 FROM json_each(CASE
+                          WHEN json_valid(r.student_reports)
+                            AND json_type(r.student_reports, '$.v') = 'integer'
+                            AND json_extract(r.student_reports, '$.v') = 1
+                          THEN json_extract(r.student_reports, '$.data')
+                          WHEN json_valid(r.student_reports) THEN r.student_reports
+                        END)
                            WHERE key = p.id)
              GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
             { uid: user.id, at, after, limit },
@@ -354,40 +354,16 @@ export function activityRoutes() {
       if (!row || row.status === "pending") fail(404, "report_pending");
       if (row.status === "failed") fail(500, "report_failed");
       const topic = await topicOf(c.env.DB, activity.topic_id);
-      const stored = storedReport(row.teacher_report, StoredTeacherReportSchema);
-      const students = storedReport(row.student_reports, StoredStudentReportsSchema);
-      if (stored === undefined || students === undefined) fail(500, "report_failed");
+      const context = { topicTitle: topic.title, engagementVisibility: engagementVisibilityOf(activity) };
+      const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
+      const students = storedReport(row.student_reports, StoredStudentReportsCodec);
       if (isTeacher) {
-        const report: TeacherReport = {
-          topicTitle: topic.title,
-          classReport: stored?.classReport ?? null,
-          engagementVisibility: engagementVisibilityOf(activity),
-          students: Object.entries(students).map(([participantId, own]) => ({
-            participantId,
-            participantName: own.participantName ?? own.pseudonym,
-            pseudonym: own.pseudonym,
-            analysis: own.analysis,
-            indicators: own.indicators ?? null,
-            engagement: { visibility: "shown", value: own.engagement ?? null },
-            violations: own.violations.map((violation) => ({ ...violation, type: violation.type })),
-            positions: own.positions ?? [],
-          })),
-        };
-        return c.json(report);
+        if (teacher === undefined || students === undefined) fail(500, "report_failed");
+        return c.json(toApiTeacherReport(teacher, students, context));
       }
-      const own = owned.map(({ id }) => students[id]).find((entry) => entry !== undefined);
+      if (!students) fail(500, "report_failed");
+      const own = owned.find(({ id }) => students[id] !== undefined);
       if (!own) fail(404, "not_found");
-      const visible = engagementVisibilityOf(activity).student;
-      const report: StudentReport = {
-        topicTitle: topic.title,
-        participantName: own.participantName ?? own.pseudonym,
-        pseudonym: own.pseudonym,
-        analysis: own.analysis,
-        indicators: own.indicators ?? null,
-        engagement: visible ? { visibility: "shown", value: own.engagement ?? null } : { visibility: "hidden" },
-        violations: own.violations.map((violation) => ({ ...violation, type: violation.type })),
-        positions: own.positions ?? [],
-      };
-      return c.json(report);
+      return c.json(toApiStudentReport(own.id, students, context));
     });
 }

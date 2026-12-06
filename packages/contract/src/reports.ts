@@ -10,6 +10,33 @@ const position = z.object({
   at: z.number().int().min(0).max(100),
 });
 
+export const VIOLATION_TYPES = ["on_topic", "math", "coding", "injection", "other"] as const;
+export type ViolationType = (typeof VIOLATION_TYPES)[number];
+
+export const LiveFlagSchema = z.object({
+  id: z.string(),
+  type: z.enum(VIOLATION_TYPES).exclude(["on_topic"]),
+});
+export type LiveFlag = z.infer<typeof LiveFlagSchema>;
+
+export const LiveToneSchema = z.enum(["engaged", "neutral", "confused", "dismissive"]);
+export type LiveTone = z.infer<typeof LiveToneSchema>;
+
+export const ViolationSliceSchema = z.object({
+  turn: z.number().int(),
+  type: z.enum(VIOLATION_TYPES),
+  excerpt: z.string(),
+});
+export type ViolationSlice = z.infer<typeof ViolationSliceSchema>;
+
+export const ReportPositionSchema = z.object({
+  axis: z.string(),
+  view: z.string(),
+  end: z.enum(["low", "middle", "high"]),
+  at: z.number().int().min(0).max(100),
+});
+export type ReportPosition = z.infer<typeof ReportPositionSchema>;
+
 export const ClassReportSchema = z.object({
   students: z.array(
     z.object({

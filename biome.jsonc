@@ -166,6 +166,16 @@
       }
     },
     {
+      "includes": ["packages/contract/src/stored.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/src/test/**", "apps/web/dev/**"],
       "linter": {
         "rules": {
