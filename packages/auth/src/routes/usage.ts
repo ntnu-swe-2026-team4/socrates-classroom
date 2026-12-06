@@ -315,7 +315,7 @@ function mapDetailItem(row: DetailRow): import("@socrates/contract").UsageDetail
   const base = {
     id: row.id,
     createdAt: row.created_at,
-    source: (row.source === "admin" ? "admin" : "teacher") as "admin" | "teacher",
+    source: row.source === "admin" ? ("admin" as const) : ("teacher" as const),
     ...(row.owner_name ? { ownerName: row.owner_name } : {}),
     provider: row.provider_id,
     model: row.model,

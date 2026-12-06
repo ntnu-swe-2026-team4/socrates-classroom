@@ -10,7 +10,9 @@ import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./
 export interface UsageSample {
   provider: string;
   model: string;
-  usage: Usage;
+  /** Pi usage as streamed. A missing `cost` object marks the sample unpriced (#474): persisted as
+   *  `cost_usd` NULL — never as 0, which is a legitimate priced-free value. */
+  usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
 }
 
 const money = (value: number) => value.toFixed(2);
