@@ -566,17 +566,16 @@ describe("admin usage recording and quota alerts (#354)", () => {
 
   it("records a sample without a pi cost object as cost NULL, not zero (#474)", async () => {
     await seedTeacher("u_qa17", null, "qa17@example.com");
-    await recordTeacherUsage(env, "u_qa17", {
-      provider: "openrouter",
-      model: "@cf/zai-org/glm-5.3",
-      usage: {
-        input: 10,
-        output: 5,
-        cacheRead: 0,
-        cacheWrite: 0,
-        totalTokens: 15,
-      } as unknown as UsageSample["usage"],
-    });
+    const unpriced: UsageSample["usage"] = {
+      input: 10,
+      output: 5,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 15,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0.004 },
+    };
+    delete (unpriced as { cost?: UsageSample["usage"]["cost"] }).cost;
+    await recordTeacherUsage(env, "u_qa17", { provider: "openrouter", model: "@cf/zai-org/glm-5.3", usage: unpriced });
 
     const row = await one<{ cost_usd: number | null }>(
       env.DB,

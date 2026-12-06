@@ -430,4 +430,36 @@ describe("admin usage observation (#627, #358)", () => {
     expect(own.items.length).toBe(2);
     expect(own.items.every((item) => item.ownerName === undefined)).toBe(true);
   });
+
+  test("detail exposes cache/reasoning splits and marks unpriced rows without charging them as zero (#474)", async () => {
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'anthropic/claude-opus-4.7', 100, 40, 1340, 0.0071, 0, 900, 300, 12, '2026-02-10T11:00:00.000Z')",
+      { uid: A },
+    );
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, NULL, 0, NULL, NULL, NULL, '2026-02-10T12:00:00.000Z')",
+      { uid: A },
+    );
+
+    const day = { bucket: "day", at: "2026-02-10T00:00:00.000Z" };
+    const page = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/detail", day), { headers: { Cookie: lin } })),
+    );
+    const priced = page.items.find((item) => item.costUsd === 0.0071);
+    expect(priced?.cacheReadTokens).toBe(900);
+    expect(priced?.cacheWriteTokens).toBe(300);
+    expect(priced?.reasoningTokens).toBe(12);
+    expect(priced?.unpriced).toBeUndefined();
+    const unpriced = page.items.find((item) => item.costUsd === 0 && item.totalTokens === 15);
+    expect(unpriced?.unpriced).toBe(true);
+    expect(unpriced?.cacheReadTokens).toBeUndefined();
+
+    const totals = UsageTotalsSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/totals", RANGE), { headers: { Cookie: lin } })),
+    );
+    expect(totals.costUsd).toBeCloseTo(0.8821, 6);
+    expect(totals.requests).toBe(5);
+  });
 });
