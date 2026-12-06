@@ -544,20 +544,22 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     const { ledgerKey } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig;
     const def = must(cfg.providers["workers-ai"], "workers-ai provider def");
-    const flash = ledgerKey(
-      { ...must(cfg.defaults.availability[0], "first availability"), credential: "teacher:t_unit_models" },
-      def,
-    );
-    const free = ledgerKey(
-      { ...must(cfg.defaults.availability[1], "second availability"), credential: "teacher:t_unit_models" },
+    const platformLegOf = (model: string) =>
+      must(
+        cfg.defaults.availability.find((entry) => entry.provider === "workers-ai" && entry.model === model),
+        `workers-ai leg ${model}`,
+      );
+    const glm53 = ledgerKey({ ...platformLegOf("@cf/zai-org/glm-5.3"), credential: "teacher:t_unit_models" }, def);
+    const deepseek = ledgerKey(
+      { ...platformLegOf("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), credential: "teacher:t_unit_models" },
       def,
     );
     const stub = ledgerShard("teacher:t_unit_models");
     const only = (key: LedgerKey) => [{ key, maxConcurrency: 1 }];
-    expect(await stub.reserve(only(flash))).not.toBeNull();
-    expect(await stub.reserve(only(flash))).toBeNull();
-    expect(await stub.reserve(only(free))).not.toBeNull();
-    expect(await stub.admit(only(flash))).toEqual([false]);
+    expect(await stub.reserve(only(glm53))).not.toBeNull();
+    expect(await stub.reserve(only(glm53))).toBeNull();
+    expect(await stub.reserve(only(deepseek))).not.toBeNull();
+    expect(await stub.admit(only(glm53))).toEqual([false]);
   });
 });
 
