@@ -928,6 +928,7 @@ export const ERROR_CODES = [
   "activity_finished",
   "llm_unavailable",
   "byok_provider_invalid",
+  "byok_model_no_tools",
   "oauth_unavailable",
   "oauth_state_invalid",
   "oauth_email_unverified",
