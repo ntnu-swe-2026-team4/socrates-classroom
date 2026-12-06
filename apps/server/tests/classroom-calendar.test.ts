@@ -311,14 +311,19 @@ it("starts a scheduled discussion once and keeps its report on the same event", 
   const activityId = must(activities[0], "first activity response").activityId;
   expect(must(activities[1], "second activity response").activityId).toBe(activityId);
   expect(await (await request(startPath, owner)).json()).toMatchObject({ items: [{ id: activityId }] });
-  expect(await (await request(range, student)).json()).toMatchObject({
-    items: [{ id, topicId, activity: { id: activityId, finishedAt: null } }],
+  const activePage = CalendarPageSchema.parse(await (await request(range, student)).json());
+  expect(activePage.items[0]).toMatchObject({
+    id,
+    topicId,
+    activity: { id: activityId, status: "active", finishedAt: null },
   });
   expect((await request(`/activities/${activityId}`, student)).status).toBe(200);
   expect((await request(`${eventPath}/${id}`, owner, "DELETE")).status).toBe(409);
-  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(204);
-  expect(await (await request(range, student)).json()).toMatchObject({
-    items: [{ id, activity: { id: activityId, finishedAt: expect.any(String) } }],
+  expect((await request(`/activities/${activityId}/finish`, owner, "POST")).status).toBe(202);
+  const finishedPage = CalendarPageSchema.parse(await (await request(range, student)).json());
+  expect(finishedPage.items[0]).toMatchObject({
+    id,
+    activity: { id: activityId, status: "finished", finishedAt: expect.any(String) },
   });
 });
 

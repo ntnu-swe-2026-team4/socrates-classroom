@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminKeyEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
+import { AdminKeyStatusSchema, StoredAdminJsonCodec } from "@socrates/contract";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { all } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
@@ -97,13 +97,17 @@ describe("admin BYOK ZDR gate (#357)", () => {
       ),
     );
     expect(approved.status).toBe(200);
-    const echo = AdminKeyEchoSchema.parse(await approved.json());
-    expect(echo.zdrStatus).toBe("approved");
+    const status = AdminKeyStatusSchema.parse(await approved.json());
+    expect(status.zdr.status).toBe("approved");
 
     const keyList = AdminKeyStatusSchema.array().parse(
       await (await call("/api/admin/keys", { headers: { Cookie: admin } })).json(),
     );
-    expect(keyList.find((row) => row.id === key.id)?.zdrStatus).toBe("approved");
+    expect(keyList.find((row) => row.id === key.id)?.zdr).toEqual({
+      status: "approved",
+      retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
+      verifiedAt: "2026-11-08",
+    });
 
     const removed = await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
     expect(removed.status).toBe(204);
@@ -125,10 +129,12 @@ describe("admin BYOK ZDR gate (#357)", () => {
       ),
     );
     expect(approved.status).toBe(200);
-    const echo = AdminKeyEchoSchema.parse(await approved.json());
-    expect(echo.zdrStatus).toBe("approved");
-    expect(echo.zdrRetentionSource).toContain("glm-5.3-flash");
-    expect(echo.zdrVerifiedAt).toBe("2026-11-08");
+    const status = AdminKeyStatusSchema.parse(await approved.json());
+    expect(status.zdr.status).toBe("approved");
+    if (status.zdr.status === "approved") {
+      expect(status.zdr.retentionSource).toContain("glm-5.3-flash");
+      expect(status.zdr.verifiedAt).toBe("2026-11-08");
+    }
 
     const legs = await adminLegsOf(env);
     expect(legs).toEqual([
@@ -147,7 +153,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       "SELECT action, after_json FROM admin_actions ORDER BY id DESC LIMIT 1",
     );
     expect(rows[0]?.action).toBe("admin_key.zdr_approve");
-    const after: unknown = JSON.parse(String(rows[0]?.after_json));
+    const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "zdrStatus")).toBe("approved");
     expect(field(after, "models")).toEqual([GLM_FLASH]);
     expect(JSON.stringify(rows[0])).not.toContain("cf-token");
@@ -183,15 +189,15 @@ describe("admin BYOK ZDR gate (#357)", () => {
     await addLeg(admin, key.id, secondModel);
     const again = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit(source, admin));
     expect(again.status).toBe(200);
-    const echo = AdminKeyEchoSchema.parse(await again.json());
-    expect(echo.zdrStatus).toBe("approved");
-    expect(echo.zdrVerifiedAt).toBe("2026-11-08");
+    const status = AdminKeyStatusSchema.parse(await again.json());
+    expect(status.zdr.status).toBe("approved");
+    if (status.zdr.status === "approved") expect(status.zdr.verifiedAt).toBe("2026-11-08");
 
     const rows = await all<{ after_json: string }>(
       env.DB,
       "SELECT after_json FROM admin_actions WHERE action = 'admin_key.zdr_approve' ORDER BY id DESC LIMIT 1",
     );
-    const after: unknown = JSON.parse(String(rows[0]?.after_json));
+    const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "models")).toEqual([firstModel, secondModel]);
     expect((await legsOfKey()).map((leg) => leg.model)).toEqual([firstModel, secondModel]);
 

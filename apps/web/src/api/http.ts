@@ -7,12 +7,15 @@ import type {
   ActivitySlots,
   ActivityStarted,
   AdminAction,
+  AdminUsageBreakdownQuery,
+  AdminUsageDetailQuery,
+  AdminUsageSeriesQuery,
+  AdminUsageTotalsQuery,
   AdminOverview,
   AdminProviderChain,
   AdminTeacherKeyStatus,
   AdminUser,
   AdminKeyStatus,
-  AdminKeyEcho,
   AdminKeyModelEcho,
   BindEmailInput,
   BindEmailResult,
@@ -41,11 +44,19 @@ import type {
   OAuthProviders,
   OAuthStartResult,
   ReauthResult,
-  Report,
+  ReportStatusResponse,
   ReportAxes,
   SoloThread,
   SoloThreadCreateInput,
   SoloThreadUpdateInput,
+  UsageBreakdown,
+  UsageBreakdownQuery,
+  UsageDetailPage,
+  UsageDetailQuery,
+  UsageSeries,
+  UsageSeriesQuery,
+  UsageTotals,
+  UsageTotalsQuery,
   TeacherKeyEcho,
   TeacherKeyModelEcho,
   TeacherKeyStatus,
@@ -84,6 +95,7 @@ import {
   SignupInputSchema,
   SoloThreadCreateInputSchema,
   SoloThreadUpdateInputSchema,
+  ReportStatusResponseSchema,
   SttResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
@@ -161,21 +173,29 @@ export interface Api {
     key: string;
     maxConcurrency?: number | null;
     monthlyQuotaUsd?: number | null;
-  }): Promise<AdminKeyEcho>;
+  }): Promise<AdminKeyStatus>;
   updateAdminKey(
     id: string,
     input: { key?: string; maxConcurrency?: number | null; monthlyQuotaUsd?: number | null },
-  ): Promise<AdminKeyEcho>;
+  ): Promise<AdminKeyStatus>;
   deleteAdminKey(id: string): Promise<void>;
   orderAdminKeys(keys: string[]): Promise<void>;
   orderAdminKeyModels(id: string, models: string[]): Promise<void>;
   adminKeyProviderModels(provider: string): Promise<KeyModelInfo[]>;
   putAdminKeyModel(id: string, model: string, maxConcurrency?: number | null): Promise<AdminKeyModelEcho>;
   deleteAdminKeyModel(id: string, model: string): Promise<void>;
-  approveAdminKeyZdr(id: string, input: { retentionSource: string; verifiedAt: string }): Promise<AdminKeyEcho>;
+  approveAdminKeyZdr(id: string, input: { retentionSource: string; verifiedAt: string }): Promise<AdminKeyStatus>;
   adminTeacherKeys(): Promise<AdminTeacherKeyStatus[]>;
   setAdminTeacherKeyDisabled(userId: string, provider: string, disabled: boolean): Promise<void>;
   adminPlatformChain(): Promise<AdminProviderChain>;
+  usageSeries(query: UsageSeriesQuery): Promise<UsageSeries>;
+  usageBreakdown(query: UsageBreakdownQuery): Promise<UsageBreakdown>;
+  usageTotals(query: UsageTotalsQuery): Promise<UsageTotals>;
+  usageDetail(query: UsageDetailQuery): Promise<UsageDetailPage>;
+  adminUsageSeries(query: AdminUsageSeriesQuery): Promise<UsageSeries>;
+  adminUsageBreakdown(query: AdminUsageBreakdownQuery): Promise<UsageBreakdown>;
+  adminUsageTotals(query: AdminUsageTotalsQuery): Promise<UsageTotals>;
+  adminUsageDetail(query: AdminUsageDetailQuery): Promise<UsageDetailPage>;
   postAdminNotification(input: { title: string; body: string }): Promise<Notification>;
   joinByCode(code: string, lang?: Lang): Promise<JoinInfo>;
   joinAsGuest(code: string, input: { name?: string; tosAccepted: boolean }): Promise<JoinResult>;
@@ -206,7 +226,7 @@ export interface Api {
   activityInfo(activityId: string, participantId?: string, lang?: Lang): Promise<ActivityInfo>;
   activityLive(activityId: string, signal?: AbortSignal): Promise<ActivityLive>;
   finishActivity(activityId: string): Promise<void>;
-  report(activityId: string): Promise<Report>;
+  report(activityId: string): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
   listSoloThreads(): Promise<SoloThread[]>;
   getSoloThread(id: string): Promise<SoloThread>;
@@ -622,6 +642,40 @@ export const httpApi: Api = {
   async adminPlatformChain() {
     return unwrap(await client.admin["platform-chain"].$get());
   },
+  async usageSeries(query) {
+    return unwrap(await client.settings.usage.series.$get({ query: { ...query } }));
+  },
+  async usageBreakdown(query) {
+    return unwrap(await client.settings.usage.breakdown.$get({ query: { ...query } }));
+  },
+  async usageTotals(query) {
+    return unwrap(await client.settings.usage.totals.$get({ query: { ...query } }));
+  },
+  async usageDetail(query) {
+    const { limit, ...rest } = query;
+    return unwrap(
+      await client.settings.usage.detail.$get({
+        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
+      }),
+    );
+  },
+  async adminUsageSeries(query) {
+    return unwrap(await client.admin.usage.series.$get({ query: { ...query } }));
+  },
+  async adminUsageBreakdown(query) {
+    return unwrap(await client.admin.usage.breakdown.$get({ query: { ...query } }));
+  },
+  async adminUsageTotals(query) {
+    return unwrap(await client.admin.usage.totals.$get({ query: { ...query } }));
+  },
+  async adminUsageDetail(query) {
+    const { limit, ...rest } = query;
+    return unwrap(
+      await client.admin.usage.detail.$get({
+        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
+      }),
+    );
+  },
   async postAdminNotification(input) {
     return unwrap(await client.admin.notifications.$post({ json: NotificationInputSchema.parse(input) }));
   },
@@ -722,7 +776,9 @@ export const httpApi: Api = {
     await unwrap(await client.activities[":id"].finish.$post({ param: { id: activityId } }));
   },
   async report(activityId) {
-    return unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } }));
+    return ReportStatusResponseSchema.parse(
+      await unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } })),
+    );
   },
   async setEngagementVisibility(activityId, visibility) {
     return unwrap(

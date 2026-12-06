@@ -1,29 +1,27 @@
-import type { ViolationType } from "@socrates/contract";
+import type { ReportAxesPlan } from "./report-submit";
 import type { LlmEnv } from "@socrates/gateway/env";
 import type { RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
 import type { Context } from "hono";
 
-export interface ChatTranscriptStub {
-  transcript(): Promise<{
-    messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
-    violations: Array<{ turn: number; type: ViolationType; excerpt: string }>;
-  }>;
-  scheduleLiveProgress(): Promise<void>;
+export interface ChatStub {
+  projectAll(): Promise<void>;
   disconnectMember(userId: string): Promise<void>;
 }
 
 export interface ChatNamespace {
-  get(id: DurableObjectId): ChatTranscriptStub;
+  get(id: DurableObjectId): ChatStub;
   idFromName(name: string): DurableObjectId;
-  getByName(name: string): ChatTranscriptStub;
+  getByName(name: string): ChatStub;
 }
 
-export interface ReportRunnerStub {
-  startReport(input: { activityId: string; axes?: unknown }): Promise<"started" | "ready">;
+export interface ReportWorkflowParams {
+  activityId: string;
+  episode: number;
+  axes?: ReportAxesPlan;
 }
 
-export interface ReportRunnerNamespace {
-  getByName(name: string): ReportRunnerStub;
+export interface ReportWorkflowStarter {
+  create(options: { id: string; params: ReportWorkflowParams }): Promise<unknown>;
 }
 
 export interface ClassroomEventsStub {
@@ -41,10 +39,9 @@ export interface ClassroomEventsNamespace {
 
 export interface ClassroomEnv extends SessionEnv, LlmEnv {
   Chat: ChatNamespace;
-  ReportRunner: ReportRunnerNamespace;
+  REPORT_WORKFLOW: ReportWorkflowStarter;
   ClassroomEvents: ClassroomEventsNamespace;
   PUBLIC_BASE_URL?: string;
-  REPORT_ALARM_BACKOFF_MS?: string;
 }
 
 export interface AppEnv extends RequestVars {

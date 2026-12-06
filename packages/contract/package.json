@@ -4,7 +4,8 @@
   "type": "module",
   "version": "0.1.0",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./http": "./src/http-manifest.ts"
   },
   "dependencies": {
     "zod": "catalog:"
@@ -12,6 +13,7 @@
   "devDependencies": {
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
+    "fast-check": "^4.11.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

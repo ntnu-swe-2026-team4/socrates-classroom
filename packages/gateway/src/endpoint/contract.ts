@@ -1,9 +1,12 @@
 import type { Ai } from "@cloudflare/workers-types";
 import type { Api, FauxProviderHandle, Model, Usage } from "@earendil-works/pi-ai";
+import type { FailureClass } from "../gateway/failure-class";
+
+export type { FailureClass };
 import type { Models } from "@earendil-works/pi-ai/models";
 
 export type LlmTrafficClass = "interactive" | "judgment" | "batch";
-export type LlmVerdict = "ok" | "error";
+export type LlmVerdict = "ok" | FailureClass;
 
 export interface LlmCredentialRef {
   readonly provider: string;
@@ -55,7 +58,7 @@ export interface LlmLedgerShard {
   reserve(candidates: LlmLedgerCandidate[], leaseTtlMs: number): Promise<{ index: number; lease: string } | null>;
   admit(candidates: LlmLedgerCandidate[]): Promise<boolean[]>;
   release(lease: string): Promise<void>;
-  settle(lease: string, verdict: LlmVerdict): Promise<void>;
+  settle(lease: string, verdict: LlmVerdict, retryAfterMs?: number | null): Promise<void>;
 }
 
 export interface LlmLedgerNamespace {

@@ -3,7 +3,7 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useDialogue } from "@/hooks/useDialogue";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ServerMessage } from "@socrates/contract";
-import { conversationIdOf, entryIdOf, viewFrame as viewFrameOf } from "../helpers";
+import { conversationIdOf, entryIdOf, helloFrame, viewFrame as viewFrameOf } from "../helpers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
 type AgentOptions = {
@@ -46,7 +46,15 @@ vi.mock("agents/react", () => ({
 const calls = vi.hoisted(() => ({ tts: vi.fn() }));
 vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => calls.tts(...args) } }));
 
+let greeted = false;
+
+// The FSM treats a view before hello as a protocol violation, so the first frame of every
+// connection greets first.
 function emit(frame: ServerMessage) {
+  if (!greeted) {
+    greeted = true;
+    emit(helloFrame());
+  }
   act(() => {
     agent.options?.onMessage?.({ data: JSON.stringify(frame) });
   });
@@ -97,7 +105,7 @@ function submitId(): string | undefined {
     if (
       typeof frame === "object" &&
       frame !== null &&
-      Reflect.get(frame, "type") === "submit" &&
+      Reflect.get(frame, "method") === "submit" &&
       typeof Reflect.get(frame, "id") === "string"
     ) {
       return Reflect.get(frame, "id");
@@ -106,9 +114,14 @@ function submitId(): string | undefined {
   return undefined;
 }
 
+function submitResponse(id: string): ServerMessage {
+  return { type: "response", id, ok: true, method: "submit", value: { operationId: id, session: "s_1" } };
+}
+
 beforeEach(() => {
   agent.options = null;
   agent.sent = [];
+  greeted = false;
   calls.tts.mockReset();
   calls.tts.mockResolvedValue(undefined);
 });
@@ -120,7 +133,7 @@ test("F06: playback failure and retry do not submit another dialogue turn", asyn
   emit(viewFrame([]));
   act(() => void result.current.send("My question"));
   emit(viewFrame([userEntry(1, "My question"), assistantEntry(2, "A persisted reply")]));
-  emit({ type: "result", id: submitId() ?? "none", result: null });
+  emit(submitResponse(submitId() ?? "none"));
   await waitFor(() => expect(result.current.phase).toBe("idle"));
   expect(result.current.messages.at(-1)?.text).toBe("A persisted reply");
 
@@ -148,7 +161,7 @@ test("control: a successful turn preserves both speakers and returns to idle", a
   emit(viewFrame([]));
   act(() => void result.current.send("My question"));
   emit(viewFrame([userEntry(1, "My question"), assistantEntry(2, "A persisted reply")]));
-  emit({ type: "result", id: submitId() ?? "none", result: null });
+  emit(submitResponse(submitId() ?? "none"));
   await waitFor(() => expect(result.current.phase).toBe("idle"));
   expect(result.current.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
 });

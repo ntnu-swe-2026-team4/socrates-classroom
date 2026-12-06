@@ -4,7 +4,8 @@ import { routeAgentRequest } from "agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { pseudonymRanks } from "@socrates/classroom/report-runner";
+import { InviteInfoSchema, ReportStatusResponseSchema, SOCRATES_WS_PROTOCOL } from "@socrates/contract";
+import { pseudonymRanks } from "@socrates/classroom/report-pipeline";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -13,7 +14,6 @@ import {
   field,
   frames,
   joinGuest,
-  optStr,
   participantIdOf,
   must,
   registerStudent,
@@ -47,7 +47,7 @@ async function joinInvite(token: string, name?: string): Promise<Response> {
 async function connect(thread: string, cookie: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -101,8 +101,8 @@ describe("activity invites", () => {
     const { token } = await createInvite();
     const preview = await call(`/api/invites/${token}`);
     expect(preview.status).toBe(200);
-    const previewBody = await preview.json();
-    expect(str(previewBody, "activityId")).toBe(activityId);
+    const previewBody: unknown = await preview.json();
+    expect(InviteInfoSchema.parse(previewBody)).toMatchObject({ activityId, status: "active" });
     expect(str(previewBody, "classroomName")).toBe("邀請班");
     const topic: unknown = field(previewBody, "topic");
     const title = str(topic, "title");
@@ -179,16 +179,16 @@ describe("activity invites", () => {
     const other = await joinGuest(classroomCode, "另一位訪客");
     const socket = await connect(`${activityId}:${other.participantId}`, cookie);
     const rx = frames(socket);
-    socket.send(JSON.stringify({ type: "watch" }));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await rx.until((f) => f.length > 0 || socket.readyState === WebSocket.CLOSED);
-    expect(rx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(rx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     socket.close();
 
     const forged = await connect(`${activityId}:${joinedId}`, other.cookie);
     const forgedRx = frames(forged);
-    forged.send(JSON.stringify({ type: "watch" }));
+    forged.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
     await forgedRx.until((f) => f.length > 0 || forged.readyState === WebSocket.CLOSED);
-    expect(forgedRx.list.some((m) => m.type === "hello")).toBe(false);
+    expect(forgedRx.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
     forged.close();
   });
 
@@ -352,11 +352,15 @@ describe("activity invites", () => {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.41" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const preview = await call(`/api/invites/${token}`);
     expect(preview.status).toBe(200);
-    expect(optStr(await preview.json(), "finishedAt")).not.toBeNull();
+    const finishedPreview: unknown = await preview.json();
+    expect(InviteInfoSchema.parse(finishedPreview)).toMatchObject({
+      status: "finished",
+      finishedAt: expect.any(String),
+    });
 
     const res = await joinInvite(token, "太晚來的訪客");
     expect(res.status).toBe(409);
@@ -387,16 +391,16 @@ describe("activity invites", () => {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.42" },
     });
-    expect(finish.status).toBe(204);
+    expect(finish.status).toBe(202);
 
     const report = await vi.waitFor(
       async () => {
         const res = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
         expect(res.status).toBe(200);
-        const reportBody = await res.json();
-        const students: unknown = field(reportBody, "students");
-        if (!Array.isArray(students)) throw new Error("report students is not an array");
-        return students;
+        const settled = ReportStatusResponseSchema.parse(await res.json());
+        if (settled.status !== "ready" && settled.status !== "partial") throw new Error("report unsettled");
+        if (settled.report.role !== "teacher") throw new Error("expected the teacher report");
+        return settled.report.students;
       },
       { timeout: 60_000, interval: 500 },
     );

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
+import { createApp } from "../src/app";
 import {
   FACEBOOK_DIALOG_URL,
   FACEBOOK_ME_URL,
@@ -20,6 +21,7 @@ import {
   must,
   optStr,
   rows,
+  scopedEnv,
   str,
   verifyUserEmail,
 } from "./helpers";
@@ -31,6 +33,20 @@ const FB_APP_ID = "test-facebook-app-id";
 const FB_APP_SECRET = "test-facebook-app-secret";
 const FB_ACCESS_TOKEN = "fb-token";
 const json = { "Content-Type": "application/json" };
+
+test.each(["dev", "production"])(
+  "OAuth state cookie on localhost HTTP respects the %s environment",
+  async (environment) => {
+    const response = await createApp().fetch(
+      new Request("http://localhost:5187/api/auth/oauth/google/start"),
+      scopedEnv({ ENVIRONMENT: environment }),
+    );
+    expect(response.status).toBe(302);
+    const cookie = response.headers.getSetCookie().find((value) => value.startsWith("socrates_oauth="));
+    expect(cookie).toBeDefined();
+    expect(/; Secure(?:;|$)/.test(cookie ?? "")).toBe(environment !== "dev");
+  },
+);
 
 let teacher: string;
 let joinCode: string;

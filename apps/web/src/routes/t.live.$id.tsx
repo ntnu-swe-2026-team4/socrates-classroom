@@ -53,7 +53,7 @@ function LivePage() {
   const board = useQuery({ ...activityLiveOptions(id), enabled: activity.data?.mode === "live" });
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
-  const finished = Boolean(board.data?.finishedAt || activity.data?.finishedAt);
+  const finished = board.data?.status === "finished" || activity.data?.status === "finished";
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => api.finishActivity(id),
@@ -214,6 +214,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
+                    {slot.concludedAt ? `${t("live_status_concluded")} · ` : ""}
                     {slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance")}
                     {slot.lastUtterance ? ` · ${slot.lastUtterance}` : ""}
                   </span>

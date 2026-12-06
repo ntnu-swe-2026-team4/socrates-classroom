@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
-import { clientFrames, must } from "./helpers";
+import { clientFrames, helloFrame, must } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import type { SoloThread, User } from "@socrates/contract";
 
@@ -11,8 +11,9 @@ type AgentOptions = {
   agent: string;
   name: string;
   enabled?: boolean;
+  onOpen?: (event: { target: unknown }) => void;
   onMessage: (event: { data: string }) => void;
-  onClose?: () => void;
+  onClose?: (event: { code: number }) => void;
 };
 
 const socket = vi.hoisted(
@@ -23,6 +24,7 @@ const socket = vi.hoisted(
     readyState: number;
     OPEN: number;
     options: AgentOptions | null;
+    open: boolean;
   } => ({
     send: vi.fn(),
     addEventListener: vi.fn(),
@@ -30,12 +32,20 @@ const socket = vi.hoisted(
     readyState: 1,
     OPEN: 1,
     options: null,
+    open: false,
   }),
 );
 
 vi.mock("agents/react", () => ({
   useAgent: (options: AgentOptions) => {
-    if (options.enabled !== false) socket.options = options;
+    if (options.enabled !== false) {
+      socket.options = options;
+      // Like the real partysocket: onOpen fires once per connection, not per render.
+      if (!socket.open) {
+        socket.open = true;
+        options.onOpen?.({ target: socket });
+      }
+    }
     return socket;
   },
 }));
@@ -140,6 +150,7 @@ beforeEach(() => {
   localStorage.clear();
   setLocale("en");
   socket.options = null;
+  socket.open = false;
   socket.readyState = 1;
   socket.send.mockClear();
   vi.stubGlobal("scrollTo", vi.fn());
@@ -160,47 +171,70 @@ test("retries the first question with the same operation ID after a disconnect a
   expect(router.state.location.href).toBe(`/chat/${thread.id}`);
   expect(fetch).toHaveBeenCalledWith("/api/solo/threads", expect.objectContaining({ method: "POST" }));
 
+  let greeted = false;
   const emitView = () => {
+    if (!greeted) {
+      greeted = true;
+      socket.options?.onMessage({ data: JSON.stringify(helloFrame()) });
+    }
     socket.options?.onMessage({
-      data: JSON.stringify({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } }),
+      data: JSON.stringify({
+        type: "event",
+        event: "view",
+        seq: 0,
+        cursor: 0,
+        view: { conversation: { id: 1 }, entries: [], docs: {} },
+      }),
     });
   };
   act(emitView);
   expect(router.state.location.state).toHaveProperty("soloQuestion.text", thread.title);
-  act(() => socket.options?.onClose?.());
+  socket.open = false;
+  act(() => socket.options?.onClose?.({ code: 1000 }));
+  greeted = false; // the server greets on every new connection
   act(emitView);
 
-  const submits = socket.send.mock.calls.map(([frame]) => JSON.parse(frame)).filter((frame) => frame.type === "submit");
+  const submits = socket.send.mock.calls
+    .map(([frame]) => JSON.parse(frame))
+    .filter((frame) => frame.method === "submit");
   expect(submits).toHaveLength(2);
-  expect(submits[0]).toMatchObject({ input: thread.title, operationId: expect.any(String) });
-  expect(submits[1]).toMatchObject({ input: thread.title, operationId: submits[0].operationId });
+  expect(submits[0]).toMatchObject({ params: { input: thread.title, operationId: expect.any(String) } });
+  expect(submits[1]).toMatchObject({ params: { input: thread.title, operationId: submits[0].params.operationId } });
   act(() => {
     socket.options?.onMessage({
       data: JSON.stringify({
-        type: "result",
+        type: "response",
         id: submits[1].id,
-        result: { accepted: false, operationId: submits[1].operationId, session: "root" },
+        ok: false,
+        error: { code: "ConversationBusy", message: "busy" },
       }),
     });
   });
+  await act(async () => {});
   expect(router.state.location.state).toHaveProperty("soloQuestion.text", thread.title);
 
   act(emitView);
+  await act(async () => {});
   const submitsAfterReject = socket.send.mock.calls
     .map(([frame]) => JSON.parse(frame))
-    .filter((frame) => frame.type === "submit");
+    .filter((frame) => frame.method === "submit");
   expect(submitsAfterReject).toHaveLength(3);
-  expect(submitsAfterReject[2]).toMatchObject({ input: thread.title, operationId: submits[0].operationId });
+  expect(submitsAfterReject[2]).toMatchObject({
+    params: { input: thread.title, operationId: submits[0].params.operationId },
+  });
 
   act(() => {
     socket.options?.onMessage({
       data: JSON.stringify({
-        type: "result",
+        type: "response",
         id: submitsAfterReject[2].id,
-        result: { accepted: true, operationId: submitsAfterReject[2].operationId, session: "root" },
+        ok: true,
+        method: "submit",
+        value: { operationId: submitsAfterReject[2].params.operationId, session: "root" },
       }),
     });
   });
+  await act(async () => {});
   await waitFor(() => expect(router.state.location.state).not.toHaveProperty("soloQuestion"));
 });
 
@@ -226,7 +260,7 @@ test("starts a new topic in voice mode and keeps voice mode in the dialogue", as
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: `u_1:${thread.id}` }));
   act(() => {
     socket.options?.onMessage({
-      data: JSON.stringify({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } }),
+      data: JSON.stringify({ type: "event", event: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } }),
     });
   });
   expect(await screen.findByRole("button", { name: "Hold to talk" })).toBeTruthy();
@@ -281,8 +315,8 @@ test("does not pull focus to the ended notice when a thread opens already conclu
   mountChat(`/chat/${thread.id}`);
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat" }));
   const frame = (data: unknown) => act(() => socket.options?.onMessage({ data: JSON.stringify(data) }));
-  frame({ type: "hello", tools: [], conclusion: "concluded" });
-  frame({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
+  frame({ type: "event", event: "hello", protocol: "socrates.v2", tools: [], conclusion: "concluded" });
+  frame({ type: "event", event: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
   const ended = await screen.findByText("The discussion has ended; the dialogue is closed.");
   expect(ended.closest("[role=status]")).not.toBe(document.activeElement);
 });
@@ -298,17 +332,17 @@ test("ends a discussion from the proposal notice and locks the dialogue (#433)",
   mountChat(`/chat/${thread.id}`);
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat" }));
   const frame = (data: unknown) => act(() => socket.options?.onMessage({ data: JSON.stringify(data) }));
-  frame({ type: "hello", tools: [], conclusion: "proposed" });
-  frame({ type: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
+  frame({ type: "event", event: "hello", protocol: "socrates.v2", tools: [], conclusion: "proposed" });
+  frame({ type: "event", event: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } });
 
   expect(await screen.findByRole("textbox", { name: "or type…" })).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "End discussion" }));
   const sent = clientFrames(socket.send.mock.calls.map(([raw]) => String(raw)));
-  const conclude = sent.find((message) => message.type === "conclude");
-  const concludeId = conclude?.type === "conclude" ? conclude.id : undefined;
-  expect(concludeId).toBeTypeOf("string");
+  const conclude = sent.find((message) => message.method === "conclude");
+  expect(conclude?.method).toBe("conclude");
+  const concludeId = must(conclude, "conclude frame").id;
 
-  frame({ type: "result", id: concludeId, result: true });
+  frame({ type: "response", id: concludeId, ok: true, method: "conclude", value: { concluded: true } });
   const ended = await screen.findByText("The discussion has ended; the dialogue is closed.");
   expect(ended.closest("[role=status]")).toBe(document.activeElement);
   expect(screen.queryByRole("button", { name: "End discussion" })).toBeNull();

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { must } from "../helpers";
+import { helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,9 +28,21 @@ vi.mock("agents/react", () => ({
   },
 }));
 
-function emitView(entries: object[]) {
+let greeted = false;
+
+function emitView<T extends { id: number }>(entries: T[]) {
+  if (!greeted) {
+    greeted = true;
+    agent.options?.onMessage?.({ data: JSON.stringify(helloFrame()) });
+  }
   agent.options?.onMessage?.({
-    data: JSON.stringify({ type: "view", view: { conversation: { id: 1 }, entries, docs: {} } }),
+    data: JSON.stringify({
+      type: "event",
+      event: "view",
+      seq: 0,
+      cursor: entries.at(-1)?.id ?? 0,
+      view: { conversation: { id: 1 }, entries, docs: {} },
+    }),
   });
 }
 
@@ -59,6 +71,7 @@ const history = [
 beforeEach(() => {
   localStorage.clear();
   setLocale("en");
+  greeted = false;
   agent.options = null;
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
@@ -950,7 +963,8 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
     topicId: topicA.id,
     topicTitle: topicA.title,
     topicStatement: topicA.statement,
-    finished: false,
+    status: "active",
+    finishedAt: null,
   };
   let activities = [
     {
@@ -991,7 +1005,8 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
           topicId: topicB.id,
           topicTitle: topicB.title,
           topicStatement: topicB.statement,
-          finished: false,
+          status: "active",
+          finishedAt: null,
         };
         activities = [
           {
@@ -1142,6 +1157,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     status: index === 999 ? "active" : "not_started",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
+    concludedAt: null,
+    conclusionProposed: false,
     flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
     tone: index === 999 ? "confused" : null,
   }));
@@ -1153,7 +1170,13 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,
         "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": { activityId: "activity-1", asOf, finishedAt: null, students },
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          status: "active",
+          finishedAt: null,
+          asOf,
+          students,
+        },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return Response.json(responses[path]);
@@ -1181,6 +1204,96 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   }
 });
 
+const LIVE_ASOF = "2026-11-23T01:00:00.000Z";
+
+function liveStudent(
+  id: string,
+  name: string,
+  status: string,
+  lastActiveAt: string | null,
+  concludedAt: string | null,
+  conclusionProposed = false,
+) {
+  return { id, name, status, rounds: 3, lastActiveAt, concludedAt, conclusionProposed, flags: [], tone: null };
+}
+
+async function mountLiveRoster(students: unknown[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          status: "active",
+          finishedAt: null,
+          students,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  const dispose = await mountRoute("/t/live/activity-1");
+  const table = await screen.findByRole("table", { name: "Live student roster" });
+  const names = () =>
+    within(table)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent);
+  return { table, names, dispose };
+}
+
+test("#666: an ended student is labelled, filterable, and listed after everyone still talking", async () => {
+  const user = userEvent.setup();
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:50:00.000Z", null),
+    liveStudent("c", "Active Al", "active", LIVE_ASOF, null),
+  ]);
+  try {
+    expect(names()).toEqual(["Idle Ivy", "Active Al", "Ended Ann"]);
+    expect(must(within(table).getAllByRole("row")[3], "ended row").textContent).toContain("Ended");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "concluded");
+    expect(names()).toEqual(["Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: among ended students, the one who finished earliest is listed last", async () => {
+  const { names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Ended Ann", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z"),
+    liveStudent("d", "Ended Bob", "concluded", "2026-11-23T00:40:00.000Z", "2026-11-23T00:42:00.000Z"),
+    liveStudent("e", "Ended Cy", "concluded", "2026-11-23T00:30:00.000Z", "2026-11-23T00:32:00.000Z"),
+  ]);
+  try {
+    expect(names()).toEqual(["Ended Bob", "Ended Cy", "Ended Ann"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("#666: a student the model proposed to end is labelled without changing the status or the order", async () => {
+  const { table, names, dispose } = await mountLiveRoster([
+    liveStudent("a", "Proposed Pat", "active", LIVE_ASOF, null, true),
+    liveStudent("b", "Plain Pam", "active", LIVE_ASOF, null),
+    liveStudent("c", "Ended Ed", "concluded", "2026-11-23T00:10:00.000Z", "2026-11-23T00:12:00.000Z", true),
+  ]);
+  try {
+    expect(names()).toEqual(["Plain Pam", "Proposed Pat", "Ended Ed"]);
+    const rows = within(table).getAllByRole("row");
+    expect(must(rows[2], "proposed row").textContent).toContain("Proposed to end");
+    expect(must(rows[1], "plain row").textContent).not.toContain("Proposed to end");
+    expect(must(rows[3], "ended row").textContent).not.toContain("Proposed to end");
+  } finally {
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
@@ -1203,6 +1316,7 @@ test("#182: announces only new flags and hides the roster after permission is re
         "/api/activities/activity-1/live": {
           activityId: "activity-1",
           asOf,
+          status: "active",
           finishedAt: null,
           students: [
             {
@@ -1211,6 +1325,8 @@ test("#182: announces only new flags and hides the roster after permission is re
               status: "active",
               rounds: 1,
               lastActiveAt: asOf,
+              concludedAt: null,
+              conclusionProposed: false,
               flags: [{ id: flag, type: "coding" }],
               tone: null,
             },
@@ -1371,13 +1487,7 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
         new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
       if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
-        return json(
-          {
-            code: "report_failed",
-            message: "Report generation failed. Finish the activity again to retry.",
-          },
-          500,
-        );
+        return json({ status: "failed", error: { code: "generation_failed" } });
       }
       if (path === "/api/activities/activity-1") {
         if (options.activityError) return json({ code: "internal_error", message: "boom" }, 500);
@@ -1392,7 +1502,7 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
   );
 }
 
-test("#316: report_failed shows student guidance without the teacher button for a classroom student", async () => {
+test("#638: report failed shows student guidance without the teacher button for a classroom student", async () => {
   stubFailedReport({
     rooms: [roomSummary("student"), { ...roomSummary("teacher"), id: "class-other" }],
   });
@@ -1406,19 +1516,19 @@ test("#316: report_failed shows student guidance without the teacher button for 
   }
 });
 
-test("#316: report_failed shows the teacher refinish button for the classroom owner", async () => {
+test("#638: report failed shows the teacher refinish button for the classroom owner", async () => {
   stubFailedReport({ rooms: [roomSummary("teacher")] });
   const dispose = await mountRoute("/report/activity-1");
   try {
     expect(await screen.findByRole("button", { name: "Back to the session — finish again to retry" })).toBeTruthy();
-    expect(screen.getByText("Report generation failed. Finish the activity again to retry.")).toBeTruthy();
+    expect(screen.getByText("Report generation failed — finish the activity again to retry.")).toBeTruthy();
     expect(screen.queryByText("Report generation failed — ask your teacher to run it again.")).toBeNull();
   } finally {
     dispose();
   }
 });
 
-test("#316: report_failed falls back to student guidance when role lookup fails", async () => {
+test("#638: report failed falls back to student guidance when role lookup fails", async () => {
   stubFailedReport({ rooms: null, activityError: true });
   const dispose = await mountRoute("/report/activity-1");
   try {
@@ -1439,14 +1549,18 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          participantName: "Student",
-          pseudonym: "Student",
-          analysis: null,
-          indicators: null,
-          engagement: null,
-          violations: [],
-          positions: [],
+          status: "ready",
+          report: {
+            role: "student",
+            topicTitle: topic.title,
+            participantName: "Student",
+            pseudonym: "Student",
+            analysis: null,
+            indicators: null,
+            engagement: { visibility: "hidden" },
+            violations: [],
+            positions: [],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -1486,21 +1600,26 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
       }
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          classReport: null,
-          engagementVisibility: visibility,
-          students: [
-            {
-              participantId: "p1",
-              participantName: "Ana",
-              pseudonym: "S1",
-              analysis: null,
-              indicators: null,
-              engagement: engagementFixture,
-              violations: [],
-              positions: [],
-            },
-          ],
+          status: "partial",
+          missing: ["class_report"],
+          report: {
+            role: "teacher",
+            topicTitle: topic.title,
+            classReport: null,
+            engagementVisibility: visibility,
+            students: [
+              {
+                participantId: "p1",
+                participantName: "Ana",
+                pseudonym: "S1",
+                analysis: null,
+                indicators: null,
+                engagement: { visibility: "shown", value: engagementFixture },
+                violations: [],
+                positions: [],
+              },
+            ],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -1579,8 +1698,8 @@ test("#267: the teacher's individual view always shows the student's engagement 
 });
 
 test.each([
-  [engagementFixture, true],
-  [null, false],
+  [{ visibility: "shown", value: engagementFixture }, true],
+  [{ visibility: "hidden" }, false],
 ])("#267: a student's own report shows engagement only when the server sends it", async (engagement, shown) => {
   vi.stubGlobal(
     "fetch",
@@ -1591,14 +1710,18 @@ test.each([
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
       if (path === "/api/activities/activity-1/report") {
         return json({
-          topicTitle: topic.title,
-          participantName: "Student",
-          pseudonym: "S1",
-          analysis: null,
-          indicators: null,
-          engagement,
-          violations: [],
-          positions: [],
+          status: "ready",
+          report: {
+            role: "student",
+            topicTitle: topic.title,
+            participantName: "Student",
+            pseudonym: "S1",
+            analysis: null,
+            indicators: null,
+            engagement,
+            violations: [],
+            positions: [],
+          },
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -1743,9 +1866,16 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             last4: "tok3",
             maxConcurrency: null,
             monthlyQuotaUsd: null,
-            zdrStatus: "approved",
-            zdrRetentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
-            zdrVerifiedAt: "2026-11-23",
+            monthCostUsd: 0,
+            monthTokens: 0,
+            sortOrder: 0,
+            updatedAt: "2026-11-23T00:00:00.000Z",
+            zdr: {
+              status: "approved",
+              retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+              verifiedAt: "2026-11-23",
+            },
+            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           }),
           { headers: { "Content-Type": "application/json" } },
         );
@@ -1767,11 +1897,13 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 12000,
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: zdrApproved ? "approved" : "unverified",
-            zdrRetentionSource: zdrApproved
-              ? "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
-              : null,
-            zdrVerifiedAt: zdrApproved ? "2026-11-23" : null,
+            zdr: zdrApproved
+              ? {
+                  status: "approved",
+                  retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+                  verifiedAt: "2026-11-23",
+                }
+              : { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
           {
@@ -1784,9 +1916,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 0,
             sortOrder: 1,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [],
           },
         ],
@@ -1902,9 +2032,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
             monthTokens: 12000,
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
@@ -1970,9 +2098,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
             monthTokens: 12000,
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
@@ -2027,9 +2153,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
             monthTokens: 0,
             sortOrder: 1,
             updatedAt: "2026-12-04T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [],
           }),
           { headers: { "Content-Type": "application/json" } },
@@ -2048,9 +2172,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
             monthTokens: 12000,
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdrStatus: "unverified",
-            zdrRetentionSource: null,
-            zdrVerifiedAt: null,
+            zdr: { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           },
         ],

@@ -14,12 +14,6 @@ on:
         required: false
         type: boolean
         default: false
-      ref:
-        description: Git ref or tag to checkout; empty uses the triggering ref
-        required: false
-        type: string
-        default: ""
-
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -39,7 +33,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ inputs.ref }}
       - name: Server integration is skipped only for frontend/docs-only PR changes
         id: filter
         run: |
@@ -63,8 +56,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -86,10 +77,14 @@ jobs:
         run: |
           pnpm --filter @socrates/server run gen-config
           git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
+      - name: Spec drift check (OpenAPI + AsyncAPI regen and diff)
+        run: node scripts/specs.mjs check
       - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
       - name: Docs check for SSOT map, links, anchors, retired paths, AGENTS.md
         run: pnpm docs:check
+      - name: Pi single-instance check (pi graph resolves to one instance)
+        run: pnpm pi:check
       - uses: actions/cache@v4
         with:
           path: .turbo
@@ -106,8 +101,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -130,8 +123,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -188,8 +179,6 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:

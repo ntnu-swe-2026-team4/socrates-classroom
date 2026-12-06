@@ -16,7 +16,7 @@ Backend code is organized as a **7-package strict 3-layer DAG** (`apps/server` i
 | `packages/gateway`   | 1a    | De-businessified AI gateway (`createEndpoint`, `RoutingLedger` DO, YAML config/ledger/router/usage)                                                                | `packages/gateway/AGENTS.md`   |
 | `packages/agent`     | 1b    | Pi runtime helpers (`runProfile`, `AgentProfile`, `websearch` extension, `clef-prompt`, `faux-replay`)                                                             | `packages/agent/AGENTS.md`     |
 | `packages/auth`      | 2     | Account & identity domain: `oauth.ts`, `rate-limiter.ts` DO, routes (`auth`, `admin`, `notifications`, `teacher-keys`, `admin-keys`)                               | — (covered here)               |
-| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` & `ReportRunner` DOs, services, routes, report prompts & `report-submit`                                                       | `packages/classroom/AGENTS.md` |
+| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` DO, `ReportWorkflow` (Cloudflare Workflows) + report pipeline, services, routes, report prompts & structured submit tools      | `packages/classroom/AGENTS.md` |
 | `packages/dialogue`  | 2     | Socratic dialogue engine: `Chat` & `SoloChat` DOs, `ws/protocol.ts`, dialogue extensions & prompts, `solo`/`voice`/`lookup` routes                                 | `packages/dialogue/AGENTS.md`  |
 
 ## Cross-package invariants

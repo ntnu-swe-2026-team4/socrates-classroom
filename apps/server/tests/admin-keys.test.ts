@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminKeyEchoSchema, AdminKeyModelEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
+import { AdminKeyModelEchoSchema, AdminKeyStatusSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
@@ -42,7 +42,7 @@ async function login(email: string, password = FIXTURE_PASSWORD): Promise<string
 async function createAdminKey(cookie: string, provider = "openrouter", key = "sk-or-v1-abcdefgh") {
   const res = await call("/api/admin/keys", jsonInit({ provider, key }, cookie));
   expect(res.status).toBe(201);
-  const created = AdminKeyEchoSchema.parse(await res.json());
+  const created = AdminKeyStatusSchema.parse(await res.json());
   return { id: created.id, provider: created.provider, last4: created.last4 };
 }
 
@@ -157,6 +157,23 @@ describe("admin BYOK credential layer (#354)", () => {
       headers: { Cookie: student },
     });
     expect(deniedCatalog.status).toBe(403);
+
+    // #670: same tool-capability gate as teacher keys
+    const cfKey = await createAdminKey(admin, "cloudflare-workers-ai", "cf-token-legtest01");
+    const toolless = await call(
+      `/api/admin/keys/${cfKey.id}/models`,
+      putInit({ model: "@cf/openai/gpt-oss-20b" }, admin),
+    );
+    expect(toolless.status).toBe(422);
+    expect(str(await toolless.json(), "code")).toBe("byok_model_no_tools");
+    const cfCatalog = await call("/api/admin/keys/providers/cloudflare-workers-ai/models", {
+      headers: { Cookie: admin },
+    });
+    const cfIds = rows(await cfCatalog.json()).map((entry) => str(entry, "id"));
+    expect(cfIds).toContain("@cf/zai-org/glm-4.7-flash");
+    expect(cfIds).not.toContain("@cf/openai/gpt-oss-20b");
+    const removed = await call(`/api/admin/keys/${cfKey.id}`, { method: "DELETE", headers: { Cookie: admin } });
+    expect(removed.status).toBe(204);
 
     const reorder = await call(
       `/api/admin/keys/${key.id}/models/order`,

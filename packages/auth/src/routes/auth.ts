@@ -11,6 +11,7 @@ import {
   EmailChangeInputSchema,
   EmailVerifyInputSchema,
   LoginInputSchema,
+  IdentitySummarySchema,
   OAuthStartInputSchema,
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
@@ -21,7 +22,6 @@ import {
   SignupInputSchema,
   type BindEmailResult,
   type ErrorCode,
-  type IdentitySummary,
   type Lang,
   type OAuthStartResult,
   type Profile,
@@ -50,6 +50,7 @@ import {
   resumeSession,
   sealAccountToken,
   sealPayload,
+  secureCookie,
   sendEmailChangeNoticeEmail,
   sendEmailChangeVerifyEmail,
   sendEmailVerificationEmail,
@@ -309,7 +310,7 @@ async function beginOAuth(c: Ctx, provider: OAuthProvider, draft: OAuthPendingDr
   };
   setCookie(c, OAUTH_COOKIE, await sealPayload({ env: c.env }, pending), {
     httpOnly: true,
-    secure: true,
+    secure: secureCookie(c),
     sameSite: "Lax",
     path: OAUTH_COOKIE_PATH,
     maxAge: OAUTH_TTL_SECONDS,
@@ -761,7 +762,7 @@ export function authRoutes(ports: IdentityPorts) {
       const provider = c.req.param("provider");
       if (!isOAuthProvider(provider)) fail(404, "not_found");
       const pending = readOAuthPending(await openPayload({ env: c.env }, getCookie(c, OAUTH_COOKIE)));
-      deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH, secure: true });
+      deleteCookie(c, OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH, secure: secureCookie(c) });
       const returnTo = pending && pending.intent !== "login" ? safeReturnTo(pending.returnTo) : undefined;
       const failed = (code: ErrorCode) => oauthFailure(c, code, returnTo);
       const state = c.req.query("state");
@@ -887,19 +888,26 @@ export function authRoutes(ports: IdentityPorts) {
       const reauth = await readReauth(c);
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       const emailMethod = row ? emailMethodOf(row) : null;
-      return c.json({
-        email:
-          emailMethod && emailMethod.kind !== "none"
-            ? { email: emailMethod.email, verified: emailMethod.kind === "verified" }
-            : null,
-        pendingEmail: row ? pendingEmailOf(row) : null,
-        oauth: linked.flatMap((identity) =>
+      const hasEmailMethod = emailMethod !== null && emailMethod.kind !== "none";
+      const oauthLinks = Object.fromEntries(
+        linked.flatMap((identity) =>
           isOAuthProvider(identity.provider)
-            ? [{ provider: identity.provider, email: identity.email, linkedAt: identity.created_at }]
+            ? [[identity.provider, { email: identity.email, linkedAt: identity.created_at }] as const]
             : [],
         ),
-        reauthExpiresAt: active ? new Date(reauth.exp).toISOString() : null,
-      } satisfies IdentitySummary);
+      );
+      return c.json(
+        IdentitySummarySchema.parse({
+          email:
+            emailMethod && emailMethod.kind !== "none"
+              ? { email: emailMethod.email, verified: emailMethod.kind === "verified" }
+              : null,
+          pendingEmail: row ? pendingEmailOf(row) : null,
+          oauth: oauthLinks,
+          methods: hasEmailMethod ? ["email", ...Object.keys(oauthLinks)] : Object.keys(oauthLinks),
+          reauthExpiresAt: active ? new Date(reauth.exp).toISOString() : null,
+        }),
+      );
     })
     .post(
       "/me/identities/oauth/:provider/start",

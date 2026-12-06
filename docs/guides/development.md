@@ -107,6 +107,8 @@ pnpm seed
 
 ## 常見問題
 
+- **Safari 在本機登入後，教室或個人資料回 401** → 確認執行目前的 `pnpm dev`，再由 `/dev/accounts` 或 `/login` 重新登入。[Safari 不支援 HTTP localhost 的 `Secure` cookie 例外](https://bugs.webkit.org/show_bug.cgi?id=232088)；本機開發使用的 cookie transport policy 見 [API 慣例](../reference/api-contract.md#1-慣例)。
+
 - **登入回 500 `internal_error`（`/login`、示範教師按鈕、`/auth/register` 全都一樣）** → `.env.local` 沒有 `AUTH_SECRET`（空值與未設等價）。`packages/lib/src/session.ts` 的 `secretOf()` 對它 fail-fast，回應固定 `{ "code": "internal_error" }`、server log 印 `AUTH_SECRET is not set`。請依 [§ 環境設定與 Secrets](#環境設定與-secretsenvlocal) 補上 `AUTH_SECRET` 並重啟 dev（若存在 `.dev.vars` 則改補於該檔）。
 
 - **`pnpm dev` 啟動即退出「Port 5173 is already in use」** → port 5173 是固定契約（Google OAuth 的 redirect URI `http://localhost:5173/...` 逐字比對，見 [`sso.md`](./sso.md)），`strictPort` 讓 port 被占時 fail fast 而不是靜默改聽 5174 導致 OAuth mismatch；關掉占用 5173 的舊 process 再啟動即可

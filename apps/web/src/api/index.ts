@@ -24,6 +24,7 @@ export type {
   JoinResult,
   Report,
   ReportPosition,
+  ReportStatusResponse,
   StudentAnalysis,
   StudentLive,
   TeacherReport,

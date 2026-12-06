@@ -41,7 +41,15 @@ interface TokenClaims {
 
 export interface SessionEnv {
   AUTH_SECRET?: string;
+  ENVIRONMENT?: string;
   DB: Db;
+}
+
+export function secureCookie(c: { env: { ENVIRONMENT?: string }; req: { url: string } }): boolean {
+  if (c.env.ENVIRONMENT !== "dev") return true;
+  const url = new URL(c.req.url);
+  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+  return url.protocol !== "http:" || !loopback;
 }
 
 interface UserRow {
@@ -204,7 +212,7 @@ export async function issueReauth<E extends SessionCtxBase>(
     sameSite: "Lax",
     path: REAUTH_PATH,
     maxAge,
-    secure: true,
+    secure: secureCookie(c),
   });
 }
 
@@ -408,7 +416,7 @@ export async function resumeSession<E extends SessionCtxBase>(
     sameSite: "Lax",
     path: "/",
     maxAge: SESSION_DAYS * 86400,
-    secure: true,
+    secure: secureCookie(c),
   });
 }
 
@@ -451,7 +459,7 @@ export async function startParticipantSession<E extends SessionCtxBase>(
     sameSite: "Lax",
     path: "/",
     maxAge: PARTICIPANT_DAYS * 86400,
-    secure: true,
+    secure: secureCookie(c),
   });
 }
 

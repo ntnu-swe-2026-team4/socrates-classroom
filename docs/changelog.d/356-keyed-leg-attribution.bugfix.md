@@ -1,0 +1,1 @@
+- 副視窗（btw）keyed 腿記帳與跨池燒 key 測試釘住：btw side-session 走同一 group stream 記帳路徑、並發 teacher/admin 輪各自 captured decision 不得跨池（#356）

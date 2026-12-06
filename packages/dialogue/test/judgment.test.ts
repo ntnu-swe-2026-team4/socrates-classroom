@@ -34,9 +34,9 @@ class FakeRuntime {
     const items = this.pages[index] ?? [];
     return index + 1 < this.pages.length ? { items, next: index + 1 } : { items };
   }
-  async conversation(): Promise<{ submit: (tx: unknown, submission: { type: string; entry: EntryWrite }) => void }> {
+  async conversation(): Promise<{ admit: (tx: unknown, submission: { type: string; entry: EntryWrite }) => void }> {
     return {
-      submit: (_tx: unknown, submission: { type: string; entry: EntryWrite }) => {
+      admit: (_tx: unknown, submission: { type: string; entry: EntryWrite }) => {
         this.written.push(submission.entry);
       },
     };

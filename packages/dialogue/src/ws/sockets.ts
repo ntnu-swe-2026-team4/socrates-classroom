@@ -10,9 +10,23 @@ import type { Connection, ConnectionContext } from "agents/lifecycle";
 import type { WebSocketMessage, WebSocketsOptions } from "agents/websockets";
 import { ROOT_SESSION, type PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions } from "agents/harness/pi";
 import type { UserInput } from "@earendil-works/pi-durable";
-import { DialogueInputSchema } from "@socrates/contract";
-import { entryIdOf, isEntryId, parseClientMessage } from "./protocol";
-import type { ClientMessage, ConclusionKind, ServerMessage } from "@socrates/contract";
+import {
+  SOCRATES_WS_PROTOCOL,
+  WS_ERROR_CODES,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  type ConclusionKind,
+  type ServerMessage,
+  type WsErrorCode,
+  type WsOkResponse,
+  type WsParams,
+  type WsRequestFrame,
+  type WsRequestIssue,
+  type WsSettledOutcome,
+  parseWsRequest,
+  requestedProtocols,
+} from "@socrates/contract";
+import { entryIdOf, headEntryId } from "./protocol";
 import {
   type SessionBinding,
   type SocketIdentity,
@@ -61,17 +75,11 @@ export class UnknownSessionError extends Error {
 }
 
 const OPEN = 1;
+const MAX_ENTRIES_LIMIT = 100;
 
-const KNOWN_ERROR_NAMES = new Set([
-  "ConversationBusy",
-  "ActivityFinished",
-  "DialogueConcluded",
-  "NoConclusionProposal",
-  "SubmitForbidden",
-  "no_available_model",
-  "NothingToFork",
-  "UnknownSession",
-]);
+function isWsErrorCode(value: string): value is WsErrorCode {
+  return WS_ERROR_CODES.has(value);
+}
 
 interface ActiveWatch {
   readonly generation: number;
@@ -149,6 +157,10 @@ export class ChatSockets {
         this.#refuse(connection);
         continue;
       }
+      if (attachment.protocol !== SOCRATES_WS_PROTOCOL) {
+        this.#versionMismatch(connection);
+        continue;
+      }
       const outcome = reverify ? await reverify(attachment.identity) : "member";
       if (outcome === "revoked") {
         this.#refuse(connection);
@@ -175,7 +187,11 @@ export class ChatSockets {
     await watch?.handle.stop();
   }
 
-  async #shutdown(socket: Connection, code: 1008 | 1011, reason: string): Promise<void> {
+  async #shutdown(
+    socket: Connection,
+    code: 1008 | 1011 | typeof WS_PROTOCOL_MISMATCH_CLOSE,
+    reason: string,
+  ): Promise<void> {
     const record = this.#connections.get(socket);
     this.#connections.delete(socket);
     if (record) await this.#releaseWatch(record);
@@ -193,6 +209,10 @@ export class ChatSockets {
 
   #refuse(socket: Connection): void {
     void this.#shutdown(socket, 1008, "unauthorized");
+  }
+
+  #versionMismatch(socket: Connection): void {
+    void this.#shutdown(socket, WS_PROTOCOL_MISMATCH_CLOSE, WS_PROTOCOL_MISMATCH_REASON);
   }
 
   #unavailable(socket: Connection): void {
@@ -223,17 +243,33 @@ export class ChatSockets {
   #sendRunFailure(socket: Connection, record: ConnectionState, failureId: string): void {
     if (socket.readyState !== OPEN) return;
     if (parseSocketAttachment(socket.state)?.notifiedRunFailure === failureId) return;
-    send(socket, { type: "error", message: "The model run failed", code: "llm_unavailable" });
+    send(socket, { type: "event", event: "run_failed", code: "llm_unavailable" });
     try {
       socket.setState(
-        serializeAttachment({ identity: record.identity, binding: record.binding, notifiedRunFailure: failureId }),
+        serializeAttachment({
+          identity: record.identity,
+          binding: record.binding,
+          protocol: SOCRATES_WS_PROTOCOL,
+          notifiedRunFailure: failureId,
+        }),
       );
     } catch {
       // The socket already went away.
     }
   }
 
+  notifySettled(session: string, operationId: string, outcome: WsSettledOutcome): void {
+    for (const [socket, record] of this.#connections) {
+      if (sessionOf(record.binding) !== session) continue;
+      send(socket, { type: "event", event: "settled", operationId, session, outcome });
+    }
+  }
+
   async #onConnect(connection: Connection, ctx: ConnectionContext): Promise<void> {
+    if (!requestedProtocols(ctx.request).has(SOCRATES_WS_PROTOCOL)) {
+      connection.close(WS_PROTOCOL_MISMATCH_CLOSE, WS_PROTOCOL_MISMATCH_REASON);
+      return;
+    }
     const authorize = this.#authorize;
     if (authorize) {
       const identity = await authorize(ctx.request);
@@ -242,12 +278,14 @@ export class ChatSockets {
         return;
       }
       const record: ConnectionState = { identity, binding: UNBOUND, watch: null, requestedGeneration: 0 };
-      connection.setState(serializeAttachment(record));
+      connection.setState(serializeAttachment({ ...record, protocol: SOCRATES_WS_PROTOCOL }));
       this.#connections.set(connection, record);
     }
     const conclusion = this.#conclusionOf?.() ?? "open";
     send(connection, {
-      type: "hello",
+      type: "event",
+      event: "hello",
+      protocol: SOCRATES_WS_PROTOCOL,
       tools: this.#registry
         .snapshot()
         .tools()
@@ -279,7 +317,10 @@ export class ChatSockets {
     record.watch = { generation, handle };
     void previous?.handle.stop();
     let last = handle.value;
-    send(socket, { type: "view", view: last });
+    // Each watch generation owns a frame sequence: the initial view restarts at 0, every ops batch advances it by
+    // one, and the cursor carries the view's newest entry id so a client can resume with watch { from: cursor + 1 }.
+    let seq = 0;
+    send(socket, { type: "event", event: "view", seq, cursor: headEntryId(last), view: last });
     const failureId = this.#recentRunFailure?.(sessionOf(record.binding));
     if (failureId) this.#sendRunFailure(socket, record, failureId);
     handle.start(async (call) => {
@@ -295,7 +336,15 @@ export class ChatSockets {
         return;
       }
       last = call.value;
-      send(socket, { type: "ops", ops: call.ops });
+      send(socket, {
+        type: "event",
+        event: "ops",
+        from: seq,
+        to: seq + 1,
+        cursor: headEntryId(call.value),
+        ops: [...call.ops],
+      });
+      seq += 1;
     });
     void handle.closed.then((end) => this.#ended(socket, generation, end, last));
   }
@@ -336,6 +385,7 @@ export class ChatSockets {
         serializeAttachment({
           identity: record.identity,
           binding: record.binding,
+          protocol: SOCRATES_WS_PROTOCOL,
           ...(notified === undefined ? {} : { notifiedRunFailure: notified }),
         }),
       );
@@ -363,130 +413,190 @@ export class ChatSockets {
         return;
       }
     }
-    const message = parseClientMessage(raw);
-    if (message === null) {
-      send(connection, { type: "error", message: "Malformed JSON" });
+    const parsed = parseWsRequest(raw);
+    if (!parsed.ok) {
+      this.#respondToIssue(connection, parsed.issue);
       return;
     }
+    const request = parsed.request;
     try {
-      const result = await this.#dispatch(connection, message);
-      if (message.id !== undefined) {
-        send(connection, { type: "result", id: message.id, result });
-      }
+      send(connection, await this.#invoke(connection, record, request));
     } catch (error) {
       const name = error instanceof Error ? error.name : "Error";
-      const known = KNOWN_ERROR_NAMES.has(name) && error instanceof Error;
-      send(connection, {
-        type: "error",
-        ...(message.id === undefined ? {} : { id: message.id }),
-        message: known ? error.message : "Request failed",
-        ...(known ? { code: name } : {}),
-      });
+      const code: WsErrorCode = isWsErrorCode(name) ? name : "internal_error";
+      const message = code === "internal_error" ? "Request failed" : error instanceof Error ? error.message : name;
+      send(connection, { type: "response", id: request.id, ok: false, error: { code, message } });
     }
   }
 
-  async #dispatch(socket: Connection, message: ClientMessage) {
-    const record = this.#connections.get(socket);
-    const identity = record?.identity;
+  #respondToIssue(connection: Connection, issue: WsRequestIssue): void {
+    if (issue.kind === "malformed") {
+      send(connection, { type: "event", event: "protocol_error", message: issue.message });
+      return;
+    }
+    if (issue.kind === "unknown_method") {
+      send(connection, {
+        type: "response",
+        id: issue.id,
+        ok: false,
+        error: { code: "unknown_method", message: `Unknown method ${issue.method}` },
+      });
+      return;
+    }
+    send(connection, {
+      type: "response",
+      id: issue.id,
+      ok: false,
+      error: { code: "invalid_params", message: issue.message },
+    });
+  }
+
+  async #invoke(
+    socket: Connection,
+    record: ConnectionState | undefined,
+    request: WsRequestFrame,
+  ): Promise<WsOkResponse> {
+    // A btw binding whose side session has since been deleted resolves to nothing: every request against it
+    // (submit, abort, entries, watch, and a re-btw) fails instead of silently targeting the root session.
     if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
       throw new UnknownSessionError();
     }
-    // Teardown (refuse, revoke, disconnect, close) can happen during the awaits below; the session is resolved from
-    // the live binding, and submits and forks may only proceed while the record that revalidated is still attached.
-    const handleOf = () => this.#harness.session(sessionOf(this.#connections.get(socket)?.binding ?? UNBOUND));
-    const detached = () => record !== undefined && this.#connections.get(socket) !== record;
-    switch (message.type) {
-      case "submit": {
-        if (typeof message.input !== "string") throw new Error("Invalid input");
-        if (identity === undefined) throw new SubmitForbiddenError();
-        const canSubmit = this.#canSubmit;
-        if (canSubmit) {
-          if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
-        }
-        if (detached()) throw new SubmitForbiddenError();
-        const input = DialogueInputSchema.parse({ text: message.input });
-        const submitRoute = this.#submitRoute;
-        if (submitRoute) {
-          return await submitRoute(handleOf(), input.text, {
-            ...(message.operationId ? { operationId: message.operationId } : {}),
-            whenBusy: "reject",
-          });
-        }
-        return await handleOf().submit(input.text, {
-          ...(message.operationId ? { operationId: message.operationId } : {}),
-          whenBusy: "reject",
-        });
-      }
+    switch (request.method) {
+      case "submit":
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "submit",
+          value: await this.#submit(socket, record, request.params),
+        };
+      case "entries":
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "entries",
+          value: await this.#entries(socket, request.params),
+        };
+      case "btw":
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "btw",
+          value: await this.#btw(socket, record, request.params),
+        };
       case "abort":
-        return await handleOf().abort();
-      case "conclude": {
-        const conclude = this.#conclude;
-        if (identity === undefined || !conclude) throw new SubmitForbiddenError();
-        const canSubmit = this.#canSubmit;
-        if (canSubmit) {
-          if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
-        }
-        if (detached()) throw new SubmitForbiddenError();
-        await conclude();
-        return true;
-      }
-      case "btw": {
-        let session: string;
-        if (message.session === undefined) {
-          if (identity === undefined) throw new SubmitForbiddenError();
-          const openBtw = this.#openBtw;
-          if (!openBtw) throw new SubmitForbiddenError();
-          const canSubmit = this.#canSubmit;
-          if (canSubmit) {
-            if (!(await canSubmit(identity))) throw new SubmitForbiddenError();
-          }
-          if (detached()) throw new SubmitForbiddenError();
-          session = await openBtw();
-        } else {
-          if (typeof message.session !== "string" || !(await this.#isBtwSession(message.session))) {
-            throw new UnknownSessionError();
-          }
-          session = message.session;
-        }
-        if (record) {
-          record.binding = bindBtw(session);
-          this.#persist(socket, record);
-        }
-        await this.#watchOrClose(socket);
-        return { session };
-      }
-      case "watch": {
-        if (message.from !== undefined && !isEntryId(message.from)) throw new Error("Invalid from");
-        await this.#watchOrClose(socket, message.from === undefined ? {} : { from: message.from });
-        return null;
-      }
-      case "entries": {
-        if (!Number.isSafeInteger(message.limit) || message.limit < 1) throw new Error("Invalid limit");
-        const query = entryQuery(message.query);
-        return await handleOf().entries(query, Math.min(message.limit, 100));
-      }
-      default:
-        throw new Error(`Unknown message type ${String(Reflect.get(message, "type"))}`);
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "abort",
+          value: await this.#abort(socket, request.params),
+        };
+      case "watch":
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "watch",
+          value: await this.#rewatch(socket, request.params),
+        };
+      case "conclude":
+        return {
+          type: "response",
+          id: request.id,
+          ok: true,
+          method: "conclude",
+          value: await this.#concludeDiscussion(socket, record, request.params),
+        };
     }
+  }
+
+  async #submit(socket: Connection, record: ConnectionState | undefined, params: WsParams<"submit">) {
+    const identity = record?.identity;
+    if (identity === undefined) throw new SubmitForbiddenError();
+    const canSubmit = this.#canSubmit;
+    if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
+    if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+    const submitRoute = this.#submitRoute;
+    const options: PiSubmitOptions = {
+      ...(params.operationId === undefined ? {} : { operationId: params.operationId }),
+      whenBusy: "reject",
+    };
+    const receipt = submitRoute
+      ? await submitRoute(this.#sessionHandle(socket), params.input, options)
+      : await this.#sessionHandle(socket).submit(params.input, options);
+    return { operationId: receipt.operationId, session: receipt.session };
+  }
+
+  async #abort(socket: Connection, _params: WsParams<"abort">) {
+    return { aborted: await this.#sessionHandle(socket).abort() };
+  }
+
+  async #concludeDiscussion(socket: Connection, record: ConnectionState | undefined, _params: WsParams<"conclude">) {
+    const identity = record?.identity;
+    if (identity === undefined) throw new SubmitForbiddenError();
+    const canSubmit = this.#canSubmit;
+    if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
+    if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+    const concludePort = this.#conclude;
+    if (!concludePort) throw new SubmitForbiddenError();
+    await concludePort();
+    return { concluded: true };
+  }
+
+  async #btw(socket: Connection, record: ConnectionState | undefined, params: WsParams<"btw">) {
+    let session: string;
+    if (params.session === undefined) {
+      if (record?.identity === undefined) throw new SubmitForbiddenError();
+      const openBtw = this.#openBtw;
+      if (!openBtw) throw new SubmitForbiddenError();
+      const canSubmit = this.#canSubmit;
+      if (canSubmit && !(await canSubmit(record.identity))) throw new SubmitForbiddenError();
+      if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+      session = await openBtw();
+    } else {
+      if (!(await this.#isBtwSession(params.session))) throw new UnknownSessionError();
+      session = params.session;
+    }
+    if (record) {
+      record.binding = bindBtw(session);
+      this.#persist(socket, record);
+    }
+    await this.#watchOrClose(socket);
+    return { session };
+  }
+
+  async #rewatch(socket: Connection, params: WsParams<"watch">) {
+    await this.#watchOrClose(socket, params.from === undefined ? {} : { from: entryIdOf(params.from) });
+    return null;
+  }
+
+  async #entries(socket: Connection, params: WsParams<"entries">) {
+    const query = params.query;
+    return await this.#sessionHandle(socket).entries(
+      {
+        ...(query.minEntryId === undefined ? {} : { minEntryId: entryIdOf(query.minEntryId) }),
+        ...(query.maxEntryId === undefined ? {} : { maxEntryId: entryIdOf(query.maxEntryId) }),
+        ...(query.order === undefined ? {} : { order: query.order }),
+      } satisfies Omit<EntryQuery, "conversationId">,
+      Math.min(params.limit, MAX_ENTRIES_LIMIT),
+    );
+  }
+
+  #sessionHandle(socket: Connection): PiSession {
+    return this.#harness.session(sessionOf(this.#connections.get(socket)?.binding ?? UNBOUND));
+  }
+
+  // Teardown (refuse, revoke, disconnect, close) can happen during the awaits above; submits and forks may only
+  // proceed while the record that revalidated is still attached.
+  #detached(socket: Connection, record: ConnectionState | undefined): boolean {
+    return record !== undefined && this.#connections.get(socket) !== record;
   }
 
   async #isBtwSession(session: string): Promise<boolean> {
     const sessions = await this.#harness.sessions.list();
     return sessions.some((info) => info.id === session && info.parent === ROOT_SESSION);
   }
-}
-
-function entryQuery(query: unknown): Omit<EntryQuery, "conversationId"> {
-  const source = typeof query === "object" && query !== null ? query : {};
-  const minEntryId = Reflect.get(source, "minEntryId");
-  const maxEntryId = Reflect.get(source, "maxEntryId");
-  const order = Reflect.get(source, "order");
-  if (minEntryId !== undefined && !isEntryId(minEntryId)) throw new Error("Invalid minEntryId");
-  if (maxEntryId !== undefined && !isEntryId(maxEntryId)) throw new Error("Invalid maxEntryId");
-  if (order !== undefined && order !== "ascending" && order !== "descending") throw new Error("Invalid order");
-  return {
-    ...(minEntryId === undefined ? {} : { minEntryId }),
-    ...(maxEntryId === undefined ? {} : { maxEntryId }),
-    ...(order === undefined ? {} : { order }),
-  };
 }

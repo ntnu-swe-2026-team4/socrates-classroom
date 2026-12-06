@@ -7,7 +7,7 @@ import {
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
 } from "@socrates/contract";
-import { PlannedClassReportSubmissionSchema } from "../src/extensions/report-submit";
+import { PlannedClassReportSubmissionSchema } from "../src/report-submit";
 import { classReportInput, studentReportInput, topicGenInput } from "../src/prompts/inputs";
 import { CLASSROOM_PROFILES } from "../src/profiles";
 import CLASS_REPORT_AXES_RAW from "../src/prompts/class-report-axes.md?raw";

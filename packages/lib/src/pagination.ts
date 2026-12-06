@@ -8,7 +8,7 @@ export function pageBounds(input: { cursor?: string; limit?: number }) {
   if (!input.cursor) return { limit, at: null, after: null };
   try {
     const [at, after] = CursorSchema.parse(JSON.parse(atob(input.cursor)));
-    return { limit, at, after };
+    return { limit, at: new Date(Date.parse(at)).toISOString(), after };
   } catch {
     fail(422, "validation");
   }

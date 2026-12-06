@@ -11,13 +11,16 @@ import {
   DUMMY_HASH,
   type AccountTokenPurpose,
   hashPassword,
+  issueReauth,
   lookupParticipant,
   lookupSession,
   openAccountToken,
   openPayload,
   readReauth,
+  resumeSession,
   sealAccountToken,
   startSession,
+  startParticipantSession,
   toUser,
   verifyPassword,
 } from "@socrates/lib/session";
@@ -27,7 +30,7 @@ const expiredExp = Date.now();
 const liveExp = Date.now() + 60_000;
 
 interface TestCtx {
-  Bindings: { DB: D1Database; AUTH_SECRET: string };
+  Bindings: { DB: D1Database; AUTH_SECRET: string; ENVIRONMENT?: string };
   Variables: { session: SessionLookup; lang: Lang };
 }
 
@@ -60,6 +63,40 @@ async function seedUser(name = "狀態測試"): Promise<string> {
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, inject("d1Migrations"));
+});
+
+describe("cookie transport for local development", () => {
+  it.each([
+    ["http://localhost:5187", "dev", false],
+    ["http://127.0.0.1:5187", "dev", false],
+    ["http://[::1]:5187", "dev", false],
+    ["https://localhost:5187", "dev", true],
+    ["http://localhost:5187", "production", true],
+    ["http://localhost:5187", undefined, true],
+    ["http://dev.example.com", "dev", true],
+    ["http://localhost.example.com", "dev", true],
+    ["https://example.com", "production", true],
+  ] as const)("%s in %s sets Secure=%s for all identity cookies", async (origin, environment, secure) => {
+    const app = new Hono<TestCtx>();
+    app.get("/issue", async (c) => {
+      await resumeSession(c, { id: "test-user", name: "Test", isAdmin: false, emailVerified: true }, 1);
+      await startParticipantSession(c, "activity", "participant");
+      await issueReauth(c, "test-user", 1, Date.now() + 60_000);
+      return c.text("ok");
+    });
+    const response = await app.request(
+      `${origin}/issue`,
+      {},
+      { DB: env.DB, AUTH_SECRET: SECRET, ENVIRONMENT: environment },
+    );
+    const cookies = response.headers.getSetCookie();
+    expect(cookies).toHaveLength(3);
+    for (const cookie of cookies) {
+      expect(/; Secure(?:;|$)/.test(cookie)).toBe(secure);
+      expect(cookie).toContain("HttpOnly");
+      expect(cookie).toContain("SameSite=Lax");
+    }
+  });
 });
 
 describe("account token verify-and-read (#587)", () => {

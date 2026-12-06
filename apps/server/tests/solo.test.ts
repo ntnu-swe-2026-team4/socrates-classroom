@@ -6,13 +6,13 @@ import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
-import type { ClientMessage, ServerMessage } from "@socrates/contract";
+import { SOCRATES_WS_PROTOCOL, type ServerMessage, type WsRequestFrame } from "@socrates/contract";
 import { SoloThreadSchema } from "@socrates/contract";
 import { all, batch } from "@socrates/lib/d1";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { z } from "zod";
-import { frames, latestView, str } from "./helpers";
+import { frames, isEventOf, isHelloEvent, latestView, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -38,7 +38,11 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
 async function connectSolo(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/solo-chat/${thread}${lang ? `?lang=${lang}` : ""}`, {
-      headers: { Upgrade: "websocket", ...(cookie ? { Cookie: cookie } : {}) },
+      headers: {
+        Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
     }),
     env,
   );
@@ -181,8 +185,7 @@ describe("Solo chat WebSocket communication", () => {
     try {
       const firstEvent = await new Promise<string | number>((resolve) => {
         socket.addEventListener("message", (event) => {
-          if (typeof event.data === "string" && (parseServerMessage(event.data)?.type ?? "") === "hello")
-            resolve("hello");
+          if (typeof event.data === "string" && isHelloEvent(parseServerMessage(event.data))) resolve("hello");
         });
         socket.addEventListener("close", (event) => resolve(event.code), { once: true });
       });
@@ -202,14 +205,14 @@ describe("Solo chat WebSocket communication", () => {
     const { id } = SoloThreadSchema.parse(await created.json());
     const socket = await connectSolo(`${userId}:${id}`, userCookie);
     try {
-      await waitMessage(socket, (message): message is ServerMessage & { type: "hello" } => message.type === "hello");
+      await waitMessage(socket, isHelloEvent);
       const removed = await call(`/api/solo/threads/${id}`, { method: "DELETE", headers: { Cookie: userCookie } });
       expect(removed.status).toBe(204);
       const firstEvent = new Promise<string | number>((resolve) => {
         socket.addEventListener("message", () => resolve("message"), { once: true });
         socket.addEventListener("close", (event) => resolve(event.code), { once: true });
       });
-      socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
       expect(await firstEvent).toBe(1008);
     } finally {
       socket.close();
@@ -220,7 +223,7 @@ describe("Solo chat WebSocket communication", () => {
     const thread = `${userId}:solo_test1`;
     const res = await routeAgentRequest(
       new Request(`https://example.com/agents/solo-chat/${thread}`, {
-        headers: { Upgrade: "websocket" },
+        headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL },
       }),
       env,
     );
@@ -238,7 +241,11 @@ describe("Solo chat WebSocket communication", () => {
     const thread = `u_someone_else:solo_test2`;
     const res = await routeAgentRequest(
       new Request(`https://example.com/agents/solo-chat/${thread}`, {
-        headers: { Upgrade: "websocket", Cookie: userCookie },
+        headers: {
+          Upgrade: "websocket",
+          "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+          Cookie: userCookie,
+        },
       }),
       env,
     );
@@ -263,29 +270,27 @@ describe("Solo chat WebSocket communication", () => {
 
     const socket = await connectSolo(threadName, userCookie);
 
-    const hello = await waitMessage(socket, (msg): msg is ServerMessage & { type: "hello" } => msg.type === "hello");
-    expect(hello.type).toBe("hello");
+    await waitMessage(socket, isHelloEvent);
 
-    socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
-    const view = await waitMessage(socket, (msg): msg is ServerMessage & { type: "view" } => msg.type === "view");
-    expect(view.type).toBe("view");
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
+    await waitMessage(socket, isEventOf("view"));
 
     socket.send(
       JSON.stringify({
-        type: "submit",
         id: "req-1",
-        input: "我認為人有完全的自由意志。",
-      } satisfies ClientMessage),
+        method: "submit",
+        params: { input: "我認為人有完全的自由意志。" },
+      } satisfies WsRequestFrame),
     );
 
-    const result = await waitMessage(
+    await waitMessage(
       socket,
-      (msg): msg is ServerMessage & { type: "result" } => msg.type === "result" && msg.id === "req-1",
+      (msg): msg is Extract<ServerMessage, { type: "response"; ok: true }> =>
+        msg.type === "response" && msg.ok && msg.id === "req-1",
     );
-    expect(result.type).toBe("result");
 
-    const ops = await waitMessage(socket, (msg): msg is ServerMessage & { type: "ops" } => msg.type === "ops");
-    expect(ops.type).toBe("ops");
+    const ops = await waitMessage(socket, isEventOf("ops"));
+
     expect(ops.ops.length).toBeGreaterThan(0);
 
     socket.close();
@@ -333,10 +338,16 @@ describe("Solo chat WebSocket communication", () => {
     const socket = await connectSolo(thread, cookie);
     try {
       const rx = frames(socket);
-      await rx.until((messages) => messages.some((message) => message.type === "hello"));
-      socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
-      await rx.until((messages) => messages.some((message) => message.type === "view"));
-      socket.send(JSON.stringify({ type: "submit", id: "gateway", input: "What is justice?" } satisfies ClientMessage));
+      await rx.until((messages) => messages.some(isHelloEvent));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
+      await rx.until((messages) => messages.some(isEventOf("view")));
+      socket.send(
+        JSON.stringify({
+          id: "gateway",
+          method: "submit",
+          params: { input: "What is justice?" },
+        } satisfies WsRequestFrame),
+      );
       const assistant = (messages: ServerMessage[]) =>
         latestView(messages)
           ?.entries.flatMap((entry) => entry.model ?? [])
@@ -367,9 +378,9 @@ describe("Solo chat WebSocket communication", () => {
     const originalDb = env.DB;
     try {
       const rx = frames(socket);
-      await rx.until((messages) => messages.some((message) => message.type === "hello"));
-      socket.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
-      await rx.until((messages) => messages.some((message) => message.type === "view"));
+      await rx.until((messages) => messages.some(isHelloEvent));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
+      await rx.until((messages) => messages.some(isEventOf("view")));
 
       Object.defineProperty(env, "DB", {
         value: {
@@ -379,7 +390,9 @@ describe("Solo chat WebSocket communication", () => {
         },
       });
 
-      socket.send(JSON.stringify({ type: "submit", id: "outage", input: "還在嗎？" } satisfies ClientMessage));
+      socket.send(
+        JSON.stringify({ id: "outage", method: "submit", params: { input: "還在嗎？" } } satisfies WsRequestFrame),
+      );
       const closeCode = new Promise<number | null>((resolve) => {
         const bail = setTimeout(() => resolve(null), 8_000);
         socket.addEventListener(
@@ -392,7 +405,7 @@ describe("Solo chat WebSocket communication", () => {
         );
       });
       expect(await closeCode).toBe(1011);
-      expect(rx.list.some((m) => m.type === "error" && m.code === "llm_unavailable")).toBe(false);
+      expect(rx.list.some((m) => m.type === "event" && m.event === "run_failed")).toBe(false);
     } finally {
       Object.defineProperty(env, "DB", { value: originalDb });
       socket.close();
@@ -401,13 +414,19 @@ describe("Solo chat WebSocket communication", () => {
     const recovered = await connectSolo(thread, userCookie);
     try {
       const rx = frames(recovered);
-      await rx.until((messages) => messages.some((message) => message.type === "hello"));
-      recovered.send(JSON.stringify({ type: "watch" } satisfies ClientMessage));
-      await rx.until((messages) => messages.some((message) => message.type === "view"));
+      await rx.until((messages) => messages.some(isHelloEvent));
+      recovered.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
+      await rx.until((messages) => messages.some(isEventOf("view")));
       recovered.send(
-        JSON.stringify({ type: "submit", id: "recovered", input: "重新連上了。" } satisfies ClientMessage),
+        JSON.stringify({
+          id: "recovered",
+          method: "submit",
+          params: { input: "重新連上了。" },
+        } satisfies WsRequestFrame),
       );
-      await rx.until((messages) => messages.some((message) => message.type === "result" && message.id === "recovered"));
+      await rx.until((messages) =>
+        messages.some((message) => message.type === "response" && message.ok && message.id === "recovered"),
+      );
     } finally {
       recovered.close();
     }

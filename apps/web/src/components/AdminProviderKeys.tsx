@@ -137,7 +137,7 @@ function AdminKeysSection() {
                   onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
                   onZdr={(target) => {
                     approveZdr.reset();
-                    setZdr({ target, draft: target.zdrRetentionSource ?? "" });
+                    setZdr({ target, draft: target.zdr.status === "approved" ? target.zdr.retentionSource : "" });
                   }}
                   onError={setError}
                 />
@@ -247,7 +247,7 @@ function AdminKeyRow({
                 ? t("settings_keys_one_model")
                 : t("settings_keys_models", { n: entry.models.length })}
             </span>
-            {entry.zdrStatus === "approved" ? (
+            {entry.zdr.status === "approved" ? (
               <Badge tone="moss">{t("admin_providers_zdr_approved")}</Badge>
             ) : (
               <Badge tone="flag">{t("admin_providers_zdr_unverified")}</Badge>
@@ -260,7 +260,7 @@ function AdminKeyRow({
             ) : null}
           </span>
         </button>
-        {entry.zdrStatus !== "approved" && (
+        {entry.zdr.status !== "approved" && (
           <Button variant="outline" size="sm" onClick={() => onZdr(entry)}>
             {t("admin_providers_zdr_approve")}
           </Button>
@@ -374,7 +374,7 @@ function AdminKeyEditor({
 
   return (
     <div className="flex flex-col gap-3 border-t border-line bg-card px-3 py-3">
-      {entry.zdrStatus !== "approved" ? (
+      {entry.zdr.status !== "approved" ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => onZdr(entry)}>
             {t("admin_providers_zdr_approve")}
@@ -507,7 +507,7 @@ function AdminKeyEditor({
             value={keyDraft}
             onChange={(event) => setKeyDraft(event.target.value)}
             autoComplete="off"
-            placeholder="sk-…"
+            placeholder={t("settings_keys_placeholder")}
             aria-label={t("settings_keys_replace_key")}
             className="rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-[13px] text-ink"
           />
@@ -747,7 +747,7 @@ function AdminKeySheet({
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
                 autoComplete="off"
-                placeholder="sk-…"
+                placeholder={t("settings_keys_placeholder")}
                 aria-label={t("admin_providers_key")}
                 className="rounded-lg border border-line-strong bg-paper px-3 py-2 text-[14px] text-ink"
               />
