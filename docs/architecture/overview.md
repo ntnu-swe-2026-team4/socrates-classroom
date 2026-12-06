@@ -5,16 +5,16 @@
 
 ## 0. 已定決策（本文的約束條件）
 
-| #   | 決策                                                                                                                                                                                        | 理由                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| D1  | 單一 Worker：Hono API + 前端 assets + 6 個 Durable Objects 同包                                                                                                                             | 部署單位最小、DO 不跨 Worker、`/api` 同源免 CORS                                         |
-| D2  | App 資料放 **D1**；Pi transcript 留在 DO 自己的 SQLite（`pi_*` 表）                                                                                                                         | 共享關聯資料 vs agent 私有狀態，各放各的                                                 |
-| D3  | 對話執行緒 = 一個 DO instance（`idFromName(scope:id)`）                                                                                                                                     | 天然序列化、互不干擾、Pi inbox 排隊                                                      |
-| D4  | 對話走 WebSocket（`/agents/chat/:name`，view＋chord ops），SSE 已於 2026-11-06 重建時退役                                                                                                   | 單一真相在 pi transcript；前端 applyImmutable 套件                                       |
-| D5  | 全 Node 化（pnpm workspaces + vitest）；cf 指令走 Node ≥26.12                                                                                                                               | `cf` 載 `cloudflare.config.ts` 不支援 Bun；Node 版本對齊 root AGENTS.md 與 CI（node 26） |
-| D6  | Platform chain（providers.config.yaml）：workers-ai（單 provider，全 CF）；teacher keys（任意 pi builtin provider）排鏈首，平台鏈墊底。自架 DGX Spark 腿暫時移除（等 Tunnel＋key 管控回歸） | 平台鏈全 ZDR；teacher keyed 流量 ToS 移轉老師（2026-11-09）                              |
-| D7  | BYOK 採帳戶級設定，每個 provider 一把 key，對話的 credential owner 見 [Gateway](#5-gateway)                                                                                                 | 單人對話由使用者管理，教室活動由教師管理                                                 |
-| D8  | CI/CD：GitHub Actions 官方 cf 範本（build once → dry-run → `--prebuilt` deploy）                                                                                                            | cf 無官方 action，純 steps 是欽定方式                                                    |
+| #   | 決策                                                                                                                                  | 理由                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| D1  | 單一 Worker：Hono API + 前端 assets + 6 個 Durable Objects 同包                                                                       | 部署單位最小、DO 不跨 Worker、`/api` 同源免 CORS                                         |
+| D2  | App 資料放 **D1**；Pi transcript 留在 DO 自己的 SQLite（`pi_*` 表）                                                                   | 共享關聯資料 vs agent 私有狀態，各放各的                                                 |
+| D3  | 對話執行緒 = 一個 DO instance（`idFromName(scope:id)`）                                                                               | 天然序列化、互不干擾、Pi inbox 排隊                                                      |
+| D4  | 對話走 WebSocket（`/agents/chat/:name`，view＋chord ops），SSE 已於 2026-11-06 重建時退役                                             | 單一真相在 pi transcript；前端 applyImmutable 套件                                       |
+| D5  | 全 Node 化（pnpm workspaces + vitest）；cf 指令走 Node ≥26.12                                                                         | `cf` 載 `cloudflare.config.ts` 不支援 Bun；Node 版本對齊 root AGENTS.md 與 CI（node 26） |
+| D6  | Platform chain（providers.config.yaml）：workers-ai（單 provider，全 CF）；teacher keys（任意 pi builtin provider）排鏈首，平台鏈墊底 | 平台鏈全 ZDR；teacher keyed 流量 ToS 移轉老師（2026-11-09）                              |
+| D7  | BYOK 採帳戶級設定，每個 provider 一把 key，對話的 credential owner 見 [Gateway](#5-gateway)                                           | 單人對話由使用者管理，教室活動由教師管理                                                 |
+| D8  | CI/CD：GitHub Actions 官方 cf 範本（build once → dry-run → `--prebuilt` deploy）                                                      | cf 無官方 action，純 steps 是欽定方式                                                    |
 
 ## 1. 系統拓撲
 
@@ -36,20 +36,20 @@ flowchart TD
         HONO --> GEN["topics/generate：runProfile(topic-gen)"]
         HONO -->|"WebSocket upgrade／commit 後 RPC"| EVENTS["ClassroomEvents DO（packages/classroom）"]
         EVENTS -->|"驗證當前 membership／session"| DB
-        HONO --> FINISH["finish → ReportRunner DO（packages/classroom，alarm 驅動）"]
+        HONO --> FINISH["finish → REPORT_WORKFLOW（packages/classroom，ReportWorkflow）"]
 
         AGENT -->|"thread-per-DO"| CHAT["Chat / SoloChat DO（packages/dialogue）"]
         CHAT --> PH["PiHarness（pi-durable：transcript／admission／retry／crash recovery）"]
         PH --> REG["registry（extensions：socrates／avatar／judgment／websearch／conclusion／btw）"]
         PH --> MODELS["@socrates/gateway createEndpoint（group model + fallback legs）"]
         CHAT -->|"app.emotion／app.violation entry"| VIEW["view + chord ops → WS"]
-        CHAT -->|"對話投影"| DB
+        CHAT -->|"settled turns 投影（chat_turn_events）"| DB
 
         LOOKUP --> RP["@socrates/agent runProfile（一次性 Harness）"]
         GEN --> RP
         RP --> ROUTER["@socrates/gateway（config.gen + RoutingLedger DO）"]
         ROUTER --> CFG[["apps/server/providers.config.yaml（build-time 編譯）"]]
-        FINISH --> RR["ReportRunner：平行 per-student → classReport → D1"]
+        FINISH --> RR["ReportWorkflow：step 平行 per-student → classReport → D1"]
         RR --> ROUTER
     end
 
@@ -63,9 +63,9 @@ flowchart TD
 
 非同步面：GitHub Actions 工作流程見 §8（詳見 [`guides/deployment.md`](../guides/deployment.md#cicd)）。
 
-教室社群以 D1 為資料來源。每間教室的 `ClassroomEvents` DO 用 WebSocket Hibernation API 管理連線，保存 session metadata 並將 D1 commit 後的事件推送至該班當下的成員。事件契約見 [API contract](../reference/api-contract.md#42-教室事件324)。
+教室社群以 D1 為資料來源。每間教室的 `ClassroomEvents` DO 用 WebSocket Hibernation API 管理連線，保存 session metadata 並將 D1 commit 後的事件推送至該班當下的成員。事件契約見 [API contract](../reference/api-contract.md)。
 
-教室行事曆使用獨立的 `classroom_calendar_events` D1 表。排程可以先關聯議題，`activities` 在老師確認開始時才建立，並承載 participant、transcript 與 report 的關係。D1 batch 檢查教室目前的活動與排程狀態，再一起寫入 live activity、排程關聯與目前活動。REST 契約見 [教室行事曆](../reference/api-contract.md#43-教室行事曆348)。
+教室行事曆使用獨立的 `classroom_calendar_events` D1 表。排程可以先關聯議題，`activities` 在老師確認開始時才建立，並承載 participant、transcript 與 report 的關係。D1 batch 檢查教室目前的活動與排程狀態，再一起寫入 live activity、排程關聯與目前活動。REST 契約見 [教室行事曆](../reference/api-contract.md)。
 
 ## 2. Monorepo 7-Package DAG 與目錄結構
 
@@ -109,19 +109,19 @@ flowchart BT
     WEB --> CONTRACT
 ```
 
-| 路徑                  | 職責                                                                                                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web/`           | 唯一 deployable 全端 Vite + Cloudflare 專案（React SPA + `cloudflare.config.ts`，打包 `apps/server/src/index.ts`）                                                                                                                         |
-| `apps/server/`        | 超薄 composition root（`index.ts`、`app.ts`、`rpc.ts`、`env.ts`、`routes/dev.ts`、`seed.ts`）、`providers.config.yaml`、`migrations/` 與整合測試（`tests/`）                                                                               |
-| `packages/contract/`  | 前後端共享契約（Zod schemas、`ErrorCode`、`Lang`、報告型別、WS 協定與 `parseServerMessage`）                                                                                                                                               |
-| `packages/lib/`       | 無狀態原語：`d1.ts`（唯一 D1 介面）、`http.ts`、`session.ts`、`mail.ts`、`messages.ts`、`pagination.ts`、`audit.ts`、`crypto.ts`                                                                                                           |
-| `packages/gateway/`   | 去業務化 AI gateway：`endpoint/`（`createEndpoint` 契約與 adapter）、`gateway/`（`gateway-schema`、`config.gen`、`ledger`、`router`、`usage`、`quota-alerts`）、`routing-ledger.ts` DO、`credentials.ts`、`secret-box.ts`、`ai-run.ts`     |
-| `packages/agent/`     | Pi runtime 執行層（零 Hono、零 Workers types）：`agents/profiles.ts`（`runProfile`）、`extensions/websearch/`、`clef-prompt.ts`、`faux-replay.ts`                                                                                          |
-| `packages/auth/`      | 帳號與權限域：`oauth.ts`、`rate-limiter.ts` DO、`routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                             |
-| `packages/classroom/` | 教室與報告域：`classroom-events.ts`／`report-runner.ts` DO、`services/`（`topic-visibility`、`activity-live`、`members`、`settings`）、`extensions/report-submit.ts`、`prompts/`（`*.md`＋`inputs.ts`）、`profiles.ts`、`routes/`          |
-| `packages/dialogue/`  | 蘇格拉底對話引擎：`chat.ts`／`solo-chat.ts` DO、`dialogue-core.ts`、`live-progress.ts`、`ws/`、`extensions/{socrates,avatar,judgment,conclusion,btw}`、`prompts/`（`*.md`＋`assemble.ts`）、`profiles.ts`、`routes/{solo,voice,lookup}.ts` |
-| `.github/`            | `workflows/{ci,deploy,release}.yml` 與共用 `actions/gate/action.yml`                                                                                                                                                                       |
-| `docs/`               | SSOT 文件樹與 `changelog.d/` fragments（治理規則見 [`docs/AGENTS.md`](../AGENTS.md)）                                                                                                                                                      |
+| 路徑                  | 職責                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/`           | 唯一 deployable 全端 Vite + Cloudflare 專案（React SPA + `cloudflare.config.ts`，打包 `apps/server/src/index.ts`）                                                                                                                                                                                                                                                                                      |
+| `apps/server/`        | 超薄 composition root（`index.ts`、`app.ts`、`rpc.ts`、`env.ts`、`routes/dev.ts`、`seed.ts`）、`providers.config.yaml`、`migrations/` 與整合測試（`tests/`）                                                                                                                                                                                                                                            |
+| `packages/contract/`  | 前後端共享契約（Zod schemas、`ErrorCode`、`Lang`、報告型別、WS 協定與 `parseServerMessage`）                                                                                                                                                                                                                                                                                                            |
+| `packages/lib/`       | 無狀態原語：`d1.ts`（唯一 D1 介面）、`http.ts`、`session.ts`、`mail.ts`、`messages.ts`、`pagination.ts`、`audit.ts`、`crypto.ts`                                                                                                                                                                                                                                                                        |
+| `packages/gateway/`   | 去業務化 AI gateway：`endpoint/`（`createEndpoint` 契約與 adapter）、`gateway/`（`gateway-schema`、`config.gen`、`ledger`、`router`、`usage`、`quota-alerts`）、`routing-ledger.ts` DO、`credentials.ts`、`secret-box.ts`、`ai-run.ts`                                                                                                                                                                  |
+| `packages/agent/`     | Pi runtime 執行層（零 Hono、零 Workers types）：`agents/profiles.ts`（`runProfile`）、`agents/structured.ts`（`runStructured`）、`extensions/websearch/`、`clef-prompt.ts`、`faux-replay.ts`                                                                                                                                                                                                            |
+| `packages/auth/`      | 帳號與權限域：`oauth.ts`、`rate-limiter.ts` DO、`routes/{auth,admin,notifications,teacher-keys,admin-keys}.ts`                                                                                                                                                                                                                                                                                          |
+| `packages/classroom/` | 教室與報告域：`classroom-events.ts` DO、`report-workflow.ts`（Cloudflare Workflow）＋`report-pipeline.ts`（管線核心）＋`report-launch.ts`＋`report-submit.ts`（structured submit tools）、`services/`（`topic-visibility`、`activity-live`、`chat-transcripts`、`topic-translation-jobs`、`topic-translation-sql`、`members`、`settings`）、`prompts/`（`*.md`＋`inputs.ts`）、`profiles.ts`、`routes/` |
+| `packages/dialogue/`  | 蘇格拉底對話引擎：`chat.ts`／`solo-chat.ts` DO、`dialogue-core.ts`、`turn-projection.ts`＋`read-model.ts`（對話紀錄 D1 Read Model 投影，#534）、`live-progress.ts`、`conclusion.ts`、`ws/`、`extensions/{socrates,avatar,judgment,conclusion,btw}`、`prompts/`（`*.md`＋`assemble.ts`）、`profiles.ts`、`routes/{solo,voice,lookup}.ts`                                                                 |
+| `.github/`            | `workflows/{ci,deploy,release}.yml`（`ci.yml` 為 reusable workflow，`deploy.yml` 以 `workflow_call` 強制全量驗證）                                                                                                                                                                                                                                                                                      |
+| `docs/`               | SSOT 文件樹與 `changelog.d/` fragments（治理規則見 [`docs/AGENTS.md`](../AGENTS.md)）                                                                                                                                                                                                                                                                                                                   |
 
 ## 3. Worker 組裝與共用原語（`apps/server` + `packages/lib`）
 
@@ -152,7 +152,7 @@ export interface Db {
 
 ## 4. Durable Objects
 
-六個 DO（由 `apps/server/src/index.ts` 統一 re-export），各自歸屬對應領域套件：`Chat`／`SoloChat`（`packages/dialogue`）、`ClassroomEvents`／`ReportRunner`（`packages/classroom`）、`RateLimiter`（`packages/auth`）、`RoutingLedger`（`packages/gateway`）。
+五個 DO 與一個 Workflow（由 `apps/server/src/index.ts` 統一 re-export），各自歸屬對應領域套件：`Chat`／`SoloChat`（`packages/dialogue`）、`ClassroomEvents`（`packages/classroom`）、`RateLimiter`（`packages/auth`）、`RoutingLedger`（`packages/gateway`）；報告生成由 `ReportWorkflow`（`packages/classroom`，Cloudflare Workflows）執行，不再是一個 DO。
 
 ### Chat & SoloChat（`packages/dialogue/src/chat.ts`、`solo-chat.ts`）——thread 級
 
@@ -162,31 +162,37 @@ export interface Db {
 - `registry`（per-object field，官方要求）：裝對話 extensions（`socrates`／`avatar`／`judgment`／`websearch`／`conclusion`／`btw`）——均吃極窄 injected ports，零 `Env`/D1 耦合
 - `models`（由 `@socrates/gateway` `createEndpoint` 提供）：group model 與 fallback legs 綁在 model object 上（symbol 機制，[`pi-durable.md`](./pi-durable.md#fallback-legs)）
 - `packages/dialogue/src/ws/sockets.ts`：transport glue——`watch`(view+chord ops)／`submit`(whenBusy: reject)／`entries`；`onStart` reattach
+- `packages/dialogue/src/turn-projection.ts`：以 pi entry log 為 outbox 的 D1 Read Model 投影（`chat_turn_events`＋`chat_projection_checkpoints`，#534；機制見 [`pi-durable.md`](./pi-durable.md#跨-do-投影534)）。每次 submit 受理與 run settlement 都 schedule drain；panel／report 讀取遇到 checkpoint 缺失時以 `projectAll()` 冪等 backfill
 
 no queue：busy 時第二發被拒（`ConversationBusy` → error frame），不排隊（#110 設計決定）。
 
-### ReportRunner（`packages/classroom/src/report-runner.ts`）——activity 級
+### ReportWorkflow（`packages/classroom/src/report-workflow.ts`）——activity 級
 
-`finish` 觸發，alarm 驅動（crash-safe，attempts 上限 3）：
+`finish` 觸發，Cloudflare Workflows 執行（step-level checkpoint、每步原生 retry；#531）：
 
-`finish` 依活動建立時儲存的 `activities.report_axes` 選擇 report profile。`teacher` 把活動題目的軸交給 `startReport`，並以題目的軸數為上限。`ai` 與未記錄模式的舊活動走 `class-report`，由模型定軸。ReportRunner 確認 roster 為空時直接儲存 ready report，跳過模型呼叫。
+`finish` 依活動建立時儲存的 `activities.report_axes` 選擇 report profile。`teacher` 把活動題目的軸交給 `startReport`，並以題目的軸數為上限。`ai` 與未記錄模式的舊活動走 `class-report`，由模型定軸。roster 為空時直接儲存 ready report，跳過模型呼叫。
 
 ```mermaid
 flowchart LR
-    START["startReport"] --> PEND["標記 pending + 排程 alarm"]
-    PEND --> TRANS["transcriptOf（編號 + 假名冪等）"]
-    TRANS --> SR["平行 student-report"]
-    SR --> SI["平行 student-indicators"]
-    SI --> SE["平行 student-engagement"]
-    SE --> CR["class-report / class-report-axes"]
-    CR --> PERSIST["persist 至 D1 reports"]
+    START["startReport（report-launch.ts）"] --> PEND["beginReportRun：D1 單一原子語句 upsert pending + run_episode+1"]
+    PEND --> WF["REPORT_WORKFLOW.create（id = activityId-episode）"]
+    WF --> TRANS["transcripts step（編號 + 假名冪等）"]
+    TRANS --> SR["student-report 判斷 steps（batch 內平行）"]
+    SR --> SI["student-indicators steps"]
+    SI --> SE["student-engagement steps"]
+    SE --> CR["class-report / class-report-axes step"]
+    CR --> PERSIST["persist step：D1 CAS（pending + run_episode）"]
+    PERSIST -.class report 失敗.-> PARTIAL["persist partial（terminal）"]
+    PEND -.任一 step 重試耗盡.-> FAILED["mark-failed step（D1 CAS）"]
 ```
 
 - **per-student 三階段**：`studentReport`（重試 2；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
-- **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md#7-活動結束與報告74787972)）
-- **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）
+- **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md)）
+- **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）；所有非 null JSON 欄位（`reports.teacher_report`／`student_reports`、`admin_actions.before_json`／`after_json`）以 versioned `{ "v": 1, "data": <payload> }` envelope 儲存（#637）：寫入經 `packages/contract/src/stored.ts` 的 `Stored*Codec` 驗證並封裝最新版，讀取按版本 upcast、未知版本 fail-loud（報告欄位讀取失敗以 #638 status union 的 `corrupted_report` 呈現），migration 035 冪等回填既有裸 JSON 列，legacy 學生報告條目同時 upcast 至嚴格 v1 形狀（`participantName` 回落 pseudonym、缺判斷為 `null`、缺 `positions` 為 `[]`）
 
-模型呼叫經 `runProfile("student-report")`／`runProfile("student-indicators")`／`runProfile("student-engagement")`／`runProfile("class-report")`（帶 axes 時為 `class-report-axes`）（一次性 Harness，`MemoryStorage`）——落點不重算（`classReport` 為準）、違規切片從 pi transcript 抽取（`/transcript` 端點，不落第二份儲存）。
+模型呼叫經 `@socrates/agent` 的 `runStructured`（`packages/classroom/src/report-pipeline.ts`）：單次 pi-ai structured call＋submit tool 宣告（`constrainedSampling: json_schema, strict: "prefer"`）＋Zod 驗證，不再啟動 `PiHarness`／`MemoryStorage`、沒有 `report-submit-*` extensions——routing／ledger／BYOK 仍全走 `createEndpoint` 單一出口。落點不重算（`classReport` 為準）、違規切片與 transcript 讀 D1 Read Model（`chat_turn_events`，`services/chat-transcripts.ts`；讀取前先冪等 drain `Chat.projectAll()` 把未投影的對話寫進 read model，#534）。
+
+**Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；完成／失敗寫入皆帶 `(status='pending', run_episode)` CAS，過期 episode 的寫入被 D1 拒絕。 `ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending，再次 `finish` 即以新 episode 重驅動。
 
 ### RateLimiter（`packages/auth/src/rate-limiter.ts`）——限流 key 級
 
@@ -197,26 +203,26 @@ flowchart LR
 
 ### RoutingLedger（`packages/gateway/src/routing-ledger.ts`）——credential 級
 
-以 credential 為 shard key（`teacher:<id>` 一個老師一個 instance、platform pool 一個固定 instance），把 teacher 鏈與平台鏈的 in-flight／cooldown 從 isolate 內存搬到單點記帳（#196）：同一老師的 Chat DOs＋ReportRunner 散在多個 isolate 時，限額仍是 vendor 真正看到的那一份（先前 per-isolate 各自放行，overshoot ×isolate 數）。
+以 credential 為 shard key（`teacher:<id>` 一個老師一個 instance、platform pool 一個固定 instance），把 teacher 鏈與平台鏈的 in-flight／cooldown 從 isolate 內存搬到單點記帳（#196）：同一老師的 Chat DOs＋ReportWorkflow steps 散在多個 isolate 時，限額仍是 vendor 真正看到的那一份（先前 per-isolate 各自放行，overshoot ×isolate 數）。
 
-- **協定**：`Router` 保留 env 相依判斷（`AI` binding、`baseUrlEnv`、`canServe`、build-time config），排序後的 candidate 清單一次 RPC 交給 DO——`reserve(candidates)` 原子 check-and-increment 回傳選中者＋lease；`admit(candidates)` 是 `chain()`／`budget()` 用的唯讀版本；跑完 `settle(lease, ok|error)` 釋放並記成敗（cooldown 住 DO 內），`ConversationBusy` 走 `release(lease)`（不記失敗）。候選跨 shard 時依 priority 順序逐段 RPC：teacher 鏈吃滿才落到平台鏈。
+- **協定**：`Router` 保留 env 相依判斷（`AI` binding、`baseUrlEnv`、`canServe`、build-time config），排序後的 candidate 清單一次 RPC 交給 DO——`reserve(candidates)` 原子 check-and-increment 回傳選中者＋lease；`admit(candidates)` 是 `chain()`／`budget()` 用的唯讀版本；跑完 `settle(lease, verdict)` 釋放並記成敗（verdict 為 `ok` 或分類後的 failure class，#473；cooldown 住 DO 內），`ConversationBusy` 走 `release(lease)`（不記失敗）。候選跨 shard 時依 priority 順序逐段 RPC：teacher 鏈吃滿才落到平台鏈。
 - **lease**：reserve 帶 10 分鐘 lease（`report.alarmTimeoutMs` 5 分鐘的兩倍——比任何一次 LLM call 都長）；DO alarm sweeper 收割過期未釋放的 slot，caller 崩潰不會永久吃掉額度。lease 生命週期在 DO 內是顯式狀態機（`active`＋`swept` tombstone）：`release`／`settle` 立即刪除 entry（DO 呼叫序列化，第二次 settle 找不到 lease 即第一次勝出的冪等保證，正常結案的 lease 不留記憶體痕跡）；只有 sweep 留下一個有界 tombstone——**sweep 後的遲到 verdict 仍計入 cooldown 計數**（`recordVerdict` 只落帳不復活 slot），tombstone 被第一個遲到 verdict 消耗、按齡 purge、並有硬上限（`LEDGER_TOMBSTONE_CAP`）防止高流量撐大 DO 狀態——長時間 run 的失敗不再漏出熔斷（#590）。
-- **結算保底**：`Router` 對每次 ledger RPC 加 5 秒 deadline（`LEDGER_SETTLE_DEADLINE_MS`，deadline 計時器於 `finally` 清除）——DO hang（不丢錯）時 settle 回報「結果未知」（`settle` 回 `false`），terminal stream event 不被無限 await 卡住，交由 lease TTL sweep＋遲到 verdict 兜底。`groupStream` 另有 **provider stall guard**（預設＝lease TTL 600s，可設 `streamProviderStallMs`，每收到一個 event 重新計時）：涵蓋 provider 靜默——thinking 模型的慢 TTFT 是其常態合法案例，故用 lease 同級的長窗而非激進短窗（先前 60s 均一窗會誤殺 65s 才出首 token 的模型）；觸發時 settle `error` 並 abort provider 請求，consumer 的 pending `next()` 得以解開而非永久懸掛。**消費者放棄**不用 pull 訊號偵測——pi 的 `forwardStream` pump 會積極抽乾 groupStream（已查證 pi-ai 1.5.0），pull 洶退在 gateway 層不可見；可觀察的放棄通道是 caller 的 `AbortSignal`（併入同一 abort source，跟著請求傳到 provider）與 provider 靜默本身。guard 計時器於每個 event 或 finally 時 `clearTimeout`。verdict 單調：先到者勝，後到的反向 verdict 僅作歸因（落帳不復活 slot）。
-- **fail-open**：DO 不可用（binding 缺失或 RPC 失敗）時照常路由、不計帳、log 一次——限額是保護性上限不是安全邊界，可用性優先；此時 `budget()` 回 0，report-runner 退化為固定 8 併發的 batch。
-- **狀態在記憶體**：計數與 lease 不落地，instance 重啟等同歸零（限額變鬆、不會卡死）；cooldown 也跟著消失，代價是多挨一次供應商 429。
+- **結算保底**：`Router` 對每次 ledger RPC 加 5 秒 deadline（`LEDGER_SETTLE_DEADLINE_MS`，deadline 計時器於 `finally` 清除）——DO hang（不丢錯）時 settle 回報「結果未知」（`settle` 回 `false`），terminal stream event 不被無限 await 卡住，交由 lease TTL sweep＋遲到 verdict 兜底。`groupStream` 另有 **provider stall guard**（預設＝lease TTL 600s，可設 `streamProviderStallMs`，每收到一個 event 重新計時）：涵蓋 provider 靜默——thinking 模型的慢 TTFT 是其常態合法案例，故用 lease 同級的長窗而非激進短窗（先前 60s 均一窗會誤殺 65s 才出首 token 的模型）；觸發時 settle `general`（stall 無錯誤面可分類，#473）並 abort provider 請求，consumer 的 pending `next()` 得以解開而非永久懸掛。**消費者放棄**不用 pull 訊號偵測——pi 的 `forwardStream` pump 會積極抽乾 groupStream（已查證 pi-ai 1.5.0），pull 洶退在 gateway 層不可見；可觀察的放棄通道是 caller 的 `AbortSignal`（併入同一 abort source，跟著請求傳到 provider）與 provider 靜默本身。guard 計時器於每個 event 或 finally 時 `clearTimeout`。verdict 單調：先到者勝，後到的反向 verdict 僅作歸因（落帳不復活 slot）。
+- **fail-open**：DO 不可用（binding 缺失或 RPC 失敗）時照常路由、不計帳、log 一次——限額是保護性上限不是安全邊界，可用性優先；此時 `budget()` 回 0，report pipeline 退化為固定 8 併發的 batch。
+- **狀態在記憶體**：計數與 lease 不落地，instance 重啟等同歸零（限額變鬆、不會卡死）；cooldown 例外——每次 settle write-through 一份 snapshot（`cooldown:` prefix、hydrate-once、24h read-time prune），重啟後接續 rest 期（#473，機制細節見 [`reference/providers.md`](../reference/providers.md)）。
 - **binding**：`RoutingLedger`（`cloudflare.config.ts` 的 export＋sqlite storage；`wrangler.vitest.jsonc` 同步，測試直接打真 DO）。選 DO 而非 KV／D1：記帳要的是單點序列化（check-and-increment）與 alarm，兩者都是 DO 的原生能力，KV 最終一致、D1 每次寫入都是一次 round-trip 且無 alarm 可依附
 
 ## 5. Gateway
 
 provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoint/`（`createEndpoint` 契約與 adapter，詳見 [`reference/providers.md`](../reference/providers.md#9-createendpoint-契約)）。**單一配置點**：`apps/server/providers.config.yaml`（build-time 編譯成 Zod 驗證的 `packages/gateway/src/gateway/config.gen.ts`）。
 
-| 檔案                                           | 職責                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `endpoint/contract.ts` & `endpoint/adapter.ts` | `createEndpoint` 單一出口：同步 `groupOf(teacherId, trafficClass)`、`capacityOf`、`oneShot`、`faux`，內化三層 chain、per-attempt API key 注入與 keyed usage 歸因                                                                                                          |
-| `gateway/gateway-schema.ts`                    | YAML 的 Zod schema：provider 實例（endpoint+model）×credential 分離；classifiers；availability（priority/maxConcurrency）；trafficClasses                                                                                                                                 |
-| `gateway/config.gen.ts`                        | `apps/server/scripts/gen-config.mjs` 產出（Workers 無檔案系統）                                                                                                                                                                                                           |
-| `gateway/ledger.ts`                            | `(provider, model, credential)` 記帳＋cooldown 的狀態機（pi 無結構化錯誤狀態→只記 ok/error；連續 5 error 開 60s、ok 重置、過期自然回無 probe；進出規則集中於純函數 `transitionCooldown`）；instances 由 `RoutingLedger` DO 持有                                           |
-| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin legs 前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用或 RPC 超時時 fail-open 為 `routed-untracked`（`RouteDecision` 判別，不再是 `lease: null` nullability） |
+| 檔案                                           | 職責                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint/contract.ts` & `endpoint/adapter.ts` | `createEndpoint` 單一出口：同步 `groupOf(teacherId, trafficClass)`、`capacityOf`、`oneShot`、`faux`，內化三層 chain、per-attempt API key 注入與 keyed usage 歸因                                                                                                                                                  |
+| `gateway/gateway-schema.ts`                    | YAML 的 Zod schema：provider 實例（endpoint+model）×credential 分離；classifiers；availability（priority/maxConcurrency）；trafficClasses                                                                                                                                                                         |
+| `gateway/config.gen.ts`                        | `apps/server/scripts/gen-config.mjs` 產出（Workers 無檔案系統）                                                                                                                                                                                                                                                   |
+| `gateway/ledger.ts`                            | `(provider, model, credential)` 記帳＋cooldown 的狀態機（pi 無結構化錯誤狀態→由 `errorMessage` 分類 failure class，rate_limit／quota／credit／general 分級 rest、`Retry-After` 於上限內照用、ok 重置、過期自然回無 probe；進出規則集中於純函數 `transitionCooldown`，#473）；instances 由 `RoutingLedger` DO 持有 |
+| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin legs 前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用或 RPC 超時時 fail-open 為 `routed-untracked`（`RouteDecision` 判別，不再是 `lease: null` nullability）                                         |
 
 **請求層 vs 決策層**：fallback legs 的試錯、retry 退避由 pi 原生（`streamWithFallback`／`settings.retry`）；gateway 只決定「誰該拿到哪條 legs、誰的錢、記誰的帳」。調查過 LiteLLM Router／pi-router／pi-fallback-provider（#98 留言，2026-11-06）——結論：不引入，pi 原生＋三個小件已涵蓋。
 
@@ -229,7 +235,8 @@ provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoi
 ## 6. 資料層
 
 - **開活動的 transaction**：Worker 先確認題目權限與設軸 policy，再以同一個 D1 batch 寫入所有必要的變更。D1 回傳成功後才發送 classroom 事件。活動 API 的題目 snapshot 規則見 [`reference/api-contract.md`](../reference/api-contract.md) §4.1。
-- **D1 schema**：users／classrooms／topics／activities／members／activity_participants／activity_invites／reports／pseudonyms／teacher_keys／user_identities／教室社群／settings（`migrations/`）。014 教室社群新增 `classroom_announcements`、`classroom_posts`、`classroom_content_requests` 與 `classroom_invites`；015（`015_topic_axes.sql`）為 `topics` 新增 `axes` 欄位並 backfill 系統題與 `copied_from` 複本（#159）；016（`016_settings.sql`）新增 `settings` key-value 表（deploy 後管理員可調整的執行期設定，未設定時 fallback 至 `providers.config.yaml`）與 `activities.report_axes`（開活動當下快照鎖定之設軸模式 `teacher`／`ai`，既有活動為 `NULL`）；018（`018_engagement_visibility.sql`）為 `activities` 新增 `engagement_to_class`／`engagement_to_student`（老師的認真度可見性勾選，預設 0，#267）。020（`020_topic_lifecycle.sql`）為 `topics` 新增 `deleted_at`（soft delete，#383）、把 `topics.axes` 正規化為固定 key 順序、合併既有重複題（含 `activities.topic_id` 與 `topics.copied_from` 重指），最後建 partial unique index `topics_classroom_content`／`topics_personal_content`（各池 `deleted_at IS NULL` 的 `(…, title, statement, axes)` 唯一）。pi transcript 是對話與違規的唯一真相，無第二份儲存
+- **D1 schema**：users／classrooms／topics／activities／members／activity_participants／activity_invites／reports／pseudonyms／teacher_keys／user_identities／教室社群／settings（`migrations/`）。014 教室社群新增 `classroom_announcements`、`classroom_posts`、`classroom_content_requests` 與 `classroom_invites`；015（`015_topic_axes.sql`）為 `topics` 新增 `axes` 欄位並 backfill 系統題與 `copied_from` 複本（#159）；016（`016_settings.sql`）新增 `settings` key-value 表（deploy 後管理員可調整的執行期設定，未設定時 fallback 至 `providers.config.yaml`）與 `activities.report_axes`（開活動當下快照鎖定之設軸模式 `teacher`／`ai`，既有活動為 `NULL`）；018（`018_engagement_visibility.sql`）為 `activities` 新增 `engagement_to_class`／`engagement_to_student`（老師的認真度可見性勾選，預設 0，#267）。020（`020_topic_lifecycle.sql`）為 `topics` 新增 `deleted_at`（soft delete，#383）、把 `topics.axes` 正規化為固定 key 順序、合併既有重複題（含 `activities.topic_id` 與 `topics.copied_from` 重指），最後建 partial unique index `topics_classroom_content`／`topics_personal_content`（各池 `deleted_at IS NULL` 的 `(…, title, statement, axes)` 唯一）。032（`032_chat_turn_read_model.sql`）新增對話紀錄 Read Model：`chat_turn_events`（versioned turn events：turn／role／text／emotion／violation，一 entry 一 row、PK 冖等）與 `chat_projection_checkpoints`（watermark，與 events 同 batch 原子推進），並退役 `activity_live_progress`（含 #635 剛加入的 `tone` 欄——tone 改由 `chat_turn_events` 的 emotion rows 推導）；`activities.live_projection_legacy` 轉義為「早於 Read Model 上線」界線標記，投影機制見 [`pi-durable.md`](./pi-durable.md#跨-do-投影534)；033（`033_chat_turn_conclusion_events.sql`）擴充 `chat_turn_events.kind` 的 CHECK，新增 `conclusion_proposed`、`concluded`（SQLite 無法直接改 CHECK，故重建這張沒有被其他表引用的葉子表，既有列原樣複製，#666）
+- **對話資料所有權**：pi entry log（DO SQLite）是對話內容的唯一真相；`chat_turn_events` 是其 CQRS 唯讀投影（含對話結束與提議的生命週期事件，由 `TurnProjection` 單一 writer 寫入，讀端——老師面板、test-mode slots、報告輸入——一律走 D1，零跨 DO RPC 掃描）。跨域讀取以 D1 schema 為邊界：dialogue 擁有寫入路徑（`read-model.ts`），classroom 擁有查詢（`services/chat-transcripts.ts`、`services/activity-live.ts`），雙方不互相 import
 - **teacher_keys**：`teacher_keys(user_id, provider_id)` 一對一（AES-GCM，金鑰為 Worker secret `BYOK_ENC_KEY`），`sort_order` 為 gateway 的 provider 鏈序（#82）
 - **DO SQLite**：只有 pi 自己的 `pi_*` 表，應用程式不讀寫——agent 狀態與產品資料分離（D2）
 - **保留政策**：AI Gateway log/cache 關閉；Worker 觀測 log 不含 prompt 內容（judgment sink 只記 type/source）
@@ -257,26 +264,22 @@ flowchart LR
 
 ## 8. CI/CD（.github/workflows）
 
-`ci.yml` 與 `deploy.yml` 共用 `.github/actions/gate` composite action（支援 `mode: dev | production`，避免多處手抄漂移）；caller 先 `actions/checkout` 再掛 gate（local action 引用需先有 checkout）。
+`ci.yml` 為 reusable workflow（`workflow_call`，inputs: `force` / `ref`），拆成並行 jobs（`detect` / `static` / `packages-unit` / `web` / `server-integration` / `ci-ok`）；`deploy.yml` 在部署前以 `uses: ./.github/workflows/ci.yml` 且 `force: true`（`TURBO_FORCE=true` 全量重跑，絕不吃 CI 快取）執行同一套驗證，部署 job 則只安裝、`cf build`、D1 migrations 與 `cf deploy --prebuilt`。
 
 ```yaml
-# actions/gate（ci.yml 與 deploy.yml 共用）：全部閘門，不需要 secrets
-- uses: pnpm/action-setup + actions/setup-node@v7 (node 26, cache pnpm)
-- run: pnpm install --frozen-lockfile
-- run: pnpm lint # biome（含 noImportCycles 與跨包邊界檢查）
-- run: yamllint . # workflows / pnpm-workspace（版本鎖 yamllint==1.38.0）
-- run: pnpm --filter @socrates/server run gen-config && git diff --exit-code # config.gen 漂移檢查
-- run: pnpm changelog:check # docs/changelog.d fragments 與版本標題檢查
-- run: pnpm docs:check # SSOT map、內部連結/anchor、舊路徑禁令與 AGENTS.md 純英文檢查
-- run: pnpm typecheck # server build:types → web tsc（RpcApi 宣告先產出）
-- run: pnpm test # pnpm -r test：server（workerd 真 runtime，hookTimeout 120s）+ web
-- run: pnpm exec cf build --mode <dev|production> # apps/web：client assets + worker bundle
+# ci.yml（PR / push main / deploy.yml workflow_call 共用）：並行閘門
+# static: pnpm lint（biome 含 noImportCycles）→ yamllint（鎖 yamllint==1.38.0、pip cache）→ gen-config 漂移 → changelog:check → docs:check → turbo typecheck
+# packages-unit: turbo test:unit（7 包純 Node Vitest，不啟動 workerd）
+# web: turbo build:types --filter=@socrates/server → apps/web vitest → cf build（prod + dev）→ check-secret-drift → cf deploy --dry-run
+# server-integration: vitest --shard=N/3（workerd + 本地 D1 + 真 DO），僅 PR 且全數變更為 apps/web/docs/README 時跳過
 
 # ci.yml（PR + push main）：驗證 production 與 dev 兩套 mode 的 secret-drift + dry-run（免 secrets）
 - run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 - run: pnpm exec cf build --mode dev && pnpm exec cf deploy --prebuilt --mode dev --dry-run
 
 # deploy.yml（push main → dev；push tag v* 或 release.yml workflow_call → production）
+# verify: workflow_call ci.yml（force: true → TURBO_FORCE=true，全量重跑不吃 cache）
+- run: pnpm exec cf build --mode "$DEPLOY_MODE"
 - run: D1 migrations（由建置產物 worker.config.json 取出對應 mode 的 DB.id）
 - run: pnpm exec cf deploy --prebuilt --mode <dev|production> --secrets-file <file> --tag <version>
 

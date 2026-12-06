@@ -1,0 +1,93 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+
+import { routeTree } from "@/routeTree.gen";
+import { setLocale } from "@/i18n";
+import { viewpointKey } from "@/lib/viewpoint";
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+}
+
+let classrooms: unknown[] = [];
+
+beforeEach(() => {
+  setLocale("en");
+  localStorage.clear();
+  classrooms = [];
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
+      if (path === "/api/classrooms") return json(classrooms);
+      if (path === "/api/notifications") return json({ items: [], unread: 0 });
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+type Mount = { router: ReturnType<typeof createRouter<typeof routeTree>>; dispose: () => void };
+
+async function mountClassrooms(): Promise<Mount> {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/classrooms"] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return {
+    router,
+    dispose: () => {
+      cleanup();
+      client.clear();
+    },
+  };
+}
+
+test("an explicitly chosen viewpoint survives revisiting the site", async () => {
+  localStorage.setItem(viewpointKey("u1"), "teaching");
+  const { router, dispose } = await mountClassrooms();
+  try {
+    expect(router.state.location.search).toEqual({ view: "teaching" });
+    expect(await screen.findByRole("heading", { name: "Manage classrooms" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("without a stored choice an empty membership list opens on My courses", async () => {
+  const { router, dispose } = await mountClassrooms();
+  try {
+    expect(router.state.location.search).toEqual({ view: "enrolled" });
+    expect(await screen.findByRole("heading", { name: "My courses" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("a user who only teaches lands on Manage classrooms without a stored choice", async () => {
+  classrooms = [{ id: "r1", name: "Ethics", role: "teacher", teacherName: "Me", memberCount: 3, current: null }];
+  const { router, dispose } = await mountClassrooms();
+  try {
+    expect(router.state.location.search).toEqual({ view: "teaching" });
+    expect(await screen.findByRole("heading", { name: "Manage classrooms" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});

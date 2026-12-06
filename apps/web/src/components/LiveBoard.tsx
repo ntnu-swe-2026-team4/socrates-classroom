@@ -10,6 +10,7 @@ const statusLabel = {
   not_started: "live_status_silent",
   idle: "live_status_idle",
   active: "live_status_active",
+  concluded: "live_status_concluded",
   unknown: "live_status_unknown",
 } as const satisfies Record<StudentLive["status"], MessageKey>;
 
@@ -27,8 +28,10 @@ const toneLabel = {
   dismissive: "live_tone_dismissive",
 } as const satisfies Record<LiveTone, MessageKey>;
 
-const statusPriority = { not_started: 1, idle: 2, unknown: 3, active: 4 };
+const statusPriority = { not_started: 1, idle: 2, unknown: 3, active: 4, concluded: 5 };
 const attention = (student: StudentLive) => (student.flags?.length ? 0 : statusPriority[student.status]);
+const newestConcludedFirst = (a: StudentLive, b: StudentLive) =>
+  (b.concludedAt ?? "").localeCompare(a.concludedAt ?? "");
 
 function updateFlags(students: StudentLive[], previous = new Map<string, string>()) {
   const seen = new Map(previous);
@@ -45,7 +48,7 @@ function updateFlags(students: StudentLive[], previous = new Map<string, string>
 
 export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: boolean }) {
   const { t, locale } = useI18n();
-  const { students, asOf, finishedAt } = snapshot;
+  const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
@@ -60,7 +63,11 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
   const sorted = useMemo(() => {
     const collator = new Intl.Collator(locale, { numeric: true });
     return students.toSorted(
-      (a, b) => attention(a) - attention(b) || collator.compare(a.name, b.name) || a.id.localeCompare(b.id),
+      (a, b) =>
+        attention(a) - attention(b) ||
+        newestConcludedFirst(a, b) ||
+        collator.compare(a.name, b.name) ||
+        a.id.localeCompare(b.id),
     );
   }, [locale, students]);
   const searchTerm = search.trim().toLocaleLowerCase(locale);
@@ -91,7 +98,7 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
           {t("live_roster_title")}
         </h2>
         <p className="text-xs text-ink-soft">
-          {t(finishedAt ? "live_ended" : stale ? "live_stale" : "live_updated", { time })}
+          {t(lifecycle === "finished" ? "live_ended" : stale ? "live_stale" : "live_updated", { time })}
         </p>
       </div>
 
@@ -205,6 +212,9 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
                   </th>
                   <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
                     {t(statusLabel[student.status])}
+                    {student.conclusionProposed && student.status !== "concluded" && (
+                      <span className="block">{t("live_status_proposed")}</span>
+                    )}
                     {student.tone && (
                       <span className="block text-ink">
                         <span className="sr-only">{t("live_col_tone")}</span>

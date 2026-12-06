@@ -1,0 +1,1 @@
+- 教師即時面板新增「已結束」狀態：學生按下〔結束討論〕後，面板把該學生標為已結束並排在名單最後（越早結束的越後面），不再因閒置而排在需要關注的學生前面；測試模式的 slot 列表同樣標示已結束。沒按〔結束討論〕但模型已提議結束的學生，在狀態旁加註「已提議結束」（不影響排序）。`StudentLive` 新增 `concludedAt`、`conclusionProposed`、`status` 新增 `concluded`，`ActivitySlot` 新增 `concludedAt`（#666）

@@ -11,6 +11,7 @@
     "./endpoint/contract": "./src/endpoint/contract.ts",
     "./env": "./src/env.ts",
     "./gateway/config.gen": "./src/gateway/config.gen.ts",
+    "./gateway/failure-class": "./src/gateway/failure-class.ts",
     "./gateway/gateway-schema": "./src/gateway/gateway-schema.ts",
     "./gateway/ledger": "./src/gateway/ledger.ts",
     "./gateway/router": "./src/gateway/router.ts",
@@ -29,9 +30,12 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
+    "test": "vitest run",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   }
 }

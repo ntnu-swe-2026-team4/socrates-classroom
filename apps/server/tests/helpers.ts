@@ -10,27 +10,25 @@ import {
   type PromptSection,
 } from "@earendil-works/pi-durable";
 import { conversationIdOf, entryIdOf } from "@socrates/dialogue/ws/protocol";
-import {
-  ACTIVITY_MODES,
-  type ActivityMode,
-  type Lang,
-  ThinkingIndicatorsSchema,
-  type ThinkingIndicators,
-} from "@socrates/contract";
-import { SUBMIT_STUDENT_INDICATORS } from "@socrates/classroom/extensions/report-submit";
+import { ACTIVITY_MODES, type ActivityMode, type Lang, type ThinkingIndicators } from "@socrates/contract";
+import { studentIndicatorsOf, type ReportPipelineDeps } from "@socrates/classroom/report-pipeline";
+import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
+import { portsOf } from "@socrates/gateway/endpoint";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
-import type { ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
+import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
 import { b64url, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
-import { resetReport } from "@socrates/classroom/report-store";
-import type { ClassroomEnv } from "@socrates/classroom/env";
+import { beginReportRun } from "@socrates/classroom/report-store";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
-import type { ServerMessage } from "@socrates/contract";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import type { Harness } from "@earendil-works/pi-durable";
-import type { Registry } from "@earendil-works/pi-durable";
-import type { ReportRunner } from "@socrates/classroom/report-runner";
+import {
+  SOCRATES_WS_PROTOCOL,
+  type ServerMessage,
+  type WsErrorResponse,
+  type WsMethod,
+  type WsOkResponse,
+} from "@socrates/contract";
+import type { FauxResponseStep } from "@earendil-works/pi-ai";
 
 export function frames(socket: WebSocket): {
   list: ServerMessage[];
@@ -118,8 +116,8 @@ export function assistantText(view: ConversationView): string {
 export function latestView(list: ServerMessage[]): ConversationView | undefined {
   let view: ConversationView | undefined;
   for (const frame of list) {
-    if (frame.type === "view") view = frame.view;
-    if (frame.type === "ops" && view) view = applyImmutable(view, frame.ops);
+    if (frame.type === "event" && frame.event === "view") view = frame.view;
+    if (frame.type === "event" && frame.event === "ops" && view) view = applyImmutable(view, frame.ops);
   }
   return view;
 }
@@ -281,7 +279,7 @@ export async function classroomWithActivity(
 export async function speak(thread: string, cookie: string, question: string): Promise<void> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${thread}`, {
-      headers: { Upgrade: "websocket", Cookie: cookie },
+      headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, Cookie: cookie },
     }),
     env,
   );
@@ -289,11 +287,11 @@ export async function speak(thread: string, cookie: string, question: string): P
   const socket = must(response?.webSocket, "chat websocket");
   socket.accept();
   const rx = frames(socket);
-  await rx.until((f) => f.some((m) => m.type === "hello"));
-  socket.send(JSON.stringify({ type: "watch" }));
-  await rx.until((f) => f.some((m) => m.type === "view"));
-  socket.send(JSON.stringify({ type: "submit", id: "s1", input: question }));
-  await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+  socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+  socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: question } }));
+  await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
   await rx.until((f) => latestAssistantText(f).includes("直覺判斷"));
   socket.close();
 }
@@ -331,7 +329,8 @@ export function entryFixture(fields: {
   return base;
 }
 
-export function toolTextOf(result: { output?: ToolResultMessage["content"] }): string {
+export function toolTextOf(result: ToolExecutionResult | ToolPark): string {
+  if (result.kind !== undefined) throw new Error(`tool parked (${result.kind}); expected a result`);
   const parts: string[] = [];
   for (const part of result.output ?? []) {
     if (part.type === "text") parts.push(part.text);
@@ -345,7 +344,7 @@ export function toolTextOf(result: { output?: ToolResultMessage["content"] }): s
 export function executeToolDirectly(
   tool: ToolRegistration<Record<string, unknown>>,
   args: Record<string, unknown>,
-): Promise<ToolExecutionResult> {
+): Promise<ToolExecutionResult | ToolPark> {
   return tool.execute(args, undefined as never, undefined as never);
 }
 
@@ -361,10 +360,34 @@ export function forgedAs<T>(value: unknown): T {
   return value as T;
 }
 
-export type ResultFrame = Extract<ServerMessage, { type: "result" }>;
+export type ResultFrame<M extends WsMethod = WsMethod> = Extract<WsOkResponse, { method: M }>;
 
-export function resultFrameOf(list: ServerMessage[], id: string): ResultFrame | undefined {
-  return list.find((message): message is ResultFrame => message.type === "result" && message.id === id);
+export function resultFrameOf<M extends WsMethod>(
+  list: ServerMessage[],
+  id: string,
+  method: M,
+): ResultFrame<M> | undefined {
+  return list.find(
+    (message): message is ResultFrame<M> =>
+      message.type === "response" && message.ok && message.id === id && message.method === method,
+  );
+}
+
+export function errorFrameOf(list: ServerMessage[], id: string): WsErrorResponse | undefined {
+  return list.find(
+    (message): message is WsErrorResponse => message.type === "response" && !message.ok && message.id === id,
+  );
+}
+
+export function isHelloEvent(
+  message: ServerMessage | null,
+): message is Extract<ServerMessage, { type: "event"; event: "hello" }> {
+  return message?.type === "event" && message.event === "hello";
+}
+
+export function isEventOf<E extends Extract<ServerMessage, { type: "event" }>["event"]>(event: E) {
+  return (message: ServerMessage | null): message is Extract<ServerMessage, { type: "event"; event: E }> =>
+    message?.type === "event" && message.event === event;
 }
 
 export function symbolValue<T>(obj: object, key: symbol): T | undefined {
@@ -407,44 +430,27 @@ export function failingAi(): Ai {
   });
 }
 
-// ReportRunner's indicator pipeline is private; the empty-transcript probe
-// drives it through the same methods the alarm path uses.
-export async function probeOpenHarness(runner: object): Promise<Harness> {
-  const openHarness = Reflect.get(runner, "openHarness") as ReportRunner["openHarness"] | undefined;
-  if (typeof openHarness !== "function") throw new Error("runner has no openHarness");
-  const registry: Registry = Reflect.get(runner, "indicatorsRegistry");
-  return openHarness.call(runner, registry);
-}
-
 export function probeStudentIndicators(
-  runner: object,
-  harness: Harness,
+  fauxResponses: FauxResponseStep[],
   activity: { title: string; statement: string },
   transcript: string,
   spokenLines: number,
   teacherId: string | null,
   lang: Lang,
 ): Promise<ThinkingIndicators | null> {
-  const studentJudgment = Reflect.get(runner, "studentJudgment") as ReportRunner["studentJudgment"] | undefined;
-  if (typeof studentJudgment !== "function") throw new Error("runner has no studentJudgment");
-  return studentJudgment.call(
-    runner,
-    { profile: "student-indicators", submitTool: SUBMIT_STUDENT_INDICATORS, schema: ThinkingIndicatorsSchema },
-    harness,
-    activity,
-    transcript,
-    spokenLines,
-    teacherId,
-    lang,
-  ) as Promise<ThinkingIndicators | null>;
-}
-
-// The ReportRunner generation pipeline is private; the probe drives the same
-// entry the alarm path uses, with the episode under test supplied explicitly.
-export function probeReportGenerate(runner: object, activityId: string, episode: number): Promise<void> {
-  const generate = Reflect.get(runner, "generate") as ReportRunner["generate"] | undefined;
-  if (typeof generate !== "function") throw new Error("runner has no generate");
-  return generate.call(runner, activityId, episode) as Promise<void>;
+  const endpoint = createEndpoint({
+    ...portsOf(env),
+    keyedMembersOf: async () => [],
+    recordKeyedUsage: async () => {},
+  });
+  endpoint.faux?.setResponses(fauxResponses);
+  const deps: ReportPipelineDeps = {
+    db: env.DB,
+    drainProjection: async () => {},
+    endpoint,
+    secret: "test-secret",
+  };
+  return studentIndicatorsOf(deps, activity, transcript, spokenLines, teacherId, lang);
 }
 
 // Deterministic join/finish interleave: the finish commits the instant the
@@ -491,12 +497,12 @@ export function dbThatFinishesBeforeParticipantInsert(db: D1Database, activityId
 // to pending under the new run_episode) commits at the exact moment a stale
 // episode's completion write reaches D1, so only the run_episode guard can
 // reject it — the status guard alone still matches 'pending'.
-export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string, rerunEpisode: number): D1Database {
+export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string): D1Database {
   let armed = true;
   const rerunNow = async (): Promise<void> => {
     if (!armed) return;
     armed = false;
-    await resetReport(db, activityId, rerunEpisode, new Date().toISOString());
+    await beginReportRun(db, activityId, new Date().toISOString());
   };
   const mutating = ["first", "all", "run", "raw"];
   const wrapStatement = (statement: D1PreparedStatement, sql: string): D1PreparedStatement =>
@@ -523,48 +529,6 @@ export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string
       return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
     },
   });
-}
-
-// Deterministic startReport crash: the D1 reset (resetReport) throws at the
-// exact point an eviction or D1 outage would abort it — after the DO episode
-// bump, before the run's alarm is scheduled.
-export function dbThatFailsReportReset(db: D1Database): D1Database {
-  let armed = true;
-  const mutating = ["first", "all", "run", "raw"];
-  const wrapStatement = (statement: D1PreparedStatement, sql: string): D1PreparedStatement =>
-    new Proxy(statement, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        const name = String(prop);
-        if (name === "bind") {
-          const bind = value as (...args: unknown[]) => D1PreparedStatement;
-          return (...args: unknown[]): D1PreparedStatement => wrapStatement(bind.apply(target, args), sql);
-        }
-        if (!mutating.includes(name)) return value;
-        const original = value as (...args: unknown[]) => Promise<unknown>;
-        return async (...args: unknown[]) => {
-          if (armed && sql.includes("ON CONFLICT(activity_id) DO UPDATE")) {
-            armed = false;
-            throw new Error("d1_unavailable");
-          }
-          return original.apply(target, args);
-        };
-      },
-    });
-  return new Proxy(db, {
-    get(target, prop, receiver) {
-      if (prop !== "prepare") return Reflect.get(target, prop, receiver);
-      const prepare = Reflect.get(target, prop, receiver) as (sql: string) => D1PreparedStatement;
-      return (sql: string): D1PreparedStatement => wrapStatement(prepare.call(target, sql), sql);
-    },
-  });
-}
-
-// Point a live ReportRunner instance's (protected) env at another D1 handle —
-// used to inject a D1 outage into startReport and to restore the real one.
-export function pointRunnerDb(runner: object, db: D1Database): void {
-  const classroomEnv = Reflect.get(runner, "env") as ClassroomEnv;
-  Reflect.set(runner, "env", { ...classroomEnv, DB: db });
 }
 
 // The purpose-mismatch probe signs a claim outside the AccountTokenPurpose

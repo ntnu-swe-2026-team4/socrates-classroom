@@ -405,8 +405,20 @@ export function DialogueView({
             {error && (
               <Notice
                 tone="alert"
-                text={t(error.code === "ActivityFinished" ? "dlg_err_finished" : "dlg_error")}
-                action={error.code !== "ActivityFinished" ? { label: t("dlg_retry"), onClick: retryLast } : undefined}
+                text={t(
+                  error.code === "protocol_version_mismatch"
+                    ? "dlg_err_reload"
+                    : error.code === "ActivityFinished"
+                      ? "dlg_err_finished"
+                      : "dlg_error",
+                )}
+                action={
+                  error.code === "protocol_version_mismatch"
+                    ? { label: t("dlg_reconnect"), onClick: () => location.reload() }
+                    : error.code === "ActivityFinished"
+                      ? undefined
+                      : { label: t("dlg_retry"), onClick: retryLast }
+                }
               />
             )}
             {ttsFailed && !error && (

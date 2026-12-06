@@ -1,0 +1,1 @@
+- 成對升級 pi-durable 至 ~1.6.1 與 agents 至 ^0.34.1：hookTask 更名、per-conversation compaction 停用、串流錯誤重試與 WS close() hibernation 競態修復（#535）

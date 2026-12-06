@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: SemVer release version (e.g. v0.3.0)
+        description: SemVer release version such as v0.3.0
         required: true
         type: string
 

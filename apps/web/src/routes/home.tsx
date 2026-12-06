@@ -51,7 +51,7 @@ function HomePage() {
   const chatList = chats.data ?? [];
   const canManage = Boolean(me.data);
   const roomList = classrooms.data ?? [];
-  const running = roomList.filter((room) => room.current && !room.current.finished);
+  const running = roomList.filter((room) => room.current && room.current.status !== "finished");
   const students = roomList.reduce((n, room) => n + room.memberCount, 0);
   const managesClassrooms = me.data?.isAdmin === true || roomList.some((room) => room.role === "teacher");
 
@@ -157,12 +157,12 @@ function HomePage() {
                 {room.current && (
                   <span
                     className={
-                      room.current.finished
+                      room.current.status === "finished"
                         ? "shrink-0 rounded-full bg-paper-deep px-2.5 py-0.5 text-[11.5px] text-ink-faint"
                         : "shrink-0 rounded-full bg-moss-wash px-2.5 py-0.5 text-[11.5px] text-moss"
                     }
                   >
-                    {room.current.finished ? t("classroom_finished") : t("classroom_running")}
+                    {room.current.status === "finished" ? t("classroom_finished") : t("classroom_running")}
                   </span>
                 )}
               </Link>

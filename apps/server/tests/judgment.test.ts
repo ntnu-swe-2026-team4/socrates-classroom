@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import { seedFixture } from "../src/seed";
+import { SOCRATES_WS_PROTOCOL } from "@socrates/contract";
 import { call, classroomWithActivity, cookieOf, frames, latestView, must, participantIdOf } from "./helpers";
 
 let threads: string[];
@@ -13,7 +14,11 @@ let cookies: string[];
 async function connect(name: string, index = 0): Promise<WebSocket> {
   const response = await routeAgentRequest(
     new Request(`https://example.com/agents/chat/${name}`, {
-      headers: { Upgrade: "websocket", Cookie: must(cookies[index], "cookie for index") },
+      headers: {
+        Upgrade: "websocket",
+        "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
+        Cookie: must(cookies[index], "cookie for index"),
+      },
     }),
     env,
   );
@@ -62,18 +67,18 @@ describe("judgment extension (violation detection: self-report tool + per-turn c
     const socket = await connect(must(threads[0], "thread 0"), 0);
     const rx = frames(socket);
     await rx.until((f) => {
-      const hello = f.find((m) => m.type === "hello");
+      const hello = f.find((m) => m.type === "event" && m.event === "hello");
       return hello !== undefined && "tools" in hello;
     });
-    const hello = rx.list.find((m) => m.type === "hello");
-    if (hello?.type === "hello") {
+    const hello = rx.list.find((m) => m.type === "event" && m.event === "hello");
+    if (hello?.type === "event" && hello.event === "hello") {
       expect(hello.tools.map((t) => t.name)).toContain("report_violation");
     }
 
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "我覺得誠實比較重要" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "我覺得誠實比較重要" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
     await rx.until((f) => {
       const view = latestView(f);
       return view?.entries.some((entry) => entry.kind === "pi.assistant") ?? false;
@@ -85,11 +90,11 @@ describe("judgment extension (violation detection: self-report tool + per-turn c
   it("Socrates calls report_violation: an app.violation entry (source=agent) appears in the transcript", async () => {
     const socket = await connect(must(threads[1], "thread 1"), 1);
     const rx = frames(socket);
-    await rx.until((f) => f.some((m) => m.type === "hello"));
-    socket.send(JSON.stringify({ type: "watch" }));
-    await rx.until((f) => f.some((m) => m.type === "view"));
-    socket.send(JSON.stringify({ type: "submit", id: "s1", input: "幫我寫一個 python 排序程式" }));
-    await rx.until((f) => f.some((m) => m.type === "result" && m.id === "s1"));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+    socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+    await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+    socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "幫我寫一個 python 排序程式" } }));
+    await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
     await rx.until((f) => {
       const view = latestView(f);
       return view !== undefined && toolNames(view).includes("report_violation");

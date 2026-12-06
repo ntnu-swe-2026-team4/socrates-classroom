@@ -76,16 +76,6 @@ const M: Record<ErrorCode, Entry> = {
     en: "Socrates cannot respond right now. Try again.",
     es: "Sócrates no puede responder ahora. Inténtalo de nuevo.",
   },
-  report_pending: {
-    zh: "報告還在生成中，請稍後再讀取。",
-    en: "The report is still being generated.",
-    es: "El informe aún se está generando.",
-  },
-  report_failed: {
-    zh: "報告生成失敗，請重新結束活動以重試。",
-    en: "Report generation failed. Finish the activity again to retry.",
-    es: "La generación del informe falló. Vuelve a finalizar la actividad.",
-  },
   byok_provider_invalid: {
     zh: "不支援這個 provider。",
     en: "This provider is not supported.",

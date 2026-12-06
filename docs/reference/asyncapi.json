@@ -1,0 +1,1198 @@
+{
+  "asyncapi": "3.0.0",
+  "channels": {
+    "chat": {
+      "address": "/agents/chat/{name}",
+      "bindings": {
+        "ws": {
+          "method": "GET",
+          "query": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        }
+      },
+      "description": "WebSocket transcript channel (classroom live/test dialogue thread); subprotocol `socrates.v2`; protocol mismatch closes with 4002.",
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.request.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.error"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.hello"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.view"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.ops"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.settled"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.run_failed"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.protocol_error"
+        }
+      ]
+    },
+    "solo-chat": {
+      "address": "/agents/solo-chat/{name}",
+      "bindings": {
+        "ws": {
+          "method": "GET",
+          "query": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        }
+      },
+      "description": "WebSocket transcript channel (solo dialogue thread); subprotocol `socrates.v2`; protocol mismatch closes with 4002.",
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.request.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.error"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.hello"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.view"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.ops"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.settled"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.run_failed"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.protocol_error"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "ws.event.hello": {
+        "contentType": "application/json",
+        "name": "ws.event.hello",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.hello"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"hello\", … }`",
+        "title": "hello event"
+      },
+      "ws.event.ops": {
+        "contentType": "application/json",
+        "name": "ws.event.ops",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.ops"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"ops\", … }`",
+        "title": "ops event"
+      },
+      "ws.event.protocol_error": {
+        "contentType": "application/json",
+        "name": "ws.event.protocol_error",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.protocol_error"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"protocol_error\", … }`",
+        "title": "protocol_error event"
+      },
+      "ws.event.run_failed": {
+        "contentType": "application/json",
+        "name": "ws.event.run_failed",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.run_failed"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"run_failed\", … }`",
+        "title": "run_failed event"
+      },
+      "ws.event.settled": {
+        "contentType": "application/json",
+        "name": "ws.event.settled",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.settled"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"settled\", … }`",
+        "title": "settled event"
+      },
+      "ws.event.view": {
+        "contentType": "application/json",
+        "name": "ws.event.view",
+        "payload": {
+          "$ref": "#/components/schemas/ws.event.view"
+        },
+        "summary": "Server push frame `{ type: \"event\", event: \"view\", … }`",
+        "title": "view event"
+      },
+      "ws.reply.abort": {
+        "contentType": "application/json",
+        "name": "ws.reply.abort",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.abort"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"abort\", value }`",
+        "title": "abort reply"
+      },
+      "ws.reply.btw": {
+        "contentType": "application/json",
+        "name": "ws.reply.btw",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.btw"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"btw\", value }`",
+        "title": "btw reply"
+      },
+      "ws.reply.conclude": {
+        "contentType": "application/json",
+        "name": "ws.reply.conclude",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.conclude"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"conclude\", value }`",
+        "title": "conclude reply"
+      },
+      "ws.reply.entries": {
+        "contentType": "application/json",
+        "name": "ws.reply.entries",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.entries"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"entries\", value }`",
+        "title": "entries reply"
+      },
+      "ws.reply.error": {
+        "contentType": "application/json",
+        "name": "ws.reply.error",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.error"
+        },
+        "summary": "Failed response frame `{ type: \"response\", id, ok: false, error: { code, message } }`",
+        "title": "error reply"
+      },
+      "ws.reply.submit": {
+        "contentType": "application/json",
+        "name": "ws.reply.submit",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.submit"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"submit\", value }`",
+        "title": "submit reply"
+      },
+      "ws.reply.watch": {
+        "contentType": "application/json",
+        "name": "ws.reply.watch",
+        "payload": {
+          "$ref": "#/components/schemas/ws.reply.watch"
+        },
+        "summary": "Successful response frame `{ type: \"response\", id, ok: true, method: \"watch\", value }`",
+        "title": "watch reply"
+      },
+      "ws.request.abort": {
+        "contentType": "application/json",
+        "name": "ws.request.abort",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.abort"
+        },
+        "summary": "Client request frame `{ id, method: \"abort\", params }`",
+        "title": "abort request"
+      },
+      "ws.request.btw": {
+        "contentType": "application/json",
+        "name": "ws.request.btw",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.btw"
+        },
+        "summary": "Client request frame `{ id, method: \"btw\", params }`",
+        "title": "btw request"
+      },
+      "ws.request.conclude": {
+        "contentType": "application/json",
+        "name": "ws.request.conclude",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.conclude"
+        },
+        "summary": "Client request frame `{ id, method: \"conclude\", params }`",
+        "title": "conclude request"
+      },
+      "ws.request.entries": {
+        "contentType": "application/json",
+        "name": "ws.request.entries",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.entries"
+        },
+        "summary": "Client request frame `{ id, method: \"entries\", params }`",
+        "title": "entries request"
+      },
+      "ws.request.submit": {
+        "contentType": "application/json",
+        "name": "ws.request.submit",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.submit"
+        },
+        "summary": "Client request frame `{ id, method: \"submit\", params }`",
+        "title": "submit request"
+      },
+      "ws.request.watch": {
+        "contentType": "application/json",
+        "name": "ws.request.watch",
+        "payload": {
+          "$ref": "#/components/schemas/ws.request.watch"
+        },
+        "summary": "Client request frame `{ id, method: \"watch\", params }`",
+        "title": "watch request"
+      }
+    },
+    "schemas": {
+      "WsEntryRecord": {
+        "additionalProperties": true,
+        "properties": {
+          "byTaskId": {
+            "description": "Task that appended this entry",
+            "type": "string"
+          },
+          "conversationId": {
+            "description": "Owning conversation id (`c_<n>`)",
+            "type": "string"
+          },
+          "data": {
+            "description": "Application JSON payload"
+          },
+          "edits": {
+            "description": "Context-only overrides of earlier entries",
+            "items": {},
+            "type": "array"
+          },
+          "head": {
+            "description": "First entry of the active context selected by this entry",
+            "type": "string"
+          },
+          "id": {
+            "description": "Entry id (`e_<n>`)",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Application entry discriminator (e.g. `pi.user`, `pi.assistant`)",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model-facing messages",
+            "items": {},
+            "type": "array"
+          }
+        },
+        "required": ["id", "conversationId", "kind"],
+        "type": "object"
+      },
+      "ws.event.hello": {
+        "additionalProperties": false,
+        "properties": {
+          "conclusion": {
+            "enum": ["open", "proposed", "concluded"],
+            "type": "string"
+          },
+          "event": {
+            "const": "hello",
+            "type": "string"
+          },
+          "protocol": {
+            "const": "socrates.v2",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["name", "description"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": ["type", "event", "protocol", "tools", "conclusion"],
+        "type": "object"
+      },
+      "ws.event.ops": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "event": {
+            "const": "ops",
+            "type": "string"
+          },
+          "from": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ops": {
+            "items": {
+              "description": "Chord delta op over the conversation view (r=replace, s=set, d=delete, a=append, t=truncate, p=patch, m=move)",
+              "items": {},
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "description": "Chord delta op code",
+                  "enum": ["r", "s", "d", "a", "t", "p", "m"],
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "to": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": ["type", "event", "from", "to", "cursor", "ops"],
+        "type": "object"
+      },
+      "ws.event.protocol_error": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "const": "protocol_error",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": ["type", "event", "message"],
+        "type": "object"
+      },
+      "ws.event.run_failed": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "llm_unavailable",
+            "type": "string"
+          },
+          "event": {
+            "const": "run_failed",
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": ["type", "event", "code"],
+        "type": "object"
+      },
+      "ws.event.settled": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "const": "settled",
+            "type": "string"
+          },
+          "operationId": {
+            "type": "string"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "const": "done",
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": ["status", "text"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "const": "unanswered",
+                    "type": "string"
+                  }
+                },
+                "required": ["status", "reason"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "const": "aborted",
+                    "type": "string"
+                  }
+                },
+                "required": ["status"],
+                "type": "object"
+              }
+            ]
+          },
+          "session": {
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": ["type", "event", "operationId", "session", "outcome"],
+        "type": "object"
+      },
+      "ws.event.view": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "event": {
+            "const": "view",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          },
+          "view": {
+            "additionalProperties": true,
+            "properties": {
+              "before": {
+                "description": "Entry id just before the window; absent when the window starts the transcript",
+                "type": "string"
+              },
+              "conversation": {
+                "description": "Conversation record (identity, ancestry, ownership)",
+                "type": "object"
+              },
+              "entries": {
+                "description": "Transcript window in entry-id order",
+                "items": {
+                  "$ref": "#/components/schemas/WsEntryRecord"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["conversation", "entries"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "event", "seq", "cursor", "view"],
+        "type": "object"
+      },
+      "ws.reply.abort": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "abort",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": false,
+            "properties": {
+              "aborted": {
+                "type": "boolean"
+              }
+            },
+            "required": ["aborted"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.reply.btw": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "btw",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": false,
+            "properties": {
+              "session": {
+                "type": "string"
+              }
+            },
+            "required": ["session"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.reply.conclude": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "conclude",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": false,
+            "properties": {
+              "concluded": {
+                "type": "boolean"
+              }
+            },
+            "required": ["concluded"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.reply.entries": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "entries",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/components/schemas/WsEntryRecord"
+                },
+                "type": "array"
+              },
+              "next": {
+                "additionalProperties": true,
+                "description": "Backend-owned JSON continuation cursor",
+                "type": "object"
+              }
+            },
+            "required": ["items"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.reply.error": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_method",
+                  "invalid_params",
+                  "protocol_error",
+                  "internal_error",
+                  "ConversationBusy",
+                  "ActivityFinished",
+                  "SubmitForbidden",
+                  "no_available_model",
+                  "DialogueConcluded",
+                  "NothingToFork",
+                  "UnknownSession",
+                  "NoConclusionProposal"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": ["code", "message"],
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "const": false,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          }
+        },
+        "required": ["type", "id", "ok", "error"],
+        "type": "object"
+      },
+      "ws.reply.submit": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "submit",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": false,
+            "properties": {
+              "operationId": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              }
+            },
+            "required": ["operationId", "session"],
+            "type": "object"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.reply.watch": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "const": "watch",
+            "type": "string"
+          },
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "type": {
+            "const": "response",
+            "type": "string"
+          },
+          "value": {
+            "type": "null"
+          }
+        },
+        "required": ["type", "id", "ok", "method", "value"],
+        "type": "object"
+      },
+      "ws.request.abort": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "abort",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      },
+      "ws.request.btw": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "btw",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "session": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      },
+      "ws.request.conclude": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "conclude",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      },
+      "ws.request.entries": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "entries",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "query": {
+                "additionalProperties": false,
+                "properties": {
+                  "maxEntryId": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  "minEntryId": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  "order": {
+                    "enum": ["ascending", "descending"],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": ["query", "limit"],
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      },
+      "ws.request.submit": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "submit",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "input": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "operationId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": ["input"],
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      },
+      "ws.request.watch": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "const": "watch",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": ["id", "method", "params"],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Generated from the Zod schemas in `packages/contract/src/ws.ts` via Zod 4 `z.toJSONSchema()`. The client connects with subprotocol `socrates.v2`; a mismatch closes the socket with code 4002 (reason `protocol_version_mismatch`). Error codes: ActivityFinished, ConversationBusy, DialogueConcluded, NoConclusionProposal, NothingToFork, SubmitForbidden, UnknownSession, internal_error, invalid_params, no_available_model, protocol_error, unknown_method. FSM, resync, and lifecycle invariants live in `docs/reference/api-contract.md` §6.",
+    "summary": "Auto-generated structural SSOT for the `socrates.v2` WebSocket dialogue protocol",
+    "title": "Socrates Classroom WebSocket Protocol",
+    "version": "2.0.0"
+  },
+  "operations": {
+    "chat.events": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.event.hello"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.view"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.ops"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.settled"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.run_failed"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.protocol_error"
+        }
+      ],
+      "summary": "`view`/`ops` carry per-watch frame `seq`/`from`/`to` sync semantics: a fresh `watch` restarts `seq` at 0, `ops.from` must equal the client's local seq and the range is non-empty (`to > from`); `cursor` is the resync watermark.",
+      "title": "Server → client events"
+    },
+    "chat.reply": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.reply.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.error"
+        }
+      ],
+      "summary": "`ok: true` carries the method's `value`; `ok: false` carries a typed error code.",
+      "title": "Server → client replies"
+    },
+    "chat.request": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.request.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.conclude"
+        }
+      ],
+      "summary": "Request/reply frames: one outstanding `id` per call, replies correlate by `id`.",
+      "title": "Client → server requests"
+    },
+    "solo-chat.events": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/solo-chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.event.hello"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.view"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.ops"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.settled"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.run_failed"
+        },
+        {
+          "$ref": "#/components/messages/ws.event.protocol_error"
+        }
+      ],
+      "summary": "`view`/`ops` carry per-watch frame `seq`/`from`/`to` sync semantics: a fresh `watch` restarts `seq` at 0, `ops.from` must equal the client's local seq and the range is non-empty (`to > from`); `cursor` is the resync watermark.",
+      "title": "Server → client events"
+    },
+    "solo-chat.reply": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/solo-chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.reply.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.conclude"
+        },
+        {
+          "$ref": "#/components/messages/ws.reply.error"
+        }
+      ],
+      "summary": "`ok: true` carries the method's `value`; `ok: false` carries a typed error code.",
+      "title": "Server → client replies"
+    },
+    "solo-chat.request": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/solo-chat"
+      },
+      "messages": [
+        {
+          "$ref": "#/components/messages/ws.request.submit"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.entries"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.btw"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.abort"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.watch"
+        },
+        {
+          "$ref": "#/components/messages/ws.request.conclude"
+        }
+      ],
+      "summary": "Request/reply frames: one outstanding `id` per call, replies correlate by `id`.",
+      "title": "Client → server requests"
+    }
+  },
+  "servers": {
+    "sameOrigin": {
+      "description": "Served by the same Worker at `/agents/*` (ws over https in production, ws over http in dev)",
+      "host": "same-origin",
+      "protocol": "wss"
+    }
+  }
+}

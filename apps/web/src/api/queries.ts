@@ -1,7 +1,19 @@
-import type { CalendarEvent, Lang, Topic } from "@socrates/contract";
+import type {
+  AdminUsageBreakdownQuery,
+  AdminUsageDetailQuery,
+  AdminUsageSeriesQuery,
+  AdminUsageTotalsQuery,
+  CalendarEvent,
+  Lang,
+  Topic,
+  UsageBreakdownQuery,
+  UsageDetailQuery,
+  UsageSeriesQuery,
+  UsageTotalsQuery,
+} from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { api, ApiError } from "@/api";
+import { api, ApiError, type AdminActionFilters } from "@/api";
 import { readTermHistory } from "./local";
 
 export const clientConfigOptions = queryOptions({
@@ -81,14 +93,14 @@ export function activityLiveOptions(activityId: string) {
     gcTime: 0,
     retry: (count, error) => count < 1 && !liveActivityUnavailable(error),
     refetchInterval: ({ state }) => {
-      if (state.data?.finishedAt || liveActivityUnavailable(state.error)) return false;
+      if (state.data?.status === "finished" || liveActivityUnavailable(state.error)) return false;
       return state.error ? 15_000 : 5_000;
     },
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: ({ state }) =>
-      state.data?.finishedAt || liveActivityUnavailable(state.error) ? false : "always",
+      state.data?.status === "finished" || liveActivityUnavailable(state.error) ? false : "always",
     refetchOnReconnect: ({ state }) =>
-      state.data?.finishedAt || liveActivityUnavailable(state.error) ? false : "always",
+      state.data?.status === "finished" || liveActivityUnavailable(state.error) ? false : "always",
   });
 }
 
@@ -118,8 +130,8 @@ export function reportOptions(id: string) {
   return queryOptions({
     queryKey: ["report", id],
     queryFn: () => api.report(id),
-    retry: (failureCount, error) => error instanceof ApiError && error.code === "report_pending" && failureCount < 30,
-    retryDelay: 4000,
+    refetchInterval: ({ state }) =>
+      state.data?.status === "pending" || state.data?.status === "generating" ? 4000 : false,
   });
 }
 
@@ -164,6 +176,15 @@ export function adminKeyProviderModelsOptions(provider: string) {
     queryKey: ["adminKeyProviderModels", provider],
     queryFn: () => api.adminKeyProviderModels(provider),
     staleTime: Infinity,
+  });
+}
+
+export function adminActionsOptions(filters: AdminActionFilters = {}) {
+  return infiniteQueryOptions({
+    queryKey: ["admin-actions", filters],
+    queryFn: ({ pageParam }) => api.adminActions(filters, pageParam === 0 ? undefined : pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 }
 
@@ -335,5 +356,65 @@ export function myReportsOptions(userId: string) {
     ...classroomPage,
     queryKey: ["myReports", userId],
     queryFn: ({ pageParam }) => api.classroom.myReports(pageParam || undefined),
+  });
+}
+
+export function usageSeriesOptions(query: UsageSeriesQuery) {
+  return queryOptions({
+    queryKey: ["usage-series", query],
+    queryFn: () => api.usageSeries(query),
+  });
+}
+
+export function usageBreakdownOptions(query: UsageBreakdownQuery) {
+  return queryOptions({
+    queryKey: ["usage-breakdown", query],
+    queryFn: () => api.usageBreakdown(query),
+  });
+}
+
+export function usageTotalsOptions(query: UsageTotalsQuery) {
+  return queryOptions({
+    queryKey: ["usage-totals", query],
+    queryFn: () => api.usageTotals(query),
+  });
+}
+
+export function usageDetailOptions(query: UsageDetailQuery) {
+  return infiniteQueryOptions({
+    queryKey: ["usage-detail", query],
+    queryFn: ({ pageParam }) => api.usageDetail({ ...query, cursor: pageParam }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+export function adminUsageSeriesOptions(query: AdminUsageSeriesQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-series", query],
+    queryFn: () => api.adminUsageSeries(query),
+  });
+}
+
+export function adminUsageBreakdownOptions(query: AdminUsageBreakdownQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-breakdown", query],
+    queryFn: () => api.adminUsageBreakdown(query),
+  });
+}
+
+export function adminUsageTotalsOptions(query: AdminUsageTotalsQuery) {
+  return queryOptions({
+    queryKey: ["admin-usage-totals", query],
+    queryFn: () => api.adminUsageTotals(query),
+  });
+}
+
+export function adminUsageDetailOptions(query: AdminUsageDetailQuery) {
+  return infiniteQueryOptions({
+    queryKey: ["admin-usage-detail", query],
+    queryFn: ({ pageParam }) => api.adminUsageDetail({ ...query, cursor: pageParam }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor,
   });
 }

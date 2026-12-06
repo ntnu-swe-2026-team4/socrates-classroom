@@ -2,14 +2,18 @@ import { z } from "zod";
 import {
   ClassReportSchema,
   EngagementSchema,
+  EngagementVisibilitySchema,
+  LiveFlagSchema,
+  LiveToneSchema,
+  ReportPositionSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
-  type ClassReport,
-  type Engagement,
-  type EngagementVisibility,
-  type StudentAnalysis,
-  type ThinkingIndicators,
+  VIOLATION_TYPES,
+  ViolationSliceSchema,
+  type ViolationType,
 } from "./reports";
+import { StudentReportEntryV1Schema } from "./stored";
+import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -79,6 +83,8 @@ export const ACTIVITY_MODES = ["live", "test"] as const;
 export const ActivityModeSchema = z.enum(ACTIVITY_MODES);
 export type ActivityMode = z.infer<typeof ActivityModeSchema>;
 
+export { withLifecycle } from "./lifecycle";
+
 export const ACTIVITY_SLOT_MAX = 6;
 
 export const ClassroomCreatedSchema = z.object({
@@ -106,12 +112,11 @@ export const ActivityInviteSchema = z.object({
 });
 export type ActivityInvite = z.infer<typeof ActivityInviteSchema>;
 
-export const InviteInfoSchema = z.object({
+export const InviteInfoSchema = withLifecycle({
   token: z.string(),
   activityId: z.string(),
   classroomName: z.string(),
   topic: TopicSchema,
-  finishedAt: z.string().nullable(),
 });
 export type InviteInfo = z.infer<typeof InviteInfoSchema>;
 
@@ -129,14 +134,13 @@ export const InviteJoinedSchema = z.object({
 });
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
-export const ActivityInfoSchema = z.object({
+export const ActivityInfoSchema = withLifecycle({
   id: z.string(),
   classroomId: z.string(),
   classroomName: z.string(),
   participantId: z.string().nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
-  finishedAt: z.string().nullable(),
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
 
@@ -145,6 +149,7 @@ export const ActivitySlotSchema = z.object({
   name: z.string(),
   rounds: z.number().int(),
   lastUtterance: z.string(),
+  concludedAt: z.iso.datetime().nullable(),
 });
 export type ActivitySlot = z.infer<typeof ActivitySlotSchema>;
 
@@ -160,114 +165,167 @@ export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
 
-export const VIOLATION_TYPES = ["on_topic", "math", "coding", "injection", "other"] as const;
-export type ViolationType = (typeof VIOLATION_TYPES)[number];
-
-export const LiveFlagSchema = z.object({
-  id: z.string(),
-  type: z.enum(VIOLATION_TYPES).exclude(["on_topic"]),
-});
-export type LiveFlag = z.infer<typeof LiveFlagSchema>;
-
-export const LiveToneSchema = z.enum(["engaged", "neutral", "confused", "dismissive"]);
-export type LiveTone = z.infer<typeof LiveToneSchema>;
-
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
-  status: z.enum(["not_started", "active", "idle", "unknown"]),
+  status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
+  concludedAt: z.iso.datetime().nullable(),
+  conclusionProposed: z.boolean(),
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
-export const ActivityLiveSchema = z.object({
+export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
-  finishedAt: z.iso.datetime().nullable(),
   asOf: z.iso.datetime(),
   students: z.array(StudentLiveSchema),
 });
 export type ActivityLive = z.infer<typeof ActivityLiveSchema>;
 
-export const ViolationSliceSchema = z.object({
-  turn: z.number().int(),
-  type: z.enum(VIOLATION_TYPES),
-  excerpt: z.string(),
-});
+export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
 
-export interface ViolationSlice {
+export const CHAT_TURN_EVENT_VERSION = 1;
+export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
+export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
+
+interface ChatTurnEventBase {
+  version: typeof CHAT_TURN_EVENT_VERSION;
+  entryId: number;
   turn: number;
-  type: ViolationType;
-  excerpt: string;
+  occurredAt: number;
 }
 
-export const ReportPositionSchema = z.object({
-  axis: z.string(),
-  view: z.string(),
-  end: z.enum(["low", "middle", "high"]),
-  at: z.number().int().min(0).max(100),
+export type ChatTurnEvent =
+  | (ChatTurnEventBase & { kind: "message"; role: "user" | "assistant"; text: string })
+  | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
+  | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string })
+  | (ChatTurnEventBase & { kind: "conclusion_proposed" })
+  | (ChatTurnEventBase & { kind: "concluded" });
+
+const ChatTurnEventBaseSchema = z.object({
+  version: z.literal(CHAT_TURN_EVENT_VERSION),
+  entryId: z.number().int().min(1),
+  turn: z.number().int().min(0),
+  occurredAt: z.number(),
 });
 
-export const StudentReportEntrySchema = z.object({
-  participantName: z.string().optional(),
+export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("message"), role: z.enum(["user", "assistant"]), text: z.string() }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("emotion"),
+    emotion: z.enum(EMOTIONS),
+    confidence: z.number().min(0).max(1).nullable(),
+  }),
+  ChatTurnEventBaseSchema.extend({
+    kind: z.literal("violation"),
+    violationType: z.enum(VIOLATION_TYPES),
+    excerpt: z.string(),
+  }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("conclusion_proposed") }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
+]);
+
+export const StudentReportEntrySchema = StudentReportEntryV1Schema;
+
+export { VIOLATION_TYPES, ViolationSliceSchema, ReportPositionSchema } from "./reports";
+export type { ViolationType } from "./reports";
+
+export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
+  z.strictObject({ visibility: z.literal("hidden") }),
+  z.strictObject({ visibility: z.literal("shown"), value: EngagementSchema.nullable() }),
+]);
+export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
+
+export const TeacherStudentEntrySchema = z.object({
+  participantId: z.string(),
+  participantName: z.string(),
   pseudonym: z.string(),
   analysis: StudentAnalysisSchema.nullable(),
-  indicators: ThinkingIndicatorsSchema.nullable().optional(),
-  engagement: EngagementSchema.nullable().optional(),
+  indicators: ThinkingIndicatorsSchema.nullable(),
+  engagement: EngagementDisclosureSchema,
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
 });
 
-export const StoredTeacherReportSchema = z.object({
+export const TeacherReportSchema = z.object({
+  role: z.literal("teacher"),
   topicTitle: z.string(),
   classReport: ClassReportSchema.nullable(),
+  engagementVisibility: EngagementVisibilitySchema,
+  students: z.array(TeacherStudentEntrySchema),
 });
 
-export const StoredStudentReportsSchema = z.record(z.string(), StudentReportEntrySchema);
+export const StudentReportSchema = z.object({
+  role: z.literal("student"),
+  topicTitle: z.string(),
+  participantName: z.string(),
+  pseudonym: z.string(),
+  analysis: StudentAnalysisSchema.nullable(),
+  indicators: ThinkingIndicatorsSchema.nullable(),
+  engagement: EngagementDisclosureSchema,
+  violations: z.array(ViolationSliceSchema),
+  positions: z.array(ReportPositionSchema),
+});
 
-export interface ReportPosition {
-  axis: string;
-  view: string;
-  end: "low" | "middle" | "high";
-  at: number;
-}
-
-export interface StudentReportEntry {
-  participantId: string;
-  participantName: string;
-  pseudonym: string;
-  analysis: StudentAnalysis | null;
-  indicators: ThinkingIndicators | null;
-  engagement: Engagement | null;
-  violations: ViolationSlice[];
-  positions: ReportPosition[];
-}
-
-export interface TeacherReport {
-  topicTitle: string;
-  classReport: ClassReport | null;
-  engagementVisibility: EngagementVisibility;
-  students: StudentReportEntry[];
-}
-
-export interface StudentReport {
-  topicTitle: string;
-  participantName: string;
-  pseudonym: string;
-  analysis: StudentAnalysis | null;
-  indicators: ThinkingIndicators | null;
-  engagement: Engagement | null;
-  violations: ViolationSlice[];
-  positions: ReportPosition[];
-}
+export type ReportPosition = z.infer<typeof ReportPositionSchema>;
+export type ViolationSlice = z.infer<typeof ViolationSliceSchema>;
+export type LiveFlag = z.infer<typeof LiveFlagSchema>;
+export type LiveTone = z.infer<typeof LiveToneSchema>;
+export type TeacherReport = z.infer<typeof TeacherReportSchema>;
+export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
+export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
+
+export const REPORT_FAILURE_CODES = ["generation_failed", "corrupted_report"] as const;
+export const ReportFailureCodeSchema = z.enum(REPORT_FAILURE_CODES);
+export type ReportFailureCode = (typeof REPORT_FAILURE_CODES)[number];
+
+export const REPORT_MISSING_PARTS = ["class_report"] as const;
+export const ReportMissingPartSchema = z.enum(REPORT_MISSING_PARTS);
+export type ReportMissingPart = (typeof REPORT_MISSING_PARTS)[number];
+
+export const FinishActivityResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("started") }),
+  z.object({ status: z.literal("ready") }),
+]);
+export type FinishActivityResult = z.infer<typeof FinishActivityResultSchema>;
+
+const ReportReadyTeacherSchema = TeacherReportSchema.extend({ classReport: ClassReportSchema });
+const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.null() });
+
+export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("pending") }),
+  z.object({ status: z.literal("generating"), startedAt: z.iso.datetime() }),
+  z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
+  z.object({
+    status: z.literal("ready"),
+    report: z.discriminatedUnion("role", [ReportReadyTeacherSchema, StudentReportSchema]),
+  }),
+  z.object({
+    status: z.literal("partial"),
+    report: z.discriminatedUnion("role", [ReportPartialTeacherSchema, StudentReportSchema]),
+    missing: z.array(ReportMissingPartSchema).min(1),
+  }),
+]);
+export type ReportStatusResponse = z.infer<typeof ReportStatusResponseSchema>;
+
+export {
+  StoredAdminJsonCodec,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+  upcastStudentReportEntryV0,
+} from "./stored";
+export type { StoredStudentReports, StoredTeacherReport } from "./stored";
 
 export const TermExplanationSchema = z.object({ term: z.string(), markdown: z.string() });
 export type TermExplanation = z.infer<typeof TermExplanationSchema>;
 
 const emailField = z.email().transform((value) => value.toLowerCase());
+const EmailSchema = z.email().brand<"Email">();
 
 export const PROFILE_NAME_MAX = 80;
 export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
@@ -301,18 +359,29 @@ export type EmailChangeCancelInput = z.infer<typeof EmailChangeCancelInputSchema
 
 export const EMAIL_CHANGE_TTL_MINUTES = 30;
 
-export const IdentitySummarySchema = z.object({
-  email: z.object({ email: z.string(), verified: z.boolean() }).nullable(),
-  pendingEmail: z.string().nullable(),
-  oauth: z.array(
-    z.object({
-      provider: z.enum(OAUTH_PROVIDERS),
-      email: z.string().nullable(),
-      linkedAt: z.string(),
-    }),
-  ),
-  reauthExpiresAt: z.iso.datetime().nullable(),
-});
+export const IdentitySummarySchema = z
+  .object({
+    email: z.object({ email: EmailSchema, verified: z.boolean() }).nullable(),
+    pendingEmail: EmailSchema.nullable(),
+    oauth: z.partialRecord(z.enum(OAUTH_PROVIDERS), z.object({ email: z.string().nullable(), linkedAt: z.string() })),
+    methods: z.array(LoginMethodSchema).nonempty(),
+    reauthExpiresAt: z.iso.datetime().nullable(),
+  })
+  .refine(
+    (identity) => {
+      const derived = new Set([
+        ...(identity.email !== null ? (["email"] as const) : []),
+        ...Object.keys(identity.oauth),
+      ]);
+      return derived.size === identity.methods.length && identity.methods.every((method) => derived.has(method));
+    },
+    { message: "methods must match email/oauth" },
+  )
+  .refine(
+    (identity) =>
+      identity.pendingEmail === null || identity.email === null || identity.pendingEmail !== identity.email.email,
+    { message: "pendingEmail must differ from the current email" },
+  );
 export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
@@ -367,12 +436,24 @@ export const JoinInputSchema = z.object({
   name: z.string().trim().max(80).optional(),
   tosAccepted: z.boolean(),
 });
-export const JoinResultSchema = z.object({
-  user: UserSchema.nullable(),
-  activityId: z.string(),
-  participantId: z.string().nullable(),
-  kind: z.enum(["member", "guest"]).nullable(),
-});
+export const JoinResultSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("member"),
+    user: UserSchema,
+    activityId: z.string(),
+    participantId: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("guest"),
+    activityId: z.string(),
+    participantId: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("classroom_only"),
+    user: UserSchema,
+    activityId: z.string(),
+  }),
+]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
 export const AdminUserSchema = z.object({
   id: z.string(),
@@ -470,15 +551,12 @@ export const ClassroomSummarySchema = z.object({
   memberCount: z.number(),
   code: z.string().nullable(),
   url: z.string().nullable(),
-  current: z
-    .object({
-      activityId: z.string(),
-      topicId: z.string(),
-      topicTitle: z.string(),
-      topicStatement: z.string(),
-      finished: z.boolean(),
-    })
-    .nullable(),
+  current: withLifecycle({
+    activityId: z.string(),
+    topicId: z.string(),
+    topicTitle: z.string(),
+    topicStatement: z.string(),
+  }).nullable(),
   createdAt: z.string(),
 });
 export type ClassroomSummary = z.infer<typeof ClassroomSummarySchema>;
@@ -591,7 +669,17 @@ export const TeacherKeyModelEchoSchema = z.object({
 });
 export type TeacherKeyModelEcho = z.infer<typeof TeacherKeyModelEchoSchema>;
 
-export const AdminKeyStatusSchema = z.object({
+export const ZdrVerificationSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("unverified") }),
+  z.strictObject({
+    status: z.literal("approved"),
+    retentionSource: z.url().max(500),
+    verifiedAt: z.string().date(),
+  }),
+]);
+export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
+
+export const AdminKeyStatusSchema = z.strictObject({
   id: z.string(),
   provider: z.string(),
   last4: z.string(),
@@ -601,9 +689,7 @@ export const AdminKeyStatusSchema = z.object({
   monthTokens: z.number(),
   sortOrder: z.number(),
   updatedAt: z.string(),
-  zdrStatus: z.enum(["unverified", "approved"]),
-  zdrRetentionSource: z.string().nullable(),
-  zdrVerifiedAt: z.string().nullable(),
+  zdr: ZdrVerificationSchema,
   models: z.array(
     z.object({
       model: z.string(),
@@ -613,18 +699,6 @@ export const AdminKeyStatusSchema = z.object({
   ),
 });
 export type AdminKeyStatus = z.infer<typeof AdminKeyStatusSchema>;
-
-export const AdminKeyEchoSchema = z.object({
-  id: z.string(),
-  provider: z.string(),
-  last4: z.string().optional(),
-  maxConcurrency: z.number().int().min(1).max(100).nullable(),
-  monthlyQuotaUsd: z.number().positive().nullable(),
-  zdrStatus: z.enum(["unverified", "approved"]).optional(),
-  zdrRetentionSource: z.string().nullable().optional(),
-  zdrVerifiedAt: z.string().nullable().optional(),
-});
-export type AdminKeyEcho = z.infer<typeof AdminKeyEchoSchema>;
 
 export const AdminKeyCreateInputSchema = z.object({
   provider: z.string().min(1).max(100),
@@ -673,6 +747,137 @@ export const AdminKeyZdrInputSchema = z.object({
     }),
 });
 
+export const USAGE_BUCKETS = ["hour", "day", "week"] as const;
+export type UsageBucket = (typeof USAGE_BUCKETS)[number];
+export const UsageBucketSchema = z.enum(USAGE_BUCKETS);
+
+export const USAGE_DIMENSIONS = ["provider", "model"] as const;
+export type UsageDimension = (typeof USAGE_DIMENSIONS)[number];
+
+export const ADMIN_USAGE_DIMENSIONS = [...USAGE_DIMENSIONS, "credential"] as const;
+export type AdminUsageDimension = (typeof ADMIN_USAGE_DIMENSIONS)[number];
+
+export const USAGE_SOURCES = ["all", "platform", "teacher"] as const;
+export type UsageSource = (typeof USAGE_SOURCES)[number];
+export const UsageSourceSchema = z.enum(USAGE_SOURCES);
+
+const UsageRangeFields = {
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+};
+
+export const UsageSeriesQuerySchema = z.object({
+  bucket: UsageBucketSchema.default("day"),
+  ...UsageRangeFields,
+});
+export type UsageSeriesQuery = z.infer<typeof UsageSeriesQuerySchema>;
+
+export const UsageBreakdownQuerySchema = z.object({
+  dimension: z.enum(USAGE_DIMENSIONS).default("provider"),
+  ...UsageRangeFields,
+});
+export type UsageBreakdownQuery = z.infer<typeof UsageBreakdownQuerySchema>;
+
+export const UsageTotalsQuerySchema = z.object(UsageRangeFields);
+export type UsageTotalsQuery = z.infer<typeof UsageTotalsQuerySchema>;
+
+export const UsageDetailQuerySchema = z.object({
+  bucket: UsageBucketSchema,
+  at: z.iso.datetime(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  cursor: z.string().max(256).optional(),
+});
+export type UsageDetailQuery = z.infer<typeof UsageDetailQuerySchema>;
+
+export const AdminUsageSeriesQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  bucket: UsageBucketSchema.default("day"),
+  ...UsageRangeFields,
+});
+export type AdminUsageSeriesQuery = z.infer<typeof AdminUsageSeriesQuerySchema>;
+
+export const AdminUsageBreakdownQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  dimension: z.enum(ADMIN_USAGE_DIMENSIONS).default("provider"),
+  ...UsageRangeFields,
+});
+export type AdminUsageBreakdownQuery = z.infer<typeof AdminUsageBreakdownQuerySchema>;
+
+export const AdminUsageTotalsQuerySchema = z.object({
+  source: UsageSourceSchema.default("all"),
+  ...UsageRangeFields,
+});
+export type AdminUsageTotalsQuery = z.infer<typeof AdminUsageTotalsQuerySchema>;
+
+export const AdminUsageDetailQuerySchema = UsageDetailQuerySchema.extend({
+  source: UsageSourceSchema.default("all"),
+});
+export type AdminUsageDetailQuery = z.infer<typeof AdminUsageDetailQuerySchema>;
+
+export const UsageTotalsSchema = z.object({
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageTotals = z.infer<typeof UsageTotalsSchema>;
+
+export const UsagePointSchema = z.object({
+  bucketStart: z.iso.datetime(),
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsagePoint = z.infer<typeof UsagePointSchema>;
+
+export const UsageSeriesSchema = z.object({
+  bucket: UsageBucketSchema,
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  points: z.array(UsagePointSchema),
+});
+export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
+
+export const UsageBreakdownItemSchema = z.object({
+  key: z.string(),
+  requests: z.number().int().nonnegative(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageBreakdownItem = z.infer<typeof UsageBreakdownItemSchema>;
+
+export const USAGE_BREAKDOWN_LIMIT = 200;
+
+export const UsageBreakdownSchema = z.object({
+  dimension: z.string(),
+  items: z.array(UsageBreakdownItemSchema).max(USAGE_BREAKDOWN_LIMIT),
+});
+export type UsageBreakdown = z.infer<typeof UsageBreakdownSchema>;
+
+export const UsageDetailItemSchema = z.object({
+  id: z.number().int(),
+  createdAt: z.iso.datetime(),
+  source: z.enum(["teacher", "admin"]),
+  provider: z.string(),
+  model: z.string(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number(),
+});
+export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
+
+export const UsageDetailPageSchema = z.object({
+  items: z.array(UsageDetailItemSchema),
+  nextCursor: z.string().nullable(),
+});
+export type UsageDetailPage = z.infer<typeof UsageDetailPageSchema>;
+
 export const AdminActionSchema = z.object({
   id: z.number().int(),
   actorId: z.string().nullable(),
@@ -687,6 +892,14 @@ export type AdminAction = z.infer<typeof AdminActionSchema>;
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
+  // Millisecond precision is required, not stylistic: rows store
+  // strftime('%Y-%m-%dT%H:%M:%fZ') (always .mmmZ) and the feed compares
+  // bounds lexicographically, which is only order-correct when both sides
+  // carry the same fixed precision (a bare "...:00Z" would sort before
+  // "...:00.500Z").
+  since: z.iso.datetime({ precision: 3 }).optional(),
+  until: z.iso.datetime({ precision: 3 }).optional(),
+  target: z.string().trim().min(1).max(200).optional(),
 });
 
 export const ViolationChoiceSchema = z.object({
@@ -714,8 +927,6 @@ export const ERROR_CODES = [
   "account_disabled",
   "activity_finished",
   "llm_unavailable",
-  "report_pending",
-  "report_failed",
   "byok_provider_invalid",
   "byok_model_no_tools",
   "oauth_unavailable",
@@ -752,17 +963,59 @@ export class ApiError extends Error {
     super(code);
   }
 }
-export interface LiveProgress {
-  lastEntryId: number;
-  rounds: number;
-  lastActiveAt: number | null;
-  flags: LiveFlag[];
-  tone: LiveTone | null;
-}
 
 export * from "./reports";
 export * from "./conclusion";
-export { parseServerMessage, type ClientMessage, type ServerMessage } from "./ws";
+export {
+  SOCRATES_WS_PROTOCOL,
+  WS_PROTOCOL_MISMATCH_CLOSE,
+  WS_PROTOCOL_MISMATCH_REASON,
+  WS_SHARED_ERROR_CODES,
+  WS_ERROR_CODES,
+  WsEntryIdSchema,
+  WsMethods,
+  WsRequestFrameSchema,
+  WsServerMessageSchema,
+  WsSettledOutcomeSchema,
+  parseServerMessage,
+  parseWsRequest,
+  requestedProtocols,
+  wsRequest,
+  WsCallError,
+  WsPendingCalls,
+  type ServerMessage,
+  type WsErrorCode,
+  type WsErrorResponse,
+  type WsHandlerOf,
+  type WsMethod,
+  type WsMethodErrorCode,
+  type WsMethodHandlers,
+  type WsOkResponse,
+  type WsParams,
+  type WsRequestFrame,
+  type WsRequestIssue,
+  type WsRequestParseResult,
+  type WsResult,
+  type WsServerEvent,
+  type WsSettledOutcome,
+  type WsSharedErrorCode,
+  type WsValue,
+} from "./ws";
+
+export {
+  initialWsClientState,
+  mergeWindowView,
+  transition as transitionWsClient,
+  wsCloseReasonOf,
+  wsCursorOf,
+  type WsClientCommand,
+  type WsClientEvent,
+  type WsClientState,
+  type WsClientTransition,
+  type WsCloseReason,
+  type WsOpsApplier,
+  type WsToolInfo,
+} from "./ws-client-fsm";
 
 export {
   CalendarEventCreateInputSchema,

@@ -45,11 +45,12 @@ export function LoginMethods() {
 
   const data = identities.data;
   const email = data?.email ?? null;
-  const oauth = data?.oauth ?? [];
+  const oauth = data?.oauth ?? {};
+  const linkedProviders = OAUTH_PROVIDERS.filter((provider) => oauth[provider] !== undefined);
   const pendingEmail = data?.pendingEmail ?? null;
   const reauthActive = data?.reauthExpiresAt != null;
-  const methodCount = (email === null ? 0 : 1) + oauth.length;
-  const lastVerifiedProvider = email !== null && !email.verified && oauth.length === 1;
+  const methodCount = data?.methods.length ?? 0;
+  const lastVerifiedProvider = email !== null && !email.verified && linkedProviders.length === 1;
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: identitiesOptions.queryKey });
@@ -203,16 +204,16 @@ export function LoginMethods() {
                     </Button>
                   </form>
                 )}
-                {oauth.length > 0 && (
+                {linkedProviders.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {oauth.map((identity) => (
+                    {linkedProviders.map((provider) => (
                       <Button
-                        key={identity.provider}
+                        key={provider}
                         variant="outline"
                         disabled={busy !== null}
-                        onClick={() => void reauthWithProvider(identity.provider)}
+                        onClick={() => void reauthWithProvider(provider)}
                       >
-                        {t("identity_reauth_sso", { name: t(PROVIDER_LABELS[identity.provider]) })}
+                        {t("identity_reauth_sso", { name: t(PROVIDER_LABELS[provider]) })}
                       </Button>
                     ))}
                   </div>
@@ -345,7 +346,7 @@ export function LoginMethods() {
               )}
             </li>
             {OAUTH_PROVIDERS.map((provider) => {
-              const identity = oauth.find((entry) => entry.provider === provider);
+              const identity = oauth[provider];
               const enabled = providers.data?.providers.includes(provider) ?? false;
               return (
                 <li key={provider} className="flex flex-wrap items-center gap-3 py-3 last:pb-0">

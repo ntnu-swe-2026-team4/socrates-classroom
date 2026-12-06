@@ -10,6 +10,7 @@ import {
   AdminKeyZdrInputSchema,
   type AdminKeyStatus,
   type AdminTeacherKeyStatus,
+  type ZdrVerification,
 } from "@socrates/contract";
 import { all, one } from "@socrates/lib";
 import { batchWithAdminAction } from "@socrates/lib";
@@ -90,6 +91,45 @@ async function loadAdminKey(db: D1Database, id: string): Promise<AdminKeyRow | n
     "SELECT id, provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, zdr_status, zdr_retention_source, zdr_verified_at FROM admin_keys WHERE id = $id",
     { id },
   );
+}
+
+function zdrVerificationOf(row: AdminKeyRow): ZdrVerification {
+  return row.zdr_status === "approved" && row.zdr_retention_source !== null && row.zdr_verified_at !== null
+    ? { status: "approved", retentionSource: row.zdr_retention_source, verifiedAt: row.zdr_verified_at }
+    : { status: "unverified" };
+}
+
+async function adminKeyStatusOf(db: D1Database, row: AdminKeyRow): Promise<AdminKeyStatus> {
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const [usage, legs] = await Promise.all([
+    one<{ cost: number; tokens: number }>(
+      db,
+      "SELECT COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM admin_key_usage WHERE admin_key_id = $id AND created_at >= $start",
+      { id: row.id, start: monthStart },
+    ),
+    all<ModelRow>(
+      db,
+      "SELECT admin_key_id, model, max_concurrency, sort_order FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
+      { id: row.id },
+    ),
+  ]);
+  return {
+    id: row.id,
+    provider: row.provider_id,
+    last4: row.last4,
+    maxConcurrency: row.max_concurrency,
+    monthlyQuotaUsd: row.monthly_quota_usd,
+    monthCostUsd: usage?.cost ?? 0,
+    monthTokens: usage?.tokens ?? 0,
+    sortOrder: row.sort_order,
+    updatedAt: row.updated_at,
+    zdr: zdrVerificationOf(row),
+    models: legs.map((leg) => ({
+      model: leg.model,
+      maxConcurrency: leg.max_concurrency,
+      sortOrder: leg.sort_order,
+    })),
+  };
 }
 
 export function adminKeyRoutes() {
@@ -280,9 +320,7 @@ export function adminKeyRoutes() {
         monthTokens: usageById.get(row.id)?.tokens ?? 0,
         sortOrder: row.sort_order,
         updatedAt: row.updated_at,
-        zdrStatus: row.zdr_status,
-        zdrRetentionSource: row.zdr_retention_source,
-        zdrVerifiedAt: row.zdr_verified_at,
+        zdr: zdrVerificationOf(row),
         models: (byKey.get(row.id) ?? []).map((leg) => ({
           model: leg.model,
           maxConcurrency: leg.max_concurrency,
@@ -352,16 +390,7 @@ export function adminKeyRoutes() {
         }
         const created = await loadAdminKey(c.env.DB, id);
         if (!created) fail(500, "internal_error");
-        return c.json(
-          {
-            id: created.id,
-            provider: created.provider_id,
-            last4: created.last4,
-            maxConcurrency: created.max_concurrency,
-            monthlyQuotaUsd: created.monthly_quota_usd,
-          },
-          201,
-        );
+        return c.json(await adminKeyStatusOf(c.env.DB, created), 201);
       },
     )
     .put("/admin/keys/order", guardAdmin(), validateJson(AdminKeyOrderInputSchema), async (c) => {
@@ -446,13 +475,7 @@ export function adminKeyRoutes() {
         );
         const updated = await loadAdminKey(c.env.DB, target.id);
         if (!updated) fail(500, "internal_error");
-        return c.json({
-          id: updated.id,
-          provider: updated.provider_id,
-          last4: updated.last4,
-          maxConcurrency: updated.max_concurrency,
-          monthlyQuotaUsd: updated.monthly_quota_usd,
-        });
+        return c.json(await adminKeyStatusOf(c.env.DB, updated));
       },
     )
     .delete("/admin/keys/:id", guardAdmin(), async (c) => {
@@ -597,16 +620,7 @@ export function adminKeyRoutes() {
         );
         const approved = await loadAdminKey(c.env.DB, key.id);
         if (!approved) fail(500, "internal_error");
-        return c.json({
-          id: approved.id,
-          provider: approved.provider_id,
-          last4: approved.last4,
-          maxConcurrency: approved.max_concurrency,
-          monthlyQuotaUsd: approved.monthly_quota_usd,
-          zdrStatus: approved.zdr_status,
-          zdrRetentionSource: approved.zdr_retention_source,
-          zdrVerifiedAt: approved.zdr_verified_at,
-        });
+        return c.json(await adminKeyStatusOf(c.env.DB, approved));
       },
     )
     .delete("/admin/keys/:id/models/:model", guardAdmin(), async (c) => {
