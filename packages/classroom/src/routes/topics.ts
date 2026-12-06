@@ -16,6 +16,7 @@ import {
   listTopics,
   parsePrompts,
   serializeAxes,
+  topicOf,
   type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
@@ -75,7 +76,7 @@ export function topicsRoutes() {
         axesLang: (inheritAxes ? undefined : input.axesLang) ?? source.axes_source_lang,
         inheritAxes,
       });
-      return c.json(parsePrompts(row), created ? 201 : 200);
+      return c.json(await topicOf(c.env.DB, row.id, langOf(c)), created ? 201 : 200);
     })
     .post("/topics", guardUser(), validateJson(TopicCreateInputSchema), async (c) => {
       const user = requireUser(c);

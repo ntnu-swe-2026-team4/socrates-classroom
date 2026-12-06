@@ -74,36 +74,12 @@ export const FIXTURE_ACCOUNTS: readonly FixtureAccount[] = [
   },
 ];
 
-export const FIXTURE_TOPICS = [
-  {
-    id: "t_fx_trolley",
-    title: "電車難題：你會拉桿嗎？",
-    statement: "一輛失控電車即將撞上五個人；你可以拉桿讓它轉向另一條軌道，但會撞死一個人。你拉嗎？",
-    prompts: ["你的直覺是拉還是不拉？為什麼？", "如果那一個人是你的家人呢？", "如果那五個人是罪犯呢？"],
-    axes: [{ name: "拉桿的理由", left: "看結果：救多數", right: "看手段：不能親手害人" }],
-  },
-  {
-    id: "t_fx_surrogate",
-    title: "代理孕母的承諾",
-    statement: "孕母在契約中同意放棄孩子，生產後卻想留下他。契約應該被遵守嗎？",
-    prompts: ["契約成立的前提是什麼？", "身體可以成為契約標的嗎？", "孩子的利益算誰的？"],
-    axes: [{ name: "契約與人情", left: "契約應該被遵守", right: "人情與孩子優先" }],
-  },
-  {
-    id: "t_fx_ai_rights",
-    title: "AI 應該有權利嗎？",
-    statement: "如果 AI 表現出與人無異的痛苦，我們有義務顧慮它嗎？",
-    prompts: ["權利來自什麼？", "表現出痛苦等於擁有痛苦嗎？", "你的判斷依賴後果還是原則？"],
-    axes: [{ name: "權利的來源", left: "看表現：會痛就該顧慮", right: "看本質：表現不等於擁有" }],
-  },
-] as const;
-
 export interface FixtureClassroom {
   id: string;
   name: string;
   code: string;
   activityId: string;
-  topicTitle: string;
+  topicId: string;
   teacherEmail: string;
   members: readonly string[];
 }
@@ -114,7 +90,7 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
     name: "高二哲學選修 A",
     code: "demo-phil",
     activityId: "a_fx_philosophy",
-    topicTitle: "電車難題：你會拉桿嗎？",
+    topicId: "t_fx_trolley",
     teacherEmail: "demo@socrates.tw",
     members: ["chen@socrates.tw", "student-a@socrates.tw", "student-b@socrates.tw"],
   },
@@ -123,7 +99,7 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
     name: "倫理學讀書會",
     code: "demo-eths",
     activityId: "a_fx_ethics",
-    topicTitle: "代理孕母的承諾",
+    topicId: "t_fx_surrogate",
     teacherEmail: "demo@socrates.tw",
     members: [],
   },
@@ -159,33 +135,7 @@ async function ensureUser(db: Db, account: FixtureAccount, hash: string, at: str
   return account.id;
 }
 
-async function ensureTopic(db: Db, topic: (typeof FIXTURE_TOPICS)[number], at: string): Promise<string> {
-  const existing = await one<{ id: string }>(db, "SELECT id FROM topics WHERE title = $title AND owner_id IS NULL", {
-    title: topic.title,
-  });
-  if (existing) return existing.id;
-  await run(
-    db,
-    "INSERT INTO topics (id, owner_id, title, statement, prompts, axes, created_at) VALUES ($id, NULL, $title, $statement, $prompts, $axes, $at)",
-    {
-      id: topic.id,
-      title: topic.title,
-      statement: topic.statement,
-      prompts: JSON.stringify(topic.prompts),
-      axes: JSON.stringify(topic.axes),
-      at,
-    },
-  );
-  return topic.id;
-}
-
-async function ensureClassroom(
-  db: Db,
-  spec: FixtureClassroom,
-  teacherId: string,
-  topicId: string,
-  at: string,
-): Promise<string> {
+async function ensureClassroom(db: Db, spec: FixtureClassroom, teacherId: string, at: string): Promise<string> {
   const existing = await one<{ id: string; join_code: string; current_activity_id: string | null }>(
     db,
     "SELECT id, join_code, current_activity_id FROM classrooms WHERE id = $id OR (teacher_id = $tid AND name = $name)",
@@ -203,7 +153,7 @@ async function ensureClassroom(
   await batch(db, [
     {
       sql: "INSERT OR IGNORE INTO activities (id, classroom_id, topic_id, created_at) VALUES ($aid, $cid, $tid, $at)",
-      params: { aid: activityId, cid: classroomId, tid: topicId, at },
+      params: { aid: activityId, cid: classroomId, tid: spec.topicId, at },
     },
     {
       sql: "UPDATE classrooms SET current_activity_id = $aid WHERE id = $cid",
@@ -220,15 +170,10 @@ export async function seedFixture(db: Db): Promise<void> {
   for (const account of FIXTURE_ACCOUNTS) {
     userIds.set(account.email, await ensureUser(db, account, hash, at));
   }
-  const topicIds = new Map<string, string>();
-  for (const topic of FIXTURE_TOPICS) {
-    topicIds.set(topic.title, await ensureTopic(db, topic, at));
-  }
   for (const spec of FIXTURE_CLASSROOMS) {
     const teacherId = userIds.get(spec.teacherEmail);
-    const topicId = topicIds.get(spec.topicTitle);
-    if (!teacherId || !topicId) continue;
-    const classroomId = await ensureClassroom(db, spec, teacherId, topicId, at);
+    if (!teacherId) continue;
+    const classroomId = await ensureClassroom(db, spec, teacherId, at);
     for (const email of spec.members) {
       const userId = userIds.get(email);
       const account = FIXTURE_ACCOUNTS.find((entry) => entry.email === email);
