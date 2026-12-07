@@ -386,11 +386,19 @@ export function authRoutes(ports: IdentityPorts) {
         }
       }
       const { preferences, dirty } = sanitizePreferences(stored);
-      if (dirty) {
-        await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+      if (
+        dirty &&
+        (
+          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+            id: user.id,
+            p: JSON.stringify(preferences),
+            raw: row.preferences ?? "",
+          })
+        ).meta.changes === 1
+      ) {
+        await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
           id: user.id,
-          p: JSON.stringify(preferences),
-          raw: row.preferences ?? "",
+          now: nowIso(),
         });
       }
       return c.json(preferences);
@@ -426,11 +434,19 @@ export function authRoutes(ports: IdentityPorts) {
           }
         }
         const { preferences, dirty } = sanitizePreferences(stored);
-        if (dirty) {
-          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+        if (
+          dirty &&
+          (
+            await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+              id: user.id,
+              p: JSON.stringify(preferences),
+              raw: updated.preferences ?? "",
+            })
+          ).meta.changes === 1
+        ) {
+          await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
             id: user.id,
-            p: JSON.stringify(preferences),
-            raw: updated.preferences ?? "",
+            now: nowIso(),
           });
         }
         return c.json(preferences);
