@@ -1,0 +1,1 @@
+- usage ledger 分列 cache read/write 與 reasoning tokens；pi cost 缺值的請求記為 unpriced（cost_usd NULL，不渲染成 $0.00 也不計入花費總計）(#474)

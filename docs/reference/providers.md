@@ -5,11 +5,12 @@
 
 ## Pool 定位
 
-| 角色                   | Provider                        | 模型                        | ZDR                                        |
-| ---------------------- | ------------------------------- | --------------------------- | ------------------------------------------ |
-| 開發專用               | GLM Coding Plan Global（`zai`） | GLM-5.3 / GLM-5.3-Flash     | ✗（且條款禁產品後端）                      |
-| 生產主力（priority 1） | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-5.3`       | ✓（官方明文 Zero retention + No training） |
-| 壓底（priority 2）     | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-4.7-flash` | ✓（同上）                                  |
+| 角色                     | Provider                        | 模型                                       | ZDR                                        |
+| ------------------------ | ------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| 開發專用                 | GLM Coding Plan Global（`zai`） | GLM-5.3 / GLM-5.3-Flash                    | ✗（且條款禁產品後端）                      |
+| 生產主力（priority 1）   | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-5.3`                      | ✓（官方明文 Zero retention + No training） |
+| 中繼（priority 2，#708） | CF Workers AI（`AI` binding）   | `@cf/deepseek-ai/deepseek-v4.1-flash-1017` | ✓（同上）                                  |
+| 壓底（priority 3）       | CF Workers AI（`AI` binding）   | `@cf/zai-org/glm-4.7-flash`                | ✓（同上）                                  |
 
 **學生流量（生產鏈）全 ZDR；Coding Plan 不碰學生資料。**
 
@@ -57,7 +58,7 @@
 - **免費額度（2026-11-05 官方 pricing/limits 查證）**：**10,000 Neurons/day**（Free 與 Paid 方案皆有，00:00 UTC 重置）；超過按 **$0.011/1k Neurons**（需 Workers Paid）。⚠️ **local dev（wrangler/vite remote）的推論也計入 limits**
 - **付費模型清單**（需 Workers Paid **或** 預付 AI Gateway credits）：`@cf/zai-org/glm-5.2`／`glm-5.3`／**`glm-5.3-flash`**、`@cf/moonshotai/kimi-k2.6`／`kimi-k2.7-code`、`@cf/deepseek-ai/deepseek-v4*`——**注意：`@cf/zai-org/glm-4.7-flash` 不在清單（免費 neurons 可用）**
 - **速率**：文字生成預設 **300 req/min**；付費清單模型：標準計費 **20 req/min**、預付 credits **50 req/min**（每帳號每模型）
-- **壓底策略（同模型不換腦）**：`@cf/zai-org/glm-5.3`＝與自架頭部同 z-ai glm-5.3 家族（failover 語氣連續，#401 拍板；舊主力 `glm-5.3-flash` 已於 2026-11-20 下架，見 §8）→ 排第一，402/403（未付費）由 breaker 降級 → `glm-4.7-flash`（免費 neurons、300 rpm）收尾。**部署前提：正式帳號需 Workers Paid 或 AI Gateway credits**，Free 對 5.3 回 403
+- **壓底策略（同模型不換腦，#708 修正範圍）**：`@cf/zai-org/glm-5.3`＝與自架頭部同 z-ai glm-5.3 家族（failover 語氣連續，#401 拍板；舊主力 `glm-5.3-flash` 已於 2026-11-20 下架，見 §8）→ 排第一，402/403（未付費）由 breaker 降級 → `@cf/deepseek-ai/deepseek-v4.1-flash-1017`（#708，2026-12-06 加入中繼：與 5.3 同為 1,048,576 window，head concurrency 滿載或 cooldown 期間的輪次不再落入 131k 成員而 context overflow 失敗；$0.30/$1.20 per 1M、官方 model 頁明載 function calling、2026-12-06 查證不在 #670 tool deny-list；rate limit 付費清單檔（標準 20 rpm；unified billing 下 50 rpm，見下方 Unified billing 條目））→ `glm-4.7-flash`（免費 neurons、300 rpm、131,072 window）收尾，僅在前面兩腿都不可用時承接短對話。**#401 語氣連續性的範圍限縮**：由 head 承擔（絕大多數輪次不換腦）；131k overflow 失敗（一輪完全沒有回應）的代價大於一次換腦的語氣差異。**部署前提：正式帳號需 Workers Paid 或 AI Gateway credits**，Free 對 5.3 回 403
 - **AI Gateway credits（2026-11-05 官方 Unified Billing）**：**純預付、無免費月度額度**，購買收 5% 手續費（僅信用卡）；推論價格 pass-through。Web Search API（ceramic $0.25/1k）與付費清單模型都吃這個——**402 web_search_payment_required＝credits 為零**，載入後即通。**Unified billing 已切（2026-11-23）**：`createAI` 以 gateway id `default` 路由 Workers AI 推論（[`endpoint/adapter.ts`](../../packages/gateway/src/endpoint/adapter.ts)，與 websearch 同一個 gateway、同一份餘額），付費清單模型因此吃 50 rpm 檔；gateway 的 logging/caching 維持關閉（ZDR 底線）
 - **語音模型（2026-11-05 官方目錄查證；TTS 於 2026-11-27 重新查證）**：
   - STT：`@cf/openai/whisper-large-v3-turbo`（ZDR yes、$0.000513/audio-min）；binding 輸入＝base64 字串（schema `audio: string｜{body,contentType}`）
@@ -198,11 +199,24 @@ pnpm --filter @socrates/server run gen-config
 - **三層 chain 排序（#355 拍板）**：`Router.chain` 改為 tier 式——keyed 腿（teacher 在前、admin 在後，由 `keyedLegsOf` 單點組裝）先於 YAML 平台腿（後者自排 priority）；對話（interactive）、judgment、batch 全 traffic class 一致。**cooldown 歸屬**：ledger key 本就含 credential（`(provider, model, credential)`），同 provider 的 teacher key 與 admin key 互不影響——gateway 測試釘住（teacher 腿 5 連錯進 cooldown 後 admin 腿仍在鏈上；兩者都 cooldown 時 YAML binding 腿保底）。cooldown 參數沿用 ledger 既有 5 連錯門檻與 #473 分級 rest（見下方 §cooldown 分類與分級退避）。
 - **admin quota 觸頂（#355 拍板：skip 等月窗重置）**：`adminLegsOf` 濾除「本月 spend ≥ `monthly_quota_usd`」的 key——預付暴露上限，月窗（UTC）重置後自動回歸鏈上，不需人工恢復。`monthly_quota_usd` ≤ 0 一律視同無額度（同 NULL）：REST schema 的 `positive()` 讓 0 無法經 API 到達，只有 DB 直寫會落到這個分支。**與 teacher 腿的刻意不對稱**：teacher 的月額度現行是純警示（不 gating，老師自己的錢、自己決定拔不拔 key）；admin 腿是平台預付截斷上限，必須 hard-stop。模型腳位 `max_concurrency` NULL 跟隨 `adminChain.maxConcurrency`（YAML，預設 4）。
 - **分層邊界**：儲存與 CRUD 屬 #354；腿進 chain（teacher → admin → binding 的排序與 cooldown 歸屬）由 #355 落地；credential 解析與 usage 歸因由 #356 落地——在那之前 `Router.chain` 已會選中 admin 腿，但 `models.ts` 仍只接 teacher store，選中即誠實失敗或誤用 teacher key，故**#355 必須與 #356 同批上 production**（ZDR 核可閘門 #357 落地前，admin key 不服務學生流量，ZDR 承諾不受影響）。
-- **ZDR 核可閘門（#357，#389 修正範圍）**：取代 YAML PR review 的把關——admin key MUST 核可才能進 chain（`adminLegsOf` 只取 `zdr_status='approved'`；API 層擋，非僅 UI）。核可呼叫 `POST /api/admin/keys/:id/zdr`（`retentionSource` 官方 URL＋`verifiedAt` YYYY-MM-DD），語意是 **key 級 attestation**：admin 查證該 provider／key 的 retention 政策後留檔，不做模型級清單比對（外部政策會變、平台支援所有 keyable provider——名單不可維護且 runtime 無法自動驗證，attestation＋audit 才是可查核的單位）。核可動作與當下腿集合快照寫入 audit log（#359）。政策脈絡：軟工需求本體是「非資料外洩」，ZDR 是其實踐手段
+- **ZDR 核可閘門（#357，#389 修正範圍）**：取代 YAML PR review 的把關——admin key MUST 核可才能進 chain（`adminLegsOf` 只取 `zdr_status='approved'`；API 層擋，非僅 UI）。核可呼叫 `POST /api/admin/keys/:id/zdr`（`retentionSource` 官方 URL＋`verifiedAt` YYYY-MM-DD），語意是 **key 級 attestation**：admin 查證該 provider／key 的 retention 政策後留檔，不做模型級清單比對（外部政策會變、平台支援所有 keyable provider——名單不可維護且 runtime 無法自動驗證，attestation＋audit 才是可查核的單位）。核可動作與當下腿集合快照寫入 audit log（#359）。政策脈絡：軟工需求本體是「非資料外洩」，ZDR 是其實踐手段。**保鮮期（#357 收尾）**：attestation 會過期——`adminChain.attestationFreshnessWeeks`（YAML 必填，現值 4 週）定 cutoff，`adminLegsOf` 的 SQL 謂詞（`approved AND zdr_verified_at ≥ cutoff`，NULL 一律 fail-closed）讓過期 key 的腿自動退出 chain，面板以 `zdr.stale` 顯示「查證過期」並引導重核可（重核可即刷新日期與快照）；查證慣例與 `docs/reference/providers.md` provider-verification 清單（ZDR/retention/價格/通路綁定/查證日期）一致
 - **動作稽核（#359）**：admin keys 的每個寫入（create／update／delete／model 腳位）與其稽核列以同一 D1 `batch()` 提交（`admin_actions` 表；摘要 last4-only，MUST NOT 含 key 素材）；查詢端點 `GET /api/admin/actions`（requireAdmin）。ZDR 核可（#357）與代管停用（#360）為後續寫入者。
 - **credential 解析與記帳歸因**：`packages/gateway/src/endpoint/adapter.ts` 以 per-attempt `options.apiKey` 注入與 `recordKeyedUsage` port 處理（零共享可變狀態，見 §9）。
 - **YAML 退守為災難保底**：build-time 不可變＋CI drift check 保留、不經 admin UI（binding 腿無 key、免費 neurons；D1 credential 層整層故障時對話與 judgment 仍有保底）。
 - **Provider 管理 UI（#360，#390 重構）**：`/admin?tab=providers`（`AdminProviderKeys`）仿 magpie Providers 頁的 provider row 互動（與 teacher 設定頁同款骨架：icon 把手拖曳排序＋上下步進＋展開收合）三區塊——平台池 admin keys（全互動：CRUD、key/腿排序、model legs 行內編輯、quota、ZDR 核可流程；key 順序即 `adminLegsOf` 鏈序）、Teacher keys 全員總覽（同款 row 外觀，唯讀＋代管停用：狀態承載於 `teacher_keys.disabled_at`（gateway 以 `disabled_at IS NULL` 作為啟用閘門），`disabled_by` 為停用者 metadata、作者帳號刪除時由 FK `ON DELETE SET NULL` 清空，停用腿即刻退出該老師 chain、老師端設定保留）、YAML 鏈靜態唯讀視圖（`GET /api/admin/platform-chain`；修改仍走 YAML PR，health/cooldown 資料源待 #80）。key 素材全程不出現在 UI（last4-only）。
+
+### 不支援 tool 的模型（#670）
+
+蘇格拉底對話、報告和判斷流程都靠模型呼叫 tool 才能完成動作：結束討論（`propose_conclusion`）、違規自報（`report_violation`）、網路搜尋（`web_search`），以及報告產生的 `submit_*` 系列（[`report-submit.ts`](../../packages/classroom/src/report-submit.ts)）。模型不支援 tool 時這些動作不會報錯，只會靜默失效：討論收不了尾、違規沒有回報、報告一直生不出來。
+
+- **清單**：[`packages/gateway/src/tool-support.ts`](../../packages/gateway/src/tool-support.ts) 維護不能呼叫 tool 的模型，目前只有 Workers AI 的 `@cf/openai/gpt-oss-20b`。pi 的 `cloudflare-workers-ai` 直接用這個 id，`cloudflare-ai-gateway` 走 AI Gateway 的 unified API 提供同一個模型，id 前面多了 `workers-ai/`，兩邊都會擋。
+- **判斷依據是實測**：2026-12-04 對 Workers AI 送出帶 tool 的請求，打 binding 對應的 `/ai/run`（一般與串流各一種）和 BYOK 走的 `/ai/v1/chat/completions`，兩個情境在每種端點各打 3 次：沒有參數的 `propose_conclusion` 收尾情境，和有參數的 `get_weather`。gpt-oss-20b 在天氣情境 9/9 會呼叫，收尾情境 0/9：它把一段 JSON（例如 `{}` 或 `{"status":"discussion_ended"}`）當成一般文字吐出來，不走 tool call，正是會靜默失效的情況。gpt-oss-120b、llama-4-scout 和對照組 glm-4.7-flash 兩個情境都是 9/9。
+- **模型頁的 schema 不能當依據**：gpt-oss-120b 和 llama-4-scout 的 API input schema 都沒有 `tool_choice` 欄位，仍會回 `tool_calls`。同樣沒有這個欄位、但還沒實測的 `@cf/ibm-granite/granite-4.0-h-micro`、`@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/mistralai/mistral-small-3.1-24b-instruct`、`@cf/qwen/qwen3-30b-a3b-fp8` 目前不擋，測出失效再補進清單。pi 的 model catalog 沒有 tool 能力欄位，所以清單要人工維護，上架新模型時要補測。
+- **API 會呼叫不等於對話裡穩定呼叫**：llama-4-scout 在上面的測試 9/9，但 #670 的留言回報它在 app 裡沒有提出結束討論。這是長 prompt 下的行為問題，靜態清單擋不住。
+- **BYOK（teacher 與 admin）**：`GET .../providers/:provider/models` 不列這些模型，設定頁選單選不到；直接呼叫 `PUT .../models` 新增腳位回 422 `byok_model_no_tools`，訊息說明哪些功能會失效。已存在的腳位仍可改併發上限或刪除。形狀見 [`api-contract.md`](./api-contract.md) §9。
+- **平台鏈**：`GatewayConfigSchema` 拒絕 binding provider 的 availability 腿指向清單內模型，CI 載入 `config.gen.ts` 時會直接紅（`gen-config` 本身只產檔，不跑 schema）。目前 YAML 的 `glm-5.3` 與 `glm-4.7-flash` 都支援 tool。
+- **其他 provider 一律假設支援 tool**。清單外的模型若實際不支援，上面的功能一樣會靜默失效，發現後補進清單。
+- **未處理**：清單上線前已存進 `teacher_key_models`／`admin_key_models` 的舊腳位，runtime 不會擋，設定頁也不會標示；這些模型的輸出長度上限另案處理。
 
 ### 上游失敗碼（#221 拍板，2026-11-21）
 

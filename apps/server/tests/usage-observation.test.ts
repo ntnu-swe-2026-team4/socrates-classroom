@@ -387,4 +387,91 @@ describe("admin usage observation (#627, #358)", () => {
     );
     expect(credential.items.map((item) => item.key)).toEqual(["teacher:u_fx_chen", "teacher:u_fx_lin", "admin:ak_obs"]);
   });
+
+  test("admin credential breakdown and detail carry owner labels; teacher views never do (#626)", async () => {
+    const names = await env.DB.prepare("SELECT id, name FROM users WHERE id IN (?, ?)")
+      .bind(A, B)
+      .all<{ id: string; name: string }>();
+    const nameOf = new Map(names.results.map((row) => [row.id, row.name]));
+    expect(nameOf.size).toBe(2);
+    const credential = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/admin/usage/breakdown", { ...RANGE, dimension: "credential" }), {
+          headers: { Cookie: admin },
+        }),
+      ),
+    );
+    expect(credential.items.map((item) => item.ownerName)).toEqual([
+      nameOf.get(B),
+      nameOf.get(A),
+      "openrouter ····adm1",
+    ]);
+    const byProvider = UsageBreakdownSchema.parse(
+      await jsonOf(
+        await call(searchOf("/api/admin/usage/breakdown", { ...RANGE, dimension: "provider" }), {
+          headers: { Cookie: admin },
+        }),
+      ),
+    );
+    expect(byProvider.items.every((item) => item.ownerName === undefined)).toBe(true);
+
+    const day = { bucket: "day", at: "2026-02-10T00:00:00.000Z" };
+    const detail = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/admin/usage/detail", day), { headers: { Cookie: admin } })),
+    );
+    expect(detail.items.find((item) => item.source === "admin")?.ownerName).toBe("openrouter ····adm1");
+    const teacherRows = detail.items.filter((item) => item.source === "teacher");
+    expect(teacherRows.length).toBe(3);
+    for (const item of teacherRows) expect([nameOf.get(A), nameOf.get(B)]).toContain(item.ownerName);
+
+    const own = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/detail", day), { headers: { Cookie: lin } })),
+    );
+    expect(own.items.length).toBe(2);
+    expect(own.items.every((item) => item.ownerName === undefined)).toBe(true);
+  });
+
+  test("detail exposes cache/reasoning splits and marks unpriced rows without charging them as zero (#474)", async () => {
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'anthropic/claude-opus-4.7', 100, 40, 1340, 0.0071, 0, 900, 300, 12, '2026-02-10T11:00:00.000Z')",
+      { uid: A },
+    );
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, NULL, 0, 0, 0, NULL, '2026-02-10T12:00:00.000Z')",
+      { uid: A },
+    );
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, 0.004, 0, '2026-02-10T13:00:00.000Z')",
+      { uid: A },
+    );
+
+    const day = { bucket: "day", at: "2026-02-10T00:00:00.000Z" };
+    const page = UsageDetailPageSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/detail", day), { headers: { Cookie: lin } })),
+    );
+    const priced = page.items.find((item) => item.costUsd === 0.0071);
+    expect(priced?.cacheReadTokens).toBe(900);
+    expect(priced?.cacheWriteTokens).toBe(300);
+    expect(priced?.reasoningTokens).toBe(12);
+    expect(priced?.unpriced).toBeUndefined();
+    const unpriced = page.items.find((item) => item.costUsd === 0 && item.totalTokens === 15);
+    expect(unpriced?.unpriced).toBe(true);
+    expect(unpriced?.cacheReadTokens).toBe(0);
+    expect(unpriced?.cacheWriteTokens).toBe(0);
+    expect(unpriced?.reasoningTokens).toBeUndefined();
+    const legacy = page.items.find((item) => item.costUsd === 0.004);
+    expect(legacy?.cacheReadTokens).toBeUndefined();
+    expect(legacy?.cacheWriteTokens).toBeUndefined();
+    expect(legacy?.reasoningTokens).toBeUndefined();
+    expect(legacy?.unpriced).toBeUndefined();
+
+    const totals = UsageTotalsSchema.parse(
+      await jsonOf(await call(searchOf("/api/settings/usage/totals", RANGE), { headers: { Cookie: lin } })),
+    );
+    expect(totals.costUsd).toBeCloseTo(0.8861, 6);
+    expect(totals.requests).toBe(6);
+  });
 });

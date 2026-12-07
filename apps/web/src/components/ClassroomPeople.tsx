@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
-import type { ClassroomInviteScope } from "@socrates/contract";
+import type { ClassroomInviteScope, ClassroomSummary } from "@socrates/contract";
 import { api } from "@/api";
 import {
   classroomActivitiesOptions,
   classroomInvitesOptions,
   classroomMembersOptions,
-  classroomsOptions,
+  classroomsScopeOptions,
 } from "@/api/queries";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { QrBlock, absoluteUrl } from "@/components/QrBlock";
@@ -49,12 +49,14 @@ export function ClassroomPeople({
     mutationFn: (userId: string) => api.classroom.removeMember(id, userId),
     onSuccess: async (_, userId) => {
       if (userId === viewerId) {
-        client.setQueryData(classroomsOptions.queryKey, (rooms) => rooms?.filter((room) => room.id !== id));
+        client.setQueriesData<ClassroomSummary[]>({ queryKey: classroomsScopeOptions.queryKey }, (rooms) =>
+          rooms?.filter((room) => room.id !== id),
+        );
         onLeave();
       } else {
         await client.invalidateQueries({ queryKey: options.queryKey });
       }
-      await client.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+      await client.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
     },
   });
 

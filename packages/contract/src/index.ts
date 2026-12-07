@@ -72,6 +72,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const AdminSystemTopicSchema = TopicSchema.extend({
+  classroomId: z.null(),
+  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+});
+export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
+
 export const JoinInfoSchema = z.object({
   code: z.string(),
   classroomName: z.string(),
@@ -499,6 +505,12 @@ export const TopicCreateInputSchema = z.object({
   axesLang: LangSchema.optional(),
 });
 export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
+export const AdminSystemTopicInputSchema = TopicCreateInputSchema.omit({ axesLang: true }).extend({
+  summary: TopicCreateInputSchema.shape.summary.nullable(),
+  axesSourceLang: LangSchema.optional(),
+});
+export type AdminSystemTopicInput = z.input<typeof AdminSystemTopicInputSchema>;
+
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
 });
@@ -675,6 +687,7 @@ export const ZdrVerificationSchema = z.discriminatedUnion("status", [
     status: z.literal("approved"),
     retentionSource: z.url().max(500),
     verifiedAt: z.string().date(),
+    stale: z.boolean(),
   }),
 ]);
 export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
@@ -843,6 +856,9 @@ export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
 
 export const UsageBreakdownItemSchema = z.object({
   key: z.string(),
+  /** Admin `credential` dimension only: the teacher's name, or `provider ····last4` for a platform key (#626).
+   * Absent when the owner no longer exists. */
+  ownerName: z.string().optional(),
   requests: z.number().int().nonnegative(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
@@ -863,12 +879,21 @@ export const UsageDetailItemSchema = z.object({
   id: z.number().int(),
   createdAt: z.iso.datetime(),
   source: z.enum(["teacher", "admin"]),
+  /** Admin detail only: same owner label as the breakdown's `ownerName` (#626). */
+  ownerName: z.string().optional(),
   provider: z.string(),
   model: z.string(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
   costUsd: z.number(),
+  /** Present on rows written after migration 038; absent on legacy rows. See api-contract §9.5. */
+  cacheReadTokens: z.number().int().nonnegative().optional(),
+  cacheWriteTokens: z.number().int().nonnegative().optional(),
+  /** Present only when the provider reported a reasoning breakdown. See api-contract §9.5. */
+  reasoningTokens: z.number().int().nonnegative().optional(),
+  /** True when `cost_usd` is NULL (no recorded cost): callers must not render the row as $0. */
+  unpriced: z.boolean().optional(),
 });
 export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
 
@@ -928,6 +953,7 @@ export const ERROR_CODES = [
   "activity_finished",
   "llm_unavailable",
   "byok_provider_invalid",
+  "byok_model_no_tools",
   "oauth_unavailable",
   "oauth_state_invalid",
   "oauth_email_unverified",

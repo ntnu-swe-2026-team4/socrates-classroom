@@ -4,10 +4,10 @@ import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import type { Lang } from "@socrates/contract";
 import type { SessionLookup } from "@socrates/lib/http";
+import { b64url } from "@socrates/lib/crypto";
 import { all, run } from "@socrates/lib/d1";
 import { fetchPage, pageBounds } from "@socrates/lib/pagination";
 import {
-  b64url,
   DUMMY_HASH,
   type AccountTokenPurpose,
   hashPassword,

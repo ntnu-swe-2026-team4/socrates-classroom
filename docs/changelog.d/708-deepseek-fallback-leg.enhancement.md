@@ -1,0 +1,1 @@
+- availability chain 加入 deepseek-v4.1-flash 中繼（1M window），head 滿載或 cooldown 時長對話不再落入 131k 成員而 overflow 失敗（#708）

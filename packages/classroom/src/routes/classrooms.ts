@@ -22,6 +22,7 @@ import {
   serializeAxes,
   topicCopyInsert,
   topicForActivity,
+  type TopicRow,
 } from "../services/members";
 import { reportAxesFor } from "../services/settings";
 import { topicPoolSql } from "../services/topic-visibility";
@@ -61,14 +62,36 @@ function scheduledStartCondition(classroomId: string, eventId: string, topicId: 
   };
 }
 
+function activitySourceCondition(topic: TopicRow, classroomId: string, userId: string): SqlEntry {
+  const pool = topicPoolSql(["system", "personal", "classroom"], { classroomId, userId });
+  return {
+    sql: `EXISTS (SELECT 1 FROM topics WHERE id = $sourceId AND ${pool.sql}
+                  AND title IS $sourceTitle AND statement IS $sourceStatement AND summary IS $sourceSummary
+                  AND prompts IS $sourcePrompts AND axes IS $sourceAxes
+                  AND source_lang IS $sourceLang AND axes_source_lang IS $sourceAxesLang)`,
+    params: {
+      ...pool.params,
+      sourceId: topic.id,
+      sourceTitle: topic.title,
+      sourceStatement: topic.statement,
+      sourceSummary: topic.summary,
+      sourcePrompts: topic.prompts,
+      sourceAxes: topic.axes,
+      sourceLang: topic.source_lang,
+      sourceAxesLang: topic.axes_source_lang,
+    },
+  };
+}
+
 async function createActivity(
   db: D1Database,
   classroomId: string,
   topicId: string,
   mode: ActivityMode,
   reportAxes: ReportAxes,
+  condition: SqlEntry,
   copy: SqlEntry[] = [],
-  scheduled?: { eventId: string; condition: SqlEntry },
+  eventId?: string,
 ): Promise<string | null> {
   const id = newId("a_");
   const at = nowIso();
@@ -79,15 +102,15 @@ async function createActivity(
   entries.push({
     name: "insert_activity",
     sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, created_at)
-      SELECT $id, $cid, $tid, $mode, $axes, $at ${scheduled ? `WHERE ${scheduled.condition.sql}` : ""}`,
-    params: { ...scheduled?.condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, at },
+      SELECT $id, $cid, $tid, $mode, $axes, $at WHERE ${condition.sql}`,
+    params: { ...condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, at },
   });
-  if (scheduled) {
+  if (eventId) {
     entries.push({
       name: "link_calendar_event",
       sql: `UPDATE classroom_calendar_events SET activity_id = $aid, updated_at = $at
         WHERE classroom_id = $cid AND id = $eventId AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
-      params: { aid: id, cid: classroomId, eventId: scheduled.eventId, at },
+      params: { aid: id, cid: classroomId, eventId, at },
     });
   }
   if (mode === "live") {
@@ -130,11 +153,13 @@ interface SummaryRow {
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
-  a.id AS activity_id, a.finished_at, t.id AS topic_id, t.title AS topic_title, t.statement AS topic_statement
+  a.id AS activity_id, a.finished_at, t.id AS topic_id,
+  COALESCE(v.title, t.title) AS topic_title, COALESCE(v.statement, t.statement) AS topic_statement
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id
   LEFT JOIN activities a ON a.id = c.current_activity_id
-  LEFT JOIN topics t ON t.id = a.topic_id`;
+  LEFT JOIN topics t ON t.id = a.topic_id
+  LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang`;
 
 function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary {
   const owner = row.teacher_id === user.id;
@@ -176,7 +201,7 @@ export function classroomsRoutes() {
         `${SUMMARY_SQL} WHERE c.teacher_id = $uid
            OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
          ORDER BY c.created_at DESC`,
-        { uid: user.id },
+        { uid: user.id, lang: langOf(c) },
       );
       return c.json(rows.map((row) => toSummary(row, user, base)));
     })
@@ -252,15 +277,18 @@ export function classroomsRoutes() {
       if (eventId && input.mode !== "live") fail(422, "validation");
       const event = eventId ? await scheduledEvent(c.env.DB, classroom.id, eventId, input.topicId) : null;
       if (event?.activity_id) return c.json(started(event.activity_id), 200);
-      const condition = eventId ? scheduledStartCondition(classroom.id, eventId, input.topicId) : undefined;
       const topic = await topicForActivity(c.env.DB, input.topicId, classroom.id, user.id);
+      const source = activitySourceCondition(topic, classroom.id, user.id);
+      const calendar = eventId ? scheduledStartCondition(classroom.id, eventId, input.topicId) : undefined;
+      const condition = calendar
+        ? { sql: `${source.sql} AND ${calendar.sql}`, params: { ...source.params, ...calendar.params } }
+        : source;
       const reportAxes = await reportAxesFor(c.env.DB, input.reportAxes);
       if (input.topicAxes && reportAxes !== "teacher") fail(422, "report_axes_not_allowed");
 
       const originalAxes = reportAxes === "teacher" ? parsePrompts(topic).axes : [];
       if (reportAxes === "teacher" && (input.topicAxes ?? originalAxes).length === 0) fail(422, "topic_axes_required");
 
-      const scheduled = eventId && condition ? { eventId, condition } : undefined;
       const snapshotAxes =
         input.topicAxes && serializeAxes(input.topicAxes) !== serializeAxes(originalAxes) ? input.topicAxes : undefined;
       const snapshotKey = snapshotAxes
@@ -281,7 +309,16 @@ export function classroomsRoutes() {
       }
       let activityId: string | null;
       try {
-        activityId = await createActivity(c.env.DB, classroom.id, topicId, input.mode, reportAxes, copy, scheduled);
+        activityId = await createActivity(
+          c.env.DB,
+          classroom.id,
+          topicId,
+          input.mode,
+          reportAxes,
+          condition,
+          copy,
+          eventId,
+        );
       } catch (error) {
         if (!copy || !snapshotKey) throw error;
         const winner = await findClassroomTopicByContent(c.env.DB, classroom.id, snapshotKey);
@@ -293,14 +330,17 @@ export function classroomsRoutes() {
           topicId,
           input.mode,
           reportAxes,
+          condition,
           undefined,
-          scheduled,
+          eventId,
         );
       }
       if (!activityId) {
-        if (!eventId) fail(500, "internal_error");
-        const current = await scheduledEvent(c.env.DB, classroom.id, eventId, input.topicId);
-        if (current.activity_id) return c.json(started(current.activity_id), 200);
+        if (eventId) {
+          const current = await scheduledEvent(c.env.DB, classroom.id, eventId, input.topicId);
+          if (current.activity_id) return c.json(started(current.activity_id), 200);
+        }
+        await topicForActivity(c.env.DB, input.topicId, classroom.id, user.id);
         fail(409, "conflict");
       }
       if (input.mode === "live") await publishClassroom(c.env, classroom.id, "activities");

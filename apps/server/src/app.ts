@@ -31,12 +31,13 @@ import { timingSafeEqual } from "@socrates/lib/crypto";
 import type { IdentityPorts } from "@socrates/auth/routes/auth";
 import type { AdminPorts } from "@socrates/auth/routes/admin";
 import { publishClassroom } from "@socrates/classroom/classroom-events";
+import { revokeUserSessions } from "./revocation";
 import { ensureParticipant } from "@socrates/classroom/services/members";
 import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 
 export function createApi() {
-  const identityPorts: IdentityPorts = { publishClassroom, ensureParticipant };
-  const adminPorts: AdminPorts = { reportAxesPolicyOf, setReportAxesPolicy };
+  const identityPorts: IdentityPorts = { publishClassroom, ensureParticipant, revokeUserSessions };
+  const adminPorts: AdminPorts = { reportAxesPolicyOf, setReportAxesPolicy, revokeUserSessions };
   return new Hono<AppEnv>()
     .get("/config", async (c) => c.json({ reportAxes: await reportAxesPolicyOf(c.env.DB) } satisfies ClientConfig))
     .route("/", authRoutes(identityPorts))

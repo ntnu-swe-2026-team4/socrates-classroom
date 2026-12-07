@@ -1,5 +1,5 @@
 import { activityOptions } from "@/api/queries";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { meQueryOptions } from "@/api/me";
@@ -7,6 +7,7 @@ import { meOf } from "@/api/me";
 import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
+import { Card, buttonStyles } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/dialogue")({
@@ -41,7 +42,27 @@ function DialoguePage() {
 
   if (me.isPending) return <div className="h-dvh" aria-busy="true" />;
   if (activityQuery.isPending) return <div className="h-dvh" aria-busy="true" />;
-  const participantId = activityQuery.data?.participantId ?? "";
+  const activity = activityQuery.data;
+  if (activity?.status === "finished" && activity.participantId === null) {
+    return (
+      <ChatLayout>
+        <div className="flex h-full min-h-dvh items-center justify-center p-6">
+          <Card className="flex w-full max-w-md flex-col items-start gap-4 p-6">
+            <h1 className="font-serif text-xl break-words text-ink">{activity.topic.title}</h1>
+            <p className="text-[14px] leading-relaxed text-ink-soft">{t("dlg_not_participated")}</p>
+            <Link
+              to="/classrooms/$classroomId"
+              params={{ classroomId: activity.classroomId }}
+              className={buttonStyles({ variant: "outline", size: "sm" })}
+            >
+              {t("classroom_back_to_room")}
+            </Link>
+          </Card>
+        </div>
+      </ChatLayout>
+    );
+  }
+  const participantId = activity?.participantId ?? "";
 
   return (
     <ChatLayout>

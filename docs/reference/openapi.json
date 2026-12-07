@@ -827,6 +827,7 @@
               "activity_finished",
               "llm_unavailable",
               "byok_provider_invalid",
+              "byok_model_no_tools",
               "oauth_unavailable",
               "oauth_state_invalid",
               "oauth_email_unverified",
@@ -4348,6 +4349,9 @@
                 "maxLength": 500,
                 "type": "string"
               },
+              "stale": {
+                "type": "boolean"
+              },
               "status": {
                 "const": "approved",
                 "type": "string"
@@ -4358,7 +4362,7 @@
                 "type": "string"
               }
             },
-            "required": ["status", "retentionSource", "verifiedAt"],
+            "required": ["status", "retentionSource", "verifiedAt", "stale"],
             "type": "object"
           }
         ]
@@ -5865,6 +5869,382 @@
         "x-socrates-auth": "admin"
       }
     },
+    "/api/admin/topics": {
+      "get": {
+        "operationId": "get__api_admin_topics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "axes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "left": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "name": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "right": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["name", "left", "right"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "axesSourceLang": {
+                        "anyOf": [
+                          {
+                            "enum": ["zh", "en", "es"],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "classroomId": {
+                        "type": "null"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "prompts": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "sourceAxes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "left": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "name": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "right": {
+                              "maxLength": 40,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["name", "left", "right"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "sourceLang": {
+                        "anyOf": [
+                          {
+                            "enum": ["zh", "en", "es"],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "statement": {
+                        "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      },
+                      "translationStatuses": {
+                        "additionalProperties": {
+                          "enum": ["unqueued", "pending", "ready", "failed"],
+                          "type": "string"
+                        },
+                        "propertyNames": {
+                          "enum": ["zh", "en", "es"],
+                          "type": "string"
+                        },
+                        "required": ["zh", "en", "es"],
+                        "type": "object"
+                      }
+                    },
+                    "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "System topics"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "List system topics",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      },
+      "post": {
+        "operationId": "post__api_admin_topics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "left": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "right": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["name", "left", "right"],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "axesSourceLang": {
+                    "enum": ["zh", "en", "es"],
+                    "type": "string"
+                  },
+                  "prompts": {
+                    "items": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "sourceLang": {
+                    "enum": ["zh", "en", "es"],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["title", "statement", "prompts", "axes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "axes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "left": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "right": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": ["name", "left", "right"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "axesSourceLang": {
+                      "anyOf": [
+                        {
+                          "enum": ["zh", "en", "es"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "classroomId": {
+                      "type": "null"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "prompts": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceAxes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "left": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "right": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": ["name", "left", "right"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sourceLang": {
+                      "anyOf": [
+                        {
+                          "enum": ["zh", "en", "es"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "translationStatus": {
+                      "enum": ["pending", "ready", "failed"],
+                      "type": "string"
+                    },
+                    "translationStatuses": {
+                      "additionalProperties": {
+                        "enum": ["unqueued", "pending", "ready", "failed"],
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "enum": ["zh", "en", "es"],
+                        "type": "string"
+                      },
+                      "required": ["zh", "en", "es"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "System topic created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Create a system topic",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
     "/api/admin/topics/backfill": {
       "post": {
         "operationId": "post__api_admin_topics_backfill",
@@ -5914,6 +6294,327 @@
           }
         ],
         "summary": "Backfill topic translations (bounded page per call)",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
+    "/api/admin/topics/{id}": {
+      "delete": {
+        "operationId": "delete__api_admin_topics_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "System topic deleted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Soft delete a system topic",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      },
+      "patch": {
+        "operationId": "patch__api_admin_topics_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "left": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "right": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["name", "left", "right"],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "axesSourceLang": {
+                    "enum": ["zh", "en", "es"],
+                    "type": "string"
+                  },
+                  "prompts": {
+                    "items": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "sourceLang": {
+                    "enum": ["zh", "en", "es"],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["title", "statement", "prompts", "axes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "axes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "left": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "right": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": ["name", "left", "right"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "axesSourceLang": {
+                      "anyOf": [
+                        {
+                          "enum": ["zh", "en", "es"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "classroomId": {
+                      "type": "null"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "prompts": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceAxes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "left": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "right": {
+                            "maxLength": 40,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": ["name", "left", "right"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sourceLang": {
+                      "anyOf": [
+                        {
+                          "enum": ["zh", "en", "es"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "translationStatus": {
+                      "enum": ["pending", "ready", "failed"],
+                      "type": "string"
+                    },
+                    "translationStatuses": {
+                      "additionalProperties": {
+                        "enum": ["unqueued", "pending", "ready", "failed"],
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "enum": ["zh", "en", "es"],
+                        "type": "string"
+                      },
+                      "required": ["zh", "en", "es"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "System topic updated"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update a system topic",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
+    "/api/admin/topics/{id}/retry": {
+      "post": {
+        "operationId": "post__api_admin_topics_id_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicTranslationQueued"
+                }
+              }
+            },
+            "description": "Translation jobs queued"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Retry failed topic translations",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       }
@@ -6061,6 +6762,9 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "requests": {
                             "maximum": 9007199254740991,
                             "minimum": 0,
@@ -6172,6 +6876,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "cacheReadTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "cacheWriteTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "costUsd": {
                             "type": "number"
                           },
@@ -6198,8 +6912,16 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "provider": {
                             "type": "string"
+                          },
+                          "reasoningTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
                           },
                           "source": {
                             "enum": ["teacher", "admin"],
@@ -6209,6 +6931,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "unpriced": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -10830,6 +11555,9 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "requests": {
                             "maximum": 9007199254740991,
                             "minimum": 0,
@@ -10931,6 +11659,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "cacheReadTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "cacheWriteTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "costUsd": {
                             "type": "number"
                           },
@@ -10957,8 +11695,16 @@
                             "minimum": 0,
                             "type": "integer"
                           },
+                          "ownerName": {
+                            "type": "string"
+                          },
                           "provider": {
                             "type": "string"
+                          },
+                          "reasoningTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
                           },
                           "source": {
                             "enum": ["teacher", "admin"],
@@ -10968,6 +11714,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "unpriced": {
+                            "type": "boolean"
                           }
                         },
                         "required": [

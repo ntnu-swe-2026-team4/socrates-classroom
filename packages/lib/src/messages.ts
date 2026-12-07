@@ -81,6 +81,11 @@ const M: Record<ErrorCode, Entry> = {
     en: "This provider is not supported.",
     es: "Este proveedor no es compatible.",
   },
+  byok_model_no_tools: {
+    zh: "這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。",
+    en: "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.",
+    es: "Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.",
+  },
   email_taken: {
     zh: "這個信箱已經註冊過了，請直接登入。",
     en: "This email is already registered. Please sign in instead.",

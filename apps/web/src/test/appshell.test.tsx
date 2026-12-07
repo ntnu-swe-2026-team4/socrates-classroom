@@ -10,6 +10,7 @@ import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { viewpointKey } from "@/lib/viewpoint";
+import { resetAccountLocaleAdoption } from "@/lib/profile";
 import { setLocale } from "@/i18n";
 import type { User } from "@socrates/contract";
 
@@ -44,6 +45,8 @@ vi.mock("@/lib/socrates/scene", () => ({
   }),
 }));
 
+const profileIn = (lang: string) => ({ name: "Teacher", email: "t@example.com", lang, avatar: null });
+
 const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
 
 function mountShell(user: User | null = teacher, pathname = calls.pathname, page: ReactNode = <p>page</p>) {
@@ -59,10 +62,13 @@ function mountShell(user: User | null = teacher, pathname = calls.pathname, page
 }
 
 beforeEach(() => {
+  resetAccountLocaleAdoption();
   setLocale("en");
   localStorage.clear();
   for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
-  vi.stubGlobal("fetch", async () => Response.json({ items: [], unread: 0 }));
+  vi.stubGlobal("fetch", async (path: string) =>
+    Response.json(path.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
+  );
 });
 
 afterEach(() => {
@@ -376,4 +382,15 @@ test("#487: a first-time account gets the rail tour, with the rail brought on sc
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(rail?.className).not.toContain("max-md:fixed");
   expect(localStorage.getItem("tour-seen:fresh")).toBe("1");
+});
+
+test("#677: after sign-in the interface switches to the account's language, once", async () => {
+  vi.stubGlobal("fetch", async (path: string) =>
+    Response.json(path.endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
+  );
+  mountShell(teacher, "/home");
+  expect(await screen.findByRole("link", { name: "Inicio" })).toBeTruthy();
+
+  act(() => setLocale("en"));
+  expect(await screen.findByRole("link", { name: "Home" })).toBeTruthy();
 });

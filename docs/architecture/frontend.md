@@ -1,6 +1,6 @@
 # 前端架構
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-04
 > 前端架構 SSOT：產品形態、route map、技術棧、契約層與互動設計。功能存在性見 [`reference/features.md`](../reference/features.md)，API 契約見 [`reference/api-contract.md`](../reference/api-contract.md)。
 
 ## 1. 產品形態
@@ -37,7 +37,7 @@ flowchart LR
     end
     A -.-> J
     subgraph admin[管理員]
-        I["/admin　Admin console（總覽／使用者／Provider／稽核日誌／通知）"]
+        I["/admin　Admin console（總覽／使用者／Provider／系統題／稽核日誌／通知）"]
     end
     subgraph recovery[密碼找回]
         M["/forgot-password　申請重設信"] -->|"信中連結"| N["/reset-password　設定新密碼"]
@@ -70,6 +70,8 @@ flowchart LR
 | 17  | `/join/i/:token`                  | 教室邀請                     | 受邀者                             | 預覽邀請。需要帳號時可登入或註冊，明確接受後導向該班或活動                                                                                                                                                                                                                                 | #187                  |
 | 18  | `/verify-email`                   | 驗證信箱                     | 收到驗證信的使用者                 | 從 `#token=` 讀 token，按「驗證這個信箱」才送出（apps/web 禁用 `useEffect`，不自動觸發）；成功後從網址移除 token 並提供回教室連結，token 無效或過期時提示並同樣提供回教室連結                                                                                                              | #259                  |
 
+系統題管理分頁使用 `/admin?tab=topics`，並接入[系統題 Admin API](../reference/api-contract.md#管理員系統題632)。教室卡片的活動題名來自 `GET /api/classrooms`，前端以介面語言區分 query key，切換語言時讀取該語言的活動題名。
+
 單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](../reference/api-contract.md)。
 
 教室使用 `?tab=` 保存站內分頁，桌面以左側導覽顯示，窄螢幕改成上方導覽。各分頁以 infinite query 讀取 cursor pagination。教室事件在 `ready` 或資源變更時 invalidate 對應 queries，重連後再讀 REST。發文送出失敗時保留 draft 與 idempotency key。邀請依 server 回傳的 scope 顯示接受流程，OAuth 登入後回到原邀請頁。REST 與事件契約見 [API contract](../reference/api-contract.md)。
@@ -95,6 +97,8 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 資產管線：頭像模型以 gltfpack 壓縮——`npx gltfpack -i src/lib/socrates/socrates.glb -o out.glb -cc -kn -vp 16 -vn 16 -vt 16 -vc 16`（7.9MB → 1.8MB，2026-11-05）；`scene.ts` 掛 `MeshoptDecoder` 解壓。每次更新模型後重跑，並驗證 `targetNames`（41 個 viseme／blink／brow morphs）與嘴型動畫存活。landing 故事頁（`src/routes/index.tsx`）以預渲染 WebP sprite sheets（`public/story/`）於 `<canvas>` 播放，更換素材時須同步 bump `ASSET_VERSION`。
 
 不採用：tRPC（非 REST、client ~12KB）；oRPC（typed SSE／OpenAPI 為優勢，待對外 API 需求再評）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA＋Hono 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
+
+PDF export 使用 dynamic import 載入 pdfmake；完整 Noto Sans TC 字型僅在匯出時下載，以涵蓋學生姓名及報告自由文字。字型以 [Vite asset URL import](https://vite.dev/guide/assets.html#importing-asset-as-url) 產生含 content hash 的 `/assets/` URL，沿用 `_headers` 的一年 `immutable` cache。原始字型約 11.9 MB，首次匯出仍有此下載成本；不以 UI 字串 subset 取代完整字集。
 
 ## 4. 契約層（前後端溝通）
 

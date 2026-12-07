@@ -10,7 +10,9 @@ import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./
 export interface UsageSample {
   provider: string;
   model: string;
-  usage: Usage;
+  /** Pi usage as streamed. A missing `cost` object marks the sample unpriced (#474): persisted as
+   *  `cost_usd` NULL — never as 0, which is a legitimate priced-free value. */
+  usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
 }
 
 const money = (value: number) => value.toFixed(2);
@@ -87,8 +89,8 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
   if (!key) return;
   await run(
     env.DB,
-    `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
-     VALUES ($uid, $pid, $model, $input, $output, $total, $cost, $billed)`,
+    `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning)
+     VALUES ($uid, $pid, $model, $input, $output, $total, $cost, $billed, $cacheRead, $cacheWrite, $reasoning)`,
     {
       uid: teacherId,
       pid: sample.provider,
@@ -96,8 +98,11 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
       input: sample.usage.input,
       output: sample.usage.output,
       total: sample.usage.totalTokens,
-      cost: sample.usage.cost.total,
-      billed: sample.usage.cost.totalFromProvider ? 1 : 0,
+      cost: sample.usage.cost?.total ?? null,
+      billed: sample.usage.cost?.totalFromProvider ? 1 : 0,
+      cacheRead: sample.usage.cacheRead,
+      cacheWrite: sample.usage.cacheWrite,
+      reasoning: sample.usage.reasoning ?? null,
     },
   );
   const quota = key.monthly_quota_usd;
@@ -174,8 +179,8 @@ export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: 
   if (!key) return;
   await run(
     env.DB,
-    `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
-     VALUES ($id, $pid, $model, $input, $output, $total, $cost, $billed)`,
+    `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning)
+     VALUES ($id, $pid, $model, $input, $output, $total, $cost, $billed, $cacheRead, $cacheWrite, $reasoning)`,
     {
       id: adminKeyId,
       pid: key.provider_id,
@@ -183,8 +188,11 @@ export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: 
       input: sample.usage.input,
       output: sample.usage.output,
       total: sample.usage.totalTokens,
-      cost: sample.usage.cost.total,
-      billed: sample.usage.cost.totalFromProvider ? 1 : 0,
+      cost: sample.usage.cost?.total ?? null,
+      billed: sample.usage.cost?.totalFromProvider ? 1 : 0,
+      cacheRead: sample.usage.cacheRead,
+      cacheWrite: sample.usage.cacheWrite,
+      reasoning: sample.usage.reasoning ?? null,
     },
   );
   const quota = key.monthly_quota_usd;

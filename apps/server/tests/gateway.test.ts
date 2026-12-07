@@ -509,36 +509,57 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     await expect(router.pick("interactive")).resolves.toBeNull();
   });
 
-  it("config: workers-ai is one provider with two model entries, priority ordering correct", async () => {
+  it("config: workers-ai is one provider with three model entries, priority ordering correct (#708)", async () => {
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const wa = gatewayConfig.providers["workers-ai"];
     expect(wa?.kind).toBe("binding");
-    expect(wa?.models?.map((m) => m.id)).toEqual(["@cf/zai-org/glm-5.3", "@cf/zai-org/glm-4.7-flash"]);
+    const expected = ["@cf/zai-org/glm-5.3", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/zai-org/glm-4.7-flash"];
+    expect(wa?.models?.map((m) => m.id)).toEqual(expected);
     const waEntries = gatewayConfig.defaults.availability.filter((e) => e.provider === "workers-ai");
-    expect(waEntries.map((e) => e.model)).toEqual(["@cf/zai-org/glm-5.3", "@cf/zai-org/glm-4.7-flash"]);
+    expect(waEntries.map((e) => e.model)).toEqual(expected);
     expect(must(waEntries[0], "first workers-ai leg").priority).toBeLessThan(
       must(waEntries[1], "second workers-ai leg").priority,
     );
+    expect(must(waEntries[1], "second workers-ai leg").priority).toBeLessThan(
+      must(waEntries[2], "third workers-ai leg").priority,
+    );
+  });
+
+  it("config: a workers-ai availability leg on a model without tool support is rejected (#670)", async () => {
+    const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const cfg = structuredClone(gatewayConfig);
+    must(cfg.providers["workers-ai"]?.models, "workers-ai models").push({ id: "@cf/openai/gpt-oss-20b" });
+    cfg.defaults.availability.push({
+      ...must(cfg.defaults.availability[0], "first leg"),
+      model: "@cf/openai/gpt-oss-20b",
+      priority: 9,
+    });
+    const parsed = GatewayConfigSchema.safeParse(cfg);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map((issue) => issue.message).join("\n")).toContain("tool");
   });
 
   it("ledger unit = (provider, model, credential) — same provider, different models, accounted separately", async () => {
     const { ledgerKey } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig;
     const def = must(cfg.providers["workers-ai"], "workers-ai provider def");
-    const flash = ledgerKey(
-      { ...must(cfg.defaults.availability[0], "first availability"), credential: "teacher:t_unit_models" },
-      def,
-    );
-    const free = ledgerKey(
-      { ...must(cfg.defaults.availability[1], "second availability"), credential: "teacher:t_unit_models" },
+    const platformLegOf = (model: string) =>
+      must(
+        cfg.defaults.availability.find((entry) => entry.provider === "workers-ai" && entry.model === model),
+        `workers-ai leg ${model}`,
+      );
+    const glm53 = ledgerKey({ ...platformLegOf("@cf/zai-org/glm-5.3"), credential: "teacher:t_unit_models" }, def);
+    const deepseek = ledgerKey(
+      { ...platformLegOf("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), credential: "teacher:t_unit_models" },
       def,
     );
     const stub = ledgerShard("teacher:t_unit_models");
     const only = (key: LedgerKey) => [{ key, maxConcurrency: 1 }];
-    expect(await stub.reserve(only(flash))).not.toBeNull();
-    expect(await stub.reserve(only(flash))).toBeNull();
-    expect(await stub.reserve(only(free))).not.toBeNull();
-    expect(await stub.admit(only(flash))).toEqual([false]);
+    expect(await stub.reserve(only(glm53))).not.toBeNull();
+    expect(await stub.reserve(only(glm53))).toBeNull();
+    expect(await stub.reserve(only(deepseek))).not.toBeNull();
+    expect(await stub.admit(only(glm53))).toEqual([false]);
   });
 });
 
@@ -742,7 +763,7 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
     // agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
     const OPTIONS = Symbol.for("agents.models.pi-ai.options");
     const options = symbolValue<{ fallback?: string[] }>(must(model, "workers-ai model"), OPTIONS);
-    expect(options?.fallback).toEqual(["@cf/zai-org/glm-4.7-flash"]);
+    expect(options?.fallback).toEqual(["@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/zai-org/glm-4.7-flash"]);
   }, 20_000);
 
   it("mock mode: faux has no fallback (the faux model bypasses createAI)", async () => {
@@ -771,7 +792,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
       axes: "both",
     },
     teacherChain: { maxConcurrency: 4 },
-    adminChain: { maxConcurrency: 4 },
+    adminChain: { maxConcurrency: 4, attestationFreshnessWeeks: 4 },
     trafficClasses: {},
   };
 
@@ -801,6 +822,21 @@ describe("gateway schema (availability reference validation — typos fail fast 
       },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("missing adminChain.attestationFreshnessWeeks → parse rejects (fail fast on the ZDR gate config)", async () => {
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const result = GatewayConfigSchema.safeParse({
+      ...base,
+      adminChain: { maxConcurrency: 4 },
+      defaults: { availability: [] },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join("/"))).toContain(
+        "adminChain/attestationFreshnessWeeks",
+      );
+    }
   });
 
   it("classifier/voice binding ids: typo or missing key fails fast", async () => {
@@ -896,6 +932,39 @@ describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy 
     await router.settle(decision, "ok");
     expect(await router.pick("interactive", own, legs(1))).not.toBeNull();
   });
+});
+
+describe("platform chain (#708: head full routes to the 1M middle leg, not the 131k tail)", () => {
+  it("with the head's 20 slots held, pick routes to deepseek-v4.1-flash before glm-4.7-flash", async () => {
+    const { getRouter } = await import("@socrates/gateway/gateway/router");
+    const router = getRouter(ledgerEnv());
+    const headModel = "@cf/zai-org/glm-5.3";
+    const middleModel = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
+    const tailModel = "@cf/zai-org/glm-4.7-flash";
+
+    const headLeases = [];
+    for (let i = 0; i < 20; i += 1) {
+      const decision = must(await router.pick("interactive"), "head decision");
+      expect(decision.model).toBe(headModel);
+      headLeases.push(decision);
+    }
+
+    const overflowDecision = must(await router.pick("interactive"), "overflow decision");
+    expect(overflowDecision.model).toBe(middleModel);
+
+    const middleLease = overflowDecision;
+    const middleLeases = [middleLease];
+    for (let i = 1; i < 20; i += 1) {
+      const decision = must(await router.pick("interactive"), "middle decision");
+      expect(decision.model).toBe(middleModel);
+      middleLeases.push(decision);
+    }
+    expect((await router.pick("interactive"))?.model).toBe(tailModel);
+
+    await router.release(must(middleLeases[0], "middle lease"));
+    expect((await router.pick("interactive"))?.model).toBe(middleModel);
+    for (const lease of [...headLeases, ...middleLeases.slice(1)]) await router.release(lease);
+  }, 30_000);
 });
 
 describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isolates)", () => {
@@ -1183,14 +1252,14 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(
@@ -1242,8 +1311,20 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
 
     const router = getRouter(ledgerEnv());
     const entries = await router.chain("interactive", undefined, legs);
-    expect(entries.map((entry) => entry.credential)).toEqual(["teacher:u_chain", "admin:ak_a", "platform", "platform"]);
-    expect(entries.map((entry) => entry.provider)).toEqual(["openrouter", "openrouter", "workers-ai", "workers-ai"]);
+    expect(entries.map((entry) => entry.credential)).toEqual([
+      "teacher:u_chain",
+      "admin:ak_a",
+      "platform",
+      "platform",
+      "platform",
+    ]);
+    expect(entries.map((entry) => entry.provider)).toEqual([
+      "openrouter",
+      "openrouter",
+      "workers-ai",
+      "workers-ai",
+      "workers-ai",
+    ]);
   });
 
   it("same provider, teacher and admin credentials: cooldown on one leg does not touch the other", async () => {
@@ -1264,7 +1345,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
       await router.settle(decision, "general");
     }
     const entries = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
-    expect(entries.map((entry) => entry.credential)).toEqual(["admin:ak_a", "platform", "platform"]);
+    expect(entries.map((entry) => entry.credential)).toEqual(["admin:ak_a", "platform", "platform", "platform"]);
 
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg, adminLeg]), "admin decision");
@@ -1272,7 +1353,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
       await router.settle(decision, "general");
     }
     const afterBothCooled = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
-    expect(afterBothCooled.map((entry) => entry.credential)).toEqual(["platform", "platform"]);
+    expect(afterBothCooled.map((entry) => entry.credential)).toEqual(["platform", "platform", "platform"]);
   });
 });
 

@@ -1,14 +1,15 @@
 import { createRegistry } from "@earendil-works/pi-durable";
-import { describe, expect, it, vi } from "vitest";
 import type { LlmOneShot } from "@socrates/gateway/endpoint/contract";
-import { classifierFor, dialogueHarnessSettings } from "../src/dialogue-core";
+import { describe, expect, it, vi } from "vitest";
+import { classifierFor, DIALOGUE_COMPACTION, dialogueHarnessSettings } from "../src/dialogue-core";
 import { createEmotionClassifier } from "../src/extensions/avatar/index";
 import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
 
 describe("dialogueHarnessSettings", () => {
-  it("disables compaction so app.violation records are never summarized away", () => {
+  it("compacts only on a context overflow, never in the background (#680)", () => {
     const settings = dialogueHarnessSettings(createRegistry(), "btw");
-    expect(settings.compaction).toEqual({ enabled: false });
+    expect(settings.compaction).toEqual(DIALOGUE_COMPACTION);
+    expect(settings.compaction?.backgroundTokens).toBe(0);
   });
 
   it("excludes the named extension from the default selection", () => {

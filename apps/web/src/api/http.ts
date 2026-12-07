@@ -13,6 +13,8 @@ import type {
   AdminUsageTotalsQuery,
   AdminOverview,
   AdminProviderChain,
+  AdminSystemTopic,
+  AdminSystemTopicInput,
   AdminTeacherKeyStatus,
   AdminUser,
   AdminKeyStatus,
@@ -69,6 +71,7 @@ import type {
 import {
   ActivityLiveSchema,
   ActivityStartInputSchema,
+  AdminSystemTopicInputSchema,
   AdminUserCreateInputSchema,
   AdminUserUpdateInputSchema,
   BindEmailInputSchema,
@@ -91,6 +94,7 @@ import {
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  ProfileSchema,
   ProfileUpdateInputSchema,
   SignupInputSchema,
   SoloThreadCreateInputSchema,
@@ -167,6 +171,11 @@ export interface Api {
     filters?: AdminActionFilters,
     cursor?: number,
   ): Promise<{ items: AdminAction[]; nextCursor: number | null }>;
+  listAdminSystemTopics(): Promise<AdminSystemTopic[]>;
+  createAdminSystemTopic(input: AdminSystemTopicInput): Promise<AdminSystemTopic>;
+  updateAdminSystemTopic(id: string, input: AdminSystemTopicInput): Promise<AdminSystemTopic>;
+  deleteAdminSystemTopic(id: string): Promise<void>;
+  retryAdminSystemTopic(id: string): Promise<{ queued: number }>;
   listAdminKeys(): Promise<AdminKeyStatus[]>;
   createAdminKey(input: {
     provider: string;
@@ -205,7 +214,7 @@ export interface Api {
   listTopics(lang?: Lang): Promise<Topic[]>;
   generateTopics(direction: string): Promise<TopicDraft[]>;
   createClassroom(name: string): Promise<ClassroomCreated>;
-  listClassrooms(): Promise<ClassroomSummary[]>;
+  listClassrooms(lang: Lang): Promise<ClassroomSummary[]>;
   listClassroomTopics(classroomId: string, lang?: Lang): Promise<Topic[]>;
   createClassroomTopic(classroomId: string, input: TopicCreateInput): Promise<Topic>;
   copyTopic(topicId: string, classroomId: string, override?: { axes: Axis[]; axesLang?: Lang }): Promise<Topic>;
@@ -524,13 +533,15 @@ export const httpApi: Api = {
     return unwrap(await client.me.identities.$get());
   },
   async meProfile() {
-    return unwrap(await client.me.profile.$get());
+    return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
   },
   async updateMe(input) {
-    return unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) }));
+    return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));
   },
   async uploadAvatar(bytes) {
-    return unwrap(await client.me.avatar.$post({ body: bytes }));
+    return unwrap(
+      await client.me.avatar.$post({}, { headers: { "Content-Type": "image/jpeg" }, init: { body: bytes } }),
+    );
   },
   async deleteAvatar() {
     await unwrap(await client.me.avatar.$delete());
@@ -588,6 +599,23 @@ export const httpApi: Api = {
     if (filters?.until !== undefined) query.until = filters.until;
     if (filters?.target !== undefined) query.target = filters.target;
     return unwrap(await client.admin.actions.$get({ query }));
+  },
+  async listAdminSystemTopics() {
+    return unwrap(await client.admin.topics.$get());
+  },
+  async createAdminSystemTopic(input) {
+    return unwrap(await client.admin.topics.$post({ json: AdminSystemTopicInputSchema.parse(input) }));
+  },
+  async updateAdminSystemTopic(id, input) {
+    return unwrap(
+      await client.admin.topics[":id"].$patch({ param: { id }, json: AdminSystemTopicInputSchema.parse(input) }),
+    );
+  },
+  async deleteAdminSystemTopic(id) {
+    await unwrap(await client.admin.topics[":id"].$delete({ param: { id } }));
+  },
+  async retryAdminSystemTopic(id) {
+    return unwrap(await client.admin.topics[":id"].retry.$post({ param: { id } }));
   },
   async listAdminKeys() {
     return unwrap(await client.admin.keys.$get());
@@ -716,8 +744,8 @@ export const httpApi: Api = {
     const input = ClassroomCreateInputSchema.parse({ name });
     return unwrap(await client.classrooms.$post({ json: input }));
   },
-  async listClassrooms() {
-    return unwrap(await client.classrooms.$get());
+  async listClassrooms(lang) {
+    return unwrap(await client.classrooms.$get(undefined, languageOptions(lang)));
   },
   async listClassroomTopics(classroomId, lang) {
     return unwrap(await client.classrooms[":id"].topics.$get({ param: { id: classroomId } }, languageOptions(lang)));
