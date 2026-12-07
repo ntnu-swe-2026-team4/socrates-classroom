@@ -175,6 +175,7 @@ export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
 export const StudentLiveSchema = z.object({
   id: z.string(),
+  muteUserId: z.string().optional(),
   name: z.string(),
   status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
@@ -1130,3 +1131,5 @@ export {
   type ClassroomInviteScope,
   type CalendarEvent,
 } from "./community";
+
+export * from "./moderation";

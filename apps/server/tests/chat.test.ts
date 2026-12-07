@@ -45,6 +45,7 @@ import {
   registerStudent,
   resultFrameOf,
   startActivity,
+  systemTopicId,
   str,
   workerFetch,
 } from "./helpers";
@@ -1186,4 +1187,73 @@ describe("WS error-frame hygiene + worker entry CORS", () => {
     );
     expect(bareClose).toBe(WS_PROTOCOL_MISMATCH_CLOSE);
   }, 20_000);
+});
+
+it("applies a classroom mute to an already connected student and permits sending after revocation", async () => {
+  const room = await classroomWithActivity(teacherCookie, "Mute admission", await systemTopicId(teacherCookie));
+  const student = await registerStudent(room.code, "Muted speaker");
+  const participantId = await participantIdOf(room.activityId, student.cookie);
+  const thread = `${room.activityId}:${participantId}`;
+  const socket = await connect(thread, student.cookie);
+  const rx = frames(socket);
+  await rx.until((list) => list.some((frame) => frame.type === "event" && frame.event === "hello"));
+
+  const side = await connect(thread, student.cookie);
+  const sideFrames = frames(side);
+  try {
+    socket.send(JSON.stringify({ id: "initial", method: "submit", params: { input: "An initial question." } }));
+    await rx.until((list) => list.some((frame) => frame.type === "event" && frame.event === "settled"));
+    await sideFrames.until((list) => list.some((frame) => frame.type === "event" && frame.event === "hello"));
+    side.send(JSON.stringify({ id: "initial-btw", method: "btw", params: {} }));
+    await sideFrames.until((list) => resultFrameOf(list, "initial-btw", "btw") !== undefined);
+
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const path = `/api/classrooms/${room.classroomId}/mutes`;
+    const created = await call(path, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: student.userId, reason: "Repeated interruptions", expiresAt }),
+    });
+    expect(created.status).toBe(201);
+    const id = str(await created.json(), "id");
+    socket.send(JSON.stringify({ id: "muted", method: "submit", params: { input: "A blocked message" } }));
+    await rx.until((list) => list.some((frame) => frame.type === "response" && frame.id === "muted"));
+    expect(errorFrameOf(rx.list, "muted")?.error).toEqual({ code: "ClassroomMuted", message: expiresAt });
+
+    side.send(
+      JSON.stringify({ id: "muted-side-send", method: "submit", params: { input: "A blocked side question." } }),
+    );
+    await sideFrames.until((list) => list.some((frame) => frame.type === "response" && frame.id === "muted-side-send"));
+    expect(errorFrameOf(sideFrames.list, "muted-side-send")?.error).toEqual({
+      code: "ClassroomMuted",
+      message: expiresAt,
+    });
+
+    const reconnected = await connect(thread, student.cookie);
+    const reconnectFrames = frames(reconnected);
+    try {
+      await reconnectFrames.until((list) => list.some((frame) => frame.type === "event" && frame.event === "hello"));
+      reconnected.send(JSON.stringify({ id: "muted-btw", method: "btw", params: {} }));
+      await reconnectFrames.until((list) =>
+        list.some((frame) => frame.type === "response" && frame.id === "muted-btw"),
+      );
+      expect(errorFrameOf(reconnectFrames.list, "muted-btw")?.error).toEqual({
+        code: "ClassroomMuted",
+        message: expiresAt,
+      });
+    } finally {
+      reconnected.close();
+    }
+
+    expect((await call(`${path}/${id}/revoke`, { method: "POST", headers: { Cookie: teacherCookie } })).status).toBe(
+      200,
+    );
+    socket.send(JSON.stringify({ id: "resumed", method: "submit", params: { input: "I can speak again." } }));
+    await rx.until((list) => list.some((frame) => frame.type === "response" && frame.id === "resumed"));
+    expect(resultFrameOf(rx.list, "resumed", "submit")).toBeDefined();
+    await rx.until((list) => list.filter((frame) => frame.type === "event" && frame.event === "settled").length === 2);
+  } finally {
+    side.close();
+    socket.close();
+  }
 });

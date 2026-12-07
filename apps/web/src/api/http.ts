@@ -422,6 +422,18 @@ function idempotencyHeaders(key: string) {
 }
 
 const classroomApi = {
+  async muteTargets(id: string) {
+    return unwrap(await classroom["mute-targets"].$get({ param: { id } }));
+  },
+  async createMute(id: string, json: InferRequestType<typeof classroom.mutes.$post>["json"]) {
+    return unwrap(await classroom.mutes.$post({ param: { id }, json }));
+  },
+  async revokeMute(id: string, muteId: string) {
+    return unwrap(await classroom.mutes[":muteId"].revoke.$post({ param: { id, muteId } }));
+  },
+  async selfMute(id: string, signal: AbortSignal) {
+    return unwrap(await client.activities[":id"]["self-mute"].$get({ param: { id } }, { init: { signal } }));
+  },
   async calendar(id: string, query: { from: string; to: string; cursor?: string }, signal: AbortSignal) {
     return unwrap(await calendarEvents.$get({ param: { id }, query }, { init: { signal } }));
   },

@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { classroomMuteTargetsOptions } from "@/api/queries";
+import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
 import { useMemo, useRef, useState } from "react";
 import {
   type ActivityLive,
@@ -74,7 +77,19 @@ function updateFlags(students: StudentLive[], previous = new Map<string, string>
   return { seen, newCount };
 }
 
-export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: boolean }) {
+export function LiveBoard({
+  snapshot,
+  stale,
+  classroomId,
+  classroomName,
+}: {
+  snapshot: ActivityLive;
+  stale: boolean;
+  classroomId: string;
+  classroomName: string;
+}) {
+  const muteTargets = useQuery(classroomMuteTargetsOptions(classroomId));
+  const targets = new Map(muteTargets.data?.items.map((target) => [target.id, target]));
   const { t, locale } = useI18n();
   const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -232,71 +247,89 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
             <caption className="sr-only">{t("live_roster_title")}</caption>
             <thead className="bg-paper-deep text-ink-soft">
               <tr>
-                <th scope="col" className="w-[31%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[22%] px-2 py-2.5 sm:px-5">
                   {t("live_col_name")}
                 </th>
-                <th scope="col" className="w-[28%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[23%] px-2 py-2.5 sm:px-5">
                   {t("live_col_status")}
                 </th>
-                <th scope="col" className="w-[14%] px-1 py-2.5 text-right sm:px-3">
+                <th scope="col" className="w-[10%] px-1 py-2.5 text-right sm:px-3">
                   {t("live_col_rounds")}
                 </th>
-                <th scope="col" className="w-[27%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[20%] px-2 py-2.5 sm:px-5">
                   {t("live_col_flags")}
+                </th>
+                <th scope="col" className="w-[25%] px-2 py-2.5 sm:px-5">
+                  {t("mute_status")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {visibleStudents.map((student) => (
-                <tr
-                  key={student.id}
-                  className={cn("border-t border-line", Boolean(student.flags?.length) && "bg-flag-wash")}
-                >
-                  <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
-                    {student.name}
-                  </th>
-                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
-                    {t(statusLabel[student.status])}
-                    {student.conclusionProposed && student.status !== "concluded" && (
-                      <span className="block">{t("live_status_proposed")}</span>
-                    )}
-                    {student.status !== "unknown" && (
-                      <span className="block text-xs text-ink-faint">
-                        {student.lastActiveAt === null ? (
-                          t("live_last_never")
-                        ) : (
-                          <time
-                            dateTime={student.lastActiveAt}
-                            title={new Date(student.lastActiveAt).toLocaleString(locale)}
-                          >
-                            {t(...lastSpoke(student.lastActiveAt, asOf, locale))}
-                          </time>
-                        )}
-                      </span>
-                    )}
-                    {student.tone && (
-                      <span className="block text-ink">
-                        <span className="sr-only">{t("live_col_tone")}</span>
-                        {t(toneLabel[student.tone])}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
-                    {student.rounds?.toLocaleString(locale) ?? "—"}
-                  </td>
-                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
-                    {student.flags?.length ? (
-                      <ul className="flex flex-wrap gap-x-2 gap-y-1 text-ink">
-                        {student.flags.map((flag) => (
-                          <li key={flag.type}>{t(flagLabel[flag.type])}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {visibleStudents.map((student) => {
+                const target = student.muteUserId ? targets.get(student.muteUserId) : undefined;
+                return (
+                  <tr
+                    key={student.id}
+                    className={cn("border-t border-line", Boolean(student.flags?.length) && "bg-flag-wash")}
+                  >
+                    <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
+                      {student.name}
+                    </th>
+                    <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                      {t(statusLabel[student.status])}
+                      {student.conclusionProposed && student.status !== "concluded" && (
+                        <span className="block">{t("live_status_proposed")}</span>
+                      )}
+                      {student.status !== "unknown" && (
+                        <span className="block text-xs text-ink-faint">
+                          {student.lastActiveAt === null ? (
+                            t("live_last_never")
+                          ) : (
+                            <time
+                              dateTime={student.lastActiveAt}
+                              title={new Date(student.lastActiveAt).toLocaleString(locale)}
+                            >
+                              {t(...lastSpoke(student.lastActiveAt, asOf, locale))}
+                            </time>
+                          )}
+                        </span>
+                      )}
+                      {student.tone && (
+                        <span className="block text-ink">
+                          <span className="sr-only">{t("live_col_tone")}</span>
+                          {t(toneLabel[student.tone])}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
+                      {student.rounds?.toLocaleString(locale) ?? "—"}
+                    </td>
+                    <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                      {student.flags?.length ? (
+                        <ul className="flex flex-wrap gap-x-2 gap-y-1 text-ink">
+                          {student.flags.map((flag) => (
+                            <li key={flag.type}>{t(flagLabel[flag.type])}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-1 py-2 text-ink-soft sm:px-5">
+                      {target ? (
+                        <ClassroomMuteStatus
+                          classroomId={classroomId}
+                          classroomName={classroomName}
+                          name={student.name}
+                          target={target}
+                        />
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {visibleStudents.length === 0 && (

@@ -91,6 +91,7 @@ beforeEach(() => {
           finishedAt: null,
         },
         "/api/topics": [topic],
+        "/api/activities/activity-1/self-mute": { expiresAt: null },
       };
       if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
@@ -1388,6 +1389,7 @@ test("#182: announces only new flags and hides the roster after permission is re
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,
         "/api/classrooms": [roomSummary("teacher")],
+        "/api/classrooms/class-1/mute-targets": { items: [] },
         "/api/activities/activity-1/live": {
           activityId: "activity-1",
           asOf,

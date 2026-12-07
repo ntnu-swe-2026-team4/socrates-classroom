@@ -1,6 +1,6 @@
-import { activityOptions } from "@/api/queries";
+import { activityMuteOptions, activityOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/dialogue")({
 function DialoguePage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const me = useQuery(meQueryOptions);
   const { activityId: activityParam, slot, q, term } = Route.useSearch();
   const activityId = activityParam ?? readActivityId() ?? "";
@@ -39,6 +40,16 @@ function DialoguePage() {
   });
   const activityRefetch = () => void activityQuery.refetch();
   const topic = activityQuery.data?.topic;
+  const userId = me.data?.id ?? null;
+  const mute = useQuery(activityMuteOptions(activityId, userId));
+  const expiresAt = mute.data?.expiresAt;
+  const mutedNotice = expiresAt ? t("mute_notice", { time: new Date(expiresAt).toLocaleString(locale) }) : undefined;
+  function onMuted(expiry: string) {
+    if (userId && Date.parse(expiry) > Date.now()) {
+      queryClient.setQueryData(activityMuteOptions(activityId, userId).queryKey, { expiresAt: expiry });
+    }
+    void mute.refetch();
+  }
 
   if (me.isPending) return <div className="h-dvh" aria-busy="true" />;
   if (activityQuery.isPending) return <div className="h-dvh" aria-busy="true" />;
@@ -83,6 +94,8 @@ function DialoguePage() {
         }
         autoSend={q}
         onActivityFinished={activityRefetch}
+        mutedNotice={mutedNotice}
+        onMuted={onMuted}
         onAutoSent={() =>
           void navigate({ to: "/dialogue", search: (prev) => ({ ...prev, q: undefined }), replace: true })
         }

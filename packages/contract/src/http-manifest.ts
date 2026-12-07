@@ -107,6 +107,14 @@ import {
   ClassroomContentInputSchema,
 } from "./community";
 
+import {
+  ActivitySelfMuteSchema,
+  ClassroomMuteCreateInputSchema,
+  ClassroomMuteHistoryQuerySchema,
+  ClassroomMuteSchema,
+  ClassroomMuteTargetsSchema,
+} from "./moderation";
+
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
 
@@ -952,6 +960,48 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     summary: "Delete a scheduled class event",
     auth: "user",
     responses: [empty(204, "Event deleted")],
+  },
+  {
+    method: "get",
+    path: "/api/classrooms/:id/mutes",
+    tag: "classroom",
+    summary: "List historical and active classroom mutes (classroom owner or admin)",
+    auth: "user",
+    request: { query: ClassroomMuteHistoryQuerySchema },
+    responses: [json(page(ClassroomMuteSchema), 200, "Classroom mute history")],
+  },
+  {
+    method: "get",
+    path: "/api/classrooms/:id/mute-targets",
+    tag: "classroom",
+    summary: "List mute targets and their current restrictions (classroom owner or admin)",
+    auth: "user",
+    responses: [json(ClassroomMuteTargetsSchema, 200, "Classroom mute targets")],
+  },
+  {
+    method: "post",
+    path: "/api/classrooms/:id/mutes",
+    tag: "classroom",
+    summary: "Temporarily mute an account in one classroom (classroom owner or admin)",
+    auth: "user",
+    request: { body: ClassroomMuteCreateInputSchema },
+    responses: [json(ClassroomMuteSchema, 201, "Classroom mute created")],
+  },
+  {
+    method: "post",
+    path: "/api/classrooms/:id/mutes/:muteId/revoke",
+    tag: "classroom",
+    summary: "Lift a classroom mute (classroom owner or admin)",
+    auth: "user",
+    responses: [json(ClassroomMuteSchema, 200, "Current classroom mute record")],
+  },
+  {
+    method: "get",
+    path: "/api/activities/:id/self-mute",
+    tag: "activity",
+    summary: "Read the signed-in account's current mute expiry in the activity's classroom",
+    auth: "user",
+    responses: [json(ActivitySelfMuteSchema, 200, "Current mute expiration")],
   },
   {
     method: "get",
