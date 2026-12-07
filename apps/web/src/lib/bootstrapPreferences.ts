@@ -9,8 +9,8 @@ declare global {
 
 export function bootstrapPreferences(userId: string): Preferences | undefined {
   const payload = window.__PREFS__;
-  if (payload?.userId !== userId) return undefined;
   delete window.__PREFS__;
+  if (payload?.userId !== userId) return undefined;
   return payload.preferences;
 }
 

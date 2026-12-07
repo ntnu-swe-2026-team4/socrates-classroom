@@ -63,9 +63,8 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
         },
       })
       .transform(shell);
-    const headers = new Headers(shell.headers);
-    headers.set("Cache-Control", "private, no-store");
-    return new Response(injected.body, { status: shell.status, headers });
+    injected.headers.set("Cache-Control", "private, no-store");
+    return injected;
   } catch (error) {
     console.error("shell bootstrap failed", error);
     return new Response(SHELL_FAILURE_HTML, {

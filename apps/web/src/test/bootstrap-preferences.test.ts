@@ -51,6 +51,13 @@ test("#720: a re-login in the same tab does not reuse the consumed snapshot", as
   expect(m.bootstrapPreferences("u1")).toBeUndefined();
 });
 
+test("#720: a rejected non-owner snapshot is removed from the window", async () => {
+  const m = await load();
+  vi.stubGlobal("__PREFS__", { userId: "u1", preferences: { theme: "light" } });
+  expect(m.bootstrapPreferences("u2")).toBeUndefined();
+  expect(window.__PREFS__).toBeUndefined();
+});
+
 test("#720: bootstrapTheme ignores payloads without a valid theme", async () => {
   const m = await load();
   vi.stubGlobal("__PREFS__", { userId: "u1", preferences: {} });
