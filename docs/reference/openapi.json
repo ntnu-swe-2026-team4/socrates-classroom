@@ -6179,6 +6179,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "cacheReadTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "cacheWriteTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "costUsd": {
                             "type": "number"
                           },
@@ -6211,6 +6221,11 @@
                           "provider": {
                             "type": "string"
                           },
+                          "reasoningTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "source": {
                             "enum": ["teacher", "admin"],
                             "type": "string"
@@ -6219,6 +6234,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "unpriced": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -10944,6 +10962,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "cacheReadTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "cacheWriteTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "costUsd": {
                             "type": "number"
                           },
@@ -10976,6 +11004,11 @@
                           "provider": {
                             "type": "string"
                           },
+                          "reasoningTokens": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "source": {
                             "enum": ["teacher", "admin"],
                             "type": "string"
@@ -10984,6 +11017,9 @@
                             "maximum": 9007199254740991,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "unpriced": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
