@@ -138,6 +138,8 @@ export interface DialogueOptions {
   onAutoSent?: (receipt?: { accepted: boolean }) => void;
   onSubmitReceipt?: () => void;
   onActivityFinished?: () => void;
+  onMuted?: (expiresAt: string) => void;
+  muted?: boolean;
   onDisconnect?: () => void;
 }
 
@@ -467,7 +469,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
 
   function send(text: string, operationId?: string) {
     const trimmed = text.trim();
-    if (!trimmed || pendingRef.current || !viewRef.current) return false;
+    if (options?.muted || !trimmed || pendingRef.current || !viewRef.current) return false;
     if (socket.readyState !== WebSocket.OPEN) return false;
     markIntent("dialogue");
     speechToken.current += 1;
@@ -499,6 +501,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
           pendingAutoSend.current = null;
           setSentAutoSend(null);
         }
+        if (error instanceof WsCallError && error.code === "ClassroomMuted") options?.onMuted?.(error.message);
         failPending(error instanceof WsCallError ? error.code : "llm_unavailable");
       });
     return true;

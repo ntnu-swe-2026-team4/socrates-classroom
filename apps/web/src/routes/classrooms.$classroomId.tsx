@@ -232,6 +232,7 @@ function ClassroomView({
             <ClassroomPeople
               id={room.id}
               viewerId={viewerId}
+              classroomName={room.name}
               teacher={teacher}
               code={room.code}
               url={room.url}

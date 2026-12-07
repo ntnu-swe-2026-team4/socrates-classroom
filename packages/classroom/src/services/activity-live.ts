@@ -104,6 +104,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
 }
 
 interface SnapshotRow extends EventRow {
+  mute_user_id: string | null;
   checkpoint: number | null;
   projector_version: number | null;
   display_name: string;
@@ -121,9 +122,11 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
+            CASE WHEN p.user_id <> room.teacher_id THEN p.user_id END AS mute_user_id,
             c.last_entry_id AS checkpoint, c.projector_version,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
      FROM activities a
+     JOIN classrooms room ON room.id = a.classroom_id
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
      LEFT JOIN chat_turn_events e ON e.activity_id = p.activity_id AND e.participant_id = p.id
@@ -141,6 +144,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     {
       name: string;
       kind: "member" | "guest";
+      muteUserId: string | null;
       checkpoint: number | null;
       projectorVersion: number | null;
       legacy: number;
@@ -157,6 +161,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     grouped.set(row.participant_id, {
       name: row.display_name,
       kind: row.participant_kind === "guest" ? "guest" : "member",
+      muteUserId: row.mute_user_id,
       checkpoint: row.checkpoint,
       projectorVersion: row.projector_version,
       legacy: row.live_projection_legacy,
@@ -165,12 +170,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   }
   const reproject: string[] = [];
   for (const [participantId, entry] of grouped) {
+    const muteTarget = entry.muteUserId ? { muteUserId: entry.muteUserId } : {};
     if (entry.projectorVersion !== null && entry.projectorVersion < CHAT_PROJECTOR_VERSION)
       reproject.push(participantId);
     if (entry.checkpoint === null && entry.legacy === 1) {
       reproject.push(participantId);
       students.push({
         id: participantId,
+        ...muteTarget,
         name: entry.name,
         kind: entry.kind,
         status: "unknown",
@@ -186,6 +193,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     const derived = liveAggregateOf(entry.events);
     students.push({
       id: participantId,
+      ...muteTarget,
       name: entry.name,
       kind: entry.kind,
       status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),

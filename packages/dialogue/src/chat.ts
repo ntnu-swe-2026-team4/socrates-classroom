@@ -32,7 +32,15 @@ class ActivityFinishedError extends Error {
     this.name = "ActivityFinished";
   }
 }
+class ClassroomMutedError extends Error {
+  constructor(expiresAt: string) {
+    super(expiresAt);
+    this.name = "ClassroomMuted";
+  }
+}
+
 export interface ChatPorts {
+  readonly activityMuteExpiry: (db: D1Database, activityId: string, userId: string) => Promise<string | null>;
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
   readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
   readonly participantIsGuest: (db: D1Database, activityId: string, participantId: string) => Promise<boolean>;
@@ -71,6 +79,12 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
+    assertSendAllowed: async (identity) => {
+      const name = parseChatThreadName(this.ctx.id.name);
+      if (identity.kind !== "member" || !name) return;
+      const expiresAt = await this.#activityMuteExpiry(this.env.DB, name.activityId, identity.userId);
+      if (expiresAt) throw new ClassroomMutedError(expiresAt);
+    },
     openBtw: () => {
       this.conclusion.assertOpen();
       return forkBtw(this.core.harness, this.core.btw);
@@ -88,12 +102,14 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
   readonly projection: TurnProjection;
+  readonly #activityMuteExpiry: ChatPorts["activityMuteExpiry"];
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
   readonly #participantIsGuest: ChatPorts["participantIsGuest"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
+    this.#activityMuteExpiry = ports.activityMuteExpiry;
     this.#teacherOfActivity = ports.teacherOfActivity;
     this.#activityTopicText = ports.activityTopicText;
     this.#participantIsGuest = ports.participantIsGuest;

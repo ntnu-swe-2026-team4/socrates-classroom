@@ -5,6 +5,7 @@ import { registerActivity } from "./activity";
 import { registerAdminTopics } from "./admin-topics";
 import { registerClassroomCalendar } from "./classroom-calendar";
 import { registerClassroomInvites } from "./classroom-invites";
+import { registerClassroomMutes } from "./classroom-mutes";
 import { registerClassrooms } from "./classrooms";
 import { registerCommunity } from "./community";
 import { registerCommunityContent } from "./community-content";
@@ -27,6 +28,7 @@ export function createClassroomRouter() {
   const activity = registerActivity(implementer);
   const content = registerCommunityContent(implementer);
   const community = registerCommunity(implementer);
+  const mutes = registerClassroomMutes(implementer);
 
   return {
     config: metaRouter.config,
@@ -35,6 +37,7 @@ export function createClassroomRouter() {
       invites: registerInvites(implementer),
       classroomInvites: registerClassroomInvites(implementer),
       classrooms: registerClassrooms(implementer),
+      mutes: mutes.mutes,
       topics: registerTopics(implementer),
       community: {
         members: community.members,
@@ -52,6 +55,7 @@ export function createClassroomRouter() {
         finish: activity.finish,
         setEngagementVisibility: activity.setEngagementVisibility,
         report: activity.report,
+        selfMute: mutes.selfMute,
       },
       reports: {
         mine: activity.mine,

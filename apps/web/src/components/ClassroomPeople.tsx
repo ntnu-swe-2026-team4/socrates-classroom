@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
 import type { ClassroomInviteScope, ClassroomSummary } from "@socrates/contract";
@@ -7,6 +8,7 @@ import {
   classroomActivitiesOptions,
   classroomInvitesOptions,
   classroomMembersOptions,
+  classroomMuteTargetsOptions,
   classroomsScopeOptions,
 } from "@/api/queries";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
@@ -22,6 +24,7 @@ const selectStyle =
 export function ClassroomPeople({
   id,
   viewerId,
+  classroomName,
   teacher,
   code,
   url,
@@ -30,6 +33,7 @@ export function ClassroomPeople({
 }: {
   id: string;
   viewerId: string;
+  classroomName: string;
   teacher: boolean;
   code: string | null;
   url: string | null;
@@ -41,6 +45,8 @@ export function ClassroomPeople({
   const client = useQueryClient();
   const options = classroomMembersOptions(id);
   const roster = useInfiniteQuery(options);
+  const muteTargets = useQuery({ ...classroomMuteTargetsOptions(id), enabled: teacher });
+  const muteTargetsById = new Map(muteTargets.data?.items.map((target) => [target.id, target]));
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const members = roster.data?.pages.flatMap((page) => page.items) ?? [];
   const owner = roster.data?.pages[0]?.teacher;
@@ -73,33 +79,44 @@ export function ClassroomPeople({
           </div>
           {members.length > 0 ? (
             <ul className="divide-y divide-line">
-              {members.map((member) => (
-                <li key={member.id} className="flex min-w-0 items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="break-words text-sm text-ink">
-                      {member.name}
-                      {member.id === viewerId && (
-                        <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-soft">
-                      {t("room_members_joined", { date: formatDate(member.joinedAt) })}
-                    </p>
-                  </div>
-                  {teacher && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t("room_remove_named", { name: member.name })}
-                      disabled={remove.isPending}
-                      onClick={() => setTarget(member)}
-                    >
-                      <UserMinus className="size-4" aria-hidden />
-                      {t("room_members_remove")}
-                    </Button>
-                  )}
-                </li>
-              ))}
+              {members.map((member) => {
+                const muteTarget = muteTargetsById.get(member.id);
+                return (
+                  <li key={member.id} className="flex min-w-0 items-center justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm text-ink">
+                        {member.name}
+                        {member.id === viewerId && (
+                          <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
+                        )}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {t("room_members_joined", { date: formatDate(member.joinedAt) })}
+                      </p>
+                    </div>
+                    {teacher && muteTarget && (
+                      <ClassroomMuteStatus
+                        classroomId={id}
+                        classroomName={classroomName}
+                        name={member.name}
+                        target={muteTarget}
+                      />
+                    )}
+                    {teacher && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("room_remove_named", { name: member.name })}
+                        disabled={remove.isPending}
+                        onClick={() => setTarget(member)}
+                      >
+                        <UserMinus className="size-4" aria-hidden />
+                        {t("room_members_remove")}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="p-4 text-sm text-ink-soft">{t("room_members_empty")}</p>

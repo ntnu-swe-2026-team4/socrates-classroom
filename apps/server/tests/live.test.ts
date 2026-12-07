@@ -78,6 +78,7 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
   const memberParticipantId = await participantIdOf(activityId, student.cookie);
   expect(students).toContainEqual({
     id: memberParticipantId,
+    muteUserId: student.userId,
     name: "Member",
     kind: "member",
     status: "not_started",
