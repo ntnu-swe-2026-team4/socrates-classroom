@@ -541,12 +541,13 @@ describe("PreferencesPatchSchema", () => {
     expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
   });
 
-  it("rejects a patch whose only key is undefined and term entries with unknown keys", () => {
+  it("rejects a patch whose only key is undefined and term entries with unknown keys or bad values", () => {
     expect(PreferencesPatchSchema.safeParse({ theme: undefined }).success).toBe(false);
     expect(
       PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "2026-12-01T00:00:00.000Z", extra: 1 }] })
         .success,
     ).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "not-a-date" }] }).success).toBe(false);
   });
 });
 
@@ -570,6 +571,13 @@ describe("sanitizePreferences", () => {
       theme: "dark",
       termHistory: [history[0], history[2]],
     });
+  });
+
+  it("is immune to prototype-chain keys in stored blobs", () => {
+    const poisoned = JSON.parse('{"__proto__":{"theme":"dark"},"constructor":"x","theme":"dark"}');
+    expect(sanitizePreferences(poisoned)).toEqual({ theme: "dark" });
+    expect(sanitizePreferences(JSON.parse('{"__proto__":{"theme":"dark"}}'))).toEqual({});
+    expect(() => sanitizePreferences(JSON.parse('{"__proto__":{"frozen":1},"theme":"dark"}'))).not.toThrow();
   });
 
   it("returns an empty object for non-object input", () => {

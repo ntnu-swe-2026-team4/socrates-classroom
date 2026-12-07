@@ -385,7 +385,14 @@ export function authRoutes(ports: IdentityPorts) {
           stored = {};
         }
       }
-      return c.json(sanitizePreferences(stored));
+      const view = sanitizePreferences(stored);
+      if (JSON.stringify(view) !== row.preferences) {
+        await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+          id: user.id,
+          p: JSON.stringify(view),
+        });
+      }
+      return c.json(view);
     })
     .patch(
       "/me/preferences",
@@ -394,18 +401,19 @@ export function authRoutes(ports: IdentityPorts) {
       async (c) => {
         const user = requireUser(c);
         const patch = c.req.valid("json");
+        const canonical = JSON.stringify(sanitizePreferences(patch));
         const updated = await one<{ preferences: string | null }>(
           c.env.DB,
           `UPDATE users
-         SET preferences = CASE
+         SET preferences = json_patch(CASE
            WHEN json_valid(preferences) AND json_type(preferences) = 'object'
-           THEN json_patch(preferences, $patch)
-           ELSE $patch
-         END,
+           THEN preferences
+           ELSE '{}'
+         END, $patch),
              preferences_updated_at = $now
          WHERE id = $id
          RETURNING preferences`,
-          { id: user.id, patch: JSON.stringify(patch), now: nowIso() },
+          { id: user.id, patch: canonical, now: nowIso() },
         );
         if (!updated) fail(404, "not_found");
         let stored: unknown = {};
@@ -416,31 +424,7 @@ export function authRoutes(ports: IdentityPorts) {
             stored = {};
           }
         }
-        const view: Record<string, unknown> = sanitizePreferences(stored);
-        const record: Record<string, unknown> = {};
-        if (typeof stored === "object" && stored !== null)
-          for (const [key, value] of Object.entries(stored)) record[key] = value;
-        const storedKeys = Object.keys(record);
-        const droppedOrChanged =
-          storedKeys.length !== Object.keys(view).length ||
-          storedKeys.some((key) => !(key in view) || JSON.stringify(view[key]) !== JSON.stringify(record[key]));
-        if (
-          updated.preferences &&
-          droppedOrChanged &&
-          (
-            await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
-              id: user.id,
-              p: JSON.stringify(view),
-              raw: updated.preferences,
-            })
-          ).meta.changes === 1
-        ) {
-          await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
-            id: user.id,
-            now: nowIso(),
-          });
-        }
-        return c.json(view);
+        return c.json(sanitizePreferences(stored));
       },
     )
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
