@@ -4,11 +4,10 @@ import {
   type LiveFlag,
   LiveToneSchema,
   type LiveTone,
+  LIVE_ACTIVE_WINDOW_MS,
   type StudentLive,
 } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
-
-const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
 const toneOfEmotion = new Map<string, LiveTone>([
   ["happy", "engaged"],

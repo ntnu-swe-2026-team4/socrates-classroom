@@ -171,6 +171,8 @@ export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
 
+export const LIVE_ACTIVE_WINDOW_MS = 120_000;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),

@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-import type { ActivityLive, LiveFlag, LiveTone, StudentLive } from "@socrates/contract";
-import { Flag } from "lucide-react";
+import {
+  type ActivityLive,
+  LIVE_ACTIVE_WINDOW_MS,
+  type LiveFlag,
+  type LiveTone,
+  type StudentLive,
+} from "@socrates/contract";
+import { CircleHelp, Flag } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
 
@@ -27,6 +33,28 @@ const toneLabel = {
   confused: "live_tone_confused",
   dismissive: "live_tone_dismissive",
 } as const satisfies Record<LiveTone, MessageKey>;
+
+const legend = [
+  ["live_status_active", "live_legend_active"],
+  ["live_status_idle", "live_legend_idle"],
+  ["live_status_silent", "live_legend_silent"],
+  ["live_status_proposed", "live_legend_proposed"],
+  ["live_status_concluded", "live_legend_concluded"],
+  ["live_status_unknown", "live_legend_unknown"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
+
+const MINUTE_MS = 60_000;
+const activeWindowMinutes = LIVE_ACTIVE_WINDOW_MS / MINUTE_MS;
+
+function lastSpoke(lastActiveAt: string, asOf: string, locale: string): [MessageKey, Record<string, number | string>] {
+  const minutes = Math.floor((Date.parse(asOf) - Date.parse(lastActiveAt)) / MINUTE_MS);
+  if (minutes < 1) return ["live_last_just_now", {}];
+  if (minutes < 60) return ["live_last_minutes", { n: minutes }];
+  return [
+    "live_last_at",
+    { time: new Date(lastActiveAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) },
+  ];
+}
 
 const statusPriority = { not_started: 1, idle: 2, unknown: 3, active: 4, concluded: 5 };
 const attention = (student: StudentLive) => (student.flags?.length ? 0 : statusPriority[student.status]);
@@ -81,12 +109,14 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
   const visiblePage = Math.min(page, pageCount - 1);
   const visibleStudents = filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE);
   const active = students.filter((student) => student.status === "active").length;
+  const idle = students.filter((student) => student.status === "idle").length;
   const notStarted = students.filter((student) => student.status === "not_started").length;
   const flagged = students.filter((student) => student.flags?.length).length;
   const time = new Date(asOf).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const statItems = [
     ["live_stat_total", students.length],
     ["live_stat_active", active],
+    ["live_stat_idle", idle],
     ["live_stat_silent", notStarted],
     ["live_stat_flagged", flagged],
   ] as const;
@@ -102,7 +132,7 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 sm:px-5">
+      <dl className="grid grid-cols-3 gap-3 p-4 sm:grid-cols-5 sm:px-5">
         {statItems.map(([label, count]) => (
           <div key={label} className="min-w-0 border-l border-line-strong pl-3">
             <dt className="text-xs text-ink-soft">{t(label)}</dt>
@@ -117,6 +147,21 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
           </div>
         ))}
       </dl>
+
+      <details className="px-4 pb-3 sm:px-5">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
+          <CircleHelp className="size-3.5" aria-hidden />
+          {t("live_legend_toggle")}
+        </summary>
+        <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[max-content_1fr]">
+          {legend.map(([label, description]) => (
+            <div key={label} className="contents">
+              <dt className="font-medium text-ink">{t(label)}</dt>
+              <dd className="mb-1.5 text-ink-soft sm:mb-0">{t(description, { minutes: activeWindowMinutes })}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 sm:px-5">
         <p role="status" className={cn("text-sm font-medium text-flag", alerts.count > 0 && "py-2")}>
@@ -214,6 +259,20 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
                     {t(statusLabel[student.status])}
                     {student.conclusionProposed && student.status !== "concluded" && (
                       <span className="block">{t("live_status_proposed")}</span>
+                    )}
+                    {student.status !== "unknown" && (
+                      <span className="block text-xs text-ink-faint">
+                        {student.lastActiveAt === null ? (
+                          t("live_last_never")
+                        ) : (
+                          <time
+                            dateTime={student.lastActiveAt}
+                            title={new Date(student.lastActiveAt).toLocaleString(locale)}
+                          >
+                            {t(...lastSpoke(student.lastActiveAt, asOf, locale))}
+                          </time>
+                        )}
+                      </span>
                     )}
                     {student.tone && (
                       <span className="block text-ink">
