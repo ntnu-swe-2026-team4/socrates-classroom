@@ -53,7 +53,7 @@
 | 語音朗讀 | 單通道 TTS（跨 tab 仲裁、句尾截斷 ≤4000 字）＋說話中振幅驅動嘴型（#180/#183）                                                                                                                                                                                                                                  | `POST /api/tts`・`lib/speechArbiter.ts`                       |
 | 名詞查詢 | 選取文字 → 查詢面板（prose oneshot，失敗時顯示錯誤）；查詢紀錄持久化                                                                                                                                                                                                                                           | `POST /api/lookup`・`TermPanel`                               |
 | 順帶一問 | 頂欄按鈕或在輸入框打 `/btw 問題` 開側欄，暫離蘇格拉底問定義／背景（例：電車難題）；fork 主對話，內容不回寫主對話與報告；「新話題」以當下主對話重新 fork（#121）                                                                                                                                                | WS `btw` op（`api-contract.md` §5.4）・`BtwPanel`・`useBtw`   |
-| 對話歷史 | pi transcript 永久保存於 DO；重連 watch 即恢復完整 view                                                                                                                                                                                                                                                        | `watch`（無獨立歷史端點）                                     |
+| 對話歷史 | pi transcript 永久保存於 DO；重連 watch 即恢復完整 view；活動結束後，學生可從教室頁（歷史列表與「目前活動」卡片的「回顧對話」）重新打開自己的對話，輸入框停用；沒有參與該活動的學生會看到沒有對話可回顧的提示（#679）                                                                                          | `watch`（無獨立歷史端點）                                     |
 
 ## 活動與報告
 

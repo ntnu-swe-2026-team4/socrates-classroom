@@ -320,13 +320,24 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
                 </div>
               </div>
               {activity.finishedAt ? (
-                <Link
-                  to="/report/$id"
-                  params={{ id: activity.id }}
-                  className={buttonStyles({ variant: "outline", size: "sm" })}
-                >
-                  {t("classroom_view_report")}
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  {!teacher && (
+                    <Link
+                      to="/dialogue"
+                      search={{ activityId: activity.id }}
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
+                    >
+                      {t("classroom_review_dialogue")}
+                    </Link>
+                  )}
+                  <Link
+                    to="/report/$id"
+                    params={{ id: activity.id }}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    {t("classroom_view_report")}
+                  </Link>
+                </div>
               ) : teacher ? (
                 <Link
                   to="/t/live/$id"
@@ -388,10 +399,19 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
                   </Button>
                 </>
               ) : current.status === "finished" ? (
-                <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
-                  <ChartNoAxesColumn className="size-4" />
-                  {t("classroom_view_report")}
-                </Button>
+                <>
+                  <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
+                    <ChartNoAxesColumn className="size-4" />
+                    {t("classroom_view_report")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => void navigate({ to: "/dialogue", search: { activityId: current.activityId } })}
+                  >
+                    <MessageSquare className="size-4" />
+                    {t("classroom_review_dialogue")}
+                  </Button>
+                </>
               ) : (
                 <Button
                   onClick={() =>
