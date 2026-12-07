@@ -413,10 +413,17 @@ export function authRoutes(ports: IdentityPorts) {
           try {
             stored = JSON.parse(updated.preferences);
           } catch {
-            stored = patch;
+            stored = {};
           }
         }
-        return c.json(sanitizePreferences(stored, patch));
+        const view = sanitizePreferences(stored);
+        if (updated.preferences && JSON.stringify(view) !== updated.preferences) {
+          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+            id: user.id,
+            p: JSON.stringify(view),
+          });
+        }
+        return c.json(view);
       },
     )
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {

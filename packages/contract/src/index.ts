@@ -438,7 +438,7 @@ export const ProfileUpdateInputSchema = z
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateInputSchema>;
 export const TERM_HISTORY_LIMIT = 30;
-export const TermQuerySchema = z.object({
+export const TermQuerySchema = z.strictObject({
   term: z.string().trim().min(1).max(30),
   at: z.iso.datetime(),
 });
@@ -466,11 +466,19 @@ export type Preferences = z.infer<typeof PreferencesSchema>;
 export const PreferencesPatchSchema = z
   .strictObject(preferenceFields)
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0);
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined));
 export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
-export function sanitizePreferences(stored: unknown, fallback: Preferences = {}): Preferences {
-  const parsed = PreferencesSchema.safeParse(stored);
-  return parsed.success ? parsed.data : fallback;
+export function sanitizePreferences(stored: unknown): Preferences {
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
+  const shape: Record<string, z.ZodType> = PreferenceValuesSchema.shape;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(stored)) {
+    const field: z.ZodType | undefined = shape[key];
+    if (!field) continue;
+    const parsed = field.safeParse(value);
+    if (parsed.success) out[key] = parsed.data;
+  }
+  return out;
 }
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),

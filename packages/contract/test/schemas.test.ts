@@ -540,6 +540,14 @@ describe("PreferencesPatchSchema", () => {
     expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
     expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
   });
+
+  it("rejects a patch whose only key is undefined and term entries with unknown keys", () => {
+    expect(PreferencesPatchSchema.safeParse({ theme: undefined }).success).toBe(false);
+    expect(
+      PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "2026-12-01T00:00:00.000Z", extra: 1 }] })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe("sanitizePreferences", () => {
@@ -548,8 +556,13 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences({})).toEqual({});
   });
 
-  it("falls back instead of throwing when stored values violate the schema", () => {
-    expect(sanitizePreferences({ voiceVolume: 9 })).toEqual({});
-    expect(sanitizePreferences({ voiceVolume: 9 }, { theme: "dark" })).toEqual({ theme: "dark" });
+  it("keeps valid sibling keys when one stored value violates the schema", () => {
+    expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({ theme: "dark" });
+  });
+
+  it("returns an empty object for non-object input", () => {
+    expect(sanitizePreferences(null)).toEqual({});
+    expect(sanitizePreferences([1, 2])).toEqual({});
+    expect(sanitizePreferences("junk")).toEqual({});
   });
 });

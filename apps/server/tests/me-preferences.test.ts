@@ -105,7 +105,7 @@ describe("PATCH /api/me/preferences (#678)", () => {
     expect(await jsonOf(res)).toEqual({ theme: "dark", tourSeen: true });
   });
 
-  test("a stored blob with an out-of-range known value degrades instead of blocking the account", async () => {
+  test("a stored blob with an out-of-range known value keeps valid siblings and self-heals on write", async () => {
     const student = await signup(`prefs-range-${crypto.randomUUID()}@socrates.tw`);
     await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
       id: student.id,
@@ -113,10 +113,46 @@ describe("PATCH /api/me/preferences (#678)", () => {
     });
     const got = await call("/api/me/preferences", { headers: { Cookie: student.session } });
     expect(got.status).toBe(200);
-    expect(await jsonOf(got)).toEqual({});
+    expect(await jsonOf(got)).toEqual({ theme: "dark" });
     const set = await patch(student.session, { uxSound: true });
     expect(set.status).toBe(200);
-    expect(await jsonOf(set)).toEqual({ uxSound: true });
+    expect(await jsonOf(set)).toEqual({ theme: "dark", uxSound: true });
+    const after = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(await jsonOf(after)).toEqual({ theme: "dark", uxSound: true });
+    expect(JSON.parse(await preferencesOf(student.id))).toEqual({ theme: "dark", uxSound: true });
+  });
+
+  test("non-object stored blobs read as empty and are rebuilt by the next write", async () => {
+    const student = await signup(`prefs-shape-${crypto.randomUUID()}@socrates.tw`);
+    for (const blob of ["[1,2]", "null", "42", '"str"']) {
+      await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", { id: student.id, p: blob });
+      const got = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+      expect(got.status).toBe(200);
+      expect(await jsonOf(got)).toEqual({});
+    }
+    const set = await patch(student.session, { theme: "dark" });
+    expect(await jsonOf(set)).toEqual({ theme: "dark" });
+    expect(await preferencesOf(student.id)).toBe(JSON.stringify({ theme: "dark" }));
+  });
+
+  test("unverified accounts are gated out of preferences (#234)", async () => {
+    const res = await call("/api/auth/signup", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        email: `prefs-unverified-${crypto.randomUUID()}@socrates.tw`,
+        password: "password-1",
+        name: "未驗證",
+        tosAccepted: true,
+      }),
+    });
+    expect(res.status).toBe(200);
+    const session = cookieOf(res);
+    const got = await call("/api/me/preferences", { headers: { Cookie: session } });
+    expect(got.status).toBe(403);
+    expect(str(await jsonOf(got), "code")).toBe("email_unverified");
+    const set = await patch(session, { theme: "dark" });
+    expect(set.status).toBe(403);
   });
 
   test("stamps preferences_updated_at on every write", async () => {
