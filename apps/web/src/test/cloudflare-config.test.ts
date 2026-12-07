@@ -6,11 +6,20 @@ const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimit
 const workflowBindings = ["REPORT_WORKFLOW"] as const;
 
 describe("cloudflare config shape", () => {
-  it("routes every path through the worker except hashed assets, in production and dev (#720)", () => {
+  it("routes every path through the worker except hashed assets and Vite dev protocol paths, in production and dev (#720, #733)", () => {
     for (const mode of ["production", "dev"] as const) {
       const { assets } = cfConfig({ isPreview: false, mode }).worker;
       expect(assets?.notFoundHandling).toBe("single-page-application");
-      expect(assets?.runWorkerFirst).toEqual(["/*", "!/assets/*", "!/sounds/*", "!/story/*"]);
+      expect(assets?.runWorkerFirst).toEqual([
+        "/*",
+        "!/assets/*",
+        "!/sounds/*",
+        "!/story/*",
+        "!/@vite/*",
+        "!/@react-refresh",
+        "!/@id/*",
+        "!/@fs/*",
+      ]);
     }
   });
 

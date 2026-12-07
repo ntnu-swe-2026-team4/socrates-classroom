@@ -78,7 +78,16 @@ export default defineConfig(({ mode }) => {
       },
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/*", "!/assets/*", "!/sounds/*", "!/story/*"],
+        runWorkerFirst: [
+          "/*",
+          "!/assets/*",
+          "!/sounds/*",
+          "!/story/*",
+          "!/@vite/*",
+          "!/@react-refresh",
+          "!/@id/*",
+          "!/@fs/*",
+        ],
       },
       domains: [target.domain],
       exports: {
