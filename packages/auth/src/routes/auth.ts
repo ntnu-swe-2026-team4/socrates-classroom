@@ -416,11 +416,14 @@ export function authRoutes(ports: IdentityPorts) {
             stored = {};
           }
         }
-        const view = sanitizePreferences(stored);
-        const storedKeys = typeof stored === "object" && stored !== null ? Object.keys(stored) : [];
+        const view: Record<string, unknown> = sanitizePreferences(stored);
+        const record: Record<string, unknown> = {};
+        if (typeof stored === "object" && stored !== null)
+          for (const [key, value] of Object.entries(stored)) record[key] = value;
+        const storedKeys = Object.keys(record);
         const droppedOrChanged =
           storedKeys.length !== Object.keys(view).length ||
-          storedKeys.some((key) => !(key in view) || JSON.stringify((view as Record<string, unknown>)[key]) !== JSON.stringify((stored as Record<string, unknown>)[key]));
+          storedKeys.some((key) => !(key in view) || JSON.stringify(view[key]) !== JSON.stringify(record[key]));
         if (
           updated.preferences &&
           droppedOrChanged &&

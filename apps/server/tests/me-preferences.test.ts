@@ -178,7 +178,7 @@ describe("PATCH /api/me/preferences (#678)", () => {
           return env.DB.prepare(sql);
         },
       },
-    }) as D1Database;
+    }) satisfies D1Database;
     const raced = await callWith({ DB: proxyDb }, "/api/me/preferences", {
       method: "PATCH",
       headers: { ...json, Cookie: student.session },
