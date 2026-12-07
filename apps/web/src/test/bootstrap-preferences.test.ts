@@ -17,12 +17,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("#720: the bootstrap payload is served only to its owner", async () => {
+test("#720: the bootstrap payload is served only to its owner, once", async () => {
   const m = await load();
   vi.stubGlobal("__PREFS__", { userId: "u1", preferences: { theme: "dark" } });
+  expect(m.bootstrapTheme()).toBe("dark");
   expect(m.bootstrapPreferences("u1")).toEqual({ theme: "dark" });
   expect(m.bootstrapPreferences("u2")).toBeUndefined();
-  expect(m.bootstrapTheme()).toBe("dark");
+  expect(m.bootstrapPreferences("u1")).toBeUndefined();
+});
+
+test("#720: a re-login in the same tab does not reuse the consumed snapshot", async () => {
+  const m = await load();
+  vi.stubGlobal("__PREFS__", { userId: "u1", preferences: { theme: "light" } });
+  expect(m.bootstrapPreferences("u1")).toEqual({ theme: "light" });
+  expect(window.__PREFS__).toBeUndefined();
+  expect(m.bootstrapPreferences("u1")).toBeUndefined();
 });
 
 test("#720: bootstrapTheme ignores payloads without a valid theme", async () => {

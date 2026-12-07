@@ -8,8 +8,10 @@ declare global {
 }
 
 export function bootstrapPreferences(userId: string): Preferences | undefined {
-  if (window.__PREFS__?.userId !== userId) return undefined;
-  return window.__PREFS__.preferences;
+  const payload = window.__PREFS__;
+  if (payload?.userId !== userId) return undefined;
+  delete window.__PREFS__;
+  return payload.preferences;
 }
 
 export function bootstrapTheme(): Theme | undefined {
