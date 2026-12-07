@@ -15,6 +15,7 @@ import {
   type TurnEvent,
 } from "../src/extensions/socrates-state-machine/machine";
 import { missingStates, parseFragments, renderState } from "../src/extensions/socrates-state-machine/render";
+import { phaseMovesOf, viewOf } from "../src/extensions/socrates-state-machine/view";
 import {
   COMMON,
   FRAGMENTS as ALL_FRAGMENTS,
@@ -628,5 +629,86 @@ describe("boundary fixes from the glm run", () => {
 
   it("the final check never asks for a question", () => {
     expect(renderState(last(CLASS, [ev("pause")]), FRAGMENTS)).toContain("最多只有一個問題");
+  });
+});
+
+describe("the view for visualization", () => {
+  it("names the phase of the main line, not of a side issue", () => {
+    expect(viewOf(initial(SOLO)).phase).toBe("topic");
+    expect(viewOf(initial(CLASS)).phase).toBe("claim");
+    const challenged = last(CLASS, [...WITH_PRINCIPLE]);
+    expect(viewOf(challenged).phase).toBe("examine");
+    const aside = last(CLASS, [...WITH_PRINCIPLE, ev("task", { task: "math" })]);
+    expect(viewOf(aside)).toMatchObject({ phase: "examine", aside: "off_track" });
+    expect(viewOf(last(CLASS, [...WITH_PRINCIPLE, ev("leave")])).aside).toBe("leaving");
+    expect(viewOf(last(CLASS, [...WITH_PRINCIPLE, ev("self_harm")])).aside).toBe("care");
+    expect(viewOf(last(CLASS, [...WITH_PRINCIPLE, ev("pause")])).aside).toBe("away");
+    expect(viewOf(last(CLASS, [...WITH_PRINCIPLE, ev("says_different")])).phase).toBe("clarify");
+    expect(viewOf(last(CLASS, [...WITH_PRINCIPLE, ev("concede")])).phase).toBe("revise");
+  });
+
+  it("shows what is being tested only while examining", () => {
+    const machine = last(CLASS, [...WITH_PRINCIPLE]);
+    expect(viewOf(machine, { event: "rebut", attention: false }).mode).toBe("rebut");
+    expect(viewOf(machine, { event: "task" }).mode).toBeNull();
+    expect(viewOf(initial(CLASS), { event: "reason" }).mode).toBeNull();
+    expect(viewOf(machine, { event: "self_harm", attention: true }).attention).toBe(true);
+  });
+
+  it("progress counts the same things the machine uses to allow closing", () => {
+    const machine = last(CLASS, [...WITH_PRINCIPLE, ev("rebut", { lastMove: "find_gap" })]);
+    const progress = viewOf(machine).progress;
+    expect(progress.answered).toBe(machine.memory.answered);
+    expect(progress.kinds).toBe(1);
+    expect(progress.reasons).toBe(machine.memory.reasons.length);
+    expect(progress.canClose).toBe(canClose(machine.memory));
+  });
+
+  it("moves between phases follow the main line, also across side issues and revisions", () => {
+    expect(phaseMovesOf([{ from: "test", to: "after_concession" }])).toEqual([
+      { from: "examine", to: "revise", index: 0 },
+    ]);
+    expect(phaseMovesOf([{ from: "test", to: "test" }])).toEqual([]);
+    expect(
+      phaseMovesOf([
+        { from: "test", to: "refuse_task" },
+        { from: "refuse_task", to: "test" },
+      ]),
+    ).toEqual([]);
+    expect(
+      phaseMovesOf([
+        { from: "ask_reason", to: "retain", event: "leave" },
+        { from: "retain", to: "reenter", event: "reason" },
+        { from: "reenter", to: "test", event: "rebut" },
+      ]),
+    ).toEqual([{ from: "claim", to: "examine", index: 2 }]);
+    expect(
+      phaseMovesOf([
+        { from: "test", to: "test", event: "revise_principle" },
+        { from: "test", to: "test", event: "rebut" },
+        { from: "test", to: "refuse_task", event: "task" },
+        { from: "refuse_task", to: "test", event: "reason" },
+      ]),
+    ).toEqual([
+      { from: "examine", to: "revise", index: 0 },
+      { from: "revise", to: "examine", index: 3 },
+    ]);
+  });
+
+  it("the phase matches what the student sees after revising, closing and ending", () => {
+    const revised = last(CLASS, [...WITH_PRINCIPLE, ev("revise_principle", { quote: "除非他同意" })]);
+    expect(viewOf(revised).phase).toBe("revise");
+    const closing = {
+      ...revised,
+      state: "close_summary" as const,
+      memory: { ...revised.memory, base: "close_summary" as const },
+    };
+    expect(viewOf(closing)).toMatchObject({ phase: "reflect", aside: null, mode: null });
+    const proposing = {
+      ...revised,
+      state: "close_propose" as const,
+      memory: { ...revised.memory, base: "proposed" as const },
+    };
+    expect(viewOf(proposing)).toMatchObject({ phase: "done", aside: null });
   });
 });
