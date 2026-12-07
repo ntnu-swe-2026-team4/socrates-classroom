@@ -470,12 +470,16 @@ export const PreferencesPatchSchema = z
 export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
 export function sanitizePreferences(stored: unknown): Preferences {
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
-  const record: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(stored)) record[key] = value;
+  const entries = new Map(Object.entries(stored));
   const out: Record<string, unknown> = {};
   for (const key of PREFERENCE_KEYS) {
-    const value: unknown = record[key];
+    const value: unknown = entries.get(key);
     if (value === undefined) continue;
+    if (key === "termHistory" && Array.isArray(value)) {
+      const kept = value.filter((entry) => TermQuerySchema.safeParse(entry).success);
+      if (kept.length > 0) out[key] = kept;
+      continue;
+    }
     const parsed = PreferenceValuesSchema.shape[key].safeParse(value);
     if (parsed.success) out[key] = parsed.data;
   }

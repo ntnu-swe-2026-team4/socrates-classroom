@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import type { Env } from "../src/env";
 import { one, run } from "@socrates/lib/d1";
-import { call, cookieOf, str } from "./helpers";
+import { call, callWith, cookieOf, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
@@ -161,17 +162,50 @@ describe("PATCH /api/me/preferences (#678)", () => {
       id: student.id,
       p: JSON.stringify({ voiceVolume: 9, theme: "dark" }),
     });
-    const first = await patch(student.session, { uxSound: true });
-    expect(first.status).toBe(200);
-    const healed = JSON.parse(await preferencesOf(student.id));
-    expect(healed).toEqual({ theme: "dark", uxSound: true });
-    const second = await patch(student.session, { tourSeen: true });
-    expect(await jsonOf(second)).toEqual({ theme: "dark", uxSound: true, tourSeen: true });
+    let seenHeal = false;
+    const racingWrite = async () => {
+      if (seenHeal) return;
+      seenHeal = true;
+      await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+        id: student.id,
+        p: JSON.stringify({ theme: "dark", uxSound: true, tourSeen: true }),
+      });
+    };
+    const proxyDb = Object.create(env.DB, {
+      prepare: {
+        value: (sql: string) => {
+          if (sql.includes("RETURNING preferences") && !seenHeal) void racingWrite();
+          return env.DB.prepare(sql);
+        },
+      },
+    }) as D1Database;
+    const raced = await callWith({ DB: proxyDb }, "/api/me/preferences", {
+      method: "PATCH",
+      headers: { ...json, Cookie: student.session },
+      body: JSON.stringify({ uxSound: true }),
+    });
+    expect(raced.status).toBe(200);
+    expect(await jsonOf(raced)).toEqual({ theme: "dark", uxSound: true, tourSeen: true });
     expect(JSON.parse(await preferencesOf(student.id))).toEqual({
       theme: "dark",
       uxSound: true,
       tourSeen: true,
     });
+  });
+
+  test("enforceUserLimit fails open when the limiter is unreachable (#721)", async () => {
+    const student = await signup(`prefs-failopen-${crypto.randomUUID()}@socrates.tw`);
+    const unavailable: Env["RateLimiter"] = new Proxy(env.RateLimiter, {
+      get() {
+        throw new Error("limiter unavailable");
+      },
+    });
+    const res = await callWith({ RateLimiter: unavailable }, "/api/me/preferences", {
+      method: "PATCH",
+      headers: { ...json, Cookie: student.session },
+      body: JSON.stringify({ tourSeen: true }),
+    });
+    expect(res.status).toBe(200);
   });
 
   test("unverified accounts are gated out of preferences (#234)", async () => {

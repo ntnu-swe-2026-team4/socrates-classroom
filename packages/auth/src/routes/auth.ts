@@ -417,9 +417,13 @@ export function authRoutes(ports: IdentityPorts) {
           }
         }
         const view = sanitizePreferences(stored);
+        const storedKeys = typeof stored === "object" && stored !== null ? Object.keys(stored) : [];
+        const droppedOrChanged =
+          storedKeys.length !== Object.keys(view).length ||
+          storedKeys.some((key) => !(key in view) || JSON.stringify((view as Record<string, unknown>)[key]) !== JSON.stringify((stored as Record<string, unknown>)[key]));
         if (
           updated.preferences &&
-          JSON.stringify(view) !== updated.preferences &&
+          droppedOrChanged &&
           (
             await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
               id: user.id,

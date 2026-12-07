@@ -560,6 +560,18 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({ theme: "dark" });
   });
 
+  it("keeps valid termHistory entries when only some violate the schema", () => {
+    const history = [
+      { term: "正義", at: "2026-12-01T00:00:00.000Z" },
+      { term: "bad", at: "not-a-date" },
+      { term: "德行", at: "2026-12-02T00:00:00.000Z" },
+    ];
+    expect(sanitizePreferences({ theme: "dark", termHistory: history })).toEqual({
+      theme: "dark",
+      termHistory: [history[0], history[2]],
+    });
+  });
+
   it("returns an empty object for non-object input", () => {
     expect(sanitizePreferences(null)).toEqual({});
     expect(sanitizePreferences([1, 2])).toEqual({});
