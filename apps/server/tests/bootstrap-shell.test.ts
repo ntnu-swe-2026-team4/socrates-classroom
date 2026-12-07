@@ -23,6 +23,8 @@ const assetsShell = {
   fetch: async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (url.pathname === "/favicon.ico") return new Response("icon");
+    if (request.method === "HEAD")
+      return new Response(null, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
     return new Response(SHELL, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   },
 };
@@ -133,6 +135,17 @@ describe("SPA shell bootstrap injection", () => {
     });
     const res2 = await navigate(disabled.session);
     expect(await htmlOf(res2)).not.toContain("__PREFS__");
+  });
+
+  test("a logged-in HEAD navigation is not rewritten and does not 503", async () => {
+    const { session } = await signup("bootstrap-head@socrates.tw", JSON.stringify({ theme: "dark" }));
+    const res = await workerFetch(
+      scopedEnv({ ASSETS: assetsShell }),
+      new Request("http://worker.test/classroom", { method: "HEAD", headers: { Cookie: session } }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBeNull();
+    expect(res.headers.get("Content-Length")).toBeNull();
   });
 
   test("root-level asset files pass through without transformation", async () => {

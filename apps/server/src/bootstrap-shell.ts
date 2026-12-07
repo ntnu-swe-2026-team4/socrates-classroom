@@ -53,7 +53,7 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
   const shellPromise = env.ASSETS.fetch(new Request(new URL("/index.html", url)));
   const prefsPromise = injectablePreferences(request, env);
   const [shell, prefs] = await Promise.all([shellPromise, prefsPromise]);
-  if (!shell.ok) return shell;
+  if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD") return shell;
   if (!prefs) {
     return new Response(shell.body, shell);
   }
