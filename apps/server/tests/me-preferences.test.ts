@@ -105,6 +105,20 @@ describe("PATCH /api/me/preferences (#678)", () => {
     expect(await jsonOf(res)).toEqual({ theme: "dark", tourSeen: true });
   });
 
+  test("a stored blob with an out-of-range known value degrades instead of blocking the account", async () => {
+    const student = await signup(`prefs-range-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: JSON.stringify({ voiceVolume: 9, theme: "dark" }),
+    });
+    const got = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(got.status).toBe(200);
+    expect(await jsonOf(got)).toEqual({});
+    const set = await patch(student.session, { uxSound: true });
+    expect(set.status).toBe(200);
+    expect(await jsonOf(set)).toEqual({ uxSound: true });
+  });
+
   test("stamps preferences_updated_at on every write", async () => {
     const student = await signup(`prefs-stamp-${crypto.randomUUID()}@socrates.tw`);
     await patch(student.session, { theme: "dark" });

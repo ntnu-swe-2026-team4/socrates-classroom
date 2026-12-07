@@ -411,7 +411,7 @@ export function authRoutes(ports: IdentityPorts) {
           stored = patch;
         }
       }
-      return c.json(sanitizePreferences(stored));
+      return c.json(sanitizePreferences(stored, patch));
     })
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
       const user = requireUser(c);

@@ -548,7 +548,8 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences({})).toEqual({});
   });
 
-  it("throws validation on stored values that violate the schema", () => {
-    expect(() => sanitizePreferences({ voiceVolume: 9 })).toThrow();
+  it("falls back instead of throwing when stored values violate the schema", () => {
+    expect(sanitizePreferences({ voiceVolume: 9 })).toEqual({});
+    expect(sanitizePreferences({ voiceVolume: 9 }, { theme: "dark" })).toEqual({ theme: "dark" });
   });
 });

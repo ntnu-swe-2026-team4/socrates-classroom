@@ -468,8 +468,9 @@ export const PreferencesPatchSchema = z
   .partial()
   .refine((patch) => Object.keys(patch).length > 0);
 export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
-export function sanitizePreferences(stored: unknown): Preferences {
-  return PreferencesSchema.parse(stored);
+export function sanitizePreferences(stored: unknown, fallback: Preferences = {}): Preferences {
+  const parsed = PreferencesSchema.safeParse(stored);
+  return parsed.success ? parsed.data : fallback;
 }
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),
