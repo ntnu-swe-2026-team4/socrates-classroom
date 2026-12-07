@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { pushPreference } from "@/lib/preferences";
+import { bootstrapTheme } from "@/lib/bootstrapPreferences";
 
 export type Theme = "light" | "dark";
 
@@ -18,12 +19,7 @@ function systemTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function bootstrapTheme(): Theme | undefined {
-  const bootstrap = window.__PREFS__;
-  return bootstrap?.preferences?.theme;
-}
-
-let current: Theme = explicitTheme() ?? bootstrapTheme() ?? systemTheme();
+let current: Theme = bootstrapTheme() ?? explicitTheme() ?? systemTheme();
 
 function apply() {
   document.documentElement.dataset.theme = current;

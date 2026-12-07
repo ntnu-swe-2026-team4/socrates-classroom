@@ -8,10 +8,12 @@
     <script>
       var __theme;
       var __prefs;
+      var __prefsTheme;
       var __accountTheme = null;
       try {
         __prefs = window.__PREFS__;
-        if (__prefs && "theme" in __prefs) __accountTheme = __prefs.theme;
+        __prefsTheme = __prefs?.preferences;
+        if (__prefsTheme && "theme" in __prefsTheme) __accountTheme = __prefsTheme.theme;
       } catch {}
       try {
         __theme = __accountTheme !== null ? __accountTheme : localStorage.getItem("theme");
