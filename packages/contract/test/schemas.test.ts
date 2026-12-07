@@ -9,7 +9,10 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  PreferencesPatchSchema,
+  PreferencesSchema,
   ReportStatusResponseSchema,
+  sanitizePreferences,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentReportSchema,
@@ -508,5 +511,44 @@ describe("lifecycle applied across the wire types", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("PreferencesSchema", () => {
+  it("parses only the preferences an account has stored and ignores unknown keys", () => {
+    expect(PreferencesSchema.parse({ theme: "dark", tourSeen: true, futureKey: 1 })).toEqual({
+      theme: "dark",
+      tourSeen: true,
+    });
+    expect(PreferencesSchema.parse({})).toEqual({});
+  });
+
+  it("rejects out-of-range values", () => {
+    expect(PreferencesSchema.safeParse({ voiceVolume: 1.5 }).success).toBe(false);
+    expect(PreferencesSchema.safeParse({ theme: "sepia" }).success).toBe(false);
+    expect(
+      PreferencesSchema.safeParse({
+        termHistory: Array.from({ length: 31 }, () => ({ term: "x", at: "2026-12-01T00:00:00.000Z" })),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("PreferencesPatchSchema", () => {
+  it("accepts a partial patch and rejects an empty one or unknown keys", () => {
+    expect(PreferencesPatchSchema.parse({ uxSound: true })).toEqual({ uxSound: true });
+    expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
+  });
+});
+
+describe("sanitizePreferences", () => {
+  it("drops keys the current schema does not know and returns only parsed values", () => {
+    expect(sanitizePreferences({ theme: "dark", staleKey: "x" })).toEqual({ theme: "dark" });
+    expect(sanitizePreferences({})).toEqual({});
+  });
+
+  it("throws validation on stored values that violate the schema", () => {
+    expect(() => sanitizePreferences({ voiceVolume: 9 })).toThrow();
   });
 });

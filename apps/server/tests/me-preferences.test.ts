@@ -1,0 +1,141 @@
+import { env } from "cloudflare:workers";
+import { applyD1Migrations } from "cloudflare:test";
+import { beforeAll, describe, expect, inject, test } from "vitest";
+import { one, run } from "@socrates/lib/d1";
+import { call, cookieOf, str } from "./helpers";
+
+const migrations = inject("d1Migrations");
+const json = { "Content-Type": "application/json" };
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, migrations);
+});
+
+const jsonOf = async (res: Response): Promise<Record<string, unknown>> => {
+  const body: Record<string, unknown> = await res.json();
+  return body;
+};
+
+async function signup(email: string): Promise<{ id: string; session: string }> {
+  const res = await call("/api/auth/signup", {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
+  });
+  expect(res.status).toBe(200);
+  const id = str(await res.json(), "id");
+  await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id AND email_verified_at IS NULL", {
+    id,
+    at: new Date().toISOString(),
+  });
+  return { id, session: cookieOf(res) };
+}
+
+const patch = (session: string, body: Record<string, unknown>, ip?: string) =>
+  call("/api/me/preferences", {
+    method: "PATCH",
+    headers: { ...json, Cookie: session, "CF-Connecting-IP": ip ?? "198.51.100.7" },
+    body: JSON.stringify(body),
+  });
+
+const preferencesOf = (id: string): Promise<string> =>
+  one<{ preferences: string }>(env.DB, "SELECT preferences FROM users WHERE id = $id", { id }).then(
+    (row) => row?.preferences ?? "{}",
+  );
+
+describe("GET /api/me/preferences (#678)", () => {
+  test("returns an empty object for an account that never stored preferences", async () => {
+    const student = await signup(`prefs-read-${crypto.randomUUID()}@socrates.tw`);
+    const res = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(res.status).toBe(200);
+    expect(await jsonOf(res)).toEqual({});
+  });
+
+  test("requires a session", async () => {
+    const res = await call("/api/me/preferences");
+    expect(res.status).toBe(401);
+    expect(str(await jsonOf(res), "code")).toBe("unauthorized");
+  });
+
+  test("drops stored keys the current schema does not know", async () => {
+    const student = await signup(`prefs-legacy-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: JSON.stringify({ theme: "dark", abandonedKey: [1, 2] }),
+    });
+    const res = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(res.status).toBe(200);
+    expect(await jsonOf(res)).toEqual({ theme: "dark" });
+  });
+});
+
+describe("PATCH /api/me/preferences (#678)", () => {
+  test("merges per field and returns the full stored preferences", async () => {
+    const student = await signup(`prefs-merge-${crypto.randomUUID()}@socrates.tw`);
+    const first = await patch(student.session, { theme: "dark" });
+    expect(first.status).toBe(200);
+    expect(await jsonOf(first)).toEqual({ theme: "dark" });
+    const second = await patch(student.session, { uxSound: true });
+    expect(await jsonOf(second)).toEqual({ theme: "dark", uxSound: true });
+  });
+
+  test("rejects an empty patch, unknown keys, and out-of-range values with 422", async () => {
+    const student = await signup(`prefs-validation-${crypto.randomUUID()}@socrates.tw`);
+    expect((await patch(student.session, {})).status).toBe(422);
+    expect((await patch(student.session, { futureKey: 1 })).status).toBe(422);
+    expect((await patch(student.session, { voiceVolume: 7 })).status).toBe(422);
+  });
+
+  test("never lets an invalid stored blob poison a patch response", async () => {
+    const student = await signup(`prefs-poison-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: '{"theme":"dark"',
+    });
+    const res = await patch(student.session, { uxSound: true });
+    expect(res.status).toBe(200);
+    expect(await jsonOf(res)).toEqual({ uxSound: true });
+  });
+
+  test("keeps other fields when an invalid patch arrives after a valid one", async () => {
+    const student = await signup(`prefs-rollback-${crypto.randomUUID()}@socrates.tw`);
+    await patch(student.session, { theme: "dark", tourSeen: true });
+    expect((await patch(student.session, { termHistory: "bogus" })).status).toBe(422);
+    const res = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(await jsonOf(res)).toEqual({ theme: "dark", tourSeen: true });
+  });
+
+  test("stamps preferences_updated_at on every write", async () => {
+    const student = await signup(`prefs-stamp-${crypto.randomUUID()}@socrates.tw`);
+    await patch(student.session, { theme: "dark" });
+    const row = await one<{ preferences_updated_at: string | null }>(
+      env.DB,
+      "SELECT preferences_updated_at FROM users WHERE id = $id",
+      { id: student.id },
+    );
+    expect(row?.preferences_updated_at).not.toBeNull();
+  });
+
+  test("is rate limited per IP", async () => {
+    const student = await signup(`prefs-limit-${crypto.randomUUID()}@socrates.tw`);
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i += 1)
+      statuses.push((await patch(student.session, { tourSeen: true }, "203.0.113.77")).status);
+    expect(statuses).toContain(429);
+  });
+});
+
+describe("preferences persistence (#678)", () => {
+  test("signup starts with no stored preferences", async () => {
+    const student = await signup(`prefs-blank-${crypto.randomUUID()}@socrates.tw`);
+    expect(await preferencesOf(student.id)).toBe("{}");
+  });
+
+  test("does not leak preferences across accounts", async () => {
+    const a = await signup(`prefs-a-${crypto.randomUUID()}@socrates.tw`);
+    const b = await signup(`prefs-b-${crypto.randomUUID()}@socrates.tw`);
+    await patch(a.session, { theme: "dark" });
+    const res = await call("/api/me/preferences", { headers: { Cookie: b.session } });
+    expect(await jsonOf(res)).toEqual({});
+  });
+});

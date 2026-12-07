@@ -193,6 +193,21 @@ interface User {
 - 信件連結：新址驗證 `PUBLIC_BASE_URL/verify-email#change=<token>`、舊址取消 `PUBLIC_BASE_URL/verify-email#cancel=<token>`（與 §2.3 註冊驗證同一頁，fragment 鍵區分）
 - **佔用窗口**：`signup`／`register`／`/me/identities/email` 的 `email_taken` 判斷含「他人 `pending_email` 在 30 分鐘窗口内」，窗口過后佔用失效（模型語意見 [`accounts.md`](../architecture/accounts.md) §8）
 
+### 2.7 介面偏好（#678）
+
+介面設定（主題、朗讀、音量、聲線、音效、版面、查詢紀錄、新手教學等）以帳號為單一真相，存在 `users.preferences`（JSON blob，`PreferencesSchema` 型別化欄位）；瀏覽器端只作快取。儲存語意：
+
+- **GET 只回存過的欄位**：`{}` 表示帳號從未寫過任何偏好；缺欄位＝該欄位從未設定過（非預設值），前端靠這個區別決定是否把瀏覽器原本的值搬上帳號。未來任何人都 MUST NOT 在 GET 補預設值或加其他欄位，否則破壞「缺欄位」判斷。
+- **PATCH 逐欄位覆蓋合併**：body 用 `PreferencesPatchSchema`（strict、至少一欄），不認得的欄位或型別／範圍錯誤 → 422 `validation`；回傳合併後完整的 `Preferences`。合併在單一 SQL（`json_patch`）完成，兩個分頁同時寫入時逐欄位 last-write-wins，不會整包互相蓋掉。
+- **伺服器端 re-validate**：讀出與合併後都以 `sanitizePreferences`（`PreferencesSchema` 非 strict 解析）過濾——存量資料裡不認得的欄位直接丟掉，schema 外欄位不會回傳給前端；stored blob 損壞（非 JSON 或非 object）時 PATCH 以本次 patch 為基底重建。
+- **`termHistory` 為陣列整包 LWW**：合併以整個陣列為單位（JSON merge patch 語意），兩台裝置各自查詢時後寫者整包覆蓋——accepted risk，詳 PR 設計審查。
+- 寫入同時蓋 `users.preferences_updated_at`（診斷與未來衝突偵測用）；限流 `preferences-update` 60/min（依「整班 30 人同時登入、每人首登寫回一次」估算，一般單人 <12/min）。
+
+| Operation                                   | 說明                                                                                                                                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/me/preferences` → `Preferences`   | requireUser；只回帳號存過的欄位，未存過回 `{}`；讀出以 `sanitizePreferences` 過濾 schema 外欄位                                                                                                                      |
+| `PATCH /api/me/preferences` → `Preferences` | requireUser；`PreferencesPatchSchema` 驗證（strict、空 body → 422 `validation`）；`json_patch` 單句合併（stored 非 JSON／非 object 時以 patch 重建）；回傳合併後完整 `Preferences`；限流 `preferences-update` 60/min |
+
 ## 3. 入場（唯一閘門，#66/#70）
 
 | Operation                                                    | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

@@ -437,6 +437,40 @@ export const ProfileUpdateInputSchema = z
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateInputSchema>;
+export const TERM_HISTORY_LIMIT = 30;
+export const TermQuerySchema = z.object({
+  term: z.string().trim().min(1).max(30),
+  at: z.iso.datetime(),
+});
+export type TermQuery = z.infer<typeof TermQuerySchema>;
+const preferenceFields = {
+  theme: z.enum(["light", "dark"]),
+  companionVisible: z.boolean(),
+  companionMuted: z.boolean(),
+  voiceVolume: z.number().min(0).max(1),
+  voiceStyle: z.enum(["elder", "natural"]),
+  uxSound: z.boolean(),
+  chatSidebarOpen: z.boolean(),
+  companionPanelOpen: z.boolean(),
+  companionPanelY: z.number().min(0).max(1),
+  termHistory: z.array(TermQuerySchema).max(TERM_HISTORY_LIMIT),
+  changelogSeen: z.string().min(1).max(32),
+  tourSeen: z.boolean(),
+};
+export const PreferenceValuesSchema = z.object(preferenceFields);
+export type PreferenceValues = z.infer<typeof PreferenceValuesSchema>;
+export type PreferenceKey = keyof PreferenceValues;
+export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
+export const PreferencesSchema = PreferenceValuesSchema.partial();
+export type Preferences = z.infer<typeof PreferencesSchema>;
+export const PreferencesPatchSchema = z
+  .strictObject(preferenceFields)
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0);
+export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
+export function sanitizePreferences(stored: unknown): Preferences {
+  return PreferencesSchema.parse(stored);
+}
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),
   name: z.string().trim().max(80).optional(),

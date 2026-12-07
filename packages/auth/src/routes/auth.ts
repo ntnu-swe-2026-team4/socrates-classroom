@@ -16,10 +16,12 @@ import {
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  PreferencesPatchSchema,
   ProfileUpdateInputSchema,
   ReauthPasswordInputSchema,
   RegisterInputSchema,
   SignupInputSchema,
+  sanitizePreferences,
   type BindEmailResult,
   type ErrorCode,
   type Lang,
@@ -367,6 +369,49 @@ export function authRoutes(ports: IdentityPorts) {
       });
       if (!row) fail(404, "not_found");
       return c.json(profileOf(row));
+    })
+    .get("/me/preferences", async (c) => {
+      const user = requireUser(c);
+      const row = await one<{ preferences: string | null }>(c.env.DB, "SELECT preferences FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      if (!row) fail(404, "not_found");
+      let stored: unknown = {};
+      if (row.preferences) {
+        try {
+          stored = JSON.parse(row.preferences);
+        } catch {
+          stored = {};
+        }
+      }
+      return c.json(sanitizePreferences(stored));
+    })
+    .patch("/me/preferences", rateLimit("preferences-update", 60), validateJson(PreferencesPatchSchema), async (c) => {
+      const user = requireUser(c);
+      const patch = c.req.valid("json");
+      const updated = await one<{ preferences: string | null }>(
+        c.env.DB,
+        `UPDATE users
+         SET preferences = CASE
+           WHEN json_valid(preferences) AND json_type(preferences) = 'object'
+           THEN json_patch(preferences, $patch)
+           ELSE $patch
+         END,
+             preferences_updated_at = $now
+         WHERE id = $id
+         RETURNING preferences`,
+        { id: user.id, patch: JSON.stringify(patch), now: nowIso() },
+      );
+      if (!updated) fail(404, "not_found");
+      let stored: unknown = patch;
+      if (updated.preferences) {
+        try {
+          stored = JSON.parse(updated.preferences);
+        } catch {
+          stored = patch;
+        }
+      }
+      return c.json(sanitizePreferences(stored));
     })
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
       const user = requireUser(c);
