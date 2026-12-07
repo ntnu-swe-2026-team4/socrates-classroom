@@ -385,14 +385,14 @@ export function authRoutes(ports: IdentityPorts) {
           stored = {};
         }
       }
-      const view = sanitizePreferences(stored);
-      if (JSON.stringify(view) !== row.preferences) {
+      const { preferences, dirty } = sanitizePreferences(stored);
+      if (dirty) {
         await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
           id: user.id,
-          p: JSON.stringify(view),
+          p: JSON.stringify(preferences),
         });
       }
-      return c.json(view);
+      return c.json(preferences);
     })
     .patch(
       "/me/preferences",
@@ -401,7 +401,7 @@ export function authRoutes(ports: IdentityPorts) {
       async (c) => {
         const user = requireUser(c);
         const patch = c.req.valid("json");
-        const canonical = JSON.stringify(sanitizePreferences(patch));
+        const { preferences: canonical } = sanitizePreferences(patch);
         const updated = await one<{ preferences: string | null }>(
           c.env.DB,
           `UPDATE users
@@ -413,7 +413,7 @@ export function authRoutes(ports: IdentityPorts) {
              preferences_updated_at = $now
          WHERE id = $id
          RETURNING preferences`,
-          { id: user.id, patch: canonical, now: nowIso() },
+          { id: user.id, patch: JSON.stringify(canonical), now: nowIso() },
         );
         if (!updated) fail(404, "not_found");
         let stored: unknown = {};
@@ -424,7 +424,8 @@ export function authRoutes(ports: IdentityPorts) {
             stored = {};
           }
         }
-        return c.json(sanitizePreferences(stored));
+        const { preferences } = sanitizePreferences(stored);
+        return c.json(preferences);
       },
     )
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {

@@ -443,6 +443,7 @@ export const TermQuerySchema = z.object({
   at: z.iso.datetime(),
 });
 export type TermQuery = z.infer<typeof TermQuerySchema>;
+const TermQueryWriteSchema = TermQuerySchema.strict();
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
   companionVisible: z.boolean(),
@@ -466,7 +467,7 @@ export type Preferences = z.infer<typeof PreferencesSchema>;
 export const PreferencesPatchSchema = z
   .strictObject({
     ...preferenceFields,
-    termHistory: z.array(TermQuerySchema.strict()).max(TERM_HISTORY_LIMIT),
+    termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
   })
   .partial()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined));
@@ -474,24 +475,32 @@ export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
 const PREFERENCE_ENTRY_SCHEMAS: Partial<Record<PreferenceKey, z.ZodType>> = {
   termHistory: TermQuerySchema,
 };
-export function sanitizePreferences(stored: unknown): Preferences {
-  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
+export function sanitizePreferences(stored: unknown): { preferences: Preferences; dirty: boolean } {
+  if (stored === undefined) return { preferences: {}, dirty: false };
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return { preferences: {}, dirty: true };
   const entries = new Map(Object.entries(stored));
-  const out: Record<string, unknown> = {};
+  const preferences: Record<string, unknown> = {};
+  const keySet = new Set<string>(PREFERENCE_KEYS);
+  let dirty = [...entries.keys()].some((key) => !keySet.has(key));
   for (const key of PREFERENCE_KEYS) {
-    const field: z.ZodType = PreferenceValuesSchema.shape[key];
     const value: unknown = entries.get(key);
     if (value === undefined) continue;
     const entrySchema: z.ZodType | undefined = PREFERENCE_ENTRY_SCHEMAS[key];
-    if (entrySchema && Array.isArray(value)) {
+    if (Array.isArray(value) && entrySchema) {
       const kept = value.filter((entry) => entrySchema.safeParse(entry).success);
-      if (kept.length > 0) out[key] = kept;
+      if (kept.length > 0) preferences[key] = kept;
+      dirty ||= kept.length !== value.length;
       continue;
     }
-    const parsed = field.safeParse(value);
-    if (parsed.success) out[key] = parsed.data;
+    const parsed = PreferenceValuesSchema.shape[key].safeParse(value);
+    if (parsed.success) {
+      preferences[key] = parsed.data;
+      dirty ||= JSON.stringify(parsed.data) !== JSON.stringify(value);
+    } else {
+      dirty = true;
+    }
   }
-  return out;
+  return { preferences, dirty };
 }
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),

@@ -552,13 +552,23 @@ describe("PreferencesPatchSchema", () => {
 });
 
 describe("sanitizePreferences", () => {
-  it("drops keys the current schema does not know and returns only parsed values", () => {
-    expect(sanitizePreferences({ theme: "dark", staleKey: "x" })).toEqual({ theme: "dark" });
-    expect(sanitizePreferences({})).toEqual({});
+  it("drops unknown keys and reports whether the input needed canonicalization", () => {
+    expect(sanitizePreferences({ theme: "dark", staleKey: "x" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
+    expect(sanitizePreferences({ theme: "dark", tourSeen: true })).toEqual({
+      preferences: { theme: "dark", tourSeen: true },
+      dirty: false,
+    });
+    expect(sanitizePreferences({})).toEqual({ preferences: {}, dirty: false });
   });
 
   it("keeps valid sibling keys when one stored value violates the schema", () => {
-    expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({ theme: "dark" });
+    expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
   });
 
   it("keeps valid termHistory entries when only some violate the schema", () => {
@@ -568,21 +578,28 @@ describe("sanitizePreferences", () => {
       { term: "德行", at: "2026-12-02T00:00:00.000Z" },
     ];
     expect(sanitizePreferences({ theme: "dark", termHistory: history })).toEqual({
-      theme: "dark",
-      termHistory: [history[0], history[2]],
+      preferences: {
+        theme: "dark",
+        termHistory: [history[0], history[2]],
+      },
+      dirty: true,
     });
   });
 
   it("is immune to prototype-chain keys in stored blobs", () => {
     const poisoned = JSON.parse('{"__proto__":{"theme":"dark"},"constructor":"x","theme":"dark"}');
-    expect(sanitizePreferences(poisoned)).toEqual({ theme: "dark" });
-    expect(sanitizePreferences(JSON.parse('{"__proto__":{"theme":"dark"}}'))).toEqual({});
+    expect(sanitizePreferences(poisoned)).toEqual({ preferences: { theme: "dark" }, dirty: true });
+    expect(sanitizePreferences(JSON.parse('{"__proto__":{"theme":"dark"}}'))).toEqual({
+      preferences: {},
+      dirty: true,
+    });
     expect(() => sanitizePreferences(JSON.parse('{"__proto__":{"frozen":1},"theme":"dark"}'))).not.toThrow();
   });
 
-  it("returns an empty object for non-object input", () => {
-    expect(sanitizePreferences(null)).toEqual({});
-    expect(sanitizePreferences([1, 2])).toEqual({});
-    expect(sanitizePreferences("junk")).toEqual({});
+  it("treats non-object input as dirty empty", () => {
+    expect(sanitizePreferences(null)).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
   });
 });
