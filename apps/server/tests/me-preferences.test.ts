@@ -119,6 +119,64 @@ describe("GET /api/me/preferences (#678)", () => {
     expect(await storedPreferences(student.id)).toEqual({ theme: "dark", uxSound: true });
   });
 
+  test("a heal racing a committed concurrent write does not clobber it (CAS discriminated)", async () => {
+    const student = await signup(`prefs-cas-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: '{"__proto__":{"theme":"dark"},"theme":"dark","stale":1}',
+    });
+    let announceHeal: () => void = () => {};
+    const healArrived = new Promise<void>((resolve) => {
+      announceHeal = resolve;
+    });
+    let releaseHeal: () => void = () => {};
+    const healReleased = new Promise<void>((resolve) => {
+      releaseHeal = resolve;
+    });
+    const gatedDb: Env["DB"] = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop !== "prepare") return Reflect.get(target, prop, target);
+        return (query: string) => {
+          const stmt = Reflect.get(target, "prepare", target).call(target, query);
+          const isHealWrite = query.includes("UPDATE users SET preferences = ? WHERE id = ? AND preferences = ?");
+          return isHealWrite
+            ? new Proxy(stmt, {
+                get(stmtTarget, stmtProp) {
+                  if (stmtProp !== "bind") return Reflect.get(stmtTarget, stmtProp, stmtTarget);
+                  return (...params: unknown[]) => {
+                    const bound = Reflect.get(stmtTarget, "bind", stmtTarget).apply(stmtTarget, params);
+                    return new Proxy(bound, {
+                      get(boundTarget, boundProp) {
+                        if (boundProp !== "run") return Reflect.get(boundTarget, boundProp, boundTarget);
+                        return async () => {
+                          announceHeal();
+                          await healReleased;
+                          return Reflect.get(boundTarget, "run", boundTarget).call(boundTarget);
+                        };
+                      },
+                    });
+                  };
+                },
+              })
+            : stmt;
+        };
+      },
+    });
+    const racingGet = callWith({ DB: gatedDb }, "/api/me/preferences", { headers: { Cookie: student.session } });
+    await healArrived;
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: '{"theme":"light"}',
+    });
+    releaseHeal();
+    const res = await racingGet;
+    expect(res.status).toBe(200);
+    expect(await jsonOf(res)).toEqual({ theme: "dark" });
+    expect(await storedPreferences(student.id)).toEqual({ theme: "light" });
+    expect(await jsonOf(await get(student.session))).toEqual({ theme: "light" });
+    expect(await storedPreferences(student.id)).toEqual({ theme: "light" });
+  });
+
   test("malformed and non-object stored columns behave as empty", async () => {
     const student = await signup(`prefs-shape-${crypto.randomUUID()}@socrates.tw`);
     for (const blob of ['{"theme":"dark"', "[1,2]", "null", "42", '"str"']) {
