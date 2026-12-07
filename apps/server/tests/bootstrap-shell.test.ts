@@ -33,7 +33,11 @@ beforeAll(async () => {
   await applyD1Migrations(env.DB, migrations);
 });
 
-async function signup(email: string, stored?: string): Promise<{ id: string; session: string }> {
+async function signup(
+  email: string,
+  stored?: string,
+  opts: { verify?: boolean } = {},
+): Promise<{ id: string; session: string }> {
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: { ...json, "CF-Connecting-IP": "198.51.100.7" },
@@ -41,10 +45,12 @@ async function signup(email: string, stored?: string): Promise<{ id: string; ses
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
-  await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", {
-    id,
-    at: new Date().toISOString(),
-  });
+  if (opts.verify !== false) {
+    await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", {
+      id,
+      at: new Date().toISOString(),
+    });
+  }
   if (stored !== undefined) {
     await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", { id, p: stored });
   }
@@ -85,15 +91,9 @@ describe("SPA shell bootstrap injection", () => {
   });
 
   test("poisoned stored blob is sanitized before injection", async () => {
-    const { id, session } = await signup(
-      "bootstrap-poison@socrates.tw",
-      JSON.stringify({
-        theme: "dark",
-        __proto__: { x: 1 },
-        evil: "yes",
-        termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z", junk: 1 }],
-      }),
-    );
+    const rawBlob =
+      '{"__proto__":{"x":1},"theme":"dark","evil":"yes","termHistory":[{"term":"dp","at":"2026-12-07T00:00:00.000Z","junk":1}]}';
+    const { id, session } = await signup("bootstrap-poison@socrates.tw", rawBlob);
     const res = await navigate(session);
     const html = await htmlOf(res);
     const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
@@ -103,6 +103,15 @@ describe("SPA shell bootstrap injection", () => {
       termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }],
     });
     expect(html).not.toContain("evil");
+  });
+
+  test("an email-unverified session is not injected (#437 gate consistency)", async () => {
+    const { session } = await signup("bootstrap-unverified@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      verify: false,
+    });
+    const res = await navigate(session);
+    expect(res.status).toBe(200);
+    expect(await htmlOf(res)).not.toContain("__PREFS__");
   });
 
   test("script-tag-breaking and non-ASCII characters are unicode-escaped", async () => {

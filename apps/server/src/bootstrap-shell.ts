@@ -27,7 +27,7 @@ async function injectablePreferences(
   try {
     const token = cookieValue(request.headers.get("Cookie") ?? "", SESSION_COOKIE);
     const session = await lookupSession(env, token);
-    if (session.kind !== "ok") return null;
+    if (session.kind !== "ok" || !session.session.user.emailVerified) return null;
     const row = await env.DB.prepare("SELECT preferences FROM users WHERE id = $id")
       .bind(session.session.user.id)
       .first<{ preferences: string | null }>();
@@ -68,11 +68,7 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
       },
     })
     .transform(shell);
-  return new Response(injected.body, {
-    status: shell.status,
-    headers: new Headers({
-      "Content-Type": shell.headers.get("Content-Type") ?? "text/html; charset=utf-8",
-      "Cache-Control": "private, no-store",
-    }),
-  });
+  const headers = new Headers(shell.headers);
+  headers.set("Cache-Control", "private, no-store");
+  return new Response(injected.body, { status: shell.status, headers });
 }
