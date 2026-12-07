@@ -18,7 +18,12 @@ function systemTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-let current: Theme = explicitTheme() ?? systemTheme();
+function bootstrapTheme(): Theme | undefined {
+  const bootstrap = window.__PREFS__;
+  return bootstrap?.preferences?.theme;
+}
+
+let current: Theme = explicitTheme() ?? bootstrapTheme() ?? systemTheme();
 
 function apply() {
   document.documentElement.dataset.theme = current;

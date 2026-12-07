@@ -10,7 +10,14 @@ describe("cloudflare config shape", () => {
     for (const mode of ["production", "dev"] as const) {
       const { assets } = cfConfig({ isPreview: false, mode }).worker;
       expect(assets?.notFoundHandling).toBe("single-page-application");
-      expect(assets?.runWorkerFirst).toEqual(["/*", "!/assets/*"]);
+      expect(assets?.runWorkerFirst).toEqual(["/*", "!/assets/*", "!/sounds/*", "!/story/*"]);
+    }
+  });
+
+  it("declares the ASSETS binding so the worker can fetch the shell (#720)", () => {
+    for (const mode of ["production", "dev"] as const) {
+      const { env } = cfConfig({ isPreview: false, mode }).worker;
+      expect(env.ASSETS).toMatchObject({ type: "assets" });
     }
   });
 

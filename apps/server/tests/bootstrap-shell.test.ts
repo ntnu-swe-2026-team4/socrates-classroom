@@ -60,15 +60,15 @@ const navigate = (session: string | undefined, path = "/classroom") =>
 const htmlOf = async (res: Response): Promise<string> => await res.text();
 
 describe("SPA shell bootstrap injection", () => {
-  test("authenticated navigation injects canonical preferences into <head> before the theme script", async () => {
-    const { session } = await signup("bootstrap-dark@socrates.tw", JSON.stringify({ theme: "dark" }));
+  test("authenticated navigation injects the owner-scoped canonical preferences before the theme script", async () => {
+    const { id, session } = await signup("bootstrap-dark@socrates.tw", JSON.stringify({ theme: "dark" }));
     const res = await navigate(session);
     expect(res.status).toBe(200);
     const html = await htmlOf(res);
     const match = html.match(/window\.__PREFS__=([^<]+)<\/script>/);
     expect(match?.[1]).toBeTypeOf("string");
-    const prefs = JSON.parse(match?.[1] ?? "");
-    expect(prefs).toEqual({ theme: "dark" });
+    const payload = JSON.parse(match?.[1] ?? "");
+    expect(payload).toEqual({ userId: id, preferences: { theme: "dark" } });
     expect(html.indexOf("__PREFS__")).toBeLessThan(html.indexOf("localStorage.getItem"));
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
@@ -83,7 +83,7 @@ describe("SPA shell bootstrap injection", () => {
   });
 
   test("poisoned stored blob is sanitized before injection", async () => {
-    const { session } = await signup(
+    const { id, session } = await signup(
       "bootstrap-poison@socrates.tw",
       JSON.stringify({
         theme: "dark",
@@ -94,20 +94,30 @@ describe("SPA shell bootstrap injection", () => {
     );
     const res = await navigate(session);
     const html = await htmlOf(res);
-    const prefs = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
-    expect(prefs).toEqual({ theme: "dark", termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }] });
+    const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    expect(payload.userId).toBe(id);
+    expect(payload.preferences).toEqual({
+      theme: "dark",
+      termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }],
+    });
     expect(html).not.toContain("evil");
   });
 
-  test("script-tag-breaking characters are unicode-escaped", async () => {
+  test("script-tag-breaking and non-ASCII characters are unicode-escaped", async () => {
+    const term = "</script>&正義";
     const { session } = await signup(
       "bootstrap-xss@socrates.tw",
-      JSON.stringify({ termHistory: [{ term: "</script><script>alert(1)</script>", at: "2026-12-07T00:00:00.000Z" }] }),
+      JSON.stringify({ termHistory: [{ term, at: "2026-12-07T00:00:00.000Z" }] }),
     );
     const res = await navigate(session);
     const html = await htmlOf(res);
-    expect(html).not.toContain("</script><script>alert(1)");
+    expect(html).not.toContain("<script>alert(1)");
     expect((html.match(/<script>/g) ?? []).length).toBe(2);
+    const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    expect(payload.preferences.termHistory[0]?.term).toBe(term);
+    expect(html.slice(html.indexOf("__PREFS__"), html.indexOf("</script>", html.indexOf("__PREFS__")))).toMatch(
+      /^[\x20-\x7e]*$/,
+    );
   });
 
   test("stale and disabled sessions fall back to the raw shell", async () => {
@@ -130,7 +140,7 @@ describe("SPA shell bootstrap injection", () => {
     expect(await res.text()).toBe("icon");
   });
 
-  test("bootstrap failure still returns the shell", async () => {
+  test("shell fetch failure serves an HTML retry page, not JSON", async () => {
     const broken = {
       fetch: async (): Promise<Response> => {
         throw new Error("assets down");
@@ -141,6 +151,8 @@ describe("SPA shell bootstrap injection", () => {
       scopedEnv({ ASSETS: broken }),
       new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
     );
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Content-Type")).toContain("text/html");
+    expect(await res.text()).toContain("重新整理");
   });
 });

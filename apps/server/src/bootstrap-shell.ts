@@ -9,15 +9,21 @@ function escapeJsonForScript(json: string): string {
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+    .replace(/[^\x20-\x7e]/g, (char) => {
+      const hex = char.charCodeAt(0).toString(16).padStart(4, "0");
+      return `\\u${hex}`;
+    });
 }
 
-export function bootstrapScript(preferences: Preferences): string {
-  return `<script>${PREFS_GLOBAL}=${escapeJsonForScript(JSON.stringify(preferences))}</script>`;
+export function bootstrapScript(userId: string, preferences: Preferences): string {
+  const payload = escapeJsonForScript(JSON.stringify({ userId, preferences }));
+  return `<script>${PREFS_GLOBAL}=${payload}</script>`;
 }
 
-async function injectablePreferences(request: Request, env: Env): Promise<Preferences | null> {
+async function injectablePreferences(
+  request: Request,
+  env: Env,
+): Promise<{ userId: string; preferences: Preferences } | null> {
   try {
     const token = cookieValue(request.headers.get("Cookie") ?? "", SESSION_COOKIE);
     const session = await lookupSession(env, token);
@@ -27,7 +33,10 @@ async function injectablePreferences(request: Request, env: Env): Promise<Prefer
       .first<{ preferences: string | null }>();
     if (!row) return null;
     try {
-      return sanitizePreferences(row.preferences ? JSON.parse(row.preferences) : undefined).preferences;
+      return {
+        userId: session.session.user.id,
+        preferences: sanitizePreferences(row.preferences ? JSON.parse(row.preferences) : undefined).preferences,
+      };
     } catch {
       return null;
     }
@@ -48,11 +57,13 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
   if (!prefs) {
     return new Response(shell.body, shell);
   }
-  const script = bootstrapScript(prefs);
+  const script = bootstrapScript(prefs.userId, prefs.preferences);
   const injected = new HTMLRewriter()
-    .on("head", {
+    .on("script", {
       element(el) {
-        el.prepend(script, { html: true });
+        if (el.getAttribute("type") === null && el.hasAttribute("src") === false) {
+          el.before(script, { html: true });
+        }
       },
     })
     .transform(shell);

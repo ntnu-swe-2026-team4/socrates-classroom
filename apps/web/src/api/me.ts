@@ -12,7 +12,7 @@ export const meQueryOptions = queryOptions({
 export function preferencesQueryOptions(userId: string) {
   return queryOptions({
     queryKey: ["me", "preferences", userId],
-    queryFn: () => bootstrapPreferences() ?? api.preferences(),
+    queryFn: () => bootstrapPreferences(userId) ?? api.preferences(),
     staleTime: Infinity,
     retry: false,
   });

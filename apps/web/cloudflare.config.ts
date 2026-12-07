@@ -37,6 +37,7 @@ export default defineConfig(({ mode }) => {
       observability: { enabled: true },
       triggers: [triggers.scheduled({ schedule: "* * * * *" })],
       env: {
+        ASSETS: bindings.assets(),
         DB: bindings.d1({ name: target.d1Name, id: target.d1Id }),
         AVATARS: bindings.r2({ name: target.r2Name }),
         ...(local.CF_REMOTE_AI === "true" || process.env.CF_REMOTE_AI === "true"
@@ -77,7 +78,7 @@ export default defineConfig(({ mode }) => {
       },
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/*", "!/assets/*"],
+        runWorkerFirst: ["/*", "!/assets/*", "!/sounds/*", "!/story/*"],
       },
       domains: [target.domain],
       exports: {
