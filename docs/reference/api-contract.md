@@ -201,7 +201,7 @@ interface User {
 - **PATCH 逐欄位覆蓋合併**：body 用 `PreferencesPatchSchema`（strict、至少一欄），不認得的欄位或型別／範圍錯誤 → 422 `validation`；回傳合併後完整的 `Preferences`。合併在單一 SQL（`json_patch`）完成，兩個分頁同時寫入時逐欄位 last-write-wins，不會整包互相蓋掉。
 - **伺服器端 re-validate**：讀出與合併後都以 `sanitizePreferences`（`PreferencesSchema` 非 strict 解析）過濾——存量資料裡不認得的欄位直接丟掉，schema 外欄位不會回傳給前端；stored blob 損壞（非 JSON 或非 object）時 PATCH 以本次 patch 為基底重建。
 - **`termHistory` 為陣列整包 LWW**：合併以整個陣列為單位（JSON merge patch 語意），兩台裝置各自查詢時後寫者整包覆蓋——accepted risk，詳 PR 設計審查。
-- 寫入同時蓋 `users.preferences_updated_at`（診斷與未來衝突偵測用）；限流 `preferences-update` 60/min（依「整班 30 人同時登入、每人首登寫回一次」估算，一般單人 <12/min）。
+- 寫入同時蓋 `users.preferences_updated_at`（診斷與未來衝突偵測用）；限流 `preferences-update` 15/min per-user（`enforceUserLimit`，以 userId 分片到 RateLimiter DO；大型學校共用 NAT 時不互相誤傷，見 #721）。一般單人 <12/min（前端合併連續操作）。
 
 | Operation                                   | 說明                                                                                                                                                                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

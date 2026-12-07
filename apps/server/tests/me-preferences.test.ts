@@ -130,12 +130,15 @@ describe("PATCH /api/me/preferences (#678)", () => {
     expect(row?.preferences_updated_at).not.toBeNull();
   });
 
-  test("is rate limited per IP", async () => {
-    const student = await signup(`prefs-limit-${crypto.randomUUID()}@socrates.tw`);
+  test("is rate limited per user, not per IP (#721)", async () => {
+    const a = await signup(`prefs-limit-a-${crypto.randomUUID()}@socrates.tw`);
+    const b = await signup(`prefs-limit-b-${crypto.randomUUID()}@socrates.tw`);
     const statuses: number[] = [];
-    for (let i = 0; i < 61; i += 1)
-      statuses.push((await patch(student.session, { tourSeen: true }, "203.0.113.77")).status);
-    expect(statuses).toContain(429);
+    for (let i = 0; i < 16; i += 1) statuses.push((await patch(a.session, { tourSeen: true }, "203.0.113.77")).status);
+    expect(statuses[14]).toBe(200);
+    expect(statuses[15]).toBe(429);
+    const otherUser = await patch(b.session, { tourSeen: true }, "203.0.113.77");
+    expect(otherUser.status).toBe(200);
   });
 });
 

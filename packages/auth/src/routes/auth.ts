@@ -67,6 +67,7 @@ import {
   allowIdentifier,
   clearIdentifierLimit,
   enforceIpLimit,
+  enforceUserLimit,
   fail,
   failLimited,
   langOf,
@@ -386,12 +387,16 @@ export function authRoutes(ports: IdentityPorts) {
       }
       return c.json(sanitizePreferences(stored));
     })
-    .patch("/me/preferences", rateLimit("preferences-update", 60), validateJson(PreferencesPatchSchema), async (c) => {
-      const user = requireUser(c);
-      const patch = c.req.valid("json");
-      const updated = await one<{ preferences: string | null }>(
-        c.env.DB,
-        `UPDATE users
+    .patch(
+      "/me/preferences",
+      enforceUserLimit("preferences-update", 15),
+      validateJson(PreferencesPatchSchema),
+      async (c) => {
+        const user = requireUser(c);
+        const patch = c.req.valid("json");
+        const updated = await one<{ preferences: string | null }>(
+          c.env.DB,
+          `UPDATE users
          SET preferences = CASE
            WHEN json_valid(preferences) AND json_type(preferences) = 'object'
            THEN json_patch(preferences, $patch)
@@ -400,19 +405,20 @@ export function authRoutes(ports: IdentityPorts) {
              preferences_updated_at = $now
          WHERE id = $id
          RETURNING preferences`,
-        { id: user.id, patch: JSON.stringify(patch), now: nowIso() },
-      );
-      if (!updated) fail(404, "not_found");
-      let stored: unknown = patch;
-      if (updated.preferences) {
-        try {
-          stored = JSON.parse(updated.preferences);
-        } catch {
-          stored = patch;
+          { id: user.id, patch: JSON.stringify(patch), now: nowIso() },
+        );
+        if (!updated) fail(404, "not_found");
+        let stored: unknown = patch;
+        if (updated.preferences) {
+          try {
+            stored = JSON.parse(updated.preferences);
+          } catch {
+            stored = patch;
+          }
         }
-      }
-      return c.json(sanitizePreferences(stored, patch));
-    })
+        return c.json(sanitizePreferences(stored, patch));
+      },
+    )
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
       const user = requireUser(c);
       const input = c.req.valid("json");
