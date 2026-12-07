@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { api } from "@/api";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
+import { startTour } from "@/lib/tour";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { viewpointKey } from "@/lib/viewpoint";
 import { resetAccountLocaleAdoption } from "@/lib/profile";
@@ -363,6 +364,44 @@ test("#437: an unverified account is gated out of the shell with resend and logo
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+test("#664: a tour already finished on another browser is not shown again on this one", async () => {
+  const requested: string[] = [];
+  vi.stubGlobal("fetch", async (path: string) => {
+    requested.push(path);
+    if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
+    return Response.json({ items: [], unread: 0 });
+  });
+  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/home");
+  await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
+  expect(requested).toContain("/api/me/preferences");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+});
+
+test("#678: when the account has no tour record yet, the tour follows this browser", async () => {
+  const requested: string[] = [];
+  vi.stubGlobal("fetch", async (path: string) => {
+    requested.push(path);
+    return path === "/api/me/preferences" ? Response.json({}) : Response.json({ items: [], unread: 0 });
+  });
+  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
+  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  expect(requested).toContain("/api/me/preferences");
+});
+
+test("#664: replaying the tour from settings works even when the account has already seen it", async () => {
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/api/me/preferences" ? Response.json({ tourSeen: true }) : Response.json({ items: [], unread: 0 }),
+  );
+  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/home");
+  await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
+  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+  act(() => {
+    startTour();
+  });
+  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
 });
 
 test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {

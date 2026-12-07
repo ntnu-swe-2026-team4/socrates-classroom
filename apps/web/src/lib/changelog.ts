@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { CHANGELOG_RELEASES, CURRENT_VERSION, REPO_URL, type ChangelogRelease } from "virtual:socrates-changelog";
+import { pushPreference } from "@/lib/preferences";
 
 export { CHANGELOG_RELEASES, CURRENT_VERSION, REPO_URL, type ChangelogRelease };
 
@@ -82,7 +83,7 @@ function storageKey(userId: string): string {
   return `changelog-seen:${userId}`;
 }
 
-function readSeen(userId: string): string | null {
+export function seenChangelogVersion(userId: string): string | null {
   const key = storageKey(userId);
   const cached = memorySeen.get(key);
   if (cached !== undefined) return cached;
@@ -93,12 +94,22 @@ function readSeen(userId: string): string | null {
   }
 }
 
-function writeSeen(userId: string, version: string): void {
+function rememberSeen(userId: string, version: string): void {
   const key = storageKey(userId);
   memorySeen.set(key, version);
   try {
     localStorage.setItem(key, version);
   } catch {}
+}
+
+function writeSeen(userId: string, version: string): void {
+  rememberSeen(userId, version);
+  pushPreference({ changelogSeen: version });
+}
+
+export function adoptChangelogSeen(userId: string, version: string): void {
+  rememberSeen(userId, version);
+  emit();
 }
 
 function emit(): void {
@@ -111,7 +122,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function seedChangelogBaseline(userId: string, currentVersion = CURRENT_VERSION): void {
-  if (readSeen(userId) !== null) return;
+  if (seenChangelogVersion(userId) !== null) return;
   writeSeen(userId, currentVersion);
 }
 
@@ -172,7 +183,7 @@ export function computeChangelogModalState(options: {
 export function useChangelogModal(userId: string | undefined, tourActive: boolean): ChangelogModalState {
   const snapshot = useSyncExternalStore(
     subscribe,
-    () => `${manualOpen ? "1" : "0"}|${userId ? (readSeen(userId) ?? "") : ""}`,
+    () => `${manualOpen ? "1" : "0"}|${userId ? (seenChangelogVersion(userId) ?? "") : ""}`,
     () => "0|",
   );
   const manual = snapshot.startsWith("1|");

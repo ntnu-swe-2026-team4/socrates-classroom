@@ -1,4 +1,5 @@
 import { getCompanion } from "@/lib/companion";
+import { PREFERENCE_FLAG_KEYS, readPreferenceFlag } from "@/lib/preferences";
 
 export const SOUND_EFFECTS = {
   click: "/sounds/tap_01.mp3",
@@ -21,15 +22,10 @@ export const SOUND_EFFECTS = {
 
 export type SoundName = keyof typeof SOUND_EFFECTS;
 
-export const UX_SOUND_STORAGE_KEY = "socrates:ux-sound";
+export const UX_SOUND_STORAGE_KEY = PREFERENCE_FLAG_KEYS.uxSound;
 
 export function isUxSoundEnabled(): boolean {
-  try {
-    const value = localStorage.getItem(UX_SOUND_STORAGE_KEY);
-    return value === null ? false : value === "1"; // ⬅️ 改為預設靜音 (false)
-  } catch {
-    return false;
-  }
+  return readPreferenceFlag("uxSound") ?? false;
 }
 
 function canPlaySound(): boolean {

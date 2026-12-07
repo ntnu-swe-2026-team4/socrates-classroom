@@ -1,9 +1,9 @@
 import { useCallback } from "react";
-import { usePersistentFlag } from "@/hooks/usePersistentFlag";
-import { playSound, type SoundName, UX_SOUND_STORAGE_KEY } from "@/lib/sound";
+import { usePreferenceFlag } from "@/lib/preferences";
+import { playSound, type SoundName } from "@/lib/sound";
 
 export function useSound() {
-  const [enabled, setEnabled] = usePersistentFlag(UX_SOUND_STORAGE_KEY, false);
+  const [enabled, setEnabled] = usePreferenceFlag("uxSound", false);
 
   const play = useCallback(
     (name: SoundName, volume?: number) => {

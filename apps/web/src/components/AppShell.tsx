@@ -1,5 +1,5 @@
 import { Suspense, lazy, useRef, useState } from "react";
-import { classroomsScopeOptions } from "@/api/queries";
+import { classroomsScopeOptions, termHistoryOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
 import { AVATAR_CLASS, adoptAccountLocale, useProfile } from "@/lib/profile";
@@ -25,14 +25,14 @@ import {
   VolumeX,
 } from "lucide-react";
 import { api, type User } from "@/api";
-import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
-import { UX_SOUND_STORAGE_KEY, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
+import { playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
@@ -41,7 +41,8 @@ import {
   seedChangelogBaseline,
   useChangelogModal,
 } from "@/lib/changelog";
-import { useTourActive } from "@/lib/tour";
+import { adoptAccountPreferences } from "@/lib/accountPreferences";
+import { tourRequested, useTourActive } from "@/lib/tour";
 import { type ClassroomsViewpoint, VIEWPOINT_ITEMS, writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
@@ -172,20 +173,12 @@ function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string
       type="button"
       data-sound-toggle="true"
       onClick={() => {
-        const next = !enabled;
-        // hook 的 play() 讀的是 render 當下的 enabled，切換方向永遠差一步；
-        // 切換音改直接呼叫 lib 層 playSound()（即時讀 localStorage），
-        // 關閉方向需在寫入 "0" 之前播，才會通過 canPlaySound() 檢查。
-        if (next) {
-          localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+        if (!enabled) {
           setEnabled(true);
           playSound("toggleOn");
           resumeDesiredBgm();
         } else {
-          // 靜音瞬間 stopAllSounds() 會 pause 掉同 task 內剛 play 的 clone（AbortError），
-          // 切換音需 exempt 才能完整播出
           playSound("toggleOff", 0.5, { survivesStopAll: true });
-          localStorage.setItem(UX_SOUND_STORAGE_KEY, "0");
           setEnabled(false);
           stopAllSounds();
         }
@@ -320,7 +313,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   }
 
   const gateRequired = Boolean(me.data && !me.data.emailVerified) && !VERIFICATION_EXEMPT.test(pathname);
-  const touring = useTourActive(me.data?.id) && !gateRequired;
+  const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
+  const preferencesReady = Boolean(me.data) && accountPreferences.status !== "pending";
+  const tourWants = useTourActive(preferencesReady ? me.data?.id : undefined);
+  const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
   const inAdmin = pathname.startsWith("/admin");
   const halftone = HALFTONE_MATCH.some((prefix) => pathname.startsWith(prefix));
@@ -530,7 +526,21 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
-          {me.data && <ChangelogHost userId={me.data.id} tourActive={touring} />}
+          {me.data && accountPreferences.data && (
+            <span
+              aria-hidden
+              className="hidden"
+              ref={(node) => {
+                if (
+                  node &&
+                  me.data &&
+                  accountPreferences.data &&
+                  adoptAccountPreferences(me.data.id, accountPreferences.data)
+                )
+                  void queryClient.invalidateQueries({ queryKey: termHistoryOptions.queryKey });
+              }}
+            />
+          )}
 
           {me.data && accountProfile.data && (
             <span
@@ -540,6 +550,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               }}
             />
           )}
+
+          {me.data && preferencesReady && <ChangelogHost userId={me.data.id} tourActive={touring} />}
 
           <HoverPopoverPanel
             popover={account}
