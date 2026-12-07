@@ -538,7 +538,9 @@ export const httpApi: Api = {
     return unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) }));
   },
   async uploadAvatar(bytes) {
-    return unwrap(await client.me.avatar.$post({ body: bytes }));
+    return unwrap(
+      await client.me.avatar.$post({}, { headers: { "Content-Type": "image/jpeg" }, init: { body: bytes } }),
+    );
   },
   async deleteAvatar() {
     await unwrap(await client.me.avatar.$delete());
