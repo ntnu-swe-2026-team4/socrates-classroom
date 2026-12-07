@@ -96,7 +96,6 @@ import {
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PreferencesPatchSchema,
-  PreferencesSchema,
   PasswordResetInputSchema,
   ProfileSchema,
   ProfileUpdateInputSchema,
@@ -108,6 +107,7 @@ import {
   TopicCopyInputSchema,
   TopicCreateInputSchema,
   TtsInputSchema,
+  sanitizePreferences,
   type ErrorCode,
 } from "@socrates/contract";
 import type { RpcApi } from "@server/rpc";
@@ -544,16 +544,17 @@ export const httpApi: Api = {
     return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
   },
   async preferences() {
-    return PreferencesSchema.parse(await unwrap(await fetch("/api/me/preferences")));
+    return sanitizePreferences(await unwrap(await client.me.preferences.$get()));
   },
   async updatePreferences(patch) {
-    const res = await fetch("/api/me/preferences", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(PreferencesPatchSchema.parse(patch)),
-      keepalive: true,
-    });
-    return PreferencesSchema.parse(await unwrap(res));
+    return sanitizePreferences(
+      await unwrap(
+        await client.me.preferences.$patch(
+          { json: PreferencesPatchSchema.parse(patch) },
+          { init: { keepalive: true } },
+        ),
+      ),
+    );
   },
   async updateMe(input) {
     return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));

@@ -115,6 +115,51 @@ test("#678: a looked-up term is recorded on the account", async () => {
   expect(calls.update).toHaveBeenCalledWith({ termHistory: history });
 });
 
+test("#678: terms looked up on this browser and on the account are merged instead of one list replacing the other", async () => {
+  localStorage.setItem(
+    "socrates_terms",
+    JSON.stringify([
+      { term: "德行", at: "2026-12-03T00:00:00.000Z" },
+      { term: "正義", at: "2026-12-01T00:00:00.000Z" },
+    ]),
+  );
+  const m = await load();
+  m.adoptAccountPreferences("u1", {
+    termHistory: [
+      { term: "正義", at: "2026-12-04T00:00:00.000Z" },
+      { term: "勇氣", at: "2026-12-02T00:00:00.000Z" },
+    ],
+  });
+  const merged = [
+    { term: "正義", at: "2026-12-04T00:00:00.000Z" },
+    { term: "德行", at: "2026-12-03T00:00:00.000Z" },
+    { term: "勇氣", at: "2026-12-02T00:00:00.000Z" },
+  ];
+  expect(m.readTermHistory()).toEqual(merged);
+  await settleWrites();
+  expect(calls.update).toHaveBeenCalledWith({ termHistory: merged });
+});
+
+test("#678: an account term list that already contains everything here is not written back", async () => {
+  const entry = { term: "正義", at: "2026-12-04T00:00:00.000Z" };
+  localStorage.setItem("socrates_terms", JSON.stringify([entry]));
+  const m = await load();
+  m.adoptAccountPreferences("u1", { termHistory: [entry] });
+  await settleWrites();
+  expect(calls.update).not.toHaveBeenCalled();
+});
+
+test("#678: the merged term list keeps only the newest entries up to the limit", async () => {
+  const m = await load();
+  const at = (day: number) => `2026-11-${String(day).padStart(2, "0")}T00:00:00.000Z`;
+  const local = Array.from({ length: 20 }, (_, i) => ({ term: `l${i}`, at: at(i + 1) }));
+  const account = Array.from({ length: 20 }, (_, i) => ({ term: `a${i}`, at: at(i + 1) }));
+  const merged = m.mergeTermHistory(local, account);
+  expect(merged).toHaveLength(30);
+  expect(merged[0]?.at).toBe(at(20));
+  expect(merged.at(-1)?.at).toBe(at(6));
+});
+
 test("#678: the newer of the two changelog versions wins and is written back", async () => {
   localStorage.setItem("changelog-seen:u1", "0.5.0");
   const m = await load();

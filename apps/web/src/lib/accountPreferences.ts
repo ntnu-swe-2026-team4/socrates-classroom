@@ -4,6 +4,8 @@ import {
   type Preferences,
   type PreferencesPatch,
   type PreferenceValues,
+  TERM_HISTORY_LIMIT,
+  type TermQuery,
 } from "@socrates/contract";
 import { api } from "@/api";
 import { storedTermHistory, writeTermHistory } from "@/api/local";
@@ -47,6 +49,19 @@ function flag(name: PreferenceFlag): Binding<boolean> {
 
 const resetCompanion = () => companion.resetPreferences();
 
+export function mergeTermHistory(local: TermQuery[], account: TermQuery[]): TermQuery[] {
+  const newest = new Map<string, TermQuery>();
+  for (const query of [...local, ...account]) {
+    const known = newest.get(query.term);
+    if (!known || known.at < query.at) newest.set(query.term, query);
+  }
+  return [...newest.values()].toSorted((a, b) => b.at.localeCompare(a.at)).slice(0, TERM_HISTORY_LIMIT);
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
   theme: { scope: "browser", stored: explicitTheme, apply: (_, value) => setTheme(value), reset: followSystemTheme },
   companionVisible: {
@@ -87,6 +102,7 @@ const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
     stored: storedTermHistory,
     apply: (_, value) => writeTermHistory(value),
     reset: () => writeTermHistory(null),
+    merge: mergeTermHistory,
   },
   changelogSeen: {
     scope: "account",
@@ -126,7 +142,7 @@ function adoptKey<K extends PreferenceKey>(
   }
   const resolved = local !== undefined && binding.merge ? binding.merge(local, remote) : remote;
   binding.apply(userId, resolved);
-  if (resolved !== remote) writeBack[key] = resolved;
+  if (!sameValue(resolved, remote)) writeBack[key] = resolved;
 }
 
 export function adoptAccountPreferences(userId: string, account: Preferences): boolean {
