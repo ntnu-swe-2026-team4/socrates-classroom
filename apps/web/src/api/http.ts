@@ -544,10 +544,11 @@ export const httpApi: Api = {
     return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
   },
   async preferences() {
-    return sanitizePreferences(await unwrap(await client.me.preferences.$get()));
+    const { preferences } = sanitizePreferences(await unwrap(await client.me.preferences.$get()));
+    return preferences;
   },
   async updatePreferences(patch) {
-    return sanitizePreferences(
+    const { preferences } = sanitizePreferences(
       await unwrap(
         await client.me.preferences.$patch(
           { json: PreferencesPatchSchema.parse(patch) },
@@ -555,6 +556,7 @@ export const httpApi: Api = {
         ),
       ),
     );
+    return preferences;
   },
   async updateMe(input) {
     return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));
