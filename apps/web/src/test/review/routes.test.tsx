@@ -1327,6 +1327,48 @@ test("#666: a student the model proposed to end is labelled without changing the
   }
 });
 
+test("#620: the summary counts idle students and explains how each status is decided", async () => {
+  const { dispose } = await mountLiveRoster([
+    liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
+    liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
+    { ...liveStudent("d", "Silent Sam", "not_started", null, null), rounds: 0 },
+  ]);
+  try {
+    const stat = (label: string) =>
+      must(screen.getAllByText(label, { selector: "dt" })[0], label).nextElementSibling?.textContent;
+    expect(stat("Students")).toBe("4");
+    expect(stat("Recently active")).toBe("1");
+    expect(stat("Idle")).toBe("2");
+    expect(stat("Not started")).toBe("1");
+    const legend = screen.getByText("How is status decided?").closest("details");
+    expect(legend?.textContent).toContain("Sent a message in the last 2 minutes.");
+    expect(legend?.textContent).toContain("Has spoken, but not in the last 2 minutes.");
+  } finally {
+    dispose();
+  }
+});
+
+test("#620: each row shows when the student last spoke, measured against the snapshot time", async () => {
+  const { table, dispose } = await mountLiveRoster([
+    liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
+    liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
+    { ...liveStudent("d", "Silent Sam", "not_started", null, null), rounds: 0 },
+    { ...liveStudent("e", "Syncing Sue", "unknown", null, null), rounds: null },
+  ]);
+  try {
+    const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
+    expect(row("Active Al")).toContain("Spoke just now");
+    expect(row("Idle Ivy")).toContain("Spoke 5 min ago");
+    expect(row("Idle Ike")).toContain("Spoke at");
+    expect(row("Silent Sam")).toContain("No messages yet");
+    expect(row("Syncing Sue")).not.toMatch(/Spoke|No messages yet/);
+  } finally {
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
