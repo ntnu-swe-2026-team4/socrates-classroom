@@ -116,6 +116,26 @@ export interface DialogueCore {
   credentialOwner: DialogueHarnessConfig["credentialOwner"];
 }
 
+export function classifierFor(
+  oneShot: LlmOneShot | null,
+  key: keyof LlmOneShot["models"]["classifiers"],
+): ClassifierRun | undefined {
+  if (!oneShot) return undefined;
+  const model = oneShot.models.classifiers[key];
+  return async (inputs) => {
+    try {
+      return await oneShot.run(model, inputs);
+    } catch (error) {
+      console.warn("[classifier] binding failed", {
+        classifier: key,
+        model,
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
+      throw error;
+    }
+  };
+}
+
 export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConfig): DialogueCore {
   const { credentialOwner } = config;
   const registry = createRegistry();
@@ -125,13 +145,11 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const oneShot = endpoint.oneShot;
-      const classifierFor = (key: keyof LlmOneShot["models"]["classifiers"]): ClassifierRun | undefined =>
-        oneShot ? (inputs) => oneShot.run(oneShot.models.classifiers[key], inputs) : undefined;
       registry.install(socratesExtension(config.getLang, config.getTopic));
-      registry.install(createAvatarExtension(classifierFor("emotion")));
+      registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(
-          classifierFor("violation"),
+          classifierFor(oneShot, "violation"),
           async (violation) => {
             console.warn("[judgment:sink]", violation.type, violation.source);
           },
