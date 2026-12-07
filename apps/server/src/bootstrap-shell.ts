@@ -58,12 +58,13 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
     return new Response(shell.body, shell);
   }
   const script = bootstrapScript(prefs.userId, prefs.preferences);
+  let injectedAlready = false;
   const injected = new HTMLRewriter()
     .on("script", {
       element(el) {
-        if (el.getAttribute("type") === null && el.hasAttribute("src") === false) {
-          el.before(script, { html: true });
-        }
+        if (injectedAlready || el.getAttribute("type") !== null || el.hasAttribute("src")) return;
+        injectedAlready = true;
+        el.before(script, { html: true });
       },
     })
     .transform(shell);

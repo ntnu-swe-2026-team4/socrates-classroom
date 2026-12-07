@@ -1,4 +1,21 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const SHELL_SCRIPT = (() => {
+  const html = readFileSync(resolve(import.meta.dirname, "../../index.html"), "utf8");
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  if (!match?.[1]) throw new Error("no inline script found in index.html");
+  return match[1];
+})();
+
+const runShellScript = () =>
+  new Function("window", "document", "localStorage", "matchMedia", SHELL_SCRIPT)(
+    window,
+    document,
+    localStorage,
+    window.matchMedia,
+  );
 
 async function load() {
   vi.resetModules();
@@ -53,4 +70,19 @@ test("#720: without a bootstrap payload the theme falls back to the browser valu
   localStorage.setItem("theme", "dark");
   const m = await load();
   expect(m.themeSnapshot()).toBe("dark");
+});
+
+test("#720: the real index.html inline script applies the injected account theme at first paint", () => {
+  delete document.documentElement.dataset.theme;
+  vi.stubGlobal("__PREFS__", { userId: "u1", preferences: { theme: "dark" } });
+  runShellScript();
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  vi.unstubAllGlobals();
+});
+
+test("#720: the real index.html inline script falls back to the browser theme without a payload", () => {
+  delete document.documentElement.dataset.theme;
+  localStorage.setItem("theme", "light");
+  runShellScript();
+  expect(document.documentElement.dataset.theme).toBe("light");
 });
