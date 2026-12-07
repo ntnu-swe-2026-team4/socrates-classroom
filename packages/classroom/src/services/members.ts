@@ -137,18 +137,23 @@ function readAxes(raw: string): Axis[] {
   return AxisSchema.array().catch([]).parse(JSON.parse(raw));
 }
 
+export function topicTranslationStatus(
+  topic: Topic,
+  lang: Lang,
+  hasText: boolean,
+  hasAxes: boolean,
+  jobStatus: string | null,
+): Topic["translationStatus"] {
+  const needsAxes = topic.axes.length > 0 && (topic.axesSourceLang ?? topic.sourceLang) !== lang;
+  if ((topic.sourceLang === lang || hasText) && (!needsAxes || hasAxes)) return "ready";
+  if (jobStatus === "failed") return "failed";
+  if (jobStatus === "pending" || jobStatus === "running") return "pending";
+}
+
 function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
   const original = parsePrompts(row);
   const hasText = row.localized_title !== null;
   const needsAxes = original.axes.length > 0 && original.axesSourceLang !== lang;
-  const ready = (original.sourceLang === lang || hasText) && (!needsAxes || row.localized_axes !== null);
-  const translationStatus = ready
-    ? "ready"
-    : row.job_status === "failed"
-      ? "failed"
-      : row.job_status === "pending" || row.job_status === "running"
-        ? "pending"
-        : undefined;
   return {
     ...original,
     title: row.localized_title ?? original.title,
@@ -156,7 +161,7 @@ function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
     summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
     prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
     axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
-    translationStatus,
+    translationStatus: topicTranslationStatus(original, lang, hasText, row.localized_axes !== null, row.job_status),
   };
 }
 

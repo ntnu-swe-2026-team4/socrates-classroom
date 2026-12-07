@@ -22,7 +22,7 @@ import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/Cl
 import { ClassroomPeople } from "@/components/ClassroomPeople";
 import { AddTopic, CopyTopic, StartActivity, useClassroomTopics } from "@/components/ClassroomTopics";
 import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
-import { useFormatDate, useT } from "@/i18n";
+import { apiLangOf, useFormatDate, useI18n, useT } from "@/i18n";
 
 const channels = {
   topics: { label: "room_tab_topics", icon: BookOpen },
@@ -55,11 +55,11 @@ export const Route = createFileRoute("/classrooms/$classroomId")({
 });
 
 function ClassroomPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { classroomId } = Route.useParams();
   const { viewerId } = Route.useRouteContext();
   const { tab = "topics" } = Route.useSearch();
-  const classrooms = useQuery(classroomsOptions);
+  const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const room = classrooms.data?.find((entry) => entry.id === classroomId);
 
   if (classrooms.isPending || classrooms.isError) {

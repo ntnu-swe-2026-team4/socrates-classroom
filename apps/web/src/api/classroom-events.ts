@@ -6,7 +6,7 @@ import {
   classroomCalendarScopeOptions,
   classroomMembersOptions,
   classroomPostsOptions,
-  classroomsOptions,
+  classroomsScopeOptions,
 } from "./queries";
 
 const optionsFor = {
@@ -39,7 +39,7 @@ export function subscribeToClassroom(client: QueryClient, id: string) {
   let attempts = 0;
   let closed = false;
 
-  const refreshSummary = () => client.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+  const refreshSummary = () => client.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
 
   function connect() {
     socket = new WebSocket(url.toString());

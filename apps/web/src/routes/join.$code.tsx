@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { classroomsOptions, joinOptions } from "@/api/queries";
+import { classroomsScopeOptions, joinOptions } from "@/api/queries";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
@@ -63,7 +63,7 @@ function JoinPage() {
         return;
       }
       queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
-      await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+      await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       if (joined.kind === "member" && draft) {
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, q: draft } });
         return;

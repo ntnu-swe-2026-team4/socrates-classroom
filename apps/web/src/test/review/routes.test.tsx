@@ -399,6 +399,39 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   }
 });
 
+test("classroom cards replace the current topic title when the interface language changes", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+      if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
+      const lang = new Headers(init?.headers).get("Accept-Language");
+      return Response.json([
+        {
+          ...roomSummary("teacher"),
+          current: {
+            activityId: "activity-1",
+            topicId: "topic-1",
+            topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
+            topicStatement: "",
+            finished: false,
+          },
+        },
+      ]);
+    }),
+  );
+  const dispose = await mountRoute("/classrooms?view=teaching");
+  try {
+    expect(await screen.findByText("Tool libraries")).toBeTruthy();
+    act(() => setLocale("es"));
+    expect(await screen.findByText("Bibliotecas de herramientas")).toBeTruthy();
+    expect(screen.queryByText("Tool libraries")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
 test("the classroom list keeps joined courses and managed classrooms on separate views", async () => {
   const rooms = [
     { ...roomSummary("student"), id: "class-joined", name: "Joined course" },
@@ -1760,6 +1793,7 @@ test.each([
   "/settings?section=keys",
   "/admin",
   "/admin?tab=users",
+  "/admin?tab=topics",
   "/t/live/activity-1",
 ])("#318: a signed-out visit to %s goes to login carrying the address to return to", async (url) => {
   const location = await loadLocation(url, { "/api/me": null });
@@ -1770,6 +1804,158 @@ test.each([
 test("#185: the console redirects non-admins away from /admin", async () => {
   const path = await loadPath("/admin", { "/api/me": { id: "student-1", name: "Student", isAdmin: false } });
   expect(path).toBe("/classrooms");
+});
+
+const systemTopic = {
+  id: "system-topic-1",
+  classroomId: null,
+  title: "Fairness",
+  statement: "Is it always fair to apply the same rules?",
+  summary: "Equality and equity",
+  prompts: ["Who benefits from uniform rules?"],
+  axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
+  sourceLang: "en",
+  axesSourceLang: "zh",
+  translationStatuses: { zh: "ready", en: "ready", es: "failed" },
+};
+
+function mockSystemTopics(
+  write: (path: string, init: RequestInit) => Response = () => {
+    throw new Error("Unexpected system topic write");
+  },
+  read: () => object[] = () => [systemTopic],
+) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "u-admin", name: "Admin", isAdmin: true });
+      if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
+      if (path.startsWith("/api/admin/topics")) return write(path, init);
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+}
+
+test("#632: an admin can create a system topic with its original content and language", async () => {
+  let topics: object[] = [];
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics");
+      expect(init.method).toBe("POST");
+      expect(init.body).toBeTypeOf("string");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Justicia",
+        statement: "¿Qué hace justa una regla?",
+        summary: "Un dilema",
+        prompts: ["¿A quién afecta?"],
+        axes: [],
+        sourceLang: "es",
+      });
+      const created = {
+        ...systemTopic,
+        title: "Justicia",
+        statement: "¿Qué hace justa una regla?",
+        sourceLang: "es",
+        translationStatuses: { zh: "pending", en: "pending", es: "ready" },
+      };
+      topics = [created];
+      return Response.json(created, { status: 201 });
+    },
+    () => topics,
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Add system topic" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add system topic" }));
+    fireEvent.change(editor.getByLabelText("Topic title"), { target: { value: "Justicia" } });
+    fireEvent.change(editor.getByLabelText("Statement"), { target: { value: "¿Qué hace justa una regla?" } });
+    fireEvent.change(editor.getByLabelText("Summary"), { target: { value: "Un dilema" } });
+    fireEvent.change(editor.getByLabelText("Topic language"), { target: { value: "es" } });
+    fireEvent.click(editor.getByRole("button", { name: "Add prompt" }));
+    fireEvent.change(editor.getByLabelText("Prompt 1"), { target: { value: "¿A quién afecta?" } });
+    fireEvent.click(editor.getByRole("button", { name: "Save topic" }));
+    expect(await screen.findByRole("heading", { name: "Justicia" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: editing preserves the source prompt and axis language and can clear a summary", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Fairness revised",
+        statement: "Is it always fair to apply the same rules?",
+        prompts: ["Who benefits from uniform rules?"],
+        axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
+        sourceLang: "en",
+        axesSourceLang: "zh",
+      });
+      current = { ...systemTopic, title: "Fairness revised", summary: "" };
+      return Response.json(current);
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Fairness" }));
+    const editor = within(screen.getByRole("dialog", { name: "Edit system topic" }));
+    fireEvent.change(editor.getByLabelText("Topic title"), { target: { value: "Fairness revised" } });
+    fireEvent.change(editor.getByLabelText("Summary"), { target: { value: "" } });
+    fireEvent.click(editor.getByRole("button", { name: "Save topic" }));
+    expect(await screen.findByRole("heading", { name: "Fairness revised" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: a failed translation can be retried from the system topic list", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1/retry");
+      expect(init.method).toBe("POST");
+      current = { ...systemTopic, translationStatuses: { zh: "ready", en: "ready", es: "pending" } };
+      return Response.json({ queued: 1 }, { status: 202 });
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    expect(await screen.findByText("Failed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry translation for Fairness" }));
+    expect(await screen.findByText("Pending")).toBeTruthy();
+    expect(screen.queryByText("Failed")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: deleting a system topic requires confirmation and removes it from the list", async () => {
+  let topics = [systemTopic];
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("DELETE");
+      topics = [];
+      return new Response(null, { status: 204 });
+    },
+    () => topics,
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Fairness" }));
+    const confirmation = within(screen.getByRole("alertdialog", { name: "Delete Fairness?" }));
+    expect(screen.getByRole("heading", { name: "Fairness" })).toBeTruthy();
+    fireEvent.click(confirmation.getByRole("button", { name: "Delete topic" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Fairness" })).toBeNull());
+  } finally {
+    dispose();
+  }
 });
 
 test("#185: the overview tab shows account-level counts", async () => {

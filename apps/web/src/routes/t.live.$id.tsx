@@ -31,12 +31,11 @@ export const Route = createFileRoute("/t/live/$id")({
   beforeLoad: async ({ context, params, location }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
-    const activity = await context.queryClient
-      .ensureQueryData(teacherActivityOptions(params.id, apiLangOf(localeSnapshot())))
-      .catch(() => {
-        throw redirect({ to: "/classrooms" });
-      });
-    const rooms = await context.queryClient.ensureQueryData(classroomsOptions);
+    const lang = apiLangOf(localeSnapshot());
+    const activity = await context.queryClient.ensureQueryData(teacherActivityOptions(params.id, lang)).catch(() => {
+      throw redirect({ to: "/classrooms" });
+    });
+    const rooms = await context.queryClient.ensureQueryData(classroomsOptions(lang));
     const room = rooms.find((entry) => entry.id === activity.classroomId);
     if (room?.role !== "teacher") {
       throw redirect({ to: "/classrooms/$classroomId", params: { classroomId: activity.classroomId } });

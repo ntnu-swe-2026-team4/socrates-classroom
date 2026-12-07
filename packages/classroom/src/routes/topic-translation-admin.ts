@@ -1,8 +1,15 @@
-import { LangSchema } from "@socrates/contract";
+import { AdminSystemTopicInputSchema, LangSchema } from "@socrates/contract";
 import { batchWithAdminAction, fail, guardAdmin, one, requireAdmin, validateJson, validateQuery } from "@socrates/lib";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
+import {
+  createSystemTopic,
+  deleteSystemTopic,
+  listSystemTopics,
+  retrySystemTopicTranslations,
+  updateSystemTopic,
+} from "../services/system-topics";
 import { backfillTopicTranslations } from "../services/topic-translation-jobs";
 import { enqueueTopicTranslations } from "../services/topic-translation-sql";
 
@@ -15,6 +22,22 @@ const sourceLanguageInput = z.object({ sourceLang: LangSchema, axesLang: LangSch
 
 export function topicTranslationAdminRoutes() {
   return new Hono<AppEnv>()
+    .get("/admin/topics", guardAdmin(), async (c) => c.json(await listSystemTopics(c.env.DB, requireAdmin(c).id)))
+    .post("/admin/topics", guardAdmin(), validateJson(AdminSystemTopicInputSchema), async (c) => {
+      const topic = await createSystemTopic(c.env.DB, requireAdmin(c).id, c.req.valid("json"));
+      return c.json(topic, 201);
+    })
+    .patch("/admin/topics/:id", guardAdmin(), validateJson(AdminSystemTopicInputSchema), async (c) => {
+      const topic = await updateSystemTopic(c.env.DB, requireAdmin(c).id, c.req.param("id"), c.req.valid("json"));
+      return c.json(topic);
+    })
+    .delete("/admin/topics/:id", guardAdmin(), async (c) => {
+      await deleteSystemTopic(c.env.DB, requireAdmin(c).id, c.req.param("id"));
+      return c.body(null, 204);
+    })
+    .post("/admin/topics/:id/retry", guardAdmin(), async (c) => {
+      return c.json(await retrySystemTopicTranslations(c.env.DB, requireAdmin(c).id, c.req.param("id")), 202);
+    })
     .post("/admin/topics/backfill", guardAdmin(), validateQuery(backfillQuery), async (c) => {
       const { after, retryFailed } = c.req.valid("query");
       const actor = requireAdmin(c);
