@@ -9,7 +9,10 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  PreferencesPatchSchema,
+  PreferencesSchema,
   ReportStatusResponseSchema,
+  sanitizePreferences,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentReportSchema,
@@ -508,5 +511,95 @@ describe("lifecycle applied across the wire types", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("PreferencesSchema", () => {
+  it("parses only the preferences an account has stored and ignores unknown keys", () => {
+    expect(PreferencesSchema.parse({ theme: "dark", tourSeen: true, futureKey: 1 })).toEqual({
+      theme: "dark",
+      tourSeen: true,
+    });
+    expect(PreferencesSchema.parse({})).toEqual({});
+  });
+
+  it("rejects out-of-range values", () => {
+    expect(PreferencesSchema.safeParse({ voiceVolume: 1.5 }).success).toBe(false);
+    expect(PreferencesSchema.safeParse({ theme: "sepia" }).success).toBe(false);
+    expect(
+      PreferencesSchema.safeParse({
+        termHistory: Array.from({ length: 31 }, () => ({ term: "x", at: "2026-12-01T00:00:00.000Z" })),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("PreferencesPatchSchema", () => {
+  it("accepts a partial patch and rejects an empty one or unknown keys", () => {
+    expect(PreferencesPatchSchema.parse({ uxSound: true })).toEqual({ uxSound: true });
+    expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
+  });
+
+  it("rejects a patch whose only key is undefined and term entries with unknown keys or bad values", () => {
+    expect(PreferencesPatchSchema.safeParse({ theme: undefined }).success).toBe(false);
+    expect(
+      PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "2026-12-01T00:00:00.000Z", extra: 1 }] })
+        .success,
+    ).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "not-a-date" }] }).success).toBe(false);
+  });
+});
+
+describe("sanitizePreferences", () => {
+  it("drops unknown keys and reports whether the input needed canonicalization", () => {
+    expect(sanitizePreferences({ theme: "dark", staleKey: "x" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
+    expect(sanitizePreferences({ theme: "dark", tourSeen: true })).toEqual({
+      preferences: { theme: "dark", tourSeen: true },
+      dirty: false,
+    });
+    expect(sanitizePreferences({})).toEqual({ preferences: {}, dirty: false });
+  });
+
+  it("keeps valid sibling keys when one stored value violates the schema", () => {
+    expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
+  });
+
+  it("keeps valid termHistory entries when only some violate the schema", () => {
+    const history = [
+      { term: "正義", at: "2026-12-01T00:00:00.000Z" },
+      { term: "bad", at: "not-a-date" },
+      { term: "德行", at: "2026-12-02T00:00:00.000Z" },
+    ];
+    expect(sanitizePreferences({ theme: "dark", termHistory: history })).toEqual({
+      preferences: {
+        theme: "dark",
+        termHistory: [history[0], history[2]],
+      },
+      dirty: true,
+    });
+  });
+
+  it("is immune to prototype-chain keys in stored blobs", () => {
+    const poisoned = JSON.parse('{"__proto__":{"theme":"dark"},"constructor":"x","theme":"dark"}');
+    expect(sanitizePreferences(poisoned)).toEqual({ preferences: { theme: "dark" }, dirty: true });
+    expect(sanitizePreferences(JSON.parse('{"__proto__":{"theme":"dark"}}'))).toEqual({
+      preferences: {},
+      dirty: true,
+    });
+    expect(() => sanitizePreferences(JSON.parse('{"__proto__":{"frozen":1},"theme":"dark"}'))).not.toThrow();
+  });
+
+  it("treats non-object input as dirty empty", () => {
+    expect(sanitizePreferences(null)).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
   });
 });

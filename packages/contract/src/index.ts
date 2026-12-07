@@ -437,6 +437,74 @@ export const ProfileUpdateInputSchema = z
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateInputSchema>;
+export const TERM_HISTORY_LIMIT = 30;
+export const TermQuerySchema = z.object({
+  term: z.string().trim().min(1).max(30),
+  at: z.iso.datetime(),
+});
+export type TermQuery = z.infer<typeof TermQuerySchema>;
+const TermQueryWriteSchema = TermQuerySchema.strict();
+const preferenceFields = {
+  theme: z.enum(["light", "dark"]),
+  companionVisible: z.boolean(),
+  companionMuted: z.boolean(),
+  voiceVolume: z.number().min(0).max(1),
+  voiceStyle: z.enum(["elder", "natural"]),
+  uxSound: z.boolean(),
+  chatSidebarOpen: z.boolean(),
+  companionPanelOpen: z.boolean(),
+  companionPanelY: z.number().min(0).max(1),
+  termHistory: z.array(TermQuerySchema).max(TERM_HISTORY_LIMIT),
+  changelogSeen: z.string().min(1).max(32),
+  tourSeen: z.boolean(),
+};
+const PreferenceValuesSchema = z.object(preferenceFields);
+export type PreferenceValues = z.infer<typeof PreferenceValuesSchema>;
+export type PreferenceKey = keyof PreferenceValues;
+export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
+export const PreferencesSchema = PreferenceValuesSchema.partial();
+export type Preferences = z.infer<typeof PreferencesSchema>;
+export const PreferencesPatchSchema = PreferenceValuesSchema.extend({
+  termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
+})
+  .strict()
+  .partial()
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined));
+export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
+const PREFERENCE_ENTRY_SCHEMAS: Partial<Record<PreferenceKey, z.ZodType>> = {
+  termHistory: TermQuerySchema,
+};
+export function sanitizePreferences(stored: unknown): { preferences: Preferences; dirty: boolean } {
+  if (stored === undefined) return { preferences: {}, dirty: false };
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return { preferences: {}, dirty: true };
+  const entries = new Map(Object.entries(stored));
+  const preferences: Record<string, unknown> = {};
+  const keySet = new Set<string>(PREFERENCE_KEYS);
+  let dirty = [...entries.keys()].some((key) => !keySet.has(key));
+  for (const key of PREFERENCE_KEYS) {
+    const value: unknown = entries.get(key);
+    if (value === undefined) continue;
+    const entrySchema: z.ZodType | undefined = PREFERENCE_ENTRY_SCHEMAS[key];
+    if (Array.isArray(value) && entrySchema) {
+      const kept: unknown[] = value
+        .map((entry) => entrySchema.safeParse(entry))
+        .filter((parsed) => parsed.success)
+        .map((parsed) => parsed.data)
+        .slice(0, TERM_HISTORY_LIMIT);
+      preferences[key] = kept;
+      dirty ||= kept.length !== value.length || JSON.stringify(kept) !== JSON.stringify(value);
+      continue;
+    }
+    const parsed = PreferenceValuesSchema.shape[key].safeParse(value);
+    if (parsed.success) {
+      preferences[key] = parsed.data;
+      dirty ||= JSON.stringify(parsed.data) !== JSON.stringify(value);
+    } else {
+      dirty = true;
+    }
+  }
+  return { preferences, dirty };
+}
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),
   name: z.string().trim().max(80).optional(),

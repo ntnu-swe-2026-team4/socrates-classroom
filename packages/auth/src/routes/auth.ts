@@ -16,10 +16,12 @@ import {
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  PreferencesPatchSchema,
   ProfileUpdateInputSchema,
   ReauthPasswordInputSchema,
   RegisterInputSchema,
   SignupInputSchema,
+  sanitizePreferences,
   type BindEmailResult,
   type ErrorCode,
   type Lang,
@@ -65,6 +67,7 @@ import {
   allowIdentifier,
   clearIdentifierLimit,
   enforceIpLimit,
+  enforceUserLimit,
   fail,
   failLimited,
   langOf,
@@ -368,6 +371,87 @@ export function authRoutes(ports: IdentityPorts) {
       if (!row) fail(404, "not_found");
       return c.json(profileOf(row));
     })
+    .get("/me/preferences", async (c) => {
+      const user = requireUser(c);
+      const row = await one<{ preferences: string | null }>(c.env.DB, "SELECT preferences FROM users WHERE id = $id", {
+        id: user.id,
+      });
+      if (!row) fail(404, "not_found");
+      let stored: unknown = {};
+      if (row.preferences) {
+        try {
+          stored = JSON.parse(row.preferences);
+        } catch {
+          stored = {};
+        }
+      }
+      const { preferences, dirty } = sanitizePreferences(stored);
+      if (
+        dirty &&
+        (
+          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+            id: user.id,
+            p: JSON.stringify(preferences),
+            raw: row.preferences ?? "",
+          })
+        ).meta.changes === 1
+      ) {
+        await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
+          id: user.id,
+          now: nowIso(),
+        });
+      }
+      return c.json(preferences);
+    })
+    .patch(
+      "/me/preferences",
+      enforceUserLimit("preferences-update", 15),
+      validateJson(PreferencesPatchSchema),
+      async (c) => {
+        const user = requireUser(c);
+        const patch = c.req.valid("json");
+        const { preferences: canonical } = sanitizePreferences(patch);
+        const updated = await one<{ preferences: string | null }>(
+          c.env.DB,
+          `UPDATE users
+         SET preferences = json_patch(CASE
+           WHEN json_valid(preferences) AND json_type(preferences) = 'object'
+           THEN preferences
+           ELSE '{}'
+         END, $patch),
+             preferences_updated_at = $now
+         WHERE id = $id
+         RETURNING preferences`,
+          { id: user.id, patch: JSON.stringify(canonical), now: nowIso() },
+        );
+        if (!updated) fail(404, "not_found");
+        let stored: unknown = {};
+        if (updated.preferences) {
+          try {
+            stored = JSON.parse(updated.preferences);
+          } catch {
+            stored = {};
+          }
+        }
+        const { preferences, dirty } = sanitizePreferences(stored);
+        if (
+          dirty &&
+          (
+            await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+              id: user.id,
+              p: JSON.stringify(preferences),
+              raw: updated.preferences ?? "",
+            })
+          ).meta.changes === 1
+        ) {
+          await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
+            id: user.id,
+            now: nowIso(),
+          });
+        }
+        return c.json(preferences);
+      },
+    )
     .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
       const user = requireUser(c);
       const input = c.req.valid("json");
