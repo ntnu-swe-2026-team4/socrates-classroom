@@ -2,7 +2,7 @@ import { Suspense, lazy, useRef, useState } from "react";
 import { classroomsScopeOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
-import { AVATAR_CLASS, useProfile } from "@/lib/profile";
+import { AVATAR_CLASS, adoptAccountLocale, useProfile } from "@/lib/profile";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,7 +25,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { api, type User } from "@/api";
-import { meQueryOptions } from "@/api/me";
+import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
@@ -293,6 +293,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
 
   const me = useQuery(meQueryOptions);
   const profile = useProfile(me.data);
+  const accountProfile = useQuery({ ...profileQueryOptions, enabled: Boolean(me.data) });
   const logout = useMutation({
     mutationFn: () => api.logout(),
     onSuccess: async () => {
@@ -530,6 +531,15 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           )}
 
           {me.data && <ChangelogHost userId={me.data.id} tourActive={touring} />}
+
+          {me.data && accountProfile.data && (
+            <span
+              hidden
+              ref={(node) => {
+                if (node && me.data && accountProfile.data) adoptAccountLocale(me.data.id, accountProfile.data.lang);
+              }}
+            />
+          )}
 
           <HoverPopoverPanel
             popover={account}

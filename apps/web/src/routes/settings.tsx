@@ -8,7 +8,8 @@ import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { UsageObservation } from "@/components/usage/UsageObservation";
-import { apiLangOf, locales, setLocale, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { useChooseLocale } from "@/lib/profile";
 import { companion, useCompanion } from "@/lib/companion";
 import { classroomsOptions } from "@/api/queries";
 import {
@@ -115,6 +116,7 @@ function SettingsNotice() {
 function SettingsPage() {
   const t = useT();
   const { locale } = useI18n();
+  const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const wanted = Route.useSearch().section ?? "general";
   const section = SECTIONS.some((item) => item.id === wanted) ? wanted : "general";
@@ -179,7 +181,7 @@ function SettingsPage() {
                   <button
                     type="button"
                     key={l}
-                    onClick={() => setLocale(l)}
+                    onClick={() => chooseLocale(l)}
                     className={cn(
                       "cursor-pointer rounded-lg px-4 py-1.5 text-[13px] transition-colors",
                       l === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",

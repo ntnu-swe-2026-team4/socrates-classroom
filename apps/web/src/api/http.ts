@@ -94,6 +94,7 @@ import {
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
+  ProfileSchema,
   ProfileUpdateInputSchema,
   SignupInputSchema,
   SoloThreadCreateInputSchema,
@@ -532,10 +533,10 @@ export const httpApi: Api = {
     return unwrap(await client.me.identities.$get());
   },
   async meProfile() {
-    return unwrap(await client.me.profile.$get());
+    return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
   },
   async updateMe(input) {
-    return unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) }));
+    return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));
   },
   async uploadAvatar(bytes) {
     return unwrap(

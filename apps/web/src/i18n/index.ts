@@ -13,6 +13,10 @@ export function apiLangOf(locale: Locale): Lang {
   return locale === "zh-TW" ? "zh" : locale;
 }
 
+export function localeOfLang(lang: Lang): Locale {
+  return lang === "zh" ? "zh-TW" : lang;
+}
+
 const messages = {
   "zh-TW": {
     admin_badge_admin: "管理員",
