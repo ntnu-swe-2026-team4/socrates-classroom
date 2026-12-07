@@ -33,6 +33,7 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { btwExtension } from "./extensions/btw";
 import { socratesExtension, type TopicSource } from "./extensions/socrates";
+import { socratesStateMachineExtensions } from "./extensions/socrates-state-machine/index";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
@@ -106,6 +107,7 @@ export interface DialogueHarnessConfig {
   getLang?: () => Promise<Lang>;
   getTopic?: TopicSource;
   onConclusionProposed: () => void;
+  promptMode?: "legacy" | "state-machine";
 }
 
 export interface DialogueCore {
@@ -145,7 +147,13 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const oneShot = endpoint.oneShot;
-      registry.install(socratesExtension(config.getLang, config.getTopic));
+      if (config.promptMode === "state-machine") {
+        const langOf = config.getLang ?? (async () => "zh" as const);
+        const topicOf = config.getTopic ?? (async () => null);
+        for (const extension of socratesStateMachineExtensions(langOf, topicOf)) registry.install(extension);
+      } else {
+        registry.install(socratesExtension(config.getLang, config.getTopic));
+      }
       registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(
