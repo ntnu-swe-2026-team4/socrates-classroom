@@ -15,8 +15,6 @@ import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-
 
 const apiApp = createApp();
 
-const SHELL_FAILURE_HTML = `<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>載入失敗</title></head><body><p>頁面載入失敗，請重新整理。</p></body></html>`;
-
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env, { teacherOfActivity, activityTopicText });
@@ -33,15 +31,7 @@ export default {
       return apiApp.fetch(request, env, ctx);
     }
     if (!url.pathname.startsWith("/agents/")) {
-      try {
-        return await serveSpaShell(request, env);
-      } catch (error) {
-        console.error("shell bootstrap failed", error);
-        return new Response(SHELL_FAILURE_HTML, {
-          status: 503,
-          headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5" },
-        });
-      }
+      return serveSpaShell(request, env);
     }
     try {
       const response = await routeAgentRequest(request, env, {

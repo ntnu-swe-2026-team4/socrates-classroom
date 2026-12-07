@@ -1,9 +1,9 @@
-import type { Preferences } from "@socrates/contract";
+import type { BootstrapPayload, Preferences } from "@socrates/contract";
 import type { Theme } from "@/theme";
 
 declare global {
   interface Window {
-    __PREFS__?: { userId: string; preferences: Preferences };
+    __PREFS__?: BootstrapPayload;
   }
 }
 

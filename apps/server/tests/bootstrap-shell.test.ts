@@ -12,7 +12,7 @@ const SHELL = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <title>詰問 · 蘇格拉底對話教室</title>
-    <script>var __theme = localStorage.getItem("theme") || "light";</script>
+    <script id="theme-bootstrap">var __theme = localStorage.getItem("theme") || "light";</script>
   </head>
   <body>
     <div id="root"></div>
@@ -123,7 +123,7 @@ describe("SPA shell bootstrap injection", () => {
     const res = await navigate(session);
     const html = await htmlOf(res);
     expect(html).not.toContain("<script>alert(1)");
-    expect((html.match(/<script>/g) ?? []).length).toBe(2);
+    expect((html.match(/<script/g) ?? []).length).toBe(2);
     const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
     expect(payload.preferences.termHistory[0]?.term).toBe(term);
     expect(html.slice(html.indexOf("__PREFS__"), html.indexOf("</script>", html.indexOf("__PREFS__")))).toMatch(

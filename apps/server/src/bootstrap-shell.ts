@@ -1,8 +1,12 @@
-import { sanitizePreferences, type Preferences } from "@socrates/contract";
+import { sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import type { Env } from "./env";
 
 const PREFS_GLOBAL = "window.__PREFS__";
+const THEME_SCRIPT_SELECTOR = "script#theme-bootstrap";
+
+const SHELL_FAILURE_HTML =
+  '<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>載入失敗</title></head><body><p>頁面載入失敗，請重新整理。</p></body></html>';
 
 function escapeJsonForScript(json: string): string {
   return json
@@ -15,15 +19,11 @@ function escapeJsonForScript(json: string): string {
     });
 }
 
-export function bootstrapScript(userId: string, preferences: Preferences): string {
-  const payload = escapeJsonForScript(JSON.stringify({ userId, preferences }));
-  return `<script>${PREFS_GLOBAL}=${payload}</script>`;
+export function bootstrapScript(payload: BootstrapPayload): string {
+  return `<script>${PREFS_GLOBAL}=${escapeJsonForScript(JSON.stringify(payload))}</script>`;
 }
 
-async function injectablePreferences(
-  request: Request,
-  env: Env,
-): Promise<{ userId: string; preferences: Preferences } | null> {
+async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPayload | null> {
   try {
     const token = cookieValue(request.headers.get("Cookie") ?? "", SESSION_COOKIE);
     const session = await lookupSession(env, token);
@@ -50,25 +50,27 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
   if (/\.\w+$/.test(url.pathname) && !url.pathname.endsWith(".html")) {
     return env.ASSETS.fetch(request);
   }
-  const shellPromise = env.ASSETS.fetch(new Request(new URL("/index.html", url)));
-  const prefsPromise = injectablePreferences(request, env);
-  const [shell, prefs] = await Promise.all([shellPromise, prefsPromise]);
-  if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD") return shell;
-  if (!prefs) {
-    return new Response(shell.body, shell);
+  const payloadPromise = bootstrapPayload(request, env);
+  try {
+    const shell = await env.ASSETS.fetch(new Request(new URL("/index.html", url)));
+    const payload = await payloadPromise;
+    if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD") return shell;
+    if (!payload) return shell;
+    const injected = new HTMLRewriter()
+      .on(THEME_SCRIPT_SELECTOR, {
+        element(el) {
+          el.before(bootstrapScript(payload), { html: true });
+        },
+      })
+      .transform(shell);
+    const headers = new Headers(shell.headers);
+    headers.set("Cache-Control", "private, no-store");
+    return new Response(injected.body, { status: shell.status, headers });
+  } catch (error) {
+    console.error("shell bootstrap failed", error);
+    return new Response(SHELL_FAILURE_HTML, {
+      status: 503,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5" },
+    });
   }
-  const script = bootstrapScript(prefs.userId, prefs.preferences);
-  let injectedAlready = false;
-  const injected = new HTMLRewriter()
-    .on("script", {
-      element(el) {
-        if (injectedAlready || el.getAttribute("type") !== null || el.hasAttribute("src")) return;
-        injectedAlready = true;
-        el.before(script, { html: true });
-      },
-    })
-    .transform(shell);
-  const headers = new Headers(shell.headers);
-  headers.set("Cache-Control", "private, no-store");
-  return new Response(injected.body, { status: shell.status, headers });
 }

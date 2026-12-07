@@ -464,6 +464,11 @@ export type PreferenceKey = keyof PreferenceValues;
 export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
 export const PreferencesSchema = PreferenceValuesSchema.partial();
 export type Preferences = z.infer<typeof PreferencesSchema>;
+
+export interface BootstrapPayload {
+  userId: string;
+  preferences: Preferences;
+}
 export const PreferencesPatchSchema = PreferenceValuesSchema.extend({
   termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
 })

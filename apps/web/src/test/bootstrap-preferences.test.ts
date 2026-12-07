@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 
 const SHELL_SCRIPT = (() => {
   const html = readFileSync(resolve(import.meta.dirname, "../../index.html"), "utf8");
-  const match = html.match(/<script>([\s\S]*?)<\/script>/);
-  if (!match?.[1]) throw new Error("no inline script found in index.html");
+  const match = html.match(/<script id="theme-bootstrap">([\s\S]*?)<\/script>/);
+  if (!match?.[1]) throw new Error("no #theme-bootstrap inline script found in index.html");
   return match[1];
 })();
 
