@@ -887,6 +887,11 @@ export const UsageDetailItemSchema = z.object({
   outputTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
   costUsd: z.number(),
+  /** Legacy rows and unpriced samples (#474) have no recorded cost; callers must not render them as $0. */
+  cacheReadTokens: z.number().int().nonnegative().optional(),
+  cacheWriteTokens: z.number().int().nonnegative().optional(),
+  reasoningTokens: z.number().int().nonnegative().optional(),
+  unpriced: z.boolean().optional(),
 });
 export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
 

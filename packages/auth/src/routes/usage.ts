@@ -98,6 +98,8 @@ const AGG_COLUMNS =
 
 const USAGE_COLUMNS = "id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd";
 
+const USAGE_DETAIL_COLUMNS = `${USAGE_COLUMNS}, cache_read, cache_write, reasoning`;
+
 function mapPoint(row: AggRow): UsagePoint {
   return {
     bucketStart: row.bucket_start ?? "",
@@ -144,7 +146,7 @@ const RANGE_WHERE = "created_at >= $from AND created_at < $to";
 function teacherUsageFrom(scope: UsageScope): string {
   return (
     "(SELECT " +
-    USAGE_COLUMNS +
+    USAGE_DETAIL_COLUMNS +
     ", 'teacher' AS source, NULL AS owner_name FROM teacher_key_usage WHERE " +
     scope.scopeWhere +
     " AND " +
@@ -162,14 +164,14 @@ const PLATFORM_OWNER_NAME =
 function adminUsageFrom(source: UsageSource): string {
   const teacher =
     "SELECT " +
-    USAGE_COLUMNS +
+    USAGE_DETAIL_COLUMNS +
     ", 'teacher' AS source, 'teacher:' || user_id AS credential, " +
     TEACHER_OWNER_NAME +
     " FROM teacher_key_usage WHERE " +
     RANGE_WHERE;
   const platform =
     "SELECT " +
-    USAGE_COLUMNS +
+    USAGE_DETAIL_COLUMNS +
     ", 'admin' AS source, 'admin:' || admin_key_id AS credential, " +
     PLATFORM_OWNER_NAME +
     " FROM admin_key_usage WHERE " +
@@ -252,7 +254,10 @@ interface DetailRow {
   input_tokens: number;
   output_tokens: number;
   total_tokens: number;
-  cost_usd: number;
+  cost_usd: number | null;
+  cache_read: number | null;
+  cache_write: number | null;
+  reasoning: number | null;
 }
 
 type UsagePool = "teacher" | "admin";
@@ -288,7 +293,7 @@ function usageDetail(
       }
       return await all<DetailRow>(
         db,
-        "SELECT id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, source, owner_name FROM " +
+        "SELECT id, created_at, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, cache_read, cache_write, reasoning, source, owner_name FROM " +
           from +
           " WHERE created_at >= $from AND created_at < $to AND ($at IS NULL OR created_at < $at OR (created_at = $at AND (source < $sSource OR (source = $sSource AND id < $after)))) ORDER BY created_at DESC, source DESC, id DESC LIMIT $limit",
         {
@@ -307,18 +312,22 @@ function usageDetail(
 }
 
 function mapDetailItem(row: DetailRow): import("@socrates/contract").UsageDetailItem {
-  return {
+  const base = {
     id: row.id,
     createdAt: row.created_at,
-    source: row.source === "admin" ? "admin" : "teacher",
+    source: row.source === "admin" ? ("admin" as const) : ("teacher" as const),
     ...(row.owner_name ? { ownerName: row.owner_name } : {}),
     provider: row.provider_id,
     model: row.model,
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
     totalTokens: row.total_tokens,
-    costUsd: row.cost_usd,
+    costUsd: row.cost_usd ?? 0,
+    ...(row.cache_read !== null ? { cacheReadTokens: row.cache_read } : {}),
+    ...(row.cache_write !== null ? { cacheWriteTokens: row.cache_write } : {}),
+    ...(row.reasoning !== null ? { reasoningTokens: row.reasoning } : {}),
   };
+  return row.cost_usd === null ? { ...base, unpriced: true } : base;
 }
 
 function detailWindow(at: string, bucket: UsageBucket): Range {
