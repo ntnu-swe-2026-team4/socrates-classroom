@@ -116,7 +116,10 @@ export interface DialogueCore {
   credentialOwner: DialogueHarnessConfig["credentialOwner"];
 }
 
-export function classifierFor(oneShot: LlmOneShot | null, key: keyof LlmOneShot["models"]["classifiers"],): ClassifierRun | undefined {
+export function classifierFor(
+  oneShot: LlmOneShot | null,
+  key: keyof LlmOneShot["models"]["classifiers"],
+): ClassifierRun | undefined {
   if (!oneShot) return undefined;
   const model = oneShot.models.classifiers[key];
   return async (inputs) => {
