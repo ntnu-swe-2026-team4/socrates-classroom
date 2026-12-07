@@ -199,8 +199,8 @@ interface User {
 
 - **GET 只回存過的欄位**：`{}` 表示帳號從未寫過任何偏好；缺欄位＝該欄位從未設定過（非預設值），前端靠這個區別決定是否把瀏覽器原本的值搬上帳號。未來任何人都 MUST NOT 在 GET 補預設值或加其他欄位，否則破壞「缺欄位」判斷。
 - **PATCH 逐欄位覆蓋合併**：body 用 `PreferencesPatchSchema`（strict、至少一欄），不認得的欄位或型別／範圍錯誤 → 422 `validation`；回傳合併後完整的 `Preferences`。合併在單一 SQL（`json_patch`）完成，兩個分頁同時寫入時逐欄位 last-write-wins，不會整包互相蓋掉。
-- **伺服器端 re-validate（per-key）**：讀出與合併後都以 `sanitizePreferences` 逐欄位過濾——不認得的欄位直接丟掉，**值越界的已知欄位也只丟該欄位**（合法的兄弟欄位保留，不整包 fallback）；stored blob 非 JSON 或非 object 時視為空。PATCH 寫回後若過濾結果與 stored 原文不同，同請求自癒（把過濾後的 JSON 寫回 D1），殘留壞值不會累積。
-- **`termHistory` 為陣列整包 LWW**：合併以整個陣列為單位（JSON merge patch 語意），兩台裝置各自查詢時後寫者整包覆蓋——accepted risk，詳 PR 設計審查。
+- **伺服器端 canonicalization（per-key）**：讀與寫共用 `sanitizePreferences`——它回傳 `{preferences, dirty}`，逐欄位過濾：不認得的欄位丟掉、**值越界的已知欄位也只丟該欄位**（合法兄弟欄位保留）、`termHistory` 逐 entry 過濾並截斷至 `TERM_HISTORY_LIMIT`（空陣列是合法值，可清除歷史）、Object.prototype 鍵在結構上無法浮現。`dirty`＝輸入與 canonical form 不同（含 key 順序差異以外的一切內容差異）。GET 與 PATCH 回傳前若 dirty，以 **CAS 寫回**（`AND preferences = $raw`，raw 為本次讀得的原文）——不蓋掉併發寫入；併發寫入的 merge 本身是單句 `json_patch`，其 patched 欄位即 canonical，殘留毒鍵由下一次讀取再自癒。
+- **`termHistory` 為陣列整包 LWW**：合併以整個陣列為單位（JSON merge patch 語意），兩台裝置各自查詢時後寫者整包覆蓋——accepted risk，詳 PR 設計審查；`termHistory: []` 合法（清除歷史）。
 - 寫入同時蓋 `users.preferences_updated_at`（診斷與未來衝突偵測用）；限流 `preferences-update` 15/min per-user（`enforceUserLimit`，以 userId 分片到 RateLimiter DO；大型學校共用 NAT 時不互相誤傷，見 #721）。一般單人 <12/min（前端合併連續操作）。
 
 | Operation                                   | 說明                                                                                                                                                                                                                                                                                                                               |
