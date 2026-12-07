@@ -486,8 +486,8 @@ export function sanitizePreferences(stored: unknown): { preferences: Preferences
     if (value === undefined) continue;
     const entrySchema: z.ZodType | undefined = PREFERENCE_ENTRY_SCHEMAS[key];
     if (Array.isArray(value) && entrySchema) {
-      const kept = value.filter((entry) => entrySchema.safeParse(entry).success);
-      if (kept.length > 0) preferences[key] = kept;
+      const kept = value.filter((entry) => entrySchema.safeParse(entry).success).slice(0, TERM_HISTORY_LIMIT);
+      preferences[key] = kept;
       dirty ||= kept.length !== value.length;
       continue;
     }

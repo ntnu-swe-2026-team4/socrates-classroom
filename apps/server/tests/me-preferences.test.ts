@@ -67,6 +67,37 @@ describe("GET /api/me/preferences (#678)", () => {
     expect(str(await jsonOf(noSession), "code")).toBe("unauthorized");
   });
 
+  test("clearing term history with an empty array works", async () => {
+    const student = await signup(`prefs-clear-${crypto.randomUUID()}@socrates.tw`);
+    await patch(student.session, {
+      termHistory: [
+        { term: "正義", at: "2026-12-01T00:00:00.000Z" },
+        { term: "德行", at: "2026-12-02T00:00:00.000Z" },
+      ],
+    });
+    const cleared = await patch(student.session, { termHistory: [] });
+    expect(cleared.status).toBe(200);
+    expect(await jsonOf(cleared)).toEqual({ termHistory: [] });
+    expect(await storedPreferences(student.id)).toEqual({ termHistory: [] });
+  });
+
+  test("over-cap legacy termHistory is truncated to the contract limit", async () => {
+    const student = await signup(`prefs-cap-${crypto.randomUUID()}@socrates.tw`);
+    const overCap = Array.from({ length: 35 }, (_, i) => ({
+      term: `t${i}`,
+      at: new Date(2026, 0, 1 + i).toISOString(),
+    }));
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: JSON.stringify({ theme: "dark", termHistory: overCap }),
+    });
+    const got = await get(student.session);
+    expect(got.status).toBe(200);
+    const body = await jsonOf(got);
+    expect(body.termHistory).toHaveLength(30);
+    expect(await storedPreferences(student.id).then((v) => v.termHistory)).toHaveLength(30);
+  });
+
   test("unverified accounts are gated out of preferences (#234)", async () => {
     const student = await signup(`prefs-unverified-${crypto.randomUUID()}@socrates.tw`, false);
     expect((await get(student.session)).status).toBe(403);

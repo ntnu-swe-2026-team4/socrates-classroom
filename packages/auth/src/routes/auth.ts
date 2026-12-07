@@ -387,9 +387,10 @@ export function authRoutes(ports: IdentityPorts) {
       }
       const { preferences, dirty } = sanitizePreferences(stored);
       if (dirty) {
-        await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+        await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
           id: user.id,
           p: JSON.stringify(preferences),
+          raw: row.preferences ?? "",
         });
       }
       return c.json(preferences);
@@ -426,9 +427,10 @@ export function authRoutes(ports: IdentityPorts) {
         }
         const { preferences, dirty } = sanitizePreferences(stored);
         if (dirty) {
-          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
             id: user.id,
             p: JSON.stringify(preferences),
+            raw: updated.preferences ?? "",
           });
         }
         return c.json(preferences);
