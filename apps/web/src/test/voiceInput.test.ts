@@ -303,6 +303,35 @@ test("#688: Chrome cutting recognition mid-speech restarts it and keeps every wo
   expect(h.env.stt).not.toHaveBeenCalled();
 });
 
+test("#688: a converging final that shrinks the preview before a cut keeps the lost tail", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("", "我覺得救五個人比較重要"));
+  recognition.onresult?.(recognitionResult("我覺得救五個人", ""));
+  expect(h.interims.at(-1)).toBe("我覺得救五個人比較重要");
+  recognition.onend?.();
+  recognition.onresult?.(recognitionResult("因為人數比較多", ""));
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledWith("我覺得救五個人比較重要因為人數比較多");
+});
+
+test("#688: an empty interim batch does not reset the restart budget", async () => {
+  const { recognition, recognitionCtor } = makeRecognitionCtor();
+  const h = mountController({ recognitionCtor });
+  await h.controller.start();
+  recognition.onresult?.(recognitionResult("答完", ""));
+  recognition.onend?.();
+  recognition.onresult?.(recognitionResult("", ""));
+  recognition.onend?.();
+  recognition.onend?.();
+  expect(h.states.at(-1)).toBe("listening");
+  recognition.onend?.();
+  await vi.waitFor(() => expect(h.states.at(-1)).toBe("idle"));
+  expect(recognition.starts).toBe(4);
+  expect(h.onFinal).toHaveBeenCalledWith("答完");
+});
+
 test("#688: segments of a spaced language are joined with a space across restarts", async () => {
   const { recognition, recognitionCtor } = makeRecognitionCtor();
   const h = mountController({ recognitionCtor, lang: vi.fn(() => "en") });

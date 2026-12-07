@@ -286,14 +286,17 @@ export class VoiceInputController {
           const s = this.session;
           if (!s) return;
           let interimText = "";
+          let heardSpeech = false;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result?.[0]?.transcript ?? "";
+            if (transcript) heardSpeech = true;
             if (result?.isFinal) s.finalText += transcript;
             else interimText += transcript;
           }
-          s.silentRestarts = 0;
-          s.liveText = joinSpeech(s.committedText, (s.finalText + interimText).trim());
+          if (heardSpeech) s.silentRestarts = 0;
+          const merged = joinSpeech(s.committedText, (s.finalText + interimText).trim());
+          s.liveText = merged.length >= s.liveText.length ? merged : s.liveText;
           this.cb.onInterim(s.liveText);
         };
         recognition.onerror = (event) => {
