@@ -439,7 +439,12 @@ describe("admin usage observation (#627, #358)", () => {
     );
     await run(
       env.DB,
-      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, NULL, 0, NULL, NULL, NULL, '2026-02-10T12:00:00.000Z')",
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, cache_read, cache_write, reasoning, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, NULL, 0, 0, 0, NULL, '2026-02-10T12:00:00.000Z')",
+      { uid: A },
+    );
+    await run(
+      env.DB,
+      "INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at) VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 10, 5, 15, 0.004, 0, '2026-02-10T13:00:00.000Z')",
       { uid: A },
     );
 
@@ -454,12 +459,19 @@ describe("admin usage observation (#627, #358)", () => {
     expect(priced?.unpriced).toBeUndefined();
     const unpriced = page.items.find((item) => item.costUsd === 0 && item.totalTokens === 15);
     expect(unpriced?.unpriced).toBe(true);
-    expect(unpriced?.cacheReadTokens).toBeUndefined();
+    expect(unpriced?.cacheReadTokens).toBe(0);
+    expect(unpriced?.cacheWriteTokens).toBe(0);
+    expect(unpriced?.reasoningTokens).toBeUndefined();
+    const legacy = page.items.find((item) => item.costUsd === 0.004);
+    expect(legacy?.cacheReadTokens).toBeUndefined();
+    expect(legacy?.cacheWriteTokens).toBeUndefined();
+    expect(legacy?.reasoningTokens).toBeUndefined();
+    expect(legacy?.unpriced).toBeUndefined();
 
     const totals = UsageTotalsSchema.parse(
       await jsonOf(await call(searchOf("/api/settings/usage/totals", RANGE), { headers: { Cookie: lin } })),
     );
-    expect(totals.costUsd).toBeCloseTo(0.8821, 6);
-    expect(totals.requests).toBe(5);
+    expect(totals.costUsd).toBeCloseTo(0.8861, 6);
+    expect(totals.requests).toBe(6);
   });
 });

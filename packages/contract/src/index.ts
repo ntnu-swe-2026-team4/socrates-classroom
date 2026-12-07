@@ -887,10 +887,12 @@ export const UsageDetailItemSchema = z.object({
   outputTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
   costUsd: z.number(),
-  /** Legacy rows and unpriced samples (#474) have no recorded cost; callers must not render them as $0. */
+  /** Present on rows written after migration 038; absent on legacy rows. See api-contract §9.5. */
   cacheReadTokens: z.number().int().nonnegative().optional(),
   cacheWriteTokens: z.number().int().nonnegative().optional(),
+  /** Present only when the provider reported a reasoning breakdown. See api-contract §9.5. */
   reasoningTokens: z.number().int().nonnegative().optional(),
+  /** True when `cost_usd` is NULL (no recorded cost): callers must not render the row as $0. */
   unpriced: z.boolean().optional(),
 });
 export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
