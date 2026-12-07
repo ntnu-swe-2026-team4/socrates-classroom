@@ -424,7 +424,13 @@ export function authRoutes(ports: IdentityPorts) {
             stored = {};
           }
         }
-        const { preferences } = sanitizePreferences(stored);
+        const { preferences, dirty } = sanitizePreferences(stored);
+        if (dirty) {
+          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+            id: user.id,
+            p: JSON.stringify(preferences),
+          });
+        }
         return c.json(preferences);
       },
     )

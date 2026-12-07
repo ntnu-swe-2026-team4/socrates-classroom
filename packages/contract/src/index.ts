@@ -458,17 +458,16 @@ const preferenceFields = {
   changelogSeen: z.string().min(1).max(32),
   tourSeen: z.boolean(),
 };
-export const PreferenceValuesSchema = z.object(preferenceFields);
+const PreferenceValuesSchema = z.object(preferenceFields);
 export type PreferenceValues = z.infer<typeof PreferenceValuesSchema>;
 export type PreferenceKey = keyof PreferenceValues;
 export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
 export const PreferencesSchema = PreferenceValuesSchema.partial();
 export type Preferences = z.infer<typeof PreferencesSchema>;
-export const PreferencesPatchSchema = z
-  .strictObject({
-    ...preferenceFields,
-    termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
-  })
+export const PreferencesPatchSchema = PreferenceValuesSchema.extend({
+  termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
+})
+  .strict()
   .partial()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined));
 export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
