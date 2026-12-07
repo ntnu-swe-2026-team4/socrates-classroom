@@ -72,6 +72,15 @@ test("choosing a language while signed in saves it to the account, in the order 
   await waitFor(() => expect(client.getQueryData(profileQueryOptions.queryKey)?.lang).toBe("es"));
 });
 
+test("a manual choice this session wins over the account language adoption", async () => {
+  render(wrap(<Chooser locale="en" />));
+  fireEvent.click(screen.getByRole("button", { name: "en" }));
+  expect(localeSnapshot()).toBe("en");
+  await Promise.resolve();
+  act(() => adoptAccountLocale("u1", "es"));
+  expect(localeSnapshot()).toBe("en");
+});
+
 test("the account language is adopted once per signed-in user, so later choices are not overridden", () => {
   act(() => adoptAccountLocale("u1", "es"));
   expect(localeSnapshot()).toBe("es");

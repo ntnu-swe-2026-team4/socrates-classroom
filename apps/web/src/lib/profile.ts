@@ -57,22 +57,25 @@ export function useProfile(user: { id: string; name: string } | null | undefined
 }
 
 let adoptedLocaleFor: string | null = null;
+let localeSwitchedManually = false;
 let languageWrites: Promise<unknown> = Promise.resolve();
 
 export function adoptAccountLocale(userId: string, lang: Lang): void {
-  if (adoptedLocaleFor === userId) return;
+  if (localeSwitchedManually || adoptedLocaleFor === userId) return;
   adoptedLocaleFor = userId;
   setLocale(localeOfLang(lang));
 }
 
 export function resetAccountLocaleAdoption(): void {
   adoptedLocaleFor = null;
+  localeSwitchedManually = false;
   languageWrites = Promise.resolve();
 }
 
 export function useChooseLocale(): (locale: Locale) => void {
   const queryClient = useQueryClient();
   return (locale) => {
+    localeSwitchedManually = true;
     setLocale(locale);
     if (!queryClient.getQueryData(meQueryOptions.queryKey)) return;
     const lang = apiLangOf(locale);
