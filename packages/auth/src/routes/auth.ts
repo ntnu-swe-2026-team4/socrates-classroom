@@ -408,7 +408,7 @@ export function authRoutes(ports: IdentityPorts) {
           { id: user.id, patch: JSON.stringify(patch), now: nowIso() },
         );
         if (!updated) fail(404, "not_found");
-        let stored: unknown = patch;
+        let stored: unknown = {};
         if (updated.preferences) {
           try {
             stored = JSON.parse(updated.preferences);
@@ -417,10 +417,20 @@ export function authRoutes(ports: IdentityPorts) {
           }
         }
         const view = sanitizePreferences(stored);
-        if (updated.preferences && JSON.stringify(view) !== updated.preferences) {
-          await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+        if (
+          updated.preferences &&
+          JSON.stringify(view) !== updated.preferences &&
+          (
+            await run(c.env.DB, "UPDATE users SET preferences = $p WHERE id = $id AND preferences = $raw", {
+              id: user.id,
+              p: JSON.stringify(view),
+              raw: updated.preferences,
+            })
+          ).meta.changes === 1
+        ) {
+          await run(c.env.DB, "UPDATE users SET preferences_updated_at = $now WHERE id = $id", {
             id: user.id,
-            p: JSON.stringify(view),
+            now: nowIso(),
           });
         }
         return c.json(view);

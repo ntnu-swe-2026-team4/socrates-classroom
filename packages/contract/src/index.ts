@@ -438,7 +438,7 @@ export const ProfileUpdateInputSchema = z
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateInputSchema>;
 export const TERM_HISTORY_LIMIT = 30;
-export const TermQuerySchema = z.strictObject({
+export const TermQuerySchema = z.object({
   term: z.string().trim().min(1).max(30),
   at: z.iso.datetime(),
 });
@@ -464,18 +464,19 @@ export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
 export const PreferencesSchema = PreferenceValuesSchema.partial();
 export type Preferences = z.infer<typeof PreferencesSchema>;
 export const PreferencesPatchSchema = z
-  .strictObject(preferenceFields)
+  .strictObject({ ...preferenceFields, termHistory: z.array(TermQuerySchema.strict()).max(TERM_HISTORY_LIMIT) })
   .partial()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined));
 export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
 export function sanitizePreferences(stored: unknown): Preferences {
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
-  const shape: Record<string, z.ZodType> = PreferenceValuesSchema.shape;
+  const record: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(stored)) record[key] = value;
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(stored)) {
-    const field: z.ZodType | undefined = shape[key];
-    if (!field) continue;
-    const parsed = field.safeParse(value);
+  for (const key of PREFERENCE_KEYS) {
+    const value: unknown = record[key];
+    if (value === undefined) continue;
+    const parsed = PreferenceValuesSchema.shape[key].safeParse(value);
     if (parsed.success) out[key] = parsed.data;
   }
   return out;

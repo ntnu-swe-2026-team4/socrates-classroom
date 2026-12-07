@@ -51,10 +51,15 @@ describe("GET /api/me/preferences (#678)", () => {
     expect(await jsonOf(res)).toEqual({});
   });
 
-  test("requires a session", async () => {
-    const res = await call("/api/me/preferences");
-    expect(res.status).toBe(401);
-    expect(str(await jsonOf(res), "code")).toBe("unauthorized");
+  test("requires a session on both methods", async () => {
+    expect((await call("/api/me/preferences")).status).toBe(401);
+    const noSession = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({ theme: "dark" }),
+    });
+    expect(noSession.status).toBe(401);
+    expect(str(await jsonOf(noSession), "code")).toBe("unauthorized");
   });
 
   test("drops stored keys the current schema does not know", async () => {
@@ -122,9 +127,24 @@ describe("PATCH /api/me/preferences (#678)", () => {
     expect(JSON.parse(await preferencesOf(student.id))).toEqual({ theme: "dark", uxSound: true });
   });
 
+  test("Object.prototype keys in a stored blob are ignored, not fatal", async () => {
+    const student = await signup(`prefs-proto-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: '{"__proto__":1,"constructor":"x","toString":{},"hasOwnProperty":9,"theme":"dark"}',
+    });
+    const got = await call("/api/me/preferences", { headers: { Cookie: student.session } });
+    expect(got.status).toBe(200);
+    expect(await jsonOf(got)).toEqual({ theme: "dark" });
+    const set = await patch(student.session, { uxSound: true });
+    expect(set.status).toBe(200);
+    expect(await jsonOf(set)).toEqual({ theme: "dark", uxSound: true });
+    expect(JSON.parse(await preferencesOf(student.id))).toEqual({ theme: "dark", uxSound: true });
+  });
+
   test("non-object stored blobs read as empty and are rebuilt by the next write", async () => {
     const student = await signup(`prefs-shape-${crypto.randomUUID()}@socrates.tw`);
-    for (const blob of ["[1,2]", "null", "42", '"str"']) {
+    for (const blob of ["[1,2]", "null", "42", '"str"', '{"theme":"dark"']) {
       await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", { id: student.id, p: blob });
       const got = await call("/api/me/preferences", { headers: { Cookie: student.session } });
       expect(got.status).toBe(200);
@@ -133,6 +153,25 @@ describe("PATCH /api/me/preferences (#678)", () => {
     const set = await patch(student.session, { theme: "dark" });
     expect(await jsonOf(set)).toEqual({ theme: "dark" });
     expect(await preferencesOf(student.id)).toBe(JSON.stringify({ theme: "dark" }));
+  });
+
+  test("a self-heal racing a concurrent write does not clobber it", async () => {
+    const student = await signup(`prefs-race-${crypto.randomUUID()}@socrates.tw`);
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id: student.id,
+      p: JSON.stringify({ voiceVolume: 9, theme: "dark" }),
+    });
+    const first = await patch(student.session, { uxSound: true });
+    expect(first.status).toBe(200);
+    const healed = JSON.parse(await preferencesOf(student.id));
+    expect(healed).toEqual({ theme: "dark", uxSound: true });
+    const second = await patch(student.session, { tourSeen: true });
+    expect(await jsonOf(second)).toEqual({ theme: "dark", uxSound: true, tourSeen: true });
+    expect(JSON.parse(await preferencesOf(student.id))).toEqual({
+      theme: "dark",
+      uxSound: true,
+      tourSeen: true,
+    });
   });
 
   test("unverified accounts are gated out of preferences (#234)", async () => {
