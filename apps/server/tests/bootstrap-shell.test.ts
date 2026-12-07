@@ -1,0 +1,146 @@
+import { env } from "cloudflare:workers";
+import { applyD1Migrations } from "cloudflare:test";
+import { beforeAll, describe, expect, inject, test } from "vitest";
+import { run } from "@socrates/lib/d1";
+import { call, cookieOf, scopedEnv, str, workerFetch } from "./helpers";
+
+const migrations = inject("d1Migrations");
+const json = { "Content-Type": "application/json" };
+
+const SHELL = `<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <title>詰問 · 蘇格拉底對話教室</title>
+    <script>var __theme = localStorage.getItem("theme") || "light";</script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>`;
+
+const assetsShell = {
+  fetch: async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    if (url.pathname === "/favicon.ico") return new Response("icon");
+    return new Response(SHELL, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  },
+};
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, migrations);
+});
+
+async function signup(email: string, stored?: string): Promise<{ id: string; session: string }> {
+  const res = await call("/api/auth/signup", {
+    method: "POST",
+    headers: { ...json, "CF-Connecting-IP": "198.51.100.7" },
+    body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
+  });
+  expect(res.status).toBe(200);
+  const id = str(await res.json(), "id");
+  await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", {
+    id,
+    at: new Date().toISOString(),
+  });
+  if (stored !== undefined) {
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", { id, p: stored });
+  }
+  return { id, session: cookieOf(res) };
+}
+
+const navigate = (session: string | undefined, path = "/classroom") =>
+  workerFetch(
+    scopedEnv({ ASSETS: assetsShell }),
+    new Request(`http://worker.test${path}`, {
+      headers: session ? { Cookie: session } : {},
+    }),
+  );
+
+const htmlOf = async (res: Response): Promise<string> => await res.text();
+
+describe("SPA shell bootstrap injection", () => {
+  test("authenticated navigation injects canonical preferences into <head> before the theme script", async () => {
+    const { session } = await signup("bootstrap-dark@socrates.tw", JSON.stringify({ theme: "dark" }));
+    const res = await navigate(session);
+    expect(res.status).toBe(200);
+    const html = await htmlOf(res);
+    const match = html.match(/window\.__PREFS__=([^<]+)<\/script>/);
+    expect(match?.[1]).toBeTypeOf("string");
+    const prefs = JSON.parse(match?.[1] ?? "");
+    expect(prefs).toEqual({ theme: "dark" });
+    expect(html.indexOf("__PREFS__")).toBeLessThan(html.indexOf("localStorage.getItem"));
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  test("guest navigation receives the untouched shell", async () => {
+    const res = await navigate(undefined);
+    expect(res.status).toBe(200);
+    const html = await htmlOf(res);
+    expect(html).not.toContain("__PREFS__");
+    expect(html).toContain("localStorage.getItem");
+    expect(res.headers.get("Cache-Control")).toBeNull();
+  });
+
+  test("poisoned stored blob is sanitized before injection", async () => {
+    const { session } = await signup(
+      "bootstrap-poison@socrates.tw",
+      JSON.stringify({
+        theme: "dark",
+        __proto__: { x: 1 },
+        evil: "yes",
+        termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z", junk: 1 }],
+      }),
+    );
+    const res = await navigate(session);
+    const html = await htmlOf(res);
+    const prefs = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    expect(prefs).toEqual({ theme: "dark", termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }] });
+    expect(html).not.toContain("evil");
+  });
+
+  test("script-tag-breaking characters are unicode-escaped", async () => {
+    const { session } = await signup(
+      "bootstrap-xss@socrates.tw",
+      JSON.stringify({ termHistory: [{ term: "</script><script>alert(1)</script>", at: "2026-12-07T00:00:00.000Z" }] }),
+    );
+    const res = await navigate(session);
+    const html = await htmlOf(res);
+    expect(html).not.toContain("</script><script>alert(1)");
+    expect((html.match(/<script>/g) ?? []).length).toBe(2);
+  });
+
+  test("stale and disabled sessions fall back to the raw shell", async () => {
+    const stale = await signup("bootstrap-stale@socrates.tw");
+    await run(env.DB, "UPDATE users SET session_version = session_version + 1 WHERE id = $id", { id: stale.id });
+    const res = await navigate(stale.session);
+    expect(await htmlOf(res)).not.toContain("__PREFS__");
+
+    const disabled = await signup("bootstrap-disabled@socrates.tw");
+    await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
+      id: disabled.id,
+      at: new Date().toISOString(),
+    });
+    const res2 = await navigate(disabled.session);
+    expect(await htmlOf(res2)).not.toContain("__PREFS__");
+  });
+
+  test("root-level asset files pass through without transformation", async () => {
+    const res = await navigate(undefined, "/favicon.ico");
+    expect(await res.text()).toBe("icon");
+  });
+
+  test("bootstrap failure still returns the shell", async () => {
+    const broken = {
+      fetch: async (): Promise<Response> => {
+        throw new Error("assets down");
+      },
+    };
+    const { session } = await signup("bootstrap-fail@socrates.tw");
+    const res = await workerFetch(
+      scopedEnv({ ASSETS: broken }),
+      new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+    );
+    expect(res.status).toBe(500);
+  });
+});

@@ -9,6 +9,7 @@ import { SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
 import { routeAgentRequest } from "agents";
 import { principalConnectHook, principalStripHook } from "./edge-auth";
 import { createApp } from "./app";
+import { serveSpaShell } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
 
@@ -28,6 +29,14 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
       return apiApp.fetch(request, env, ctx);
+    }
+    if (!url.pathname.startsWith("/agents/")) {
+      try {
+        return await serveSpaShell(request, env);
+      } catch (error) {
+        console.error("shell bootstrap failed", error);
+        return Response.json({ error: "internal_error" }, { status: 500 });
+      }
     }
     try {
       const response = await routeAgentRequest(request, env, {

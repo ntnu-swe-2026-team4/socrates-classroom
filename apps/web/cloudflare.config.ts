@@ -77,7 +77,7 @@ export default defineConfig(({ mode }) => {
       },
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*", "/agents/*", "/health"],
+        runWorkerFirst: ["/*", "!/assets/*"],
       },
       domains: [target.domain],
       exports: {

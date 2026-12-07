@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
 import cfConfig from "../../cloudflare.config";
 
-const workerOwnedPrefixes = ["/api/*", "/agents/*", "/health"] as const;
 const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
 
 const workflowBindings = ["REPORT_WORKFLOW"] as const;
 
 describe("cloudflare config shape", () => {
-  it("runs the worker first for every worker-owned path prefix in production and dev", () => {
+  it("routes every path through the worker except hashed assets, in production and dev (#720)", () => {
     for (const mode of ["production", "dev"] as const) {
       const { assets } = cfConfig({ isPreview: false, mode }).worker;
       expect(assets?.notFoundHandling).toBe("single-page-application");
-      expect(Array.isArray(assets?.runWorkerFirst)).toBe(true);
-      for (const prefix of workerOwnedPrefixes) {
-        expect(assets?.runWorkerFirst).toContain(prefix);
-      }
+      expect(assets?.runWorkerFirst).toEqual(["/*", "!/assets/*"]);
     }
   });
 

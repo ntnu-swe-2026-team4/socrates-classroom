@@ -7,8 +7,14 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f2228" />
     <script>
       var __theme;
+      var __prefs;
+      var __accountTheme = null;
       try {
-        __theme = localStorage.getItem("theme");
+        __prefs = window.__PREFS__;
+        if (__prefs && "theme" in __prefs) __accountTheme = __prefs.theme;
+      } catch {}
+      try {
+        __theme = __accountTheme !== null ? __accountTheme : localStorage.getItem("theme");
         if (__theme !== "light" && __theme !== "dark")
           __theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = __theme;

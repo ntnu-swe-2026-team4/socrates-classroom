@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
+import { bootstrapPreferences } from "@/lib/bootstrapPreferences";
 import type { User } from "@socrates/contract";
 
 export const meQueryOptions = queryOptions({
@@ -11,7 +12,7 @@ export const meQueryOptions = queryOptions({
 export function preferencesQueryOptions(userId: string) {
   return queryOptions({
     queryKey: ["me", "preferences", userId],
-    queryFn: () => api.preferences(),
+    queryFn: () => bootstrapPreferences() ?? api.preferences(),
     staleTime: Infinity,
     retry: false,
   });
