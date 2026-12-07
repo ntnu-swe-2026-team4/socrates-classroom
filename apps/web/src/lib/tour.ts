@@ -63,6 +63,10 @@ export function resetTourMemory(): void {
   emit();
 }
 
+export function tourRequested(): boolean {
+  return requested;
+}
+
 export function useTourActive(userId: string | undefined): boolean {
   return useSyncExternalStore(
     subscribe,

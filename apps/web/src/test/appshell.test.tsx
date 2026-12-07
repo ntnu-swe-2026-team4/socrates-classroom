@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { api } from "@/api";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
+import { startTour } from "@/lib/tour";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { viewpointKey } from "@/lib/viewpoint";
 import { resetAccountLocaleAdoption } from "@/lib/profile";
@@ -388,6 +389,19 @@ test("#678: when the account has no tour record yet, the tour follows this brows
   mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
   expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
+});
+
+test("#664: replaying the tour from settings works even when the account has already seen it", async () => {
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/api/me/preferences" ? Response.json({ tourSeen: true }) : Response.json({ items: [], unread: 0 }),
+  );
+  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/home");
+  await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
+  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+  act(() => {
+    startTour();
+  });
+  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
 });
 
 test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {

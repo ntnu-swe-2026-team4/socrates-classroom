@@ -42,7 +42,7 @@ import {
   useChangelogModal,
 } from "@/lib/changelog";
 import { adoptAccountPreferences } from "@/lib/accountPreferences";
-import { useTourActive } from "@/lib/tour";
+import { tourRequested, useTourActive } from "@/lib/tour";
 import { type ClassroomsViewpoint, VIEWPOINT_ITEMS, writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
@@ -314,8 +314,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const gateRequired = Boolean(me.data && !me.data.emailVerified) && !VERIFICATION_EXEMPT.test(pathname);
   const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
   const preferencesReady = Boolean(me.data) && accountPreferences.status !== "pending";
-  const touring =
-    useTourActive(preferencesReady ? me.data?.id : undefined) && !accountPreferences.data?.tourSeen && !gateRequired;
+  const tourWants = useTourActive(preferencesReady ? me.data?.id : undefined);
+  const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
   const inAdmin = pathname.startsWith("/admin");
   const halftone = HALFTONE_MATCH.some((prefix) => pathname.startsWith(prefix));
