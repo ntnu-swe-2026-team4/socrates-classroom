@@ -203,6 +203,8 @@ export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
 export const CHAT_TURN_EVENT_VERSION = 1;
+export const CHAT_PROJECTOR_VERSION = 2;
+export const CHAT_PROJECTION_SCAN_INCOMPLETE = 0;
 export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
 export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
 
