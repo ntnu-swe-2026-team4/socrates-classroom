@@ -119,10 +119,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("landing page exposes one-click guest trial CTA alongside Google and Facebook OAuth entries", async () => {
+test("landing page keeps the animated title cover clean and exposes one-click guest trial links in header and footer", async () => {
   mount("/", (pathname) => {
     if (pathname === "/api/me") return Response.json(null);
-    if (pathname === "/api/auth/providers") return Response.json({ providers: ["google", "facebook"] });
     return Response.json({ code: "not_found" }, { status: 404 });
   });
 
@@ -130,13 +129,15 @@ test("landing page exposes one-click guest trial CTA alongside Google and Facebo
   expect(tryLinks.length).toBeGreaterThanOrEqual(1);
   expect(tryLinks[0]?.getAttribute("href")).toBe("/try");
 
-  const googleLink = await screen.findByRole("link", { name: /Sign in with Google/i });
-  expect(googleLink.getAttribute("href")).toBe("/api/auth/oauth/google/start");
+  const titleSection = document.querySelector("section[data-title]");
+  expect(titleSection).not.toBeNull();
+  expect(titleSection?.querySelector("[data-landing-dock]")).toBeNull();
+  expect(titleSection?.querySelector("a")).toBeNull();
 
-  const facebookLink = await screen.findByRole("link", { name: /Sign in with Facebook/i });
-  expect(facebookLink.getAttribute("href")).toBe("/api/auth/oauth/facebook/start");
-
-  expect(screen.getByText("Sign in to sync your preferences and chat history")).toBeTruthy();
+  const headerTry = screen.getByRole("link", { name: "Try" });
+  expect(headerTry.getAttribute("href")).toBe("/try");
+  const loginLink = screen.getByRole("link", { name: "Sign in" });
+  expect(loginLink.getAttribute("href")).toBe("/login");
 });
 
 test("/try starts a guest solo session with zero sign-up, shows guest trial banner, and supports starting a fresh chat", async () => {

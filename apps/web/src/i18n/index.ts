@@ -1045,7 +1045,6 @@ const messages = {
     guest_try_cta: "一鍵試用",
     guest_try_short: "試用",
     guest_try_sub: "不需註冊帳號，立即與蘇格拉底對話",
-    guest_oauth_hint: "登入後偏好與對話紀錄跟著帳號走",
     guest_trial_title: "訪客試用對話",
     guest_trial_banner: "目前為訪客試用模式，不需註冊即可直接對話；登入可保存紀錄與偏好。",
     guest_trial_statement: "你好，我是蘇格拉底。不用註冊，現在就能開始——點下面任何一個問題，或直接說出你最近在想的事。",
@@ -2121,7 +2120,6 @@ const messages = {
     guest_try_cta: "Try now — no sign-up",
     guest_try_short: "Try",
     guest_try_sub: "Start a Socratic dialogue instantly, no account needed",
-    guest_oauth_hint: "Sign in to sync your preferences and chat history",
     guest_trial_title: "Guest trial dialogue",
     guest_trial_banner:
       "You are in guest trial mode — chat freely without signing up. Sign in to save history and preferences.",
@@ -3211,7 +3209,6 @@ const messages = {
     guest_try_cta: "Probar sin registro",
     guest_try_short: "Probar",
     guest_try_sub: "Inicia un diálogo socrático al instante, sin crear cuenta",
-    guest_oauth_hint: "Inicia sesión para guardar tu historial y preferencias",
     guest_trial_title: "Diálogo de prueba",
     guest_trial_banner:
       "Estás en modo de prueba: dialoga sin registrarte. Inicia sesión para guardar tu historial y preferencias.",

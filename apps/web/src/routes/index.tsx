@@ -1,8 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { OAUTH_PROVIDERS, type OAuthProvider } from "@socrates/contract";
-import { authProvidersOptions } from "@/api/queries";
 import { cn } from "@/components/ui";
 import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -72,10 +69,6 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
-const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
-  google: "login_google",
-  facebook: "login_facebook",
-};
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
@@ -1616,7 +1609,6 @@ function ComicLanding() {
   const { t, locale } = useI18n();
   const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
-  const providers = useQuery(authProvidersOptions);
   const [code, setCode] = useState("");
   const [awake, setAwake] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -1803,7 +1795,7 @@ function ComicLanding() {
       </header>
       <div data-bar aria-hidden className="fixed inset-x-0 top-0 z-40 h-1 origin-left scale-x-0 bg-vermilion" />
 
-      <section data-title className="relative h-dvh min-h-[620px] overflow-hidden bg-comic-night">
+      <section data-title className="relative h-dvh overflow-hidden bg-comic-night">
         <div data-layer data-depth="16" className="absolute -inset-[7%] will-change-transform">
           <img src={asset("title-strokes")} alt="" className="anim-wind size-full object-cover opacity-60" />
         </div>
@@ -1816,86 +1808,29 @@ function ComicLanding() {
         </div>
         <div
           data-layer
+          data-depth="-12"
+          data-lift="-0.3"
+          data-fade
+          className="absolute inset-0 flex items-center justify-center will-change-transform"
+        >
+          <h1 className="w-[min(70vw,560px)] -translate-y-[14%] md:-translate-y-[26%]">
+            <img src={asset("title-logo")} alt={t("brand_name")} className="anim-title block w-full" />
+          </h1>
+        </div>
+        <div
+          data-layer
           data-depth="26"
           data-lift="-1.5"
-          className="pointer-events-none absolute inset-x-[-5%] bottom-0 h-[min(30dvh,30vw)] will-change-transform"
+          className="absolute inset-x-[-5%] bottom-0 h-[min(30dvh,30vw)] will-change-transform"
         >
           <img src={asset("title-skyline")} alt="" className="anim-skyline block size-full object-cover object-top" />
           <div className="absolute inset-x-0 top-[98%] h-dvh bg-comic-paper" />
-        </div>
-        <div className="relative z-20 flex h-full flex-col items-center justify-center gap-5 px-4 pt-16 pb-20 sm:gap-6 md:pb-24">
-          <div data-layer data-depth="-12" data-lift="-0.3" data-fade className="will-change-transform">
-            <h1 className="w-[min(70vw,460px)]">
-              <img src={asset("title-logo")} alt={t("brand_name")} className="anim-title block w-full" />
-            </h1>
-          </div>
-          <div
-            data-landing-dock
-            className="w-full max-w-[420px] border-2 border-comic-ink bg-comic-paper/95 p-3.5 text-comic-ink shadow-[4px_4px_0_var(--color-comic-ink)] sm:p-4"
-          >
-            <Link
-              to="/try"
-              data-landing="try-guest"
-              data-no-click-sound="true"
-              onClick={leaveLanding}
-              className={cn(
-                "flex min-h-12 w-full items-center justify-between border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] text-comic-paper transition-colors hover:bg-comic-ink",
-                PLATE_FOCUS,
-              )}
-            >
-              <span>{t("guest_try_cta")}</span>
-              <span aria-hidden className="font-dot tracking-[0.2em]">
-                →
-              </span>
-            </Link>
-            <p className="mt-2 text-center text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
-            <div className="mt-3 border-t-2 border-dotted border-comic-ink/40 pt-3">
-              <p className="mb-2 text-center text-[11.5px] text-comic-soft">{t("guest_oauth_hint")}</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {OAUTH_PROVIDERS.map((id) => {
-                  const enabled = providers.data?.providers.includes(id) ?? false;
-                  const label = t(PROVIDER_LABELS[id]);
-                  const body = (
-                    <>
-                      <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
-                      <span className="min-w-0 truncate">{label}</span>
-                    </>
-                  );
-                  const base =
-                    "flex h-9 min-w-0 items-center justify-center gap-2 border-[1.5px] border-comic-ink bg-comic-paper px-2.5 text-[12.5px] font-medium text-comic-ink";
-                  return enabled ? (
-                    <a
-                      key={id}
-                      href={`/api/auth/oauth/${id}/start`}
-                      data-no-click-sound="true"
-                      onClick={leaveLanding}
-                      aria-label={label}
-                      className={cn(base, "hover:bg-comic-ink hover:text-comic-paper", PLATE_FOCUS)}
-                    >
-                      {body}
-                    </a>
-                  ) : (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled
-                      aria-label={`${label} · ${t("login_provider_off")}`}
-                      title={t("login_provider_off")}
-                      className={cn(base, "cursor-not-allowed border-dashed text-comic-graphite/70")}
-                    >
-                      {body}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
         </div>
         <p
           data-layer
           data-depth="0"
           data-fade
-          className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-center justify-center gap-2 text-[12px] font-medium tracking-[0.3em] text-comic-paper"
+          className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-2 text-[12px] font-medium tracking-[0.3em] text-comic-paper"
         >
           {t("comic_scroll")} ↓
         </p>
