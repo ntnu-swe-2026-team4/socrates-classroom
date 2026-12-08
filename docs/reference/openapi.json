@@ -1403,6 +1403,42 @@
         "required": ["classReport", "student"],
         "type": "object"
       },
+      "FeedbackEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["user", "guest"],
+            "type": "string"
+          },
+          "rating": {
+            "enum": ["bad", "poor", "ok", "good", "great"],
+            "type": "string"
+          },
+          "route": {
+            "type": ["string", "null"]
+          },
+          "userAgent": {
+            "type": ["string", "null"]
+          },
+          "userId": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["id", "rating", "message", "email", "route", "mode", "userAgent", "userId", "createdAt"],
+        "type": "object"
+      },
       "FinishActivityResult": {
         "oneOf": [
           {
@@ -5078,6 +5114,59 @@
         ],
         "summary": "Admin action audit log (paginated)",
         "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
+    "/api/admin/feedback": {
+      "get": {
+        "operationId": "get__api_admin_feedback",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/FeedbackEntry"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    },
+                    "total": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["items", "nextCursor", "total"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Feedback page"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Feedback inbox (newest first)",
+        "tags": ["feedback"],
         "x-socrates-auth": "admin"
       }
     },
@@ -10244,6 +10333,64 @@
         "summary": "Reset the dev database to the seed fixture (dev only)",
         "tags": ["dev"],
         "x-socrates-auth": "dev"
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "operationId": "post__api_feedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "maxLength": 254,
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "type": "string"
+                  },
+                  "message": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "rating": {
+                    "enum": ["bad", "poor", "ok", "good", "great"],
+                    "type": "string"
+                  },
+                  "route": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["rating", "message"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Feedback stored"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [],
+        "summary": "Submit in-product feedback (guests allowed)",
+        "tags": ["feedback"],
+        "x-socrates-auth": "public"
       }
     },
     "/api/invites/{token}": {

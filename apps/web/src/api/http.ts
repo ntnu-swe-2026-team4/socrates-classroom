@@ -38,6 +38,8 @@ import type {
   ClassroomSummary,
   DevAccounts,
   EngagementVisibility,
+  FeedbackPage,
+  FeedbackSubmitInput,
   GuestSoloSession,
   GuestSoloStartInput,
   InviteInfo,
@@ -86,6 +88,7 @@ import {
   EmailVerifyInputSchema,
   EngagementVisibilitySchema,
   ERROR_CODES,
+  FeedbackSubmitInputSchema,
   GenerateTopicsInputSchema,
   GuestSoloSessionSchema,
   GuestSoloStartInputSchema,
@@ -151,6 +154,8 @@ export interface Api {
   classroom: typeof classroomApi;
   me(): Promise<User | null>;
   config(): Promise<ClientConfig>;
+  submitFeedback(input: FeedbackSubmitInput): Promise<void>;
+  adminFeedback(cursor?: string | null): Promise<FeedbackPage>;
   login(email: string, password: string): Promise<User>;
   signup(input: { name: string; email: string; password: string; tosAccepted: boolean }): Promise<User>;
   logout(): Promise<void>;
@@ -507,6 +512,14 @@ const classroomApi = {
 export const httpApi: Api = {
   async config() {
     return unwrap(await client.config.$get());
+  },
+  async submitFeedback(input) {
+    await unwrap(await client.feedback.$post({ json: FeedbackSubmitInputSchema.parse(input) }));
+  },
+  async adminFeedback(cursor) {
+    const query: { cursor?: string } = {};
+    if (cursor) query.cursor = cursor;
+    return unwrap(await client.admin.feedback.$get({ query }));
   },
   classroom: classroomApi,
   async me() {
