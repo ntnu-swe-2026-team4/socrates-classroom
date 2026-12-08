@@ -13,8 +13,8 @@ export type VoiceInput = ReturnType<typeof useVoiceInput>;
 
 export function useVoiceInput(onFinal: (text: string) => void, onAmplitude: (value: number) => void) {
   const [state, setState] = useState<VoiceState>("idle");
-  const [interim, setInterim] = useState("");
   const [error, setError] = useState<VoiceError | null>(null);
+  const [preview, setPreview] = useState("");
 
   const onFinalRef = useRef(onFinal);
   const onAmplitudeRef = useRef(onAmplitude);
@@ -28,9 +28,9 @@ export function useVoiceInput(onFinal: (text: string) => void, onAmplitude: (val
   useLayoutEffect(() => {
     const callbacks: VoiceCallbacks = {
       onFinal: (text) => onFinalRef.current(text),
+      onPreview: setPreview,
       onAmplitude: (value) => onAmplitudeRef.current(value),
       onState: setState,
-      onInterim: setInterim,
       onError: setError,
     };
     const controller = new VoiceInputController(defaultVoiceEnv, callbacks);
@@ -43,8 +43,9 @@ export function useVoiceInput(onFinal: (text: string) => void, onAmplitude: (val
 
   return {
     state,
-    interim,
     error,
+    preview,
+    prepare: () => controllerRef.current?.prepare(),
     start: () => controllerRef.current?.start() ?? Promise.resolve(),
     stop: () => {
       void controllerRef.current?.stop();

@@ -7,6 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { changelogVirtualPlugin } from "./dev/changelog-plugin.ts";
+import { vadAssetsPlugin } from "./dev/vad-assets-plugin.ts";
 
 function autoMigrate(): Plugin {
   return {
@@ -83,6 +84,7 @@ export default defineConfig({
     react({ compiler: true }),
     tailwindcss(),
     changelogVirtualPlugin(),
+    vadAssetsPlugin(),
     devSecretWarning(),
     autoMigrate(),
     devNoIndexHeaders(),

@@ -100,6 +100,8 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 
 PDF export 使用 dynamic import 載入 pdfmake；完整 Noto Sans TC 字型僅在匯出時下載，以涵蓋學生姓名及報告自由文字。字型以 [Vite asset URL import](https://vite.dev/guide/assets.html#importing-asset-as-url) 產生含 content hash 的 `/assets/` URL，沿用 `_headers` 的一年 `immutable` cache。原始字型約 11.9 MB，首次匯出仍有此下載成本；不以 UI 字串 subset 取代完整字集。
 
+語音模式的 VAD 同樣只在需要時下載（#758）：`vadSegmenter` chunk（gzip 約 118 KB）在第一次切到語音模式時才 dynamic import，載入後整頁共用；ONNX Runtime 的 `ort-wasm-simd-threaded.wasm`（約 14.8 MB，gzip 約 3.9 MB）與 `.mjs` 以 Vite `?url` 產生含 content hash 的 `/assets/` URL。`@ricky0123/vad-web` 以「目錄前綴＋固定檔名」載入 AudioWorklet 與 Silero 模型，無法套用逐檔 hash，因此由 `apps/web/dev/vad-assets-plugin.ts` 以兩檔內容的 SHA-256 產生 `/assets/vad-<hash>/` 目錄（dev server 以 middleware 提供、build 時 emit），同樣沿用 `_headers` 的一年 `immutable` cache，升版後也不會讀到舊檔。不使用套件預設的 CDN 路徑。VAD 的 `AudioContext` 只在收音期間 `resume`，放開後 `suspend`。
+
 ## 4. 契約層（前後端溝通）
 
 ```mermaid
@@ -123,7 +125,9 @@ flowchart LR
 
 ## 5. 語音路徑（對話頁內建）
 
-- 輸入：能力偵測分流——Web Speech API 原生（支援者），否則 `getUserMedia`／`MediaRecorder` 上傳 → server STT（whisper）
+- 輸入：所有瀏覽器同一路徑——`getUserMedia`／`MediaRecorder` 錄音，放開後上傳 server STT（whisper）。不使用 Web Speech API：Chrome 實測會在連續說話約 20 秒後停止回傳結果、不觸發 `end`，定案時也會砍掉預覽過的尾字，前端拿不到它沒回傳的字（#688）
+- 逐句轉寫（#758）：切到語音模式時才 dynamic import 瀏覽器端 VAD（Silero VAD v6，`@ricky0123/vad-web`＋`onnxruntime-web` wasm）。收音中偵測停頓，靜默 ≥1 秒即切段，每段以 16 kHz 16-bit WAV 送 `POST /api/stt`，結果依講話順序顯示在輸入區；放開時講到一半的那段一起送出，所有段落回來後依序以空白串接成一則訊息。VAD 沒偵測到說話的時間不送轉寫
+- 整段錄音（`MediaRecorder`）在每次收音都同時進行，作為保底：VAD 尚未載入或載入失敗、啟動逾時（3 秒）、整次收音沒處理到任何音訊、任一段轉寫失敗，或 VAD 晚於錄音 300 ms 才接上且一接上就是說話中（開頭可能漏字）時，改送整段錄音，內容不會因 VAD 遺失
 - 輸出：TTS 保證路徑＝server-side（依據見 [`overview.md`](./overview.md) §1）
 - 頭像嘴型由 speaking 狀態驅動；表情由判斷層 choice 驅動（#90 後）
 
@@ -135,7 +139,7 @@ flowchart LR
 - 麥克風與朗讀共用同一輸出通道：任何收音開始（含 hold-to-talk）皆先終止進行中的朗讀（barge-in，#315），由 `VoiceInputController` 在收音起點統一仲裁
 - 頭像＝狀態機：listening（微 pulse、追蹤麥克風振幅）／thinking（獨立動畫）／speaking（追蹤 TTS 振幅）；單一 pulse 語法讓 barge-in 可見
 - mute 而非 pause（Doubao 數據：56% 採用、次日留存 +2.23%）；打斷需明示（tap to interrupt）
-- STT interim transcript 顯示於 composer 上方半透明預覽，定稿轉為訊息
+- 收音中顯示「聆聽中…」與振幅，每段講完即在輸入區顯示已轉好的文字（#758）；放開後若仍有段落在轉寫則顯示「轉成文字中…」，全部完成後直接送出為訊息
 - streaming 紀律：不逐 token 動畫；caret hard blink（`steps(2)`）；shimmer 僅限狀態行；`aria-busy`＋句批次 `aria-live`；上捲釋放 auto-scroll
 - 空狀態：開場題大字置中＋prompt 按鈕（非純文字，NN/g 2026）
 - CJK 排版：行高 ≥1.7；中英混排微調拉丁字比例（Typotheque）

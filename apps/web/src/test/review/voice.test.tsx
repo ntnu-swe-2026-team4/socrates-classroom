@@ -5,6 +5,9 @@ import { fakeStream } from "../helpers";
 
 const calls = vi.hoisted(() => ({ stt: vi.fn<(audio: Blob) => Promise<string>>() }));
 vi.mock("@/api", () => ({ api: { stt: calls.stt } }));
+vi.mock("@/lib/vadSegmenter", () => ({
+  createVadSegmenter: () => Promise.reject(new Error("voice activity detection is not available in jsdom")),
+}));
 
 class Recorder {
   static latest: Recorder;
@@ -57,8 +60,6 @@ beforeEach(() => {
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
   vi.stubGlobal("AudioContext", AudioContextDouble);
   vi.stubGlobal("MediaRecorder", Recorder);
-  vi.stubGlobal("SpeechRecognition", undefined);
-  vi.stubGlobal("webkitSpeechRecognition", undefined);
   vi.stubGlobal(
     "requestAnimationFrame",
     vi.fn(() => 1),
@@ -102,6 +103,25 @@ test("F04: an existing chunk does not hide the final recording bytes", async () 
   });
   expect(calls.stt).toHaveBeenCalledTimes(1);
   expect(calls.stt.mock.calls[0]?.[0].size).toBe(10);
+});
+
+test("#688: a browser with its own speech recognition still records and transcribes on the server", async () => {
+  const recognition = vi.fn();
+  vi.stubGlobal("SpeechRecognition", recognition);
+  vi.stubGlobal("webkitSpeechRecognition", recognition);
+  const onFinal = vi.fn();
+  const { result } = renderHook(() => useVoiceInput(onFinal, vi.fn()));
+  await act(async () => {
+    await result.current.start();
+  });
+  expect(result.current.state).toBe("listening");
+  await act(async () => {
+    await result.current.stop();
+  });
+  expect(recognition).not.toHaveBeenCalled();
+  expect(calls.stt).toHaveBeenCalledTimes(1);
+  expect(onFinal).toHaveBeenCalledExactlyOnceWith("Final transcript");
+  expect(result.current.state).toBe("idle");
 });
 
 test("F05: permission granted after unmount immediately stops the late stream", async () => {

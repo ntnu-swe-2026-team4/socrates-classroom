@@ -1,12 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { speak, stopSpeech } from "@/lib/speech";
 import {
+  SEGMENTER_START_TIMEOUT_MS,
   VoiceInputController,
   type MediaStreamLike,
-  type SpeechRecognitionLike,
+  type SpeechSegmenter,
   type VoiceEnv,
 } from "@/lib/voiceInput";
-import { must, singletonCtor } from "./helpers";
+import { must } from "./helpers";
 
 interface TtsRequest {
   signal: AbortSignal;
@@ -26,23 +27,6 @@ vi.mock("@/api", () => ({
     },
   },
 }));
-
-class FakeRecognition implements SpeechRecognitionLike {
-  lang = "";
-  continuous = false;
-  interimResults = false;
-  started = false;
-  stopped = false;
-  onresult: SpeechRecognitionLike["onresult"] = null;
-  onerror: ((event: { error?: string }) => void) | null = null;
-  onend: (() => void) | null = null;
-  start() {
-    this.started = true;
-  }
-  stop() {
-    this.stopped = true;
-  }
-}
 
 class FakeRecorder {
   state = "inactive";
@@ -79,6 +63,42 @@ class FakeAudioContext {
   }
 }
 
+class FakeSegmenter implements SpeechSegmenter {
+  onSegment: ((audio: Blob) => void) | null = null;
+  processedAudio = true;
+  openedInSpeech = false;
+  unfinished: string | null = null;
+  start = vi.fn(async (_stream: MediaStreamLike, onSegment: (audio: Blob) => void) => {
+    this.onSegment = onSegment;
+  });
+  stop = vi.fn(async () => {
+    if (this.unfinished !== null) this.onSegment?.(segment(this.unfinished));
+    this.unfinished = null;
+    this.onSegment = null;
+    return { processedAudio: this.processedAudio, openedInSpeech: this.openedInSpeech };
+  });
+  say(label: string) {
+    this.onSegment?.(segment(label));
+  }
+}
+
+function segment(label: string): Blob {
+  return new Blob([label], { type: "audio/wav" });
+}
+
+function deferredStt() {
+  const calls: Array<{ audio: Blob; resolve: (text: string) => void; reject: (error: Error) => void }> = [];
+  const stt = vi.fn(
+    (audio: Blob) =>
+      new Promise<string>((resolve, reject) => {
+        calls.push({ audio, resolve, reject });
+      }),
+  );
+  return { stt, calls };
+}
+
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 function makeStream(trackStop: () => void = vi.fn()): MediaStreamLike {
   return { getTracks: () => [{ stop: trackStop }] };
 }
@@ -87,29 +107,24 @@ function makeEnv(overrides: Partial<VoiceEnv> = {}): VoiceEnv {
   return {
     getUserMedia: vi.fn(async () => makeStream()),
     createAudioContext: vi.fn(() => new FakeAudioContext()),
-    recognitionCtor: vi.fn(() => null),
     createRecorder: vi.fn(() => new FakeRecorder()),
+    loadSegmenter: vi.fn(() => null),
+    now: vi.fn(() => 0),
     raf: vi.fn(() => 1),
     cancelRaf: vi.fn(),
-    lang: vi.fn(() => "zh-Hant"),
     stt: vi.fn(async () => "Final transcript"),
     yieldSpeechChannel: vi.fn(),
     ...overrides,
   };
 }
 
-function makeRecognitionCtor(): { recognition: FakeRecognition; recognitionCtor: VoiceEnv["recognitionCtor"] } {
-  const recognition = new FakeRecognition();
-  const recognitionCtor = vi.fn(() => singletonCtor<FakeRecognition, SpeechRecognitionLike>(recognition));
-  return { recognition, recognitionCtor };
-}
 interface Harness {
   controller: VoiceInputController;
   env: VoiceEnv;
   onFinal: ReturnType<typeof vi.fn>;
   onAmplitude: ReturnType<typeof vi.fn>;
+  previews: string[];
   states: string[];
-  interims: string[];
   errors: Array<string | null>;
 }
 
@@ -117,35 +132,29 @@ function mountController(overrides: Partial<VoiceEnv> = {}): Harness {
   const env = makeEnv(overrides);
   const onFinal = vi.fn();
   const onAmplitude = vi.fn();
+  const previews: string[] = [];
   const states: string[] = [];
-  const interims: string[] = [];
   const errors: Array<string | null> = [];
   const controller = new VoiceInputController(env, {
     onFinal,
+    onPreview: (text) => previews.push(text),
     onAmplitude,
     onState: (state) => states.push(state),
-    onInterim: (text) => interims.push(text),
     onError: (error) => errors.push(error),
   });
-  return { controller, env, onFinal, onAmplitude, states, interims, errors };
+  return { controller, env, onFinal, onAmplitude, previews, states, errors };
 }
 
 function recorderOf(harness: Harness): FakeRecorder {
-  const created = vi.mocked(harness.env.createRecorder).mock.results[0]?.value;
+  const created = vi.mocked(harness.env.createRecorder).mock.results.at(-1)?.value;
   if (!(created instanceof FakeRecorder)) throw new Error("createRecorder did not produce a FakeRecorder");
   return created;
 }
 
-function recognitionResult(
-  final: string,
-  interim: string,
-): Parameters<NonNullable<SpeechRecognitionLike["onresult"]>>[0] {
-  const item = (transcript: string, isFinal: boolean): ArrayLike<{ transcript: string }> & { isFinal: boolean } => ({
-    0: { transcript },
-    isFinal,
-    length: 1,
-  });
-  return { resultIndex: 0, results: [item(final, true), item(interim, false)] };
+function uploadedBlob(harness: Harness): Blob {
+  const received: unknown = must(vi.mocked(harness.env.stt).mock.calls[0], "stt call")[0];
+  if (!(received instanceof Blob)) throw new Error("stt did not receive a Blob");
+  return received;
 }
 
 beforeEach(() => {
@@ -162,7 +171,7 @@ test("no getUserMedia in the environment reports unsupported and stays idle", as
   expect(h.env.createAudioContext).not.toHaveBeenCalled();
 });
 
-test("no recognition ctor and no recorder reports unsupported and releases the stream", async () => {
+test("no recorder reports unsupported and releases the stream", async () => {
   const trackStop = vi.fn();
   const h = mountController({
     getUserMedia: vi.fn(async () => makeStream(trackStop)),
@@ -172,6 +181,7 @@ test("no recognition ctor and no recorder reports unsupported and releases the s
   expect(h.errors).toEqual(["unsupported"]);
   expect(h.states.at(-1)).toBe("idle");
   expect(trackStop).toHaveBeenCalled();
+  expect(h.env.createAudioContext).not.toHaveBeenCalled();
 });
 
 test("a NotAllowedError from getUserMedia maps to denied", async () => {
@@ -226,72 +236,7 @@ test("a second start while the first is still pending is ignored", async () => {
   expect(h.env.createRecorder).toHaveBeenCalledTimes(1);
 });
 
-test("native recognition accumulates final and interim text and delivers it on stop without stt", async () => {
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({ recognitionCtor });
-  await h.controller.start();
-  expect(recognition.started).toBe(true);
-  expect(recognition.lang).toBe("zh-Hant");
-  expect(recognition.continuous).toBe(true);
-  expect(recognition.interimResults).toBe(true);
-
-  recognition.onresult?.(recognitionResult("你好", "世界"));
-  expect(h.interims.at(-1)).toBe("你好世界");
-
-  await h.controller.stop();
-  expect(h.onFinal).toHaveBeenCalledWith("你好世界");
-  expect(h.env.stt).not.toHaveBeenCalled();
-  expect(recognition.stopped).toBe(true);
-  expect(h.states).toEqual(["listening", "processing", "idle"]);
-});
-
-test("aborted and no-speech recognition errors are ignored and the session continues", async () => {
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({ recognitionCtor });
-  await h.controller.start();
-  recognition.onerror?.({ error: "aborted" });
-  recognition.onerror?.({ error: "no-speech" });
-  expect(h.errors).toEqual([]);
-  expect(h.states.at(-1)).toBe("listening");
-  expect(recognition.stopped).toBe(false);
-});
-
-test("not-allowed recognition errors map to denied and tear the session down", async () => {
-  const trackStop = vi.fn();
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({
-    getUserMedia: vi.fn(async () => makeStream(trackStop)),
-    recognitionCtor,
-  });
-  await h.controller.start();
-  recognition.onerror?.({ error: "not-allowed" });
-  expect(h.errors).toEqual(["denied"]);
-  expect(h.states.at(-1)).toBe("idle");
-  expect(recognition.stopped).toBe(true);
-  expect(trackStop).toHaveBeenCalled();
-});
-
-test("other recognition errors map to failed", async () => {
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({ recognitionCtor });
-  await h.controller.start();
-  recognition.onerror?.({ error: "network" });
-  expect(h.errors).toEqual(["failed"]);
-  expect(h.states.at(-1)).toBe("idle");
-});
-
-test("recognition ending on its own runs the stop flow and delivers the captured text", async () => {
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({ recognitionCtor });
-  await h.controller.start();
-  recognition.onresult?.(recognitionResult("答完", ""));
-  recognition.onend?.();
-  await vi.waitFor(() => expect(h.states.at(-1)).toBe("idle"));
-  expect(h.onFinal).toHaveBeenCalledWith("答完");
-  expect(h.env.stt).not.toHaveBeenCalled();
-});
-
-test("the fallback path collects recorder chunks and uploads them through stt exactly once", async () => {
+test("a recording is uploaded through stt exactly once and its transcript is delivered", async () => {
   const h = mountController();
   await h.controller.start();
   const recorder = recorderOf(h);
@@ -299,17 +244,76 @@ test("the fallback path collects recorder chunks and uploads them through stt ex
   recorder.ondataavailable?.({ data: new Blob(["A"], { type: "audio/webm" }) });
   await h.controller.stop();
   expect(h.env.stt).toHaveBeenCalledTimes(1);
-  const received: unknown = must(vi.mocked(h.env.stt).mock.calls[0], "stt call")[0];
-  if (!(received instanceof Blob)) throw new Error("stt did not receive a Blob");
-  expect(received.type).toBe("audio/webm");
+  expect(uploadedBlob(h).type).toBe("audio/webm");
   expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
   expect(h.states).toEqual(["listening", "processing", "idle"]);
+});
+
+test("#688: forty seconds of continuous speech reach stt as one upload, so nothing said is dropped", async () => {
+  const h = mountController();
+  await h.controller.start();
+  const recorder = recorderOf(h);
+  for (let slice = 0; slice < 160; slice++) {
+    recorder.ondataavailable?.({ data: new Blob(["0123456789"], { type: "audio/webm" }) });
+  }
+  await h.controller.stop();
+  expect(h.env.stt).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).size).toBe(160 * 10 + "FINAL".length);
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#688: a transcript that is only whitespace sends nothing", async () => {
+  const h = mountController({ stt: vi.fn(async () => "  \n") });
+  await h.controller.start();
+  await h.controller.stop();
+  expect(h.onFinal).not.toHaveBeenCalled();
+  expect(h.errors).toEqual([]);
+  expect(h.states).toEqual(["listening", "processing", "idle"]);
+});
+
+test("#688: pressing again while the last recording is still being transcribed is ignored", async () => {
+  let finish: (text: string) => void = () => {};
+  const h = mountController({
+    stt: vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  });
+  await h.controller.start();
+  const stopping = h.controller.stop();
+  await vi.waitFor(() => expect(h.states.at(-1)).toBe("processing"));
+  await h.controller.start();
+  expect(h.env.getUserMedia).toHaveBeenCalledTimes(1);
+  finish("第一句");
+  await stopping;
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("第一句");
+  expect(h.states).toEqual(["listening", "processing", "idle"]);
+  await h.controller.start();
+  expect(h.env.getUserMedia).toHaveBeenCalledTimes(2);
+});
+
+test("releasing before any audio was captured goes straight back to idle without calling stt", async () => {
+  vi.useFakeTimers();
+  try {
+    const h = mountController();
+    await h.controller.start();
+    recorderOf(h).silent = true;
+    const stopping = h.controller.stop();
+    await vi.advanceTimersByTimeAsync(1000);
+    await stopping;
+    expect(h.env.stt).not.toHaveBeenCalled();
+    expect(h.states).toEqual(["listening", "idle"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("a recorder whose onstop never fires still resolves through the timeout insurance", async () => {
   vi.useFakeTimers();
   try {
-    const h = mountController({ createRecorder: vi.fn(() => new FakeRecorder()) });
+    const h = mountController();
     await h.controller.start();
     const recorder = recorderOf(h);
     recorder.silent = true;
@@ -351,22 +355,18 @@ test("the 60-second timer stops a running session automatically", async () => {
   }
 });
 
-test("dispose stops the session, releases the mic, and zeroes the amplitude", async () => {
+test("dispose stops the recording, releases the mic, and zeroes the amplitude", async () => {
   const trackStop = vi.fn();
-  const { recognition, recognitionCtor } = makeRecognitionCtor();
-  const h = mountController({
-    getUserMedia: vi.fn(async () => makeStream(trackStop)),
-    recognitionCtor,
-  });
+  const h = mountController({ getUserMedia: vi.fn(async () => makeStream(trackStop)) });
   await h.controller.start();
   h.controller.dispose();
-  expect(recognition.stopped).toBe(true);
+  expect(recorderOf(h).state).toBe("inactive");
   expect(trackStop).toHaveBeenCalled();
   expect(h.env.cancelRaf).toHaveBeenCalled();
   expect(h.onAmplitude).toHaveBeenLastCalledWith(0);
 });
 
-test("a normal fallback stop leaves no pending timer behind", async () => {
+test("a normal stop leaves no pending timer behind", async () => {
   vi.useFakeTimers();
   try {
     const h = mountController();
@@ -384,7 +384,6 @@ test("#315: opening the mic yields the audio channel before capture begins", asy
   const reading = speak("dialogue", "蘇格拉底正在朗讀這段回覆");
   const events: string[] = [];
   const h = mountController({
-    // bridge the injected env to the real arbiter and record the hand-off order
     yieldSpeechChannel: vi.fn(() => {
       events.push("yield");
       stopSpeech();
@@ -426,4 +425,186 @@ test("#315: capture with nothing playing still yields the channel exactly once",
   expect(ttsRequests.list).toHaveLength(0);
   await h.controller.stop();
   expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: prepare starts loading voice activity detection without opening the mic", () => {
+  const h = mountController();
+  h.controller.prepare();
+  expect(h.env.loadSegmenter).toHaveBeenCalledTimes(1);
+  expect(h.env.getUserMedia).not.toHaveBeenCalled();
+});
+
+test("#758: each pause sends that sentence to stt and the preview keeps the speaking order", async () => {
+  const vad = new FakeSegmenter();
+  const { stt, calls } = deferredStt();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("one");
+  vad.say("two");
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(must(calls[0], "first segment").audio.type).toBe("audio/wav");
+  must(calls[1], "second segment").resolve("第二句");
+  await tick();
+  expect(h.previews.filter(Boolean)).toEqual([]);
+  must(calls[0], "first segment").resolve("第一句");
+  await tick();
+  expect(h.previews.at(-1)).toBe("第一句 第二句");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("第一句 第二句");
+  expect(h.previews.at(-1)).toBe("");
+  expect(h.states).toEqual(["listening", "processing", "idle"]);
+});
+
+test("#758: releasing mid-sentence sends the unfinished sentence last", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({
+    loadSegmenter: vi.fn(() => vad),
+    stt: vi.fn(async (audio: Blob) => (await audio.text()).toUpperCase()),
+  });
+  await h.controller.start();
+  await tick();
+  vad.say("first");
+  vad.unfinished = "tail";
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("FIRST TAIL");
+});
+
+test("#758: silence is never sent when the detector heard no speech", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  recorderOf(h).ondataavailable?.({ data: new Blob(["A"], { type: "audio/webm" }) });
+  await h.controller.stop();
+  expect(h.env.stt).not.toHaveBeenCalled();
+  expect(h.onFinal).not.toHaveBeenCalled();
+  expect(h.states).toEqual(["listening", "idle"]);
+});
+
+test("#758: a sentence that fails to transcribe falls back to the whole recording", async () => {
+  const vad = new FakeSegmenter();
+  const stt = vi.fn(async (audio: Blob) => {
+    if (audio.type === "audio/wav") throw new Error("rate limited");
+    return "整段的內容";
+  });
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("one");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(must(stt.mock.calls[1], "whole recording upload")[0].type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("整段的內容");
+  expect(h.errors).toEqual([]);
+});
+
+test("#758: a detector that never processed audio is ignored and the whole recording is transcribed", async () => {
+  const vad = new FakeSegmenter();
+  vad.processedAudio = false;
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(h.env.stt).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that attached late in the middle of speech only drives the preview", async () => {
+  const vad = new FakeSegmenter();
+  vad.openedInSpeech = true;
+  const times = [0, 1000];
+  const stt = vi.fn(async (audio: Blob) => (audio.type === "audio/wav" ? "後半句" : "完整的一句話"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), now: vi.fn(() => times.shift() ?? 1000), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("late");
+  await tick();
+  expect(h.previews.at(-1)).toBe("後半句");
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("完整的一句話");
+  expect(h.previews.at(-1)).toBe("");
+});
+
+test("#758: a detector that attached late into silence missed nothing and is still used", async () => {
+  const vad = new FakeSegmenter();
+  const times = [0, 1000];
+  const stt = vi.fn(async (audio: Blob) => (audio.type === "audio/wav" ? "完整的一句話" : "整段錄音"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), now: vi.fn(() => times.shift() ?? 1000), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("whole sentence");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(1);
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("完整的一句話");
+});
+
+test("#758: the press keeps recording when the detector is still loading", async () => {
+  const h = mountController({ loadSegmenter: vi.fn(() => null) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(h.env.loadSegmenter).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that fails to start leaves the recording in charge", async () => {
+  const vad = new FakeSegmenter();
+  vad.start.mockRejectedValueOnce(new Error("worklet failed"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that hangs while starting is abandoned after the timeout", async () => {
+  vi.useFakeTimers();
+  try {
+    const vad = new FakeSegmenter();
+    vad.start.mockImplementationOnce(() => new Promise<void>(() => {}));
+    const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+    await h.controller.start();
+    await vi.advanceTimersByTimeAsync(SEGMENTER_START_TIMEOUT_MS);
+    expect(vad.stop).toHaveBeenCalledTimes(1);
+    await h.controller.stop();
+    expect(uploadedBlob(h).type).toBe("audio/webm");
+    expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("#758: releasing before the detector attaches stops it and uses the recording", async () => {
+  let attach: () => void = () => {};
+  const vad = new FakeSegmenter();
+  vad.start.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        attach = resolve;
+      }),
+  );
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await h.controller.stop();
+  attach();
+  await tick();
+  expect(vad.stop).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+});
+
+test("#758: dispose stops the detector and drops the sentence it flushes", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  vad.unfinished = "cut off";
+  h.controller.dispose();
+  await tick();
+  expect(vad.stop).toHaveBeenCalledTimes(1);
+  expect(h.env.stt).not.toHaveBeenCalled();
 });

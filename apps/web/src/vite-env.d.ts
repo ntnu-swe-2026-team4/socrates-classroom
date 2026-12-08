@@ -9,3 +9,7 @@ declare module "virtual:socrates-changelog" {
   export const REPO_URL: string;
   export const CHANGELOG_RELEASES: readonly ChangelogRelease[];
 }
+
+declare module "virtual:socrates-vad-assets" {
+  export const VAD_ASSET_BASE: string;
+}
