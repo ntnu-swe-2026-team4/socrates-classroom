@@ -12,13 +12,6 @@ export function must<T>(value: T | undefined | null, what: string): T {
   return value;
 }
 
-// A shared-instance constructor: `new Ctor()` yields `instance` every time.
-export function singletonCtor<I extends object, T>(instance: I): new () => T {
-  return new Proxy(instance.constructor, {
-    construct: () => instance,
-  }) as new () => T;
-}
-
 // Vendor DOM interfaces (MediaStream, …) have no constructible shape in jsdom;
 // fake streams mint a structural object once, at this seam.
 export function fakeStream(trackStop: () => void): MediaStream {

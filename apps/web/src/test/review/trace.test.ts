@@ -49,8 +49,6 @@ test("trace", async () => {
   });
   vi.stubGlobal("AudioContext", AudioContextDouble);
   vi.stubGlobal("MediaRecorder", Recorder);
-  vi.stubGlobal("SpeechRecognition", undefined);
-  vi.stubGlobal("webkitSpeechRecognition", undefined);
   vi.stubGlobal(
     "requestAnimationFrame",
     vi.fn(() => 1),

@@ -123,7 +123,7 @@ flowchart LR
 
 ## 5. 語音路徑（對話頁內建）
 
-- 輸入：能力偵測分流——Web Speech API 原生（支援者），否則 `getUserMedia`／`MediaRecorder` 上傳 → server STT（whisper）
+- 輸入：所有瀏覽器同一路徑——`getUserMedia`／`MediaRecorder` 錄音，放開後上傳 server STT（whisper）。不使用 Web Speech API：Chrome 實測會在連續說話約 20 秒後停止回傳結果、不觸發 `end`，定案時也會砍掉預覽過的尾字，前端拿不到它沒回傳的字（#688）
 - 輸出：TTS 保證路徑＝server-side（依據見 [`overview.md`](./overview.md) §1）
 - 頭像嘴型由 speaking 狀態驅動；表情由判斷層 choice 驅動（#90 後）
 
@@ -135,7 +135,7 @@ flowchart LR
 - 麥克風與朗讀共用同一輸出通道：任何收音開始（含 hold-to-talk）皆先終止進行中的朗讀（barge-in，#315），由 `VoiceInputController` 在收音起點統一仲裁
 - 頭像＝狀態機：listening（微 pulse、追蹤麥克風振幅）／thinking（獨立動畫）／speaking（追蹤 TTS 振幅）；單一 pulse 語法讓 barge-in 可見
 - mute 而非 pause（Doubao 數據：56% 採用、次日留存 +2.23%）；打斷需明示（tap to interrupt）
-- STT interim transcript 顯示於 composer 上方半透明預覽，定稿轉為訊息
+- 收音中顯示「聆聽中…」與振幅；放開後顯示「轉成文字中…」，轉寫完成直接送出為訊息（邊講邊逐句轉文字見 #758）
 - streaming 紀律：不逐 token 動畫；caret hard blink（`steps(2)`）；shimmer 僅限狀態行；`aria-busy`＋句批次 `aria-live`；上捲釋放 auto-scroll
 - 空狀態：開場題大字置中＋prompt 按鈕（非純文字，NN/g 2026）
 - CJK 排版：行高 ≥1.7；中英混排微調拉丁字比例（Typotheque）
