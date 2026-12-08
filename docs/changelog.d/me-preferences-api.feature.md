@@ -1,1 +1,0 @@
-- 新增帳號介面偏好 API（GET/PATCH /api/me/preferences，#678）：typed JSON blob、逐欄位 json_patch 合併、server-side re-validate，前端介面設定跟著帳號走

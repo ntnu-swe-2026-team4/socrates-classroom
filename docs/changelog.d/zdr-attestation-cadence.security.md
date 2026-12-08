@@ -1,1 +1,0 @@
-- ZDR attestation 保鮮期：adminChain.attestationFreshnessWeeks（YAML 必填，現值 4 週）定 cutoff，adminLegsOf 的 SQL 謂詞讓過期（或 verified_at 遺失）的 admin key 腿 fail-closed 退出 chain；面板 zdrStale 顯示並引導重核可（#357）
