@@ -5,6 +5,8 @@ export type VoiceState = "idle" | "listening" | "processing";
 export type VoiceError = "denied" | "unsupported" | "failed";
 
 const MAX_RECORDING_MS = 60_000;
+export const SEGMENTER_START_TIMEOUT_MS = 3_000;
+export const SEGMENTER_LATE_MS = 300;
 
 export interface MediaStreamLike {
   getTracks(): Array<{ stop(): void }>;
@@ -30,14 +32,57 @@ export interface MediaRecorderLike {
   stop(): void;
 }
 
+export interface SegmenterReport {
+  processedAudio: boolean;
+  openedInSpeech: boolean;
+}
+
+export interface SpeechSegmenter {
+  start(stream: MediaStreamLike, onSegment: (audio: Blob) => void): Promise<void>;
+  stop(): Promise<SegmenterReport>;
+}
+
 export interface VoiceEnv {
   getUserMedia(): Promise<MediaStreamLike> | null;
   createAudioContext(): AudioContextLike;
   createRecorder(stream: MediaStreamLike): MediaRecorderLike | null;
+  loadSegmenter(): SpeechSegmenter | null;
+  now(): number;
   raf(callback: () => void): number;
   cancelRaf(id: number): void;
   stt(audio: Blob): Promise<string>;
   yieldSpeechChannel(): void;
+}
+
+type SegmenterSlot =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; segmenter: SpeechSegmenter }
+  | { status: "failed" };
+
+let segmenterSlot: SegmenterSlot = { status: "idle" };
+
+function loadVadSegmenter(): SpeechSegmenter | null {
+  if (segmenterSlot.status === "ready") return segmenterSlot.segmenter;
+  if (segmenterSlot.status !== "idle") return null;
+  segmenterSlot = { status: "loading" };
+  void import("@/lib/vadSegmenter")
+    .then(({ createVadSegmenter }) => createVadSegmenter())
+    .then(
+      (vad) => {
+        segmenterSlot = {
+          status: "ready",
+          segmenter: {
+            start: (stream, onSegment) => vad.start(stream as unknown as MediaStream, onSegment),
+            stop: () => vad.stop(),
+          },
+        };
+      },
+      () => {
+        segmenterSlot = { status: "failed" };
+      },
+    );
+  return null;
 }
 
 export const defaultVoiceEnv: VoiceEnv = {
@@ -48,6 +93,8 @@ export const defaultVoiceEnv: VoiceEnv = {
     typeof MediaRecorder === "undefined"
       ? null
       : (new MediaRecorder(stream as unknown as MediaStream) as unknown as MediaRecorderLike),
+  loadSegmenter: loadVadSegmenter,
+  now: () => performance.now(),
   raf: (callback) => requestAnimationFrame(callback),
   cancelRaf: (id) => cancelAnimationFrame(id),
   stt: (audio) => api.stt(audio),
@@ -56,18 +103,49 @@ export const defaultVoiceEnv: VoiceEnv = {
 
 export interface VoiceCallbacks {
   onFinal(text: string): void;
+  onPreview(text: string): void;
   onAmplitude(value: number): void;
   onState(state: VoiceState): void;
   onError(error: VoiceError | null): void;
+}
+
+type SegmentResult = { ok: true; text: string } | { ok: false };
+
+interface SegmentTrack {
+  segmenter: SpeechSegmenter;
+  late: boolean;
+  accepting: boolean;
+  abandoned: boolean;
+  results: Array<Promise<SegmentResult>>;
+  settled: Array<SegmentResult | undefined>;
+  halted?: Promise<SegmenterReport>;
 }
 
 interface VoiceSession {
   stream: MediaStreamLike;
   recorder: MediaRecorderLike;
   chunks: Blob[];
+  segments: SegmentTrack | null;
+  startedAt: number;
   raf: number;
   ctx: AudioContextLike;
   stopTimer?: ReturnType<typeof setTimeout>;
+}
+
+export function joinTranscripts(texts: readonly string[]): string {
+  return texts
+    .map((text) => text.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+function previewOf(settled: ReadonlyArray<SegmentResult | undefined>): string {
+  const texts: string[] = [];
+  for (const result of settled) {
+    if (!result) break;
+    if (result.ok) texts.push(result.text);
+  }
+  return joinTranscripts(texts);
 }
 
 export class VoiceInputController {
@@ -81,6 +159,10 @@ export class VoiceInputController {
     private readonly env: VoiceEnv,
     private readonly cb: VoiceCallbacks,
   ) {}
+
+  prepare(): void {
+    this.env.loadSegmenter();
+  }
 
   async start(): Promise<void> {
     if (this.session || this.starting || this.transcribing) return;
@@ -98,8 +180,43 @@ export class VoiceInputController {
     if (!s) return;
     this.session = null;
 
+    const [chunks, segments] = await Promise.all([this.drainRecorder(s), this.drainSegments(s.segments)]);
+    this.stopEverything(s);
+    const hasAudio = segments ? segments.results.length > 0 : chunks.length > 0;
+    if (!hasAudio) {
+      this.cb.onPreview("");
+      this.cb.onState("idle");
+      return;
+    }
+    this.transcribing = true;
+    this.cb.onState("processing");
+    try {
+      const text = (await this.transcribe(segments, chunks)).trim();
+      if (text) this.cb.onFinal(text);
+    } catch {
+      this.emitError("failed");
+    } finally {
+      this.transcribing = false;
+      this.cb.onPreview("");
+      this.cb.onState("idle");
+    }
+  }
+
+  dispose(): void {
+    this.stopRequested = true;
+    if (this.session?.segments) this.session.segments.abandoned = true;
+    this.stopEverything();
+  }
+
+  private emitError(error: VoiceError | null): void {
+    if (error === this.lastError) return;
+    this.lastError = error;
+    this.cb.onError(error);
+  }
+
+  private drainRecorder(s: VoiceSession): Promise<Blob[]> {
     const { recorder } = s;
-    const chunks = await new Promise<Blob[]>((resolve) => {
+    return new Promise<Blob[]>((resolve) => {
       const originalOnData = recorder.ondataavailable;
       const collected: Blob[] = [...s.chunks];
       recorder.ondataavailable = (event) => {
@@ -118,34 +235,83 @@ export class VoiceInputController {
         resolve(collected);
       }
     });
+  }
 
-    this.stopEverything(s);
-    if (chunks.length === 0) {
-      this.cb.onState("idle");
+  private async drainSegments(track: SegmentTrack | null): Promise<SegmentTrack | null> {
+    if (!track) return null;
+    const { processedAudio, openedInSpeech } = await this.haltSegments(track);
+    track.accepting = false;
+    if (processedAudio && !(track.late && openedInSpeech)) return track;
+    track.abandoned = true;
+    return null;
+  }
+
+  private haltSegments(track: SegmentTrack): Promise<SegmenterReport> {
+    track.halted ??= track.segmenter.stop().catch(() => ({ processedAudio: false, openedInSpeech: false }));
+    return track.halted;
+  }
+
+  private async transcribe(segments: SegmentTrack | null, chunks: Blob[]): Promise<string> {
+    if (segments) {
+      const results = await Promise.all(segments.results);
+      const texts = results.flatMap((result) => (result.ok ? [result.text] : []));
+      if (texts.length === results.length) return joinTranscripts(texts);
+    }
+    return this.env.stt(new Blob(chunks, { type: chunks[0]?.type }));
+  }
+
+  private addSegment(track: SegmentTrack, audio: Blob): void {
+    if (!track.accepting) return;
+    const index = track.results.length;
+    track.results.push(
+      this.env
+        .stt(audio)
+        .then(
+          (text): SegmentResult => ({ ok: true, text: text.trim() }),
+          (): SegmentResult => ({ ok: false }),
+        )
+        .then((result) => {
+          track.settled[index] = result;
+          if (!track.abandoned) this.cb.onPreview(previewOf(track.settled));
+          return result;
+        }),
+    );
+  }
+
+  private async attachSegments(session: VoiceSession): Promise<void> {
+    const segmenter = this.env.loadSegmenter();
+    if (!segmenter) return;
+    const track: SegmentTrack = {
+      segmenter,
+      late: false,
+      accepting: true,
+      abandoned: false,
+      results: [],
+      settled: [],
+    };
+    const started = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), SEGMENTER_START_TIMEOUT_MS);
+      segmenter
+        .start(session.stream, (audio) => this.addSegment(track, audio))
+        .then(
+          () => {
+            clearTimeout(timer);
+            resolve(true);
+          },
+          () => {
+            clearTimeout(timer);
+            resolve(false);
+          },
+        );
+    });
+    if (started && this.session === session) {
+      track.late = this.env.now() - session.startedAt > SEGMENTER_LATE_MS;
+      session.segments = track;
       return;
     }
-    this.transcribing = true;
-    this.cb.onState("processing");
-    try {
-      const text = (await this.env.stt(new Blob(chunks, { type: chunks[0]?.type }))).trim();
-      if (text) this.cb.onFinal(text);
-    } catch {
-      this.emitError("failed");
-    } finally {
-      this.transcribing = false;
-      this.cb.onState("idle");
-    }
-  }
-
-  dispose(): void {
-    this.stopRequested = true;
-    this.stopEverything();
-  }
-
-  private emitError(error: VoiceError | null): void {
-    if (error === this.lastError) return;
-    this.lastError = error;
-    this.cb.onError(error);
+    track.accepting = false;
+    track.abandoned = true;
+    void this.haltSegments(track);
   }
 
   private stopEverything(target: VoiceSession | null = this.session): void {
@@ -154,6 +320,10 @@ export class VoiceInputController {
     this.env.cancelRaf(s.raf);
     if (s.recorder.state === "recording") {
       s.recorder.stop();
+    }
+    if (s.segments) {
+      s.segments.accepting = false;
+      void this.haltSegments(s.segments);
     }
     for (const track of s.stream.getTracks()) {
       track.stop();
@@ -182,6 +352,7 @@ export class VoiceInputController {
   private async begin(): Promise<void> {
     this.env.yieldSpeechChannel();
     this.emitError(null);
+    this.cb.onPreview("");
     this.cb.onState("listening");
     this.stopRequested = false;
     let stream: MediaStreamLike | null;
@@ -221,7 +392,15 @@ export class VoiceInputController {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 512;
       source.connect(analyser);
-      const session: VoiceSession = { stream, recorder, chunks: [], raf: 0, ctx };
+      const session: VoiceSession = {
+        stream,
+        recorder,
+        chunks: [],
+        segments: null,
+        startedAt: this.env.now(),
+        raf: 0,
+        ctx,
+      };
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) session.chunks.push(event.data);
       };
@@ -236,6 +415,7 @@ export class VoiceInputController {
       session.stopTimer = setTimeout(() => {
         if (this.session === session) void this.stop();
       }, MAX_RECORDING_MS);
+      void this.attachSegments(session);
     } catch {
       releaseStream(stream);
       void ctx?.close().catch(() => {});

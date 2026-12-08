@@ -172,6 +172,7 @@ export function DialogueView({
 
   function switchMode(next: boolean) {
     modeSwitched.current = true;
+    if (next) voice.prepare();
     if (!next && voice.state === "listening") void voice.stop();
     setVoiceMode(next);
   }
@@ -401,6 +402,7 @@ export function DialogueView({
             />
           )}
           <div className="relative flex w-full flex-col gap-2">
+            <VoicePreview text={voice.preview} />
             {voice.error && (
               <p
                 role="alert"
@@ -556,6 +558,18 @@ export function DialogueView({
         userId={userId}
         agent={agent}
       />
+    </div>
+  );
+}
+
+export function VoicePreview({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <div
+      aria-live="polite"
+      className="flex max-h-[4.5rem] flex-col justify-end overflow-hidden rounded-2xl bg-paper-deep px-4 py-1.5 text-[13px] leading-5 text-ink-faint"
+    >
+      <p>{text}</p>
     </div>
   );
 }
