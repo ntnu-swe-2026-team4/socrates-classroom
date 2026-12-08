@@ -1,1 +1,0 @@
-- 依開源 Diátaxis + ADR 結構重整 `docs/`（`guides/`、`architecture/`、`reference/`、`decisions/` 與 `docs/README.md`），清除開發衝刺期狀態與過期 `roadmap.md`；重整全庫分層 `AGENTS.md` 並新增 `pnpm docs:check` 納入 CI gate（#549）

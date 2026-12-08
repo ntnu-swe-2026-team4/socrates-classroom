@@ -1,1 +1,0 @@
-- 加入活動的 participant 寫入統一帶 `finished_at IS NULL` 原子條件:join/finish 併發時不再可能把學生加進已完結活動的點名冊(#600)
