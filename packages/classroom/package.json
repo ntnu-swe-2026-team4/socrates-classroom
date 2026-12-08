@@ -26,6 +26,7 @@
     "./routes/topic-translation-admin": "./src/routes/topic-translation-admin.ts",
     "./routes/topics": "./src/routes/topics.ts",
     "./services/activity-live": "./src/services/activity-live.ts",
+    "./services/activity-slots": "./src/services/activity-slots.ts",
     "./services/chat-transcripts": "./src/services/chat-transcripts.ts",
     "./services/members": "./src/services/members.ts",
     "./services/settings": "./src/services/settings.ts",

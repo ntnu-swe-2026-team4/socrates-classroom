@@ -9,7 +9,7 @@ import {
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
 } from "@socrates/contract";
-import { all, batch, one, run } from "@socrates/lib";
+import { all, one, run } from "@socrates/lib";
 import {
   enforceIpLimit,
   fail,
@@ -39,6 +39,7 @@ import { publishClassroom } from "../classroom-events";
 import { startReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 
@@ -195,8 +196,6 @@ export function activityRoutes() {
       );
       const taken = existing?.n ?? 0;
       if (taken + input.count > ACTIVITY_SLOT_MAX) fail(409, "conflict");
-      const label = SLOT_NAME[langOf(c)];
-      const at = nowIso();
       const used = new Set(
         (
           await all<{ display_name: string }>(
@@ -206,31 +205,17 @@ export function activityRoutes() {
           )
         ).map((row) => row.display_name),
       );
-      let next = taken + 1;
+      const names = slotNames(SLOT_NAME[langOf(c)], taken, used, input.count);
+      let inserted: boolean;
       try {
-        await batch(
-          c.env.DB,
-          Array.from({ length: input.count }, (_unused, index) => {
-            while (used.has(`${label} ${next}`)) next++;
-            const name = `${label} ${next}`;
-            used.add(name);
-            next++;
-            return {
-              sql: `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-                    SELECT $aid, $pid, $uid, 'teacher', $name, $at, $at
-                    WHERE (SELECT COUNT(*) FROM activity_participants
-                           WHERE activity_id = $aid AND kind = 'teacher') < $room`,
-              params: {
-                aid: activity.id,
-                pid: newId("p_"),
-                uid: user.id,
-                name,
-                at,
-                room: ACTIVITY_SLOT_MAX - taken - index,
-              },
-            };
-          }),
-        );
+        inserted = await insertSlots(c.env.DB, {
+          activityId: activity.id,
+          userId: user.id,
+          ids: names.map(() => newId("p_")),
+          names,
+          taken,
+          at: nowIso(),
+        });
       } catch (error) {
         const stolen = uniqueViolationColumns(error).some(
           ([table, column]) => table === "activity_participants" && column === "display_name",
@@ -238,12 +223,7 @@ export function activityRoutes() {
         if (stolen) fail(409, "name_taken");
         throw error;
       }
-      const created = await one<{ n: number }>(
-        c.env.DB,
-        "SELECT COUNT(*) AS n FROM activity_participants WHERE activity_id = $aid AND kind = 'teacher'",
-        { aid: activity.id },
-      );
-      if ((created?.n ?? 0) !== taken + input.count) fail(409, "conflict");
+      if (!inserted) fail(409, "conflict");
       return c.json(await slotsPayload(c.env, c.executionCtx, activity.id), 201);
     })
     .post("/activities/:id/finish", async (c) => {
