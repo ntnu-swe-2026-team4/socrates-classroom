@@ -111,7 +111,7 @@ PDF export 使用 dynamic import 載入 pdfmake，字型僅在匯出時下載，
 
 轉製使用 FontTools 4.69.1：以 `TTFont(source)` 開啟，呼叫 `instantiateVariableFont(font, {"wght": weight}, inplace=True, updateFontNames=True)`，設定 `font.flavor = "woff"` 後 `save(target)`；驗證輸出不含 `fvar`、`OS/2.usWeightClass` 等於目標 weight、cmap 與各自 source 完全一致。兩份 SIL OFL 隨 `public/NotoSansTC-OFL.txt` 與 `public/NotoSerifTC-OFL.txt` 發佈。首次完整匯出最多下載 10,160,764 bytes，較原先 11,941,968 bytes 減少約 15%。採 WOFF 而非 TTF 以減少傳輸；實測 WOFF2 在目前 pdfmake/fontkit 組合無法有效 glyph subsetting，少量文字即產生約 19 MB PDF，因此不採用。
 
-PDF 採 A4、獨立於螢幕主題的淺色列印配色，從 `index.css` 的 comic tokens 讀取顏色；這些 tokens 以 Tailwind `@theme static` 保證可供 JavaScript 讀取。正文 10.5 pt，pdfmake `lineHeight: 1.18` 搭配字型 metrics 的實際 baseline distance 約 17.9 pt。以 `pageBreakBefore` 保留標籤、說明與依據開頭在同頁，長段落仍可跨頁；認真度表格使用重複表頭。每位學生以獨立 document section 起頁並帶有身分頁首，頁尾顯示匯出種類與全檔頁碼。
+PDF 採 A4、獨立於螢幕主題的淺色列印配色，從 `index.css` 的 comic tokens 與 `stance-base-*` tokens 讀取顏色；這些 tokens 以 Tailwind `@theme static` 保證可供 JavaScript 讀取。群集的點、輪廓與中心記號使用淺色主題共用的 base tokens，避免把深色模式的淡色畫在白紙上。正文 10.5 pt，pdfmake `lineHeight: 1.18` 搭配字型 metrics 的實際 baseline distance 約 17.9 pt。以 `pageBreakBefore` 保留標籤、說明與依據開頭在同頁，長段落仍可跨頁；認真度表格使用重複表頭。每位學生以獨立 document section 起頁並帶有身分頁首，頁尾顯示匯出種類與全檔頁碼。
 
 語音模式的 VAD 同樣只在需要時下載（#758）：`vadSegmenter` chunk（gzip 約 118 KB）在第一次切到語音模式時才 dynamic import，載入後整頁共用；ONNX Runtime 的 `ort-wasm-simd-threaded.wasm`（約 14.8 MB，gzip 約 3.9 MB）與 `.mjs` 以 Vite `?url` 產生含 content hash 的 `/assets/` URL。`@ricky0123/vad-web` 以「目錄前綴＋固定檔名」載入 AudioWorklet 與 Silero 模型，無法套用逐檔 hash，因此由 `apps/web/dev/vad-assets-plugin.ts` 以兩檔內容的 SHA-256 產生 `/assets/vad-<hash>/` 目錄（dev server 以 middleware 提供、build 時 emit），同樣沿用 `_headers` 的一年 `immutable` cache，升版後也不會讀到舊檔。不使用套件預設的 CDN 路徑。VAD 的 `AudioContext` 只在收音期間 `resume`，放開後 `suspend`。
 

@@ -15,6 +15,7 @@ const palette = {
   surface: "#f3f3f1",
   accent: "#ceae62",
   line: "#cfcfcb",
+  clusters: ["#c1302a", "#2f5d8a", "#a57a14", "#5c6b2f", "#7a4a8c"] as const,
 };
 const reportPdfDefinition = (selection: Parameters<typeof buildPdf>[0], locale: Locale) =>
   buildPdf(selection, locale, palette);
@@ -147,6 +148,62 @@ test("a selected student PDF contains only the selected student and never a part
   const guestDoc = JSON.stringify(reportPdfDefinition({ kind: "person", report, person: guest }, "en"));
   expect(guestDoc).toContain("Bob Private [Guest]");
   expect(guestDoc).not.toContain("Alice Private");
+});
+
+test("combined PDF starts each student on a separate page and identifies the student in every running header", async () => {
+  const [first, second] = report.students;
+  if (!first || !second) throw new Error("Missing test students");
+  const students = [
+    {
+      ...first,
+      indicators: null,
+      engagement: { visibility: "hidden" as const },
+      analysis: {
+        stated: true as const,
+        claim: { text: "First student claim", turns: [1] },
+        reasons: {
+          text: `${"A long explanation for this student's decision.\n".repeat(80)}First student end`,
+          turns: [2],
+        },
+        tension: null,
+      },
+    },
+    second,
+  ];
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "all", report: { ...report, students } }, "en"));
+  const secondStart = pages.findIndex((page) => page.text.includes("Bob Private"));
+  expect(secondStart).toBeGreaterThan(1);
+  expect(pages[secondStart - 1]?.text).toContain("First student end");
+  for (const [index, page] of pages.entries()) {
+    const header = page.items
+      .filter((item) => item.transform[5] > page.height - 55)
+      .map((item) => item.str)
+      .join("");
+    expect(header).toContain(index < secondStart ? "Alice Private" : "Bob Private [Guest]");
+    expect(page.text).not.toContain(index < secondStart ? "Bob Private" : "Alice Private");
+  }
+}, 30_000);
+
+test("chart export replaces dark cluster fills and strokes with the printable cluster palette", () => {
+  const container = document.createElement("div");
+  container.innerHTML = `<svg data-stance-stage="2" viewBox="-320 -240 640 480">
+    <circle class="fill-stance-2" />
+    <path class="stroke-stance-2 fill-none" />
+  </svg>`;
+  const style = document.createElement("style");
+  style.textContent = ".fill-stance-2 { fill: rgb(127, 176, 220); } .stroke-stance-2 { stroke: rgb(127, 176, 220); }";
+  document.head.append(style);
+  try {
+    const exported = reportChartSvg(container);
+    if (!exported) throw new Error("Missing exported chart");
+    const chart = document.createElement("div");
+    chart.innerHTML = exported.svg;
+    expect(chart.querySelector("circle")?.getAttribute("fill")).toBe("#2f5d8a");
+    expect(chart.querySelector("path")?.getAttribute("stroke")).toBe("#2f5d8a");
+    expect(chart.querySelector("path")?.getAttribute("fill")).toBe("none");
+  } finally {
+    style.remove();
+  }
 });
 
 test("long Chinese reports keep readable leading, printable margins, complete text, and page numbers", async () => {

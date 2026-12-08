@@ -22,22 +22,30 @@ export interface ReportPdfPalette {
   surface: string;
   accent: string;
   line: string;
+  clusters: readonly [string, string, string, string, string];
 }
 
 export function reportPdfPalette(): ReportPdfPalette {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string): string => {
-    const value = style.getPropertyValue(`--color-comic-${name}`).trim();
+    const value = style.getPropertyValue(`--color-${name}`).trim();
     if (!value) throw new Error(`Missing report color: ${name}`);
     return value;
   };
   return {
-    ink: token("ink"),
-    muted: token("graphite"),
-    paper: token("paper"),
-    surface: token("ground"),
-    accent: token("ochre"),
-    line: token("dot"),
+    ink: token("comic-ink"),
+    muted: token("comic-graphite"),
+    paper: token("comic-paper"),
+    surface: token("comic-ground"),
+    accent: token("comic-ochre"),
+    line: token("comic-dot"),
+    clusters: [
+      token("stance-base-1"),
+      token("stance-base-2"),
+      token("stance-base-3"),
+      token("stance-base-4"),
+      token("stance-base-5"),
+    ],
   };
 }
 
@@ -466,6 +474,15 @@ export function reportChartSvg(container: Element, colors: ReportPdfPalette = re
     const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
     return `rgba(${r},${g},${b},${(a ?? 255) / 255})`;
   };
+  const semantic: Record<string, string> = {
+    ink: colors.ink,
+    "ink-soft": colors.muted,
+    "ink-faint": colors.muted,
+    paper: colors.paper,
+    line: colors.line,
+    "line-strong": colors.line,
+    ...Object.fromEntries(colors.clusters.map((color, index) => [`stance-${index + 1}`, color])),
+  };
   originals.forEach((element, index) => {
     const target = copies[index];
     if (!target) return;
@@ -474,20 +491,11 @@ export function reportChartSvg(container: Element, colors: ReportPdfPalette = re
     for (const property of ["fill", "stroke", "stroke-width", "font-size", "opacity"]) {
       let value = style.getPropertyValue(property);
       if (property === "fill" || property === "stroke") {
-        const semantic: Record<string, string> = {
-          ink: colors.ink,
-          "ink-soft": colors.muted,
-          "ink-faint": colors.muted,
-          paper: colors.paper,
-          line: colors.line,
-          "line-strong": colors.line,
-        };
         const token = classes.match(
-          new RegExp(`(?:^|\\s)${property}-(ink(?:-soft|-faint)?|paper|line(?:-strong)?)(?:\\s|$)`),
+          new RegExp(`(?:^|\\s)${property}-(ink(?:-soft|-faint)?|paper|line(?:-strong)?|stance-[1-5])(?:\\s|$)`),
         )?.[1];
         if (token) value = semantic[token] ?? value;
         if (property === "fill" && /\bfill-(?:none|transparent)\b/.test(classes)) value = "none";
-        if (!value && new RegExp(`\\b${property}-stance-`).test(classes)) value = colors.accent;
         value = normalizeColor(value);
       }
       if (value) target.setAttribute(property, value);
