@@ -12,6 +12,7 @@ import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/soc
 import { parseSoloThreadName } from "./thread-name";
 import {
   createDialogueCore,
+  type DialogueCredentialScope,
   RunDeadlineTracker,
   submitOnGroup,
   RUN_DEADLINE_JOB,
@@ -24,7 +25,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
 
   readonly core = createDialogueCore(this.env, {
-    credentialOwner: async () => this.#ownerId(),
+    credentialScope: async () => this.#credentialScope(),
     getLang: () => this.studentLang(),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
@@ -91,8 +92,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     if (job.fn === RUN_DEADLINE_JOB) await this.tracker.checkRun(job);
   }
 
-  #ownerId(): string | null {
-    return parseSoloThreadName(this.ctx.id.name)?.userId ?? null;
+  #credentialScope(): DialogueCredentialScope {
+    const name = parseSoloThreadName(this.ctx.id.name);
+    if (!name || name.kind === "guest") return { kind: "platform_only" };
+    return { kind: "owner", ownerId: name.userId };
   }
 
   private async studentLang(): Promise<Lang> {
@@ -111,7 +114,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
       this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
     );
     const name = parseSoloThreadName(this.ctx.id.name);
-    if (receipt.accepted && name) {
+    if (receipt.accepted && name?.kind === "member") {
       await run(this.env.DB, "UPDATE solo_threads SET updated_at = $now WHERE id = $id AND user_id = $uid", {
         id: name.threadId,
         uid: name.userId,
@@ -127,27 +130,20 @@ export class SoloChat extends DurableObject<DialogueEnv> {
 
   private canSubmit(identity: SocketIdentity): boolean {
     const name = parseSoloThreadName(this.ctx.id.name);
-    return (
-      identity.kind === "member" &&
-      identity.maySubmit &&
-      name !== null &&
-      name.userId === identity.userId &&
-      name.threadId === identity.participantId
-    );
+    if (!name || name.threadId !== identity.participantId) return false;
+    if (name.kind === "guest") return identity.kind === "guest";
+    return identity.kind === "member" && identity.maySubmit && name.userId === identity.userId;
   }
 
-  /**
-   * The only identity source: the edge-injected principal, verified against the
-   * session cookie and solo_threads ownership in the Worker. The DO only binds
-   * the grant to its own thread name.
-   */
   private principalOf(request: Request): SocketIdentity | null {
     const name = parseSoloThreadName(this.ctx.id.name);
     if (!name) return null;
     const principal = parsePrincipal(request.headers.get(PRINCIPAL_HEADER));
-    if (principal?.kind !== "member" || principal.grantedFor !== this.ctx.id.name) {
-      return null;
+    if (!principal || principal.grantedFor !== this.ctx.id.name) return null;
+    if (name.kind === "guest") {
+      return principal.kind === "guest" ? { kind: "guest", participantId: name.threadId } : null;
     }
+    if (principal.kind !== "member") return null;
     return {
       kind: "member",
       userId: principal.userId,

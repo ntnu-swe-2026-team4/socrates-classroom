@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { LookupInputSchema } from "@socrates/contract";
-import { fail, guardUser, langOf, rateLimit, validateJson } from "@socrates/lib";
+import { fail, langOf, rateLimit, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
+import { guardDialogueCaller, requireDialogueCaller } from "./guest-guard";
 
 function mockMarkdown(term: string, lang: string): string {
   if (lang === "en") return `**${term}** — a working definition for our dialogue, then back to the argument.`;
@@ -15,10 +16,11 @@ function mockMarkdown(term: string, lang: string): string {
 export function lookupRoutes() {
   return new Hono<AppEnv>().post(
     "/lookup",
-    guardUser(),
+    guardDialogueCaller(),
     rateLimit("lookup", 20),
     validateJson(LookupInputSchema),
     async (c) => {
+      const caller = await requireDialogueCaller(c);
       const input = c.req.valid("json");
       const lang = c.get("lang");
       if (c.env.LLM_PROVIDER === "mock") {
@@ -36,6 +38,7 @@ export function lookupRoutes() {
           DIALOGUE_PROFILES.lookup,
           lookupInput(input.term, langOf(c)),
           null,
+          caller.kind === "guest" ? { platformOnly: true } : undefined,
         );
         markdown = profileTextOf(result).trim();
       } catch (error) {

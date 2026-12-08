@@ -46,6 +46,7 @@ export async function openProfileHarness(
 export interface RunProfileOptions {
   lang?: Lang;
   submitTool?: string;
+  platformOnly?: boolean;
 }
 
 function toolCallPayload(entry: { model?: readonly unknown[] }, toolName: string): JsonObject | null {
@@ -195,7 +196,9 @@ export async function runProfile(
   options: RunProfileOptions = {},
 ): Promise<ProfileResult> {
   const created = await createProfileConversation(harness, profile, options.lang ?? "zh", BACKGROUND_CONTEXT);
-  const group = endpoint.groupOf(teacherId, profile.trafficClass);
+  const group = options.platformOnly
+    ? endpoint.groupOf(null, profile.trafficClass, { platformOnly: true })
+    : endpoint.groupOf(teacherId, profile.trafficClass);
   const configured = await created.configure({ provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT);
   const run = await configured.submitAndWait(input, BACKGROUND_CONTEXT);
   if (run.settled.status !== "done" || run.settled.type !== "input") {

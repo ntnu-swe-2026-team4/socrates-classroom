@@ -86,6 +86,7 @@ beforeEach(() => {
           classroomId: "class-1",
           classroomName: "Class",
           participantId: "p_1",
+          participantKind: "member",
           mode: "live",
           topic,
           finishedAt: null,
@@ -109,6 +110,7 @@ const liveActivity = {
   classroomId: "class-1",
   classroomName: "Class",
   participantId: "p_1",
+  participantKind: "member",
   mode: "live",
   topic,
   finishedAt: null,
@@ -938,6 +940,7 @@ test("F01c: a signed-in join posts without a name", async () => {
           classroomId: "class-1",
           classroomName: "Class",
           participantId: "p_2",
+          participantKind: "member",
           mode: "live",
           topic,
           finishedAt: null,
@@ -1187,6 +1190,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   const students = Array.from({ length: 1000 }, (_, index) => ({
     id: String(index),
     name: `Student ${String(index).padStart(4, "0")}`,
+    kind: "member",
     status: index === 999 ? "active" : "not_started",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
@@ -1247,7 +1251,18 @@ function liveStudent(
   concludedAt: string | null,
   conclusionProposed = false,
 ) {
-  return { id, name, status, rounds: 3, lastActiveAt, concludedAt, conclusionProposed, flags: [], tone: null };
+  return {
+    id,
+    name,
+    kind: "member",
+    status,
+    rounds: 3,
+    lastActiveAt,
+    concludedAt,
+    conclusionProposed,
+    flags: [],
+    tone: null,
+  };
 }
 
 async function mountLiveRoster(students: unknown[]) {
@@ -1397,6 +1412,7 @@ test("#182: announces only new flags and hides the roster after permission is re
             {
               id: "student",
               name: "Student",
+              kind: "member",
               status: "active",
               rounds: 1,
               lastActiveAt: asOf,
@@ -1689,6 +1705,7 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
               {
                 participantId: "p1",
                 participantName: "Ana",
+                participantKind: "member",
                 pseudonym: "S1",
                 analysis: null,
                 indicators: null,
@@ -2590,6 +2607,7 @@ function finishedActivity(participantId: string | null) {
     classroomId: "class-1",
     classroomName: "Class",
     participantId,
+    participantKind: participantId ? "member" : null,
     mode: "live",
     topic,
     status: "finished",

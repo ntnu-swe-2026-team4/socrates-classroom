@@ -98,6 +98,11 @@ function ReportPage() {
     );
   }
   const isTeacherView = data.role === "teacher";
+  const guestPseudonyms = isTeacherView
+    ? new Set(
+        data.students.filter((student) => student.participantKind === "guest").map((student) => student.pseudonym),
+      )
+    : new Set<string>();
   const person = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
     : data;
@@ -225,6 +230,11 @@ function ReportPage() {
                       {axis.positions.map((position) => (
                         <li key={`${axis.name}-${position.id}`} className="text-[13.5px] text-ink-soft">
                           <span className="font-medium text-ink">{position.id}</span>
+                          {guestPseudonyms.has(position.id) && (
+                            <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                              {t("guest_badge")}
+                            </span>
+                          )}
                           <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
                           <span> — {position.view}</span>
                         </li>
@@ -251,6 +261,7 @@ function ReportPage() {
             <ClassEngagement
               rows={data.students.map((student) => ({
                 pseudonym: student.pseudonym,
+                isGuest: student.participantKind === "guest",
                 engagement: student.engagement.visibility === "shown" ? student.engagement.value : null,
               }))}
             />
@@ -274,6 +285,11 @@ function ReportPage() {
                 )}
               >
                 {student.participantName}
+                {student.participantKind === "guest" && (
+                  <span className="ml-1.5 border border-line-strong bg-paper px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                    {t("guest_badge")}
+                  </span>
+                )}
                 {student.participantName === student.pseudonym ? null : (
                   <span className="ml-1.5 text-ink-faint">· {student.pseudonym}</span>
                 )}
@@ -371,9 +387,15 @@ function EngagementPanel({ engagement }: { engagement: Engagement | null }) {
   );
 }
 
-function ClassEngagement({ rows }: { rows: Array<{ pseudonym: string; engagement: Engagement | null }> }) {
+function ClassEngagement({
+  rows,
+}: {
+  rows: Array<{ pseudonym: string; isGuest: boolean; engagement: Engagement | null }>;
+}) {
   const t = useT();
-  const judged = rows.filter((row): row is { pseudonym: string; engagement: Engagement } => row.engagement !== null);
+  const judged = rows.filter(
+    (row): row is { pseudonym: string; isGuest: boolean; engagement: Engagement } => row.engagement !== null,
+  );
   if (judged.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -394,10 +416,15 @@ function ClassEngagement({ rows }: { rows: Array<{ pseudonym: string; engagement
             </tr>
           </thead>
           <tbody>
-            {judged.map(({ pseudonym, engagement }) => (
+            {judged.map(({ pseudonym, isGuest, engagement }) => (
               <tr key={pseudonym} className="border-b border-line last:border-0">
                 <th scope="row" className="px-4 py-2 font-medium text-ink">
-                  {pseudonym}
+                  <span>{pseudonym}</span>
+                  {isGuest && (
+                    <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                      {t("guest_badge")}
+                    </span>
+                  )}
                 </th>
                 {ENGAGEMENT_DIMENSIONS.map(([key]) => (
                   <td key={key} className="px-4 py-2 tabular-nums text-ink-soft">

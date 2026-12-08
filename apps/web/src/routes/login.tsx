@@ -470,6 +470,23 @@ function LoginPage() {
           </div>
           <p className="mt-2 text-[12px] leading-[1.7] text-comic-soft">{t("login_guest_hint")}</p>
         </form>
+
+        <div className={cn(BOX, "flex items-center justify-between gap-3 bg-comic-paper px-5 py-3.5")}>
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
+            <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
+          </div>
+          <Link
+            to="/try"
+            className={cn(
+              BOX,
+              "shrink-0 bg-vermilion px-4 py-2 text-[13px] font-bold text-comic-paper transition-colors hover:bg-comic-ink",
+              FOCUS,
+            )}
+          >
+            {t("guest_try_cta")} →
+          </Link>
+        </div>
       </section>
     </div>
   );

@@ -106,6 +106,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
 interface SnapshotRow extends EventRow {
   checkpoint: number | null;
   display_name: string;
+  participant_kind: string | null;
   finished_at: string | null;
   live_projection_legacy: number;
 }
@@ -113,7 +114,7 @@ interface SnapshotRow extends EventRow {
 export async function activityLiveSnapshot(db: Db, activityId: string): Promise<ActivityLive | null> {
   const rows = await all<SnapshotRow>(
     db,
-    `SELECT p.id AS participant_id, p.display_name, a.finished_at, a.live_projection_legacy,
+    `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
             c.last_entry_id AS checkpoint,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
      FROM activities a
@@ -129,7 +130,10 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const asOf = new Date(now).toISOString();
   const finishedAt = first?.finished_at ?? null;
   const students: StudentLive[] = [];
-  const grouped = new Map<string, { name: string; checkpoint: number | null; legacy: number; events: EventRow[] }>();
+  const grouped = new Map<
+    string,
+    { name: string; kind: "member" | "guest"; checkpoint: number | null; legacy: number; events: EventRow[] }
+  >();
   for (const row of rows) {
     if (row.participant_id === null) continue;
     const existing = grouped.get(row.participant_id);
@@ -139,6 +143,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     }
     grouped.set(row.participant_id, {
       name: row.display_name,
+      kind: row.participant_kind === "guest" ? "guest" : "member",
       checkpoint: row.checkpoint,
       legacy: row.live_projection_legacy,
       events: [row],
@@ -149,6 +154,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       students.push({
         id: participantId,
         name: entry.name,
+        kind: entry.kind,
         status: "unknown",
         rounds: null,
         lastActiveAt: null,
@@ -163,6 +169,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     students.push({
       id: participantId,
       name: entry.name,
+      kind: entry.kind,
       status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
       rounds: derived.rounds,
       lastActiveAt: derived.lastActiveAt === null ? null : new Date(derived.lastActiveAt).toISOString(),

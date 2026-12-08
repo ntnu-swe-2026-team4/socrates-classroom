@@ -1,7 +1,27 @@
 import { Hono } from "hono";
-import { SoloThreadCreateInputSchema, SoloThreadUpdateInputSchema, type SoloThread } from "@socrates/contract";
-import { all, one, run } from "@socrates/lib";
-import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
+import { getCookie } from "hono/cookie";
+import {
+  type GuestSoloSession,
+  GuestSoloStartInputSchema,
+  SoloThreadCreateInputSchema,
+  SoloThreadUpdateInputSchema,
+  type SoloThread,
+} from "@socrates/contract";
+import {
+  GUEST_SOLO_COOKIE,
+  all,
+  fail,
+  guardUser,
+  lookupGuestSolo,
+  newId,
+  nowIso,
+  one,
+  rateLimit,
+  requireUser,
+  run,
+  startGuestSoloSession,
+  validateJson,
+} from "@socrates/lib";
 import type { AppEnv } from "../env";
 
 interface SoloThreadRow {
@@ -23,6 +43,34 @@ function toSoloThread(row: SoloThreadRow): SoloThread {
 
 export function soloRoutes() {
   return new Hono<AppEnv>()
+    .get("/solo/guest", async (c) => {
+      const held = await lookupGuestSolo(c.env, getCookie(c, GUEST_SOLO_COOKIE));
+      if (!held) return c.json<GuestSoloSession | null>(null);
+      return c.json<GuestSoloSession>({
+        guestId: held.guestId,
+        threadId: held.threadId,
+        expiresAt: new Date(held.expiresAt).toISOString(),
+      });
+    })
+    .post("/solo/guest", rateLimit("guest-solo", 20), validateJson(GuestSoloStartInputSchema), async (c) => {
+      const input = c.req.valid("json");
+      const held = await lookupGuestSolo(c.env, getCookie(c, GUEST_SOLO_COOKIE));
+      if (held && !input.fresh) {
+        return c.json<GuestSoloSession>({
+          guestId: held.guestId,
+          threadId: held.threadId,
+          expiresAt: new Date(held.expiresAt).toISOString(),
+        });
+      }
+      const guestId = held?.guestId ?? newId("g_");
+      const threadId = newId("solo_");
+      const session = await startGuestSoloSession(c, guestId, threadId);
+      return c.json<GuestSoloSession>({
+        guestId: session.guestId,
+        threadId: session.threadId,
+        expiresAt: new Date(session.expiresAt).toISOString(),
+      });
+    })
     .get("/solo/threads", async (c) => {
       const user = requireUser(c);
       const rows = await all<SoloThreadRow>(

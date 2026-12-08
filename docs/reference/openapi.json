@@ -25,6 +25,17 @@
               "participantId": {
                 "type": ["string", "null"]
               },
+              "participantKind": {
+                "anyOf": [
+                  {
+                    "enum": ["member", "guest", "teacher"],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "status": {
                 "const": "active",
                 "type": "string"
@@ -38,6 +49,7 @@
               "classroomId",
               "classroomName",
               "participantId",
+              "participantKind",
               "mode",
               "topic",
               "status",
@@ -69,6 +81,17 @@
               "participantId": {
                 "type": ["string", "null"]
               },
+              "participantKind": {
+                "anyOf": [
+                  {
+                    "enum": ["member", "guest", "teacher"],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "status": {
                 "const": "finished",
                 "type": "string"
@@ -82,6 +105,7 @@
               "classroomId",
               "classroomName",
               "participantId",
+              "participantKind",
               "mode",
               "topic",
               "status",
@@ -179,6 +203,10 @@
                     "id": {
                       "type": "string"
                     },
+                    "kind": {
+                      "enum": ["member", "guest"],
+                      "type": "string"
+                    },
                     "lastActiveAt": {
                       "anyOf": [
                         {
@@ -225,6 +253,7 @@
                   "required": [
                     "id",
                     "name",
+                    "kind",
                     "status",
                     "rounds",
                     "lastActiveAt",
@@ -307,6 +336,10 @@
                     "id": {
                       "type": "string"
                     },
+                    "kind": {
+                      "enum": ["member", "guest"],
+                      "type": "string"
+                    },
                     "lastActiveAt": {
                       "anyOf": [
                         {
@@ -353,6 +386,7 @@
                   "required": [
                     "id",
                     "name",
+                    "kind",
                     "status",
                     "rounds",
                     "lastActiveAt",
@@ -1394,6 +1428,26 @@
             "type": "object"
           }
         ]
+      },
+      "GuestSoloSession": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "guestId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "threadId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": ["guestId", "threadId", "expiresAt"],
+        "type": "object"
       },
       "Health": {
         "additionalProperties": false,
@@ -2537,6 +2591,10 @@
                             "participantId": {
                               "type": "string"
                             },
+                            "participantKind": {
+                              "enum": ["member", "guest", "teacher"],
+                              "type": "string"
+                            },
                             "participantName": {
                               "type": "string"
                             },
@@ -2594,6 +2652,7 @@
                           "required": [
                             "participantId",
                             "participantName",
+                            "participantKind",
                             "pseudonym",
                             "analysis",
                             "indicators",
@@ -3468,6 +3527,10 @@
                             "participantId": {
                               "type": "string"
                             },
+                            "participantKind": {
+                              "enum": ["member", "guest", "teacher"],
+                              "type": "string"
+                            },
                             "participantName": {
                               "type": "string"
                             },
@@ -3525,6 +3588,7 @@
                           "required": [
                             "participantId",
                             "participantName",
+                            "participantKind",
                             "pseudonym",
                             "analysis",
                             "indicators",
@@ -10448,7 +10512,7 @@
         ],
         "summary": "Look up a term (profile-generated markdown explanation)",
         "tags": ["dialogue"],
-        "x-socrates-auth": "user"
+        "x-socrates-auth": "session"
       }
     },
     "/api/me": {
@@ -12194,6 +12258,89 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/solo/guest": {
+      "get": {
+        "operationId": "get__api_solo_guest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/GuestSoloSession"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Guest session or null"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [],
+        "summary": "Current guest solo trial session, or null",
+        "tags": ["solo"],
+        "x-socrates-auth": "public"
+      },
+      "post": {
+        "operationId": "post__api_solo_guest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "fresh": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSoloSession"
+                }
+              }
+            },
+            "description": "Guest solo session"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [],
+        "summary": "Start or resume a guest solo trial session (zero sign-up, platform-only routing)",
+        "tags": ["solo"],
+        "x-socrates-auth": "public"
+      }
+    },
     "/api/solo/threads": {
       "get": {
         "operationId": "get__api_solo_threads",
@@ -12478,7 +12625,7 @@
         ],
         "summary": "Speech-to-text (multipart form `audio` file)",
         "tags": ["voice"],
-        "x-socrates-auth": "user"
+        "x-socrates-auth": "session"
       }
     },
     "/api/topics": {
@@ -12851,7 +12998,7 @@
         ],
         "summary": "Text-to-speech (binary audio response)",
         "tags": ["voice"],
-        "x-socrates-auth": "user"
+        "x-socrates-auth": "session"
       }
     },
     "/health": {

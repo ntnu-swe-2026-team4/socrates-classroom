@@ -6,17 +6,22 @@ import {
   AdminKeyStatusSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
+  GuestSoloSessionSchema,
+  GuestSoloStartInputSchema,
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  ParticipantKindSchema,
   PreferencesPatchSchema,
   PreferencesSchema,
   ReportStatusResponseSchema,
   sanitizePreferences,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
+  StudentLiveSchema,
   StudentReportSchema,
   TeacherReportSchema,
+  TeacherStudentEntrySchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
 
@@ -264,6 +269,7 @@ describe("report response schemas", () => {
         {
           participantId: "p_1",
           participantName: "小明",
+          participantKind: "member",
           pseudonym: "學生1",
           analysis,
           indicators,
@@ -286,6 +292,7 @@ describe("report response schemas", () => {
         {
           participantId: "p_1",
           participantName: "小明",
+          participantKind: "member",
           pseudonym: "學生1",
           analysis: null,
           indicators: null,
@@ -448,6 +455,7 @@ describe("lifecycle applied across the wire types", () => {
         classroomId: "c_1",
         classroomName: "c",
         participantId: null,
+        participantKind: null,
         mode: "live",
         topic,
         status: "active",
@@ -601,5 +609,82 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
+  });
+});
+
+describe("guest solo and participant kind schemas", () => {
+  it("parses GuestSoloSessionSchema and GuestSoloStartInputSchema", () => {
+    expect(
+      GuestSoloSessionSchema.parse({
+        guestId: "g_123",
+        threadId: "solo_456",
+        expiresAt: "2026-12-09T00:00:00.000Z",
+      }),
+    ).toEqual({
+      guestId: "g_123",
+      threadId: "solo_456",
+      expiresAt: "2026-12-09T00:00:00.000Z",
+    });
+    expect(GuestSoloSessionSchema.safeParse({ guestId: "", threadId: "solo_1", expiresAt: "bad" }).success).toBe(false);
+    expect(GuestSoloStartInputSchema.parse({})).toEqual({});
+    expect(GuestSoloStartInputSchema.parse({ fresh: true })).toEqual({ fresh: true });
+  });
+
+  it("requires participantKind on ActivityInfo and TeacherStudentEntry, and kind on StudentLive", () => {
+    expect(ParticipantKindSchema.parse("guest")).toBe("guest");
+    expect(ParticipantKindSchema.parse("member")).toBe("member");
+    expect(ParticipantKindSchema.parse("teacher")).toBe("teacher");
+    expect(
+      StudentLiveSchema.safeParse({
+        id: "p_1",
+        name: "Guest",
+        kind: "guest",
+        status: "active",
+        rounds: 1,
+        lastActiveAt: "2026-12-08T00:00:00.000Z",
+        concludedAt: null,
+        conclusionProposed: false,
+        flags: [],
+        tone: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      StudentLiveSchema.safeParse({
+        id: "p_1",
+        name: "Guest",
+        status: "active",
+        rounds: 1,
+        lastActiveAt: "2026-12-08T00:00:00.000Z",
+        concludedAt: null,
+        conclusionProposed: false,
+        flags: [],
+        tone: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      TeacherStudentEntrySchema.safeParse({
+        participantId: "p_1",
+        participantName: "Guest",
+        participantKind: "guest",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: { visibility: "shown", value: null },
+        violations: [],
+        positions: [],
+      }).success,
+    ).toBe(true);
+    expect(
+      TeacherStudentEntrySchema.safeParse({
+        participantId: "p_1",
+        participantName: "Guest",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: { visibility: "shown", value: null },
+        violations: [],
+        positions: [],
+      }).success,
+    ).toBe(false);
   });
 });

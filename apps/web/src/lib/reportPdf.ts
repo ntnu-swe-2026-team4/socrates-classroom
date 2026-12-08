@@ -61,11 +61,13 @@ export function reportPdfDefinition(selection: ExportSelection, locale: Locale):
     ];
   };
   const personContent = (person: Person, teacher: boolean): Content[] => {
+    const isGuest = "participantKind" in person && person.participantKind === "guest";
+    const guestTag = isGuest ? ` [${t("guest_badge")}]` : "";
     const content: Content[] = [
       heading(
         teacher && person.participantName !== person.pseudonym
-          ? `${person.participantName} · ${person.pseudonym}`
-          : person.participantName,
+          ? `${person.participantName}${guestTag} · ${person.pseudonym}`
+          : `${person.participantName}${guestTag}`,
       ),
     ];
     if (person.positions.length) {
@@ -141,10 +143,12 @@ export function reportPdfDefinition(selection: ExportSelection, locale: Locale):
       if (judged.some((entry) => entry.value !== null)) {
         content.push(heading(t("report_engagement")), t("report_engagement_hint"));
         judged.forEach(({ student, value }) => {
-          if (value)
+          if (value) {
+            const tag = student.participantKind === "guest" ? ` [${t("guest_badge")}]` : "";
             content.push(
-              `${student.pseudonym} · ${dimensions.map(([key, label]) => `${t(label)} ${t("report_engagement_level", { level: value[key].level })}`).join(" · ")}`,
+              `${student.pseudonym}${tag} · ${dimensions.map(([key, label]) => `${t(label)} ${t("report_engagement_level", { level: value[key].level })}`).join(" · ")}`,
             );
+          }
         });
       }
     }
