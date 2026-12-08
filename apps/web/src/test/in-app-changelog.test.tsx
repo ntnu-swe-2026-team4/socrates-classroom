@@ -25,8 +25,16 @@ afterEach(() => {
 
 describe("in-app changelog (#547)", () => {
   it("loads versioned releases directly from docs/changelog.md at build time", () => {
-    expect(CURRENT_VERSION).toBe("0.2.0");
-    expect(CHANGELOG_RELEASES.map((release) => release.version)).toEqual(["0.2.0", "0.1.0"]);
+    expect(CHANGELOG_RELEASES.length).toBeGreaterThanOrEqual(2);
+    expect(CURRENT_VERSION).toBe(CHANGELOG_RELEASES[0]?.version);
+    expect(CHANGELOG_RELEASES.map((release) => release.version)).toEqual(expect.arrayContaining(["0.2.0", "0.1.0"]));
+    for (let i = 1; i < CHANGELOG_RELEASES.length; i += 1) {
+      const prev = CHANGELOG_RELEASES[i - 1];
+      const curr = CHANGELOG_RELEASES[i];
+      if (prev && curr) {
+        expect(compareSemver(prev.version, curr.version)).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("compares SemVer and returns only (lastSeen, current] releases in descending order", () => {
@@ -61,7 +69,7 @@ describe("in-app changelog (#547)", () => {
     rerender(<ChangelogHost userId="u1" tourActive={false} />);
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("本次更新內容");
-    expect(dialog.textContent).toContain("v0.2.0");
+    expect(dialog.textContent).toContain(`v${CURRENT_VERSION}`);
     expect(dialog.textContent).not.toContain("v0.1.0");
 
     fireEvent.click(screen.getByRole("button", { name: "檢視完整歷史" }));
@@ -69,7 +77,7 @@ describe("in-app changelog (#547)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "知道了" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(localStorage.getItem("changelog-seen:u1")).toBe("0.2.0");
+    expect(localStorage.getItem("changelog-seen:u1")).toBe(CURRENT_VERSION);
   });
 
   it("opens full release history manually and closes on Escape", async () => {
@@ -80,12 +88,12 @@ describe("in-app changelog (#547)", () => {
     act(() => openChangelog());
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("更新紀錄");
-    expect(dialog.textContent).toContain("v0.2.0");
+    expect(dialog.textContent).toContain(`v${CURRENT_VERSION}`);
     expect(dialog.textContent).toContain("v0.1.0");
 
     const githubLinks = screen.getAllByRole("link", { name: /在 GitHub 檢視/ });
     expect(githubLinks[0]?.getAttribute("href")).toBe(
-      "https://github.com/ntnu-swe-2026-team4/socrates-classroom/releases/tag/v0.2.0",
+      `https://github.com/ntnu-swe-2026-team4/socrates-classroom/releases/tag/v${CURRENT_VERSION}`,
     );
 
     fireEvent.keyDown(dialog, { key: "Escape" });

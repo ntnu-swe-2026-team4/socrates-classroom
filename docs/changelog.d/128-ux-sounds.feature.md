@@ -1,1 +1,0 @@
-- 新增多軌音效引擎（`apps/web/src/lib/sound.ts`、`useSound` hook）：短音效（`cloneNode` 防切音）、BGM 循環與 `requestAnimationFrame` 淡出、旁白與環境音互斥、首次互動解鎖補播，預設靜音；首頁漫畫故事線綁定旁白／BGM／環境音與長按音效，離開首頁 `stopAllSounds()` 清理；全站按鈕點擊音與多語系 `<SoundToggleButton />`（Refs #128, #129）

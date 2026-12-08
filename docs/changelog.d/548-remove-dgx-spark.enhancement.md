@@ -1,1 +1,0 @@
-- 自架 DGX Spark 腿正式退出產品線（硬體不穩定）：移除 `registerDgx` keyless platform leg、`DGX_BASE_URL` env 型別宣告與 `cloudflare.config.ts` text binding（平台鏈現為 workers-ai 單一 provider，全 Cloudflare）；未來 self-hosted 端點將走 admin 設定的 custom URL，另案設計（#548）

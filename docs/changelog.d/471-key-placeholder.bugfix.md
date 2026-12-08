@@ -1,1 +1,0 @@
-- API key 輸入欄（老師／學生自備 key 與 admin platform key，共 4 處）的 placeholder 不再寫死 `sk-…`，改為不預設任何服務商格式的提示（`settings_keys_placeholder`，zh-TW／en／es）（#471）
