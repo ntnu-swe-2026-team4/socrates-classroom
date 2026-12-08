@@ -1,6 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { speak, stopSpeech } from "@/lib/speech";
-import { VoiceInputController, type MediaStreamLike, type VoiceEnv } from "@/lib/voiceInput";
+import {
+  SEGMENTER_START_TIMEOUT_MS,
+  VoiceInputController,
+  type MediaStreamLike,
+  type SpeechSegmenter,
+  type VoiceEnv,
+} from "@/lib/voiceInput";
 import { must } from "./helpers";
 
 interface TtsRequest {
@@ -57,6 +63,42 @@ class FakeAudioContext {
   }
 }
 
+class FakeSegmenter implements SpeechSegmenter {
+  onSegment: ((audio: Blob) => void) | null = null;
+  processedAudio = true;
+  openedInSpeech = false;
+  unfinished: string | null = null;
+  start = vi.fn(async (_stream: MediaStreamLike, onSegment: (audio: Blob) => void) => {
+    this.onSegment = onSegment;
+  });
+  stop = vi.fn(async () => {
+    if (this.unfinished !== null) this.onSegment?.(segment(this.unfinished));
+    this.unfinished = null;
+    this.onSegment = null;
+    return { processedAudio: this.processedAudio, openedInSpeech: this.openedInSpeech };
+  });
+  say(label: string) {
+    this.onSegment?.(segment(label));
+  }
+}
+
+function segment(label: string): Blob {
+  return new Blob([label], { type: "audio/wav" });
+}
+
+function deferredStt() {
+  const calls: Array<{ audio: Blob; resolve: (text: string) => void; reject: (error: Error) => void }> = [];
+  const stt = vi.fn(
+    (audio: Blob) =>
+      new Promise<string>((resolve, reject) => {
+        calls.push({ audio, resolve, reject });
+      }),
+  );
+  return { stt, calls };
+}
+
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 function makeStream(trackStop: () => void = vi.fn()): MediaStreamLike {
   return { getTracks: () => [{ stop: trackStop }] };
 }
@@ -66,6 +108,8 @@ function makeEnv(overrides: Partial<VoiceEnv> = {}): VoiceEnv {
     getUserMedia: vi.fn(async () => makeStream()),
     createAudioContext: vi.fn(() => new FakeAudioContext()),
     createRecorder: vi.fn(() => new FakeRecorder()),
+    loadSegmenter: vi.fn(() => null),
+    now: vi.fn(() => 0),
     raf: vi.fn(() => 1),
     cancelRaf: vi.fn(),
     stt: vi.fn(async () => "Final transcript"),
@@ -79,6 +123,7 @@ interface Harness {
   env: VoiceEnv;
   onFinal: ReturnType<typeof vi.fn>;
   onAmplitude: ReturnType<typeof vi.fn>;
+  previews: string[];
   states: string[];
   errors: Array<string | null>;
 }
@@ -87,15 +132,17 @@ function mountController(overrides: Partial<VoiceEnv> = {}): Harness {
   const env = makeEnv(overrides);
   const onFinal = vi.fn();
   const onAmplitude = vi.fn();
+  const previews: string[] = [];
   const states: string[] = [];
   const errors: Array<string | null> = [];
   const controller = new VoiceInputController(env, {
     onFinal,
+    onPreview: (text) => previews.push(text),
     onAmplitude,
     onState: (state) => states.push(state),
     onError: (error) => errors.push(error),
   });
-  return { controller, env, onFinal, onAmplitude, states, errors };
+  return { controller, env, onFinal, onAmplitude, previews, states, errors };
 }
 
 function recorderOf(harness: Harness): FakeRecorder {
@@ -378,4 +425,186 @@ test("#315: capture with nothing playing still yields the channel exactly once",
   expect(ttsRequests.list).toHaveLength(0);
   await h.controller.stop();
   expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: prepare starts loading voice activity detection without opening the mic", () => {
+  const h = mountController();
+  h.controller.prepare();
+  expect(h.env.loadSegmenter).toHaveBeenCalledTimes(1);
+  expect(h.env.getUserMedia).not.toHaveBeenCalled();
+});
+
+test("#758: each pause sends that sentence to stt and the preview keeps the speaking order", async () => {
+  const vad = new FakeSegmenter();
+  const { stt, calls } = deferredStt();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("one");
+  vad.say("two");
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(must(calls[0], "first segment").audio.type).toBe("audio/wav");
+  must(calls[1], "second segment").resolve("第二句");
+  await tick();
+  expect(h.previews.filter(Boolean)).toEqual([]);
+  must(calls[0], "first segment").resolve("第一句");
+  await tick();
+  expect(h.previews.at(-1)).toBe("第一句 第二句");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("第一句 第二句");
+  expect(h.previews.at(-1)).toBe("");
+  expect(h.states).toEqual(["listening", "processing", "idle"]);
+});
+
+test("#758: releasing mid-sentence sends the unfinished sentence last", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({
+    loadSegmenter: vi.fn(() => vad),
+    stt: vi.fn(async (audio: Blob) => (await audio.text()).toUpperCase()),
+  });
+  await h.controller.start();
+  await tick();
+  vad.say("first");
+  vad.unfinished = "tail";
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("FIRST TAIL");
+});
+
+test("#758: silence is never sent when the detector heard no speech", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  recorderOf(h).ondataavailable?.({ data: new Blob(["A"], { type: "audio/webm" }) });
+  await h.controller.stop();
+  expect(h.env.stt).not.toHaveBeenCalled();
+  expect(h.onFinal).not.toHaveBeenCalled();
+  expect(h.states).toEqual(["listening", "idle"]);
+});
+
+test("#758: a sentence that fails to transcribe falls back to the whole recording", async () => {
+  const vad = new FakeSegmenter();
+  const stt = vi.fn(async (audio: Blob) => {
+    if (audio.type === "audio/wav") throw new Error("rate limited");
+    return "整段的內容";
+  });
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("one");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(2);
+  expect(must(stt.mock.calls[1], "whole recording upload")[0].type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("整段的內容");
+  expect(h.errors).toEqual([]);
+});
+
+test("#758: a detector that never processed audio is ignored and the whole recording is transcribed", async () => {
+  const vad = new FakeSegmenter();
+  vad.processedAudio = false;
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(h.env.stt).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that attached late in the middle of speech only drives the preview", async () => {
+  const vad = new FakeSegmenter();
+  vad.openedInSpeech = true;
+  const times = [0, 1000];
+  const stt = vi.fn(async (audio: Blob) => (audio.type === "audio/wav" ? "後半句" : "完整的一句話"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), now: vi.fn(() => times.shift() ?? 1000), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("late");
+  await tick();
+  expect(h.previews.at(-1)).toBe("後半句");
+  await h.controller.stop();
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("完整的一句話");
+  expect(h.previews.at(-1)).toBe("");
+});
+
+test("#758: a detector that attached late into silence missed nothing and is still used", async () => {
+  const vad = new FakeSegmenter();
+  const times = [0, 1000];
+  const stt = vi.fn(async (audio: Blob) => (audio.type === "audio/wav" ? "完整的一句話" : "整段錄音"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad), now: vi.fn(() => times.shift() ?? 1000), stt });
+  await h.controller.start();
+  await tick();
+  vad.say("whole sentence");
+  await h.controller.stop();
+  expect(stt).toHaveBeenCalledTimes(1);
+  expect(h.onFinal).toHaveBeenCalledExactlyOnceWith("完整的一句話");
+});
+
+test("#758: the press keeps recording when the detector is still loading", async () => {
+  const h = mountController({ loadSegmenter: vi.fn(() => null) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(h.env.loadSegmenter).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that fails to start leaves the recording in charge", async () => {
+  const vad = new FakeSegmenter();
+  vad.start.mockRejectedValueOnce(new Error("worklet failed"));
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  await h.controller.stop();
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+  expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+});
+
+test("#758: a detector that hangs while starting is abandoned after the timeout", async () => {
+  vi.useFakeTimers();
+  try {
+    const vad = new FakeSegmenter();
+    vad.start.mockImplementationOnce(() => new Promise<void>(() => {}));
+    const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+    await h.controller.start();
+    await vi.advanceTimersByTimeAsync(SEGMENTER_START_TIMEOUT_MS);
+    expect(vad.stop).toHaveBeenCalledTimes(1);
+    await h.controller.stop();
+    expect(uploadedBlob(h).type).toBe("audio/webm");
+    expect(h.onFinal).toHaveBeenCalledWith("Final transcript");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("#758: releasing before the detector attaches stops it and uses the recording", async () => {
+  let attach: () => void = () => {};
+  const vad = new FakeSegmenter();
+  vad.start.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        attach = resolve;
+      }),
+  );
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await h.controller.stop();
+  attach();
+  await tick();
+  expect(vad.stop).toHaveBeenCalledTimes(1);
+  expect(uploadedBlob(h).type).toBe("audio/webm");
+});
+
+test("#758: dispose stops the detector and drops the sentence it flushes", async () => {
+  const vad = new FakeSegmenter();
+  const h = mountController({ loadSegmenter: vi.fn(() => vad) });
+  await h.controller.start();
+  await tick();
+  vad.unfinished = "cut off";
+  h.controller.dispose();
+  await tick();
+  expect(vad.stop).toHaveBeenCalledTimes(1);
+  expect(h.env.stt).not.toHaveBeenCalled();
 });

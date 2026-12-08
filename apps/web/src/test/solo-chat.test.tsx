@@ -49,12 +49,25 @@ vi.mock("agents/react", () => ({
     return socket;
   },
 }));
-const voiceHook = vi.hoisted((): { onFinal: ((text: string) => void) | null } => ({ onFinal: null }));
+const voiceHook = vi.hoisted(
+  (): { onFinal: ((text: string) => void) | null; preview: string; prepare: () => void } => ({
+    onFinal: null,
+    preview: "",
+    prepare: () => {},
+  }),
+);
 
 vi.mock("@/hooks/useVoiceInput", () => ({
   useVoiceInput: (onFinal: (text: string) => void) => {
     voiceHook.onFinal = onFinal;
-    return { state: "idle", interim: "", error: null, start: async () => {}, stop: () => {} };
+    return {
+      state: "idle",
+      preview: voiceHook.preview,
+      error: null,
+      prepare: () => voiceHook.prepare(),
+      start: async () => {},
+      stop: () => {},
+    };
   },
 }));
 vi.mock("@/components/SocratesCompanion", () => ({ SocratesWindow: () => null, SocratesCompanion: () => null }));
@@ -246,9 +259,15 @@ test("starts a new topic in voice mode and keeps voice mode in the dialogue", as
       disconnect() {}
     },
   );
+  const prepare = vi.fn();
+  voiceHook.prepare = prepare;
   const { fetch, router } = mountChat("/chat");
   await screen.findByRole("textbox", { name: "Type a question you want to think through…" });
+  voiceHook.preview = "What is justice";
   fireEvent.click(screen.getByRole("button", { name: "Voice mode" }));
+  expect(prepare).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("What is justice")).toBeTruthy();
+  voiceHook.preview = "";
   expect(screen.getByRole("button", { name: "Hold to talk" })).toBeTruthy();
   expect(screen.queryByRole("textbox", { name: "Type a question you want to think through…" })).toBeNull();
 

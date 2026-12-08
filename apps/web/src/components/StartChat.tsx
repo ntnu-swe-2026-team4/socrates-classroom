@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Keyboard, Mic } from "lucide-react";
 import { api } from "@/api";
 import { soloThreadOptions, soloThreadsOptions } from "@/api/queries";
-import { HoldToTalkButton, VOICE_ERROR_KEY, VOICE_HINT_KEY } from "@/components/DialogueView";
+import { HoldToTalkButton, VOICE_ERROR_KEY, VOICE_HINT_KEY, VoicePreview } from "@/components/DialogueView";
 import { Spinner } from "@/components/ui";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useT, type MessageKey } from "@/i18n";
@@ -59,6 +59,7 @@ export function StartChat({ userId }: { userId: string }) {
 
   function switchMode(next: boolean) {
     modeSwitched.current = true;
+    if (next) voice.prepare();
     if (!next && voice.state === "listening") voice.stop();
     setVoiceMode(next);
   }
@@ -139,6 +140,7 @@ export function StartChat({ userId }: { userId: string }) {
           </>
         )}
       </form>
+      <VoicePreview text={voice.preview} />
       {voice.error && (
         <p role="alert" className="truncate rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag">
           {t(VOICE_ERROR_KEY[voice.error])}
