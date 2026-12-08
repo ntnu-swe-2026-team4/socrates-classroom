@@ -2,6 +2,15 @@
 
 @custom-variant short (@media (max-height: 916px));
 
+@theme static {
+  --color-comic-ink: #0b0b0b;
+  --color-comic-paper: #ffffff;
+  --color-comic-ochre: #ceae62;
+  --color-comic-ground: #f3f3f1;
+  --color-comic-dot: #cfcfcb;
+  --color-comic-graphite: #5e5d58;
+}
+
 @theme {
   --font-sans:
     -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
@@ -33,13 +42,7 @@
   --color-flag: #a3241f;
   --color-flag-wash: rgb(163 36 31 / 0.1);
   --color-vermilion: #c1302a;
-  --color-comic-ink: #0b0b0b;
-  --color-comic-paper: #ffffff;
   --color-comic-night: #202022;
-  --color-comic-ochre: #ceae62;
-  --color-comic-ground: #f3f3f1;
-  --color-comic-dot: #cfcfcb;
-  --color-comic-graphite: #5e5d58;
   --color-comic-soft: #4a4a4a;
 
   --font-dot: "DotGothic16", "Noto Sans TC Variable", ui-monospace, monospace;

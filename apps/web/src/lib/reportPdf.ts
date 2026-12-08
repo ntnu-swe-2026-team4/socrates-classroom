@@ -1,6 +1,7 @@
 import type { Engagement, Report, StudentReport, TeacherReport } from "@socrates/contract";
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
-import reportFontUrl from "@/assets/NotoSansTC.ttf?url";
+import type { Content, ContentColumns, ContentText, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
+import reportFontUrl from "@/assets/NotoSansTC-Regular.woff?url";
+import reportHeadingFontUrl from "@/assets/NotoSerifTC-SemiBold.woff?url";
 import { type Locale, type MessageKey, translate } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals, reachOf, ringPoints, shapePoints, spoke } from "@/lib/thinking";
@@ -14,6 +15,32 @@ type ExportSelection =
   | { kind: "person"; report: Report; person: Person }
   | { kind: "all"; report: TeacherReport };
 
+export interface ReportPdfPalette {
+  ink: string;
+  muted: string;
+  paper: string;
+  surface: string;
+  accent: string;
+  line: string;
+}
+
+export function reportPdfPalette(): ReportPdfPalette {
+  const style = getComputedStyle(document.documentElement);
+  const token = (name: string): string => {
+    const value = style.getPropertyValue(`--color-comic-${name}`).trim();
+    if (!value) throw new Error(`Missing report color: ${name}`);
+    return value;
+  };
+  return {
+    ink: token("ink"),
+    muted: token("graphite"),
+    paper: token("paper"),
+    surface: token("ground"),
+    accent: token("ochre"),
+    line: token("dot"),
+  };
+}
+
 const dimensions = ENGAGEMENT_DIMENSIONS;
 const goals = [
   ["thinking_c1_name", "thinking_c1_criterion"],
@@ -25,76 +52,182 @@ const goals = [
 ] as const;
 const levelKeys: MessageKey[] = ["thinking_level_0", "thinking_level_1", "thinking_level_2", "thinking_level_3"];
 
-function thinkingSvg(person: Person, locale: Locale): string | null {
+function thinkingSvg(person: Person, locale: Locale, colors: ReportPdfPalette): string | null {
   if (!person.indicators) return null;
   const values = indicatorsToGoals(person.indicators);
   const rings = [0.22, 0.48, 0.74, 1].map((reach) => {
-    return `<polygon points="${ringPoints(values.length, 98 * reach)}" fill="none" stroke="#888"/>`;
+    return `<polygon points="${ringPoints(values.length, 98 * reach)}" fill="none" stroke="${colors.line}"/>`;
   });
   const axes = values.map((goal, index) => {
     const [x, y] = spoke(index, values.length, 98);
     const [lx, ly] = spoke(index, values.length, 118);
     const [px, py] = spoke(index, values.length, 98 * reachOf(goal.level));
     const key = goals[index]?.[0];
-    const label = (key ? translate(locale, key) : goal.code).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-    return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#888"/><text x="${lx}" y="${ly}" text-anchor="${lx > 8 ? "start" : lx < -8 ? "end" : "middle"}" font-size="12" font-family="NotoSansTC">${label}</text><circle cx="${px}" cy="${py}" r="3.2" fill="#222"/>`;
+    const words = (key ? translate(locale, key) : goal.code).split(" ");
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.at(-1);
+      if (last && last.length + word.length < 18) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    const label = lines
+      .map(
+        (line, i) =>
+          `<tspan x="${lx}" dy="${i ? 14 : 0}">${line.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</tspan>`,
+      )
+      .join("");
+    return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${colors.line}"/><text x="${lx}" y="${ly}" text-anchor="${lx > 8 ? "start" : lx < -8 ? "end" : "middle"}" font-size="11.5" font-family="NotoSansTC" fill="${colors.muted}">${label}</text><circle cx="${px}" cy="${py}" r="3.2" fill="${colors.ink}"/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="-210 -150 420 300">${rings.join("")}<polygon points="${shapePoints(values, 98)}" fill="#e3d3c8" fill-opacity="0.5" stroke="#222" stroke-width="2"/>${axes.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="-210 -150 420 300">${rings.join("")}<polygon points="${shapePoints(values, 98)}" fill="${colors.accent}" fill-opacity="0.2" stroke="${colors.ink}" stroke-width="1.5"/>${axes.join("")}</svg>`;
 }
 
-export function reportPdfDefinition(selection: ExportSelection, locale: Locale): TDocumentDefinitions {
+export function reportPdfDefinition(
+  selection: ExportSelection,
+  locale: Locale,
+  colors: ReportPdfPalette,
+): TDocumentDefinitions {
   const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars);
-  const heading = (text: string): Content => ({ text, style: "heading", headlineLevel: 1, margin: [0, 12, 0, 5] });
+  const titleKeys = {
+    group: "report_pdf_title_group",
+    person: "report_pdf_title_person",
+    all: "report_pdf_title_all",
+  } as const;
+  const title = t(titleKeys[selection.kind]);
+  const heading = (text: string): ContentText => ({ text, style: "heading", headlineLevel: 1, margin: [0, 18, 0, 8] });
   const ref = (turns: readonly number[]) => t("report_turn_ref", { turns: turns.join("、") });
+  const reference = (turns: readonly number[]): Content[] =>
+    turns.length ? [{ text: ref(turns), style: "reference", margin: [0, 3, 0, 8] }] : [];
+  const continuations = new Map<string, string>();
+  const identified = <T extends ContentColumns | ContentText>(node: T, id: string): T & { id: string } => ({
+    ...node,
+    id,
+  });
+  const detail = (heading: ContentColumns | ContentText, body: ContentText, explanation?: Content): Content[] => {
+    const id = `detail-${continuations.size}`;
+    continuations.set(id, `${id}-body`);
+    return [identified(heading, id), ...(explanation ? [explanation] : []), identified(body, `${id}-body`)];
+  };
+  const label = (text: string): Content => ({ text, style: "label", headlineLevel: 2, margin: [0, 10, 0, 4] });
+  const masthead = (): Content[] => [
+    { text: title, style: "title", margin: [0, 2, 0, 7] },
+    { text: selection.report.topicTitle, style: "topic", margin: [0, 0, 0, 15] },
+    {
+      canvas: [{ type: "line", x1: 0, y1: 0, x2: 58, y2: 0, lineWidth: 3, lineColor: colors.accent }],
+      margin: [0, 0, 0, 8],
+    },
+  ];
+  const nameOf = (person: Person, teacher: boolean): string => {
+    const guest = "participantKind" in person && person.participantKind === "guest" ? ` [${t("guest_badge")}]` : "";
+    return teacher && person.participantName !== person.pseudonym
+      ? `${person.participantName}${guest} · ${person.pseudonym}`
+      : `${person.participantName}${guest}`;
+  };
+  const shorten = (text: string): string => {
+    const chars = Array.from(text.replace(/\s+/g, " "));
+    return chars.length > 32 ? `${chars.slice(0, 32).join("")}…` : text;
+  };
+  const runningHeader = (identity?: string): Content => ({
+    margin: [52, 26, 52, 0],
+    stack: [
+      {
+        columns: [
+          { text: t("app_name"), font: "NotoSerifTC", fontSize: 11, width: "auto" },
+          { text: shorten(identity ?? selection.report.topicTitle), alignment: "right", style: "reference" },
+        ],
+        columnGap: 20,
+      },
+      {
+        canvas: [{ type: "line", x1: 0, y1: 0, x2: 491.28, y2: 0, lineWidth: 0.5, lineColor: colors.line }],
+        margin: [0, 7, 0, 0],
+      },
+    ],
+  });
+  const tableLayout: CustomTableLayout = {
+    hLineWidth: (row, node) => (row === 0 || row === node.table.body.length ? 0 : row === 1 ? 0.9 : 0.35),
+    vLineWidth: () => 0,
+    hLineColor: (row) => (row === 1 ? colors.accent : colors.line),
+    paddingLeft: () => 10,
+    paddingRight: () => 10,
+    paddingTop: () => 9,
+    paddingBottom: () => 9,
+    fillColor: (row) => (row === 0 || row % 2 === 0 ? colors.surface : colors.paper),
+  };
   const engagement = (value: Engagement | null): Content[] => {
     if (!value) return [];
     return [
       heading(t("report_engagement")),
-      t("report_engagement_hint"),
-      ...dimensions.map(([key, label]): Content => {
+      { text: t("report_engagement_hint"), style: "hint", margin: [0, 0, 0, 4] },
+      ...dimensions.flatMap(([key, name]): Content[] => {
         const item = value[key];
-        return {
-          text: `${t(label)} — ${t("report_engagement_level", { level: item.level })}\n${item.level === 0 ? t("report_engagement_unseen") : item.evidence}${item.turns.length ? `\n${ref(item.turns)}` : ""}`,
-          margin: [0, 5, 0, 5],
-        };
+        return [
+          ...detail(
+            {
+              columns: [
+                { text: t(name), style: "label" },
+                { text: t("report_engagement_level", { level: item.level }), style: "level", width: "auto" },
+              ],
+              headlineLevel: 2,
+              margin: [0, 11, 0, 5],
+            },
+            { text: item.level === 0 ? t("report_engagement_unseen") : item.evidence, margin: [0, 0, 0, 2] },
+          ),
+          ...reference(item.turns),
+        ];
       }),
     ];
   };
   const personContent = (person: Person, teacher: boolean): Content[] => {
-    const isGuest = "participantKind" in person && person.participantKind === "guest";
-    const guestTag = isGuest ? ` [${t("guest_badge")}]` : "";
     const content: Content[] = [
-      heading(
-        teacher && person.participantName !== person.pseudonym
-          ? `${person.participantName}${guestTag} · ${person.pseudonym}`
-          : `${person.participantName}${guestTag}`,
-      ),
+      { text: nameOf(person, teacher), style: "person", headlineLevel: 1, margin: [0, 9, 0, 4] },
     ];
     if (person.positions.length) {
-      content.push(
-        heading(t("report_positions")),
-        ...person.positions.map(
-          (position) => `${position.axis} · ${t("report_position", { at: position.at })}\n${position.view}`,
-        ),
-      );
+      content.push(heading(t("report_positions")));
+      for (const position of person.positions) {
+        content.push(
+          ...detail(
+            {
+              columns: [
+                { text: position.axis, fontSize: 11 },
+                { text: t("report_position", { at: position.at }), style: "reference", width: "auto" },
+              ],
+              headlineLevel: 2,
+              margin: [0, 7, 0, 4],
+            },
+            { text: position.view, margin: [0, 0, 0, 7] },
+          ),
+        );
+      }
     }
     if (person.indicators) {
-      content.push(heading(t("thinking_title")), t("thinking_hint"));
-      const svg = thinkingSvg(person, locale);
-      if (svg) content.push({ svg, width: 294, margin: [0, 8, 0, 8] });
+      content.push(heading(t("thinking_title")), { text: t("thinking_hint"), style: "hint", margin: [0, 0, 0, 8] });
+      const svg = thinkingSvg(person, locale, colors);
+      if (svg) content.push({ svg, width: 308, alignment: "center", margin: [0, 6, 0, 12] });
       indicatorsToGoals(person.indicators).forEach((goal, index) => {
         const keys = goals[index];
         const level = levelKeys[goal.level];
         if (!keys || !level) return;
         const [name, criterion] = keys;
-        content.push({
-          text: `${t(name)} (${goal.code}) — ${t(level)}\n${t(criterion)}${goal.evidence ? `\n${goal.evidence}` : ""}${goal.turns?.length ? `\n${ref(goal.turns)}` : ""}`,
-          margin: [0, 4, 0, 4],
-        });
+        content.push(
+          ...detail(
+            {
+              columns: [
+                { text: `${t(name)} (${goal.code})`, style: "label" },
+                { text: t(level), style: "level", width: "auto" },
+              ],
+              headlineLevel: 2,
+              margin: [0, 11, 0, 4],
+            },
+            goal.evidence
+              ? { text: goal.evidence, margin: [0, 0, 0, 2] }
+              : { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] },
+            goal.evidence ? { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] } : undefined,
+          ),
+        );
+        content.push(...reference(goal.turns ?? []));
       });
     }
     const analysis = person.analysis;
-    if (!analysis) content.push(t("report_no_data"));
+    if (!analysis) content.push({ text: t("report_no_data"), style: "hint", margin: [0, 14, 0, 8] });
     else {
       content.push(heading(t("report_summary")));
       const entries = analysis.stated
@@ -104,74 +237,178 @@ export function reportPdfDefinition(selection: ExportSelection, locale: Locale):
             ...(analysis.tension ? [["report_tension", analysis.tension] as const] : []),
           ] as const)
         : [["report_doing", analysis.doing] as const];
-      entries.forEach(([label, item]) => {
-        content.push({ text: `${t(label)}\n${item.text}\n${ref(item.turns)}`, margin: [0, 4, 0, 4] });
-      });
+      for (const [name, item] of entries)
+        content.push(label(t(name)), { text: item.text, margin: [0, 0, 0, 2] }, ...reference(item.turns));
       if (person.violations.length)
         content.push(
           heading(t("report_violations")),
-          ...person.violations.map((item) => `#${item.turn} · ${item.type} —「${item.excerpt}」`),
+          ...person.violations.map(
+            (item): Content => ({
+              text: `#${item.turn} · ${item.type} —「${item.excerpt}」`,
+              margin: [0, 0, 0, 8],
+            }),
+          ),
         );
     }
     content.push(...engagement(disclosedEngagement(person)));
     return content;
   };
-  const content: Content[] = [{ text: t("report_title"), style: "title" }, selection.report.topicTitle];
-  if (selection.kind === "group") {
+  const groupContent = (): Content[] => {
+    if (selection.kind !== "group") return [];
+    const content = masthead();
     const group = selection.report.classReport;
     if (group) {
-      content.push(heading(t("report_overview")), ...group.overview);
-      if (selection.chart) {
+      content.push(
+        heading(t("report_overview")),
+        ...group.overview.map((text): Content => ({ text, margin: [0, 0, 0, 9] })),
+      );
+      if (selection.chart)
         content.push(
           heading(t("stance_title")),
-          { svg: selection.chart.svg, fit: [480, 360], margin: [0, 8, 0, 8] },
-          ...selection.chart.notes,
+          { svg: selection.chart.svg, fit: [491.28, 300], alignment: "center", margin: [0, 8, 0, 12] },
+          ...selection.chart.notes.map((text): Content => ({ text, style: "hint", margin: [0, 0, 0, 7] })),
         );
+      if (group.axes.length) {
+        content.push({ ...heading(t("report_axes")), id: "axes-heading" });
+        continuations.set("axes-heading", "axis-0-body");
       }
-      content.push(heading(t("report_axes")));
-      group.axes.forEach((axis) => {
+      for (const [index, axis] of group.axes.entries()) {
+        const id = `axis-${index}`;
+        continuations.set(id, `${id}-body`);
         content.push(
-          { text: `${axis.name}：${axis.low} ↔ ${axis.high}`, bold: true },
-          ...axis.positions.map((p) => `${p.id} · ${t("report_position", { at: p.at })} — ${p.view}`),
-          axis.why,
+          { text: axis.name, fontSize: 11.5, headlineLevel: 2, margin: [0, 9, 0, 3], id },
+          { text: `${axis.low} ↔ ${axis.high}`, style: "reference", margin: [0, 0, 0, 6] },
+          ...axis.positions.flatMap((position, positionIndex): Content[] => {
+            const labelId = `${id}-position-${positionIndex}`;
+            const bodyId = positionIndex === 0 ? `${id}-body` : `${labelId}-body`;
+            continuations.set(labelId, bodyId);
+            return [
+              identified(
+                {
+                  columns: [
+                    { text: position.id, fontSize: 10 },
+                    { text: t("report_position", { at: position.at }), style: "reference", width: "auto" },
+                  ],
+                  margin: [0, 8, 0, 4],
+                },
+                labelId,
+              ),
+              { id: bodyId, text: position.view, margin: [12, 0, 0, 10] },
+            ];
+          }),
+          {
+            text: axis.why,
+            style: "hint",
+            margin: [0, 0, 0, 8],
+            ...(axis.positions.length ? {} : { id: `${id}-body` }),
+          },
         );
-      });
-      if (group.unstated.length) content.push(heading(t("report_unstated")), group.unstated.join("、"));
-    } else content.push(t("report_partial"));
-    if (selection.report.engagementVisibility.classReport) {
-      const judged = selection.report.students.map((student) => ({ student, value: disclosedEngagement(student) }));
-      if (judged.some((entry) => entry.value !== null)) {
-        content.push(heading(t("report_engagement")), t("report_engagement_hint"));
-        judged.forEach(({ student, value }) => {
-          if (value) {
-            const tag = student.participantKind === "guest" ? ` [${t("guest_badge")}]` : "";
-            content.push(
-              `${student.pseudonym}${tag} · ${dimensions.map(([key, label]) => `${t(label)} ${t("report_engagement_level", { level: value[key].level })}`).join(" · ")}`,
-            );
-          }
-        });
       }
+      if (group.unstated.length)
+        content.push(heading(t("report_unstated")), { text: group.unstated.join("、"), margin: [0, 0, 0, 8] });
+    } else content.push({ text: t("report_partial"), style: "hint", margin: [0, 18, 0, 8] });
+    if (selection.report.engagementVisibility.classReport) {
+      const judged = selection.report.students.flatMap((student) => {
+        const value = disclosedEngagement(student);
+        return value ? [{ student, value }] : [];
+      });
+      if (judged.length)
+        content.push(
+          heading(t("report_engagement")),
+          { text: t("report_engagement_hint"), style: "hint", margin: [0, 0, 0, 10] },
+          {
+            table: {
+              headerRows: 1,
+              keepWithHeaderRows: 1,
+              dontBreakRows: true,
+              widths: ["*", 80, 80, 80],
+              body: [
+                [
+                  { text: t("report_engagement_pseudonym"), style: "tableHeading" },
+                  ...dimensions.map(([, name]) => ({
+                    text: t(name),
+                    style: "tableHeading",
+                    alignment: "center" as const,
+                  })),
+                ],
+                ...judged.map(({ student, value }) => [
+                  {
+                    text: `${student.pseudonym}${student.participantKind === "guest" ? ` [${t("guest_badge")}]` : ""}`,
+                    fontSize: 9.5,
+                  },
+                  ...dimensions.map(([key]) => ({
+                    text: t("report_engagement_level", { level: value[key].level }),
+                    alignment: "center" as const,
+                  })),
+                ]),
+              ],
+            },
+            layout: tableLayout,
+          },
+        );
     }
-  } else if (selection.kind === "person")
-    content.push(...personContent(selection.person, "students" in selection.report));
-  else
-    selection.report.students.forEach((person, index) => {
-      if (index) content.push({ text: "", pageBreak: "before" });
-      content.push(...personContent(person, true));
-    });
+    return content;
+  };
+  let content: Content[];
+  if (selection.kind === "group") content = [{ section: groupContent() }];
+  else if (selection.kind === "person") {
+    const teacher = selection.report.role === "teacher";
+    content = [
+      {
+        section: [...masthead(), ...personContent(selection.person, teacher)],
+        header: runningHeader(nameOf(selection.person, teacher)),
+      },
+    ];
+  } else {
+    content = selection.report.students.map((person) => ({
+      section: [...masthead(), ...personContent(person, true)],
+      header: runningHeader(nameOf(person, true)),
+    }));
+    if (!content.length) content = [{ section: [...masthead(), { text: t("report_no_data"), style: "hint" }] }];
+  }
   return {
     content,
-    info: { title: t("report_title") },
+    info: { title },
     language: locale,
-    defaultStyle: { font: "NotoSansTC", fontSize: 10 },
-    styles: { title: { fontSize: 20, bold: true }, heading: { fontSize: 14, bold: true } },
-    pageMargins: [45, 45, 45, 45],
-    pageBreakBefore: (node, page) =>
-      node.headlineLevel === 1 && page.getFollowingNodesOnPage().length === 0 && page.getNodesOnNextPage().length > 0,
+    pageSize: "A4",
+    pageMargins: [52, 60, 52, 58],
+    defaultStyle: { font: "NotoSansTC", fontSize: 10.5, lineHeight: 1.18, color: colors.ink },
+    styles: {
+      title: { font: "NotoSerifTC", fontSize: 26, lineHeight: 1.04 },
+      topic: { fontSize: 11.5, lineHeight: 1.16, color: colors.muted },
+      heading: { font: "NotoSerifTC", fontSize: 14, lineHeight: 1.1 },
+      person: { fontSize: 16.5, lineHeight: 1.12 },
+      label: { font: "NotoSerifTC", fontSize: 11.5, lineHeight: 1.12 },
+      level: { font: "NotoSerifTC", fontSize: 11, lineHeight: 1.12, color: colors.muted },
+      hint: { fontSize: 9.25, lineHeight: 1.16, color: colors.muted },
+      reference: { fontSize: 8.25, lineHeight: 1.1, color: colors.muted },
+      tableHeading: { font: "NotoSerifTC", fontSize: 9.5, lineHeight: 1.12 },
+    },
+    header: runningHeader(),
+    footer: (page, pages): Content => ({
+      margin: [52, 13, 52, 0],
+      columns: [
+        { text: title, style: "reference" },
+        { text: t("report_pdf_page", { page, pages }), style: "reference", alignment: "right" },
+      ],
+    }),
+    pageBreakBefore: (node, page) => {
+      const next = node.id ? continuations.get(node.id) : undefined;
+      const following = page.getFollowingNodesOnPage();
+      if (next)
+        return (
+          !following.some((item) => item.id === next) && page.getNodesOnNextPage().some((item) => item.id === next)
+        );
+      return (
+        (node.headlineLevel === 1 || node.headlineLevel === 2) &&
+        following.length === 0 &&
+        page.getNodesOnNextPage().length > 0
+      );
+    },
   };
 }
 
-export function reportChartSvg(container: Element): ReportChart | null {
+export function reportChartSvg(container: Element, colors: ReportPdfPalette = reportPdfPalette()): ReportChart | null {
   const chart = container.querySelector<SVGSVGElement>("svg[data-stance-stage]");
   if (!chart) return null;
   const copy = chart.cloneNode(true);
@@ -236,9 +473,23 @@ export function reportChartSvg(container: Element): ReportChart | null {
     const classes = element.getAttribute("class") ?? "";
     for (const property of ["fill", "stroke", "stroke-width", "font-size", "opacity"]) {
       let value = style.getPropertyValue(property);
-      if (!value && property === "fill" && /\bfill-(?:none|transparent)\b/.test(classes)) value = "none";
-      if (!value && property === "stroke" && /\bstroke-/.test(classes)) value = "#555";
-      if (property === "fill" || property === "stroke") value = normalizeColor(value);
+      if (property === "fill" || property === "stroke") {
+        const semantic: Record<string, string> = {
+          ink: colors.ink,
+          "ink-soft": colors.muted,
+          "ink-faint": colors.muted,
+          paper: colors.paper,
+          line: colors.line,
+          "line-strong": colors.line,
+        };
+        const token = classes.match(
+          new RegExp(`(?:^|\\s)${property}-(ink(?:-soft|-faint)?|paper|line(?:-strong)?)(?:\\s|$)`),
+        )?.[1];
+        if (token) value = semantic[token] ?? value;
+        if (property === "fill" && /\bfill-(?:none|transparent)\b/.test(classes)) value = "none";
+        if (!value && new RegExp(`\\b${property}-stance-`).test(classes)) value = colors.accent;
+        value = normalizeColor(value);
+      }
       if (value) target.setAttribute(property, value);
     }
     if (element.tagName.toLowerCase() === "text") target.setAttribute("font-family", "NotoSansTC");
@@ -251,7 +502,7 @@ export function reportChartSvg(container: Element): ReportChart | null {
     background.setAttribute("y", y ?? "-240");
     background.setAttribute("width", width ?? "640");
     background.setAttribute("height", height ?? "480");
-    background.setAttribute("fill", normalizeColor(getComputedStyle(chart.parentElement).backgroundColor));
+    background.setAttribute("fill", colors.paper);
     copy.prepend(background);
   }
   const notes = [...(chart.closest("section")?.querySelectorAll("[data-stance-group]") ?? [])]
@@ -263,6 +514,9 @@ export function reportChartSvg(container: Element): ReportChart | null {
 export async function downloadReportPdf(selection: ExportSelection, locale: Locale): Promise<void> {
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
   const font = new URL(reportFontUrl, window.location.origin).href;
-  pdfMake.addFonts({ NotoSansTC: { normal: font, bold: font, italics: font, bolditalics: font } });
-  await pdfMake.createPdf(reportPdfDefinition(selection, locale)).download(`socrates-${selection.kind}.pdf`);
+  const headingFont = new URL(reportHeadingFontUrl, window.location.origin).href;
+  pdfMake.addFonts({ NotoSansTC: { normal: font }, NotoSerifTC: { normal: headingFont } });
+  await pdfMake
+    .createPdf(reportPdfDefinition(selection, locale, reportPdfPalette()))
+    .download(`socrates-${selection.kind}.pdf`);
 }
