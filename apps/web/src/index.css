@@ -38,6 +38,7 @@
   --color-comic-night: #202022;
   --color-comic-ochre: #ceae62;
   --color-comic-ground: #f3f3f1;
+  --color-comic-mist: #efefe5;
   --color-comic-dot: #cfcfcb;
   --color-comic-graphite: #5e5d58;
   --color-comic-soft: #4a4a4a;
@@ -147,6 +148,11 @@ body {
   ::before,
   ::after {
     border-color: var(--color-line);
+  }
+  :where(button, a, summary, [role="button"], [role="tab"]) {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow;
+    transition-timing-function: ease-out;
+    transition-duration: 220ms;
   }
 }
 
@@ -369,6 +375,53 @@ body {
   [data-held="true"] .anim-struggle {
     animation: none;
   }
+}
+
+.anim-breathe-gold {
+  background-color: var(--color-comic-graphite);
+}
+
+:is(.group:hover, .group:focus-visible) .anim-breathe-gold {
+  background-color: color-mix(in srgb, var(--color-comic-ochre) 45%, var(--color-comic-paper));
+  box-shadow:
+    0 0 4px 1px color-mix(in srgb, var(--color-comic-paper) 70%, transparent),
+    0 0 8px 2px color-mix(in srgb, var(--color-comic-ochre) 55%, transparent);
+}
+
+@keyframes gold-breathe {
+  0%,
+  100% {
+    background-color: color-mix(in srgb, var(--color-comic-ochre) 15%, var(--color-comic-paper));
+    box-shadow:
+      0 0 7px 2px color-mix(in srgb, var(--color-comic-paper) 90%, transparent),
+      0 0 16px 5px color-mix(in srgb, var(--color-comic-ochre) 80%, transparent);
+  }
+  50% {
+    background-color: color-mix(in srgb, var(--color-comic-ochre) 70%, var(--color-comic-graphite));
+    box-shadow:
+      0 0 2px 0 color-mix(in srgb, var(--color-comic-paper) 30%, transparent),
+      0 0 4px 1px color-mix(in srgb, var(--color-comic-ochre) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.group:hover, .group:focus-visible) .anim-breathe-gold {
+    animation: gold-breathe 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes notice-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.anim-notice-blink {
+  animation: notice-blink 1.8s ease-in-out infinite;
 }
 
 @utility comic-sink {

@@ -637,6 +637,55 @@ test("#178: the colonnade login page renders provider buttons from the probe and
   }
 });
 
+test("the login megaphone opens a notice center listing every announcement and closes from the same corner", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": {
+          items: [
+            { id: "n2", title: "Newest notice", body: "Details", createdAt: "2026-02-01T00:00:00.000Z" },
+            { id: "n1", title: "Older notice", body: "", createdAt: "2026-01-01T00:00:00.000Z" },
+          ],
+          unread: null,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login");
+  try {
+    const megaphone = await screen.findByRole("button", { name: "System announcements · 2" });
+    expect(megaphone.querySelector("[data-notice-dot]")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    fireEvent.click(megaphone);
+    const center = screen.getByRole("region", { name: "System announcements" });
+    expect(within(center).getByText("Newest notice")).toBeTruthy();
+    expect(within(center).getByText("Older notice")).toBeTruthy();
+    const close = screen.getByRole("button", { name: "Close announcements" });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(close);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    const reopened = screen.getByRole("button", { name: "System announcements · 2" });
+    expect(reopened.querySelector("[data-notice-dot]")).toBeNull();
+    expect(localStorage.getItem("socrates_notice_seen")).toBe("2026-02-01T00:00:00.000Z");
+    fireEvent.click(reopened);
+    expect(screen.getByRole("region", { name: "System announcements" })).toBeTruthy();
+    const backdrop = document.querySelector<HTMLElement>("[data-notice-backdrop]");
+    if (!backdrop) throw new Error("backdrop missing");
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#178: an unconfigured probe disables the buttons and a failed feed hides the notice bar", async () => {
   stubStoaObservers();
   vi.stubGlobal(
@@ -714,10 +763,12 @@ test("the sign-in form reserves the register-only rows without exposing them", a
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByLabelText("Display name")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Register", pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "I don't have an account" }));
     expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
     expect(screen.getByLabelText("Display name")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I already have an account" }));
+    expect(screen.queryByLabelText("Display name")).toBeNull();
   } finally {
     dispose();
     vi.unstubAllGlobals();
