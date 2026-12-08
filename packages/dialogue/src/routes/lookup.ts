@@ -5,7 +5,7 @@ import type { AppEnv } from "../env";
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
-import { guardDialogueCaller, requireDialogueCaller } from "./guest-guard";
+import { dialogueCallerOf, guardDialogueCaller } from "./guest-guard";
 
 function mockMarkdown(term: string, lang: string): string {
   if (lang === "en") return `**${term}** — a working definition for our dialogue, then back to the argument.`;
@@ -20,7 +20,7 @@ export function lookupRoutes() {
     rateLimit("lookup", 20),
     validateJson(LookupInputSchema),
     async (c) => {
-      const caller = await requireDialogueCaller(c);
+      const caller = dialogueCallerOf(c);
       const input = c.req.valid("json");
       const lang = c.get("lang");
       if (c.env.LLM_PROVIDER === "mock") {

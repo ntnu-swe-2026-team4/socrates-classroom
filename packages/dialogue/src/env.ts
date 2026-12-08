@@ -15,8 +15,13 @@ export interface DialogueEnv extends SessionEnv, LlmEnv {
   SoloChat: SoloChatNamespace;
 }
 
+export type DialogueCaller = { readonly kind: "user"; readonly userId: string } | { readonly kind: "guest" };
+
 export interface AppEnv extends RequestVars {
   Bindings: DialogueEnv & RateLimitEnv["Bindings"];
+  Variables: RequestVars["Variables"] & {
+    dialogueCaller?: DialogueCaller;
+  };
 }
 
 export type Ctx = Context<AppEnv>;
