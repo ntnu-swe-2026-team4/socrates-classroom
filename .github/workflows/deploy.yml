@@ -10,6 +10,31 @@ on:
     branches: [main]
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target deployment environment
+        required: true
+        type: choice
+        default: production
+        options:
+          - production
+          - dev
+      ref:
+        description: Git ref or SemVer tag to checkout and deploy (e.g. v1.0.0)
+        required: false
+        type: string
+        default: ""
+      release_tag:
+        description: SemVer release tag for Worker Version metadata (defaults to ref when ref starts with v)
+        required: false
+        type: string
+        default: ""
+      release_message:
+        description: Message attached to the Cloudflare Worker Version
+        required: false
+        type: string
+        default: ""
   workflow_call:
     inputs:
       target:
@@ -44,6 +69,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       force: true
+      ref: ${{ inputs.ref }}
     secrets: inherit
 
   deploy:
@@ -67,10 +93,10 @@ jobs:
       DEPLOY_MODE: >-
         ${{ inputs.target || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'dev') }}
       RELEASE_TAG: >-
-        ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
+        ${{ inputs.release_tag || (startsWith(inputs.ref, 'v') && inputs.ref || '') || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
       RELEASE_MESSAGE: ${{ inputs.release_message }}
       APP_VERSION: >-
-        ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
+        ${{ inputs.release_tag || (startsWith(inputs.ref, 'v') && inputs.ref || '') || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:
