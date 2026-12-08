@@ -132,7 +132,7 @@ export function reportPdfDefinition(
   };
   const shorten = (text: string): string => {
     const chars = Array.from(text.replace(/\s+/g, " "));
-    return chars.length > 32 ? `${chars.slice(0, 32).join("")}…` : text;
+    return chars.length > 32 ? `${chars.slice(0, 32).join("")}…` : chars.join("");
   };
   const runningHeader = (identity?: string): Content => ({
     margin: [52, 26, 52, 0],
@@ -416,6 +416,12 @@ export function reportPdfDefinition(
   };
 }
 
+const semanticToken = "(ink(?:-soft|-faint)?|paper|line(?:-strong)?|stance-[1-5])";
+const semanticPatterns = {
+  fill: new RegExp(`(?:^|\\s)fill-${semanticToken}(?:\\s|$)`),
+  stroke: new RegExp(`(?:^|\\s)stroke-${semanticToken}(?:\\s|$)`),
+};
+
 export function reportChartSvg(container: Element, colors: ReportPdfPalette = reportPdfPalette()): ReportChart | null {
   const chart = container.querySelector<SVGSVGElement>("svg[data-stance-stage]");
   if (!chart) return null;
@@ -491,9 +497,7 @@ export function reportChartSvg(container: Element, colors: ReportPdfPalette = re
     for (const property of ["fill", "stroke", "stroke-width", "font-size", "opacity"]) {
       let value = style.getPropertyValue(property);
       if (property === "fill" || property === "stroke") {
-        const token = classes.match(
-          new RegExp(`(?:^|\\s)${property}-(ink(?:-soft|-faint)?|paper|line(?:-strong)?|stance-[1-5])(?:\\s|$)`),
-        )?.[1];
+        const token = classes.match(semanticPatterns[property])?.[1];
         if (token) value = semantic[token] ?? value;
         if (property === "fill" && /\bfill-(?:none|transparent)\b/.test(classes)) value = "none";
         value = normalizeColor(value);

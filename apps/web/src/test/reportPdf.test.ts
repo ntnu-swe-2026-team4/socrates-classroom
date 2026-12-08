@@ -150,6 +150,20 @@ test("a selected student PDF contains only the selected student and never a part
   expect(guestDoc).not.toContain("Alice Private");
 });
 
+test("short multiline topics are normalized to one running-header line", async () => {
+  const pages = await readPdfPages(
+    reportPdfDefinition(
+      { kind: "group", report: { ...report, topicTitle: "短題\n  換行\t 討論" }, chart: null },
+      "zh-TW",
+    ),
+  );
+  for (const page of pages) {
+    const topic = page.items.filter((item) => item.transform[5] > page.height - 55 && /短題|換行|討論/.test(item.str));
+    expect(topic.map((item) => item.str).join("")).toBe("短題 換行 討論");
+    expect(new Set(topic.map((item) => item.transform[5])).size).toBe(1);
+  }
+}, 30_000);
+
 test("combined PDF starts each student on a separate page and identifies the student in every running header", async () => {
   const [first, second] = report.students;
   if (!first || !second) throw new Error("Missing test students");
