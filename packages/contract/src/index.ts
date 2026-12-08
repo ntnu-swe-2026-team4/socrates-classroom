@@ -140,11 +140,16 @@ export const InviteJoinedSchema = z.object({
 });
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
+export const PARTICIPANT_KINDS = ["member", "guest", "teacher"] as const;
+export const ParticipantKindSchema = z.enum(PARTICIPANT_KINDS);
+export type ParticipantKindValue = z.infer<typeof ParticipantKindSchema>;
+
 export const ActivityInfoSchema = withLifecycle({
   id: z.string(),
   classroomId: z.string(),
   classroomName: z.string(),
   participantId: z.string().nullable(),
+  participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
 });
@@ -176,6 +181,7 @@ export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
+  kind: z.enum(["member", "guest"]),
   status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
@@ -251,6 +257,7 @@ export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 export const TeacherStudentEntrySchema = z.object({
   participantId: z.string(),
   participantName: z.string(),
+  participantKind: ParticipantKindSchema,
   pseudonym: z.string(),
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
@@ -624,6 +631,18 @@ export const SoloThreadUpdateInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
 });
 export type SoloThreadUpdateInput = z.infer<typeof SoloThreadUpdateInputSchema>;
+
+export const GuestSoloSessionSchema = z.object({
+  guestId: z.string().min(1),
+  threadId: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type GuestSoloSession = z.infer<typeof GuestSoloSessionSchema>;
+
+export const GuestSoloStartInputSchema = z.object({
+  fresh: z.boolean().optional(),
+});
+export type GuestSoloStartInput = z.infer<typeof GuestSoloStartInputSchema>;
 export const LookupInputSchema = z.object({ term: z.string().trim().min(1).max(30) });
 export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({

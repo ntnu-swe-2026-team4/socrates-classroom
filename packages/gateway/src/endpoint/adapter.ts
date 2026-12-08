@@ -29,16 +29,18 @@ import type {
   LlmCredentialRef,
   LlmEndpoint,
   LlmEndpointPorts,
+  LlmGroupOptions,
   LlmOneShot,
   LlmTrafficClass,
   LlmVerdict,
 } from "./contract";
 
-export type { LlmEndpoint, LlmTrafficClass } from "./contract";
+export type { LlmEndpoint, LlmGroupOptions, LlmTrafficClass } from "./contract";
 
 const GROUP_PROVIDER_ID = "socrates";
 const GROUP_API = "socrates-group";
 const TEACHER_SCOPE_PREFIX = "teacher:";
+const PLATFORM_SCOPE_PREFIX = "platform:";
 const TRAFFIC_CLASSES: readonly LlmTrafficClass[] = ["interactive", "judgment", "batch"];
 const MUTATION_METHODS = new Set<PropertyKey>(["setProvider", "deleteProvider", "clearProviders"]);
 const SORTED_DEFAULT_AVAILABILITY = [...gatewayConfig.defaults.availability].sort((a, b) => a.priority - b.priority);
@@ -70,6 +72,7 @@ export class NoAvailableModelError extends Error {
 interface GroupScope {
   teacherId: string | null;
   trafficClass: LlmTrafficClass;
+  platformOnly?: true;
 }
 
 interface ModelsBundle {
@@ -95,13 +98,22 @@ export function authContextOf(ports: Pick<LlmEndpointPorts, "envSecretOf">) {
   };
 }
 
-export function groupModelIdOf(teacherId: string | null, trafficClass: LlmTrafficClass): string {
+export function groupModelIdOf(
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+  options?: LlmGroupOptions,
+): string {
+  if (options?.platformOnly) return `${PLATFORM_SCOPE_PREFIX}${trafficClass}`;
   return teacherId === null ? trafficClass : `${TEACHER_SCOPE_PREFIX}${teacherId}:${trafficClass}`;
 }
 
 export function parseGroupModelId(id: string): GroupScope | null {
   const direct = TRAFFIC_CLASSES.find((trafficClass) => trafficClass === id);
   if (direct) return { teacherId: null, trafficClass: direct };
+  if (id.startsWith(PLATFORM_SCOPE_PREFIX)) {
+    const trafficClass = TRAFFIC_CLASSES.find((candidate) => candidate === id.slice(PLATFORM_SCOPE_PREFIX.length));
+    return trafficClass ? { teacherId: null, trafficClass, platformOnly: true } : null;
+  }
   if (!id.startsWith(TEACHER_SCOPE_PREFIX)) return null;
   const separator = id.lastIndexOf(":");
   if (separator <= TEACHER_SCOPE_PREFIX.length) return null;
@@ -169,7 +181,7 @@ type PickAvailability =
   | { kind: "none" };
 
 async function pickOf(context: GroupContext, scope: GroupScope): Promise<PickAvailability> {
-  const members = await context.ports.keyedMembersOf(scope.teacherId);
+  const members = scope.platformOnly ? [] : await context.ports.keyedMembersOf(scope.teacherId);
   const canServe = (entry: { provider: string; model: string }): boolean =>
     entry.provider !== GROUP_PROVIDER_ID && context.models.getModel(entry.provider, entry.model) !== undefined;
   const decision = await context.router.pick(scope.trafficClass, canServe, members);
@@ -450,7 +462,10 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     materialized.set(id, created);
     return created;
   };
-  for (const trafficClass of TRAFFIC_CLASSES) ensureGroupModel(trafficClass);
+  for (const trafficClass of TRAFFIC_CLASSES) {
+    ensureGroupModel(trafficClass);
+    ensureGroupModel(`${PLATFORM_SCOPE_PREFIX}${trafficClass}`);
+  }
   bundle.models.setProvider(groupProviderOf(context, materialized));
   const models = readonlyModelsFacade(bundle.models, ensureGroupModel);
 
@@ -459,7 +474,8 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     default: bundle.default,
     faux: bundle.faux,
     oneShot: oneShotOf(ports),
-    groupOf: (teacherId, trafficClass) => ensureGroupModel(groupModelIdOf(teacherId, trafficClass)) ?? bundle.default,
+    groupOf: (teacherId, trafficClass, options) =>
+      ensureGroupModel(groupModelIdOf(teacherId, trafficClass, options)) ?? bundle.default,
     capacityOf: async (teacherId, trafficClass) => {
       const members = await ports.keyedMembersOf(teacherId);
       return router.budget(trafficClass, members);

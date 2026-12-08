@@ -101,8 +101,12 @@ function dialogueRunOf(payload: unknown): DialogueRun | null {
   return { session, operationId };
 }
 
+export type DialogueCredentialScope =
+  | { readonly kind: "owner"; readonly ownerId: string | null }
+  | { readonly kind: "platform_only" };
+
 export interface DialogueHarnessConfig {
-  credentialOwner: () => Promise<string | null>;
+  credentialScope: () => Promise<DialogueCredentialScope>;
   getLang?: () => Promise<Lang>;
   getTopic?: TopicSource;
   onConclusionProposed: () => void;
@@ -113,7 +117,7 @@ export interface DialogueCore {
   endpoint: LlmEndpoint;
   btw: BtwExtension;
   harness: PiHarness;
-  credentialOwner: DialogueHarnessConfig["credentialOwner"];
+  credentialScope: DialogueHarnessConfig["credentialScope"];
 }
 
 export function classifierFor(
@@ -137,7 +141,7 @@ export function classifierFor(
 }
 
 export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConfig): DialogueCore {
-  const { credentialOwner } = config;
+  const { credentialScope } = config;
   const registry = createRegistry();
   const endpoint = createEndpoint(portsOf(env));
   const btw = btwExtension(config.getTopic, config.getLang);
@@ -183,7 +187,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
     registry.install(fauxReplayExtension(endpoint.faux, reply));
   }
 
-  return { registry, endpoint, btw, harness, credentialOwner };
+  return { registry, endpoint, btw, harness, credentialScope };
 }
 
 export class RunDeadlineTracker {
@@ -322,14 +326,18 @@ export class RunDeadlineTracker {
 }
 
 export async function submitOnGroup(
-  { endpoint, credentialOwner }: DialogueCore,
+  { endpoint, credentialScope }: DialogueCore,
   sessionModels: Map<string, { provider: string; id: string }>,
   handle: PiSession,
   input: UserInput,
   options: PiSubmitOptions,
   doSubmit: (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>,
 ): Promise<PiReceipt> {
-  const model = endpoint.groupOf(await credentialOwner(), "interactive");
+  const scope = await credentialScope();
+  const model =
+    scope.kind === "platform_only"
+      ? endpoint.groupOf(null, "interactive", { platformOnly: true })
+      : endpoint.groupOf(scope.ownerId, "interactive");
   const current = sessionModels.get(handle.id);
   if (current?.provider !== model.provider || current?.id !== model.id) {
     await handle.setModel({ provider: model.provider, id: model.id });

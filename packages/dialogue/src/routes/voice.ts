@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { TtsInputSchema } from "@socrates/contract";
-import { enforceIpLimit, fail, guardUser, langOf, rateLimit, requireUser, validateJson } from "@socrates/lib";
+import { enforceIpLimit, fail, langOf, rateLimit, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
+import { guardDialogueCaller, requireDialogueCaller } from "./guest-guard";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const SAMPLE_RATE = 22050;
@@ -78,7 +79,7 @@ function bindingTtsInput(model: string, text: string, lang: "zh" | "en" | "es"):
 export function voiceRoutes() {
   return new Hono<AppEnv>()
     .post("/stt", async (c) => {
-      requireUser(c);
+      await requireDialogueCaller(c);
       await enforceIpLimit(c, "stt", 20);
       const form = await c.req.formData().catch(() => null);
       const audio = form?.get("audio");
@@ -108,7 +109,7 @@ export function voiceRoutes() {
         fail(502, "llm_unavailable");
       }
     })
-    .post("/tts", guardUser(), rateLimit("tts", 30), validateJson(TtsInputSchema), async (c) => {
+    .post("/tts", guardDialogueCaller(), rateLimit("tts", 30), validateJson(TtsInputSchema), async (c) => {
       const parsed = c.req.valid("json");
       const speech = cleanSpeechText(parsed.text);
       if (!speech) fail(502, "llm_unavailable");

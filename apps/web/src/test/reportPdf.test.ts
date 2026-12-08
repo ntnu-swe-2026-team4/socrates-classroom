@@ -29,6 +29,7 @@ const report: TeacherReport = {
     {
       participantId: "secret-id-1",
       participantName: "Alice Private",
+      participantKind: "member",
       pseudonym: "Student 1",
       positions: [],
       analysis: null,
@@ -39,6 +40,7 @@ const report: TeacherReport = {
     {
       participantId: "secret-id-2",
       participantName: "Bob Private",
+      participantKind: "guest",
       pseudonym: "Student 2",
       positions: [],
       analysis: null,
@@ -71,10 +73,12 @@ test("group PDF excludes real names and ids and follows class engagement visibil
   expect(shown).not.toContain("Alice Private");
 });
 
-test("combined student PDF contains one section per student, includes the thinking chart, and excludes ids", () => {
+test("combined student PDF contains one section per student, includes the thinking chart, marks guests, and excludes ids", () => {
   const document = JSON.stringify(reportPdfDefinition({ kind: "all", report }, "en"));
   expect(document).toContain("Alice Private");
   expect(document).toContain("Bob Private");
+  expect(document).toContain("Bob Private [Guest]");
+  expect(document).not.toContain("Alice Private [Guest]");
   expect(document).toContain("Student 1");
   expect(document).toContain("<svg");
   expect(document).toContain("pageBreak");
@@ -87,7 +91,14 @@ test("a selected student PDF contains only the selected student and never a part
   const document = JSON.stringify(reportPdfDefinition({ kind: "person", report, person }, "en"));
   expect(document).toContain("Alice Private");
   expect(document).not.toContain("Bob Private");
+  expect(document).not.toContain("Guest");
   expect(document).not.toContain("secret-id");
+
+  const guest = report.students[1];
+  if (!guest) throw new Error("Missing test guest");
+  const guestDoc = JSON.stringify(reportPdfDefinition({ kind: "person", report, person: guest }, "en"));
+  expect(guestDoc).toContain("Bob Private [Guest]");
+  expect(guestDoc).not.toContain("Alice Private");
 });
 
 test("the exported single-axis chart excludes empty vertical space without clipping its plotted content", () => {

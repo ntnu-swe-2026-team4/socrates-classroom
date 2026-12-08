@@ -15,6 +15,7 @@ import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from ".
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import {
   createDialogueCore,
+  type DialogueCredentialScope,
   RunDeadlineTracker,
   submitOnGroup,
   RUN_DEADLINE_JOB,
@@ -34,6 +35,7 @@ class ActivityFinishedError extends Error {
 export interface ChatPorts {
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
   readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
+  readonly participantIsGuest: (db: D1Database, activityId: string, participantId: string) => Promise<boolean>;
 }
 
 export class Chat extends DurableObject<DialogueEnv> {
@@ -42,7 +44,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
 
   readonly core = createDialogueCore(this.env, {
-    credentialOwner: () => this.teacherId(),
+    credentialScope: () => this.credentialScope(),
     getLang: () => this.studentLang(),
     getTopic: () => this.topic(),
     onConclusionProposed: () => this.conclusion.markProposed(),
@@ -88,11 +90,13 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly projection: TurnProjection;
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
+  readonly #participantIsGuest: ChatPorts["participantIsGuest"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
     this.#teacherOfActivity = ports.teacherOfActivity;
     this.#activityTopicText = ports.activityTopicText;
+    this.#participantIsGuest = ports.participantIsGuest;
     this.projection = new TurnProjection(
       this.ctx,
       this.env.DB,
@@ -131,6 +135,15 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   async projectAll(): Promise<void> {
     await this.projection.projectNow();
+  }
+
+  private async credentialScope(): Promise<DialogueCredentialScope> {
+    const name = parseChatThreadName(this.ctx.id.name);
+    if (!name) return { kind: "platform_only" };
+    if (await this.#participantIsGuest(this.env.DB, name.activityId, name.participantId)) {
+      return { kind: "platform_only" };
+    }
+    return { kind: "owner", ownerId: await this.teacherId() };
   }
 
   private async teacherId(): Promise<string | null> {

@@ -3,10 +3,9 @@ export interface ChatThreadName {
   readonly participantId: string;
 }
 
-export interface SoloThreadName {
-  readonly userId: string;
-  readonly threadId: string;
-}
+export type SoloThreadName =
+  | { readonly kind: "member"; readonly userId: string; readonly threadId: string }
+  | { readonly kind: "guest"; readonly guestId: string; readonly threadId: string };
 
 export function parseChatThreadName(raw: string | undefined): ChatThreadName | null {
   const [activityId, participantId, extra] = raw?.split(":") ?? [];
@@ -14,6 +13,14 @@ export function parseChatThreadName(raw: string | undefined): ChatThreadName | n
 }
 
 export function parseSoloThreadName(raw: string | undefined): SoloThreadName | null {
-  const [userId, threadId, extra] = raw?.split(":") ?? [];
-  return userId && threadId && extra === undefined ? { userId, threadId } : null;
+  const parts = raw?.split(":") ?? [];
+  if (parts.length === 2) {
+    const [userId, threadId] = parts;
+    return userId && userId !== "guest" && threadId ? { kind: "member", userId, threadId } : null;
+  }
+  if (parts.length === 3 && parts[0] === "guest") {
+    const [, guestId, threadId] = parts;
+    return guestId && threadId ? { kind: "guest", guestId, threadId } : null;
+  }
+  return null;
 }

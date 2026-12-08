@@ -19,8 +19,10 @@ type SecretCtx = { env: { AUTH_SECRET?: string } };
 export const SESSION_COOKIE = "socrates_session";
 export const REAUTH_COOKIE = "socrates_reauth";
 export const PARTICIPANT_COOKIE = "socrates_participant";
+export const GUEST_SOLO_COOKIE = "socrates_guest";
 const SESSION_DAYS = 30;
 const PARTICIPANT_DAYS = 7;
+const GUEST_SOLO_HOURS = 24;
 const REAUTH_PATH = "/api";
 
 export type { Session, SessionLookup, SessionStart } from "./session-types";
@@ -157,7 +159,7 @@ export async function openPayload(ctx: SecretCtx, token: string | undefined): Pr
 }
 
 export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_verify" | "email_change_cancel";
-type SignedPurpose = AccountTokenPurpose | "reauth";
+type SignedPurpose = AccountTokenPurpose | "reauth" | "guest_solo";
 
 /** Single source of truth for account-token lifetimes, keyed by purpose:
  * `sealAccountToken` derives `exp` from it and `openAccountToken` verifies the
@@ -464,6 +466,75 @@ export async function lookupParticipant(
       return { activityId: decoded.aid, participantId: decoded.pid };
     },
   );
+}
+
+interface GuestSoloClaims {
+  purpose: "guest_solo";
+  gid: string;
+  tid: string;
+  exp: number;
+}
+
+export interface GuestSoloIdentity {
+  readonly guestId: string;
+  readonly threadId: string;
+  readonly expiresAt: number;
+}
+
+export async function issueGuestSoloToken(
+  ctx: SecretCtx,
+  guestId: string,
+  threadId: string,
+): Promise<{ token: string; expiresAt: number }> {
+  const expiresAt = Date.now() + GUEST_SOLO_HOURS * 3_600_000;
+  const claims: GuestSoloClaims = { purpose: "guest_solo", gid: guestId, tid: threadId, exp: expiresAt };
+  const payload = b64url(encoder.encode(JSON.stringify(claims)));
+  const sig = await sign(payload, await purposeSecret(ctx, "guest_solo"));
+  return { token: `${payload}.${sig}`, expiresAt };
+}
+
+export async function startGuestSoloSession<E extends SessionCtxBase>(
+  c: Context<E>,
+  guestId: string,
+  threadId: string,
+): Promise<GuestSoloIdentity> {
+  const { token, expiresAt } = await issueGuestSoloToken(c, guestId, threadId);
+  setCookie(c, GUEST_SOLO_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "Lax",
+    path: "/",
+    maxAge: GUEST_SOLO_HOURS * 3600,
+    secure: secureCookie(c),
+  });
+  return { guestId, threadId, expiresAt };
+}
+
+export async function lookupGuestSolo(
+  env: { AUTH_SECRET?: string },
+  token: string | undefined,
+): Promise<GuestSoloIdentity | null> {
+  return openToken(
+    token,
+    async (payload) => sign(payload, await purposeSecret({ env }, "guest_solo")),
+    (decoded) => {
+      if (
+        decoded.purpose !== "guest_solo" ||
+        typeof decoded.gid !== "string" ||
+        !decoded.gid ||
+        typeof decoded.tid !== "string" ||
+        !decoded.tid ||
+        typeof decoded.exp !== "number"
+      ) {
+        return null;
+      }
+      if (!notExpired(decoded.exp)) return null;
+      return { guestId: decoded.gid, threadId: decoded.tid, expiresAt: decoded.exp };
+    },
+  );
+}
+
+export function endGuestSoloSession<E extends SessionCtxBase>(c: Context<E>): void {
+  deleteCookie(c, GUEST_SOLO_COOKIE, { path: "/" });
 }
 
 // OWASP recommends 600k PBKDF2-SHA256 iterations; Workers CPU limits make

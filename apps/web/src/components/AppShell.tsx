@@ -122,6 +122,7 @@ const CLASSROOM_SUBMENU = VIEWPOINT_ITEMS.map(({ value, label }) => ({
 const HALFTONE_MATCH = [
   "/home",
   "/chat",
+  "/try",
   "/classrooms",
   "/dialogue",
   "/admin",
@@ -340,6 +341,12 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
       <i aria-hidden className="my-3.5 block w-11 shrink-0 border-t-2 border-dotted border-ht-dotted" />
 
       <div className="flex flex-col items-center gap-1.5">
+        {!me.data && (
+          <Link to="/try" data-rail="try" className={cn(NAV_BTN, pathname.startsWith("/try") && NAV_ACTIVE)}>
+            <MessageCircle className="size-[19px]" />
+            <span className="max-w-full text-center leading-tight wrap-anywhere">{t("guest_try_short")}</span>
+          </Link>
+        )}
         {NAV.map((item) => {
           if (item.to === "/chat" && !me.data) return null;
           const active = item.match.some((prefix) => pathname === prefix || pathname.startsWith(prefix));

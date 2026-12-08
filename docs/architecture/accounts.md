@@ -1,6 +1,6 @@
 # 帳號與權限模型
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-08
 > 本文件定義帳號、關係角色、訪客生命週期與驗證語意。API 形狀與授權矩陣見 [`reference/api-contract.md`](../reference/api-contract.md)（§1.1、§2）；系統拓撲見 [`overview.md`](./overview.md)；SSO 設定見 [`guides/sso.md`](../guides/sso.md)。
 
 ## 1. 核心設計原則
@@ -8,7 +8,8 @@
 - 單一使用者可同時成為多個班級的學生，亦可同時管理多個班級。
 - 伺服器**不記錄 teacher／student mode**（Discord 式關係模型）：任何登入帳號建班即成為該班的 `teacher`；`student` 由班級邀請關係產生、`guest` 由活動邀請產生且僅限單次活動。前端「教師／學生視角」純屬 client-side 導覽偏好（`localStorage`），不承載授權語意。
 - 教師可在班級內開啟「測試模式」活動，以多個平行 slot 獨立演練對話與報告流程；測試活動對學生不可見。
-- 訪客無須註冊帳號即可參與受邀活動，活動結束後 session 自動失效。
+- 訪客無須註冊帳號即可於首頁一鍵開始單人試用（`socrates_guest` cookie，24 小時有效，不建立 `users` 列）或參與受邀活動（`socrates_participant` cookie，活動結束後失效）。
+- **訪客 BYOK 成本護欄（#743）**：所有訪客流量——包含單人試用訪客與教室活動內的 `kind = 'guest'` 參與者——MUST NOT 消耗任何 `teacher_keys` 或 `admin_keys`（BYOK），gateway MUST 以 `platform:<trafficClass>` scope 只走平台內建 binding（測試環境走 mock）。
 
 ## 2. 詞彙與實體模型
 

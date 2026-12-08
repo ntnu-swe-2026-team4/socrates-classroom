@@ -1,22 +1,34 @@
-import type { EngagementVisibility, StudentReport, TeacherReport } from "@socrates/contract";
-import type { StoredStudentReports, StoredTeacherReport } from "@socrates/contract";
+import type {
+  EngagementVisibility,
+  ParticipantKindValue,
+  StoredStudentReports,
+  StoredTeacherReport,
+  StudentReport,
+  TeacherReport,
+} from "@socrates/contract";
 
 export interface ReportActivityContext {
   topicTitle: string;
   engagementVisibility: EngagementVisibility;
 }
 
+export interface TeacherReportActivityContext extends ReportActivityContext {
+  participantKinds: ReadonlyMap<string, ParticipantKindValue>;
+}
+
 export function toApiTeacherReport(
   stored: StoredTeacherReport,
   reports: StoredStudentReports,
-  context: ReportActivityContext,
+  context: TeacherReportActivityContext,
 ): TeacherReport {
   return {
     role: "teacher",
     topicTitle: context.topicTitle,
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
-    students: Object.entries(reports).map(([participantId, own]) => toApiStudentEntry(participantId, own)),
+    students: Object.entries(reports).map(([participantId, own]) =>
+      toApiStudentEntry(participantId, own, context.participantKinds.get(participantId) ?? "member"),
+    ),
   };
 }
 
@@ -45,10 +57,12 @@ export function toApiStudentReport(
 function toApiStudentEntry(
   participantId: string,
   own: StoredStudentReports[string],
+  participantKind: ParticipantKindValue,
 ): TeacherReport["students"][number] {
   return {
     participantId,
     participantName: own.participantName,
+    participantKind,
     pseudonym: own.pseudonym,
     analysis: own.analysis,
     indicators: own.indicators,

@@ -655,6 +655,7 @@ describe("activity-live single status derivation", () => {
     const student = (id: string): StudentLive => ({
       id,
       name: id,
+      kind: "member",
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
@@ -699,6 +700,7 @@ describe("activity live snapshot over the read model (#534)", () => {
     expect(students).toContainEqual({
       id: legacyGuest.participantId,
       name: "舊界訪客",
+      kind: "guest",
       status: "unknown",
       rounds: null,
       lastActiveAt: null,
@@ -717,6 +719,7 @@ describe("activity live snapshot over the read model (#534)", () => {
     ).toContainEqual({
       id: freshGuest.participantId,
       name: "新界訪客",
+      kind: "guest",
       status: "not_started",
       rounds: 0,
       lastActiveAt: null,
@@ -766,6 +769,7 @@ describe("activity live snapshot over the read model (#534)", () => {
     expect(students).toContainEqual({
       id: guest.participantId,
       name: "無時間訪客",
+      kind: "guest",
       status: "idle",
       rounds: 1,
       lastActiveAt: new Date(at).toISOString(),

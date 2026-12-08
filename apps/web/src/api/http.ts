@@ -38,6 +38,8 @@ import type {
   ClassroomSummary,
   DevAccounts,
   EngagementVisibility,
+  GuestSoloSession,
+  GuestSoloStartInput,
   InviteInfo,
   InviteJoined,
   JoinInfo,
@@ -85,6 +87,8 @@ import {
   EngagementVisibilitySchema,
   ERROR_CODES,
   GenerateTopicsInputSchema,
+  GuestSoloSessionSchema,
+  GuestSoloStartInputSchema,
   JoinInputSchema,
   LoginInputSchema,
   LookupInputSchema,
@@ -244,6 +248,8 @@ export interface Api {
   finishActivity(activityId: string): Promise<void>;
   report(activityId: string): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
+  guestSoloSession(): Promise<GuestSoloSession | null>;
+  startGuestSolo(input?: GuestSoloStartInput): Promise<GuestSoloSession>;
   listSoloThreads(): Promise<SoloThread[]>;
   getSoloThread(id: string): Promise<SoloThread>;
   createSoloThread(input: SoloThreadCreateInput): Promise<SoloThread>;
@@ -837,6 +843,15 @@ export const httpApi: Api = {
         param: { id: activityId },
         json: EngagementVisibilitySchema.parse(visibility),
       }),
+    );
+  },
+  async guestSoloSession() {
+    const data = await unwrap(await client.solo.guest.$get());
+    return data === null ? null : GuestSoloSessionSchema.parse(data);
+  },
+  async startGuestSolo(input = {}) {
+    return GuestSoloSessionSchema.parse(
+      await unwrap(await client.solo.guest.$post({ json: GuestSoloStartInputSchema.parse(input) })),
     );
   },
   async listSoloThreads() {
