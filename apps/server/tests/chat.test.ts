@@ -941,7 +941,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
   }, 20_000);
 
   it("a btw side-session round on a keyed leg is accounted like the root's (#356)", async () => {
-    const student = await joinStudent("副視窗記帳生");
+    const student = await registerStudent(classroomCode, "副視窗記帳生");
     const provider = "btw-gateway";
     const now = new Date().toISOString();
     const enc = await encryptKey(env, "sk-or-v1-btwkey");

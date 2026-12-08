@@ -74,15 +74,29 @@ function DialoguePage() {
     );
   }
   const participantId = activity?.participantId ?? "";
+  const isGuest = activity?.participantKind === "guest";
 
   return (
     <ChatLayout>
+      {isGuest && (
+        <div
+          role="status"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-ember-wash px-4 py-2 pl-14 text-[12.5px] text-ink md:pl-4"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-bold tracking-wider text-ink">
+              {t("guest_mode_classroom_badge")}
+            </span>
+            <span className="min-w-0 text-ink-soft">{t("guest_mode_classroom_hint")}</span>
+          </div>
+        </div>
+      )}
       <DialogueView
         key={`${activityId}:${participantId}`}
         threadId={activityId}
         userId={participantId}
         title={topic?.title ?? t("dlg_title")}
-        subtitle={topic?.title ? t("dlg_topic_eyebrow") : t("dlg_title")}
+        subtitle={isGuest ? t("guest_mode_classroom_badge") : topic?.title ? t("dlg_topic_eyebrow") : t("dlg_title")}
         statement={topic?.statement}
         prompts={topic?.prompts}
         closedNotice={

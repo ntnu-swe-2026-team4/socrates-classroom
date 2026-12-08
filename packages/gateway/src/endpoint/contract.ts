@@ -39,12 +39,16 @@ export interface LlmOneShot {
   readonly models: LlmOneShotModels;
 }
 
+export interface LlmGroupOptions {
+  readonly platformOnly?: boolean;
+}
+
 export interface LlmEndpoint {
   readonly models: Models;
   readonly default: Model<Api>;
   readonly faux: FauxProviderHandle | null;
   readonly oneShot: LlmOneShot | null;
-  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass): Model<Api>;
+  groupOf(teacherId: string | null, trafficClass: LlmTrafficClass, options?: LlmGroupOptions): Model<Api>;
   capacityOf(teacherId: string | null, trafficClass: LlmTrafficClass): Promise<number>;
 }
 

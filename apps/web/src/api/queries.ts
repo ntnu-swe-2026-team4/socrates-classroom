@@ -117,6 +117,13 @@ export function activitySlotsOptions(activityId: string) {
   });
 }
 
+export const guestSoloOptions = queryOptions({
+  queryKey: ["guestSolo"],
+  queryFn: () => api.startGuestSolo(),
+  staleTime: Infinity,
+  retry: 1,
+});
+
 export function soloThreadsOptions(userId: string) {
   return queryOptions({
     queryKey: ["soloThreads", userId],

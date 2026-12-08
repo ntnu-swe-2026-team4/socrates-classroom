@@ -273,7 +273,12 @@ export function LiveBoard({
                     className={cn("border-t border-line", Boolean(student.flags?.length) && "bg-flag-wash")}
                   >
                     <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
-                      {student.name}
+                      <span>{student.name}</span>
+                      {student.kind === "guest" && (
+                        <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                          {t("guest_badge")}
+                        </span>
+                      )}
                     </th>
                     <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
                       {t(statusLabel[student.status])}

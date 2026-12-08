@@ -18,6 +18,7 @@ export type {
   DevAccounts,
   Engagement,
   EngagementVisibility,
+  GuestSoloSession,
   InviteInfo,
   InviteJoined,
   JoinInfo,

@@ -58,6 +58,7 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
                 id: "p_guest",
                 muteUserId: "u_guest",
                 name: "Guest speaker",
+                kind: "guest",
                 status: "not_started",
                 rounds: 0,
                 lastActiveAt: null,
@@ -69,6 +70,7 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
               {
                 id: "p_anonymous",
                 name: "Anonymous speaker",
+                kind: "guest",
                 status: "not_started",
                 rounds: 0,
                 lastActiveAt: null,
@@ -83,7 +85,7 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
       </QueryClientProvider>,
     );
     const action = await screen.findByRole("button", { name: "Temporarily mute Guest speaker" });
-    const anonymousRow = screen.getByRole("rowheader", { name: "Anonymous speaker" }).closest("tr");
+    const anonymousRow = screen.getByRole("rowheader", { name: /Anonymous speaker/ }).closest("tr");
     expect(anonymousRow?.textContent).toContain("—");
     expect(screen.queryByRole("button", { name: "Temporarily mute Anonymous speaker" })).toBeNull();
     fireEvent.click(action);

@@ -18,13 +18,26 @@ describe("parseChatThreadName", () => {
 });
 
 describe("parseSoloThreadName", () => {
-  it("accepts exactly two non-empty segments", () => {
-    expect(parseSoloThreadName("user-1:thread-2")).toEqual({ userId: "user-1", threadId: "thread-2" });
+  it("accepts member two-segment names and guest three-segment names", () => {
+    expect(parseSoloThreadName("user-1:thread-2")).toEqual({
+      kind: "member",
+      userId: "user-1",
+      threadId: "thread-2",
+    });
+    expect(parseSoloThreadName("guest:g_1:solo_2")).toEqual({
+      kind: "guest",
+      guestId: "g_1",
+      threadId: "solo_2",
+    });
   });
 
-  it("rejects names with empty segments, extra colons, or missing parts", () => {
+  it("rejects malformed member or guest names", () => {
     expect(parseSoloThreadName(undefined)).toBeNull();
     expect(parseSoloThreadName("user-1:thread-2:extra")).toBeNull();
     expect(parseSoloThreadName(":thread-2")).toBeNull();
+    expect(parseSoloThreadName("guest:solo_2")).toBeNull();
+    expect(parseSoloThreadName("guest::solo_2")).toBeNull();
+    expect(parseSoloThreadName("guest:g_1:")).toBeNull();
+    expect(parseSoloThreadName("guest:g_1:solo_2:extra")).toBeNull();
   });
 });

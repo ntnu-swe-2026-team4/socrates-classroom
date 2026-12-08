@@ -408,6 +408,11 @@ export async function participantOf(db: Db, activityId: string, participantId: s
   });
 }
 
+export async function participantIsGuest(db: Db, activityId: string, participantId: string): Promise<boolean> {
+  const row = await participantOf(db, activityId, participantId);
+  return row === null || row.kind === "guest";
+}
+
 async function participantOfUser(db: Db, activityId: string, userId: string): Promise<ParticipantRow | null> {
   return await one<ParticipantRow>(
     db,

@@ -6,7 +6,17 @@ import { beforeAll, expect, inject, it } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import { ActivityLiveSchema } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, field, joinGuest, registerStudent, rows, speak } from "./helpers";
+import {
+  call,
+  classroomWithActivity,
+  cookieOf,
+  field,
+  joinGuest,
+  participantIdOf,
+  registerStudent,
+  rows,
+  speak,
+} from "./helpers";
 
 let teacher: string;
 const migrations = inject("d1Migrations");
@@ -56,6 +66,21 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
   expect(students).toContainEqual({
     id: guest.participantId,
     name: "Guest",
+    kind: "guest",
+    status: "not_started",
+    rounds: 0,
+    lastActiveAt: null,
+    concludedAt: null,
+    conclusionProposed: false,
+    flags: [],
+    tone: null,
+  });
+  const memberParticipantId = await participantIdOf(activityId, student.cookie);
+  expect(students).toContainEqual({
+    id: memberParticipantId,
+    muteUserId: student.userId,
+    name: "Member",
+    kind: "member",
     status: "not_started",
     rounds: 0,
     lastActiveAt: null,

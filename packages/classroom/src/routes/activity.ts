@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ActivityInfo, ActivitySlot, EngagementVisibility } from "@socrates/contract";
+import type { ActivityInfo, ActivitySlot, EngagementVisibility, ParticipantKindValue } from "@socrates/contract";
 import {
   ACTIVITY_SLOT_MAX,
   ActivitySlotCreateInputSchema,
@@ -137,6 +137,7 @@ export function activityRoutes() {
         classroomId: classroom.id,
         classroomName: classroom.name,
         participantId: self?.id ?? null,
+        participantKind: self?.kind ?? null,
         mode: activity.mode,
         topic,
       };
@@ -379,7 +380,15 @@ export function activityRoutes() {
         if (teacher === undefined || students === undefined) {
           return c.json({ status: "failed", error: { code: "corrupted_report" } });
         }
-        const report = toApiTeacherReport(teacher, students, context);
+        const participantRows = await all<{ id: string; kind: ParticipantKindValue }>(
+          c.env.DB,
+          "SELECT id, kind FROM activity_participants WHERE activity_id = $aid",
+          { aid: activity.id },
+        );
+        const participantKinds = new Map<string, ParticipantKindValue>(
+          participantRows.map((entry) => [entry.id, entry.kind]),
+        );
+        const report = toApiTeacherReport(teacher, students, { ...context, participantKinds });
         if (row.status !== "partial" && report.classReport !== null) {
           return c.json({ status: "ready" as const, report });
         }

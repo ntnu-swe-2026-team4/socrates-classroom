@@ -1,0 +1,104 @@
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogIn, RotateCcw } from "lucide-react";
+import { api } from "@/api";
+import { meOf } from "@/api/me";
+import { guestSoloOptions } from "@/api/queries";
+import { ChatLayout } from "@/components/ChatLayout";
+import { DialogueView } from "@/components/DialogueView";
+import { Button, Spinner } from "@/components/ui";
+import { useT } from "@/i18n";
+
+export const Route = createFileRoute("/try")({
+  beforeLoad: async ({ context }) => {
+    const me = await meOf(context.queryClient);
+    if (me) throw redirect({ to: "/chat", replace: true });
+  },
+  component: GuestTrialPage,
+});
+
+function GuestTrialPage() {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const session = useQuery(guestSoloOptions);
+  const restart = useMutation({
+    mutationFn: () => api.startGuestSolo({ fresh: true }),
+    onSuccess: (next) => {
+      queryClient.setQueryData(guestSoloOptions.queryKey, next);
+    },
+  });
+
+  if (session.isPending) {
+    return (
+      <ChatLayout>
+        <div className="flex flex-1 items-center justify-center" aria-busy="true">
+          <Spinner className="h-5 w-5" />
+        </div>
+      </ChatLayout>
+    );
+  }
+
+  if (session.isError || !session.data) {
+    return (
+      <ChatLayout>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <p role="alert" className="text-[14px] text-ink-soft">
+            {t("guest_trial_error")}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => void session.refetch()}>
+            {t("dlg_retry")}
+          </Button>
+        </div>
+      </ChatLayout>
+    );
+  }
+
+  const current = session.data;
+  const owner = `guest:${current.guestId}`;
+
+  return (
+    <ChatLayout>
+      <div
+        role="status"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-ember-wash px-4 py-2 pl-14 text-[12.5px] text-ink md:pl-4"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-bold tracking-wider text-ink">
+            {t("guest_mode_badge")}
+          </span>
+          <span className="min-w-0 text-ink-soft">{t("guest_trial_banner")}</span>
+        </div>
+        <Link
+          to="/login"
+          className="inline-flex shrink-0 items-center gap-1.5 border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+        >
+          <LogIn className="size-3.5" aria-hidden />
+          {t("guest_trial_login")}
+        </Link>
+      </div>
+      <DialogueView
+        key={`${owner}:${current.threadId}`}
+        threadId={current.threadId}
+        userId={owner}
+        agent="solo-chat"
+        title={t("guest_trial_title")}
+        subtitle={t("guest_mode_badge")}
+        statement={t("guest_trial_statement")}
+        prompts={[t("chat_suggest_1"), t("chat_suggest_2"), t("chat_suggest_3")]}
+        headerActions={
+          <button
+            type="button"
+            disabled={restart.isPending}
+            onClick={() => restart.mutate()}
+            aria-label={t("guest_trial_new")}
+            title={t("guest_trial_new")}
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong px-2.5 text-xs text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-50"
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">{t("guest_trial_new")}</span>
+          </button>
+        }
+      />
+    </ChatLayout>
+  );
+}
