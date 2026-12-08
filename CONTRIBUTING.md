@@ -66,5 +66,5 @@
 ## 發佈流程（Release）
 
 1. **日常合併（遠端 dev server）**：PR 合併進 `main` 後，[deploy.yml](.github/workflows/deploy.yml) 自動執行 dev D1 migrations 並部署至 `dev.socrates.g36maid.dev`（Cloudflare Access 限 `ntnu-swe-2026-team4` org 成員存取）。
-2. **正式站發佈（Release PR → SemVer tag）**：於 dev 站驗收通過後，切 `release/vX.Y.Z` 執行切版並開 PR（標題 `chore(release): vX.Y.Z` 或加 `release` label）；合併進 `main` 後，[release.yml](.github/workflows/release.yml) 自動建立 tag `vX.Y.Z` 與 GitHub Release，經 `production` environment 核准後部署至 `socrates.g36maid.dev`。
+2. **正式站發佈（Release PR → SemVer tag）**：於 dev 站驗收通過後，切 `release/vX.Y.Z` 執行切版並開 PR（標題 MUST 以 `chore(release): vX.Y.Z` 開頭）；合併進 `main` 後，[release.yml](.github/workflows/release.yml) 依 `main` push 觸發自動建立 tag `vX.Y.Z` 與 GitHub Release，經 `production` environment 核准後部署至 `socrates.g36maid.dev`（既有的 SemVer tag 亦可透過 [deploy.yml](.github/workflows/deploy.yml) 的 `workflow_dispatch` 重新部署）。
 3. **緊急 hotfix**：若 `main` 已有未驗收改動但正式站需急修，從線上 tag 切一次性分支 `hotfix/vX.Y.Z+1`，修完推 `vX.Y.Z+1` tag 觸發部署，再將修正 cherry-pick 回 `main` 並刪除該分支。
