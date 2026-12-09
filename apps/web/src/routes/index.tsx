@@ -1,8 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { OAUTH_PROVIDERS, type OAuthProvider } from "@socrates/contract";
-import { authProvidersOptions } from "@/api/queries";
 import { cn } from "@/components/ui";
 import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -72,10 +69,6 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
-const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
-  google: "login_google",
-  facebook: "login_facebook",
-};
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
@@ -1616,8 +1609,8 @@ function ComicLanding() {
   const { t, locale } = useI18n();
   const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
-  const providers = useQuery(authProvidersOptions);
   const [code, setCode] = useState("");
+  const [heroCtaInView, setHeroCtaInView] = useState(true);
   const [awake, setAwake] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
@@ -1643,6 +1636,7 @@ function ComicLanding() {
     }));
     const bar = root.querySelector<HTMLElement>("[data-bar]");
     const title = root.querySelector<HTMLElement>("[data-title]");
+    const heroCta = root.querySelector<HTMLElement>("[data-hero-cta]");
     let still = prefersStill();
     let shifts = !still && hasFinePointer();
     if (shifts) for (const scene of scenes) scene.node.style.willChange = "transform";
@@ -1682,6 +1676,7 @@ function ComicLanding() {
           title.dataset.live = String(visible);
         })
       : () => {};
+    const unwatchCta = heroCta ? whileVisible(heroCta, "-64px 0px 0px 0px", setHeroCtaInView) : () => {};
 
     const unwatchMotion = onReducedMotionChange((next) => {
       still = next;
@@ -1693,6 +1688,7 @@ function ComicLanding() {
     schedule();
     return () => {
       unwatch();
+      unwatchCta();
       unwatchMotion();
       stopAllSounds();
       root.removeEventListener("scroll", schedule);
@@ -1776,29 +1772,42 @@ function ComicLanding() {
               </span>
             ))}
           </fieldset>
-          <Link
-            to="/try"
-            data-no-click-sound="true"
-            onClick={leaveLanding}
+          <div
+            data-header-cta={heroCtaInView ? "hidden" : "shown"}
+            aria-hidden={heroCtaInView}
             className={cn(
-              "flex items-center border-l-2 border-comic-ink bg-vermilion px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-paper hover:bg-comic-ink sm:px-3.5",
-              PLATE_FOCUS,
+              "grid transition-[grid-template-columns,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
+              heroCtaInView ? "invisible grid-cols-[0fr] opacity-0" : "visible grid-cols-[1fr] opacity-100",
             )}
           >
-            {t("guest_try_short")}
-          </Link>
-          <Link
-            to="/login"
-            data-no-click-sound="true"
-            onClick={leaveLanding}
-            className={cn(
-              "group flex items-center gap-1.5 border-l-2 border-comic-ink px-2.5 text-[12px] font-bold tracking-[0.16em] whitespace-nowrap hover:bg-comic-ink hover:text-comic-paper sm:gap-2 sm:px-3.5 sm:text-[12.5px] sm:tracking-[0.2em]",
-              PLATE_FOCUS,
-            )}
-          >
-            <span aria-hidden className="size-[7px] bg-vermilion" />
-            {t("login_title")}
-          </Link>
+            <div className="flex min-w-0 overflow-hidden">
+              <Link
+                to="/try"
+                data-no-click-sound="true"
+                tabIndex={heroCtaInView ? -1 : undefined}
+                onClick={leaveLanding}
+                className={cn(
+                  "flex items-center border-l-2 border-comic-ink bg-vermilion px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-paper hover:bg-comic-ink sm:px-3.5",
+                  PLATE_FOCUS,
+                )}
+              >
+                {t("guest_try_short")}
+              </Link>
+              <Link
+                to="/login"
+                data-no-click-sound="true"
+                tabIndex={heroCtaInView ? -1 : undefined}
+                onClick={leaveLanding}
+                className={cn(
+                  "group flex items-center gap-1.5 border-l-2 border-comic-ink px-2.5 text-[12px] font-bold tracking-[0.16em] whitespace-nowrap hover:bg-comic-ink hover:text-comic-paper sm:gap-2 sm:px-3.5 sm:text-[12.5px] sm:tracking-[0.2em]",
+                  PLATE_FOCUS,
+                )}
+              >
+                <span aria-hidden className="anim-breathe-gold size-[7px]" />
+                {t("login_title")}
+              </Link>
+            </div>
+          </div>
         </nav>
       </header>
       <div data-bar aria-hidden className="fixed inset-x-0 top-0 z-40 h-1 origin-left scale-x-0 bg-vermilion" />
@@ -1829,66 +1838,33 @@ function ComicLanding() {
               <img src={asset("title-logo")} alt={t("brand_name")} className="anim-title block w-full" />
             </h1>
           </div>
-          <div
-            data-landing-dock
-            className="w-full max-w-[420px] border-2 border-comic-ink bg-comic-paper/95 p-3.5 text-comic-ink shadow-[4px_4px_0_var(--color-comic-ink)] sm:p-4"
-          >
+          <div data-hero-cta className="mt-20 flex w-full max-w-[420px] items-stretch gap-3 sm:mt-24">
+            <Link
+              to="/login"
+              data-landing="login"
+              data-no-click-sound="true"
+              onClick={leaveLanding}
+              className={cn(
+                "group flex min-h-12 flex-1 items-center gap-3 border-2 border-comic-ink bg-comic-mist px-4 py-2.5 text-[15px] font-bold tracking-[0.12em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
+                PLATE_FOCUS,
+              )}
+            >
+              <span aria-hidden className="anim-breathe-gold size-2 shrink-0" />
+              <span className="flex-1 text-center">{t("login_title")}</span>
+            </Link>
             <Link
               to="/try"
               data-landing="try-guest"
               data-no-click-sound="true"
               onClick={leaveLanding}
               className={cn(
-                "flex min-h-12 w-full items-center justify-between border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] text-comic-paper transition-colors hover:bg-comic-ink",
+                "flex min-h-12 flex-1 items-center justify-center gap-2 border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] whitespace-nowrap text-comic-paper hover:bg-comic-ink",
                 PLATE_FOCUS,
               )}
             >
               <span>{t("guest_try_cta")}</span>
-              <span aria-hidden className="font-dot tracking-[0.2em]">
-                →
-              </span>
+              <span aria-hidden>→</span>
             </Link>
-            <p className="mt-2 text-center text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
-            <div className="mt-3 border-t-2 border-dotted border-comic-ink/40 pt-3">
-              <p className="mb-2 text-center text-[11.5px] text-comic-soft">{t("guest_oauth_hint")}</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {OAUTH_PROVIDERS.map((id) => {
-                  const enabled = providers.data?.providers.includes(id) ?? false;
-                  const label = t(PROVIDER_LABELS[id]);
-                  const body = (
-                    <>
-                      <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
-                      <span className="min-w-0 truncate">{label}</span>
-                    </>
-                  );
-                  const base =
-                    "flex h-9 min-w-0 items-center justify-center gap-2 border-[1.5px] border-comic-ink bg-comic-paper px-2.5 text-[12.5px] font-medium text-comic-ink";
-                  return enabled ? (
-                    <a
-                      key={id}
-                      href={`/api/auth/oauth/${id}/start`}
-                      data-no-click-sound="true"
-                      onClick={leaveLanding}
-                      aria-label={label}
-                      className={cn(base, "hover:bg-comic-ink hover:text-comic-paper", PLATE_FOCUS)}
-                    >
-                      {body}
-                    </a>
-                  ) : (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled
-                      aria-label={`${label} · ${t("login_provider_off")}`}
-                      title={t("login_provider_off")}
-                      className={cn(base, "cursor-not-allowed border-dashed text-comic-graphite/70")}
-                    >
-                      {body}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         </div>
         <p

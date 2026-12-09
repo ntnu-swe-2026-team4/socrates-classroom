@@ -2,11 +2,13 @@ import { rememberClassroomInvite } from "@/lib/classroomInvite";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { meOf, meQueryOptions } from "@/api/me";
 import { authProvidersOptions, notificationsOptions } from "@/api/queries";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Megaphone, X } from "lucide-react";
 import { api, ApiError, type User } from "@/api";
+import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner } from "@/components/ui";
 import { locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
@@ -62,6 +64,7 @@ const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
 };
 
 const RIGHT_COLUMN_PX = 680;
+const FLIP_HALF_MS = 260;
 const BOX = "border-[1.5px] border-comic-ink";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const INPUT_HEIGHT = "h-[42px] lg:short:h-9";
@@ -75,44 +78,159 @@ const INPUT = cn(
 );
 const LABEL = "flex flex-col gap-1.5 text-[12.5px] font-medium";
 
-function NoticeBar() {
+interface NoticeToggle {
+  open: boolean;
+  onToggle: () => void;
+}
+
+function NoticeCenter({ open, onToggle }: NoticeToggle) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const feed = useQuery(notificationsOptions);
+  const [seenAt, setSeenAt] = useState(readNoticeSeenAt);
+  if (!feed.isSuccess) return null;
+  const items = feed.data.items;
+  const label = t("login_notice_megaphone");
+  const unread = feed.data.unread ?? items.filter((item) => seenAt === null || item.createdAt > seenAt).length;
+  const toggle = () => {
+    const newest = items.reduce<string | null>(
+      (latest, item) => (latest === null || item.createdAt > latest ? item.createdAt : latest),
+      null,
+    );
+    if (!open && newest && newest !== seenAt) {
+      writeNoticeSeenAt(newest);
+      setSeenAt(newest);
+    }
+    onToggle();
+  };
+  return (
+    <>
+      <span aria-hidden className="size-10 shrink-0 lg:hidden" />
+      <button
+        type="button"
+        aria-hidden
+        tabIndex={-1}
+        onClick={() => open && onToggle()}
+        data-notice-backdrop={open ? "shown" : "hidden"}
+        className={cn(
+          "fixed inset-0 z-20 cursor-default bg-comic-ground/80 transition-[opacity,visibility] duration-300 ease-[cubic-bezier(0.45,0,0.55,1)] motion-reduce:transition-none lg:hidden",
+          open ? "visible opacity-100" : "pointer-events-none invisible opacity-0",
+        )}
+      />
+      <div
+        data-notice-center={open ? "open" : "closed"}
+        className={cn(
+          BOX,
+          "absolute top-0 right-0 z-30 overflow-hidden bg-comic-paper transition-[width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:hidden",
+          open ? "h-[calc(50dvh-1.5rem)] w-full" : "size-10",
+        )}
+      >
+        <button
+          type="button"
+          aria-label={open ? t("login_notice_close") : items.length > 1 ? `${label} · ${items.length}` : label}
+          title={open ? t("login_notice_close") : label}
+          aria-expanded={open}
+          aria-controls="login-notice-center"
+          data-unread={unread}
+          onClick={toggle}
+          onKeyDown={(event) => {
+            if (open && event.key === "Escape") onToggle();
+          }}
+          className={cn(
+            "absolute top-0 right-0 z-10 flex size-[37px] cursor-pointer items-center justify-center hover:bg-comic-ink hover:text-comic-paper",
+            FOCUS,
+          )}
+        >
+          {open ? <X aria-hidden className="size-[18px]" /> : <Megaphone aria-hidden className="size-[18px]" />}
+          {!open && unread > 0 && (
+            <span
+              aria-hidden
+              data-notice-dot
+              className="anim-notice-blink absolute top-1 right-1 size-2 rounded-full bg-vermilion"
+            />
+          )}
+        </button>
+        {open && (
+          <section
+            id="login-notice-center"
+            aria-label={label}
+            className="flex h-full flex-col transition-opacity delay-200 duration-200 ease-[cubic-bezier(0.45,0,0.55,1)] starting:opacity-0 motion-reduce:transition-none"
+          >
+            <h2 className="flex h-[37px] shrink-0 items-center border-b-2 border-dotted border-comic-ink px-3.5 pr-12 font-dot text-[13px]">
+              {label}
+            </h2>
+            {items.length ? (
+              <ul className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2 text-[13px]">
+                {items.map((item) => (
+                  <li key={item.id} className="border-comic-ink/20 py-2 not-last:border-b">
+                    <p className="font-medium">{item.title}</p>
+                    {item.body && <p className="mt-0.5 whitespace-pre-line text-comic-soft">{item.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-3.5 py-3 text-[13px] text-comic-soft">{t("notify_empty")}</p>
+            )}
+          </section>
+        )}
+      </div>
+    </>
+  );
+}
+
+function NoticeBar({ open, onToggle }: NoticeToggle) {
+  const t = useT();
   const feed = useQuery(notificationsOptions);
   const items = feed.data?.items ?? [];
   const latest = items[0];
   if (!feed.isSuccess) return null;
   return (
-    <div className={cn(BOX, "bg-comic-paper text-[12.5px]")}>
-      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+    <div className={cn(BOX, "flex min-h-0 flex-col bg-comic-paper text-[12.5px]", !latest && "max-lg:hidden")}>
+      <div className="flex shrink-0 items-center gap-2.5 px-3.5 py-2.5 max-lg:justify-center">
         <span className="shrink-0 font-dot">{t("notify_board")} ·</span>
         {latest ? (
           <>
-            <span className="min-w-0 flex-1 truncate">{latest.title}</span>
+            <span className="min-w-0 truncate lg:flex-1">{latest.title}</span>
             {items.length > 1 && (
               <button
                 type="button"
                 aria-expanded={open}
-                onClick={() => setOpen((value) => !value)}
-                className={cn("shrink-0 cursor-pointer text-comic-soft underline", FOCUS)}
+                aria-controls="login-notice-list"
+                onClick={onToggle}
+                className={cn("shrink-0 cursor-pointer text-comic-soft underline max-lg:hidden", FOCUS)}
               >
                 {open ? t("login_notice_less") : `${t("login_notice_all")} →`}
               </button>
             )}
           </>
         ) : (
-          <span className="flex-1 text-comic-soft">{t("notify_empty")}</span>
+          <span className="text-comic-soft lg:flex-1">{t("notify_empty")}</span>
         )}
       </div>
-      {open && (
-        <ul className="max-h-56 overflow-y-auto border-t-2 border-dotted border-comic-ink px-3.5 py-2">
-          {items.slice(1).map((item) => (
-            <li key={item.id} className="py-1.5">
-              <p className="font-medium">{item.title}</p>
-              {item.body && <p className="line-clamp-2 text-comic-soft">{item.body}</p>}
-            </li>
-          ))}
-        </ul>
+      {items.length > 1 && (
+        <div
+          data-notice-list={open ? "open" : "closed"}
+          className={cn(
+            "grid min-h-0 overflow-hidden transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-lg:hidden",
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
+        >
+          <div className="flex min-h-0 flex-col overflow-hidden">
+            <ul
+              id="login-notice-list"
+              className={cn(
+                "max-h-56 min-h-0 overflow-y-auto border-t-2 border-dotted border-comic-ink px-3.5 py-2 transition-[opacity,visibility] ease-[cubic-bezier(0.45,0,0.55,1)] motion-reduce:transition-none",
+                open ? "visible opacity-100 delay-200 duration-200" : "invisible opacity-0 duration-0",
+              )}
+            >
+              {items.slice(1).map((item) => (
+                <li key={item.id} className="py-1.5">
+                  <p className="font-medium">{item.title}</p>
+                  {item.body && <p className="line-clamp-2 text-comic-soft">{item.body}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -137,6 +255,11 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [tos, setTos] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [flipping, setFlipping] = useState(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const toggleNotice = () => setNoticeOpen((value) => !value);
+  const [centerOpen, setCenterOpen] = useState(false);
   const providers = useQuery(authProvidersOptions);
   const me = useQuery({ ...meQueryOptions, enabled: false });
 
@@ -155,6 +278,34 @@ function LoginPage() {
     }
   }
 
+  function flipMode() {
+    if (flipping) return;
+    const target: Mode = mode === "login" ? "register" : "login";
+    const swap = () => {
+      setMode(target);
+      setErrorKey(null);
+    };
+    const card = cardRef.current;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (!card || still || typeof card.animate !== "function") {
+      swap();
+      return;
+    }
+    setFlipping(true);
+    const half = { duration: FLIP_HALF_MS, fill: "forwards" } as const;
+    card
+      .animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(90deg)" }], { ...half, easing: "ease-in" })
+      .finished.then(() => {
+        flushSync(swap);
+        return card.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0deg)" }], {
+          ...half,
+          easing: "ease-out",
+        }).finished;
+      })
+      .then((animation) => animation.cancel())
+      .finally(() => setFlipping(false));
+  }
+
   function goBack() {
     if (window.history.length > 1) window.history.back();
     else void navigate({ to: "/home" });
@@ -166,8 +317,8 @@ function LoginPage() {
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-comic-ground font-sans text-comic-ink [color-scheme:light] lg:grid lg:min-h-[max(100dvh,640px)] lg:grid-cols-[minmax(0,1fr)_minmax(600px,58%)] lg:overflow-clip">
       <StoaField reserve={RIGHT_COLUMN_PX} className="opacity-35 max-lg:hidden" />
 
-      <section className="relative flex flex-col gap-6 px-4 pt-6 sm:px-8 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
-        <div className="flex flex-wrap items-center gap-3">
+      <section className="relative flex flex-col gap-6 px-4 pt-6 sm:px-8 lg:gap-10 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
+        <div className="relative flex flex-wrap items-center gap-3">
           <Link
             to="/"
             title={t("login_back_to_story")}
@@ -198,6 +349,7 @@ function LoginPage() {
             ))}
           </fieldset>
           <span className="flex-1" />
+          <NoticeCenter open={centerOpen} onToggle={() => setCenterOpen((value) => !value)} />
           {me.data && (
             <button
               type="button"
@@ -214,9 +366,9 @@ function LoginPage() {
           )}
         </div>
 
-        <div className="flex max-w-[520px] flex-col gap-4 lg:absolute lg:bottom-16 lg:left-16 lg:w-[calc(100%-8rem)]">
-          <NoticeBar />
-          <div className={cn(BOX, "bg-comic-paper/85 px-6 py-5 lg:px-7 lg:py-6")}>
+        <div className="flex w-full max-w-[calc(560px-2rem)] flex-col gap-4 max-lg:mx-auto sm:max-w-[calc(560px-4rem)] lg:mt-auto lg:mb-16 lg:min-h-0 lg:max-w-[520px]">
+          <NoticeBar open={noticeOpen} onToggle={toggleNotice} />
+          <div className="shrink-0 py-2 lg:border-[1.5px] lg:border-comic-ink lg:bg-comic-paper/85 lg:px-7 lg:py-6">
             <h1 className="font-serif text-[32px] leading-[1.2] font-black tracking-[-0.01em] whitespace-pre-line lg:text-[44px]">
               {t("login_hero_title")}
             </h1>
@@ -229,8 +381,25 @@ function LoginPage() {
       </section>
 
       <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-5 px-4 py-8 sm:px-8 lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:gap-3 lg:short:py-3 lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
-        <div>
-          <div className={cn(BOX, "bg-comic-paper p-5 sm:p-7 lg:short:p-5")}>
+        <div className={cn(BOX, "flex items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5")}>
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
+            <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
+          </div>
+          <Link
+            to="/try"
+            className={cn(
+              BOX,
+              "comic-sink shrink-0 bg-vermilion px-4 py-2 text-[13px] font-bold whitespace-nowrap text-comic-paper",
+              FOCUS,
+            )}
+          >
+            {t("guest_try_cta")} →
+          </Link>
+        </div>
+
+        <div className="[perspective:1600px]">
+          <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-5 sm:p-7 lg:short:p-5")}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="grid font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
                 {(["login", "register"] as const).map((value) => (
@@ -243,27 +412,19 @@ function LoginPage() {
                   </span>
                 ))}
               </h2>
-              <fieldset className={cn(BOX, "m-0 flex p-0")}>
-                <legend className="sr-only">{t("login_mode")}</legend>
-                {(["login", "register"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={mode === value}
-                    onClick={() => {
-                      setMode(value);
-                      setErrorKey(null);
-                    }}
-                    className={cn(
-                      "cursor-pointer px-3.5 py-1.5 text-[13px] not-first:border-l-[1.5px] not-first:border-comic-ink",
-                      mode === value ? "bg-ht-accent font-bold" : "bg-comic-paper hover:bg-comic-ground",
-                      FOCUS,
-                    )}
-                  >
-                    {value === "login" ? t("login_title") : t("register_title")}
-                  </button>
-                ))}
-              </fieldset>
+              <button
+                type="button"
+                data-mode-switch={mode}
+                aria-busy={flipping}
+                onClick={flipMode}
+                className={cn(
+                  BOX,
+                  "shrink-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-[13px] whitespace-nowrap hover:bg-ht-accent",
+                  FOCUS,
+                )}
+              >
+                {mode === "login" ? t("login_switch_to_register") : t("login_switch_to_login")}
+              </button>
             </div>
             <p className="mt-1.5 mb-5 text-[13px] text-comic-soft lg:short:mb-3">{t("login_hint")}</p>
 
@@ -418,7 +579,7 @@ function LoginPage() {
                 aria-busy={busy}
                 className={cn(
                   BOX,
-                  "flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-[18px] text-[15px] font-bold enabled:hover:shadow-[3px_3px_0_var(--color-comic-ink)] disabled:cursor-not-allowed disabled:opacity-55",
+                  "comic-sink flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-[18px] text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-55",
                   FOCUS,
                 )}
               >
@@ -461,7 +622,7 @@ function LoginPage() {
               disabled={!joinCode.trim()}
               className={cn(
                 BOX,
-                "shrink-0 cursor-pointer bg-comic-ink px-[18px] text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
+                "comic-sink shrink-0 cursor-pointer bg-comic-ink px-[18px] text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
                 FOCUS,
               )}
             >
@@ -470,23 +631,6 @@ function LoginPage() {
           </div>
           <p className="mt-2 text-[12px] leading-[1.7] text-comic-soft">{t("login_guest_hint")}</p>
         </form>
-
-        <div className={cn(BOX, "flex items-center justify-between gap-3 bg-comic-paper px-5 py-3.5")}>
-          <div className="min-w-0">
-            <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
-            <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
-          </div>
-          <Link
-            to="/try"
-            className={cn(
-              BOX,
-              "shrink-0 bg-vermilion px-4 py-2 text-[13px] font-bold text-comic-paper transition-colors hover:bg-comic-ink",
-              FOCUS,
-            )}
-          >
-            {t("guest_try_cta")} →
-          </Link>
-        </div>
       </section>
     </div>
   );
