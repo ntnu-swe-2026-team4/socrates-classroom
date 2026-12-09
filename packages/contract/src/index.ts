@@ -567,6 +567,44 @@ export type ClientConfig = z.infer<typeof ClientConfigSchema>;
 export const AdminSettingsSchema = z.object({ reportAxes: ReportAxesPolicySchema });
 export type AdminSettings = z.infer<typeof AdminSettingsSchema>;
 
+export const FEEDBACK_RATINGS = ["bad", "poor", "ok", "good", "great"] as const;
+export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
+export const FeedbackRatingSchema = z.enum(FEEDBACK_RATINGS);
+export const FEEDBACK_MESSAGE_MAX = 2000;
+
+export const FeedbackSubmitInputSchema = z.object({
+  rating: FeedbackRatingSchema,
+  message: z.string().trim().min(1).max(FEEDBACK_MESSAGE_MAX),
+  email: z.email().max(254).optional(),
+  route: z.string().trim().min(1).max(200).optional(),
+});
+export type FeedbackSubmitInput = z.infer<typeof FeedbackSubmitInputSchema>;
+
+export const FeedbackEntrySchema = z.object({
+  id: z.string(),
+  rating: FeedbackRatingSchema,
+  message: z.string(),
+  email: z.string().nullable(),
+  route: z.string().nullable(),
+  mode: z.enum(["user", "guest"]),
+  userAgent: z.string().nullable(),
+  userId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type FeedbackEntry = z.infer<typeof FeedbackEntrySchema>;
+
+export const FeedbackPageQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  cursor: z.string().max(512).optional(),
+});
+
+export const FeedbackPageSchema = z.object({
+  items: z.array(FeedbackEntrySchema),
+  nextCursor: z.string().nullable(),
+  total: z.number().int(),
+});
+export type FeedbackPage = z.infer<typeof FeedbackPageSchema>;
+
 export const AdminOverviewSchema = z.object({
   users: z.number().int().min(0),
   classrooms: z.number().int().min(0),

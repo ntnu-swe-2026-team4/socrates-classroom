@@ -28,6 +28,7 @@ import { api, type User } from "@/api";
 import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { NotificationBell } from "@/components/Notifications";
+import { FeedbackButton } from "@/components/FeedbackButton";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
@@ -210,7 +211,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
-        <div className="fixed right-4 bottom-4 z-50">
+        <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2">
+          <FeedbackButton />
           <SoundToggleButton />
         </div>
       </>
@@ -431,6 +433,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         >
           {theme === "dark" ? <Moon className="size-[17px]" /> : <Sun className="size-[17px]" />}
         </button>
+        <FeedbackButton className={RAIL_SQUARE_BTN} />
       </div>
       {me.data ? (
         <button

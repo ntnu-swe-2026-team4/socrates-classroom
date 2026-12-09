@@ -46,6 +46,9 @@ import {
   ClassroomPageQuerySchema,
   ClassroomSummarySchema,
   ClientConfigSchema,
+  FeedbackEntrySchema,
+  FeedbackPageSchema,
+  FeedbackSubmitInputSchema,
   DevAccountsSchema,
   DevLoginInputSchema,
   EmailChangeCancelInputSchema,
@@ -290,6 +293,7 @@ export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ClassroomInviteRedeemed: ClassroomInviteRedeemedSchema,
   ClassroomSummary: ClassroomSummarySchema,
   ClientConfig: ClientConfigSchema,
+  FeedbackEntry: FeedbackEntrySchema,
   ContentItem: ContentItemSchema,
   ContentPage: ContentPageSchema,
   DevAccounts: DevAccountsSchema,
@@ -341,6 +345,23 @@ const binary = (status: number, description: string, contentKind: "binary") =>
   ({ status, description, contentKind }) satisfies HttpRouteResponse;
 
 export const HTTP_ROUTES: readonly HttpRoute[] = [
+  {
+    method: "post",
+    path: "/api/feedback",
+    tag: "feedback",
+    summary: "Submit in-product feedback (guests allowed)",
+    auth: "public",
+    request: { body: FeedbackSubmitInputSchema },
+    responses: [empty(204, "Feedback stored")],
+  },
+  {
+    method: "get",
+    path: "/api/admin/feedback",
+    tag: "feedback",
+    summary: "Feedback inbox (newest first)",
+    auth: "admin",
+    responses: [json(FeedbackPageSchema, 200, "Feedback page")],
+  },
   {
     method: "get",
     path: "/api/config",

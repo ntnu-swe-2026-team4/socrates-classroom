@@ -211,6 +211,13 @@ export const adminOverviewOptions = queryOptions({
   queryFn: () => api.adminOverview(),
 });
 
+export const adminFeedbackOptions = infiniteQueryOptions({
+  queryKey: ["admin-feedback"],
+  queryFn: ({ pageParam }) => api.adminFeedback(pageParam || undefined),
+  initialPageParam: "",
+  getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+});
+
 export const adminSystemTopicsOptions = queryOptions({
   queryKey: ["admin-system-topics"],
   queryFn: () => api.listAdminSystemTopics(),
