@@ -193,7 +193,7 @@ flowchart LR
     PEND -.generation step 失敗.-> FAILED["mark-failed step（D1 CAS）"]
 ```
 
-- **per-student 三階段**：`studentReport`（重試 2；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
+- **per-student 三階段**：`studentReport`（格式／內容驗證最多呼叫 2 次；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
 - **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md)）
 - **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）；所有非 null JSON 欄位（`reports.teacher_report`／`student_reports`、`admin_actions.before_json`／`after_json`）以 versioned `{ "v": 1, "data": <payload> }` envelope 儲存（#637）：寫入經 `packages/contract/src/stored.ts` 的 `Stored*Codec` 驗證並封裝最新版，讀取按版本 upcast、未知版本 fail-loud（報告欄位讀取失敗以 #638 status union 的 `corrupted_report` 呈現），migration 035 冪等回填既有裸 JSON 列，legacy 學生報告條目同時 upcast 至嚴格 v1 形狀（`participantName` 回落 pseudonym、缺判斷為 `null`、缺 `positions` 為 `[]`）
 
@@ -203,7 +203,7 @@ flowchart LR
 
 `runStructured` 透過 endpoint 的 owned stream 等待 gateway completion；收到 abort 後仍消費 buffered events，並在 `finally` join gateway finalization。Gateway 的 settlement promise 涵蓋其 stream iteration、ledger settlement、timer／listener 清理；SDK 的 `stream.result()` 只表示 terminal message，MUST NOT 當作 gateway finalization acknowledgment。SDK／provider 內部未暴露的背景工作不在此 acknowledgment 的保證範圍。Silence guard 啟動的 in-flight ledger settlement 也 MUST 被 join，不因 verdict 已決定就提早回傳。
 
-Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 與 allowlisted `code`；`callAttempt` 計算該次 step callback 內的模型呼叫次數，不等同 Workflow step attempt。Step 前置檢查、callback failure 與 native timeout 共用同一個診斷邊界，提供 stage、Workflow attempt、elapsed time 與安全 code；尚未執行 callback 的 native failure 以 attempt 1、elapsed 0 記錄。正常的 `report_run_superseded` 使用 cancellation log。Provider error message 與學生文字不會放入 structured failure reason 或這些 log。
+Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 與 allowlisted `code`；`callAttempt` 計算該次 step callback 內的模型呼叫次數，不等同 Workflow step attempt。Step 前置檢查、callback failure 與 native timeout 共用同一個診斷邊界，提供 stage、Workflow attempt、elapsed time 與安全 code；尚未執行 callback 的 native failure 以 attempt 1、elapsed 0 記錄。正常的 `report_run_superseded` 使用 cancellation log。Caller 使用共用 execution signal 時，typed timeout 仍記錄該次 `callAttempt`；一般 batch cancellation 不記為另一筆模型失敗。Provider error message 與學生文字不會放入 structured failure reason 或這些 log。
 
 #### Report timeout policy
 
@@ -219,7 +219,7 @@ Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 
 
 Schema 驗證 `callTimeoutMs ≤ stepTimeoutMs ≤ runTimeoutMs`；實際呼叫仍使用各層剩餘預算的最小值。這個 ordering 不負責區分 silence timeout 與 caller cancellation：gateway 另以 typed completion outcome 保留 `provider_stall`，即使 call cap 較長，也不會把 silence timeout 當作格式錯誤再呼叫模型。
 
-`ReportExecution` 以 `active → cancelling → settled` 管理模型工作。進入 `cancelling` 即拒絕新呼叫；正常清理完成回傳 `drained`，grace 用盡則回傳 `cleanup_timeout`，保留「清理未確認」的語義並記錄 `report_cleanup_timeout`，MUST NOT 宣稱所有背景工作已停止。Pending work 只在實際 operation settlement 後移除；cleanup deadline 不會刪除仍未完成的登記。Call、step、run 與 provider-stall timeout 均為 terminal，不會自動再次付費。Provider stream error／非 caller abort／缺少 terminal answer 也不自動再次呼叫；只有 response 格式／內容驗證失敗沿用原本有限次重試。
+`ReportExecution` 以 `active → cancelling → settled` 管理模型工作。進入 `cancelling` 即拒絕新呼叫；正常清理完成回傳 `drained`，grace 用盡則回傳 `cleanup_timeout`，保留「清理未確認」的語義並記錄 `report_cleanup_timeout`，MUST NOT 宣稱所有背景工作已停止。Pending work 只在實際 operation settlement 後移除；cleanup deadline 不會刪除仍未完成的登記。Call、step、run 與 provider-stall timeout 均為 terminal，不會自動再次付費。Provider stream error／非 caller abort／缺少 terminal answer 也不自動再次呼叫；只有 response 格式／內容驗證失敗可做有限次內部重試：`studentAttempts` 與 `classAttempts` 分別控制學生判斷與 class-report 的最大呼叫次數，目前皆為 2。`class-report` 與 `class-report-axes` 共用此 policy，涵蓋 JSON／schema failure 與 planned axis roster mismatch；重試仍受同一 generation step／run 的剩餘預算限制，耗盡則沿用原本的 null／partial 行為。
 
 Generation deadline MUST NOT 阻擋已完成結果的保存。`persist` 與 `mark-failed` 使用獨立 finalization steps，D1 `run_episode` CAS 讓重試安全，重試不重新執行已完成模型 steps。30 分鐘不是含清理、checkpoint commit、D1 finalization 在內的整體 wall-clock SLA。Class-report 的非 timeout failure 仍可產生 `partial`；generation timeout 或 cleanup 未確認則為 `failed`。
 

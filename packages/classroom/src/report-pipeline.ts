@@ -295,16 +295,16 @@ async function structuredAttempt<T>(
       signal,
     );
   } catch (error) {
+    if (error instanceof ReportTimeoutError) {
+      logFailure(error.code);
+      throw error;
+    }
     if (signal?.aborted) throw error;
     if (error instanceof ProviderStallError) {
       const reason = new ReportTimeoutError("report_provider_stall");
       execution.cancel(reason);
       logFailure(reason.code);
       throw reason;
-    }
-    if (error instanceof ReportTimeoutError) {
-      logFailure(error.code);
-      throw error;
     }
     logFailure("request_failed");
     throw new Error("report_model_request_failed");
@@ -422,6 +422,22 @@ export function studentEngagementOf(
   );
 }
 
+async function validatedClassReportOf(
+  deps: ReportModelDeps,
+  profileName: "class-report" | "class-report-axes",
+  input: string,
+  teacherId: string | null,
+  lang: Lang,
+  parse: (payload: unknown) => ClassReport,
+  signal?: AbortSignal,
+): Promise<ClassReport> {
+  for (let callAttempt = 1; callAttempt <= gatewayConfig.report.classAttempts; callAttempt += 1) {
+    const result = await structuredAttempt(deps, profileName, input, lang, teacherId, parse, { signal, callAttempt });
+    if (result.kind === "ok") return result.value;
+  }
+  throw new Error("report_class_validation_failed");
+}
+
 export async function openClassReportOf(
   deps: ReportModelDeps,
   input: string,
@@ -429,17 +445,15 @@ export async function openClassReportOf(
   lang: Lang,
   signal?: AbortSignal,
 ): Promise<ClassReport> {
-  const result = await structuredAttempt(
+  return validatedClassReportOf(
     deps,
     "class-report",
     input,
-    lang,
     teacherId,
+    lang,
     (payload) => toClassReport(ClassReportSubmissionSchema.parse(payloadOf(payload))),
-    { signal },
+    signal,
   );
-  if (result.kind !== "ok") throw new Error(`profile_${result.reason}`);
-  return result.value;
 }
 
 export async function plannedClassReportOf(
@@ -451,17 +465,15 @@ export async function plannedClassReportOf(
   lang: Lang,
   signal?: AbortSignal,
 ): Promise<ClassReport> {
-  const result = await structuredAttempt(
+  return validatedClassReportOf(
     deps,
     "class-report-axes",
     input,
-    lang,
     teacherId,
+    lang,
     (payload) => toPlannedClassReport(plan, roster, PlannedClassReportSubmissionSchema.parse(payloadOf(payload))),
-    { signal },
+    signal,
   );
-  if (result.kind !== "ok") throw new Error(`profile_${result.reason}`);
-  return result.value;
 }
 
 export function emptyClassReportOf(lang: Lang): ClassReport {
