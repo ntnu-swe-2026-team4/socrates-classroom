@@ -1,59 +1,28 @@
 import { fail } from "@socrates/lib";
 import type { RestContext } from "@socrates/contract/orpc";
+import type { ReportAxesPolicy } from "@socrates/contract";
+import type { AdminActionEntry } from "@socrates/lib/audit";
+import type { Db } from "@socrates/lib/d1";
+import type { RateLimiterBindings } from "@socrates/lib/http";
 import type { IdentityEnv } from "../env";
 
 /** Narrow port view of the Worker environment consumed by auth handlers.
- * Cross-domain interactions (classroom events, session revocation) enter
- * through ports injected by the composition root — same shape as the
- * existing `IdentityPorts`/`AdminPorts` on the Hono routes. */
+ * Cross-domain interactions (classroom events, session revocation, activity
+ * participation) are closures wired by the composition root — the handlers
+ * never see another domain's bindings. */
 export interface AuthPorts {
-  readonly db: import("@socrates/lib/d1").Db;
+  readonly db: Db;
   readonly avatars: IdentityEnv["AVATARS"];
   readonly llm: IdentityEnv;
-  readonly rateLimiter: import("@socrates/lib/http").RateLimiterBindings;
+  readonly rateLimiter: RateLimiterBindings;
   readonly publicBaseUrl: string | undefined;
   readonly authSecret: string;
   readonly environment: string | undefined;
-  readonly publishClassroom: IdentityPortsLike["publishClassroom"];
-  readonly revokeUserSessions: IdentityPortsLike["revokeUserSessions"];
-  readonly ensureParticipant: IdentityPortsLike["ensureParticipant"];
-  readonly reportAxesPolicyOf: (
-    db: import("@socrates/lib/d1").Db,
-  ) => Promise<import("@socrates/contract").ReportAxesPolicy>;
-  readonly setReportAxesPolicy: (
-    db: import("@socrates/lib/d1").Db,
-    value: import("@socrates/contract").ReportAxesPolicy,
-    audit: import("@socrates/lib/audit").AdminActionEntry,
-  ) => Promise<void>;
-}
-
-export interface IdentityPortsLike {
-  publishClassroom(
-    env: {
-      DB: import("@socrates/lib/d1").Db;
-      ClassroomEvents?: {
-        getByName(name: string): { publish(resource: string, removedUserId?: string): Promise<void> };
-      };
-    },
-    classroomId: string,
-    resource: string,
-    removedUserId?: string,
-  ): Promise<void>;
-  revokeUserSessions(
-    env: {
-      DB: import("@socrates/lib/d1").Db;
-      Chat?: { getByName(name: string): { disconnectMember(userId: string): Promise<void> } };
-      SoloChat?: { getByName(name: string): { disconnectMember(userId: string): Promise<void> } };
-      ClassroomEvents?: { getByName(name: string): { disconnectUser(userId: string): Promise<void> } };
-    },
-    userId: string,
-  ): Promise<void>;
-  ensureParticipant(
-    db: import("@socrates/lib/d1").Db,
-    activityId: string,
-    participant: { id: string; name: string },
-    now: string,
-  ): Promise<unknown>;
+  publishClassroom(classroomId: string, resource: string, removedUserId?: string): Promise<void>;
+  revokeUserSessions(userId: string): Promise<void>;
+  ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
+  reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
+  setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
 }
 
 export type { IdentityEnv };

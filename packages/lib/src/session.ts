@@ -281,9 +281,18 @@ export async function readReauth(
 export async function requireReauth<E extends SessionCtxBase>(
   c: Context<E>,
 ): Promise<{ exp: number; version: number }> {
-  const user = sessionUserOf(c);
-  const version = sessionVersionOf(c);
-  const claims = await readReauth(c, getCookie(c, REAUTH_COOKIE));
+  return requireReauthOf(sessionUserOf(c), sessionVersionOf(c), c, getCookie(c, REAUTH_COOKIE));
+}
+
+/** Transport-agnostic variant of {@link requireReauth}: takes the resolved
+ * session user/version and the raw reauth token instead of a Hono context. */
+export async function requireReauthOf(
+  user: User | null,
+  version: number | null,
+  scope: SecretCtx,
+  token: string | undefined,
+): Promise<{ exp: number; version: number }> {
+  const claims = await readReauth(scope, token);
   if (!user || version === null || !claims || claims.uid !== user.id || claims.ver !== version) {
     fail(403, "reauth_required");
   }

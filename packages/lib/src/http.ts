@@ -237,10 +237,6 @@ async function allowUserByEnv(
   );
 }
 
-async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: string, identifier: string) {
-  return identifierTargetByEnv(c.env, scope, identifier);
-}
-
 async function identifierTargetByEnv(bindings: RateLimiterBindings, scope: string, identifier: string) {
   const key = await sha256Hex(identifier.toLowerCase());
   const shard = key.slice(0, 2);
@@ -263,8 +259,18 @@ export async function gateIdentifier<E extends RateLimitEnv>(
   limit: number,
   windowMs: number,
 ): Promise<IdentifierAttempt | null> {
+  return gateIdentifierByEnv(c.env, scope, identifier, limit, windowMs);
+}
+
+export async function gateIdentifierByEnv(
+  bindings: RateLimiterBindings,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<IdentifierAttempt | null> {
   try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    const { key, limiter } = await identifierTargetByEnv(bindings, scope, identifier);
     const gate = await limiter.gate(key, limit, windowMs);
     if (gate.kind === "blocked") fail(429, "rate_limited");
     return { limiter, key, token: gate.token };
@@ -290,15 +296,15 @@ export type GateVerdict<T> =
   | { outcome: "count_failure" | "release"; failWith: { status: FailStatus; code: ErrorCode } }
   | { outcome: "clear"; value: T };
 
-async function settleIdentifierGate<E extends RateLimitEnv>(
-  c: Context<E>,
+async function settleIdentifierGate(
+  bindings: RateLimiterBindings,
   scope: string,
   identifier: string,
   reserved: IdentifierAttempt | null,
   outcome: GateOutcome,
 ): Promise<void> {
   if (outcome === "release" && reserved) await discardIdentifierAttempt(reserved);
-  if (outcome === "clear") await clearIdentifierLimit(c, scope, identifier);
+  if (outcome === "clear") await clearIdentifierLimitByEnv(bindings, scope, identifier);
 }
 
 export async function withIdentifierGate<E extends RateLimitEnv, T>(
@@ -309,12 +315,23 @@ export async function withIdentifierGate<E extends RateLimitEnv, T>(
   windowMs: number,
   attempt: () => Promise<GateVerdict<T>>,
 ): Promise<T> {
-  const reserved = await gateIdentifier(c, scope, identifier, limit, windowMs);
+  return withIdentifierGateByEnv(c.env, scope, identifier, limit, windowMs, attempt);
+}
+
+export async function withIdentifierGateByEnv<T>(
+  bindings: RateLimiterBindings,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+  attempt: () => Promise<GateVerdict<T>>,
+): Promise<T> {
+  const reserved = await gateIdentifierByEnv(bindings, scope, identifier, limit, windowMs);
   let settled = false;
   const settle = async (outcome: GateOutcome): Promise<void> => {
     if (settled) return;
     settled = true;
-    await settleIdentifierGate(c, scope, identifier, reserved, outcome);
+    await settleIdentifierGate(bindings, scope, identifier, reserved, outcome);
   };
   try {
     const verdict = await attempt();
@@ -334,10 +351,20 @@ export async function allowIdentifier<E extends RateLimitEnv>(
   limit: number,
   windowMs: number,
 ): Promise<boolean> {
+  return allowIdentifierByEnv(c.env, scope, identifier, limit, windowMs);
+}
+
+export async function allowIdentifierByEnv(
+  bindings: RateLimiterBindings,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
   return failOpen(
     "allowing request",
     async () => {
-      const { key, limiter } = await identifierTarget(c, scope, identifier);
+      const { key, limiter } = await identifierTargetByEnv(bindings, scope, identifier);
       return await limiter.allowKey(key, limit, windowMs);
     },
     true,
@@ -349,8 +376,16 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
   scope: string,
   identifier: string,
 ): Promise<void> {
+  return clearIdentifierLimitByEnv(c.env, scope, identifier);
+}
+
+export async function clearIdentifierLimitByEnv(
+  bindings: RateLimiterBindings,
+  scope: string,
+  identifier: string,
+): Promise<void> {
   try {
-    const { key, limiter } = await identifierTarget(c, scope, identifier);
+    const { key, limiter } = await identifierTargetByEnv(bindings, scope, identifier);
     await limiter.clear(key);
   } catch (error) {
     console.warn("[rate-limit] unavailable, skipping clear", unavailable(error));
@@ -366,7 +401,21 @@ export async function failLimited<E extends RateLimitEnv, T>(
   limit: number,
   windowMs: number,
 ): Promise<T> {
-  return withIdentifierGate(c, scope, identifier, limit, windowMs, async (): Promise<GateVerdict<T>> => {
+  return failLimitedByEnv(c.env, attempt, isFailure, scope, identifier, limit, windowMs);
+}
+
+/** Transport-agnostic variant of {@link failLimited}: binds straight to the
+ * RateLimiter DO namespace instead of a Hono context. */
+export async function failLimitedByEnv<T>(
+  bindings: RateLimiterBindings,
+  attempt: () => Promise<T>,
+  isFailure: (error: unknown) => boolean,
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowMs: number,
+): Promise<T> {
+  return withIdentifierGateByEnv(bindings, scope, identifier, limit, windowMs, async (): Promise<GateVerdict<T>> => {
     try {
       return { outcome: "clear", value: await attempt() };
     } catch (error) {

@@ -108,16 +108,6 @@ export const authContract = {
       .route({ method: "POST", path: "/auth/email/verify/resend" })
       .meta(exemptSession)
       .output(z.void()),
-    oauthStart: oc
-      .route({ method: "GET", path: "/auth/oauth/{provider}/start" })
-      .meta(exemptPublic)
-      .input(providerParam)
-      .output(z.unknown()),
-    oauthCallback: oc
-      .route({ method: "GET", path: "/auth/oauth/{provider}/callback" })
-      .meta(exemptPublic)
-      .input(providerParam)
-      .output(z.unknown()),
     passwordForgot: oc
       .route({ method: "POST", path: "/auth/password/forgot" })
       .meta(exemptPublic)
@@ -164,7 +154,7 @@ export const authContract = {
       upload: oc
         .route({ method: "POST", path: "/me/avatar" })
         .meta(userAuth)
-        .input(z.instanceof(Uint8Array))
+        .input(z.instanceof(File))
         .output(ProfileSchema),
       remove: oc.route({ method: "DELETE", path: "/me/avatar" }).meta(userAuth).output(z.void()),
     },
