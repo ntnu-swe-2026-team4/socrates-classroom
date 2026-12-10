@@ -2,6 +2,20 @@
 
 @custom-variant short (@media (max-height: 916px));
 
+@theme static {
+  --color-comic-ink: #0b0b0b;
+  --color-comic-paper: #ffffff;
+  --color-comic-ochre: #ceae62;
+  --color-comic-ground: #f3f3f1;
+  --color-comic-dot: #cfcfcb;
+  --color-comic-graphite: #5e5d58;
+  --color-stance-base-1: #c1302a;
+  --color-stance-base-2: #2f5d8a;
+  --color-stance-base-3: #a57a14;
+  --color-stance-base-4: #5c6b2f;
+  --color-stance-base-5: #7a4a8c;
+}
+
 @theme {
   --font-sans:
     -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
@@ -24,23 +38,17 @@
   --color-ember-wash: rgb(206 174 98 / 0.22);
   --color-on-ember: #ffffff;
   --color-moss: #5c6b2f;
-  --color-stance-1: #c1302a;
-  --color-stance-2: #2f5d8a;
-  --color-stance-3: #a57a14;
-  --color-stance-4: #5c6b2f;
-  --color-stance-5: #7a4a8c;
+  --color-stance-1: var(--color-stance-base-1);
+  --color-stance-2: var(--color-stance-base-2);
+  --color-stance-3: var(--color-stance-base-3);
+  --color-stance-4: var(--color-stance-base-4);
+  --color-stance-5: var(--color-stance-base-5);
   --color-moss-wash: rgb(92 107 47 / 0.14);
   --color-flag: #a3241f;
   --color-flag-wash: rgb(163 36 31 / 0.1);
   --color-vermilion: #c1302a;
-  --color-comic-ink: #0b0b0b;
-  --color-comic-paper: #ffffff;
   --color-comic-night: #202022;
-  --color-comic-ochre: #ceae62;
-  --color-comic-ground: #f3f3f1;
   --color-comic-mist: #efefe5;
-  --color-comic-dot: #cfcfcb;
-  --color-comic-graphite: #5e5d58;
   --color-comic-soft: #4a4a4a;
 
   --font-dot: "DotGothic16", "Noto Sans TC Variable", ui-monospace, monospace;
