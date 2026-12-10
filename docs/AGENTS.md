@@ -34,12 +34,12 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 
 ### 4. Decisions (`docs/decisions/`) — immutable ADRs & benchmarks
 
-| Domain                                                        | Single source                      | Update when                                                      |
-| ------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- |
-| Architecture Decision Records (ADR) index                     | `decisions/README.md`              | when a major architectural decision is accepted or superseded    |
-| 10k concurrency scale reference design (D9–D13)               | `decisions/scale-design-v2.md`     | when long-term scaling assumptions or target architecture change |
+| Domain                                                        | Single source                               | Update when                                                        |
+| ------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| Architecture Decision Records (ADR) index                     | `decisions/README.md`                       | when a major architectural decision is accepted or superseded      |
+| 10k concurrency scale reference design (D9–D13)               | `decisions/scale-design-v2.md`              | when long-term scaling assumptions or target architecture change   |
 | No-comments rule enforcement gate (#703)                      | `decisions/no-comments-rule-enforcement.md` | when the no-comments lint gate or the comment sweep policy changes |
-| Provider latency, reasoning effort & search benchmark reports | `decisions/provider-benchmarks.md` | when new formal benchmark runs are recorded                      |
+| Provider latency, reasoning effort & search benchmark reports | `decisions/provider-benchmarks.md`          | when new formal benchmark runs are recorded                        |
 
 ### 5. Releases (`docs/changelog.md`, `docs/changelog.d/`)
 
