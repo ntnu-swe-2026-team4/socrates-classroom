@@ -2261,7 +2261,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
         ],
         "/api/admin/platform-chain": {
           mode: "static",
-          legs: [
+          members: [
             {
               provider: "workers-ai",
               model: "@cf/zai-org/glm-5.3",
@@ -2302,7 +2302,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     expect(await screen.findByText("ZDR approved")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^cloudflare-workers-ai/ }));
-    expect(await screen.findByText("Add model leg")).toBeTruthy();
+    expect(await screen.findByText("Add model member")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models…" }), {
       target: { value: "4.7" },
     });
@@ -2361,7 +2361,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2370,7 +2370,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model leg row");
+    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model member row");
     fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
     const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
@@ -2427,7 +2427,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2500,7 +2500,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
         ],
         "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });

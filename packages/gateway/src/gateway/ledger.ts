@@ -56,7 +56,7 @@ export function cooldownDurationMs(failures: number, failureClass: FailureClass,
 
 /**
  * Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
- * threshold error opens a window, and errors inside an open window re-arm it (the leg stays
+ * threshold error opens a window, and errors inside an open window re-arm it (the member stays
  * down under sustained failure instead of probing on every expiry).
  */
 export function transitionCooldown(state: CooldownState, event: CooldownEvent): CooldownState {

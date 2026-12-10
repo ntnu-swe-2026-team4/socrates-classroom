@@ -128,7 +128,7 @@ describe("admin BYOK credential layer (#354)", () => {
     expect(again.status).toBe(404);
   });
 
-  test("model legs validate against the provider catalog and order per key", async () => {
+  test("model members validate against the provider catalog and order per key", async () => {
     const key = await createAdminKey(admin, "openrouter", "sk-or-v1-legtest01");
 
     const legA = await call(
@@ -183,7 +183,7 @@ describe("admin BYOK credential layer (#354)", () => {
     const keyList = AdminKeyStatusSchema.array().parse(
       await (await call("/api/admin/keys", { headers: { Cookie: admin } })).json(),
     );
-    expect(keyList[0]?.models.map((leg) => leg.model)).toEqual(["z-ai/glm-4.7-flash", "z-ai/glm-5.3-flash"]);
+    expect(keyList[0]?.models.map((member) => member.model)).toEqual(["z-ai/glm-4.7-flash", "z-ai/glm-5.3-flash"]);
 
     const dropLeg = await call(`/api/admin/keys/${key.id}/models/${encodeURIComponent("z-ai/glm-4.7-flash")}`, {
       method: "DELETE",
@@ -268,7 +268,7 @@ describe("teacher-key managed-disable state (#603)", () => {
 
   test("an orphan author (disabled_by without disabled_at) renders fail-closed without taking down the admin console", async () => {
     const key = await seedTeacherKey();
-    // Simulate a legacy half-write: the orphan-author trigger is dropped only
+    // Simulate a memberacy half-write: the orphan-author trigger is dropped only
     // for the corruption write, then restored.
     await run(env.DB, "DROP TRIGGER teacher_keys_disable_orphan_author_update");
     await run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
