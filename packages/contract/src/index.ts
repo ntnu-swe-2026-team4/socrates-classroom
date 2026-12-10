@@ -746,7 +746,7 @@ export type AdminTeacherKeyStatus = z.infer<typeof AdminTeacherKeyStatusSchema>;
 
 export const AdminProviderChainSchema = z.object({
   mode: z.literal("static"),
-  legs: z.array(
+  members: z.array(
     z.object({
       provider: z.string(),
       model: z.string(),

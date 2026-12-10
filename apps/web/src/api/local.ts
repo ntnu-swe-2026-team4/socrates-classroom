@@ -3,6 +3,7 @@ import { pushPreference } from "@/lib/preferences";
 
 const TERM_KEY = "socrates_terms";
 const ACTIVITY_KEY = "socrates_activity";
+const NOTICE_SEEN_KEY = "socrates_notice_seen";
 
 export type { TermQuery };
 
@@ -60,5 +61,19 @@ export function clearLocalUserState(): void {
   try {
     localStorage.removeItem(TERM_KEY);
     localStorage.removeItem(ACTIVITY_KEY);
+  } catch {}
+}
+
+export function readNoticeSeenAt(): string | null {
+  try {
+    return localStorage.getItem(NOTICE_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeNoticeSeenAt(at: string): void {
+  try {
+    localStorage.setItem(NOTICE_SEEN_KEY, at);
   } catch {}
 }

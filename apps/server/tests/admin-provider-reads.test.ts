@@ -87,10 +87,10 @@ describe("provider management reads for the admin console (#360)", () => {
       body: JSON.stringify({ disabled: true }),
     });
     expect(disabled.status).toBe(200);
-    const { teacherLegsOf } = await import("@socrates/gateway/credentials");
-    const legsOfProvider = async () =>
-      (await teacherLegsOf(env, entry.userId)).filter((leg) => leg.provider === entry.provider);
-    expect(await legsOfProvider()).toHaveLength(0);
+    const { teacherMembersOf } = await import("@socrates/gateway/credentials");
+    const membersOfProvider = async () =>
+      (await teacherMembersOf(env, entry.userId)).filter((member) => member.provider === entry.provider);
+    expect(await membersOfProvider()).toHaveLength(0);
     const after = AdminTeacherKeyStatusSchema.array().parse(
       await (await call("/api/admin/teacher-keys", { headers: { Cookie: admin } })).json(),
     );
@@ -106,7 +106,7 @@ describe("provider management reads for the admin console (#360)", () => {
       body: JSON.stringify({ disabled: false }),
     });
     expect(restore.status).toBe(200);
-    expect(await legsOfProvider()).toHaveLength(1);
+    expect(await membersOfProvider()).toHaveLength(1);
 
     const forbidden = await call(`/api/admin/teacher-keys/u_fx_lin/openrouter`, {
       method: "PATCH",
@@ -121,10 +121,10 @@ describe("provider management reads for the admin console (#360)", () => {
     expect(res.status).toBe(200);
     const chain = AdminProviderChainSchema.parse(await res.json());
     expect(chain.mode).toBe("static");
-    expect(chain.legs.length).toBeGreaterThan(0);
-    expect(chain.legs[0]).toMatchObject({ provider: "workers-ai", credential: "platform" });
-    expect(chain.legs.map((leg) => leg.priority)).toEqual(
-      [...chain.legs.map((leg) => leg.priority)].sort((a, b) => a - b),
+    expect(chain.members.length).toBeGreaterThan(0);
+    expect(chain.members[0]).toMatchObject({ provider: "workers-ai", credential: "platform" });
+    expect(chain.members.map((member) => member.priority)).toEqual(
+      [...chain.members.map((member) => member.priority)].sort((a, b) => a - b),
     );
 
     const denied = await call("/api/admin/platform-chain", { headers: { Cookie: student } });

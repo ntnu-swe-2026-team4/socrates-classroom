@@ -119,24 +119,21 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("landing page exposes one-click guest trial CTA alongside Google and Facebook OAuth entries", async () => {
+test("landing hero offers side-by-side sign-in and no-sign-up trial buttons", async () => {
   mount("/", (pathname) => {
     if (pathname === "/api/me") return Response.json(null);
-    if (pathname === "/api/auth/providers") return Response.json({ providers: ["google", "facebook"] });
     return Response.json({ code: "not_found" }, { status: 404 });
   });
 
   const tryLinks = await screen.findAllByRole("link", { name: /Try now — no sign-up/i });
-  expect(tryLinks.length).toBeGreaterThanOrEqual(1);
-  expect(tryLinks[0]?.getAttribute("href")).toBe("/try");
-
-  const googleLink = await screen.findByRole("link", { name: /Sign in with Google/i });
-  expect(googleLink.getAttribute("href")).toBe("/api/auth/oauth/google/start");
-
-  const facebookLink = await screen.findByRole("link", { name: /Sign in with Facebook/i });
-  expect(facebookLink.getAttribute("href")).toBe("/api/auth/oauth/facebook/start");
-
-  expect(screen.getByText("Sign in to sync your preferences and chat history")).toBeTruthy();
+  const tryLink = tryLinks.find((link) => link.closest("[data-hero-cta]"));
+  expect(tryLink?.getAttribute("href")).toBe("/try");
+  const hero = tryLink?.closest("[data-hero-cta]");
+  expect(hero).toBeTruthy();
+  const loginLink = hero?.querySelector('a[data-landing="login"]');
+  expect(loginLink?.getAttribute("href")).toBe("/login");
+  expect(loginLink?.querySelector(".anim-breathe-gold")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Sign in with Google/i })).toBeNull();
 });
 
 test("/try starts a guest solo session with zero sign-up, shows guest trial banner, and supports starting a fresh chat", async () => {
