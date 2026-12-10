@@ -72,8 +72,6 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     });
     expect(choice.probability).toEqual({ kind: "reported", value: 1.7 });
     expect(choice.confidence).toEqual({ kind: "reported", value: 0.9 });
-    // Every malformed number stays a reported ClefScore; the finite/range clamp is single-sourced in
-    // clefScoreOf, so it decodes to the fallback instead of leaking downstream as a raw number.
     expect(clefScoreOf(must(choice.probabilities.happy, "happy score"))).toBe(0);
     expect(clefScoreOf(must(choice.probabilities.angry, "angry score"))).toBe(0);
   });

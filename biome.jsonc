@@ -1,5 +1,5 @@
 {
-  "plugins": ["./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit"],
+  "plugins": ["./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit", "./plugins/no-comments.ts"],
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,

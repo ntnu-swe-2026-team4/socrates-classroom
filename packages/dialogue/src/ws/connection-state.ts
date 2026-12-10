@@ -10,9 +10,7 @@ export interface MemberIdentity {
   readonly userId: string;
   readonly participantId: string;
   readonly version: number;
-  /** Session expiry (epoch ms), minted at the edge — a hard ceiling on the identity's life. */
   readonly expiresAt: number;
-  /** Submit capability, resolved once at the edge (teacher observers cannot submit). */
   readonly maySubmit: boolean;
 }
 
@@ -36,12 +34,10 @@ export function sessionOf(binding: SessionBinding): string {
   return binding.kind === "btw" ? binding.session : ROOT_SESSION;
 }
 
-/** A member identity past its edge-minted expiry is dead: the DOs enforce this without I/O. */
 export function identityExpired(identity: SocketIdentity, now: number): boolean {
   return identity.kind === "member" && identity.expiresAt <= now;
 }
 
-/** The only binding transition: any state may enter a `btw` session, and none ever returns to `unbound` or `root`. */
 export function bindBtw(session: string): SessionBinding {
   return { kind: "btw", session };
 }

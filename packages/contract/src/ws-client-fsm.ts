@@ -2,10 +2,8 @@ import type { Op } from "@earendil-works/chord/delta";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import { SOCRATES_WS_PROTOCOL, WS_PROTOCOL_MISMATCH_CLOSE } from "./ws";
 
-/** Tool advertisement carried by the server's `hello` event. */
 export type WsToolInfo = { readonly name: string; readonly description: string };
 
-/** Why the WebSocket closed, mapped from the close code the client observed. */
 export type WsCloseReason = "protocol_version_mismatch" | "unauthorized" | "lost_session" | "normal" | "unexpected";
 
 export function wsCloseReasonOf(code: number): WsCloseReason {
@@ -16,16 +14,10 @@ export function wsCloseReasonOf(code: number): WsCloseReason {
   return "unexpected";
 }
 
-/** The entry id a client would resume watching from: one past the view's newest entry. */
 export function wsCursorOf(view: ConversationView): number {
   return view.entries.at(-1)?.id ?? view.before ?? 0;
 }
 
-/**
- * Merges an incremental view (a window that starts at or after what the client already holds) into the retained view
- * so a resync `watch { from }` never wipes earlier entries: the retained prefix below the incremental window stays,
- * the incremental entries follow, and the `before` marker keeps pointing at what precedes the oldest held entry.
- */
 export function mergeWindowView(retained: ConversationView | null, incremental: ConversationView): ConversationView {
   if (retained === null) return incremental;
   const first = incremental.entries[0]?.id;
@@ -39,7 +31,6 @@ export function mergeWindowView(retained: ConversationView | null, incremental: 
   };
 }
 
-/** Applies one `ops` batch to a view; the applier is injected so the FSM stays dependency-free and pure. */
 export type WsOpsApplier = (view: ConversationView, ops: readonly Op[]) => ConversationView;
 
 export type WsClientCommand = { readonly kind: "watch"; readonly from?: number };
@@ -51,7 +42,6 @@ export type WsClientState =
       readonly kind: "synced";
       readonly protocol: "socrates.v2";
       readonly tools: readonly WsToolInfo[];
-      /** Per-watch frame sequence: the `from` the next `ops` batch MUST carry. */
       readonly seq: number;
       readonly cursor: number;
       readonly session: string | null;
@@ -62,7 +52,6 @@ export type WsClientState =
       readonly protocol: "socrates.v2";
       readonly tools: readonly WsToolInfo[];
       readonly lastCursor: number;
-      /** Carried through resync so a bound btw session survives a seq-gap re-watch. */
       readonly session: string | null;
       readonly view: ConversationView | null;
     }
@@ -92,7 +81,6 @@ export type WsClientEvent =
 export type WsClientTransition = {
   readonly state: WsClientState;
   readonly commands: readonly WsClientCommand[];
-  /** Frames rejected as protocol violations; the FSM never applies them. */
   readonly violations: readonly string[];
 };
 
@@ -104,18 +92,9 @@ function watch(state: WsClientState, params: WsClientCommand, violations: readon
   return { state, commands: [params], violations };
 }
 
-/**
- * Pure client-side connection FSM for the dialogue WebSocket. `apply` must be the chord `applyImmutable` (or an
- * equivalent), injected to keep this module dependency-free; a throw marks the local state corrupt and forces a full
- * re-watch. A `closed` state keeps the last view and cursor so an `opened { resume: true }` reconnect continues the
- * stream incrementally instead of refetching the whole window.
- */
 export function transition(state: WsClientState, event: WsClientEvent, apply: WsOpsApplier): WsClientTransition {
   switch (event.type) {
     case "opened": {
-      // Defensive: an open without a preceding close (socket swap, HMR double-open) must never leave a live socket
-      // watchless. A watch is (re-)emitted on every open; it is superseding server-side, and the fresh view it
-      // triggers (seq 0) re-syncs the FSM whether the socket is the same or a replacement.
       if (state.kind === "resyncing") {
         return watch(state, { kind: "watch", from: state.lastCursor + 1 });
       }
@@ -143,7 +122,6 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
     case "hello": {
       if (state.kind !== "connecting") return keep(state, ["hello outside connecting"]);
       if (event.protocol !== SOCRATES_WS_PROTOCOL) {
-        // Fail loud instead of stalling in connecting: the hook's mismatch path renders the reload prompt.
         return keep({ kind: "closed", reason: "protocol_version_mismatch", lastCursor: 0, view: null }, [
           "hello protocol mismatch",
         ]);
@@ -207,9 +185,6 @@ export function transition(state: WsClientState, event: WsClientEvent, apply: Ws
       }
       if (state.kind === "closed") return keep(state);
       if (state.kind === "resyncing") {
-        // Self-healing: a watch command that failed to transmit (or a watch error response) would otherwise strand the
-        // FSM in resyncing forever, silently dropping every later ops. Re-emit the pending watch — server-side watch
-        // is superseding, so repeats are safe — until the resync view arrives.
         return watch(state, { kind: "watch", from: state.lastCursor + 1 });
       }
       if (event.from !== state.seq) {

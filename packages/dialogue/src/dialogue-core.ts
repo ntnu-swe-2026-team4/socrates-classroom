@@ -46,18 +46,6 @@ export const RUN_DEADLINE_JOB = "dialogue-run-deadline";
 export const RUN_TIMEOUT_MS = 120_000;
 export const FAILURE_REPLAY_MS = 120_000;
 
-/**
- * Dialogue compaction (#680): compact only when the routed model reports a context overflow. Dialogue turns run on the
- * group model, which reports the availability head's window (1M for workers-ai glm-5.3), so the blocking threshold
- * `contextWindow - reserveTokens` is never reached on the platform; a turn routed to a smaller member (the
- * 131,072-token glm-4.7-flash member, a BYOK model) that overflows is compacted and retried once instead of failing.
- * No background compaction: a compaction drops the turns before its cut from the active context the model sees
- * (`session.messages()`), so it runs only when the turn would otherwise fail. It only appends a `pi.compaction` entry:
- * reports, `app.violation` records and the WebSocket view read the entry log (the #534 read model, the judgment scan,
- * `watch()` and the `entries` RPC), which a compaction does not cut.
- * A cut exists only once the estimated conversation exceeds `keepRecentTokens`; pi-durable's 20000 default leaves
- * small BYOK windows overflowing with nothing to compact. The summary may use 80% of `reserveTokens`.
- */
 export const DIALOGUE_COMPACTION = {
   enabled: true,
   reserveTokens: 8192,
@@ -307,16 +295,11 @@ export class RunDeadlineTracker {
     return await this.#withSession(handle.id, async () => {
       const olderJobs = this.runDeadlineJobs(handle.id);
       const receipt = await handle.submit(input, { ...options, operationId });
-      // An idempotent re-ack (operationId submitted before) also gets a deadline job: its settle waits on the
-      // stored or in-flight operation, so the re-acking client still receives exactly one settled event.
       const job = await this.lifecycle.jobs.push({
         fn: RUN_DEADLINE_JOB,
         time: Date.now() + RUN_TIMEOUT_MS,
         payload: { session: handle.id, operationId } satisfies DialogueRun,
       });
-      // The accepted run is now tracked before any cleanup can fail: a canceled-with-error stale job stays in the
-      // list, but its own settle is the fallback that reaps it (it serializes behind this gate and decides only
-      // while its job still exists).
       await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id).catch(() => undefined)));
       this.#storage.kv.delete(failureKey(handle.id));
       waitUntil(this.checkRun(job));

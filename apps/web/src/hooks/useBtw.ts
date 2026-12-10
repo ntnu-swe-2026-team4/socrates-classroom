@@ -59,9 +59,7 @@ function writeStored(key: string, value: StoredSession | null): void {
   try {
     if (value) sessionStorage.setItem(key, JSON.stringify(value));
     else sessionStorage.removeItem(key);
-  } catch {
-    /* storage unavailable: the side session simply restarts on the next open */
-  }
+  } catch {}
 }
 
 export function useBtw(threadId: string, userId: string, enabled: boolean, agent: DialogueAgent = "chat") {
@@ -105,8 +103,6 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     setBound(false);
     void pendingCalls
       .call("btw", existing === null ? {} : { session: existing }, (frame) => {
-        // The open event's target is the only sender that exists before the first
-        // layout effect; later rebinding (UnknownSession fallback) rides the live socket.
         const destination = target ?? socket;
         if (!canSend(destination)) return false;
         destination.send(frame);
@@ -232,8 +228,6 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     enabled,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
-      // A rebind rides the btw call, whose response follows a fresh full view: never resume the old
-      // session's window, so the FSM restarts from connecting and the commands stay unexercised.
       dispatch({ type: "opened", resume: false }, false);
       bind(false, event.target);
     },

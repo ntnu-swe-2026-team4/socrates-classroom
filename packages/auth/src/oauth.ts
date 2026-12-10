@@ -188,7 +188,6 @@ export async function verifyGoogleIdToken(
 
   const nowSeconds = Math.floor(now / 1000);
   if (typeof claims.iss !== "string" || !GOOGLE_ISSUERS.includes(claims.iss)) throw new OAuthError("oauth_failed");
-  // Google issues a string `aud` for a single client; accept arrays only if we ever register multiple clients.
   if (claims.aud !== clientId) throw new OAuthError("oauth_failed");
   if (typeof claims.exp !== "number" || claims.exp + CLOCK_SKEW_SECONDS <= nowSeconds) {
     throw new OAuthError("oauth_failed");
@@ -241,9 +240,6 @@ async function fetchJwks(): Promise<Jwk[]> {
   return keys;
 }
 
-/** Concurrent misses share one in-flight fetch (singleflight); an expired
- * cache is never served except as a fallback when the refresh itself fails —
- * signature verification still rejects anything the stale key cannot sign. */
 async function loadJwks(): Promise<Jwk[]> {
   if (jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
   jwksInflight ??= fetchJwks().finally(() => {

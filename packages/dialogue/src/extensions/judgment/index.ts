@@ -68,8 +68,6 @@ type Page = { items: readonly EntryRecord[]; next?: Cursor };
 
 const VIOLATION_SCAN_LIMIT = 200;
 
-// A duplicate write for a key can only be the same task's own earlier write, which sits at or after its run window's
-// first entry; an ascending scan bounded there stays exact no matter how many entries the conversation adds afterwards.
 async function violationRecorded(
   scan: ViolationScan,
   key: string,

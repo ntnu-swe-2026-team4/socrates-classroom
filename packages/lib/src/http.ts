@@ -163,9 +163,6 @@ function unavailable(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Limiter unavailability must fail open rather than block legitimate
- * traffic; a deliberate `ApiError` (e.g. the 429 raised by a gate) is never
- * swallowed. */
 async function failOpen<T>(what: string, action: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await action();
@@ -223,12 +220,6 @@ export interface IdentifierAttempt {
   token: number;
 }
 
-/** Gates one identifier-scoped attempt atomically: the gate decision and the
- * hit reservation are a single RateLimiter operation. Returns the reserved
- * attempt, or null when the limiter is unavailable (fail-open) and there is
- * nothing to settle. Callers keep the reservation for outcomes that must
- * count (failed login) and discard it via `discardIdentifierAttempt` for
- * outcomes that must not. */
 export async function gateIdentifier<E extends RateLimitEnv>(
   c: Context<E>,
   scope: string,
@@ -257,15 +248,8 @@ export async function discardIdentifierAttempt(attempt: IdentifierAttempt | null
   }
 }
 
-/** How a gated attempt settles its reservation: `count_failure` keeps it (the
- * attempt counts toward the lockout), `release` withdraws it, `clear` wipes
- * the whole key (the attempt succeeded and resets prior failures). */
 export type GateOutcome = "count_failure" | "release" | "clear";
 
-/** A gated attempt's verdict. Failure outcomes carry the response to fail with
- * after the reservation is settled; the `clear` outcome carries the success
- * value. Every exit path of the attempt MUST be one of these — that is what
- * makes an unsettled reservation unrepresentable. */
 export type GateVerdict<T> =
   | { outcome: "count_failure" | "release"; failWith: { status: FailStatus; code: ErrorCode } }
   | { outcome: "clear"; value: T };
@@ -281,15 +265,6 @@ async function settleIdentifierGate<E extends RateLimitEnv>(
   if (outcome === "clear") await clearIdentifierLimit(c, scope, identifier);
 }
 
-/** Runs `attempt` inside a settled gate: reserves one identifier-scoped hit up
- * front (failing 429 when blocked), requires the attempt to return an explicit
- * `GateVerdict`, and settles the reservation before returning or rethrowing —
- * a caller structurally cannot forget to settle. Exit-path defaults:
- * `count_failure`/`release`/`clear` verdicts settle as declared, then failure
- * verdicts fail with their carried response; an `ApiError` escaping the
- * attempt counts as the attempt's failure (the reservation stays); any
- * unexpected exception releases the reservation (fail-open — an internal
- * error must not push a user toward lockout) and rethrows. */
 export async function withIdentifierGate<E extends RateLimitEnv, T>(
   c: Context<E>,
   scope: string,
@@ -346,16 +321,6 @@ export async function clearIdentifierLimit<E extends RateLimitEnv>(
   }
 }
 
-/**
- * One guarded attempt under a per-identifier failure limit, with the classic
- * callback contract (`isFailure` decides which throws count) expressed over
- * `withIdentifierGate`, so check and record are a single atomic RateLimiter
- * operation and every exit path settles through the gate. The guarded
- * callback comes first and the limiter config last, so the attempt reads as
- * the subject of the call. A failing `ApiError` is rethrown as-is (counted by
- * the gate); any other exit withdraws the reservation without touching prior
- * failures, and success clears the count.
- */
 export async function failLimited<E extends RateLimitEnv, T>(
   c: Context<E>,
   attempt: () => Promise<T>,

@@ -14,7 +14,6 @@ import { DIALOGUE_COMPACTION } from "../src/dialogue-core";
 import { SOCRATES_PROMPTS, socratesExtension } from "../src/extensions/socrates";
 
 const PREAMBLE = SOCRATES_PROMPTS.zh;
-// z.ai's overflow error, one of pi-ai's recognised overflow patterns.
 const OVERFLOW_ERROR = '{"code":"1261","message":"Prompt too long"}';
 
 function systemTextOf(context: TranscriptContext): string {
@@ -43,8 +42,6 @@ describe("dialogue compaction (#680)", () => {
   });
 
   it("survives an overflow past 20 turns: compacts, keeps answering, still sends the Socratic system prompt", async () => {
-    // The group model reports the availability head's 1M window; the member a turn routes to is smaller and answers
-    // with an overflow error once the request outgrows it.
     const faux = fauxProvider({ models: [{ id: "group", contextWindow: 1_048_576, maxTokens: 8192 }] });
     const models = createModels();
     models.setProvider(faux.provider);
@@ -93,7 +90,6 @@ describe("dialogue compaction (#680)", () => {
     const compactions = entries.items.filter((entry) => entry.kind === "pi.compaction");
     const overflows = requests.filter((request) => request.overflow);
     expect(overflows.length).toBeGreaterThan(0);
-    // Every compaction answers an overflow: none starts on a threshold.
     expect(compactions.length).toBe(overflows.length);
 
     const lastOverflow = requests.lastIndexOf(overflows.at(-1) as (typeof requests)[number]);

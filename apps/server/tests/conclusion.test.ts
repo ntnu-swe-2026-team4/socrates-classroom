@@ -30,7 +30,6 @@ let soloCookie: string;
 let teacherCookie: string;
 let liveActivityId: string;
 
-/** WS tests go through the real worker entry so the edge principal hook runs, as in production. */
 async function connect(path: string, cookie: string): Promise<WebSocket> {
   return upgradedWebSocket(await agentUpgrade(`/agents/${path}`, cookie), "dialogue websocket");
 }

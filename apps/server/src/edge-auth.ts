@@ -22,19 +22,6 @@ interface UpgradeRoute {
 
 export type PrincipalConnectHook = (request: Request, route: UpgradeRoute) => Promise<Request | Response>;
 
-/**
- * Edge auth boundary: cookies and all identity/membership D1 lookups happen
- * here, once, before a WebSocket upgrade reaches a DO. On success the verified
- * principal rides a header the DO trusts; on refusal the upgrade completes and
- * immediately closes with the protocol close code, so the client observes the
- * same 1008/1011 close as before the lift. The chat upgrades are the only
- * client endpoints: the agents SDK exposes every DO binding under
- * `/agents/<class>/<name>`, so every other class (ClassroomEvents, ReportRunner,
- * …) is refused here — an unverified request can never reach a DO, and the
- * injected header is trustworthy because no other path reaches the objects.
- * Non-upgrade `/agents/*` requests get the strip hook (`principalStripHook`),
- * so a client-supplied principal header is never forwarded to any DO.
- */
 export function principalConnectHook(env: Env): PrincipalConnectHook {
   return async (request, route) => {
     if (route.className !== "Chat" && route.className !== "SoloChat") {
@@ -52,11 +39,6 @@ export function principalConnectHook(env: Env): PrincipalConnectHook {
   };
 }
 
-/**
- * Non-upgrade /agents/* requests never carry a principal: strip any
- * client-supplied header so the injected-header invariant is unconditional —
- * a future DO-side consumer can never read an unverified identity.
- */
 export function principalStripHook(): (request: Request) => Request {
   return (request) => {
     if (!request.headers.has(PRINCIPAL_HEADER)) return request;

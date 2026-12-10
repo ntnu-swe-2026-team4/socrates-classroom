@@ -80,8 +80,6 @@ export function toUser(row: {
     id: row.id,
     name: row.name,
     isAdmin: row.is_admin === 1,
-    // emailVerified means "gate key present" (accounts.md §8): an SSO-only
-    // account, a verified email, or any SSO identity counts as verified.
     emailVerified: emailOnly || emailVerified || hasIdentity,
   };
 }
@@ -161,12 +159,6 @@ export async function openPayload(ctx: SecretCtx, token: string | undefined): Pr
 export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_verify" | "email_change_cancel";
 type SignedPurpose = AccountTokenPurpose | "reauth" | "guest_solo";
 
-/** Single source of truth for account-token lifetimes, keyed by purpose:
- * `sealAccountToken` derives `exp` from it and `openAccountToken` verifies the
- * `exp` ceiling against it, so a minted token can never outlive the ceiling
- * its purpose is checked against. Signup email verification gets the 24h
- * window; the email-change flow keeps its 30-minute one under a purpose of
- * its own, so the two links are not even signature-compatible. */
 export const ACCOUNT_TOKEN_TTL_MS: Record<AccountTokenPurpose, number> = {
   password_reset: PASSWORD_RESET_TTL_MINUTES * 60_000,
   email_verify: EMAIL_VERIFY_TTL_HOURS * 3_600_000,
@@ -276,35 +268,12 @@ export interface AccountTokenClaims {
   exp: number;
 }
 
-/** Account ids are bounded-length opaque strings (fixture ids included), so a
- * longer `uid` claim cannot be minted by `sealAccountToken` and must not reach
- * the binding resolver's DB lookup. Deliberately NOT a strict `u_<hex>` shape:
- * fixture accounts use other forms and tokens are only ever minted from real
- * account rows. */
 const MAX_UID_LENGTH = 64;
 
-/** Canonical base64url only — exactly what `b64url` emits. Anything else fails
- * before the DB lookup instead of inside it. */
 function isB64urlSegment(text: string): boolean {
   return /^[A-Za-z0-9_-]+$/.test(text);
 }
 
-/**
- * Verify-and-read: the returned claims are signature-verified against the
- * purpose key and the binding resolved from live account state, so no API
- * exists that reads claims without verification. The resolver returns the
- * binding together with the account row it was derived from; a null binding
- * (unknown account or unusable state) rejects the token.
- *
- * Everything decidable without account state — segment count, canonical
- * base64url, claim shape, exact purpose match, expiry, and the `exp` ceiling
- * (the purpose's own TTL, so a token cannot outlive the lifetime it was
- * sealed with) — is checked BEFORE the resolver runs, so `bindingOf` only
- * ever sees a syntactically valid uid. "Unknown account" and "bad signature" both return
- * plain null (callers render one shared 400 code), and the DB lookup result is
- * only ever consumed as verification material, so the residual timing
- * difference between the two rejections leaks nothing actionable.
- */
 export async function openAccountToken<C>(
   ctx: SecretCtx,
   purpose: AccountTokenPurpose,
@@ -382,11 +351,6 @@ export async function accountState(db: Db, userId: string): Promise<AccountState
   return row ? { disabled: row.disabled_at !== null, version: row.session_version } : null;
 }
 
-/** The account state is a precondition for issuing any session: a missing row
- * is an internal error, never a silent fallback to version 0 (which would mint
- * a token no lookup can accept and hide the real fault). Every session issuer
- * MUST take its version from here or from a guarded read-modify-write, never
- * from a defaulted read. */
 export async function requireAccountState(db: Db, userId: string): Promise<AccountState> {
   const state = await accountState(db, userId);
   if (!state) fail(500, "internal_error");
@@ -537,9 +501,6 @@ export function endGuestSoloSession<E extends SessionCtxBase>(c: Context<E>): vo
   deleteCookie(c, GUEST_SOLO_COOKIE, { path: "/" });
 }
 
-// OWASP recommends 600k PBKDF2-SHA256 iterations; Workers CPU limits make
-// that cost prohibitive per login. 100k with per-user salt is the deliberate
-// compromise — revisit if Workers CPU budgets change.
 const PBKDF2_ITERATIONS = 100_000;
 const MIN_PBKDF2_ITERATIONS = 100_000;
 

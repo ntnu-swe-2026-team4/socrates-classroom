@@ -12,30 +12,11 @@ export const QUOTA_ALERT_THRESHOLDS: readonly number[] = THRESHOLDS;
 
 export type QuotaAlertTable = "teacher_quota_alerts" | "admin_quota_alerts";
 
-/** Outcome of one announce attempt: only `sent` may close a threshold out for the window. */
 export type QuotaAnnounceOutcome =
   | { kind: "sent" }
   | { kind: "undeliverable"; reason: "email-path-unconfigured" | "no-recipients" }
   | { kind: "failed"; error: unknown };
 
-/**
- * Claim-and-announce for the 60/80/100% quota watermarks, shared by the
- * teacher and admin credential pools. The alerts table dedupes one announce
- * per (scope, window, threshold); a claim younger than the lease is left
- * alone, an orphaned stale claim is stolen, and a `failed` announce re-arms
- * the threshold by deleting its claim. `sent` writes the terminal `sent_at`;
- * `undeliverable` keeps a pending claim but must never mark the threshold
- * sent — a missing email path is not a delivered alert (#591). The `sent`
- * write and the `failed` delete are guarded by `claimed_at` ownership: if the
- * claim lease expired mid-announce and another recorder stole the claim, a
- * late announcer must neither overwrite the new owner's terminal `sent_at`
- * nor delete a claim that is being announced right now.
- *
- * The pending-claim check is read-first: a fresh pending claim (the steady
- * state while the email path stays unconfigured) must cost zero D1 writes per
- * request — claim-by-blind-INSERT would make every keyed turn pay a doomed
- * `INSERT OR IGNORE` plus a steal `UPDATE` per crossed threshold forever.
- */
 export async function claimQuotaThresholds(
   db: D1Database,
   table: QuotaAlertTable,
@@ -58,8 +39,6 @@ export async function claimQuotaThresholds(
       { ...scope, win: label, threshold },
     );
 
-  /** Announce under an owned claim; the `sent` write and the `failed` delete land only while
-   * `claimed_at` still names us (the ownership check survives a mid-announce steal). */
   const finish = async (threshold: number, claimedAt: string): Promise<void> => {
     const outcome = await announce(threshold);
     if (outcome.kind === "sent") {
@@ -100,7 +79,6 @@ export async function claimQuotaThresholds(
         await finish(threshold, claimedAt);
         continue;
       }
-      // Lost the insert race: re-read and apply the same rules to the winner's claim.
       const winner = await readClaim(threshold);
       if (winner === null || winner.sent_at !== null || winner.claimed_at > stale) continue;
     }

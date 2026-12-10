@@ -340,7 +340,6 @@ describe("per-identifier lockout (#393)", () => {
       const identifier = `wg-${crypto.randomUUID()}`;
       const key = await sha256Hex(identifier.toLowerCase());
       const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
-      // Seed one prior failure directly, then let the gated attempt clear it.
       expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
       const res = await gateApp.request(
         "/attempt",

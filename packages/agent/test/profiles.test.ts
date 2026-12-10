@@ -11,9 +11,6 @@ import {
   instructionsFor,
 } from "../src/agents/profiles";
 
-// Local profile fixture: runProfile's handle mechanics are agent-owned; the
-// faux-endpoint runs live next to the domain consumer (dialogue), and the
-// production profile instances are pinned in their owning packages (#583).
 const LOOKUP: AgentProfile = {
   name: "lookup-fixture",
   instructions: "term-lookup assistant {{lang}}",
@@ -23,8 +20,6 @@ const LOOKUP: AgentProfile = {
   thinkingLevel: "high",
 };
 
-// Runtime-guard probes deliberately bypass the typestate profile handles via a
-// cast — the whole point is that the guard still fails loud (#593).
 function forgedAs<T>(value: unknown): T {
   return value as T;
 }
@@ -40,12 +35,9 @@ describe("agent runProfile handle (#593: typestate lifecycle)", () => {
       BACKGROUND_CONTEXT,
     );
     const created = await createProfileConversation(harness, LOOKUP, "zh", BACKGROUND_CONTEXT);
-    // Type-level: the CreatedConversation handle has no submitAndWait or entries — an out-of-order call is a
-    // compile-time error, not just a runtime exception.
     expectTypeOf(created).not.toHaveProperty("submitAndWait");
     expectTypeOf(created).not.toHaveProperty("entries");
     expectTypeOf(created.configure).toBeFunction();
-    // Runtime defense-in-depth: bypassing the typestate via a cast still fails loud.
     const forged = forgedAs<{ submitAndWait(input: string, context: Context): Promise<unknown> }>(created);
     await expect(forged.submitAndWait("什麼是功利主義？", BACKGROUND_CONTEXT)).rejects.toThrow(
       /expected phase "configured", got "created"/,
@@ -65,8 +57,6 @@ describe("agent runProfile handle (#593: typestate lifecycle)", () => {
       },
     };
     const created = await createProfileConversation(stubHarnessOf(stubConversation), LOOKUP, "zh", BACKGROUND_CONTEXT);
-    // Both calls pass the phase check before either resolves: without a synchronous busy claim,
-    // the conversation would be configured twice (the second silently winning).
     const attempts = await Promise.allSettled([
       created.configure({ provider: "a", modelId: "x" }, BACKGROUND_CONTEXT),
       created.configure({ provider: "b", modelId: "y" }, BACKGROUND_CONTEXT),
@@ -77,8 +67,6 @@ describe("agent runProfile handle (#593: typestate lifecycle)", () => {
     if (attempts[1]?.status === "rejected") {
       expect(String(attempts[1].reason)).toMatch(/already in progress/);
     }
-    // The concurrent loser is rejected, the winner completed the transition: a further configure
-    // fails loud on the phase (single-shot), not with a stale busy claim.
     await expect(created.configure({ provider: "c", modelId: "z" }, BACKGROUND_CONTEXT)).rejects.toThrow(
       /expected phase "created", got "configured"/,
     );
@@ -158,15 +146,12 @@ describe("agent runProfile handle (#593: typestate lifecycle)", () => {
     const created = await createProfileConversation(stubHarnessOf(stubConversation), LOOKUP, "zh", BACKGROUND_CONTEXT);
     const configured = await created.configure({ provider: "a", modelId: "x" }, BACKGROUND_CONTEXT);
     await expect(configured.submitAndWait("first", BACKGROUND_CONTEXT)).rejects.toThrow("DO runtime dropped the wait");
-    // The rejected wait must not advance the phase to "settled": entries still fails loud on the phase,
-    // proving the handle did not get stuck past the submitAndWait gate.
     await expect(
       forgedAs<{ entries(settled: unknown, context: Context): Promise<unknown> }>(configured).entries(
         settled,
         BACKGROUND_CONTEXT,
       ),
     ).rejects.toThrow(/expected phase "settled", got "configured"/);
-    // And the same handle can resubmit: the phase is back to "configured", not stuck.
     await expect(configured.submitAndWait("second", BACKGROUND_CONTEXT)).resolves.toBeDefined();
     expect(waitCalls).toBe(2);
   });
