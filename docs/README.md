@@ -38,11 +38,12 @@
 
 記錄不可變的重大技術決策（ADR）、未來擴展設計與獨立評測證據。
 
-| 文件                                                                     | 內容                                                       |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| [`decisions/README.md`](./decisions/README.md)                           | Architecture Decision Records（ADR）總覽                   |
-| [`decisions/scale-design-v2.md`](./decisions/scale-design-v2.md)         | 10k 併發擴展設計參考（D9–D13）                             |
-| [`decisions/provider-benchmarks.md`](./decisions/provider-benchmarks.md) | 模型延遲、reasoning effort 盲測與 search provider 查證報告 |
+| 文件                                                                                       | 內容                                                        |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| [`decisions/README.md`](./decisions/README.md)                                             | Architecture Decision Records（ADR）總覽                    |
+| [`decisions/scale-design-v2.md`](./decisions/scale-design-v2.md)                           | 10k 併發擴展設計參考（D9–D13）                              |
+| [`decisions/provider-benchmarks.md`](./decisions/provider-benchmarks.md)                   | 模型延遲、reasoning effort 盲測與 search provider 查證報告  |
+| [`decisions/no-comments-rule-enforcement.md`](./decisions/no-comments-rule-enforcement.md) | No-Comments 規則落地：legacy 清掃與 Biome plugin 防回歸閘門 |
 
 ## Releases & Planning（版本與規劃）
 
