@@ -188,12 +188,12 @@ flowchart LR
     SR --> SI["student-indicators steps"]
     SI --> SE["student-engagement steps"]
     SE --> CR["class-report / class-report-axes step"]
-    CR --> PERSIST["persist step：D1 CAS（pending + run_episode）"]
-    PERSIST -.class report 失敗.-> PARTIAL["persist partial（terminal）"]
-    PEND -.generation step 失敗.-> FAILED["mark-failed step（D1 CAS）"]
+    CR --> PERSIST["persist step：D1 CAS（pending/generating + run_episode）"]
+    CR -.class report 非 timeout 失敗.-> PARTIAL["persist partial（terminal）"]
+    PEND -.generation step 失敗或逾時.-> FAILED["mark-failed step（D1 CAS）"]
 ```
 
-- **per-student 三階段**：`studentReport`（格式／內容驗證最多呼叫 2 次；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
+- **per-student 三階段**：`studentReport`（格式／內容驗證最多呼叫 2 次；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；格式／內容驗證耗盡則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；格式／內容驗證耗盡則該生 `engagement = null`）
 - **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md)）
 - **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）；所有非 null JSON 欄位（`reports.teacher_report`／`student_reports`、`admin_actions.before_json`／`after_json`）以 versioned `{ "v": 1, "data": <payload> }` envelope 儲存（#637）：寫入經 `packages/contract/src/stored.ts` 的 `Stored*Codec` 驗證並封裝最新版，讀取按版本 upcast、未知版本 fail-loud（報告欄位讀取失敗以 #638 status union 的 `corrupted_report` 呈現），migration 035 冪等回填既有裸 JSON 列，legacy 學生報告條目同時 upcast 至嚴格 v1 形狀（`participantName` 回落 pseudonym、缺判斷為 `null`、缺 `positions` 為 `[]`）
 
@@ -209,13 +209,13 @@ Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 
 
 `apps/server/providers.config.yaml` 的 `report` 區塊定義 generation、cleanup 與 finalization 預算（#671）：
 
-| Setting             | 預設       | 行為                                                                                                                                                                                                           |
-| ------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `callTimeoutMs`     | 600000 ms  | 每次 `runStructured` 的 hard cap，涵蓋 gateway routing 與 streaming；持續輸出不重設 timer。到期透過 caller `AbortSignal` 取消請求。                                                                            |
-| `runTimeoutMs`      | 1800000 ms | 啟動時轉成 absolute generation `deadlineAt` 放入 Workflow params；新 generation step／模型呼叫只取得剩餘預算，replay 不重設期限。                                                                              |
-| `stepTimeoutMs`     | 900000 ms  | 每個 generation step 的工作預算，涵蓋學生判斷的格式驗證重試；剩餘 run 預算較短時提早取消。                                                                                                                     |
-| `cleanupGraceMs`    | 30000 ms   | Run-local cancellation 後等待已登記工作清理的上限。Native generation step timeout 為 `stepTimeoutMs + 2 × cleanupGraceMs`（目前 960000 ms）：工作之後保留一次 cleanup grace，再保留一次 orchestration margin。 |
-| `finalizeTimeoutMs` | 60000 ms   | `persist`／`mark-failed` 每次 D1 attempt 的 native timeout；使用既有有限 attempts／backoff，MUST NOT 發出模型呼叫。                                                                                            |
+| Setting             | 預設       | 行為                                                                                                                                                                                                                                                                                                                                       |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `callTimeoutMs`     | 600000 ms  | 每次 `runStructured` 的 hard cap，涵蓋 gateway routing 與 streaming；持續輸出不重設 timer。到期透過 caller `AbortSignal` 取消請求（預設與 `STREAM_PROVIDER_STALL_MS` 同為 600s；全程無首 token 時 caller timeout 通常略早於 stall guard 觸發，caller abort 後 gateway MUST disarm stall timer，避免將 caller 取消誤記為 provider stall）。 |
+| `runTimeoutMs`      | 1800000 ms | 啟動時轉成 absolute generation `deadlineAt` 放入 Workflow params；新 generation step／模型呼叫只取得剩餘預算，replay 不重設期限。                                                                                                                                                                                                          |
+| `stepTimeoutMs`     | 900000 ms  | 每個 generation step 的工作預算，涵蓋學生判斷的格式驗證重試；剩餘 run 預算較短時提早取消。                                                                                                                                                                                                                                                 |
+| `cleanupGraceMs`    | 30000 ms   | Run-local cancellation 後等待已登記工作清理的上限。Native generation step timeout 為 `stepTimeoutMs + 2 × cleanupGraceMs`（目前 960000 ms）：工作之後保留一次 cleanup grace，再保留一次 orchestration margin。                                                                                                                             |
+| `finalizeTimeoutMs` | 60000 ms   | 非付費 D1／DO 步驟（前置 `verify-current`／`mark-generating`／`load-context`／`transcripts`／`pseudonyms` 與收尾 `persist`／`mark-failed`）每次 attempt 的 native timeout；沿用既有有限 attempts／backoff，MUST NOT 發出模型呼叫。前置步驟仍檢查 generation deadline，收尾步驟不受 generation deadline 阻擋。                              |
 
 Schema 驗證 `callTimeoutMs ≤ stepTimeoutMs ≤ runTimeoutMs`；實際呼叫仍使用各層剩餘預算的最小值。這個 ordering 不負責區分 silence timeout 與 caller cancellation：gateway 另以 typed completion outcome 保留 `provider_stall`，即使 call cap 較長，也不會把 silence timeout 當作格式錯誤再呼叫模型。
 
@@ -225,7 +225,7 @@ Generation deadline MUST NOT 阻擋已完成結果的保存。`persist` 與 `mar
 
 600／900／1800 秒及新增的 cleanup／finalization 預算都是初始產品設定，尚未以真實慢模型證明最大班級的完成率。[Cloudflare step retry 設定](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/)與 [granular／idempotent steps](https://developers.cloudflare.com/workflows/build/rules-of-workflows/)是 orchestration 依據；absolute deadline propagation 參照 [gRPC deadlines](https://grpc.io/docs/guides/deadlines/)。取消請求可停止本機繼續消費 stream，但不承諾 provider 在斷線瞬間停止計費。
 
-**Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕。 `ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。缺少 `deadlineAt` 的舊 params 以 Workflow event timestamp 加 run 預算作為 fallback，不從 replay 當下重新計時。
+**Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；啟動新 episode 時 `startReport` 會 best-effort terminate 前一個 episode 的 instance，且每個付費 generation step 開始前皆重查 `run_episode`，避免被取代的舊 run 繼續發起模型呼叫。完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕時，`persist`／`mark-failed` 以 `report_run_superseded` 結束而非靜默成功。`ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。缺少 `deadlineAt` 的舊 params 以 Workflow event timestamp 加 run 預算作為 fallback，不從 replay 當下重新計時。
 
 ### RateLimiter（`packages/auth/src/rate-limiter.ts`）——限流 key 級
 

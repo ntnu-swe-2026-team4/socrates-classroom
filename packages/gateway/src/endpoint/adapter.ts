@@ -288,14 +288,17 @@ async function* groupStream(
 
   /** One abort source for the provider request: the caller's signal plus the stall guard. */
   const stall = new AbortController();
-  const abortFromCaller = (): void => stall.abort(callerSignal?.reason);
+  const abortFromCaller = (): void => {
+    disarm();
+    stall.abort(callerSignal?.reason);
+  };
   if (callerSignal) {
     if (callerSignal.aborted) stall.abort(callerSignal.reason);
     else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
   }
   const fireStall = (): void => {
     timer = null;
-    if (settled.kind !== "open") return;
+    if (settled.kind !== "open" || stall.signal.aborted) return;
     onStall?.();
     void settleOnce("general");
     stall.abort();
@@ -303,7 +306,7 @@ async function* groupStream(
 
   // The pick RPCs before the guard are deadline-bounded or fail-open at the router and are not
   // the stall guard's concern.
-  timer = setTimeout(fireStall, context.stallMs);
+  if (!stall.signal.aborted) timer = setTimeout(fireStall, context.stallMs);
   try {
     const apiKey = await resolveApiKey(context, decided);
     if (stall.signal.aborted) {
@@ -312,7 +315,7 @@ async function* groupStream(
     }
     for await (const event of delegate(picked.member, apiKey, stall.signal)) {
       disarm();
-      timer = setTimeout(fireStall, context.stallMs);
+      if (!stall.signal.aborted) timer = setTimeout(fireStall, context.stallMs);
       if (event.type === "done") {
         if (decided) await recordKeyedUsageSafe(context, decided, event.message);
         await settleOnce("ok");

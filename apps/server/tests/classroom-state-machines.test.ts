@@ -291,17 +291,32 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     expect(config.timeout).toBeGreaterThan(gatewayConfig.report.stepTimeoutMs + gatewayConfig.report.cleanupGraceMs);
   });
 
-  it("a native step timeout fails the report without retrying the timed-out step", async () => {
+  it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告逾時班");
+    const guest = await joinGuest(created.code, "逾時學生");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     const id = `${created.activityId}-1`;
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
     await workflow.modify(async (modifier) => {
-      await modifier.forceStepTimeout({ name: "load-context" }, 1);
+      await modifier.forceStepTimeout({ name: `analyses:${guest.participantId}` }, 1);
       await modifier.disableRetryDelays();
     });
     await startReport(env, { activityId: created.activityId });
     await workflow.waitForStatus("errored");
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+  });
+
+  it("retries a transient failure on a non-paid setup step without failing the report", async () => {
+    const created = await classroomWithActivity(teacherCookie, "前置重試班");
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepError({ name: "load-context" }, new Error("transient_d1"), 1);
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId: created.activityId });
+    await workflow.waitForStatus("complete");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "ready", run_episode: 1 });
   });
 
   it("a class-report timeout is terminal failed rather than a partial report", async () => {
@@ -453,6 +468,135 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       v: 1,
       data: { [guest.participantId]: { analysis } },
     });
+  });
+
+  it("terminates the previous workflow instance when starting a newer report episode", async () => {
+    const created = await classroomWithActivity(teacherCookie, "取代終止班");
+    const terminated: string[] = [];
+    const createdIds: string[] = [];
+    const workflowStub = {
+      create: async ({ id }: { id: string; params: ReportWorkflowParams }) => {
+        createdIds.push(id);
+      },
+      get: async (id: string) => ({
+        terminate: async () => {
+          terminated.push(id);
+        },
+      }),
+    };
+    await startReport({ ...env, REPORT_WORKFLOW: workflowStub }, { activityId: created.activityId });
+    await startReport({ ...env, REPORT_WORKFLOW: workflowStub }, { activityId: created.activityId });
+    expect(createdIds).toEqual([`${created.activityId}-1`, `${created.activityId}-2`]);
+    expect(terminated).toEqual([`${created.activityId}-1`]);
+
+    const createdAfterTerminateError: string[] = [];
+    await startReport(
+      {
+        ...env,
+        REPORT_WORKFLOW: {
+          create: async ({ id }: { id: string; params: ReportWorkflowParams }) => {
+            createdAfterTerminateError.push(id);
+          },
+          get: async () => ({
+            terminate: async () => {
+              throw new Error("already_terminated");
+            },
+          }),
+        },
+      },
+      { activityId: created.activityId },
+    );
+    expect(createdAfterTerminateError).toEqual([`${created.activityId}-3`]);
+  });
+
+  it("a superseded run stops before starting another paid generation step", async () => {
+    const created = await classroomWithActivity(teacherCookie, "取代止損班");
+    const guest = await joinGuest(created.code, "Superseded student");
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepResult({ name: "verify-current" }, true);
+      await modifier.mockStepResult({ name: "mark-generating" }, true);
+      await modifier.mockStepResult(
+        { name: "load-context" },
+        {
+          activity: { title: "topic", statement: "statement" },
+          participants: [{ id: guest.participantId, display_name: "Superseded student" }],
+          teacherId: null,
+          lang: "zh",
+          batchSize: 1,
+        },
+      );
+      await modifier.mockStepResult(
+        { name: "transcripts:0" },
+        {
+          [guest.participantId]: { messages: [{ role: "user", turn: 1, text: "argument" }], turns: 1, violations: [] },
+        },
+      );
+      await modifier.mockStepResult({ name: "pseudonyms" }, { [guest.participantId]: "Student1" });
+      await modifier.mockStepResult({ name: "persist" }, true);
+      await modifier.disableRetryDelays();
+    });
+    await env.REPORT_WORKFLOW.create({
+      id,
+      params: { activityId: created.activityId, episode: 1, deadlineAt: Date.now() + 1_800_000 },
+    });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
+  });
+
+  it("a superseded run fails its persist step instead of completing silently", async () => {
+    const created = await classroomWithActivity(teacherCookie, "取代寫入班");
+    const guest = await joinGuest(created.code, "Superseded persist student");
+    const analysis = { stated: false, doing: { text: "completed analysis", turns: [1] } };
+    const indicator = { level: 0, turns: [], evidence: "none" };
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepResult({ name: "verify-current" }, true);
+      await modifier.mockStepResult({ name: "mark-generating" }, true);
+      await modifier.mockStepResult(
+        { name: "load-context" },
+        {
+          activity: { title: "topic", statement: "statement" },
+          participants: [{ id: guest.participantId, display_name: "Superseded persist student" }],
+          teacherId: null,
+          lang: "zh",
+          batchSize: 1,
+        },
+      );
+      await modifier.mockStepResult(
+        { name: "transcripts:0" },
+        {
+          [guest.participantId]: { messages: [{ role: "user", turn: 1, text: "argument" }], turns: 1, violations: [] },
+        },
+      );
+      await modifier.mockStepResult({ name: "pseudonyms" }, { [guest.participantId]: "Student1" });
+      await modifier.mockStepResult({ name: `analyses:${guest.participantId}` }, analysis);
+      await modifier.mockStepResult(
+        { name: `indicators:${guest.participantId}` },
+        { c1: indicator, c2: indicator, s1: indicator, s2: indicator, a1: indicator, a2: indicator },
+      );
+      await modifier.mockStepResult(
+        { name: `engagement:${guest.participantId}` },
+        { substance: indicator, uptake: indicator, focus: indicator },
+      );
+      await modifier.mockStepResult(
+        { name: "class-report" },
+        { students: [], unstated: [], axes: [], overview: ["completed report"] },
+      );
+      await modifier.disableRetryDelays();
+    });
+    await env.REPORT_WORKFLOW.create({
+      id,
+      params: { activityId: created.activityId, episode: 1, deadlineAt: Date.now() + 1_800_000 },
+    });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
   });
 
   it("startReport stamps run_episode 1 and the run lands ready; a ready report is terminal", async () => {

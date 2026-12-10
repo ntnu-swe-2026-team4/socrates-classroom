@@ -21,8 +21,13 @@ export interface ReportWorkflowParams {
   axes?: ReportAxesPlan;
 }
 
+export interface ReportWorkflowInstance {
+  terminate(): Promise<unknown>;
+}
+
 export interface ReportWorkflowStarter {
   create(options: { id: string; params: ReportWorkflowParams }): Promise<unknown>;
+  get?(id: string): Promise<ReportWorkflowInstance>;
 }
 
 export interface ClassroomEventsStub {

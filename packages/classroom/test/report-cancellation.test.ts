@@ -21,12 +21,17 @@ function gate() {
   return { promise, resolve: () => resolve() };
 }
 
-function controlledEndpoint(mode: "buffered" | "silent", settle: () => Promise<void> = async () => {}) {
+function controlledEndpoint(
+  mode: "buffered" | "silent",
+  settle: () => Promise<void> = async () => {},
+  stallMs?: number,
+) {
   const started = gate();
   const cleanup = gate();
   const faux = fauxProvider({ provider: "cancel-test", models: [{ id: "controlled" }] });
   const member = faux.getModel();
-  const observed = { attempts: 0, cleaned: false, settlements: 0 };
+  const verdicts: string[] = [];
+  const observed = { attempts: 0, cleaned: false, settlements: 0, verdicts };
   const stream = (model: typeof member, _context: unknown, options?: Pick<StreamOptions, "signal">) =>
     lazyStream(model, async () =>
       (async function* (): AsyncGenerator<AssistantMessageEvent> {
@@ -47,7 +52,7 @@ function controlledEndpoint(mode: "buffered" | "silent", settle: () => Promise<v
     );
   const endpoint = createEndpoint({
     mode: "mock",
-    streamProviderStallMs: mode === "silent" ? 10 : 600_000,
+    streamProviderStallMs: stallMs ?? (mode === "silent" ? 10 : 600_000),
     keyedMembersOf: async () => [
       {
         provider: member.provider,
@@ -66,9 +71,10 @@ function controlledEndpoint(mode: "buffered" | "silent", settle: () => Promise<v
         reserve: async () => ({ index: 0, lease: "test-lease" }),
         admit: async () => [true],
         release: async () => {},
-        settle: async () => {
+        settle: async (_lease, verdict) => {
           await settle();
           observed.settlements += 1;
+          observed.verdicts.push(verdict);
         },
       }),
     },
@@ -179,5 +185,44 @@ describe("report cancellation through the gateway", () => {
     expect(fixture.observed.attempts).toBe(1);
     expect(fixture.observed.settlements).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not attribute a caller-aborted stream to provider_stall while cleanup is still running", async () => {
+    vi.useFakeTimers();
+    const fixture = controlledEndpoint("buffered", async () => {}, 10);
+    const controller = new AbortController();
+    const execution = new ReportExecution(Date.now() + 1_800_000, 600_000);
+    const reason = new Error("report_batch_cancelled");
+    const outcome = execution
+      .call(
+        (signal) =>
+          runStructured({
+            endpoint: fixture.endpoint,
+            teacherId: "test",
+            systemPrompt: "system",
+            input: "input",
+            tool: submitClassReport,
+            parse: (value) => value,
+            signal,
+          }),
+        controller.signal,
+      )
+      .catch((error: unknown) => error);
+    try {
+      await fixture.started.promise;
+      controller.abort(reason);
+      await setImmediate();
+      await vi.advanceTimersByTimeAsync(25);
+      expect(fixture.observed.settlements).toBe(0);
+      expect(fixture.observed.verdicts).toEqual([]);
+      fixture.cleanup.resolve();
+      expect(await outcome).toBe(reason);
+      expect(fixture.observed.verdicts).toEqual(["ok"]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      fixture.cleanup.resolve();
+      await outcome;
+      await setImmediate();
+    }
   });
 });
