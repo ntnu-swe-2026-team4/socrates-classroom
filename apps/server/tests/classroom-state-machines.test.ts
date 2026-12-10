@@ -285,16 +285,10 @@ describe("report store conditional writes", () => {
 });
 
 describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
-  it("workflow steps reject timeout retries while retaining transient-error backoff", () => {
+  it("generation steps never retry paid work and reserve time for cleanup before native timeout", () => {
     const config = reportStepConfig();
-    expect(config.timeout).toBe(900_000);
-    const delay = config.retries?.delay;
-    if (typeof delay !== "function") throw new Error("report retry policy must classify failures");
-    const ctx = { step: { name: "analyses:0", count: 1 }, attempt: 1, config };
-    const timeout = new Error("Execution timed out");
-    timeout.name = "WorkflowTimeoutError";
-    expect(() => delay({ ctx, error: timeout })).toThrow("report_step_timeout");
-    expect(delay({ ctx, error: new Error("temporary_failure") })).toBe(gatewayConfig.report.alarmBackoffMs);
+    expect(config.retries?.limit).toBe(0);
+    expect(config.timeout).toBeGreaterThan(gatewayConfig.report.stepTimeoutMs + gatewayConfig.report.cleanupGraceMs);
   });
 
   it("a native step timeout fails the report without retrying the timed-out step", async () => {
@@ -321,6 +315,48 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     });
     await startReport(env, { activityId: created.activityId });
     await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+  });
+
+  it("checkpoints each student independently and does not retry a failed student's paid step", async () => {
+    const created = await classroomWithActivity(teacherCookie, "逐生報告班");
+    const first = await joinGuest(created.code, "First");
+    const second = await joinGuest(created.code, "Second");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${created.activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepResult(
+        { name: "load-context" },
+        {
+          activity: { title: "topic", statement: "statement" },
+          participants: [
+            { id: first.participantId, display_name: "First" },
+            { id: second.participantId, display_name: "Second" },
+          ],
+          teacherId: null,
+          lang: "zh",
+          batchSize: 1,
+        },
+      );
+      await modifier.mockStepResult(
+        { name: "transcripts:0" },
+        {
+          [first.participantId]: { messages: [{ role: "user", turn: 1, text: "argument" }], turns: 1, violations: [] },
+        },
+      );
+      await modifier.mockStepResult(
+        { name: "transcripts:1" },
+        {
+          [second.participantId]: { messages: [{ role: "user", turn: 1, text: "argument" }], turns: 1, violations: [] },
+        },
+      );
+      await modifier.mockStepError({ name: `analyses:${second.participantId}` }, new Error("temporary_failure"), 1);
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId: created.activityId });
+    await workflow.waitForStatus("errored");
+    expect(await workflow.waitForStepResult({ name: `analyses:${first.participantId}` })).toMatchObject({
+      stated: expect.any(Boolean),
+    });
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
   });
 
@@ -355,7 +391,68 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       params: { activityId: created.activityId, episode: 1, deadlineAt: Date.now() - 1 },
     });
     await workflow.waitForStatus("errored");
-    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1, started_at: null });
+  });
+
+  it("persists completed checkpoint results after the generation deadline without starting more work", async () => {
+    const created = await classroomWithActivity(teacherCookie, "已完成報告保存班");
+    const guest = await joinGuest(created.code, "Cached student");
+    const analysis = { stated: false, doing: { text: "completed analysis", turns: [1] } };
+    const indicator = { level: 0, turns: [], evidence: "none" };
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepResult({ name: "verify-current" }, true);
+      await modifier.mockStepResult({ name: "mark-generating" }, true);
+      await modifier.mockStepResult(
+        { name: "load-context" },
+        {
+          activity: { title: "topic", statement: "statement" },
+          participants: [{ id: guest.participantId, display_name: "Cached student" }],
+          teacherId: null,
+          lang: "zh",
+          batchSize: 1,
+        },
+      );
+      await modifier.mockStepResult(
+        { name: "transcripts:0" },
+        {
+          [guest.participantId]: { messages: [{ role: "user", turn: 1, text: "argument" }], turns: 1, violations: [] },
+        },
+      );
+      await modifier.mockStepResult({ name: "pseudonyms" }, { [guest.participantId]: "Student1" });
+      await modifier.mockStepResult({ name: `analyses:${guest.participantId}` }, analysis);
+      await modifier.mockStepResult(
+        { name: `indicators:${guest.participantId}` },
+        { c1: indicator, c2: indicator, s1: indicator, s2: indicator, a1: indicator, a2: indicator },
+      );
+      await modifier.mockStepResult(
+        { name: `engagement:${guest.participantId}` },
+        { substance: indicator, uptake: indicator, focus: indicator },
+      );
+      await modifier.mockStepResult(
+        { name: "class-report" },
+        { students: [], unstated: [], axes: [], overview: ["completed report"] },
+      );
+      await modifier.mockStepError({ name: "persist" }, new Error("temporary_write_failure"), 1);
+      await modifier.disableRetryDelays();
+    });
+    await env.REPORT_WORKFLOW.create({
+      id,
+      params: { activityId: created.activityId, episode: 1, deadlineAt: Date.now() - 1 },
+    });
+    await workflow.waitForStatus("complete");
+    const saved = await reportRow(created.activityId);
+    expect(saved).toMatchObject({ status: "ready", run_episode: 1, started_at: null });
+    expect(JSON.parse(saved?.teacher_report ?? "{}")).toMatchObject({
+      v: 1,
+      data: { classReport: { overview: ["completed report"] } },
+    });
+    expect(JSON.parse(saved?.student_reports ?? "{}")).toMatchObject({
+      v: 1,
+      data: { [guest.participantId]: { analysis } },
+    });
   });
 
   it("startReport stamps run_episode 1 and the run lands ready; a ready report is terminal", async () => {

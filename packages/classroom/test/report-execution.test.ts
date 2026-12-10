@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReportExecution, reportTimeoutCode } from "../src/report-execution";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 function untilAborted(signal: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
@@ -11,6 +14,51 @@ function untilAborted(signal: AbortSignal): Promise<never> {
 }
 
 describe("report execution budget", () => {
+  it("does not dispatch a call on the exact deadline boundary", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const execution = new ReportExecution(1, 600_000);
+    vi.setSystemTime(1);
+    let started = false;
+    await expect(
+      execution.call(async () => {
+        started = true;
+        return "charged";
+      }),
+    ).rejects.toThrow("report_deadline_exceeded");
+    expect(started).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("bounds cleanup of a provider that ignores cancellation and reports it as unconfirmed", async () => {
+    vi.useFakeTimers();
+    const execution = new ReportExecution(Date.now() + 1_800_000, 20, 30);
+    let release = () => {};
+    const blocked = new Promise<string>((resolve) => {
+      release = () => resolve("late response");
+    });
+    let settled = false;
+    const outcome = execution
+      .call(async () => blocked)
+      .catch((error: unknown) => {
+        settled = true;
+        return error;
+      });
+    try {
+      await vi.advanceTimersByTimeAsync(49);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      expect(await outcome).toMatchObject({ code: "report_cleanup_timeout" });
+      expect(await execution.stop(new Error("finished"))).toEqual({ kind: "cleanup_timeout" });
+      await expect(execution.call(async () => "another charge")).rejects.toThrow("report_cleanup_timeout");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      release();
+      await outcome;
+    }
+  });
+
   it.each(["Execution timed out after 0ms", "WorkflowTimeoutError: Execution timed out after 900000ms"])(
     "recognizes the native timeout across the RPC error boundary: %s",
     (message) => {
@@ -100,6 +148,7 @@ describe("report execution budget", () => {
         })
         .catch((error: unknown) => error),
     );
+    await vi.advanceTimersByTimeAsync(0);
     const reason = new Error("report_step_timeout");
     let stopped = false;
     const stopping = execution.stop(reason).then(() => {

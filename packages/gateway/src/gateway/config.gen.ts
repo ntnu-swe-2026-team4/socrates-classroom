@@ -67,6 +67,8 @@ const CONFIG = {
     "callTimeoutMs": 600000,
     "runTimeoutMs": 1800000,
     "stepTimeoutMs": 900000,
+    "cleanupGraceMs": 30000,
+    "finalizeTimeoutMs": 60000,
     "pseudonymPrefix": "學生",
     "axes": "both"
   },

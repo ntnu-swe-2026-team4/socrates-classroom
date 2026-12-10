@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { judgeBatch, studentAnalysisOf } from "../src/report-pipeline";
 import { ReportExecution } from "../src/report-execution";
 
@@ -13,6 +14,43 @@ function gate() {
 }
 
 describe("report batch lifetime", () => {
+  it.each(["error", "aborted"] as const)(
+    "does not spend another model attempt after a provider stream %s",
+    async (stopReason) => {
+      const endpoint = createEndpoint({
+        mode: "mock",
+        keyedMembersOf: async () => [],
+        keyOf: async () => null,
+        recordKeyedUsage: async () => {},
+        envSecretOf: () => undefined,
+      });
+      endpoint.faux?.setResponses([fauxAssistantMessage([], { stopReason, errorMessage: "PRIVATE_PROVIDER_TEXT" })]);
+      const groupOf = endpoint.groupOf.bind(endpoint);
+      let attempts = 0;
+      endpoint.groupOf = (...args) => {
+        attempts += 1;
+        return groupOf(...args);
+      };
+      const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        await expect(
+          studentAnalysisOf(
+            { endpoint },
+            { title: "topic", statement: "statement" },
+            "student argument",
+            1,
+            null,
+            "zh",
+          ),
+        ).rejects.toThrow("report_model_request_failed");
+        expect(attempts).toBe(1);
+        expect(JSON.stringify(logs.mock.calls)).not.toContain("PRIVATE");
+      } finally {
+        logs.mockRestore();
+      }
+    },
+  );
+
   it("cancels the gateway request at the call cap without spending another attempt", async () => {
     vi.useFakeTimers();
     const logs = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -31,9 +69,9 @@ describe("report batch lifetime", () => {
         attempts += 1;
         return groupOf(...args);
       };
-      const streamSimple = endpoint.models.streamSimple.bind(endpoint.models);
+      const streamSimple = endpoint.openStream.bind(endpoint);
       let abortedAt: number | undefined;
-      endpoint.models.streamSimple = (model, context, options) => {
+      endpoint.openStream = (model, context, options) => {
         options?.signal?.addEventListener(
           "abort",
           () => {

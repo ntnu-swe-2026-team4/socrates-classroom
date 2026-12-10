@@ -19,7 +19,7 @@ import {
 } from "@socrates/contract";
 import { runStructured, type StructuredFailureReason, type StructuredResult } from "@socrates/agent/agents/structured";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
-import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
+import { ProviderStallError, type LlmEndpoint } from "@socrates/gateway/endpoint/contract";
 import type { ZodType } from "zod";
 import { all, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
@@ -260,7 +260,12 @@ async function structuredAttempt<T>(
   const { signal, callAttempt = 1 } = options;
   signal?.throwIfAborted();
   const execution =
-    deps.execution ?? new ReportExecution(deps.deadlineAt ?? Infinity, gatewayConfig.report.callTimeoutMs);
+    deps.execution ??
+    new ReportExecution(
+      deps.deadlineAt ?? Infinity,
+      gatewayConfig.report.callTimeoutMs,
+      gatewayConfig.report.cleanupGraceMs,
+    );
   execution.assertActive();
   const profile = REPORT_PROFILES[profileName];
   const startedAt = Date.now();
@@ -271,9 +276,10 @@ async function structuredAttempt<T>(
       elapsedMs: Date.now() - startedAt,
       code,
     });
+  let result: StructuredResult<T>;
   try {
     deps.endpoint.faux?.appendResponses([fauxReportScript]);
-    const result = await execution.call(
+    result = await execution.call(
       (callSignal) =>
         runStructured({
           endpoint: deps.endpoint,
@@ -288,10 +294,14 @@ async function structuredAttempt<T>(
         }),
       signal,
     );
-    if (result.kind === "failed") logFailure(result.reason);
-    return result;
   } catch (error) {
     if (signal?.aborted) throw error;
+    if (error instanceof ProviderStallError) {
+      const reason = new ReportTimeoutError("report_provider_stall");
+      execution.cancel(reason);
+      logFailure(reason.code);
+      throw reason;
+    }
     if (error instanceof ReportTimeoutError) {
       logFailure(error.code);
       throw error;
@@ -299,6 +309,13 @@ async function structuredAttempt<T>(
     logFailure("request_failed");
     throw new Error("report_model_request_failed");
   }
+  if (result.kind === "failed") {
+    logFailure(result.reason);
+    if (result.reason === "stream_error" || result.reason === "stream_aborted" || result.reason === "no_answer") {
+      throw new Error("report_model_request_failed");
+    }
+  }
+  return result;
 }
 
 export async function studentAnalysisOf(

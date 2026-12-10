@@ -175,7 +175,7 @@ no queue：busy 時第二發被拒（`ConversationBusy` → error frame），不
 
 ### ReportWorkflow（`packages/classroom/src/report-workflow.ts`）——activity 級
 
-`finish` 觸發，Cloudflare Workflows 執行（step-level checkpoint、每步原生 retry；#531）：
+`finish` 觸發，Cloudflare Workflows 執行（per-student／per-stage checkpoint；#531）：
 
 `finish` 依活動建立時儲存的 `activities.report_axes` 選擇 report profile。`teacher` 把活動題目的軸交給 `startReport`，並以題目的軸數為上限。`ai` 與未記錄模式的舊活動走 `class-report`，由模型定軸。roster 為空時直接儲存 ready report，跳過模型呼叫。
 
@@ -190,7 +190,7 @@ flowchart LR
     SE --> CR["class-report / class-report-axes step"]
     CR --> PERSIST["persist step：D1 CAS（pending + run_episode）"]
     PERSIST -.class report 失敗.-> PARTIAL["persist partial（terminal）"]
-    PEND -.任一 step 重試耗盡.-> FAILED["mark-failed step（D1 CAS）"]
+    PEND -.generation step 失敗.-> FAILED["mark-failed step（D1 CAS）"]
 ```
 
 - **per-student 三階段**：`studentReport`（重試 2；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；失敗則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；失敗則該生 `engagement = null`）
@@ -199,23 +199,31 @@ flowchart LR
 
 模型呼叫經 `@socrates/agent` 的 `runStructured`（`packages/classroom/src/report-pipeline.ts`）：單次 pi-ai structured call＋submit tool 宣告（`constrainedSampling: json_schema, strict: "prefer"`）＋Zod 驗證，不再啟動 `PiHarness`／`MemoryStorage`、沒有 `report-submit-*` extensions——routing／ledger／BYOK 仍全走 `createEndpoint` 單一出口。落點不重算（`classReport` 為準）、違規切片與 transcript 讀 D1 Read Model（`chat_turn_events`，`services/chat-transcripts.ts`；讀取前先冪等 drain `Chat.projectAll()` 把未投影的對話寫進 read model，#534）。
 
-**Batch 生命週期與安全診斷**：同一 judgment batch 內任一呼叫拋出例外時，`judgeBatch` 會透過共用 `AbortSignal` 取消其他學生的模型呼叫，並等待所有呼叫清理完成後才向 Workflow 回報失敗。`runStructured` 會保留 caller cancellation，取消不會變成另一輪模型重試；正常的格式驗證失敗仍沿用原本重試與降級為 `null` 的行為。Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 與 allowlisted `code`；`callAttempt` 計算該次 step callback 內的模型呼叫次數，不等同 Workflow step attempt。Provider error message 與學生文字不會放入 structured failure reason 或這些 log。
+**Batch 生命週期與安全診斷**：同一 judgment batch 內任一呼叫拋出例外時，`judgeBatch` 會透過共用 `AbortSignal` 取消其他學生的模型呼叫。每位學生、每個 judgment stage 使用獨立 step（例如 `analyses:<participantId>`），並行數仍受 batch size 限制。Generation steps 的 native retry limit 為 0，避免一位學生失敗就重新呼叫其他已完成學生的模型。已完成的 step 在同一 instance replay 時讀取 checkpoint；provider 完成到 checkpoint commit 之間仍有 crash window，沒有 provider idempotency 支援就不能保證 exactly-once billing。教師手動重跑建立新 episode，不跨 episode 重用 checkpoint。
+
+`runStructured` 透過 endpoint 的 owned stream 等待 gateway completion；收到 abort 後仍消費 buffered events，並在 `finally` join gateway finalization。Gateway 的 settlement promise 涵蓋其 stream iteration、ledger settlement、timer／listener 清理；SDK 的 `stream.result()` 只表示 terminal message，MUST NOT 當作 gateway finalization acknowledgment。SDK／provider 內部未暴露的背景工作不在此 acknowledgment 的保證範圍。Silence guard 啟動的 in-flight ledger settlement 也 MUST 被 join，不因 verdict 已決定就提早回傳。
+
+Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 與 allowlisted `code`；`callAttempt` 計算該次 step callback 內的模型呼叫次數，不等同 Workflow step attempt。Step 前置檢查、callback failure 與 native timeout 共用同一個診斷邊界，提供 stage、Workflow attempt、elapsed time 與安全 code；尚未執行 callback 的 native failure 以 attempt 1、elapsed 0 記錄。正常的 `report_run_superseded` 使用 cancellation log。Provider error message 與學生文字不會放入 structured failure reason 或這些 log。
 
 #### Report timeout policy
 
-`apps/server/providers.config.yaml` 的 `report` 區塊定義三個獨立預算（#671）：
+`apps/server/providers.config.yaml` 的 `report` 區塊定義 generation、cleanup 與 finalization 預算（#671）：
 
-| Setting         | 預設       | 行為                                                                                                                                                     |
-| --------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `callTimeoutMs` | 600000 ms  | 每次 `runStructured` 的 hard cap，涵蓋 gateway routing、fallback 與 streaming；持續輸出也不重設計時器。到期會透過 caller `AbortSignal` 取消請求。        |
-| `runTimeoutMs`  | 1800000 ms | 啟動時轉成 absolute `deadlineAt` 放入 Workflow params；每個 step attempt 與模型呼叫前檢查，replay 不會重設預算。單次呼叫的 timer 也受剩餘 run 預算限制。 |
-| `stepTimeoutMs` | 900000 ms  | `WorkflowStepConfig.timeout` 與 callback 的取消預算，限制單一 batch 或 class-report step。                                                               |
+| Setting             | 預設       | 行為                                                                                                                                                                                                           |
+| ------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `callTimeoutMs`     | 600000 ms  | 每次 `runStructured` 的 hard cap，涵蓋 gateway routing 與 streaming；持續輸出不重設 timer。到期透過 caller `AbortSignal` 取消請求。                                                                            |
+| `runTimeoutMs`      | 1800000 ms | 啟動時轉成 absolute generation `deadlineAt` 放入 Workflow params；新 generation step／模型呼叫只取得剩餘預算，replay 不重設期限。                                                                              |
+| `stepTimeoutMs`     | 900000 ms  | 每個 generation step 的工作預算，涵蓋學生判斷的格式驗證重試；剩餘 run 預算較短時提早取消。                                                                                                                     |
+| `cleanupGraceMs`    | 30000 ms   | Run-local cancellation 後等待已登記工作清理的上限。Native generation step timeout 為 `stepTimeoutMs + 2 × cleanupGraceMs`（目前 960000 ms）：工作之後保留一次 cleanup grace，再保留一次 orchestration margin。 |
+| `finalizeTimeoutMs` | 60000 ms   | `persist`／`mark-failed` 每次 D1 attempt 的 native timeout；使用既有有限 attempts／backoff，MUST NOT 發出模型呼叫。                                                                                            |
 
-`ReportExecution` 以顯式 `active`／`stopped` 狀態管理 run 內的模型呼叫。Call cap 或 run deadline 到期後不接受新呼叫；Workflow 宣告 `failed` 前，會先取消並等待所有已登記呼叫清理完成。Timeout 轉為 `NonRetryableError`；native step timeout 也會在 retry delay handler 被判為 terminal，包含 RPC 只保留 `Execution timed out after ...ms` message 的情況。暫時性 step 錯誤仍採原本的 linear backoff，模型格式驗證失敗仍保留原本的有限次重試。
+Schema 驗證 `callTimeoutMs ≤ stepTimeoutMs ≤ runTimeoutMs`；實際呼叫仍使用各層剩餘預算的最小值。這個 ordering 不負責區分 silence timeout 與 caller cancellation：gateway 另以 typed completion outcome 保留 `provider_stall`，即使 call cap 較長，也不會把 silence timeout 當作格式錯誤再呼叫模型。
 
-Class-report 的非逾時錯誤在重試耗盡後仍可產生 `partial`；call、step 或 run 逾時則一律進入 `failed`。目前 class-report 是單次 structured call；step 預算也涵蓋學生判斷的格式驗證重試，並不保證每次重試都能用完完整 call 預算。30 分鐘是產品選定的初始 run 預算，尚未以真實慢模型證明能涵蓋最大班級。
+`ReportExecution` 以 `active → cancelling → settled` 管理模型工作。進入 `cancelling` 即拒絕新呼叫；正常清理完成回傳 `drained`，grace 用盡則回傳 `cleanup_timeout`，保留「清理未確認」的語義並記錄 `report_cleanup_timeout`，MUST NOT 宣稱所有背景工作已停止。Pending work 只在實際 operation settlement 後移除；cleanup deadline 不會刪除仍未完成的登記。Call、step、run 與 provider-stall timeout 均為 terminal，不會自動再次付費。Provider stream error／非 caller abort／缺少 terminal answer 也不自動再次呼叫；只有 response 格式／內容驗證失敗沿用原本有限次重試。
 
-[Cloudflare limits](https://developers.cloudflare.com/workflows/reference/limits/) 的 unlimited wall-clock 是平台硬限制；[step retry 設定](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/#retry-steps)另有預設 10 分鐘 timeout，本專案明訂為上表的 step 預算。取消請求可停止本機繼續消費 stream，但不承諾 provider 在斷線瞬間停止計費。
+Generation deadline MUST NOT 阻擋已完成結果的保存。`persist` 與 `mark-failed` 使用獨立 finalization steps，D1 `run_episode` CAS 讓重試安全，重試不重新執行已完成模型 steps。30 分鐘不是含清理、checkpoint commit、D1 finalization 在內的整體 wall-clock SLA。Class-report 的非 timeout failure 仍可產生 `partial`；generation timeout 或 cleanup 未確認則為 `failed`。
+
+600／900／1800 秒及新增的 cleanup／finalization 預算都是初始產品設定，尚未以真實慢模型證明最大班級的完成率。[Cloudflare step retry 設定](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/)與 [granular／idempotent steps](https://developers.cloudflare.com/workflows/build/rules-of-workflows/)是 orchestration 依據；absolute deadline propagation 參照 [gRPC deadlines](https://grpc.io/docs/guides/deadlines/)。取消請求可停止本機繼續消費 stream，但不承諾 provider 在斷線瞬間停止計費。
 
 **Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕。 `ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。缺少 `deadlineAt` 的舊 params 以 Workflow event timestamp 加 run 預算作為 fallback，不從 replay 當下重新計時。
 

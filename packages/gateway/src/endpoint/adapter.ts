@@ -31,6 +31,8 @@ import type {
   LlmEndpointPorts,
   LlmGroupOptions,
   LlmOneShot,
+  LlmStream,
+  LlmStreamSettlement,
   LlmTrafficClass,
   LlmVerdict,
 } from "./contract";
@@ -243,7 +245,7 @@ const carriesUsage = (message: AssistantMessage): boolean => message.usage.total
  * attribution-only (the DO records the verdict without a slot and the other polarity only
  * resets/re-arms cooldown counters).
  */
-type StreamSettle = { kind: "open" } | { kind: "settled" };
+type StreamSettle = { kind: "open" } | { kind: "settling"; completion: Promise<void> } | { kind: "settled" };
 
 /** Provider-silence ceiling, aligned with the lease TTL: the resource horizon, not an aggressive
  * short timeout that kills 65s thinking models. */
@@ -258,6 +260,7 @@ async function* groupStream(
     signal: AbortSignal,
   ) => AsyncIterable<AssistantMessageEvent>,
   callerSignal: AbortSignal | undefined,
+  onStall?: () => void,
 ): AsyncGenerator<AssistantMessageEvent> {
   const picked = await pickOf(context, scope);
   if (picked.kind === "none") throw new NoAvailableModelError();
@@ -273,21 +276,27 @@ async function* groupStream(
   };
   const settleOnce = async (verdict: LlmVerdict, retryAfterMs: number | null = null): Promise<void> => {
     if (settled.kind === "settled") return;
-    settled = { kind: "settled" };
+    if (settled.kind === "settling") return settled.completion;
     disarm();
-    if (decision) await context.router.settle(decision, verdict, retryAfterMs);
+    const completion = decision
+      ? context.router.settle(decision, verdict, retryAfterMs).then(() => {})
+      : Promise.resolve();
+    settled = { kind: "settling", completion };
+    await completion;
+    settled = { kind: "settled" };
   };
 
   /** One abort source for the provider request: the caller's signal plus the stall guard. */
   const stall = new AbortController();
-  const abortFromCaller = (): void => stall.abort();
+  const abortFromCaller = (): void => stall.abort(callerSignal?.reason);
   if (callerSignal) {
-    if (callerSignal.aborted) stall.abort();
+    if (callerSignal.aborted) stall.abort(callerSignal.reason);
     else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
   }
   const fireStall = (): void => {
     timer = null;
-    if (settled.kind === "settled") return;
+    if (settled.kind !== "open") return;
+    onStall?.();
     void settleOnce("general");
     stall.abort();
   };
@@ -297,6 +306,10 @@ async function* groupStream(
   timer = setTimeout(fireStall, context.stallMs);
   try {
     const apiKey = await resolveApiKey(context, decided);
+    if (stall.signal.aborted) {
+      await settleOnce("ok");
+      stall.signal.throwIfAborted();
+    }
     for await (const event of delegate(picked.member, apiKey, stall.signal)) {
       disarm();
       timer = setTimeout(fireStall, context.stallMs);
@@ -320,6 +333,36 @@ async function* groupStream(
     callerSignal?.removeEventListener("abort", abortFromCaller);
     await settleOnce("general");
   }
+}
+
+function openGroupStream(
+  context: GroupContext,
+  model: Model<Api>,
+  transcript: TranscriptContext,
+  options?: SimpleStreamOptions,
+): LlmStream {
+  let outcome: LlmStreamSettlement = { kind: "settled" };
+  let complete: (result: LlmStreamSettlement) => void = () => {};
+  const settled = new Promise<LlmStreamSettlement>((resolve) => {
+    complete = resolve;
+  });
+  const events = lazyStream(
+    model,
+    async () =>
+      groupStream(
+        context,
+        scopeOf(model),
+        (target, apiKey, signal) =>
+          context.models.streamSimple(target, transcript, { ...forwardApiKey(options, apiKey), signal }),
+        options?.signal,
+        () => {
+          outcome = { kind: "provider_stall" };
+        },
+      ),
+    { onResult: () => complete(outcome) },
+    options?.signal,
+  );
+  return { events, settled };
 }
 
 function forwardApiKey<T extends StreamOptions>(
@@ -474,6 +517,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     default: bundle.default,
     faux: bundle.faux,
     oneShot: oneShotOf(ports),
+    openStream: (model, transcript, options) => openGroupStream(context, model, transcript, options),
     groupOf: (teacherId, trafficClass, options) =>
       ensureGroupModel(groupModelIdOf(teacherId, trafficClass, options)) ?? bundle.default,
     capacityOf: async (teacherId, trafficClass) => {

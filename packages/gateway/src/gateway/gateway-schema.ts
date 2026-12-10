@@ -75,6 +75,8 @@ export const GatewayConfigSchema = z
       callTimeoutMs: z.number().int().min(1000),
       runTimeoutMs: z.number().int().min(1000),
       stepTimeoutMs: z.number().int().min(1000),
+      cleanupGraceMs: z.number().int().min(1000),
+      finalizeTimeoutMs: z.number().int().min(1000),
       pseudonymPrefix: z.string().min(1),
       axes: z.enum(["teacher", "ai", "both"]),
     }),
@@ -90,6 +92,20 @@ export const GatewayConfigSchema = z
   })
   .strict()
   .superRefine((config, ctx) => {
+    if (config.report.callTimeoutMs > config.report.stepTimeoutMs) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["report", "callTimeoutMs"],
+        message: "callTimeoutMs must not exceed stepTimeoutMs",
+      });
+    }
+    if (config.report.stepTimeoutMs > config.report.runTimeoutMs) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["report", "stepTimeoutMs"],
+        message: "stepTimeoutMs must not exceed runTimeoutMs",
+      });
+    }
     config.defaults.availability.forEach((entry, index) => {
       const def = config.providers[entry.provider];
       if (!def) {
