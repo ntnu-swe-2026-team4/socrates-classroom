@@ -1,1 +1,1 @@
-- CI 的 actions/cache 從 v4(Node 20 runtime,已棄用)升級到 v6(Node 24 runtime),消除 runner 的 Node 20 棄用警告;Node 20 於 2026-09-23 從 GitHub runners 移除
+- CI 的 actions/cache 從 v4(Node 20 runtime,已棄用)升級到 v6(Node 24 runtime),actions/setup-python 從 v5 升級到 v7,消除 runner 的 Node 20 棄用警告;Node 20 於 2026-09-23 從 GitHub runners 移除
