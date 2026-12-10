@@ -60,9 +60,6 @@ vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => tts(...args) } }))
 let greeted = false;
 let opsSeq = 0;
 
-// The FSM treats a view or ops before hello as a protocol violation, so the first
-// frame of every connection greets first; ops frames are renumbered into the
-// contiguous per-watch sequence the server would emit.
 function emit(frame: ServerMessage) {
   if (!greeted) {
     greeted = true;
@@ -148,7 +145,6 @@ function submitId(): string | undefined {
   return frame?.id;
 }
 
-// The submit response the server sends once the run is admitted.
 function submitResponse(id: string): ServerMessage {
   return { type: "response", id, ok: true, method: "submit", value: { operationId: id, session: "s_1" } };
 }
@@ -164,7 +160,6 @@ function settledEvent(
   return { type: "event", event: "settled", operationId, session: "s_1", outcome };
 }
 
-// The operationId the hook minted for its in-flight submit.
 function submitOperationId(): string | undefined {
   const frame = agent.sent.map((raw) => clientFrame(raw)).find((frame) => frame?.method === "submit");
   return frame?.method === "submit" ? frame.params.operationId : undefined;
@@ -729,7 +724,6 @@ describe("useDialogue (v2 settled events)", () => {
     act(() => {
       expect(result.current.send("新問題")).toBe(true);
     });
-    // No ops for the new round have arrived yet when the settlement lands.
     emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: "權威答案" }));
     expect(result.current.pending).toBe(false);
     await waitFor(() =>

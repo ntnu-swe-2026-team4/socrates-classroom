@@ -21,7 +21,6 @@ export function useDomEvent<E extends Event>(
       if (!target) return () => {};
       const listener = (event: Event) => {
         if (latest.current === null) return;
-        // E is the caller-declared DOM event type for this target+type pair
         latest.current(event as E);
       };
       target.addEventListener(type, listener, capture);

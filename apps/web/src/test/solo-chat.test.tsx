@@ -40,7 +40,6 @@ vi.mock("agents/react", () => ({
   useAgent: (options: AgentOptions) => {
     if (options.enabled !== false) {
       socket.options = options;
-      // Like the real partysocket: onOpen fires once per connection, not per render.
       if (!socket.open) {
         socket.open = true;
         options.onOpen?.({ target: socket });
@@ -204,7 +203,7 @@ test("retries the first question with the same operation ID after a disconnect a
   expect(router.state.location.state).toHaveProperty("soloQuestion.text", thread.title);
   socket.open = false;
   act(() => socket.options?.onClose?.({ code: 1000 }));
-  greeted = false; // the server greets on every new connection
+  greeted = false;
   act(emitView);
 
   const submits = socket.send.mock.calls

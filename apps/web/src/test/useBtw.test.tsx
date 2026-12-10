@@ -33,8 +33,6 @@ vi.mock("agents/react", () => ({
 
 let greeted = false;
 
-// The FSM treats a view before hello as a protocol violation, so the first frame of every
-// connection greets first.
 function emit(frame: object) {
   if (!greeted) {
     greeted = true;
