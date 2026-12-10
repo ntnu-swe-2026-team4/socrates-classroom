@@ -34,7 +34,7 @@ import {
 } from "../../index";
 import type { RestMeta } from "../base";
 import { AdminSystemTopicInputSchema, AdminSystemTopicSchema } from "../../index";
-import { ContentPageSchema, ListedActivityPageSchema, MembersPageSchema } from "./page-schemas";
+import { ContentItemSchema, ContentPageSchema, ListedActivityPageSchema, MembersPageSchema } from "./page-schemas";
 import {
   ClassroomInviteCreatedSchema,
   ClassroomInviteMetadataPageSchema,
@@ -81,7 +81,13 @@ export const classroomContract = {
     create: oc
       .route({ method: "POST", path: "/classrooms/{id}/invites", successStatus: 201 })
       .meta(userAuth)
-      .input(ClassroomInviteCreateSchema)
+      .input(
+        z.discriminatedUnion("scope", [
+          ClassroomInviteCreateSchema.options[0].extend({ id: z.string() }),
+          ClassroomInviteCreateSchema.options[1].extend({ id: z.string() }),
+          ClassroomInviteCreateSchema.options[2].extend({ id: z.string() }),
+        ]),
+      )
       .output(ClassroomInviteCreatedSchema),
     list: oc
       .route({ method: "GET", path: "/classrooms/{id}/invites" })
@@ -180,8 +186,8 @@ export const classroomContract = {
       create: oc
         .route({ method: "POST", path: "/classrooms/{id}/announcements", successStatus: 201 })
         .meta(userAuth)
-        .input(ClassroomContentInputSchema.extend({ id: z.string() }))
-        .output(z.unknown()),
+        .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
+        .output(ContentItemSchema),
       remove: oc
         .route({ method: "DELETE", path: "/classrooms/{id}/announcements/{itemId}" })
         .meta(userAuth)
@@ -197,8 +203,8 @@ export const classroomContract = {
       create: oc
         .route({ method: "POST", path: "/classrooms/{id}/posts", successStatus: 201 })
         .meta(userAuth)
-        .input(ClassroomContentInputSchema.extend({ id: z.string() }))
-        .output(z.unknown()),
+        .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
+        .output(ContentItemSchema),
       remove: oc
         .route({ method: "DELETE", path: "/classrooms/{id}/posts/{postId}" })
         .meta(userAuth)
@@ -213,8 +219,14 @@ export const classroomContract = {
         create: oc
           .route({ method: "POST", path: "/classrooms/{id}/posts/{postId}/replies", successStatus: 201 })
           .meta(userAuth)
-          .input(ClassroomContentInputSchema.extend({ id: z.string(), postId: z.string() }))
-          .output(z.unknown()),
+          .input(
+            ClassroomContentInputSchema.extend({
+              id: z.string(),
+              postId: z.string(),
+              requestKey: z.string().optional(),
+            }),
+          )
+          .output(ContentItemSchema),
       },
     },
   },
@@ -282,7 +294,20 @@ export const classroomContract = {
       .route({ method: "GET", path: "/me/reports" })
       .meta(userAuth)
       .input(ClassroomPageQuerySchema)
-      .output(z.unknown()),
+      .output(
+        z.object({
+          items: z.array(
+            z.object({
+              activityId: z.string(),
+              classroomId: z.string(),
+              classroomName: z.string(),
+              topicTitle: z.string(),
+              finishedAt: z.string().nullable(),
+            }),
+          ),
+          nextCursor: z.string().nullable(),
+        }),
+      ),
   },
   admin: {
     topics: {

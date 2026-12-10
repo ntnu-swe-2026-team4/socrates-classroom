@@ -10,6 +10,40 @@ export function must<T>(value: T | undefined | null, what: string): T {
   return value;
 }
 
+export function fetchUrl(input: RequestInfo | URL): string {
+  const url = input instanceof Request ? input.url : String(input);
+  return new URL(url, "http://localhost").pathname + new URL(url, "http://localhost").search;
+}
+
+export function fetchPath(input: RequestInfo | URL): string {
+  const url = input instanceof Request ? input.url : String(input);
+  return new URL(url, "http://localhost").pathname;
+}
+
+export async function fetchInit(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<{ method: string; body: string; json: unknown }> {
+  if (input instanceof Request) {
+    const raw = await input.arrayBuffer();
+    const text = new TextDecoder().decode(raw);
+    const contentType = input.headers.get("Content-Type") ?? "";
+    const json = contentType.includes("application/json") && text ? JSON.parse(text) : undefined;
+    return { method: input.method, body: text, json };
+  }
+  const body = typeof init?.body === "string" ? init.body : "";
+  return { method: init?.method ?? "GET", body, json: body ? JSON.parse(body) : undefined };
+}
+export function fetchMockOf(
+  respond: (url: URL, init: RequestInit) => Response | Promise<Response>,
+): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return async (input, init) => {
+    const url = new URL(fetchUrl(input), "http://localhost");
+    const resolved = await fetchInit(input, init);
+    const headers = input instanceof Request ? Object.fromEntries(input.headers) : init?.headers;
+    return respond(url, { method: resolved.method, body: resolved.body, headers });
+  };
+}
 export function fakeStream(trackStop: () => void): MediaStream {
   const track = { stop: trackStop } as unknown as MediaStreamTrack;
   return { getTracks: () => [track] } as unknown as MediaStream;

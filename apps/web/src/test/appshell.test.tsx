@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { fetchInit, fetchUrl, must } from "./helpers";
 import { meQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -125,9 +126,9 @@ test("a public feed with a null unread count opens without sending a read reques
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(await within(panel).findByText("No notices yet.")).toBeTruthy();
-    const noticeCalls = fetch.mock.calls.filter((args) => String(args[0]) === "/api/notifications");
+    const noticeCalls = fetch.mock.calls.filter((args) => fetchUrl(args[0]) === "/api/notifications");
     expect(noticeCalls.length).toBe(1);
-    expect(noticeCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "GET" }));
+    expect((await fetchInit(must(noticeCalls[0], "notice call")[0], noticeCalls[0]?.[1])).method).toBe("GET");
   } finally {
     client.clear();
   }

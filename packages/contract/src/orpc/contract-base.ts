@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+/** Base contract types that orpc modules consume without importing the
+ * root index (which re-exports orpc itself — importing back would cycle). */
+
+export const LangSchema = z.enum(["zh", "en", "es"]);
+export type Lang = z.infer<typeof LangSchema>;
+
+export const UserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  isAdmin: z.boolean(),
+  emailVerified: z.boolean(),
+});
+export type User = z.infer<typeof UserSchema>;
+
+export const ERROR_CODES = [
+  "unauthorized",
+  "forbidden",
+  "not_found",
+  "conflict",
+  "validation",
+  "rate_limited",
+  "internal_error",
+  "join_code_invalid",
+  "invite_invalid",
+  "invite_revoked",
+  "invite_expired",
+  "tos_required",
+  "name_taken",
+  "account_disabled",
+  "activity_finished",
+  "llm_unavailable",
+  "byok_provider_invalid",
+  "byok_model_no_tools",
+  "oauth_unavailable",
+  "oauth_state_invalid",
+  "oauth_email_unverified",
+  "oauth_failed",
+  "email_taken",
+  "email_unverified",
+  "reset_token_invalid",
+  "verify_token_invalid",
+  "email_not_set",
+  "topic_axes_required",
+  "report_axes_not_allowed",
+  "reauth_required",
+  "invalid_credentials",
+  "password_not_set",
+  "identity_taken",
+  "provider_already_linked",
+  "email_already_linked",
+  "identity_not_found",
+  "last_login_method",
+  "last_verified_method",
+  "reauth_identity_mismatch",
+  "cancel_token_invalid",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -206,8 +206,11 @@ export function registerCommunityContent<I extends CommunityContentImplementer>(
     return listContent(ports, context, id, "announcements", query);
   });
   const announcementsCreate = implementer.community.announcements.create.handler(async ({ input }) => {
-    const { id, body } = ClassroomContentInputSchema.extend({ id: z.string() }).parse(input);
-    return createContent(ports, context, id, "announcements", body, undefined);
+    const { id, body, requestKey } = ClassroomContentInputSchema.extend({
+      id: z.string(),
+      requestKey: z.string().optional(),
+    }).parse(input);
+    return createContent(ports, context, id, "announcements", body, requestKey);
   });
   const announcementsRemove = implementer.community.announcements.remove.handler(async ({ input }) => {
     const { id, itemId } = z.object({ id: z.string(), itemId: z.string() }).parse(input);
@@ -220,8 +223,11 @@ export function registerCommunityContent<I extends CommunityContentImplementer>(
     return listContent(ports, context, id, "posts", query);
   });
   const postsCreate = implementer.community.posts.create.handler(async ({ input }) => {
-    const { id, body } = ClassroomContentInputSchema.extend({ id: z.string() }).parse(input);
-    return createContent(ports, context, id, "posts", body, undefined);
+    const { id, body, requestKey } = ClassroomContentInputSchema.extend({
+      id: z.string(),
+      requestKey: z.string().optional(),
+    }).parse(input);
+    return createContent(ports, context, id, "posts", body, requestKey);
   });
   const postsRemove = implementer.community.posts.remove.handler(async ({ input }) => {
     const { id, postId } = z.object({ id: z.string(), postId: z.string() }).parse(input);
@@ -236,10 +242,12 @@ export function registerCommunityContent<I extends CommunityContentImplementer>(
     return listContent(ports, context, id, "posts", query, postId);
   });
   const repliesCreate = implementer.community.posts.replies.create.handler(async ({ input }) => {
-    const { id, postId, body } = ClassroomContentInputSchema.extend({ id: z.string(), postId: z.string() }).parse(
-      input,
-    );
-    return createContent(ports, context, id, "posts", body, undefined, postId);
+    const { id, postId, body, requestKey } = ClassroomContentInputSchema.extend({
+      id: z.string(),
+      postId: z.string(),
+      requestKey: z.string().optional(),
+    }).parse(input);
+    return createContent(ports, context, id, "posts", body, requestKey, postId);
   });
 
   return {
