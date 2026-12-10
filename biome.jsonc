@@ -166,6 +166,21 @@
       }
     },
     {
+      "includes": [
+        "packages/classroom/src/orpc/**",
+        "packages/dialogue/src/orpc/**",
+        "packages/lib/src/session.ts",
+        "packages/contract/src/orpc/**"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/contract/src/stored.ts"],
       "linter": {
         "rules": {

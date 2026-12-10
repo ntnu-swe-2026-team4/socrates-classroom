@@ -19,6 +19,7 @@ import {
   rateLimit,
   requireUser,
   run,
+  contextCookieSink,
   startGuestSoloSession,
   validateJson,
 } from "@socrates/lib";
@@ -44,7 +45,7 @@ function toSoloThread(row: SoloThreadRow): SoloThread {
 export function soloRoutes() {
   return new Hono<AppEnv>()
     .get("/solo/guest", async (c) => {
-      const held = await lookupGuestSolo(c.env, getCookie(c, GUEST_SOLO_COOKIE));
+      const held = await lookupGuestSolo({ env: c.env }, getCookie(c, GUEST_SOLO_COOKIE));
       if (!held) return c.json<GuestSoloSession | null>(null);
       return c.json<GuestSoloSession>({
         guestId: held.guestId,
@@ -54,7 +55,7 @@ export function soloRoutes() {
     })
     .post("/solo/guest", rateLimit("guest-solo", 20), validateJson(GuestSoloStartInputSchema), async (c) => {
       const input = c.req.valid("json");
-      const held = await lookupGuestSolo(c.env, getCookie(c, GUEST_SOLO_COOKIE));
+      const held = await lookupGuestSolo({ env: c.env }, getCookie(c, GUEST_SOLO_COOKIE));
       if (held && !input.fresh) {
         return c.json<GuestSoloSession>({
           guestId: held.guestId,
@@ -64,7 +65,7 @@ export function soloRoutes() {
       }
       const guestId = held?.guestId ?? newId("g_");
       const threadId = newId("solo_");
-      const session = await startGuestSoloSession(c, guestId, threadId);
+      const session = await startGuestSoloSession(c, contextCookieSink(c), guestId, threadId);
       return c.json<GuestSoloSession>({
         guestId: session.guestId,
         threadId: session.threadId,

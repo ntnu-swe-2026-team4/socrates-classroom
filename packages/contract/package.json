@@ -5,9 +5,12 @@
   "version": "0.1.0",
   "exports": {
     ".": "./src/index.ts",
-    "./http": "./src/http-manifest.ts"
+    "./http": "./src/http-manifest.ts",
+    "./orpc": "./src/orpc/index.ts"
   },
   "dependencies": {
+    "@orpc/contract": "^1.17.3",
+    "@orpc/openapi": "^1.17.3",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -9,9 +9,9 @@ async function resolveDialogueCaller(c: Context<AppEnv>): Promise<DialogueCaller
   const lookup = c.get("session");
   if (lookup.kind === "ok") return { kind: "user", userId: lookup.session.user.id };
   if (lookup.kind === "disabled") fail(403, "account_disabled");
-  const guestSolo = await lookupGuestSolo(c.env, getCookie(c, GUEST_SOLO_COOKIE));
+  const guestSolo = await lookupGuestSolo({ env: c.env }, getCookie(c, GUEST_SOLO_COOKIE));
   if (guestSolo) return { kind: "guest" };
-  const participant = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
+  const participant = await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
   if (participant) return { kind: "guest" };
   fail(401, "unauthorized");
 }
