@@ -6,24 +6,27 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../index.css"), "utf8");
 
 function themeBlock(selector: string): Map<string, string> {
-  const start = css.indexOf(selector);
+  let start = css.indexOf(selector);
   if (start === -1) throw new Error(`theme block not found: ${selector}`);
-  const open = css.indexOf("{", start);
-  let depth = 0;
-  let end = open;
-  for (; end < css.length; end++) {
-    if (css[end] === "{") depth++;
-    if (css[end] === "}") {
-      depth--;
-      if (depth === 0) break;
-    }
-  }
   const vars = new Map<string, string>();
-  for (const match of css.slice(open, end).matchAll(/--color-([\w-]+):\s*([^;]+);/g)) {
-    const name = match[1];
-    const value = match[2];
-    if (name === undefined || value === undefined) continue;
-    vars.set(name, value.trim());
+  while (start !== -1) {
+    const open = css.indexOf("{", start);
+    let depth = 0;
+    let end = open;
+    for (; end < css.length; end++) {
+      if (css[end] === "{") depth++;
+      if (css[end] === "}") {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    for (const match of css.slice(open, end).matchAll(/--color-([\w-]+):\s*([^;]+);/g)) {
+      const name = match[1];
+      const value = match[2];
+      if (name === undefined || value === undefined) continue;
+      vars.set(name, value.trim());
+    }
+    start = css.indexOf(selector, end + 1);
   }
   return vars;
 }
