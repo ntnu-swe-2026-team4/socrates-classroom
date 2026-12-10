@@ -64,7 +64,13 @@ function writeStored(key: string, value: StoredSession | null): void {
   }
 }
 
-export function useBtw(threadId: string, userId: string, enabled: boolean, agent: DialogueAgent = "chat") {
+export function useBtw(
+  threadId: string,
+  userId: string,
+  enabled: boolean,
+  agent: DialogueAgent = "chat",
+  onMuted?: (expiresAt: string) => void,
+) {
   const { locale } = useI18n();
   const name = dialogueName(agent, threadId, userId);
   const key = agent === "solo-chat" ? `btw:solo-chat:${name}` : `btw:${name}`;
@@ -133,6 +139,7 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
           bind(false);
           return;
         }
+        if (error.code === "ClassroomMuted") onMuted?.(error.message);
         setError({ code: error.code });
       });
   }
@@ -260,6 +267,7 @@ export function useBtw(threadId: string, userId: string, enabled: boolean, agent
     setPhase("thinking");
     void pendingCalls.call("submit", { input: trimmed, operationId: opId }, transmit).catch((error: unknown) => {
       if (socket.readyState !== WebSocket.OPEN || pendingRef.current !== opId) return;
+      if (error instanceof WsCallError && error.code === "ClassroomMuted") onMuted?.(error.message);
       finishPending(error instanceof WsCallError ? error.code : "llm_unavailable");
     });
     return true;

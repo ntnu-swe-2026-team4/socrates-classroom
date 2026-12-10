@@ -1,6 +1,7 @@
 import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
 import { ReportWorkflow } from "@socrates/classroom/report-workflow";
+import { activityMuteExpiry } from "@socrates/classroom/services/classroom-mutes";
 import { activityTopicText, participantIsGuest, teacherOfActivity } from "@socrates/classroom/services/members";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
@@ -17,7 +18,7 @@ const apiApp = createApp();
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, { teacherOfActivity, activityTopicText, participantIsGuest });
+    super(ctx, env, { teacherOfActivity, activityTopicText, participantIsGuest, activityMuteExpiry });
   }
 }
 

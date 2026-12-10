@@ -49,6 +49,8 @@ export interface DialogueViewProps {
   onTermOpened?: () => void;
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
+  mutedNotice?: string;
+  onMuted?: (expiresAt: string) => void;
   initialVoiceMode?: boolean;
 }
 
@@ -70,6 +72,8 @@ export function DialogueView({
   onTermOpened,
   headerActions,
   closedNotice,
+  mutedNotice,
+  onMuted,
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
@@ -98,12 +102,14 @@ export function DialogueView({
     onAutoSent,
     onSubmitReceipt,
     onActivityFinished,
+    onMuted,
+    muted: Boolean(mutedNotice),
     onDisconnect: () => void voice.stop(),
   });
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const concluded = conclusion === "concluded";
-  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : undefined);
+  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : mutedNotice);
   const focusClosedNext = useRef(false);
   const focusClosedNotice = useCallback((node: HTMLDivElement | null) => {
     if (!node || !focusClosedNext.current) return;
@@ -411,7 +417,7 @@ export function DialogueView({
                 {t(VOICE_ERROR_KEY[voice.error])}
               </p>
             )}
-            {error && (
+            {error && error.code !== "ClassroomMuted" && (
               <Notice
                 tone="alert"
                 text={t(
@@ -557,6 +563,8 @@ export function DialogueView({
         threadId={threadId}
         userId={userId}
         agent={agent}
+        mutedNotice={mutedNotice}
+        onMuted={onMuted}
       />
     </div>
   );

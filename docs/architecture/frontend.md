@@ -148,6 +148,8 @@ flowchart LR
 
 ### 教師面板
 
+- 成員分頁及即時面板的學生列以 `ClassroomMuteStatus` 顯示班級禁言狀態。狀態按鈕開啟禁言或解除對話框。送出處置後以 TanStack Query 更新名單，前景輪詢同步其他操作者的變更。對話頁輪詢登入者的禁言期限，收到 `ClassroomMuted` 時立即同步截止時間。
+
 - Student grid：一生一卡（status pill／struggling flag／最新發言摘要），例外置頂
 - Flag 用 amber（非紅）＋icon 並用——非懲罰性；3 秒 glanceable
 - Activity feed 側欄與 grid 互補（monitor → notice → decide → act 循環）

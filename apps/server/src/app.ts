@@ -13,6 +13,7 @@ import { inviteRoutes } from "@socrates/classroom/routes/invites";
 import { topicTranslationAdminRoutes } from "@socrates/classroom/routes/topic-translation-admin";
 import { topicsRoutes } from "@socrates/classroom/routes/topics";
 import { classroomCommunityRoutes } from "@socrates/classroom/routes/classroom-community";
+import { classroomMuteRoutes } from "@socrates/classroom/routes/classroom-mutes";
 import { classroomCalendarRoutes } from "@socrates/classroom/routes/classroom-calendar";
 import { communityContentRoutes } from "@socrates/classroom/routes/community-content";
 import { classroomsRoutes } from "@socrates/classroom/routes/classrooms";
@@ -49,6 +50,7 @@ export function createApi() {
     .route("/", classroomsRoutes())
     .route("/", classroomCommunityRoutes())
     .route("/", classroomCalendarRoutes())
+    .route("/", classroomMuteRoutes())
     .route("/", communityContentRoutes())
     .route("/", activityRoutes())
     .route("/", voiceRoutes())

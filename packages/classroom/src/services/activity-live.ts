@@ -104,6 +104,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
 }
 
 interface SnapshotRow extends EventRow {
+  mute_user_id: string | null;
   checkpoint: number | null;
   display_name: string;
   participant_kind: string | null;
@@ -115,9 +116,11 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
+            CASE WHEN p.user_id <> room.teacher_id THEN p.user_id END AS mute_user_id,
             c.last_entry_id AS checkpoint,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
      FROM activities a
+     JOIN classrooms room ON room.id = a.classroom_id
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
      LEFT JOIN chat_turn_events e ON e.activity_id = p.activity_id AND e.participant_id = p.id
@@ -132,7 +135,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const students: StudentLive[] = [];
   const grouped = new Map<
     string,
-    { name: string; kind: "member" | "guest"; checkpoint: number | null; legacy: number; events: EventRow[] }
+    {
+      muteUserId: string | null;
+      name: string;
+      kind: "member" | "guest";
+      checkpoint: number | null;
+      legacy: number;
+      events: EventRow[];
+    }
   >();
   for (const row of rows) {
     if (row.participant_id === null) continue;
@@ -143,6 +153,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     }
     grouped.set(row.participant_id, {
       name: row.display_name,
+      muteUserId: row.mute_user_id,
       kind: row.participant_kind === "guest" ? "guest" : "member",
       checkpoint: row.checkpoint,
       legacy: row.live_projection_legacy,
@@ -150,9 +161,11 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     });
   }
   for (const [participantId, entry] of grouped) {
+    const muteTarget = entry.muteUserId ? { muteUserId: entry.muteUserId } : {};
     if (entry.checkpoint === null && entry.legacy === 1) {
       students.push({
         id: participantId,
+        ...muteTarget,
         name: entry.name,
         kind: entry.kind,
         status: "unknown",
@@ -168,6 +181,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     const derived = liveAggregateOf(entry.events);
     students.push({
       id: participantId,
+      ...muteTarget,
       name: entry.name,
       kind: entry.kind,
       status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),

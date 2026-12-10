@@ -16,6 +16,8 @@
     "./report-submit": "./src/report-submit.ts",
     "./report-workflow": "./src/report-workflow.ts",
     "./routes/activity": "./src/routes/activity.ts",
+    "./services/classroom-mutes": "./src/services/classroom-mutes.ts",
+    "./routes/classroom-mutes": "./src/routes/classroom-mutes.ts",
     "./routes/classroom-calendar": "./src/routes/classroom-calendar.ts",
     "./routes/classroom-community": "./src/routes/classroom-community.ts",
     "./routes/classroom-invites": "./src/routes/classroom-invites.ts",

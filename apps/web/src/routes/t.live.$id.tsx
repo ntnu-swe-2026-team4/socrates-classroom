@@ -141,7 +141,13 @@ function LivePage() {
               )}
             </div>
           ) : board.data ? (
-            <LiveBoard key={id} snapshot={board.data} stale={board.isError || board.fetchStatus === "paused"} />
+            <LiveBoard
+              key={id}
+              classroomId={activity.data.classroomId}
+              classroomName={activity.data.classroomName}
+              snapshot={board.data}
+              stale={board.isError || board.fetchStatus === "paused"}
+            />
           ) : (
             <Card className="p-5 text-sm text-ink-soft">
               {board.isError ? (

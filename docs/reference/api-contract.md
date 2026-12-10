@@ -328,6 +328,20 @@ interface User {
 
 排序一律以 `startsAt` 為準：跨日事件的 `startsAt` 早於查詢區間時，會排在該頁所有窗內起始事件之前——月視圖整頁拉取時長跨度事件出現在最前面，屬預期結果。時間欄位存的是 `toISOString()` 的正規化格式（`.000Z`），`starts_at`／`ends_at` 的先後比較因此等價於字串比較；新增的寫入路徑 MUST 沿用同一個正規化，否則 CHECK 與 `PATCH` 的時間先後驗證會失真。
 
+### 4.4 班級暫時禁言（#572）
+
+班級 owner 與 admin 可建立、查詢及解除同班的暫時禁言，包含其他有權操作者建立的紀錄。對象以 account ID 識別，包含班級成員與曾以帳號參加該班活動的訪客。班級 owner 與匿名訪客排除。禁言涵蓋同班所有活動，參與者仍可讀取對話。
+
+| Operation                                       | 契約                                                                                                                                                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/classrooms/:id/mutes`                | `{userId, reason, expiresAt}` → `ClassroomMute`（201）。理由 trim 後 1–500 字。到期時間 MUST 晚於現在，並以 UTC ISO 8601 正規化。目標不符合資格回 404 `not_found`，已有有效禁言回 409 `conflict`。 |
+| `GET /api/classrooms/:id/mutes?before=`         | `{items: ClassroomMute[], nextCursor}`。每頁至多 100 筆，依 `createdAt, id` 由新至舊，下一頁使用回傳的 `nextCursor` 作為 `before`。                                                                |
+| `POST /api/classrooms/:id/mutes/:muteId/revoke` | 回目前的 `ClassroomMute`（200）。有效禁言記錄解除者與時間，重送或已到期時回原紀錄。                                                                                                                |
+| `GET /api/classrooms/:id/mute-targets`          | `{items: [{id, name, muteId, expiresAt, reason}]}`。無有效禁言時 `muteId`、`expiresAt` 與 `reason` 皆為 `null`。                                                                                   |
+| `GET /api/activities/:id/self-mute`             | 登入者讀取自己在該活動所屬班級的禁言期限。回 `{expiresAt}`，有禁言時為 UTC ISO 8601 時間，否則為 `null`。                                                                                          |
+
+`ClassroomMute` 包含 `id`、`classroomId`、`userId`、`createdBy`、`reason`、`createdAt`、`expiresAt`、`revokedAt`、`revokedBy` 及 `status`（`active`、`expired`、`revoked`）。處置紀錄保存操作資訊，排除對話原文。到期不需額外寫入。有效性以 D1 紀錄判定，`submit`（含 BTW side session）與建立 BTW fork 的每次呼叫都檢查，涵蓋已連線的 WebSocket。受限時 error code 為 `ClassroomMuted`，`error.message` 為到期時間（UTC ISO 8601）。
+
 ## 5. 對話（WebSocket，核心；R7）
 
 ### 5.1 通道
@@ -385,7 +399,7 @@ type WsSettledOutcome =
 
 - **1-request-1-response**：每個 request frame 恰好收到一個 response（`ok: true` 帶該 method 的 `value`，或 `ok: false` 帶 error）；response 的 `method` MUST 與 request 一致。客戶端以 `WsPendingCalls` 以 `id` 配對，並核對 method 一致（不一致視為 protocol error）
 - **response ≠ run 完成**：submit 的 response 只是 admission receipt（受理，帶最終 `operationId`）；回合實際收尾以 **`settled` event** 為準（依 `operationId` 配對；`done`／`unanswered`／`aborted`）
-- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
+- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`ClassroomMuted`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
 - **排序與重同步（#640）**：每個 watch generation 擁有獨立的 frame sequence——`view` 帶 `seq: 0`，之後每個 `ops` 帶 `from`（MUST 等於 client 當地 seq）與 `to`（= from + 1）；`cursor` 一律為該 view 的最新 entry id（`entries.at(-1)?.id ?? before ?? 0`）。客戶端 MUST 追蹤當地 seq：`ops.from` 不等於當地 seq 即 sequence gap，MUST 捨棄該 frame 並以 `watch { from: cursor + 1 }` 重同步（斷線漏收的 ops 由此自動收斂，不必整份重抓）。客戶端連線 FSM（`packages/contract/src/ws-client-fsm.ts`，純函式 `transition`）：`connecting → negotiated → synced ⇄ resyncing → closed`——`negotiated` 收到 ops、套用 ops 失敗、或 seq gap 都進 `resyncing` 並重送 `watch`；`closed` 保留最後 cursor 與 view，重連時帶 `resume` 以 `watch { from: lastCursor + 1 }` 增量續看，`mergeWindowView` 保留窗口之前的 entries。伺服器保證同一 watch generation 內 frame 依 seq 順序送出且不重不漏；generation 切換（重新 watch）後 seq 歸零重計
 - **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成，`settled` event 為權威收尾。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
@@ -488,6 +502,8 @@ stateDiagram-v2
 | `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`。                                                                                                                                                                                                                                                                                                 |
 
 老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `status: 'finished'` 後可停止輪詢。實作採用 [D1 projection](../decisions/scale-design-v2.md#6-d13event-layer已落地之-d1-projection)。
+
+老師專用的即時名單保留活動 participant ID 作為 `students[].id`。可禁言列另提供 `muteUserId`（account ID），供前端對照 §4.4 的處置目標。該班教師與匿名訪客的列省略此欄位。
 
 ### 6.3 活動生命週期 union（#604）
 
