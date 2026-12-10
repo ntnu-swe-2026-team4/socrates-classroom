@@ -88,29 +88,31 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         );
         return;
       }
-      const judges = (transcript: string, spoken: number) => ({
-        analyses: () => studentAnalysisOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
-        indicators: () => studentIndicatorsOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
-        engagement: () => studentEngagementOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
+      const judges = (transcript: string, spoken: number, signal: AbortSignal) => ({
+        analyses: () => studentAnalysisOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
+        indicators: () =>
+          studentIndicatorsOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
+        engagement: () =>
+          studentEngagementOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
       });
       for (let i = 0; i < roster.length; i += ctx.batchSize) {
         const batch = roster.slice(i, i + ctx.batchSize);
         Object.assign(
           judgments.analyses,
           await step.do(`analyses:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).analyses(), batch, transcripts, rendered),
+            judgeBatch((t, s, _id, signal) => judges(t, s, signal).analyses(), batch, transcripts, rendered),
           ),
         );
         Object.assign(
           judgments.indicators,
           await step.do(`indicators:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).indicators(), batch, transcripts, rendered),
+            judgeBatch((t, s, _id, signal) => judges(t, s, signal).indicators(), batch, transcripts, rendered),
           ),
         );
         Object.assign(
           judgments.engagement,
           await step.do(`engagement:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).engagement(), batch, transcripts, rendered),
+            judgeBatch((t, s, _id, signal) => judges(t, s, signal).engagement(), batch, transcripts, rendered),
           ),
         );
       }

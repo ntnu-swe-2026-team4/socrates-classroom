@@ -199,7 +199,11 @@ flowchart LR
 
 模型呼叫經 `@socrates/agent` 的 `runStructured`（`packages/classroom/src/report-pipeline.ts`）：單次 pi-ai structured call＋submit tool 宣告（`constrainedSampling: json_schema, strict: "prefer"`）＋Zod 驗證，不再啟動 `PiHarness`／`MemoryStorage`、沒有 `report-submit-*` extensions——routing／ledger／BYOK 仍全走 `createEndpoint` 單一出口。落點不重算（`classReport` 為準）、違規切片與 transcript 讀 D1 Read Model（`chat_turn_events`，`services/chat-transcripts.ts`；讀取前先冪等 drain `Chat.projectAll()` 把未投影的對話寫進 read model，#534）。
 
-**Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；完成／失敗寫入皆帶 `(status='pending', run_episode)` CAS，過期 episode 的寫入被 D1 拒絕。 `ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending，再次 `finish` 即以新 episode 重驅動。
+**Batch 生命週期與安全診斷**：同一 judgment batch 內任一呼叫拋出例外時，`judgeBatch` 會透過共用 `AbortSignal` 取消其他學生的模型呼叫，並等待所有呼叫清理完成後才向 Workflow 回報失敗。`runStructured` 會保留 caller cancellation，取消不會變成另一輪模型重試；正常的格式驗證失敗仍沿用原本重試與降級為 `null` 的行為。Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 與 allowlisted `code`；`callAttempt` 計算該次 step callback 內的模型呼叫次數，不等同 Workflow step attempt。Provider error message 與學生文字不會放入 structured failure reason 或這些 log。
+
+**Timeout 邊界**：目前 `reportStepConfig` 只設定 retries，未覆寫 timeout，仍受 [Cloudflare 預設每次 step attempt 10 分鐘](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/#retry-steps)限制。Batch 的 `AbortSignal` 由 callback 內的失敗觸發；它沒有接收 Workflow engine timeout 的通知，不能據此推論 engine timeout 時模型呼叫也已取消。
+
+**Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕。 `ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。
 
 ### RateLimiter（`packages/auth/src/rate-limiter.ts`）——限流 key 級
 

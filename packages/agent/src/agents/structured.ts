@@ -7,9 +7,16 @@ import {
 } from "@earendil-works/pi-ai";
 import type { LlmEndpoint, LlmTrafficClass } from "@socrates/gateway/endpoint/contract";
 
+export type StructuredFailureReason =
+  | "stream_error"
+  | "stream_aborted"
+  | "no_answer"
+  | "no_structured_answer"
+  | "invalid_payload";
+
 export type StructuredResult<T> =
   | { readonly kind: "ok"; readonly value: T }
-  | { readonly kind: "failed"; readonly reason: string };
+  | { readonly kind: "failed"; readonly reason: StructuredFailureReason };
 
 export interface StructuredCallOptions<T> {
   readonly endpoint: LlmEndpoint;
@@ -24,6 +31,7 @@ export interface StructuredCallOptions<T> {
 }
 
 export async function runStructured<T>(options: StructuredCallOptions<T>): Promise<StructuredResult<T>> {
+  options.signal?.throwIfAborted();
   const model = options.endpoint.groupOf(options.teacherId, options.trafficClass ?? "batch");
   const context = normalizeContext({
     systemPrompt: options.systemPrompt,
@@ -37,14 +45,16 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
     reasoning,
     signal: options.signal,
   })) {
+    options.signal?.throwIfAborted();
     if (event.type === "done") {
       message = event.message;
       break;
     }
     if (event.type === "error") {
-      return { kind: "failed", reason: `stream_${event.reason}:${event.error.errorMessage ?? "unknown"}` };
+      return { kind: "failed", reason: event.reason === "aborted" ? "stream_aborted" : "stream_error" };
     }
   }
+  options.signal?.throwIfAborted();
   if (message === undefined) return { kind: "failed", reason: "no_answer" };
   const payload = structuredPayloadOf(message, options.tool.name);
   if (payload === undefined) return { kind: "failed", reason: "no_structured_answer" };

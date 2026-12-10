@@ -17,7 +17,7 @@ import {
   ThinkingIndicatorsSchema,
   byCodeUnit,
 } from "@socrates/contract";
-import { runStructured } from "@socrates/agent/agents/structured";
+import { runStructured, type StructuredFailureReason, type StructuredResult } from "@socrates/agent/agents/structured";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
 import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
 import type { ZodType } from "zod";
@@ -53,6 +53,8 @@ export interface ReportPipelineDeps {
   endpoint: LlmEndpoint;
   secret: string;
 }
+
+type ReportModelDeps = Pick<ReportPipelineDeps, "endpoint">;
 
 export function collapseViolations(violations: readonly ViolationSlice[]): ViolationSlice[] {
   const seen = new Set<string>();
@@ -243,38 +245,56 @@ function payloadOf(value: unknown, key?: string): unknown {
   return field;
 }
 
-type Attempted<T> = { kind: "ok"; value: T } | { kind: "failed"; reason: string };
-
 async function structuredAttempt<T>(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   profileName: ReportProfileName,
   input: string,
   lang: Lang,
   teacherId: string | null,
   parse: (payload: unknown) => T,
-): Promise<Attempted<T>> {
+  options: { signal?: AbortSignal; callAttempt?: number } = {},
+): Promise<StructuredResult<T>> {
+  const { signal, callAttempt = 1 } = options;
+  signal?.throwIfAborted();
   const profile = REPORT_PROFILES[profileName];
-  deps.endpoint.faux?.appendResponses([fauxReportScript]);
-  const result = await runStructured({
-    endpoint: deps.endpoint,
-    teacherId,
-    trafficClass: profile.trafficClass,
-    systemPrompt: instructionsFor(profile, lang),
-    input,
-    tool: profile.tool,
-    thinkingLevel: profile.thinkingLevel,
-    parse,
-  });
-  return result.kind === "ok" ? result : { kind: "failed", reason: result.reason };
+  const startedAt = Date.now();
+  const logFailure = (code: StructuredFailureReason | "request_failed") =>
+    console.error("[report] model call failed", {
+      stage: profileName,
+      callAttempt,
+      elapsedMs: Date.now() - startedAt,
+      code,
+    });
+  try {
+    deps.endpoint.faux?.appendResponses([fauxReportScript]);
+    const result = await runStructured({
+      endpoint: deps.endpoint,
+      teacherId,
+      trafficClass: profile.trafficClass,
+      systemPrompt: instructionsFor(profile, lang),
+      input,
+      tool: profile.tool,
+      thinkingLevel: profile.thinkingLevel,
+      parse,
+      signal,
+    });
+    if (result.kind === "failed") logFailure(result.reason);
+    return result;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    logFailure("request_failed");
+    throw new Error("report_model_request_failed");
+  }
 }
 
 export async function studentAnalysisOf(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   activity: { title: string; statement: string },
   transcript: string,
   spokenLines: number,
   teacherId: string | null,
   lang: Lang,
+  signal?: AbortSignal,
 ): Promise<StudentAnalysis | null> {
   if (!transcript.trim()) return null;
   for (let attempt = 0; attempt < gatewayConfig.report.studentAttempts; attempt += 1) {
@@ -289,15 +309,15 @@ export async function studentAnalysisOf(
         if (!citesSpokenLines(analysis, spokenLines)) throw new Error("report_turn_not_spoken");
         return analysis;
       },
+      { signal, callAttempt: attempt + 1 },
     );
     if (result.kind === "ok") return result.value;
-    console.error(`[report] student analysis attempt ${attempt + 1} failed: ${result.reason}`);
   }
   return null;
 }
 
 async function leveledJudgmentOf<T extends Record<string, Indicator>>(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   profileName: "student-indicators" | "student-engagement",
   schema: ZodType<T>,
   activity: { title: string; statement: string },
@@ -305,6 +325,7 @@ async function leveledJudgmentOf<T extends Record<string, Indicator>>(
   spokenLines: number,
   teacherId: string | null,
   lang: Lang,
+  signal?: AbortSignal,
 ): Promise<T | null> {
   if (!transcript.trim()) return null;
   for (let attempt = 0; attempt < gatewayConfig.report.studentAttempts; attempt += 1) {
@@ -319,20 +340,21 @@ async function leveledJudgmentOf<T extends Record<string, Indicator>>(
         if (!indicatorsCiteSpokenLines(judged, spokenLines)) throw new Error("report_indicator_turns_invalid");
         return judged;
       },
+      { signal, callAttempt: attempt + 1 },
     );
     if (result.kind === "ok") return result.value;
-    console.error(`[report] ${profileName} attempt ${attempt + 1} failed: ${result.reason}`);
   }
   return null;
 }
 
 export function studentIndicatorsOf(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   activity: { title: string; statement: string },
   transcript: string,
   spokenLines: number,
   teacherId: string | null,
   lang: Lang,
+  signal?: AbortSignal,
 ): Promise<ThinkingIndicators | null> {
   return leveledJudgmentOf(
     deps,
@@ -343,16 +365,18 @@ export function studentIndicatorsOf(
     spokenLines,
     teacherId,
     lang,
+    signal,
   );
 }
 
 export function studentEngagementOf(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   activity: { title: string; statement: string },
   transcript: string,
   spokenLines: number,
   teacherId: string | null,
   lang: Lang,
+  signal?: AbortSignal,
 ): Promise<Engagement | null> {
   return leveledJudgmentOf(
     deps,
@@ -363,11 +387,12 @@ export function studentEngagementOf(
     spokenLines,
     teacherId,
     lang,
+    signal,
   );
 }
 
 export async function openClassReportOf(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   input: string,
   teacherId: string | null,
   lang: Lang,
@@ -380,7 +405,7 @@ export async function openClassReportOf(
 }
 
 export async function plannedClassReportOf(
-  deps: ReportPipelineDeps,
+  deps: ReportModelDeps,
   plan: ReportAxesPlan,
   roster: string[],
   input: string,
@@ -412,19 +437,25 @@ export function renderedTranscriptsOf(
 }
 
 export async function judgeBatch<T>(
-  judge: (transcript: string, spokenLines: number, participantId: string) => Promise<T | null>,
+  judge: (transcript: string, spokenLines: number, participantId: string, signal: AbortSignal) => Promise<T | null>,
   batch: readonly { id: string }[],
   transcripts: Record<string, RawTranscript | null | undefined>,
   rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
 ): Promise<Record<string, T | null>> {
   const results: Record<string, T | null> = {};
-  await Promise.all(
-    batch.map(async (participant) => {
-      const transcript = rendered.get(participant.id)?.text ?? "";
-      const spokenLines = transcripts[participant.id]?.turns ?? 0;
-      results[participant.id] = await judge(transcript, spokenLines, participant.id);
-    }),
-  );
+  const controller = new AbortController();
+  const pending = batch.map(async (participant) => {
+    const transcript = rendered.get(participant.id)?.text ?? "";
+    const spokenLines = transcripts[participant.id]?.turns ?? 0;
+    results[participant.id] = await judge(transcript, spokenLines, participant.id, controller.signal);
+  });
+  try {
+    await Promise.all(pending);
+  } catch (error) {
+    controller.abort(new Error("report_batch_aborted"));
+    await Promise.allSettled(pending);
+    throw error;
+  }
   return results;
 }
 
