@@ -564,7 +564,7 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
 
 export async function activityAccessOf(c: Ctx, activityId: string): Promise<ActivityAccess> {
   const user = sessionUserOf(c);
-  const participant = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
+  const participant = await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
   if (user) {
     try {
       return await activityAccess(c.env.DB, activityId, { user, participant: null });

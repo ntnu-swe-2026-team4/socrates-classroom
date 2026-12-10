@@ -207,6 +207,9 @@ catalogs:
     '@hono/zod-validator':
       specifier: ^0.9.1
       version: 0.9.1
+    '@orpc/server':
+      specifier: ^1.17.3
+      version: 1.17.3
     agents:
       specifier: ^0.34.1
       version: 0.34.1
@@ -248,6 +251,12 @@ importers:
 
   apps/server:
     dependencies:
+      '@orpc/openapi':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
+      '@orpc/server':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
       '@socrates/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -278,7 +287,7 @@ importers:
         version: 2.0.0-beta.v.9(@types/node@26.6.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261101.1)
       '@cloudflare/vitest-plugin':
         specifier: ^1.4.12
-        version: 1.4.12(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+        version: 1.4.12(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261101.1
@@ -311,7 +320,7 @@ importers:
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       wrangler:
         specifier: ^4.156.1
         version: 4.156.1(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)
@@ -339,6 +348,12 @@ importers:
       '@fontsource-variable/noto-serif-tc':
         specifier: ^5.2.5
         version: 5.3.1
+      '@orpc/client':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)
       '@ricky0123/vad-web':
         specifier: ^0.0.31
         version: 0.0.31
@@ -484,7 +499,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/auth:
     dependencies:
@@ -512,7 +527,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/classroom:
     dependencies:
@@ -525,6 +540,9 @@ importers:
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
         version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
       '@socrates/agent':
         specifier: workspace:*
         version: link:../agent
@@ -552,10 +570,16 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/contract:
     dependencies:
+      '@orpc/contract':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/openapi':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -574,7 +598,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/dialogue:
     dependencies:
@@ -590,6 +614,9 @@ importers:
       '@earendil-works/pi-schema':
         specifier: 'catalog:'
         version: 1.6.1
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
       '@socrates/agent':
         specifier: workspace:*
         version: link:../agent
@@ -620,7 +647,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/gateway:
     dependencies:
@@ -648,7 +675,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/lib:
     dependencies:
@@ -673,7 +700,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:
 
@@ -1680,6 +1707,63 @@ packages:
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
 
+  '@orpc/client@1.17.3':
+    resolution: {integrity: sha512-6vGRv0f+fXoSxOg0vDtHcYzpHJKgifHN0ftwKx47FY6xxfWbMJBYj9EUJ2dYWI6FAbLIzvLZ8G/8MDawJ0Usiw==}
+
+  '@orpc/contract@1.17.3':
+    resolution: {integrity: sha512-NVahBy1pnzJLSr+ZMh4kkgUvzr2mtYnxO2pN/nyB4bVhb5t07EoxUfKK3mVZhCRhs2Z4ZcUtUCl7b/nYSHG+mA==}
+
+  '@orpc/interop@1.17.3':
+    resolution: {integrity: sha512-96imTWU5/bCmLJtK4cdJ0k7i9ZHGu4tX/yWAOhNG6m+LKGqUUUQGif6s0X1+xob57ZVfcMhLcgS947yLGWtvHw==}
+
+  '@orpc/openapi-client@1.17.3':
+    resolution: {integrity: sha512-7ht9SPP1RglLyJ7hV3YJES66k9LypaGCsng+UiXTQm4k2fuiH/YVW+qnyIwcMt+S0PRV71cd62AdQpVVxpmOFw==}
+
+  '@orpc/openapi@1.17.3':
+    resolution: {integrity: sha512-SwdtPcJ/iXXGQuQ1JXwFcbFUL1h43vgR4V74JI8MoZGqHFLRYQAMThZy5Ugf6WsNb5oAlBOKb0hymWs30c4kXQ==}
+
+  '@orpc/server@1.17.3':
+    resolution: {integrity: sha512-mIVI7kJ82Qv49m/Zf4sctaRn+mZaEVJf/IWbsGAszK3Oqek0jg+AKDV1g1uBVx2mFDJ2cmKcP1du1FRAqMmuQg==}
+    peerDependencies:
+      crossws: '>=0.3.4'
+      ws: '>=8.18.1'
+    peerDependenciesMeta:
+      crossws:
+        optional: true
+      ws:
+        optional: true
+
+  '@orpc/shared@1.17.3':
+    resolution: {integrity: sha512-vwWARrgFyaNkSNUfQL14np3GSMlfeaecbPsKhPo8diDfGo04aSuuznJeKGzim3w9FL0lS1cRjTsyO9KwlLJ6Kw==}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.9.0'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
+  '@orpc/standard-server-aws-lambda@1.17.3':
+    resolution: {integrity: sha512-O7REcSrANaLTspH2QSbj3YLZGknS/NlKvugHTBppalg1SSnrllJuUVmtJoWy9P7MMCnOPJh362giLjJ/KulXow==}
+
+  '@orpc/standard-server-fastify@1.17.3':
+    resolution: {integrity: sha512-Un65odkfuHxyp9g8NLi1gbIAj2+QLHqpneZBt9yrQ91fwf6E/IiLxeoIfjBHyoMpQcHkG+LljzquLSmjy3AcwA==}
+    peerDependencies:
+      fastify: '>=5.6.1'
+    peerDependenciesMeta:
+      fastify:
+        optional: true
+
+  '@orpc/standard-server-fetch@1.17.3':
+    resolution: {integrity: sha512-WyA/FQIuHZKh3rAb0Vsy/xc12KTjmo7H63F+dwNyfrMEM6byWEfHm9Yh/w2ynOFP8GRnfUQrIKv5oKMWMJpvTA==}
+
+  '@orpc/standard-server-node@1.17.3':
+    resolution: {integrity: sha512-1/oC1kgM+FQmQVTQmzhQ0wLCE/+QUuk7gEwhuLZdtLHTPOcuNY++39sS+9AWQj+/1jKzn+3EHmUjeQjcdw/YpQ==}
+
+  '@orpc/standard-server-peer@1.17.3':
+    resolution: {integrity: sha512-Co7fI7XaOdZqcAAlbpPfMxiyWr7qRXY0wS/3bKZqi752R3IHpAjzqR0lo1ueOX8BGRgeFSnr8BUexJ9jw6VvZA==}
+
+  '@orpc/standard-server@1.17.3':
+    resolution: {integrity: sha512-Tsi2+q0wliCRsZbwIlUjXkd9emscNisYESgXq7MNDHpni1NJLMMHFL+1HdIV3/EC1v6bMm3fG68GyWKzETi5TQ==}
+
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
 
@@ -2003,6 +2087,9 @@ packages:
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
+
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -2974,6 +3061,9 @@ packages:
     resolution: {integrity: sha512-+DWg8jCJG2TEnpy7kOm/7/AxaYoaRbjVB4LFZLySZlWn8exGs3A4OLJR966cVvU26N7X9TWxl+Jsw7dzAqKT6g==}
     engines: {node: '>=16'}
 
+  json-schema-typed@8.0.2:
+    resolution: {integrity: sha512-fQhoXdcvc3V28x7C7BMs4P5+kNlgUURe2jmUT1T//oBRMDrqy1QPelJimwZGo7Hg9VPV3EQV5Bnq4hbFy2vetA==}
+
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
@@ -3532,6 +3622,9 @@ packages:
       zod:
         optional: true
 
+  openapi-types@12.1.3:
+    resolution: {integrity: sha512-N4YtSYJqghVu4iek2ZUvcN/0aqH1kRDuNqzcycDxhOUpg7GdvLa2F3DgS6yBNhInhv2r/6I0Flkn7CqL8+nIcw==}
+
   oxc-transform-react@0.152.0:
     resolution: {integrity: sha512-CAx+SKDU4uSOmQnyn7daMj/v/h8tF3fnaUMi4yImKAARPnXV0BieHe/qw1LTcK4KlnIuAhpfUJfSfNKIBh8HqQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3663,6 +3756,10 @@ packages:
   quickjs-wasi@3.6.2:
     resolution: {integrity: sha512-FCqGtGOrMgzUiIrMNMA2YnsOxCNwo31dzqXvclXUC6xeT35NJLKXQJsvbeCTjvoFAwZgEAPg8U6+KAPDGXn8Mg==}
 
+  radash@12.1.1:
+    resolution: {integrity: sha512-h36JMxKRqrAxVD8201FrCpyeNuUY9Y5zZwujr20fFO77tpUtGa6EZzfKw/3WaiBX95fq7+MpsuMLNdSnORAwSA==}
+    engines: {node: '>=14.18.0'}
+
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
@@ -3719,6 +3816,9 @@ packages:
     resolution: {integrity: sha512-bWvlMpFKiTfDKfnK7FC2MPgPeWCf/Kpwsq49ApdW+FQaBZb6O6dZ4MAPbPUjp7hYQrw/RobqCzn64BRrQecGHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  rou3@0.7.12:
+    resolution: {integrity: sha512-iFE4hLDuloSWcD7mjdCDhx2bKcIsYbtOTpfH5MHHLSKMOUyjqQXTeZVa289uuwEGEKFoE/BAPbhaU4B774nceg==}
 
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
@@ -3804,6 +3904,10 @@ packages:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
 
+  tagged-tag@1.0.0:
+    resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
+    engines: {node: '>=20'}
+
   tailwind-merge@3.7.0:
     resolution: {integrity: sha512-XPPUyAc+cvspz3lHTcR/QgPfW2A0lv/xQNIjX3HGhLR+Nq2lHaLq5MtTesHn8GUr3W3DguT2KT5x3NVgRtYwmA==}
 
@@ -3860,6 +3964,10 @@ packages:
   turbo@2.11.13:
     resolution: {integrity: sha512-2EZ8StW6tqaj71HGF60oUOmJrPQHidmZ5dcwv2VORofya9JthVrfZhxbzRMx/QxjPwYi754i2h5RFsZSDzpnaQ==}
     hasBin: true
+
+  type-fest@5.10.0:
+    resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
+    engines: {node: '>=20'}
 
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
@@ -4724,12 +4832,12 @@ snapshots:
       - utf-8-validate
       - workerd
 
-  '@cloudflare/vitest-plugin@1.4.12(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))':
+  '@cloudflare/vitest-plugin@1.4.12(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.2
       miniflare: 5.20261101.0-beta(@types/node@26.6.6)
-      vitest: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vitest: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       wrangler: 4.156.1(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)
       zod: 4.6.6
     transitivePeerDependencies:
@@ -4949,8 +5057,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@exodus/bytes@1.16.0': {}
 
   '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
     optionalDependencies:
@@ -5179,6 +5285,123 @@ snapshots:
 
   '@opentelemetry/api@1.10.0': {}
 
+  '@orpc/client@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fetch': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-peer': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/contract@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@standard-schema/spec': 1.1.0
+      openapi-types: 12.1.3
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/interop@1.17.3': {}
+
+  '@orpc/openapi-client@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/openapi@1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)':
+    dependencies:
+      '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/interop': 1.17.3
+      '@orpc/openapi-client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/server': 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      json-schema-typed: 8.0.2
+      rou3: 0.7.12
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - crossws
+      - fastify
+      - ws
+
+  '@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)':
+    dependencies:
+      '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/interop': 1.17.3
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-aws-lambda': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fastify': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fetch': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-node': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-peer': 1.17.3(@opentelemetry/api@1.10.0)
+      cookie: 1.1.1
+    optionalDependencies:
+      ws: 8.21.0
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - fastify
+
+  '@orpc/shared@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      radash: 12.1.1
+      type-fest: 5.10.0
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+
+  '@orpc/standard-server-aws-lambda@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fetch': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-node': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/standard-server-fastify@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-node': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/standard-server-fetch@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/standard-server-node@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fetch': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/standard-server-peer@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/standard-server@1.17.3(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
   '@oxc-project/types@0.156.0': {}
 
   '@oxc-transform-react/binding-android-arm-eabi@0.152.0':
@@ -5378,6 +5601,8 @@ snapshots:
   '@speed-highlight/core@1.2.24': {}
 
   '@stablelib/base64@1.0.1': {}
+
+  '@standard-schema/spec@1.1.0': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:
@@ -5908,13 +6133,6 @@ snapshots:
 
   data-uri-to-buffer@4.0.1: {}
 
-  data-urls@8.0.0:
-    dependencies:
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   data-urls@8.0.0(@noble/hashes@2.4.0):
     dependencies:
       whatwg-mimetype: 5.0.0
@@ -6131,12 +6349,6 @@ snapshots:
 
   hono@4.13.16: {}
 
-  html-encoding-sniffer@7.0.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
     dependencies:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
@@ -6205,31 +6417,6 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@30.1.3:
-    dependencies:
-      '@asamuzakjp/css-color': 7.1.9
-      '@asamuzakjp/dom-selector': 10.0.5
-      '@bramus/specificity': 2.4.3
-      '@csstools/css-syntax-patches-for-csstree': 1.1.16(css-tree@3.2.1)
-      '@exodus/bytes': 1.16.0
-      css-tree: 3.2.1
-      data-urls: 8.0.0
-      decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
-      is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.5.3
-      parse5: 8.1.0
-      saxes: 6.0.0
-      tough-cookie: 6.1.0
-      undici: 8.12.4
-      w3c-xmlserializer: 6.0.0
-      webidl-conversions: 8.0.1
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
-      xml-name-validator: 5.0.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   jsdom@30.1.3(@noble/hashes@2.4.0):
     dependencies:
       '@asamuzakjp/css-color': 7.1.9
@@ -6265,6 +6452,8 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.10
       ts-algebra: 2.0.0
+
+  json-schema-typed@8.0.2: {}
 
   json5@2.2.3: {}
 
@@ -6852,6 +7041,8 @@ snapshots:
       ws: 8.21.0
       zod: 4.6.6
 
+  openapi-types@12.1.3: {}
+
   oxc-transform-react@0.152.0:
     optionalDependencies:
       '@oxc-transform-react/binding-android-arm-eabi': 0.152.0
@@ -7000,6 +7191,8 @@ snapshots:
 
   quickjs-wasi@3.6.2: {}
 
+  radash@12.1.1: {}
+
   react-dom@19.3.1(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -7094,6 +7287,8 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.2.16
       '@rolldown/binding-win32-x64-msvc': 1.2.16
 
+  rou3@0.7.12: {}
+
   safe-buffer@5.2.1: {}
 
   sax@1.6.1: {}
@@ -7187,6 +7382,8 @@ snapshots:
 
   supports-color@10.2.2: {}
 
+  tagged-tag@1.0.0: {}
+
   tailwind-merge@3.7.0: {}
 
   tailwindcss@4.3.3: {}
@@ -7234,6 +7431,10 @@ snapshots:
       '@turbo/linux-arm64': 2.11.13
       '@turbo/windows-64': 2.11.13
       '@turbo/windows-arm64': 2.11.13
+
+  type-fest@5.10.0:
+    dependencies:
+      tagged-tag: 1.0.0
 
   typescript@7.0.2:
     optionalDependencies:
@@ -7379,29 +7580,6 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.0(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.2
-      tinyexec: 1.3.1
-      tinyglobby: 0.2.17
-      vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
-      '@types/node': 26.6.6
-      jsdom: 30.1.3
-    transitivePeerDependencies:
-      - msw
-
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
@@ -7413,14 +7591,6 @@ snapshots:
   webpack-virtual-modules@0.6.2: {}
 
   whatwg-mimetype@5.0.0: {}
-
-  whatwg-url@17.3.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      tr46: 7.0.0
-      webidl-conversions: 8.0.1
-    transitivePeerDependencies:
-      - '@noble/hashes'
 
   whatwg-url@17.3.0(@noble/hashes@2.4.0):
     dependencies:

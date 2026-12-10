@@ -27,7 +27,51 @@ const REAUTH_PATH = "/api";
 
 export type { Session, SessionLookup, SessionStart } from "./session-types";
 
-export function cookieValue(header: string, name: string): string | undefined {
+/** Minimal cookie capability for session-state transitions: handlers write
+ * cookies through this sink instead of a transport-specific context, so the
+ * same functions serve the Hono shell and the oRPC handler. */
+export interface CookieOptions {
+  readonly maxAge?: number;
+  readonly path?: string;
+  readonly sameSite?: "Strict" | "Lax" | "None";
+  readonly httpOnly?: boolean;
+  readonly secure?: boolean;
+}
+
+export interface CookieSink {
+  set(name: string, value: string, options: CookieOptions): void;
+  delete(name: string, options: CookieOptions): void;
+}
+
+export function serializeSetCookie(name: string, value: string, options: CookieOptions): string {
+  const parts = [`${name}=${value}`];
+  if (options.maxAge !== undefined) parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
+  if (options.path) parts.push(`Path=${options.path}`);
+  if (options.sameSite) parts.push(`SameSite=${options.sameSite}`);
+  if (options.httpOnly) parts.push("HttpOnly");
+  if (options.secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
+export function headersCookieSink(headers: Headers): CookieSink {
+  return {
+    set: (name, value, options) => headers.append("Set-Cookie", serializeSetCookie(name, value, options)),
+    delete: (name, options) => headers.append("Set-Cookie", serializeSetCookie(name, "", { ...options, maxAge: 0 })),
+  };
+}
+
+/** Cookie-writing adapter for a Hono context of any shape: Hono's cookie
+ * helpers only need the shape-erased context. */
+export function contextCookieSink(c: { env: unknown }): CookieSink {
+  const raw = c as Context;
+  return {
+    set: (name, value, options) => setCookie(raw, name, value, options),
+    delete: (name, options) => deleteCookie(raw, name, options),
+  };
+}
+
+export function cookieValue(header: string | undefined, name: string): string | undefined {
+  if (header === undefined) return undefined;
   return header
     .split(";")
     .map((part) => part.trim())
@@ -47,9 +91,14 @@ export interface SessionEnv {
   DB: Db;
 }
 
-export function secureCookie(c: { env: { ENVIRONMENT?: string }; req: { url: string } }): boolean {
-  if (c.env.ENVIRONMENT !== "dev") return true;
-  const url = new URL(c.req.url);
+export interface CookieScope {
+  env: { AUTH_SECRET?: string; ENVIRONMENT?: string };
+  req: { url: string };
+}
+
+export function secureCookie(scope: CookieScope): boolean {
+  if (scope.env.ENVIRONMENT !== "dev") return true;
+  const url = new URL(scope.req.url);
   const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
   return url.protocol !== "http:" || !loopback;
 }
@@ -185,46 +234,48 @@ interface ReauthClaims {
   exp: number;
 }
 
-export async function issueReauth<E extends SessionCtxBase>(
-  c: Context<E>,
+export async function issueReauth(
+  scope: CookieScope,
+  sink: CookieSink,
   userId: string,
   version: number,
   expiresAt: number,
 ): Promise<void> {
   const claims: ReauthClaims = { purpose: "reauth", uid: userId, ver: version, exp: expiresAt };
   const payload = b64url(encoder.encode(JSON.stringify(claims)));
-  const sig = await sign(payload, await purposeSecret(c, "reauth"));
+  const sig = await sign(payload, await purposeSecret(scope, "reauth"));
   const maxAge = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
-  setCookie(c, REAUTH_COOKIE, `${payload}.${sig}`, {
+  sink.set(REAUTH_COOKIE, `${payload}.${sig}`, {
     httpOnly: true,
     sameSite: "Lax",
     path: REAUTH_PATH,
     maxAge,
-    secure: secureCookie(c),
+    secure: secureCookie(scope),
   });
 }
 
-export async function startReauth<E extends SessionCtxBase>(
-  c: Context<E>,
+export async function startReauth(
+  scope: CookieScope,
+  sink: CookieSink,
   userId: string,
   version: number,
 ): Promise<number> {
   const expiresAt = Date.now() + REAUTH_TTL_SECONDS * 1000;
-  await issueReauth(c, userId, version, expiresAt);
+  await issueReauth(scope, sink, userId, version, expiresAt);
   return expiresAt;
 }
 
-export function endReauth<E extends SessionCtxBase>(c: Context<E>): void {
-  deleteCookie(c, REAUTH_COOKIE, { path: REAUTH_PATH });
+export function endReauth(sink: CookieSink): void {
+  sink.delete(REAUTH_COOKIE, { path: REAUTH_PATH });
 }
 
-export async function readReauth<E extends SessionCtxBase>(
-  c: Context<E>,
+export async function readReauth(
+  scope: SecretCtx,
+  token: string | undefined,
 ): Promise<{ uid: string; ver: number; exp: number } | null> {
-  const token = getCookie(c, REAUTH_COOKIE);
   return openToken(
     token,
-    async (payload) => sign(payload, await purposeSecret(c, "reauth")),
+    async (payload) => sign(payload, await purposeSecret(scope, "reauth")),
     (decoded) => {
       if (decoded.purpose !== "reauth" || typeof decoded.uid !== "string" || typeof decoded.ver !== "number") {
         return null;
@@ -240,7 +291,7 @@ export async function requireReauth<E extends SessionCtxBase>(
 ): Promise<{ exp: number; version: number }> {
   const user = sessionUserOf(c);
   const version = sessionVersionOf(c);
-  const claims = await readReauth(c);
+  const claims = await readReauth(c, getCookie(c, REAUTH_COOKIE));
   if (!user || version === null || !claims || claims.uid !== user.id || claims.ver !== version) {
     fail(403, "reauth_required");
   }
@@ -393,30 +444,26 @@ export async function requireAccountState(db: Db, userId: string): Promise<Accou
   return state;
 }
 
-export async function resumeSession<E extends SessionCtxBase>(
-  c: Context<E>,
-  user: User,
-  version: number,
-): Promise<void> {
-  const token = await issueSessionToken(c, user, version);
-  setCookie(c, SESSION_COOKIE, token, {
+export async function resumeSession(scope: CookieScope, sink: CookieSink, user: User, version: number): Promise<void> {
+  const token = await issueSessionToken(scope, user, version);
+  sink.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "Lax",
     path: "/",
     maxAge: SESSION_DAYS * 86400,
-    secure: secureCookie(c),
+    secure: secureCookie(scope),
   });
 }
 
-export async function startSession<E extends SessionCtxBase>(c: Context<E>, user: User): Promise<SessionStart> {
-  const state = await accountState(c.env.DB, user.id);
+export async function startSession(db: Db, scope: CookieScope, sink: CookieSink, user: User): Promise<SessionStart> {
+  const state = await accountState(db, user.id);
   if (!state) return { kind: "user_missing" };
-  await resumeSession(c, user, state.version);
+  await resumeSession(scope, sink, user, state.version);
   return { kind: "started", version: state.version };
 }
 
-export function endSession<E extends SessionCtxBase>(c: Context<E>): void {
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+export function endSession(sink: CookieSink): void {
+  sink.delete(SESSION_COOKIE, { path: "/" });
 }
 
 interface ParticipantClaims {
@@ -430,8 +477,9 @@ export interface ParticipantIdentity {
   participantId: string;
 }
 
-export async function startParticipantSession<E extends SessionCtxBase>(
-  c: Context<E>,
+export async function startParticipantSession(
+  scope: CookieScope,
+  sink: CookieSink,
   activityId: string,
   participantId: string,
 ): Promise<void> {
@@ -441,23 +489,23 @@ export async function startParticipantSession<E extends SessionCtxBase>(
     exp: Date.now() + PARTICIPANT_DAYS * 864e5,
   };
   const payload = b64url(encoder.encode(JSON.stringify(claims)));
-  const sig = await sign(payload, secretOf(c));
-  setCookie(c, PARTICIPANT_COOKIE, `${payload}.${sig}`, {
+  const sig = await sign(payload, secretOf(scope));
+  sink.set(PARTICIPANT_COOKIE, `${payload}.${sig}`, {
     httpOnly: true,
     sameSite: "Lax",
     path: "/",
     maxAge: PARTICIPANT_DAYS * 86400,
-    secure: secureCookie(c),
+    secure: secureCookie(scope),
   });
 }
 
 export async function lookupParticipant(
-  env: { AUTH_SECRET?: string },
+  scope: { env: { AUTH_SECRET?: string } },
   token: string | undefined,
 ): Promise<ParticipantIdentity | null> {
   return openToken(
     token,
-    (payload) => sign(payload, secretOf({ env })),
+    (payload) => sign(payload, secretOf(scope)),
     (decoded) => {
       if (typeof decoded.aid !== "string" || typeof decoded.pid !== "string" || typeof decoded.exp !== "number") {
         return null;
@@ -493,29 +541,30 @@ export async function issueGuestSoloToken(
   return { token: `${payload}.${sig}`, expiresAt };
 }
 
-export async function startGuestSoloSession<E extends SessionCtxBase>(
-  c: Context<E>,
+export async function startGuestSoloSession(
+  scope: CookieScope,
+  sink: CookieSink,
   guestId: string,
   threadId: string,
 ): Promise<GuestSoloIdentity> {
-  const { token, expiresAt } = await issueGuestSoloToken(c, guestId, threadId);
-  setCookie(c, GUEST_SOLO_COOKIE, token, {
+  const { token, expiresAt } = await issueGuestSoloToken(scope, guestId, threadId);
+  sink.set(GUEST_SOLO_COOKIE, token, {
     httpOnly: true,
     sameSite: "Lax",
     path: "/",
     maxAge: GUEST_SOLO_HOURS * 3600,
-    secure: secureCookie(c),
+    secure: secureCookie(scope),
   });
   return { guestId, threadId, expiresAt };
 }
 
 export async function lookupGuestSolo(
-  env: { AUTH_SECRET?: string },
+  scope: { env: { AUTH_SECRET?: string } },
   token: string | undefined,
 ): Promise<GuestSoloIdentity | null> {
   return openToken(
     token,
-    async (payload) => sign(payload, await purposeSecret({ env }, "guest_solo")),
+    async (payload) => sign(payload, await purposeSecret(scope, "guest_solo")),
     (decoded) => {
       if (
         decoded.purpose !== "guest_solo" ||
@@ -533,8 +582,8 @@ export async function lookupGuestSolo(
   );
 }
 
-export function endGuestSoloSession<E extends SessionCtxBase>(c: Context<E>): void {
-  deleteCookie(c, GUEST_SOLO_COOKIE, { path: "/" });
+export function endGuestSoloSession(sink: CookieSink): void {
+  sink.delete(GUEST_SOLO_COOKIE, { path: "/" });
 }
 
 // OWASP recommends 600k PBKDF2-SHA256 iterations; Workers CPU limits make

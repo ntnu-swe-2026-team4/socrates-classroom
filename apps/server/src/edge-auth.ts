@@ -126,14 +126,14 @@ async function guestPrincipal(request: Request, env: Env, route: UpgradeRoute): 
   if (route.className === "SoloChat") {
     const thread = parseSoloThreadName(route.name);
     if (thread?.kind !== "guest") return null;
-    const held = await lookupGuestSolo(env, cookieValue(cookie, GUEST_SOLO_COOKIE));
+    const held = await lookupGuestSolo({ env }, cookieValue(cookie, GUEST_SOLO_COOKIE));
     if (!held || held.guestId !== thread.guestId || held.threadId !== thread.threadId) return null;
     return { kind: "guest", grantedFor: route.name };
   }
   if (route.className !== "Chat") return null;
   const thread = parseChatThreadName(route.name);
   if (!thread) return null;
-  const held = await lookupParticipant(env, cookieValue(cookie, PARTICIPANT_COOKIE));
+  const held = await lookupParticipant({ env }, cookieValue(cookie, PARTICIPANT_COOKIE));
   if (!held || held.activityId !== thread.activityId || held.participantId !== thread.participantId) return null;
   const participant = await participantOf(env.DB, thread.activityId, thread.participantId);
   if (participant?.kind !== "guest" || participant.user_id !== null) return null;

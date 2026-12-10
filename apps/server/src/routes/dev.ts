@@ -2,7 +2,7 @@ import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { DevLoginInputSchema, type DevAccount, type User } from "@socrates/contract";
 import { all, one, run } from "@socrates/lib/d1";
-import { startSession } from "@socrates/lib/session";
+import { contextCookieSink, startSession } from "@socrates/lib/session";
 import { fail, validateJson } from "@socrates/lib/http";
 import type { AppEnv, Ctx } from "../env";
 import { FIXTURE_ACCOUNTS, FIXTURE_PASSWORD } from "../seed";
@@ -102,7 +102,7 @@ export function devRoutes() {
         isAdmin: row.is_admin === 1,
         emailVerified: row.email_verified_at !== null,
       };
-      await startSession(c, user);
+      await startSession(c.env.DB, c, contextCookieSink(c), user);
       return c.json(user);
     });
 }

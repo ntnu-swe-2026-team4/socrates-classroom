@@ -1,0 +1,72 @@
+import { z } from "zod";
+import { TopicSchema } from "../../index";
+
+const page = (item: z.ZodType, cursor: z.ZodType = z.string().nullable()) =>
+  z.object({ items: z.array(item), nextCursor: cursor });
+
+const RosterMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  joinedAt: z.string(),
+});
+
+export const MembersPageSchema = z.object({
+  teacher: z.object({ id: z.string(), name: z.string() }),
+  items: z.array(RosterMemberSchema),
+  nextCursor: z.string().nullable(),
+});
+
+const ListedActivitySchema = z.object({
+  id: z.string(),
+  mode: z.enum(["live", "test"]),
+  topicTitle: z.string(),
+  createdAt: z.string(),
+  finishedAt: z.string().nullable(),
+});
+
+export const ListedActivityPageSchema = page(ListedActivitySchema);
+
+const ContentItemSchema = z.object({
+  id: z.string(),
+  body: z.string(),
+  authorId: z.string().nullable(),
+  authorName: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const ContentPageSchema = page(ContentItemSchema);
+
+const ClassroomInviteMetadataSchema = z.object({
+  id: z.string(),
+  classroomId: z.string(),
+  activityId: z.string().nullable(),
+  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
+  createdAt: z.string(),
+  expiresAt: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+});
+
+export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({
+  token: z.string(),
+  url: z.string(),
+});
+
+export const ClassroomInviteMetadataPageSchema = page(ClassroomInviteMetadataSchema);
+
+export const ClassroomInvitePreviewSchema = z.object({
+  classroomId: z.string(),
+  classroomName: z.string(),
+  activityId: z.string().nullable(),
+  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
+  expiresAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  topic: TopicSchema.nullable(),
+});
+
+export const ClassroomInviteRedeemedSchema = z.object({
+  classroomId: z.string(),
+  activityId: z.string(),
+  participantId: z.string(),
+  displayName: z.string(),
+  kind: z.enum(["guest", "member"]),
+});

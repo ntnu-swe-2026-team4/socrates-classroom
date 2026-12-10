@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import { JoinInputSchema, type JoinResult } from "@socrates/contract";
 import { one, run } from "@socrates/lib";
-import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
+import { PARTICIPANT_COOKIE, contextCookieSink, lookupParticipant, startParticipantSession } from "@socrates/lib";
 import {
   enforceIpLimit,
   fail,
@@ -92,11 +92,11 @@ export function joinRoutes() {
         return c.json(payload);
       }
 
-      const held = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
+      const held = await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
       if (held?.activityId === activityId) {
         const participant = await participantOf(c.env.DB, activityId, held.participantId);
         if (participant && participant.user_id === null) {
-          await startParticipantSession(c, activityId, participant.id);
+          await startParticipantSession(c, contextCookieSink(c), activityId, participant.id);
           const payload: JoinResult = { kind: "guest", activityId, participantId: participant.id };
           return c.json(payload);
         }
@@ -106,7 +106,7 @@ export function joinRoutes() {
       const name = input.name?.trim();
       if (!name) fail(422, "validation");
       const participant = await createGuestParticipant(c.env.DB, activityId, name, nowIso());
-      await startParticipantSession(c, activityId, participant.id);
+      await startParticipantSession(c, contextCookieSink(c), activityId, participant.id);
       const payload: JoinResult = { kind: "guest", activityId, participantId: participant.id };
       return c.json(payload);
     });

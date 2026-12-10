@@ -37,6 +37,7 @@ import {
   one,
   run,
   DUMMY_HASH,
+  contextCookieSink,
   emailVerifyBinding,
   emailChangeCancelBinding,
   endReauth,
@@ -74,6 +75,7 @@ import {
   newId,
   nowIso,
   rateLimit,
+  REAUTH_COOKIE,
   requireUser,
   sessionUserOf,
   sessionVersionOf,
@@ -352,8 +354,8 @@ async function failUnbind(db: ParticipantDb, userId: string, method: "email" | O
  * row (requireAccountState), never a defaulted read. */
 async function resumeSessionWithReauth(c: Ctx, user: User, expiresAt: number): Promise<void> {
   const state = await requireAccountState(c.env.DB, user.id);
-  await resumeSession(c, user, state.version);
-  await issueReauth(c, user.id, state.version, expiresAt);
+  await resumeSession(c, contextCookieSink(c), user, state.version);
+  await issueReauth(c, contextCookieSink(c), user.id, state.version, expiresAt);
 }
 
 export function authRoutes(ports: IdentityPorts) {
@@ -542,8 +544,8 @@ export function authRoutes(ports: IdentityPorts) {
       if (!updated.meta.changes) fail(409, "conflict");
       await ports.revokeUserSessions(c.env, user.id);
       const state = await requireAccountState(c.env.DB, user.id);
-      await resumeSession(c, user, state.version);
-      endReauth(c);
+      await resumeSession(c, contextCookieSink(c), user, state.version);
+      endReauth(contextCookieSink(c));
       return c.body(null, 204);
     })
     .post("/me/email/change", rateLimit("email-change", 10), validateJson(EmailChangeInputSchema), async (c) => {
@@ -695,7 +697,7 @@ export function authRoutes(ports: IdentityPorts) {
           if (row.disabled_at !== null) fail(403, "account_disabled");
           if (emailMethodOf(row).kind === "unverified" && row.has_identity === 1) fail(403, "email_unverified");
           const user = toUser(row);
-          const start = await startSession(c, user);
+          const start = await startSession(c.env.DB, c, contextCookieSink(c), user);
           if (start.kind === "user_missing") fail(401, "unauthorized");
           return c.json(user);
         },
@@ -779,7 +781,8 @@ export function authRoutes(ports: IdentityPorts) {
       await ports.ensureParticipant(c.env.DB, classroom.current_activity_id, user, at);
       // startSession reads the version fresh from the account row (after the
       // takeover bump), so a concurrent bump can never invalidate the token.
-      if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
+      if ((await startSession(c.env.DB, c, contextCookieSink(c), user)).kind === "user_missing")
+        fail(500, "internal_error");
       return c.json(user);
     })
     .post("/auth/signup", rateLimit("register", 10), validateJson(SignupInputSchema), async (c) => {
@@ -809,7 +812,8 @@ export function authRoutes(ports: IdentityPorts) {
       }
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
-      if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
+      if ((await startSession(c.env.DB, c, contextCookieSink(c), user)).kind === "user_missing")
+        fail(500, "internal_error");
       return c.json(user);
     })
     .post("/auth/email/verify", rateLimit("email-verify", 30), validateJson(EmailVerifyInputSchema), async (c) => {
@@ -881,7 +885,8 @@ export function authRoutes(ports: IdentityPorts) {
       if (pending.intent === "login") {
         const user = await userForIdentity(c, provider, profile);
         if (!user) return failed("account_disabled");
-        if ((await startSession(c, user)).kind === "user_missing") return failed("oauth_failed");
+        if ((await startSession(c.env.DB, c, contextCookieSink(c), user)).kind === "user_missing")
+          return failed("oauth_failed");
         return c.redirect(OAUTH_SUCCESS_PATH, 302);
       }
       const sessionUser = sessionUserOf(c);
@@ -896,7 +901,7 @@ export function authRoutes(ports: IdentityPorts) {
       );
       if (pending.intent === "reauth") {
         if (bound?.user_id !== sessionUser.id) return failed("reauth_identity_mismatch");
-        await startReauth(c, sessionUser.id, version);
+        await startReauth(c, contextCookieSink(c), sessionUser.id, version);
         return c.redirect(returnToUrl(safeReturnTo(returnTo), { reauth: "ok" }), 302);
       }
       if (bound && bound.user_id !== sessionUser.id) return failed("identity_taken");
@@ -917,8 +922,8 @@ export function authRoutes(ports: IdentityPorts) {
       return c.redirect(returnToUrl(safeReturnTo(returnTo), { linked: provider }), 302);
     })
     .post("/auth/logout", (c) => {
-      endSession(c);
-      endReauth(c);
+      endSession(contextCookieSink(c));
+      endReauth(contextCookieSink(c));
       return c.body(null, 204);
     })
     .post("/auth/reauth/password", rateLimit("reauth", 10), validateJson(ReauthPasswordInputSchema), async (c) => {
@@ -932,7 +937,7 @@ export function authRoutes(ports: IdentityPorts) {
       );
       if (!row?.password_hash) fail(409, "password_not_set");
       if (!(await verifyPassword(c.req.valid("json").password, row.password_hash))) fail(401, "invalid_credentials");
-      const expiresAt = await startReauth(c, user.id, version);
+      const expiresAt = await startReauth(c, contextCookieSink(c), user.id, version);
       return c.json({ expiresAt: new Date(expiresAt).toISOString() } satisfies ReauthResult);
     })
     .post(
@@ -983,7 +988,7 @@ export function authRoutes(ports: IdentityPorts) {
         "SELECT provider, email, created_at FROM user_identities WHERE user_id = $id ORDER BY created_at",
         { id: user.id },
       );
-      const reauth = await readReauth(c);
+      const reauth = await readReauth({ env: c.env }, getCookie(c, REAUTH_COOKIE));
       const active = reauth && version !== null && reauth.uid === user.id && reauth.ver === version;
       const emailMethod = row ? emailMethodOf(row) : null;
       const hasEmailMethod = emailMethod !== null && emailMethod.kind !== "none";

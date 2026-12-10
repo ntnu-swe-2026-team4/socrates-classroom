@@ -147,6 +147,16 @@ export async function enforceIpLimit<E extends RateLimitEnv>(c: Context<E>, scop
   if (!(await allowIp(c, ip, scope, limit))) fail(429, "rate_limited");
 }
 
+export async function enforceIpLimitByHeader(
+  limiter: RateLimiterBindings,
+  ip: string | undefined,
+  scope: string,
+  limit = 30,
+): Promise<void> {
+  if (!ip) return;
+  if (!(await allowIpByEnv(limiter, ip, scope, limit))) fail(429, "rate_limited");
+}
+
 export function enforceUserLimit<E extends RequestVars & RateLimitEnv>(
   key: string,
   limit: number,
@@ -155,6 +165,15 @@ export function enforceUserLimit<E extends RequestVars & RateLimitEnv>(
     if (!(await allowUser(c, requireUser(c).id, key, limit))) fail(429, "rate_limited");
     await next();
   };
+}
+
+export async function enforceUserLimitById(
+  limiter: RateLimiterBindings,
+  userId: string,
+  scope: string,
+  limit: number,
+): Promise<void> {
+  if (!(await allowUserByEnv(limiter, userId, scope, limit))) fail(429, "rate_limited");
 }
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -182,11 +201,15 @@ async function allowIp<E extends RateLimitEnv>(
   scope: string,
   limit: number,
 ): Promise<boolean> {
+  return allowIpByEnv(c.env, ip, scope, limit);
+}
+
+async function allowIpByEnv(bindings: RateLimiterBindings, ip: string, scope: string, limit: number): Promise<boolean> {
   return failOpen(
     "allowing request",
     async () => {
-      const limiter = c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${ip}`));
-      return await limiter.allow(limit, RATE_LIMIT_WINDOW_MS);
+      const stub = bindings.RateLimiter.get(bindings.RateLimiter.idFromName(`${scope}:${ip}`));
+      return await stub.allow(limit, RATE_LIMIT_WINDOW_MS);
     },
     true,
   );
@@ -198,10 +221,19 @@ async function allowUser<E extends RequestVars & RateLimitEnv>(
   scope: string,
   limit: number,
 ): Promise<boolean> {
+  return allowUserByEnv(c.env, userId, scope, limit);
+}
+
+async function allowUserByEnv(
+  bindings: RateLimiterBindings,
+  userId: string,
+  scope: string,
+  limit: number,
+): Promise<boolean> {
   return failOpen(
     "allowing request",
     async () => {
-      const { key, limiter } = await identifierTarget(c, scope, userId);
+      const { key, limiter } = await identifierTargetByEnv(bindings, scope, userId);
       return await limiter.allowKey(key, limit, RATE_LIMIT_WINDOW_MS);
     },
     true,
@@ -209,11 +241,15 @@ async function allowUser<E extends RequestVars & RateLimitEnv>(
 }
 
 async function identifierTarget<E extends RateLimitEnv>(c: Context<E>, scope: string, identifier: string) {
+  return identifierTargetByEnv(c.env, scope, identifier);
+}
+
+async function identifierTargetByEnv(bindings: RateLimiterBindings, scope: string, identifier: string) {
   const key = await sha256Hex(identifier.toLowerCase());
   const shard = key.slice(0, 2);
   return {
     key,
-    limiter: c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${shard}`)),
+    limiter: bindings.RateLimiter.get(bindings.RateLimiter.idFromName(`${scope}:${shard}`)),
   };
 }
 

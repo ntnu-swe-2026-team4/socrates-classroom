@@ -19,6 +19,8 @@ import { classroomsRoutes } from "@socrates/classroom/routes/classrooms";
 import { activityRoutes } from "@socrates/classroom/routes/activity";
 import { voiceRoutes } from "@socrates/dialogue/routes/voice";
 import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
+import { handleOrpc, restContextOf } from "./orpc";
+import type { RestPrincipal } from "@socrates/contract/orpc";
 import { teacherKeyRoutes } from "@socrates/auth/routes/teacher-keys";
 import { adminKeyRoutes } from "@socrates/auth/routes/admin-keys";
 import { adminRoutes } from "@socrates/auth/routes/admin";
@@ -95,6 +97,25 @@ export function createApp() {
       ) {
         fail(403, "email_unverified");
       }
+      await next();
+    })
+    .use("/api/*", async (c, next) => {
+      const lookup = c.get("session");
+      const principal: RestPrincipal =
+        lookup.kind === "ok"
+          ? {
+              kind: "ok",
+              user: lookup.session.user,
+              version: lookup.session.version,
+              expiresAt: lookup.session.expiresAt,
+            }
+          : lookup;
+      const response = await handleOrpc(
+        c.req.raw,
+        c.env,
+        restContextOf(c.req.raw, principal, c.get("lang"), (promise) => c.executionCtx.waitUntil(promise)),
+      );
+      if (response) return response;
       await next();
     })
     .route("/api", createApi())

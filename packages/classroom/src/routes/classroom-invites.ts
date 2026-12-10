@@ -8,7 +8,13 @@ import {
   type ClassroomInviteScope,
   type InviteJoinInput,
 } from "@socrates/contract";
-import { sha256Hex, PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
+import {
+  sha256Hex,
+  PARTICIPANT_COOKIE,
+  contextCookieSink,
+  lookupParticipant,
+  startParticipantSession,
+} from "@socrates/lib";
 import { all, type NamedSqlEntry, namedBatch, one } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
 import {
@@ -111,7 +117,7 @@ async function redeem(c: Ctx, token: string, input: InviteJoinInput) {
   const guest = invite.scope === "activity_guest";
   const lookup = c.get("session");
   const user = guest && (lookup.kind === "ok" || lookup.kind === "missing") ? sessionUserOf(c) : requireUser(c);
-  const held = user ? null : await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
+  const held = user ? null : await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
   const heldId = held?.activityId === invite.activity_id ? held?.participantId : null;
   const name = user?.name ?? input.name;
   if (!name && !heldId) fail(422, "validation");
@@ -193,7 +199,7 @@ async function redeem(c: Ctx, token: string, input: InviteJoinInput) {
   }
   if (result.activity_id) {
     if (!result.participant_id) fail(422, "validation");
-    if (!user) await startParticipantSession(c, result.activity_id, result.participant_id);
+    if (!user) await startParticipantSession(c, contextCookieSink(c), result.activity_id, result.participant_id);
   }
   if (joinedClassroom) await publishClassroom(c.env, result.classroom_id, "members");
   return c.json({

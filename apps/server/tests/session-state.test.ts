@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import type { Lang } from "@socrates/contract";
 import type { SessionLookup } from "@socrates/lib/http";
@@ -10,6 +11,7 @@ import { fetchPage, pageBounds } from "@socrates/lib/pagination";
 import {
   DUMMY_HASH,
   type AccountTokenPurpose,
+  REAUTH_COOKIE,
   hashPassword,
   issueReauth,
   lookupParticipant,
@@ -17,6 +19,7 @@ import {
   openAccountToken,
   openPayload,
   readReauth,
+  contextCookieSink,
   resumeSession,
   sealAccountToken,
   startSession,
@@ -79,9 +82,14 @@ describe("cookie transport for local development", () => {
   ] as const)("%s in %s sets Secure=%s for all identity cookies", async (origin, environment, secure) => {
     const app = new Hono<TestCtx>();
     app.get("/issue", async (c) => {
-      await resumeSession(c, { id: "test-user", name: "Test", isAdmin: false, emailVerified: true }, 1);
-      await startParticipantSession(c, "activity", "participant");
-      await issueReauth(c, "test-user", 1, Date.now() + 60_000);
+      await resumeSession(
+        c,
+        contextCookieSink(c),
+        { id: "test-user", name: "Test", isAdmin: false, emailVerified: true },
+        1,
+      );
+      await startParticipantSession(c, contextCookieSink(c), "activity", "participant");
+      await issueReauth(c, contextCookieSink(c), "test-user", 1, Date.now() + 60_000);
       return c.text("ok");
     });
     const response = await app.request(
@@ -216,10 +224,12 @@ describe("unified token parsing (#589): two segments only, exp <= now is expired
   it("lookupParticipant applies the same segment and expiry rules", async () => {
     const envCtx = { AUTH_SECRET: SECRET };
     const token = await sealed({ aid: "a1", pid: "p1", exp: liveExp });
-    expect(await lookupParticipant(envCtx, token)).toEqual({ activityId: "a1", participantId: "p1" });
-    expect(await lookupParticipant(envCtx, `${token}.junk`)).toBeNull();
-    expect(await lookupParticipant(envCtx, await sealed({ aid: "a1", pid: "p1", exp: expiredExp }))).toBeNull();
-    expect(await lookupParticipant(envCtx, undefined)).toBeNull();
+    expect(await lookupParticipant({ env: envCtx }, token)).toEqual({ activityId: "a1", participantId: "p1" });
+    expect(await lookupParticipant({ env: envCtx }, `${token}.junk`)).toBeNull();
+    expect(
+      await lookupParticipant({ env: envCtx }, await sealed({ aid: "a1", pid: "p1", exp: expiredExp })),
+    ).toBeNull();
+    expect(await lookupParticipant({ env: envCtx }, undefined)).toBeNull();
   });
 
   it("lookupSession treats exp == now as expired and a valid token as ok", async () => {
@@ -241,7 +251,7 @@ describe("unified token parsing (#589): two segments only, exp <= now is expired
 
   it("readReauth enforces segments, expiry, and signature on the reauth cookie", async () => {
     const app = new Hono<TestCtx>();
-    app.get("/", async (c) => c.json(await readReauth(c)));
+    app.get("/", async (c) => c.json(await readReauth(c, getCookie(c, REAUTH_COOKIE))));
     const call = async (token: string) =>
       await app.request(
         "http://localhost/",
@@ -266,7 +276,7 @@ describe("startSession refuses missing accounts (#588)", () => {
   let lastUser: { id: string; name: string; isAdmin: boolean; emailVerified: boolean } | null = null;
   app.post("/", async (c) => {
     if (!lastUser) return c.json({ kind: "no_user" }, 500);
-    const result = await startSession(c, lastUser);
+    const result = await startSession(c.env.DB, c, contextCookieSink(c), lastUser);
     return c.json(result, result.kind === "started" ? 200 : 409);
   });
 

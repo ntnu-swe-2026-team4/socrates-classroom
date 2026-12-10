@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import { InviteJoinInputSchema, type InviteInfo, type InviteJoined } from "@socrates/contract";
 import { one } from "@socrates/lib";
-import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "@socrates/lib";
+import { PARTICIPANT_COOKIE, contextCookieSink, lookupParticipant, startParticipantSession } from "@socrates/lib";
 import {
   activityAccess,
   createGuestParticipant,
@@ -93,11 +93,11 @@ export function inviteRoutes() {
       if (activity.finished_at) fail(409, "activity_finished");
 
       const user = sessionUserOf(c);
-      const held = await lookupParticipant(c.env, getCookie(c, PARTICIPANT_COOKIE));
+      const held = await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
       if (held?.activityId === activity.id) {
         const existing = await participantOf(c.env.DB, activity.id, held.participantId);
         if (existing && existing.user_id === (user?.id ?? null)) {
-          await startParticipantSession(c, activity.id, existing.id);
+          await startParticipantSession(c, contextCookieSink(c), activity.id, existing.id);
           const payload: InviteJoined = {
             activityId: activity.id,
             participantId: existing.id,
@@ -116,7 +116,7 @@ export function inviteRoutes() {
           { cid: activity.classroom_id, uid: user.id },
         );
         const participant = await ensureParticipant(c.env.DB, activity.id, user, at, member ? "member" : "guest");
-        await startParticipantSession(c, activity.id, participant.id);
+        await startParticipantSession(c, contextCookieSink(c), activity.id, participant.id);
         const payload: InviteJoined = {
           activityId: activity.id,
           participantId: participant.id,
@@ -129,7 +129,7 @@ export function inviteRoutes() {
       const name = input.name?.trim();
       if (!name) fail(422, "validation");
       const participant = await createGuestParticipant(c.env.DB, activity.id, name, at);
-      await startParticipantSession(c, activity.id, participant.id);
+      await startParticipantSession(c, contextCookieSink(c), activity.id, participant.id);
       const payload: InviteJoined = {
         activityId: activity.id,
         participantId: participant.id,
