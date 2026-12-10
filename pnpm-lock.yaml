@@ -506,6 +506,9 @@ importers:
 
   packages/auth:
     dependencies:
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.22.1)
       '@socrates/contract':
         specifier: workspace:*
         version: link:../contract
@@ -5349,6 +5352,25 @@ snapshots:
       cookie: 1.1.1
     optionalDependencies:
       ws: 8.21.0
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - fastify
+
+  '@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.22.1)':
+    dependencies:
+      '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/contract': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/interop': 1.17.3
+      '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-aws-lambda': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fastify': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-fetch': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-node': 1.17.3(@opentelemetry/api@1.10.0)
+      '@orpc/standard-server-peer': 1.17.3(@opentelemetry/api@1.10.0)
+      cookie: 1.1.1
+    optionalDependencies:
+      ws: 8.22.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
       - fastify

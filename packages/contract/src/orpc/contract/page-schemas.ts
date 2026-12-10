@@ -46,6 +46,11 @@ const ClassroomInviteMetadataSchema = z.object({
   revokedAt: z.string().nullable(),
 });
 
+export const KeyOrderEchoSchema = z.object({ providers: z.array(z.string()) });
+export const ModelOrderEchoSchema = z.object({ models: z.array(z.string()) });
+
+export const KeyModelInfoSchema = z.object({ id: z.string(), name: z.string() });
+
 export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({
   token: z.string(),
   url: z.string(),

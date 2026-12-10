@@ -246,7 +246,7 @@ const AdminActionSchema = z.object({
   after: z.unknown().nullable(),
   createdAt: z.string(),
 });
-const AdminActionsPageSchema = page(AdminActionSchema, z.number().int().nullable());
+export const AdminActionPageSchema = page(AdminActionSchema, z.number().int().nullable());
 
 const TopicTranslationBackfillResultSchema = z.object({
   scanned: z.number().int().nonnegative(),
@@ -1322,7 +1322,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
         cursor: z.coerce.number().int().min(0).optional(),
       }),
     },
-    responses: [json(AdminActionsPageSchema, 200, "Action page")],
+    responses: [json(AdminActionPageSchema, 200, "Action page")],
   },
   {
     method: "get",
