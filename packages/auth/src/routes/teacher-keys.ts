@@ -170,7 +170,6 @@ export function teacherKeyRoutes() {
         "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
         { uid: user.id, pid: provider, model: input.model },
       );
-      // Only new model entries are gated: an entry saved before #670 stays editable (and deletable).
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       if (existing) {

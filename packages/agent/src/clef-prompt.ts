@@ -12,7 +12,6 @@ const PROBABILITY_MAX = 1;
 
 export function clefScoreOf(score: ClefScore, fallback = 0): number {
   if (score.kind !== "reported") return fallback;
-  // A model can report NaN, ±Infinity, or a value outside [0, 1]; decode to the fallback instead of leaking it.
   if (!Number.isFinite(score.value) || score.value < PROBABILITY_MIN || score.value > PROBABILITY_MAX) {
     return fallback;
   }
@@ -59,8 +58,6 @@ export function readChoiceResult(raw: unknown, question: string): ClefChoice | n
   const probabilitiesRaw = Reflect.get(answer, "probabilities");
   const score = (value: unknown): ClefScore =>
     typeof value === "number" ? { kind: "reported", value } : { kind: "missing" };
-  // One shared ClefScore union for every reported number: the [0, 1] range clamp stays single-sourced in
-  // clefScoreOf, so a finite but out-of-range probability cannot leak downstream as a raw number.
   const probabilities: Record<string, ClefScore> = {};
   if (typeof probabilitiesRaw === "object" && probabilitiesRaw !== null) {
     for (const [key, value] of Object.entries(probabilitiesRaw)) {

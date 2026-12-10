@@ -117,11 +117,6 @@ interface PhaseBox {
   conversation: Conversation;
 }
 
-// The phase records only completed transitions: it moves on after the underlying
-// call resolves, so a rejected call leaves the handle retryable and the guard
-// never claims a transition that did not happen. `busy` is claimed synchronously
-// before the first await, so a concurrent call on the same handle fails loud
-// instead of racing past the phase check and double-driving the conversation.
 function profileHandle(box: PhaseBox): ProfileHandle {
   const expectPhase = (kind: ProfilePhase): void => {
     if (box.kind !== kind) {
@@ -181,7 +176,6 @@ export type ProfileResult =
   | { readonly kind: "payload"; readonly payload: JsonObject; readonly conversation: Conversation }
   | { readonly kind: "failed"; readonly reason: string; readonly conversation: Conversation };
 
-/** Decode a text-profile result for route shells: a failed or payload run is an error, never an empty string. */
 export function profileTextOf(result: ProfileResult): string {
   if (result.kind === "text") return result.text;
   throw new Error(result.kind === "failed" ? `profile_${result.reason}` : "profile_unexpected_payload");
