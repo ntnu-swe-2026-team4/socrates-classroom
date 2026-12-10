@@ -524,7 +524,6 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     });
     expect(badModel.status).toBe(422);
 
-    // #670: a Workers AI model that failed the live tool-call test is neither listed nor accepted as a member
     const cfKey = await call("/api/settings/keys/cloudflare-workers-ai", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
@@ -544,14 +543,12 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       body: JSON.stringify({ model: "@cf/zai-org/glm-5.3" }),
     });
     expect(toolCapable.status).toBe(200);
-    // no tool_choice in its schema, but it returns tool_calls in the live test, so it stays allowed
     const gptOss120b = await call("/api/settings/keys/cloudflare-workers-ai/models", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
       body: JSON.stringify({ model: "@cf/openai/gpt-oss-120b" }),
     });
     expect(gptOss120b.status).toBe(200);
-    // a tool-less entry saved before the gate existed can still have its concurrency edited
     await run(
       env.DB,
       `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
@@ -577,7 +574,6 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       headers: { Cookie: teacher },
     });
     expect(removeCf.status).toBe(204);
-    // AI Gateway's unified API serves the same Workers AI models as `workers-ai/<id>`
     const gatewayKey = await call("/api/settings/keys/cloudflare-ai-gateway", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },

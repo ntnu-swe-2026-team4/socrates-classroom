@@ -182,7 +182,7 @@ describe("password reset (#230)", () => {
 
     const results = await Promise.all([reset(m, token, "first-password-1"), reset(m, token, "second-password-1")]);
 
-    expect(results.map((res) => res.status).sort()).toEqual([204, 400]);
+    expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([204, 400]);
   });
 
   test("reset bumps session_version → an existing session reads /me as null", async () => {
