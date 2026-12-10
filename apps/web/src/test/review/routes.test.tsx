@@ -2302,7 +2302,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     expect(await screen.findByText("ZDR approved")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^cloudflare-workers-ai/ }));
-    expect(await screen.findByText("Add model member")).toBeTruthy();
+    expect(await screen.findByText("Add model entry")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models…" }), {
       target: { value: "4.7" },
     });
@@ -2370,16 +2370,16 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model member row");
-    fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
-    const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
+    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model entry row");
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const draft = within(modelRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1/models")).toHaveLength(0);
     fireEvent.change(draft, { target: { value: "8" } });
     expect(screen.queryByText("Enter a whole number from 1 to 100, or leave it empty")).toBeNull();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     await waitFor(() =>
       expect(calls).toContainEqual({
         method: "PUT",
@@ -2388,7 +2388,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
       }),
     );
     await waitFor(() =>
-      expect(within(legRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
+      expect(within(modelRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
     );
   } finally {
     dispose();
