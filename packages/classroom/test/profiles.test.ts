@@ -69,6 +69,39 @@ describe("classroom profiles (#113: role definitions, models resolved by gateway
 });
 
 describe("runStructured via the gateway faux endpoint (#531)", () => {
+  it("keeps provider error text out of structured failure diagnostics", async () => {
+    const endpoint = buildFauxEndpoint();
+    endpoint.faux?.setResponses([
+      fauxAssistantMessage([], { stopReason: "error", errorMessage: "PRIVATE_STUDENT_CONTENT" }),
+    ]);
+    const result = await runStructured({
+      endpoint,
+      teacherId: null,
+      systemPrompt: "system",
+      input: "student input",
+      tool: submitClassReport,
+      parse: (payload) => payload,
+    });
+    expect(result).toEqual({ kind: "failed", reason: "stream_error" });
+  });
+
+  it("does not turn caller cancellation into a retryable model failure", async () => {
+    const controller = new AbortController();
+    const reason = new Error("report_batch_cancelled");
+    controller.abort(reason);
+    await expect(
+      runStructured({
+        endpoint: buildFauxEndpoint(),
+        teacherId: null,
+        systemPrompt: "system",
+        input: "student input",
+        tool: submitClassReport,
+        parse: (payload) => payload,
+        signal: controller.signal,
+      }),
+    ).rejects.toBe(reason);
+  });
+
   it("the submit tool call's arguments are the structured payload", async () => {
     const endpoint = buildFauxEndpoint();
     const faux = endpoint.faux;

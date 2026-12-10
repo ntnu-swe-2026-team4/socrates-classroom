@@ -8,6 +8,7 @@ import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
+import { ReportExecution, ReportTimeoutError, reportTimeoutCode } from "./report-execution";
 import {
   type PersistedJudgments,
   type RawTranscript,
@@ -28,9 +29,36 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-export function reportStepConfig(): WorkflowStepConfig {
+export function reportStepConfig(kind: "generation" | "finalize" = "generation"): WorkflowStepConfig {
   const { report } = gatewayConfig;
-  return { retries: { limit: report.alarmAttempts - 1, delay: report.alarmBackoffMs, backoff: "linear" } };
+  return {
+    retries: {
+      limit: kind === "generation" ? 0 : report.alarmAttempts - 1,
+      delay: report.alarmBackoffMs,
+      backoff: "linear",
+    },
+    timeout: kind === "generation" ? report.stepTimeoutMs + 2 * report.cleanupGraceMs : report.finalizeTimeoutMs,
+  };
+}
+
+const REPORT_STAGES = [
+  "verify-current",
+  "mark-generating",
+  "load-context",
+  "transcripts",
+  "pseudonyms",
+  "analyses",
+  "indicators",
+  "engagement",
+  "class-report",
+  "persist",
+  "mark-failed",
+] as const;
+
+function isSuperseded(error: unknown): boolean {
+  return (
+    error instanceof Error && /^(?:Error:\s*)?(?:NonRetryableError:\s*)?report_run_superseded$/.test(error.message)
+  );
 }
 
 async function assertCurrentRun(deps: ReportPipelineDeps, activityId: string, episode: number): Promise<void> {
@@ -55,23 +83,32 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
 
   async run(event: Readonly<WorkflowEvent<ReportWorkflowParams>>, step: WorkflowStep): Promise<void> {
     const { activityId, episode, axes } = event.payload;
-    const config = reportStepConfig();
+    const execution = new ReportExecution(
+      event.payload.deadlineAt ?? event.timestamp.getTime() + gatewayConfig.report.runTimeoutMs,
+      gatewayConfig.report.callTimeoutMs,
+      gatewayConfig.report.cleanupGraceMs,
+    );
+    const deps = { ...this.deps, execution };
     try {
-      await step.do("verify-current", config, () => assertCurrentRun(this.deps, activityId, episode));
-      await step.do("mark-generating", config, () => markReportGenerating(this.deps.db, activityId, episode, nowIso()));
-      const ctx = await step.do("load-context", config, () => loadActivityContext(this.deps, activityId));
+      await this.runSetupStep(step, "verify-current", execution, () => assertCurrentRun(deps, activityId, episode));
+      await this.runSetupStep(step, "mark-generating", execution, () =>
+        markReportGenerating(deps.db, activityId, episode, nowIso()),
+      );
+      const ctx = await this.runSetupStep(step, "load-context", execution, () => loadActivityContext(deps, activityId));
       const transcripts: Record<string, RawTranscript | null> = {};
       for (let i = 0; i < ctx.participants.length; i += ctx.batchSize) {
         const batch = ctx.participants.slice(i, i + ctx.batchSize);
         Object.assign(
           transcripts,
-          await step.do(`transcripts:${i / ctx.batchSize}`, config, () =>
-            collectTranscripts(this.deps, activityId, batch, ctx.batchSize),
+          await this.runSetupStep(step, `transcripts:${i / ctx.batchSize}`, execution, () =>
+            collectTranscripts(deps, activityId, batch, ctx.batchSize),
           ),
         );
       }
       const roster = rosterOf(ctx.participants, transcripts);
-      const pseudonyms = await step.do("pseudonyms", config, () => assignPseudonyms(this.deps, activityId, roster));
+      const pseudonyms = await this.runSetupStep(step, "pseudonyms", execution, () =>
+        assignPseudonyms(deps, activityId, roster),
+      );
       const rendered = renderedTranscriptsOf(roster, transcripts, pseudonyms);
       const judgments: PersistedJudgments = emptyJudgments();
       if (roster.length === 0) {
@@ -88,29 +125,47 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         );
         return;
       }
-      const judges = (transcript: string, spoken: number) => ({
-        analyses: () => studentAnalysisOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
-        indicators: () => studentIndicatorsOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
-        engagement: () => studentEngagementOf(this.deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang),
+      const judges = (transcript: string, spoken: number, signal: AbortSignal) => ({
+        analyses: () => studentAnalysisOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
+        indicators: () => studentIndicatorsOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
+        engagement: () => studentEngagementOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
       });
       for (let i = 0; i < roster.length; i += ctx.batchSize) {
         const batch = roster.slice(i, i + ctx.batchSize);
         Object.assign(
           judgments.analyses,
-          await step.do(`analyses:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).analyses(), batch, transcripts, rendered),
+          await judgeBatch(
+            (t, s, id, signal) =>
+              this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
+                judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
+              ),
+            batch,
+            transcripts,
+            rendered,
           ),
         );
         Object.assign(
           judgments.indicators,
-          await step.do(`indicators:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).indicators(), batch, transcripts, rendered),
+          await judgeBatch(
+            (t, s, id, signal) =>
+              this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
+                judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
+              ),
+            batch,
+            transcripts,
+            rendered,
           ),
         );
         Object.assign(
           judgments.engagement,
-          await step.do(`engagement:${i / ctx.batchSize}`, config, () =>
-            judgeBatch((t, s) => judges(t, s).engagement(), batch, transcripts, rendered),
+          await judgeBatch(
+            (t, s, id, signal) =>
+              this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
+                judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
+              ),
+            batch,
+            transcripts,
+            rendered,
           ),
         );
       }
@@ -123,20 +178,106 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
       );
       let classReport: ClassReport;
       try {
-        classReport = await step.do("class-report", config, () =>
+        classReport = await this.runGenerationStep(step, "class-report", activityId, episode, execution, (signal) =>
           axes
-            ? plannedClassReportOf(this.deps, axes, classRoster, classInput, ctx.teacherId, ctx.lang)
-            : openClassReportOf(this.deps, classInput, ctx.teacherId, ctx.lang),
+            ? plannedClassReportOf(deps, axes, classRoster, classInput, ctx.teacherId, ctx.lang, signal)
+            : openClassReportOf(deps, classInput, ctx.teacherId, ctx.lang, signal),
         );
       } catch (error) {
+        if (reportTimeoutCode(error) || isSuperseded(error)) throw error;
         console.error("[report] class report failed", error instanceof Error ? error.name : typeof error);
         await this.persist(step, activityId, episode, ctx, roster, judgments, pseudonyms, rendered, null);
         return;
       }
       await this.persist(step, activityId, episode, ctx, roster, judgments, pseudonyms, rendered, classReport);
     } catch (error) {
-      if (error instanceof NonRetryableError && error.message === "report_run_superseded") throw error;
-      await step.do("mark-failed", config, () => failPendingReport(this.deps.db, activityId, episode, nowIso()));
+      const code = reportTimeoutCode(error);
+      const stopped = await execution.stop(code ? new ReportTimeoutError(code) : new Error("report_generation_failed"));
+      if (isSuperseded(error)) throw error;
+      console.error("[report] generation failed", {
+        code: stopped.kind === "cleanup_timeout" ? "report_cleanup_timeout" : (code ?? "generation_failed"),
+      });
+      await this.tracedStep(step, "mark-failed", reportStepConfig("finalize"), async () => {
+        const written = await failPendingReport(this.deps.db, activityId, episode, nowIso());
+        if (!written) await assertCurrentRun(this.deps, activityId, episode);
+      });
+      throw error;
+    } finally {
+      await execution.stop(new Error("report_run_finished"));
+    }
+  }
+
+  private runSetupStep<T extends Rpc.Serializable<T>>(
+    step: WorkflowStep,
+    name: string,
+    execution: ReportExecution,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    return this.tracedStep(step, name, reportStepConfig("finalize"), async () => {
+      execution.assertActive();
+      return operation();
+    });
+  }
+
+  private runGenerationStep<T extends Rpc.Serializable<T>>(
+    step: WorkflowStep,
+    name: string,
+    activityId: string,
+    episode: number,
+    execution: ReportExecution,
+    operation: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    return this.tracedStep(step, name, reportStepConfig(), async () => {
+      const remaining = execution.assertActive();
+      await assertCurrentRun(this.deps, activityId, episode);
+      const budget = Math.min(remaining, gatewayConfig.report.stepTimeoutMs);
+      const code = remaining <= gatewayConfig.report.stepTimeoutMs ? "report_deadline_exceeded" : "report_step_timeout";
+      const timer = setTimeout(() => execution.cancel(new ReportTimeoutError(code)), budget);
+      try {
+        const result = await operation(execution.signal);
+        execution.signal.throwIfAborted();
+        return result;
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+  }
+
+  private async tracedStep<T extends Rpc.Serializable<T>>(
+    step: WorkflowStep,
+    name: string,
+    config: WorkflowStepConfig,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    const observation: { value: { kind: "waiting" } | { kind: "running"; attempt: number; startedAt: number } } = {
+      value: { kind: "waiting" },
+    };
+    try {
+      return await step.do(name, config, async ({ attempt }) => {
+        observation.value = { kind: "running", attempt, startedAt: Date.now() };
+        try {
+          return await operation();
+        } catch (error) {
+          const code = reportTimeoutCode(error);
+          if (code) throw new NonRetryableError(code);
+          if (error instanceof NonRetryableError) throw error;
+          throw new Error("report_step_failed");
+        }
+      });
+    } catch (error) {
+      const code = reportTimeoutCode(error);
+      const stage =
+        REPORT_STAGES.find((candidate) => name === candidate || name.startsWith(`${candidate}:`)) ?? "unknown";
+      const details = observation.value;
+      const diagnostic = {
+        stage,
+        workflowAttempt: details.kind === "running" ? details.attempt : 1,
+        elapsedMs: details.kind === "running" ? Date.now() - details.startedAt : 0,
+        code: isSuperseded(error) ? "report_run_superseded" : (code ?? "step_failed"),
+      };
+      if (isSuperseded(error)) console.info("[report] step cancelled", diagnostic);
+      else console.error("[report] step failed", diagnostic);
+      if (code) throw new ReportTimeoutError(code);
       throw error;
     }
   }
@@ -152,8 +293,8 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     rendered: Map<string, { text: string; violations: RawTranscript["violations"] }>,
     classReport: ClassReport | null,
   ): Promise<void> {
-    await step.do("persist", reportStepConfig(), () =>
-      completeReport(
+    await this.tracedStep(step, "persist", reportStepConfig("finalize"), async () => {
+      const written = await completeReport(
         this.deps.db,
         activityId,
         episode,
@@ -163,7 +304,8 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
           students: studentsPayloadOf(roster, judgments, pseudonyms, rendered, classReport),
         },
         nowIso(),
-      ),
-    );
+      );
+      if (!written) await assertCurrentRun(this.deps, activityId, episode);
+    });
   }
 }

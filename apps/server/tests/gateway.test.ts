@@ -785,9 +785,15 @@ describe("gateway schema (availability reference validation — typos fail fast 
     voice: { stt: "@cf/openai/whisper-large-v3-turbo", tts: "@cf/myshell-ai/melotts" },
     report: {
       studentAttempts: 2,
+      classAttempts: 2,
       alarmAttempts: 3,
       alarmBackoffMs: 4000,
       alarmTimeoutMs: 300000,
+      callTimeoutMs: 600000,
+      runTimeoutMs: 1800000,
+      stepTimeoutMs: 900000,
+      cleanupGraceMs: 30000,
+      finalizeTimeoutMs: 60000,
       pseudonymPrefix: "學生",
       axes: "both",
     },
@@ -803,6 +809,16 @@ describe("gateway schema (availability reference validation — typos fail fast 
       defaults: { availability: [{ provider: "typo-name", credential: "platform", maxConcurrency: 1, priority: 1 }] },
     });
     expect(result.success).toBe(false);
+  });
+
+  it.each([
+    { callTimeoutMs: 1_000_000, stepTimeoutMs: 900_000, runTimeoutMs: 1_800_000 },
+    { callTimeoutMs: 600_000, stepTimeoutMs: 1_900_000, runTimeoutMs: 1_800_000 },
+  ])("rejects report budgets that invert their containment: %j", async (budgets) => {
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const config = { ...base, report: { ...base.report, ...budgets }, defaults: { availability: [] } };
+    expect(GatewayConfigSchema.safeParse({ ...config, report: base.report }).success).toBe(true);
+    expect(GatewayConfigSchema.safeParse(config).success).toBe(false);
   });
 
   it("reference to a model the provider does not offer → parse rejects", async () => {
