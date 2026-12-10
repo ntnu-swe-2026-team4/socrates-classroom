@@ -1,9 +1,30 @@
 import { createRegistry } from "@earendil-works/pi-durable";
 import type { LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { describe, expect, it, vi } from "vitest";
-import { classifierFor, DIALOGUE_COMPACTION, dialogueHarnessSettings } from "../src/dialogue-core";
+import {
+  classifierFor,
+  DIALOGUE_COMPACTION,
+  dialogueHarnessSettings,
+  socratesExtensionFor,
+} from "../src/dialogue-core";
 import { createEmotionClassifier } from "../src/extensions/avatar/index";
 import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
+
+describe("socratesExtensionFor (#717)", () => {
+  const langOf = async () => "zh" as const;
+  const topicOf = async () => null;
+
+  it("defaults to the legacy socrates extension", () => {
+    expect(socratesExtensionFor("legacy", langOf, topicOf).name).toBe("socrates");
+  });
+
+  it("selects the mode extension when promptMode is modes", () => {
+    const extension = socratesExtensionFor("modes", langOf, topicOf);
+    expect(extension.name).toBe("socrates-mode");
+    expect(extension.tools?.map((tool) => tool.name)).toEqual(["set_mode"]);
+    expect(extension.sections?.map((section) => section.key)).toEqual(["preamble", "socrates-mode-menu", "topic"]);
+  });
+});
 
 describe("dialogueHarnessSettings", () => {
   it("compacts only on a context overflow, never in the background (#680)", () => {
