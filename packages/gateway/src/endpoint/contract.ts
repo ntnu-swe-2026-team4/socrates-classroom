@@ -79,8 +79,6 @@ export type LlmEndpointPorts = LlmEndpointMode & {
   readonly keyOf: (ref: LlmCredentialRef) => Promise<string | null>;
   readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
   readonly envSecretOf: (name: string) => string | undefined;
-  /** Ceiling on one ledger RPC; a hang must never stall a terminal stream event. */
   readonly settleDeadlineMs?: number;
-  /** Ceiling on provider silence (thinking TTFT included); defaults to the ledger lease TTL. */
   readonly streamProviderStallMs?: number;
 };

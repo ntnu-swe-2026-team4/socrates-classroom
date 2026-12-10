@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { Ai } from "@cloudflare/workers-types";
 import { aiRunOf } from "@socrates/gateway/ai-run";
 
-// Same proxy fixture as the workerd suite's fakeAiOf: fixtures declare only the
-// capability under test and the rest stays undefined.
 function fakeAiOf(fields: Record<string, unknown>): Ai {
   return new Proxy({} as Ai, {
     get(_target, prop: string | symbol) {

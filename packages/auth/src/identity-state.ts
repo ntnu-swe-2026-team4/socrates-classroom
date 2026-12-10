@@ -1,12 +1,6 @@
 import type { OAuthProvider } from "@socrates/contract";
 import { type Db, one } from "@socrates/lib";
 
-/** SQL predicates for the email login method. The email method exists iff
- * `email` and `password_hash` are both present (they are only ever written and
- * cleared together); it counts as a verified login method only with
- * `email_verified_at`. Every endpoint that reads or mutates the method set
- * MUST gate its SQL with one of these predicates so the legal transitions stay
- * defined in exactly one place. */
 export const HAS_EMAIL_LOGIN_METHOD = "email IS NOT NULL AND password_hash IS NOT NULL";
 export const HAS_VERIFIED_LOGIN_METHOD = `${HAS_EMAIL_LOGIN_METHOD} AND email_verified_at IS NOT NULL`;
 export const LACKS_EMAIL_LOGIN_METHOD = "email IS NULL AND password_hash IS NULL";
@@ -40,8 +34,6 @@ export type UnbindDecision =
   | { kind: "last_login_method" }
   | { kind: "last_verified_method" };
 
-/** Single source of truth for which identity methods may be unbound and why an
- * unbind is illegal. `providerBound` is only consulted for OAuth methods. */
 export function unbindDecision(
   row: MethodSetRow,
   method: "email" | OAuthProvider,
@@ -58,11 +50,6 @@ export function unbindDecision(
   return email.kind === "unverified" ? { kind: "last_verified_method" } : { kind: "last_login_method" };
 }
 
-/** SQL guard for unbinding one OAuth identity: the identity must be bound and
- * the method set must keep a login method after the removal (a verified email
- * method, or more than one OAuth identity). Shared by both statements of the
- * atomic unbind batch in routes/auth.ts, so the session-version bump and the
- * delete accept exactly the same pre-delete state. */
 export const OAUTH_UNBIND_ALLOWED = `EXISTS (SELECT 1 FROM user_identities WHERE user_id = $id AND provider = $provider)
   AND (EXISTS (SELECT 1 FROM users WHERE id = $id AND ${HAS_VERIFIED_LOGIN_METHOD})
        OR (SELECT COUNT(*) FROM user_identities WHERE user_id = $id) > 1)`;

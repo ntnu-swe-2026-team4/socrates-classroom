@@ -87,7 +87,6 @@ interface GroupContext {
   ports: LlmEndpointPorts;
   fallback: Model<Api>;
   faux: FauxProviderHandle | null;
-  /** Provider-silence ceiling for group streams: thinking TTFT included, lease-TTL-scale. */
   stallMs: number;
 }
 
@@ -174,7 +173,6 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf().default, faux: null };
 }
 
-/** How a group turn can start: routed through the ledger, on the faux/fallback member, or not at all. */
 type PickAvailability =
   | { kind: "routed"; decision: RouteDecision; member: Model<Api> }
   | { kind: "fallback"; member: Model<Api> }
@@ -227,26 +225,8 @@ const decidedOf = (decision: RouteDecision): LlmCredentialRef => ({
 
 const carriesUsage = (message: AssistantMessage): boolean => message.usage.totalTokens > 0;
 
-/**
- * Settle lifecycle of one group stream: `open` while events flow, then exactly one terminal
- * transition. Terminal events settle in event order; the
- * finally covers every other exit (throw, consumer `.return()`, stream ending without a
- * terminal event). One stall guard covers the remaining way a stream dies: no event — before
- * the first token (whose legitimate case is a thinking model's slow TTFT) or mid-stream — for
- * the stall window, which is lease-TTL-scale so slow thinking is never killed. Firing aborts
- * the provider request, so a consumer's pending `next()` unwinds
- * instead of hanging forever. A consumer abandoning iteration without `.return()` has no
- * pull-backpressure signal at this layer (pi's forwardStream pump drains this generator
- * eagerly — verified in pi-ai 1.5.0): it surfaces as the caller's `AbortSignal` (linked into
- * the same abort source, the explicit channel) or as provider silence above. Verdicts are
- * monotonic: first terminator wins, later settles of the opposite polarity are
- * attribution-only (the DO records the verdict without a slot and the other polarity only
- * resets/re-arms cooldown counters).
- */
 type StreamSettle = { kind: "open" } | { kind: "settled" };
 
-/** Provider-silence ceiling, aligned with the lease TTL: the resource horizon, not an aggressive
- * short timeout that kills 65s thinking models. */
 export const STREAM_PROVIDER_STALL_MS = LEDGER_LEASE_TTL_MS;
 
 async function* groupStream(
@@ -278,7 +258,6 @@ async function* groupStream(
     if (decision) await context.router.settle(decision, verdict, retryAfterMs);
   };
 
-  /** One abort source for the provider request: the caller's signal plus the stall guard. */
   const stall = new AbortController();
   const abortFromCaller = (): void => stall.abort();
   if (callerSignal) {
@@ -292,8 +271,6 @@ async function* groupStream(
     stall.abort();
   };
 
-  // The pick RPCs before the guard are deadline-bounded or fail-open at the router and are not
-  // the stall guard's concern.
   timer = setTimeout(fireStall, context.stallMs);
   try {
     const apiKey = await resolveApiKey(context, decided);

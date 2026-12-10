@@ -10,18 +10,11 @@ import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./
 export interface UsageSample {
   provider: string;
   model: string;
-  /** Pi usage as streamed. A missing `cost` object marks the sample unpriced (#474): persisted as
-   *  `cost_usd` NULL — never as 0, which is a legitimate priced-free value. */
   usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
 }
 
 const money = (value: number) => value.toFixed(2);
 
-/**
- * Shared announce scaffolding: the unconfigured email path is a configuration gap, not a
- * delivery — log-and-park as `undeliverable` keeps the pending claim without ever marking the
- * threshold sent (#591); a thrown send is a `failed` attempt that re-arms the threshold.
- */
 const EMAIL_PATH_UNCONFIGURED: QuotaAnnounceOutcome = { kind: "undeliverable", reason: "email-path-unconfigured" };
 
 async function guardedAnnounce(
@@ -149,12 +142,6 @@ async function announceAdmin(
   });
 }
 
-/**
- * Attribution gate for keyed members: the router decision's credential decides
- * which pool a turn bills — teacher:<uid> → the teacher's quota, admin:<id> →
- * the platform pool. Platform binding members record nothing here; their meter
- * shape rides on #211/#80.
- */
 export async function recordKeyedUsage(
   env: LlmEnv,
   decided: DecidedCredential | null,
