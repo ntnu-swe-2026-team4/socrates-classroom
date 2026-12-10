@@ -1,3 +1,4 @@
+import { fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/me") {
         return new Response(
           JSON.stringify({
@@ -92,7 +93,7 @@ function stubRoutes(routes: Record<string, () => Response>): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const route = routes[path];
       if (route) return route();
       throw new Error(`Unexpected request: ${path}`);
@@ -355,7 +356,7 @@ test("#677: choosing a language in settings saves it to the account", async () =
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/me" && init?.method === "PATCH") {
         const body: { lang: string } = JSON.parse(String(init.body));
         patches.push(body);

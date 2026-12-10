@@ -17,21 +17,15 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export const LangSchema = z.enum(["zh", "en", "es"]);
-export type Lang = z.infer<typeof LangSchema>;
+import { LangSchema, UserSchema } from "./orpc/contract-base";
+import type { ErrorCode, Lang } from "./orpc/contract-base";
+export { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
+export type { ErrorCode, Lang, User } from "./orpc/contract-base";
 export const LANG_NAMES: Record<Lang, string> = {
   zh: "Traditional Chinese (繁體中文)",
   en: "English",
   es: "Spanish (Español)",
 };
-
-export const UserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  isAdmin: z.boolean(),
-  emailVerified: z.boolean(),
-});
-export type User = z.infer<typeof UserSchema>;
 
 export const OAUTH_PROVIDERS = ["google", "facebook"] as const;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
@@ -1029,50 +1023,6 @@ export const ViolationChoiceSchema = z.object({
 export const SttResultSchema = z.object({ text: z.string() });
 export type SttResult = z.infer<typeof SttResultSchema>;
 
-export const ERROR_CODES = [
-  "unauthorized",
-  "forbidden",
-  "not_found",
-  "conflict",
-  "validation",
-  "rate_limited",
-  "internal_error",
-  "join_code_invalid",
-  "invite_invalid",
-  "invite_revoked",
-  "invite_expired",
-  "tos_required",
-  "name_taken",
-  "account_disabled",
-  "activity_finished",
-  "llm_unavailable",
-  "byok_provider_invalid",
-  "byok_model_no_tools",
-  "oauth_unavailable",
-  "oauth_state_invalid",
-  "oauth_email_unverified",
-  "oauth_failed",
-  "email_taken",
-  "email_unverified",
-  "reset_token_invalid",
-  "verify_token_invalid",
-  "email_not_set",
-  "topic_axes_required",
-  "report_axes_not_allowed",
-  "reauth_required",
-  "invalid_credentials",
-  "password_not_set",
-  "identity_taken",
-  "provider_already_linked",
-  "email_already_linked",
-  "identity_not_found",
-  "last_login_method",
-  "last_verified_method",
-  "reauth_identity_mismatch",
-  "cancel_token_invalid",
-] as const;
-export type ErrorCode = (typeof ERROR_CODES)[number];
-
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -1148,4 +1098,6 @@ export {
   type ClassroomEventResource,
   type ClassroomInviteScope,
   type CalendarEvent,
+  type CalendarEventCreateInput,
+  type CalendarEventUpdateInput,
 } from "./community";

@@ -85,6 +85,16 @@
   },
   "overrides": [
     {
+      "includes": ["packages/contract/src/orpc/**", "packages/contract/src/index.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noImportCycles": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/src/**"],
       "linter": {
         "rules": {

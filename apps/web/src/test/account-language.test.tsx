@@ -1,3 +1,4 @@
+import { fetchUrl } from "./helpers";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,7 +32,7 @@ beforeEach(() => {
   resetAccountLocaleAdoption();
   setLocale("zh-TW");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = new URL(String(input), "http://localhost").pathname;
+    const path = fetchUrl(input).split("?")[0];
     if (path === "/api/me" && init?.method === "PATCH") {
       const body: { lang: string } = JSON.parse(String(init.body));
       patches.push(body);

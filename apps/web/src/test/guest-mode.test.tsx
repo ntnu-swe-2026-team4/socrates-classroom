@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { GuestSoloStartInputSchema } from "@socrates/contract";
 import { setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
-import { must } from "./helpers";
+import { fetchMockOf, fetchUrl, must } from "./helpers";
 
 type AgentOptions = {
   agent: string;
@@ -85,10 +85,7 @@ function stubBrowserApis() {
 }
 
 function mount(path: string, handler: (pathname: string, init?: RequestInit) => Response) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { pathname } = new URL(String(input), "http://localhost");
-    return handler(pathname, init);
-  });
+  const fetchMock = vi.fn(fetchMockOf(async (url, init) => handler(url.pathname, init)));
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -157,7 +154,7 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   fireEvent.click(restartButton);
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_fresh_2" }));
-  const guestCalls = fetchMock.mock.calls.filter(([url]) => String(url) === "/api/solo/guest");
+  const guestCalls = fetchMock.mock.calls.filter(([input]) => fetchUrl(input) === "/api/solo/guest");
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
 });
 

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { TopicSchema } from "../../index";
 
-const page = (item: z.ZodType, cursor: z.ZodType = z.string().nullable()) =>
-  z.object({ items: z.array(item), nextCursor: cursor });
+const page = <T extends z.ZodType>(item: T, cursor: z.ZodType = z.string().nullable()) =>
+  z.object({ items: z.array(item), nextCursor: cursor as z.ZodString | z.ZodNullable<z.ZodString> });
 
 const RosterMemberSchema = z.object({
   id: z.string(),
@@ -26,7 +26,7 @@ const ListedActivitySchema = z.object({
 
 export const ListedActivityPageSchema = page(ListedActivitySchema);
 
-const ContentItemSchema = z.object({
+export const ContentItemSchema = z.object({
   id: z.string(),
   body: z.string(),
   authorId: z.string().nullable(),
@@ -42,7 +42,7 @@ const ClassroomInviteMetadataSchema = z.object({
   activityId: z.string().nullable(),
   scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
   createdAt: z.string(),
-  expiresAt: z.string().nullable(),
+  expiresAt: z.string(),
   revokedAt: z.string().nullable(),
 });
 

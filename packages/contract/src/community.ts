@@ -22,10 +22,12 @@ export const CalendarEventCreateInputSchema = CalendarEventFieldsSchema.extend({
   note: z.string().trim().max(1000).optional(),
   topicId: z.string().min(1).optional(),
 }).refine((event) => event.endsAt == null || Date.parse(event.endsAt) > Date.parse(event.startsAt));
+export type CalendarEventCreateInput = z.input<typeof CalendarEventCreateInputSchema>;
 
 export const CalendarEventUpdateInputSchema = CalendarEventFieldsSchema.partial().refine(
   (input) => Object.keys(input).length > 0,
 );
+export type CalendarEventUpdateInput = z.input<typeof CalendarEventUpdateInputSchema>;
 
 export const CalendarEventPageQuerySchema = z
   .object({
@@ -55,6 +57,7 @@ export const ClassroomInviteCreateSchema = z.discriminatedUnion("scope", [
   z.object({ scope: z.literal("activity_guest"), activityId: z.string().min(1).max(128) }),
   z.object({ scope: z.literal("classroom_activity"), activityId: z.string().min(1).max(128) }),
 ]);
+export type ClassroomInviteCreateInput = z.infer<typeof ClassroomInviteCreateSchema>;
 
 export type ClassroomInviteScope = z.infer<typeof ClassroomInviteCreateSchema>["scope"];
 

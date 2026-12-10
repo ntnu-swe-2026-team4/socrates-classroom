@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
-import { clientFrames, helloFrame, must } from "./helpers";
+import { clientFrames, fetchMockOf, fetchUrl, helloFrame, must } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import type { SoloThread, User } from "@socrates/contract";
 
@@ -93,39 +93,45 @@ function mountChat(
   onDeleteRequest?: (id: string) => Promise<void> | void,
 ) {
   let saved: SoloThread[] = initialThreads ?? (path === "/chat" ? [] : [thread]);
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { pathname } = new URL(String(input), "http://localhost");
-    if (pathname === "/api/me") return Response.json(user);
-    if (pathname === "/api/auth/providers") return Response.json([]);
-    if (pathname === "/api/notifications") return Response.json({ items: [] });
-    if (pathname === "/api/solo/threads") {
-      if (init?.method === "POST") {
-        const created: SoloThread = { ...thread, ...JSON.parse(String(init.body)) };
-        saved = [created, ...saved];
-        return Response.json(created, { status: 201 });
+  const fetch = vi.fn(
+    fetchMockOf(async (url, init) => {
+      const { pathname } = url;
+      if (pathname === "/api/me") return Response.json(user);
+      if (pathname === "/api/auth/providers") return Response.json([]);
+      if (pathname === "/api/notifications") return Response.json({ items: [] });
+      if (pathname === "/api/solo/threads") {
+        if (init.method === "POST") {
+          const created: SoloThread = { ...thread, ...(typeof init.body === "string" ? JSON.parse(init.body) : {}) };
+          saved = [created, ...saved];
+          return Response.json(created, { status: 201 });
+        }
+        return Response.json(saved);
       }
-      return Response.json(saved);
-    }
-    const match = pathname.match(/^\/api\/solo\/threads\/([^/]+)$/);
-    if (match) {
-      const id = must(match[1], "solo thread id");
-      const target = saved.find((item) => item.id === id);
-      if (!target) return Response.json({ code: "not_found" }, { status: 404 });
-      if (init?.method === "DELETE") {
-        const onRequest = onDeleteRequest;
-        if (onRequest) await onRequest(id);
-        saved = saved.filter((item) => item.id !== id);
-        return new Response(null, { status: 204 });
+      const match = pathname.match(/^\/api\/solo\/threads\/([^/]+)$/);
+      if (match) {
+        const id = must(match[1], "solo thread id");
+        const target = saved.find((item) => item.id === id);
+        if (!target) return Response.json({ code: "not_found" }, { status: 404 });
+        if (init.method === "DELETE") {
+          const onRequest = onDeleteRequest;
+          if (onRequest) await onRequest(id);
+          saved = saved.filter((item) => item.id !== id);
+          return new Response(null, { status: 204 });
+        }
+        if (init.method === "PATCH") {
+          const updated = {
+            ...target,
+            ...(typeof init.body === "string" ? JSON.parse(init.body) : {}),
+            updatedAt: new Date().toISOString(),
+          };
+          saved = saved.map((item) => (item.id === id ? updated : item));
+          return Response.json(updated);
+        }
+        return Response.json(target);
       }
-      if (init?.method === "PATCH") {
-        const updated = { ...target, ...JSON.parse(String(init.body)), updatedAt: new Date().toISOString() };
-        saved = saved.map((item) => (item.id === id ? updated : item));
-        return Response.json(updated);
-      }
-      return Response.json(target);
-    }
-    return Response.json({ code: "not_found" }, { status: 404 });
-  });
+      return Response.json({ code: "not_found" }, { status: 404 });
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -182,7 +188,13 @@ test("retries the first question with the same operation ID after a disconnect a
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: `u_1:${thread.id}` }));
   expect(router.state.location.href).toBe(`/chat/${thread.id}`);
-  expect(fetch).toHaveBeenCalledWith("/api/solo/threads", expect.objectContaining({ method: "POST" }));
+  expect(
+    fetch.mock.calls.some(
+      ([input, init]) =>
+        fetchUrl(input) === "/api/solo/threads" &&
+        (init?.method ?? (input instanceof Request ? input.method : "")) === "POST",
+    ),
+  ).toBe(true);
 
   let greeted = false;
   const emitView = () => {
@@ -274,7 +286,13 @@ test("starts a new topic in voice mode and keeps voice mode in the dialogue", as
   act(() => voiceHook.onFinal?.(thread.title));
 
   await waitFor(() => expect(router.state.location.href).toBe(`/chat/${thread.id}`));
-  expect(fetch).toHaveBeenCalledWith("/api/solo/threads", expect.objectContaining({ method: "POST" }));
+  expect(
+    fetch.mock.calls.some(
+      ([input, init]) =>
+        fetchUrl(input) === "/api/solo/threads" &&
+        (init?.method ?? (input instanceof Request ? input.method : "")) === "POST",
+    ),
+  ).toBe(true);
   expect(router.state.location.state).toHaveProperty("soloQuestion.voiceMode", true);
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: `u_1:${thread.id}` }));
   act(() => {

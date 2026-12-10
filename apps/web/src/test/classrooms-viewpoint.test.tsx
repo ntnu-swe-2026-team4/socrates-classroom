@@ -1,3 +1,4 @@
+import { fetchUrl } from "./helpers";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchUrl(input).split("?")[0];
       if (path === "/api/me") return json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
       if (path === "/api/classrooms") return json(classrooms);
       if (path === "/api/notifications") return json({ items: [], unread: 0 });

@@ -65,7 +65,10 @@ function stubAudio(options: { decode?: () => Promise<AudioBuffer>; state?: Audio
     vi.fn(() => 1),
   );
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2]))));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2]), { headers: { "Content-Type": "audio/mpeg" } })),
+  );
   return { source, gain, decode, close };
 }
 

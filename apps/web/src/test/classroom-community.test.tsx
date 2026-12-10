@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { must } from "./helpers";
+import { fetchMockOf, must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
@@ -46,13 +46,14 @@ function mount(
   respond: (url: URL, init?: RequestInit) => Response | undefined,
   user: typeof student | null = student,
 ) {
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), "http://localhost");
-    if (url.pathname === "/api/me") return Response.json(user);
-    if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
-    if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
-    return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
-  });
+  const fetch = vi.fn(
+    fetchMockOf(async (url, init) => {
+      if (url.pathname === "/api/me") return Response.json(user);
+      if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
+      if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
+      return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -139,7 +140,8 @@ test("retries the same draft with the original idempotency key and reloads after
   mount("/classrooms/room?tab=board", (url, init) => {
     if (!url.pathname.endsWith("/posts")) return undefined;
     if (init?.method === "POST") {
-      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+      keys.push(typeof body === "object" && body !== null && "requestKey" in body ? String(body.requestKey) : null);
       if (keys.length === 1) return Response.json({ code: "internal_error" }, { status: 503 });
       const created = { ...post("My argument"), id: "created" };
       items = [created, ...items];
@@ -223,20 +225,22 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     axes: [],
   };
   let event: Record<string, unknown> | undefined;
-  const { fetch } = mount("/classrooms/room", (url, init) => {
+  let startBody: unknown;
+  mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
     if (url.pathname.endsWith("/topics")) return Response.json([topic]);
     if (url.pathname.endsWith("/calendar-events")) {
       if (init?.method === "POST") {
-        const input = JSON.parse(String(init.body));
+        const input = JSON.parse(typeof init.body === "string" ? init.body : "{}");
         event = { ...input, id: "event", classroomId: "room", activity: null, endsAt: null };
         return Response.json(event, { status: 201 });
       }
       return Response.json(page(event ? [event] : []));
     }
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
+      startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       event = { ...event, activity: { id: "activity", finishedAt: null } };
       return Response.json(
         { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
@@ -252,10 +256,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
   const dashboard = await screen.findByRole("link", { name: "Live dashboard" });
   expect(dashboard.getAttribute("href")).toBe("/t/live/activity");
-  const starts = fetch.mock.calls.filter(
-    ([url, init]) => String(url).endsWith("/activities") && init?.method === "POST",
-  );
-  expect(JSON.parse(String(must(starts[0], "start request")[1]?.body))).toMatchObject({
+  expect(startBody).toMatchObject({
     topicId: "ethics",
     calendarEventId: "event",
     mode: "live",

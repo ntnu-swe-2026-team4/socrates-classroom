@@ -1,3 +1,4 @@
+import { fetchPath } from "./helpers";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -45,7 +46,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/me/profile" && (!init || init.method === undefined || init.method === "GET")) {
         return Response.json(server);
       }
@@ -138,7 +139,7 @@ test("uploading an avatar sends the image bytes in the request body", async () =
   const sent: { path: string; method?: string; body?: BodyInit | null; type: string | null }[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     sent.push({
-      path: new URL(String(input), "http://localhost").pathname,
+      path: fetchPath(input),
       method: init?.method,
       body: init?.body,
       type: new Headers(init?.headers).get("Content-Type"),

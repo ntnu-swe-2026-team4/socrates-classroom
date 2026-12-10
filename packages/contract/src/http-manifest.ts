@@ -190,7 +190,7 @@ const ClassroomInviteMetadataSchema = z.object({
   activityId: z.string().nullable(),
   scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
   createdAt: z.string(),
-  expiresAt: z.string().nullable(),
+  expiresAt: z.string(),
   revokedAt: z.string().nullable(),
 });
 const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({

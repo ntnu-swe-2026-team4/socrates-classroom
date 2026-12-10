@@ -30,6 +30,17 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input instanceof Request) {
+        const url = input.url;
+        const path = new URL(url).pathname + new URL(url).search;
+        const contentType = input.headers.get("Content-Type") ?? "";
+        const raw = await input.arrayBuffer();
+        const text = new TextDecoder().decode(raw);
+        const body = contentType.includes("application/json") ? text : raw;
+        const headers: Record<string, string> = Object.fromEntries(input.headers);
+        if (contentType.includes("application/json")) headers["Content-Type"] = contentType;
+        return handler(path, { method: input.method, headers, body });
+      }
       const url = String(input);
       const path = url.startsWith("http") ? new URL(url).pathname + new URL(url).search : url;
       return handler(path, init ?? {});
