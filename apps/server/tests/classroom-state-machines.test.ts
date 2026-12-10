@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
+import { applyD1Migrations, introspectWorkflowInstance } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
 import { batch, one, run } from "@socrates/lib/d1";
@@ -15,6 +15,7 @@ import {
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
 import { startReport } from "@socrates/classroom/report-launch";
+import type { ReportWorkflowParams } from "@socrates/classroom/env";
 import { reportStepConfig } from "@socrates/classroom/report-workflow";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import {
@@ -284,16 +285,77 @@ describe("report store conditional writes", () => {
 });
 
 describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
-  it("workflow steps retry with the gateway-bounded policy and no wall-clock timeout (#531)", () => {
+  it("workflow steps reject timeout retries while retaining transient-error backoff", () => {
     const config = reportStepConfig();
-    expect(config).toEqual({
-      retries: {
-        limit: gatewayConfig.report.alarmAttempts - 1,
-        delay: gatewayConfig.report.alarmBackoffMs,
-        backoff: "linear",
-      },
+    expect(config.timeout).toBe(900_000);
+    const delay = config.retries?.delay;
+    if (typeof delay !== "function") throw new Error("report retry policy must classify failures");
+    const ctx = { step: { name: "analyses:0", count: 1 }, attempt: 1, config };
+    const timeout = new Error("Execution timed out");
+    timeout.name = "WorkflowTimeoutError";
+    expect(() => delay({ ctx, error: timeout })).toThrow("report_step_timeout");
+    expect(delay({ ctx, error: new Error("temporary_failure") })).toBe(gatewayConfig.report.alarmBackoffMs);
+  });
+
+  it("a native step timeout fails the report without retrying the timed-out step", async () => {
+    const created = await classroomWithActivity(teacherCookie, "報告逾時班");
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await workflow.modify(async (modifier) => {
+      await modifier.forceStepTimeout({ name: "load-context" }, 1);
+      await modifier.disableRetryDelays();
     });
-    expect("timeout" in config).toBe(false);
+    await startReport(env, { activityId: created.activityId });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+  });
+
+  it("a class-report timeout is terminal failed rather than a partial report", async () => {
+    const created = await classroomWithActivity(teacherCookie, "班級報告逾時班");
+    const guest = await joinGuest(created.code, "報告學生");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${created.activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.forceStepTimeout({ name: "class-report" }, 1);
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId: created.activityId });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+  });
+
+  it("launches each report with an absolute deadline in the workflow parameters", async () => {
+    const created = await classroomWithActivity(teacherCookie, "報告預算班");
+    const scheduled: ReportWorkflowParams[] = [];
+    const before = Date.now();
+    await startReport(
+      {
+        ...env,
+        REPORT_WORKFLOW: {
+          create: async ({ params }) => {
+            scheduled.push(params);
+          },
+        },
+      },
+      { activityId: created.activityId },
+    );
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]).toMatchObject({ activityId: created.activityId, episode: 1 });
+    expect(scheduled[0]?.deadlineAt).toBeGreaterThanOrEqual(before + 1_800_000);
+    expect(scheduled[0]?.deadlineAt).toBeLessThanOrEqual(Date.now() + 1_800_000);
+  });
+
+  it("an expired report deadline fails before another generation step starts", async () => {
+    const created = await classroomWithActivity(teacherCookie, "報告期限班");
+    await beginReportRun(env.DB, created.activityId, nowIso());
+    const id = `${created.activityId}-1`;
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await env.REPORT_WORKFLOW.create({
+      id,
+      params: { activityId: created.activityId, episode: 1, deadlineAt: Date.now() - 1 },
+    });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
   });
 
   it("startReport stamps run_episode 1 and the run lands ready; a ready report is terminal", async () => {

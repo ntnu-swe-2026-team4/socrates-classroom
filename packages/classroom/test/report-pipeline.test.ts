@@ -2,6 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { judgeBatch, studentAnalysisOf } from "../src/report-pipeline";
+import { ReportExecution } from "../src/report-execution";
 
 function gate() {
   let resolve = () => {};
@@ -12,6 +13,78 @@ function gate() {
 }
 
 describe("report batch lifetime", () => {
+  it("cancels the gateway request at the call cap without spending another attempt", async () => {
+    vi.useFakeTimers();
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const endpoint = createEndpoint({
+        mode: "mock",
+        fauxTokensPerSecond: 100,
+        keyedMembersOf: async () => [],
+        keyOf: async () => null,
+        recordKeyedUsage: async () => {},
+        envSecretOf: () => undefined,
+      });
+      const groupOf = endpoint.groupOf.bind(endpoint);
+      let attempts = 0;
+      endpoint.groupOf = (...args) => {
+        attempts += 1;
+        return groupOf(...args);
+      };
+      const streamSimple = endpoint.models.streamSimple.bind(endpoint.models);
+      let abortedAt: number | undefined;
+      endpoint.models.streamSimple = (model, context, options) => {
+        options?.signal?.addEventListener(
+          "abort",
+          () => {
+            abortedAt = Date.now();
+          },
+          { once: true },
+        );
+        return streamSimple(model, context, options);
+      };
+      const startedAt = Date.now();
+      const execution = new ReportExecution(Date.now() + 1_800_000, 20);
+      let settled = false;
+      const outcome = studentAnalysisOf(
+        { endpoint, execution },
+        { title: "topic", statement: "statement" },
+        "PRIVATE_STUDENT_TRANSCRIPT",
+        1,
+        null,
+        "zh",
+      ).catch((error: unknown) => {
+        settled = true;
+        return error;
+      });
+      await vi.advanceTimersByTimeAsync(20);
+      expect(abortedAt).toBe(startedAt + 20);
+      await vi.advanceTimersByTimeAsync(40);
+      expect(settled).toBe(true);
+      expect(await outcome).toMatchObject({ code: "report_call_timeout" });
+      expect(attempts).toBe(1);
+      expect(JSON.stringify(logs.mock.calls)).not.toContain("PRIVATE");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      logs.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not start another model call after the report deadline", async () => {
+    const endpoint = createEndpoint({
+      mode: "mock",
+      keyedMembersOf: async () => [],
+      keyOf: async () => null,
+      recordKeyedUsage: async () => {},
+      envSecretOf: () => undefined,
+    });
+    const deps = { endpoint, deadlineAt: Date.now() - 1 };
+    await expect(
+      studentAnalysisOf(deps, { title: "topic", statement: "statement" }, "student transcript", 1, null, "zh"),
+    ).rejects.toThrow("report_deadline_exceeded");
+  });
+
   it("aborts sibling calls and waits for their cleanup before reporting a failed batch", async () => {
     const failure = new Error("student_call_failed");
     const releaseCall = gate();

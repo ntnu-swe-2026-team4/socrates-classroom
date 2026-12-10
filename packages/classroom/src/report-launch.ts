@@ -2,6 +2,7 @@ import { nowIso } from "@socrates/lib";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { ReportAxesPlanSchema } from "./report-submit";
 import { beginReportRun } from "./report-store";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 
 export function reportInstanceId(activityId: string, episode: number): string {
   return `${activityId}-${episode}`;
@@ -17,6 +18,7 @@ export async function startReport(
   const params: ReportWorkflowParams = {
     activityId: input.activityId,
     episode: begun.episode,
+    deadlineAt: Date.now() + gatewayConfig.report.runTimeoutMs,
     ...(axes ? { axes } : {}),
   };
   await env.REPORT_WORKFLOW.create({ id: reportInstanceId(input.activityId, begun.episode), params });

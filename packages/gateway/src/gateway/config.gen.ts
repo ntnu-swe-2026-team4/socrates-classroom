@@ -64,6 +64,9 @@ const CONFIG = {
     "alarmAttempts": 3,
     "alarmBackoffMs": 4000,
     "alarmTimeoutMs": 300000,
+    "callTimeoutMs": 600000,
+    "runTimeoutMs": 1800000,
+    "stepTimeoutMs": 900000,
     "pseudonymPrefix": "學生",
     "axes": "both"
   },

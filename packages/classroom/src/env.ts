@@ -17,6 +17,7 @@ export interface ChatNamespace {
 export interface ReportWorkflowParams {
   activityId: string;
   episode: number;
+  deadlineAt?: number;
   axes?: ReportAxesPlan;
 }
 
