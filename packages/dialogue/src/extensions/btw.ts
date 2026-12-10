@@ -20,10 +20,6 @@ export function btwExtension(topicOf: TopicSource = async () => null, langOf: La
   };
 }
 
-/**
- * The fork sees the root's transcript up to its newest entry, but its own entries live only in the fork, so nothing
- * said in the side window reaches the root's model context or the report transcript.
- */
 export async function forkBtw(harness: PiHarness, btw: Extension): Promise<string> {
   const pi = await harness.pi();
   const root = await pi.root(BACKGROUND_CONTEXT);

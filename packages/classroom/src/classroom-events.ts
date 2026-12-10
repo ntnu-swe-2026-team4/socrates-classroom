@@ -18,12 +18,6 @@ function connectionIdentityOf(attachment: unknown): ConnectionIdentity | null {
   return { userId, version, expiresAt };
 }
 
-/**
- * Pure fan-out engine: the edge Worker resolves the session and classroom
- * access, then injects the member principal. The DO only binds the grant to
- * its own instance name; revocation arrives as a push (`disconnectUser` /
- * `publish(..., removedUserId)`), never as an in-DO identity lookup.
- */
 export class ClassroomEvents extends DurableObject<ClassroomEnv> {
   async fetch(request: Request): Promise<Response> {
     const origin = new URL(request.url).origin;
@@ -61,7 +55,6 @@ export class ClassroomEvents extends DurableObject<ClassroomEnv> {
     }
   }
 
-  /** Push revocation entry point: closes the account's sockets with 1008. */
   async disconnectUser(userId: string): Promise<void> {
     this.#closeUser(userId);
   }
