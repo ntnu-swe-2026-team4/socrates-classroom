@@ -16,8 +16,6 @@ function contextOf(messages: TranscriptContext["messages"]): TranscriptContext {
   return { messages } as unknown as TranscriptContext;
 }
 
-// fauxAssistantMessage stamps Date.now(); strip it so a millisecond boundary between building the expected message and
-// the reply cannot flake the comparison.
 function withoutTimestamp<T extends object>(message: T): T {
   const clone = structuredClone(message) as T & { timestamp?: number };
   delete clone.timestamp;

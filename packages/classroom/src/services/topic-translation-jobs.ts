@@ -9,7 +9,6 @@ import { enqueueTopicTranslations } from "./topic-translation-sql";
 
 const JOBS_PER_TICK = 4;
 const MAX_ATTEMPTS = 3;
-// Outlast the scheduled invocation so another Worker cannot claim its live job.
 const LEASE_MS = 16 * 60_000;
 const BACKFILL_PAGE_SIZE = 25;
 const INITIAL_BACKOFF_MS = 60_000;

@@ -28,7 +28,6 @@ export {
   type WsValue,
 } from "@socrates/contract";
 
-/** Newest entry id of a conversation view: the watch cursor a client resumes from (single source: contract). */
 export { wsCursorOf as headEntryId } from "@socrates/contract";
 
 export function isEntryId(value: unknown): value is EntryId {

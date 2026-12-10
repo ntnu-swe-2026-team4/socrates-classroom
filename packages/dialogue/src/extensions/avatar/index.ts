@@ -51,7 +51,6 @@ export function emotionOf(raw: unknown): EmotionJudgment | null {
   if (answer === null) return null;
   const emotion = EMOTIONS.find((candidate) => candidate === answer.choice);
   if (emotion === undefined) return null;
-  // Decode through clefScoreOf so the stored entry never carries out-of-range raw numbers toward the client.
   const probabilities: Record<string, number> = {};
   for (const [key, value] of Object.entries(answer.probabilities)) {
     if (value.kind === "reported") probabilities[key] = clefScoreOf(value);
