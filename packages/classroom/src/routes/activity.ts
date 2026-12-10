@@ -154,19 +154,17 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      if (snapshot.status === "active") {
-        const selected = backfillTargets(
-          snapshot.students,
-          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-          LIVE_BACKFILL_PER_POLL,
+      const selected = backfillTargets(
+        snapshot.reproject,
+        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+        LIVE_BACKFILL_PER_POLL,
+      );
+      if (selected.length) {
+        c.executionCtx.waitUntil(
+          Promise.allSettled(selected.map((id) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
         );
-        if (selected.length) {
-          c.executionCtx.waitUntil(
-            Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
-          );
-        }
       }
-      return c.json(snapshot);
+      return c.json(snapshot.live);
     })
     .get("/activities/:id/slots", async (c) => {
       const user = requireUser(c);

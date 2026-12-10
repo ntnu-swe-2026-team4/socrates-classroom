@@ -1,4 +1,4 @@
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { CHAT_PROJECTOR_VERSION, VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
 
 export interface StoredMessage {
@@ -102,8 +102,9 @@ export async function unprojectedOf(db: Db, activityId: string, participantIds: 
       `SELECT p.id AS participant_id
        FROM activity_participants p
        LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
-       WHERE p.activity_id = $aid AND c.participant_id IS NULL AND p.id IN (${placeholderList(chunk)})`,
-      paramsOf(activityId, chunk),
+       WHERE p.activity_id = $aid AND (c.participant_id IS NULL OR c.projector_version < $version)
+         AND p.id IN (${placeholderList(chunk)})`,
+      { ...paramsOf(activityId, chunk), version: CHAT_PROJECTOR_VERSION },
     );
     missing.push(...rows.map((row) => row.participant_id));
   }

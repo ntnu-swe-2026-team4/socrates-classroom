@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
+import { all, run } from "@socrates/lib/d1";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { type ConclusionState, conclusionOf, type ServerMessage, transition } from "@socrates/contract";
@@ -236,6 +237,42 @@ describe("dialogue conclusion (#433: the model proposes, the student ends, the t
     expect(field(await studentOf(3), "concludedAt")).toEqual(expect.any(String));
     expect(field(await studentOf(0), "status")).not.toBe("concluded");
     socket.close();
+  }, 60_000);
+
+  it("#704: a thread projected before conclusion events existed is rescanned and shows as concluded", async () => {
+    const participantId = must(threads[3]?.split(":")[1], "participant 3");
+    const studentOf = async () => {
+      const response = await call(`/api/activities/${liveActivityId}/live`, { headers: { Cookie: teacherCookie } });
+      return rows(field(await response.json(), "students")).find((student) => str(student, "id") === participantId);
+    };
+    await expect
+      .poll(async () => field(await studentOf(), "status"), { timeout: 15_000, interval: 500 })
+      .toBe("concluded");
+    const scope = { aid: liveActivityId, pid: participantId };
+    await run(
+      env.DB,
+      `DELETE FROM chat_turn_events
+       WHERE activity_id = $aid AND participant_id = $pid AND kind IN ('concluded', 'conclusion_proposed')`,
+      scope,
+    );
+    await run(
+      env.DB,
+      "UPDATE chat_projection_checkpoints SET projector_version = 1 WHERE activity_id = $aid AND participant_id = $pid",
+      scope,
+    );
+    expect(field(await studentOf(), "status")).not.toBe("concluded");
+
+    await expect
+      .poll(async () => field(await studentOf(), "status"), { timeout: 15_000, interval: 500 })
+      .toBe("concluded");
+    expect(field(await studentOf(), "conclusionProposed")).toBe(true);
+    expect(
+      await all(
+        env.DB,
+        "SELECT projector_version FROM chat_projection_checkpoints WHERE activity_id = $aid AND participant_id = $pid",
+        scope,
+      ),
+    ).toEqual([{ projector_version: 2 }]);
   }, 60_000);
 
   it("solo threads conclude and lock the same way", async () => {

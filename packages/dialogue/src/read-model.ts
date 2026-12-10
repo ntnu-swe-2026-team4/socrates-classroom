@@ -1,5 +1,6 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import {
+  CHAT_PROJECTOR_VERSION,
   CHAT_TURN_EVENT_VERSION,
   conclusionEventOf,
   EMOTIONS,
@@ -116,6 +117,7 @@ export interface Projection {
   readonly participantId: string;
   readonly events: readonly ChatTurnEvent[];
   readonly lastEntryId: number;
+  readonly projectorVersion: number;
   readonly at: number;
 }
 
@@ -124,11 +126,14 @@ const EVENT_INSERT = `INSERT INTO chat_turn_events
   VALUES ($aid, $pid, $eid, $version, $kind, $turn, $role, $text, $emotion, $confidence, $vtype, $excerpt, $at)
   ON CONFLICT (activity_id, participant_id, entry_id) DO NOTHING`;
 
-const CHECKPOINT_UPSERT = `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, updated_at)
-  VALUES ($aid, $pid, $last, $at)
+const CHECKPOINT_UPSERT = `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, projector_version, updated_at)
+  VALUES ($aid, $pid, $last, $version, $at)
   ON CONFLICT (activity_id, participant_id) DO UPDATE SET
-    last_entry_id = excluded.last_entry_id, updated_at = excluded.updated_at
-  WHERE chat_projection_checkpoints.last_entry_id < excluded.last_entry_id`;
+    last_entry_id = MAX(chat_projection_checkpoints.last_entry_id, excluded.last_entry_id),
+    projector_version = MAX(chat_projection_checkpoints.projector_version, excluded.projector_version),
+    updated_at = excluded.updated_at
+  WHERE chat_projection_checkpoints.last_entry_id < excluded.last_entry_id
+     OR chat_projection_checkpoints.projector_version < excluded.projector_version`;
 
 function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string, unknown> {
   const base = {
@@ -174,19 +179,35 @@ export async function projectTurnEvents(db: Db, projection: Projection): Promise
       aid: projection.activityId,
       pid: projection.participantId,
       last: projection.lastEntryId,
+      version: projection.projectorVersion,
       at: projection.at,
     },
   });
   await batch(db, statements);
 }
 
-export async function checkpointOf(db: Db, activityId: string, participantId: string): Promise<number | null> {
-  const row = await one<{ last_entry_id: number }>(
+export interface ProjectionCheckpoint {
+  readonly lastEntryId: number;
+  readonly projectorVersion: number;
+}
+
+export async function checkpointOf(
+  db: Db,
+  activityId: string,
+  participantId: string,
+): Promise<ProjectionCheckpoint | null> {
+  const row = await one<{ last_entry_id: number; projector_version: number }>(
     db,
-    "SELECT last_entry_id FROM chat_projection_checkpoints WHERE activity_id = $aid AND participant_id = $pid",
+    `SELECT last_entry_id, projector_version FROM chat_projection_checkpoints
+     WHERE activity_id = $aid AND participant_id = $pid`,
     { aid: activityId, pid: participantId },
   );
-  return row?.last_entry_id ?? null;
+  return row ? { lastEntryId: row.last_entry_id, projectorVersion: row.projector_version } : null;
+}
+
+export function scanStartOf(checkpoint: ProjectionCheckpoint | null): number {
+  if (checkpoint === null || checkpoint.projectorVersion < CHAT_PROJECTOR_VERSION) return 0;
+  return checkpoint.lastEntryId;
 }
 
 export async function projectionHeadOf(

@@ -1,9 +1,9 @@
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { Message } from "@earendil-works/pi-ai";
-import { ChatTurnEventSchema } from "@socrates/contract";
+import { CHAT_PROJECTOR_VERSION, ChatTurnEventSchema } from "@socrates/contract";
 import { conversationIdOf, entryIdOf } from "../src/ws/protocol";
 import { describe, expect, it } from "vitest";
-import { turnEventsOf } from "../src/read-model";
+import { scanStartOf, turnEventsOf } from "../src/read-model";
 
 const NOW = 1_800_000_000_000;
 
@@ -213,5 +213,20 @@ describe("turnEventsOf (the projection mapper)", () => {
       "concluded",
     ]);
     for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
+  });
+});
+
+describe("scanStartOf (#704)", () => {
+  it("resumes after the checkpoint written by the current projector", () => {
+    expect(scanStartOf({ lastEntryId: 42, projectorVersion: CHAT_PROJECTOR_VERSION })).toBe(42);
+  });
+
+  it("rescans from the first entry when there is no checkpoint", () => {
+    expect(scanStartOf(null)).toBe(0);
+  });
+
+  it("rescans from the first entry when an older projector or an unfinished scan wrote the checkpoint", () => {
+    expect(scanStartOf({ lastEntryId: 42, projectorVersion: CHAT_PROJECTOR_VERSION - 1 })).toBe(0);
+    expect(scanStartOf({ lastEntryId: 42, projectorVersion: 0 })).toBe(0);
   });
 });
