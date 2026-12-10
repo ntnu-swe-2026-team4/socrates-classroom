@@ -72,7 +72,6 @@ function emit(frame: ServerMessage) {
   });
 }
 
-// A raw ops frame with an explicit range, bypassing the auto-renumbering emit.
 function emitRawOps(from: number, entries: EntryRecord[]) {
   act(() => {
     agent.options?.onMessage?.({
@@ -88,7 +87,6 @@ function emitRawOps(from: number, entries: EntryRecord[]) {
   });
 }
 
-// A raw view frame with an explicit seq/cursor (an incremental resync window).
 function emitRawView(seq: number, entries: EntryRecord[], before?: number) {
   act(() => {
     agent.options?.onMessage?.({
@@ -150,7 +148,6 @@ describe("ws seq sync (client side, #640)", () => {
     expect(result.current.messages.map((message) => message.id)).toEqual(["e1", "e2"]);
     expect(watchFrames().at(-1)).toEqual({ from: 3 });
 
-    // The resync view covers only entries >= 3; the merged view must keep 1 and 2.
     emitRawView(0, [userEntry(4, "四"), userEntry(5, "五")], 3);
     expect(result.current.viewReady).toBe(true);
     expect(result.current.messages.map((message) => message.id)).toEqual(["e1", "e2", "e4", "e5"]);
@@ -166,7 +163,6 @@ describe("ws seq sync (client side, #640)", () => {
       view: viewEntries([userEntry(1, "問"), userEntry(2, "答")]),
     } as ServerMessage);
     emitRawOps(0, [userEntry(1, "問"), userEntry(2, "答")]);
-    // The same from arrives again after it was applied: a duplicate, not a contiguous batch.
     emitRawOps(0, [userEntry(1, "問"), userEntry(2, "答")]);
     expect(watchFrames().at(-1)).toEqual({ from: 3 });
     expect(result.current.messages.map((message) => message.id)).toEqual(["e1", "e2"]);

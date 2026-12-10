@@ -1617,7 +1617,7 @@ function ComicLanding() {
   const attach = useCallback((root: HTMLDivElement | null) => {
     scrollerRef.current = root;
     if (!root) {
-      fadeOutBgm(800); // 離開首頁卸載時淡出並清除 BGM 需求
+      fadeOutBgm(800);
       return;
     }
 

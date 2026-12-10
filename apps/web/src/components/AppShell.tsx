@@ -81,7 +81,6 @@ export function ChangelogHost({ userId, tourActive }: { userId: string; tourActi
 
 const BARE_ROUTES = [/^\/$/, /^\/login\/?$/];
 
-/** Routes that must stay reachable while the email is unverified. */
 const VERIFICATION_EXEMPT = /^\/(verify-email|forgot-password|reset-password)\/?$/;
 
 const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";

@@ -48,8 +48,6 @@ vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => calls.tts(...args)
 
 let greeted = false;
 
-// The FSM treats a view before hello as a protocol violation, so the first frame of every
-// connection greets first.
 function emit(frame: ServerMessage) {
   if (!greeted) {
     greeted = true;

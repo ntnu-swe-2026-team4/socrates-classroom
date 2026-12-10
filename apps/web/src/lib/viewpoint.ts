@@ -33,7 +33,5 @@ export function readViewpoint(userId: string): ClassroomsViewpoint | null {
 export function writeViewpoint(userId: string, viewpoint: ClassroomsViewpoint): void {
   try {
     localStorage.setItem(viewpointKey(userId), viewpoint);
-  } catch {
-    // Per-device preference: private-mode quota errors are fine to drop.
-  }
+  } catch {}
 }
