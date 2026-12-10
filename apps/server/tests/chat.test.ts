@@ -1175,7 +1175,6 @@ describe("WS error-frame hygiene + worker entry CORS", () => {
     await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     socket.close();
 
-    // A bare upgrade (no subprotocol) still reaches the DO, which closes it with 4002.
     const bare = await upgrade({ Upgrade: "websocket", Cookie: cookie });
     expect(bare.status).toBe(101);
     expect(bare.headers.get("Sec-WebSocket-Protocol")).toBeNull();

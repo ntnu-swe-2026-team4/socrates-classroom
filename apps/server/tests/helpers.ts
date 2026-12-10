@@ -127,8 +127,6 @@ export function latestAssistantText(list: ServerMessage[]): string {
   return view ? assistantText(view) : "";
 }
 
-// The worker entry's fetch signature (env injected by the vitest pool) behind
-// one cast for every test-side harness.
 export function workerFetch(
   env: unknown,
   request: Request,
@@ -149,16 +147,10 @@ export async function call(path: string, init: RequestInit = {}): Promise<Respon
   return workerFetch(env, new Request(`http://worker.test${path}`, init));
 }
 
-/**
- * Test-side stand-in for the agents SDK router: /agents/* requests go through
- * the real worker entry, so the edge principal hook runs exactly as in
- * production and a direct-DO call can never bypass the auth boundary.
- */
 export function routeAgentRequest(request: Request, env: Env): Promise<Response> {
   return workerFetch(env, request);
 }
 
-/** WebSocket upgrade through the real worker entry, so the edge auth boundary is exercised. */
 export async function agentUpgrade(
   path: string,
   cookie?: string,
@@ -229,7 +221,6 @@ export async function joinGuest(
   };
 }
 
-/** Tests exercise data routes, so fixture accounts skip the verification gate (#437). */
 export async function verifyUserEmail(userId: string): Promise<void> {
   await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id AND email_verified_at IS NULL", {
     id: userId,
@@ -346,7 +337,6 @@ export async function speak(thread: string, cookie: string, question: string): P
   socket.close();
 }
 
-// agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
 export function modelFallbackOf(model: unknown): string[] | undefined {
   if (typeof model !== "object" || model === null) return undefined;
   const OPTIONS = Symbol.for("agents.models.pi-ai.options");
@@ -357,8 +347,6 @@ export function modelFallbackOf(model: unknown): string[] | undefined {
   return fallback.filter((entry): entry is string => typeof entry === "string");
 }
 
-// Memory-only EntryRecord fixture for pure-function tests: pi's branded ids
-// mint through the protocol helpers so the fixture carries no assertions.
 export function entryFixture(fields: {
   id: number;
   kind: string;
@@ -388,9 +376,6 @@ export function toolTextOf(result: ToolExecutionResult | ToolPark): string {
   return parts.join("");
 }
 
-// Narrow executor for tools whose execute() reads neither the api nor the
-// context (websearch family): ToolRegistration<Record<string, unknown>> types execute.s args as
-// unknown, so the call carries the tool's own args contract without assertions.
 export function executeToolDirectly(
   tool: ToolRegistration<Record<string, unknown>>,
   args: Record<string, unknown>,
@@ -398,14 +383,10 @@ export function executeToolDirectly(
   return tool.execute(args, undefined as never, undefined as never);
 }
 
-// pi sections render against a full PromptInput (agent, registry reads); unit
-// probes exercise the section's own closure, which reads none of it.
 export function promptInputOf(): Parameters<PromptSection["render"]>[0] {
   return { conversationId: ROOT_CONVERSATION_ID } as unknown as Parameters<PromptSection["render"]>[0];
 }
 
-// Runtime-guard probes deliberately bypass the typestate profile handles via a
-// cast — the whole point is that the guard still fails loud (#593).
 export function forgedAs<T>(value: unknown): T {
   return value as T;
 }
@@ -444,8 +425,6 @@ export function symbolValue<T>(obj: object, key: symbol): T | undefined {
   return (obj as Record<symbol, unknown>)[key] as T | undefined;
 }
 
-// Tests only ever touch the fields a case exercises; a Proxy Env keeps the
-// partial-object shape without per-case `as never` on the full Env contract.
 export function fakeEnv(fields: Record<string, unknown>): Env {
   return new Proxy({} as Env, {
     get(_target, prop: string | symbol) {
@@ -458,8 +437,6 @@ export function fakeEnv(fields: Record<string, unknown>): Env {
   });
 }
 
-// Same proxying for the workers Ai binding: fixtures declare only the
-// capability under test (websearch, run, …) and the rest stays undefined.
 export function fakeAiOf(fields: Record<string, unknown>): Ai {
   return new Proxy({} as Ai, {
     get(_target, prop: string | symbol) {
@@ -503,9 +480,6 @@ export function probeStudentIndicators(
   return studentIndicatorsOf(deps, activity, transcript, spokenLines, teacherId, lang);
 }
 
-// Deterministic join/finish interleave: the finish commits the instant the
-// statement under test tries to insert a participant, so only an atomic
-// `finished_at IS NULL` guard can keep the roster clean.
 export function dbThatFinishesBeforeParticipantInsert(db: D1Database, activityId: string): D1Database {
   let armed = true;
   const finishNow = async (): Promise<void> => {
@@ -543,10 +517,6 @@ export function dbThatFinishesBeforeParticipantInsert(db: D1Database, activityId
   });
 }
 
-// Deterministic episode-CAS interleave: the rerun (DO episode bump + D1 reset
-// to pending under the new run_episode) commits at the exact moment a stale
-// episode's completion write reaches D1, so only the run_episode guard can
-// reject it — the status guard alone still matches 'pending'.
 export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string): D1Database {
   let armed = true;
   const rerunNow = async (): Promise<void> => {
@@ -581,16 +551,11 @@ export function dbThatResetsBeforeReportWrite(db: D1Database, activityId: string
   });
 }
 
-// The purpose-mismatch probe signs a claim outside the AccountTokenPurpose
-// union — the whole point is that no legitimate caller can mint it.
 export function foreignPurposeToken(uid: string): Promise<string> {
   const foreign = "email_verify" as AccountTokenPurpose;
   return sealAccountToken({ env }, foreign, uid, "binding");
 }
 
-/** Hand-sealed account token with an explicit `exp` — for states the sealing
- * API refuses to mint, such as an already-expired link. Signs with the
- * purpose key exactly as `sealAccountToken` does. */
 export async function expiredAccountToken(purpose: AccountTokenPurpose, uid: string, binding: string): Promise<string> {
   const secret = env.AUTH_SECRET ?? "";
   const hmac = async (payload: string, key: string): Promise<string> => {
