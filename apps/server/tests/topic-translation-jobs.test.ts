@@ -52,7 +52,7 @@ function mockJobEnvironment(responses: object[]) {
   return testEnv;
 }
 
-it("queues a legacy topic once when the administrator repeats the backfill", async () => {
+it("queues a memberacy topic once when the administrator repeats the backfill", async () => {
   await insertTopic("zz_translation_test_legacy", null);
   const admin = await login("admin@socrates.tw");
   const options = { method: "POST", headers: { Cookie: admin } };
@@ -65,7 +65,7 @@ it("queues a legacy topic once when the administrator repeats the backfill", asy
   expect(await repeated.json()).toEqual({ scanned: 1, queued: 0, retried: 0, nextCursor: null });
 });
 
-it("detects a legacy source language and publishes validated translations by locale", async () => {
+it("detects a memberacy source language and publishes validated translations by locale", async () => {
   const id = "zz_translation_test_detect";
   await insertTopic(id, null);
   await run(

@@ -63,16 +63,16 @@ export function teacherKeyRoutes() {
         { uid: user.id, start: monthStart },
       );
       const usageByProvider = new Map(usage.map((row) => [row.provider_id, row]));
-      const legs = await all<ModelRow>(
+      const members = await all<ModelRow>(
         c.env.DB,
         "SELECT provider_id, model, max_concurrency, sort_order FROM teacher_key_models WHERE user_id = $uid ORDER BY sort_order",
         { uid: user.id },
       );
       const byProvider = new Map<string, ModelRow[]>();
-      for (const leg of legs) {
-        const list = byProvider.get(leg.provider_id) ?? [];
-        list.push(leg);
-        byProvider.set(leg.provider_id, list);
+      for (const modelRow of members) {
+        const list = byProvider.get(modelRow.provider_id) ?? [];
+        list.push(modelRow);
+        byProvider.set(modelRow.provider_id, list);
       }
       const statuses: TeacherKeyStatus[] = keys.map((row) => ({
         provider: row.provider_id,
@@ -83,10 +83,10 @@ export function teacherKeyRoutes() {
         monthTokens: usageByProvider.get(row.provider_id)?.tokens ?? 0,
         sortOrder: row.sort_order,
         updatedAt: row.updated_at,
-        models: (byProvider.get(row.provider_id) ?? []).map((leg) => ({
-          model: leg.model,
-          maxConcurrency: leg.max_concurrency,
-          sortOrder: leg.sort_order,
+        models: (byProvider.get(row.provider_id) ?? []).map((modelRow) => ({
+          model: modelRow.model,
+          maxConcurrency: modelRow.max_concurrency,
+          sortOrder: modelRow.sort_order,
         })),
       }));
       return c.json(statuses);
@@ -170,7 +170,7 @@ export function teacherKeyRoutes() {
         "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
         { uid: user.id, pid: provider, model: input.model },
       );
-      // Only new legs are gated: a leg saved before #670 stays editable (and deletable).
+      // Only new model entries are gated: an entry saved before #670 stays editable (and deletable).
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       if (existing) {

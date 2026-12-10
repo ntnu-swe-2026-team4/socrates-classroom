@@ -140,7 +140,7 @@ Google／Facebook 登入另需 text binding `GOOGLE_CLIENT_ID`／`FACEBOOK_APP_I
 cf deploy --prebuilt --mode production --secrets-file .env.production.local
 ```
 
-平台 LLM 憑證不在 secrets——provider 憑證走 `providers.config.yaml` 宣告的 env 名（`packages/gateway/src/endpoint.ts` 的 `envSecretOf` 只解析 YAML 裡宣告的名字）；teacher keys 是老師自填、加密落 D1。**注意**：`--secrets-file` 只上傳 secrets，不設 text bindings——text bindings 的 production 值來自 config 本身（預設空＝該腿跳過）。完整規則與新增 provider 腿的步驟見 [`reference/providers.md`](../reference/providers.md#10-設定與運維)。
+平台 LLM 憑證不在 secrets——provider 憑證走 `providers.config.yaml` 宣告的 env 名（`packages/gateway/src/endpoint.ts` 的 `envSecretOf` 只解析 YAML 裡宣告的名字）；teacher keys 是老師自填、加密落 D1。**注意**：`--secrets-file` 只上傳 secrets，不設 text bindings——text bindings 的 production 值來自 config 本身（預設空＝該成員跳過）。完整規則與新增 provider 成員的步驟見 [`reference/providers.md`](../reference/providers.md#10-設定與運維)。
 
 ## workspaces 限制（重要）
 

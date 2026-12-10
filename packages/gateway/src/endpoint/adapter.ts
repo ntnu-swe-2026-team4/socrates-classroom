@@ -152,15 +152,15 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
     authContext: authContextOf(ports),
   });
   const ai = createAI({ binding: ports.ai, id: "default", collectLog: false, skipCache: true });
-  const bindingLegs = SORTED_DEFAULT_AVAILABILITY.flatMap((entry) => {
+  const bindingMembers = SORTED_DEFAULT_AVAILABILITY.flatMap((entry) => {
     const model = bindingModelOf(entry);
     return model ? [{ provider: entry.provider, model }] : [];
   });
-  const [head, ...rest] = bindingLegs;
+  const [head, ...rest] = bindingMembers;
 
   let fallbackHead: Model<Api> | undefined;
   if (head) {
-    const primary = ai(head.model, { fallback: rest.map((leg) => leg.model) });
+    const primary = ai(head.model, { fallback: rest.map((member) => member.model) });
     const wrapped = {
       ...ai.provider,
       getModels: () => ai.provider.getModels().map((model) => (model.id === head.model ? primary : model)),
@@ -174,7 +174,7 @@ function modelsBundleOf(ports: LlmEndpointPorts): ModelsBundle {
   return { models, default: fallbackHead ?? firstResolvable(models) ?? fauxBundleOf().default, faux: null };
 }
 
-/** How a group turn can start: routed through the ledger, on the faux/fallback leg, or not at all. */
+/** How a group turn can start: routed through the ledger, on the faux/fallback member, or not at all. */
 type PickAvailability =
   | { kind: "routed"; decision: RouteDecision; member: Model<Api> }
   | { kind: "fallback"; member: Model<Api> }

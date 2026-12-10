@@ -7,7 +7,7 @@ export interface DecidedCredential {
   credential: string;
 }
 
-export interface KeyedLeg {
+export interface KeyedMember {
   provider: string;
   model: string;
   credential: string;
@@ -16,17 +16,17 @@ export interface KeyedLeg {
   priority: number;
 }
 
-interface TeacherLegRow {
+interface TeacherMemberRow {
   provider_id: string;
   model: string;
   max_concurrency: number | null;
   provider_max_concurrency: number | null;
 }
 
-export async function teacherLegsOf(env: LlmEnv, teacherId: string | null): Promise<KeyedLeg[]> {
+export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
   if (!teacherId) return [];
-  const rows = await all<TeacherLegRow>(
+  const rows = await all<TeacherMemberRow>(
     env.DB,
     `SELECT m.provider_id, m.model, m.max_concurrency, k.max_concurrency AS provider_max_concurrency
      FROM teacher_key_models m
@@ -45,7 +45,7 @@ export async function teacherLegsOf(env: LlmEnv, teacherId: string | null): Prom
   }));
 }
 
-interface AdminLegRow {
+interface AdminMemberRow {
   admin_key_id: string;
   provider_id: string;
   model: string;
@@ -61,15 +61,15 @@ export function attestationCutoff(now: Date = new Date()): string {
 }
 
 /**
- * Admin BYOK legs of the platform pool. A key whose monthly quota is already
+ * Admin BYOK members of the platform pool. A key whose monthly quota is already
  * spent skips the chain until the UTC month window resets — the prepay
  * exposure cap of the middle tier (#355 拍板: skip, not manual disable).
  */
-export async function adminLegsOf(env: LlmEnv): Promise<KeyedLeg[]> {
+export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.adminChain.maxConcurrency;
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
   const cutoff = attestationCutoff();
-  const rows = await all<AdminLegRow>(
+  const rows = await all<AdminMemberRow>(
     env.DB,
     `SELECT m.admin_key_id, m.model, m.max_concurrency, k.provider_id,
             k.max_concurrency AS provider_max_concurrency, k.monthly_quota_usd,
@@ -95,6 +95,6 @@ export async function adminLegsOf(env: LlmEnv): Promise<KeyedLeg[]> {
     }));
 }
 
-export async function keyedLegsOf(env: LlmEnv, teacherId: string | null): Promise<KeyedLeg[]> {
-  return [...(await teacherLegsOf(env, teacherId)), ...(await adminLegsOf(env))];
+export async function keyedMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
+  return [...(await teacherMembersOf(env, teacherId)), ...(await adminMembersOf(env))];
 }
