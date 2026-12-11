@@ -11,6 +11,7 @@
     "./extensions/websearch/index": "./src/extensions/websearch/index.ts",
     "./extensions/websearch/search": "./src/extensions/websearch/search.ts",
     "./extensions/websearch/store": "./src/extensions/websearch/store.ts",
+    "./extensions/state-machine/index": "./src/extensions/state-machine/index.ts",
     "./faux-replay": "./src/faux-replay.ts"
   },
   "dependencies": {
