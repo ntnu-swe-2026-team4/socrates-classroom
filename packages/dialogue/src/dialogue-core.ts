@@ -32,7 +32,8 @@ import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { btwExtension } from "./extensions/btw";
-import { socratesExtension, type TopicSource } from "./extensions/socrates";
+import { socratesExtension, type LangSource, type TopicSource } from "./extensions/socrates";
+import { socratesModeExtension } from "./extensions/socrates-mode";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
@@ -105,11 +106,22 @@ export type DialogueCredentialScope =
   | { readonly kind: "owner"; readonly ownerId: string | null }
   | { readonly kind: "platform_only" };
 
+export type DialoguePromptMode = "legacy" | "modes";
+
+export function socratesExtensionFor(
+  promptMode: DialoguePromptMode,
+  langOf: LangSource,
+  topicOf: TopicSource,
+): Extension {
+  return promptMode === "modes" ? socratesModeExtension(langOf, topicOf) : socratesExtension(langOf, topicOf);
+}
+
 export interface DialogueHarnessConfig {
   credentialScope: () => Promise<DialogueCredentialScope>;
   getLang?: () => Promise<Lang>;
   getTopic?: TopicSource;
   onConclusionProposed: () => void;
+  promptMode?: DialoguePromptMode;
 }
 
 export interface DialogueCore {
@@ -149,7 +161,9 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const oneShot = endpoint.oneShot;
-      registry.install(socratesExtension(config.getLang, config.getTopic));
+      const langOf = config.getLang ?? (async () => "zh" as const);
+      const topicOf = config.getTopic ?? (async () => null);
+      registry.install(socratesExtensionFor(config.promptMode ?? "legacy", langOf, topicOf));
       registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(
