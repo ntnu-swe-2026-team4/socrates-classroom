@@ -50,7 +50,7 @@
 - **用量**：5 小時 + 每週雙窗口。credits 制：Lite 2,000/5h・10,000/週、Pro 12,000・60,000、Max 28,000・140,000；離峰五折，峰時（週一～五 14:00–18:00 UTC+8）Flash 0.4×／5.3 為 1.2×／3×。對話用量用不完
 - **併發**：官方不公布數字（只說 Max > Pro > Lite、動態調整）；社群實測 Lite/Pro ≈ **1**、Max 動態約 30，且有 5→2→1 收緊前例（zai-org/GLM-4 #802）
 - **條款**：⚠️ 「限官方支援工具與產品環境」（ZCode／Claude Code／Cline／Roo Code／Kilo／Goose／OpenCode…）＋「禁止帳號共享／多用戶」→ **不可當課堂產品後端**，僅開發與老師個人助理
-- 錯誤碼對照（cooldown 分類見 `packages/gateway/src/gateway/ledger.ts`）：1302/1305 限流過載、1308/1310/1316/1317 窗口用盡、1313 公平使用限速、1309 訂閱過期
+- 錯誤碼對照：1302/1305 限流過載、1308/1310/1316/1317 窗口用盡、1313 公平使用限速、1309 訂閱過期。cooldown 分類器（`packages/gateway/src/gateway/failure-class.ts`）**不解讀這些業務碼**，只依 HTTP status 分類，規則見 [cooldown 失敗分類與分級退避](#cooldown-失敗分類與分級退避4732026-11-30)
 
 ## 4. CF Workers AI（壓底）
 
@@ -224,16 +224,16 @@ pnpm --filter @socrates/server run gen-config
 
 ### cooldown 失敗分類與分級退避（#473，2026-11-30）
 
-pi 實際給出的分類資料源（pi-ai 1.6.1 dist 逐行核對，2026-12-05 重核）：keyed members 涵蓋 pi-ai 的多個 provider API（依 model catalog：`openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai`、`mistral-conversations`…），各失敗路徑組出 `errorMessage` 自由文字——`formatProviderError(normalizeProviderError(e))` 的 `"<status>: <body>"`（error-body.js:118）或其 prefixed 變體 `"${provider} API error (NNN): …"`（openai-responses.js:176 傳入 prefix）、`"Mistral API error (NNN): …"`（formatMistralError，mistral-conversations.js:54）、anthropic-messages 的 raw SDK 訊息——外加 OpenRouter 的 `metadata.raw` 行；分類器的 STATUS_SHAPES 涵蓋此組合家族（含 SDK 的 `"NNN status code (no body)"` 措辭），其餘樣式誠實歸 `general`。**headers 從不浮出**（`onResponse` 僅在請求成功後觸發、`onProviderStreamEvent` 僅攜帶 stream chunk 不攜帶 headers），故 `Retry-After` header 不可見。分類器 `classifyFailure`（`packages/gateway/src/gateway/failure-class.ts`）以嚴格樣式解析該文字；解析不出誠實歸 `general`，不猜。body 文字與裸 status 相撞時 body 語意優先：quota/credit 用盡可能以 429 到達（OpenAI 的 `insufficient_quota`），分類瀑布為 money（`credit`）→ quota → 429/`rate_limit`。
+分類資料源（pi-ai 1.6.1 dist 逐行核對，2026-12-13 重核，#709）：**HTTP status 取自 pi 的 `StreamOptions.onResponse`**，不從文字解析。`onResponse` 對失敗回應也會觸發——`openai-completions`（openai-completions.js:203）、`openai-responses`、`anthropic-messages`（anthropic-messages.js:526）經 `retryProviderRequest` 的 `onErrorResponse`（provider-retry.js:90），`google-generative-ai` 經 `retryGoogleRequest`（google-shared.js:558，只有 status、沒有 headers），`mistral-conversations` 於 throw 前回報（mistral-conversations.js:189），Workers AI（`agents/models/pi-ai` 的 `createAI`）在拿到 `Response` 時回報。`groupStream`（`packages/gateway/src/endpoint/adapter.ts`）以 `onResponse` 依回報的 model id 記下各 model 最後一個 status，分類時只取失敗事件 `error.model` 自己回報的 status 交給 `classifyFailure`（`packages/gateway/src/gateway/failure-class.ts`），並照常轉呼叫 caller 傳入的 `onResponse`。platform 的 Workers AI client-side fallback（`providers.config.yaml` 現行預設 glm-5.3 → deepseek → glm-4.7-flash，由 `agents` 的 `streamWithFallback` 執行）各 leg 共用同一個 `onResponse`，前一個 leg 的 402/429 MUST NOT 套到之後沒拿到 response 就 throw 的 leg——那次失敗沒有 status，走 `general`。`errorMessage` 自由文字（`formatProviderError(normalizeProviderError(e))` 的 `"<status>: <body>"` 等組合，外加 OpenRouter 的 `metadata.raw` 行）內嵌上游整包 body，而 body 會回顯使用者原文——OpenRouter moderation 403 的 `metadata.flagged_input` 帶回最多 100 字的輸入。因此 body 文字 MUST NOT 決定分類，只在 status 已確定類別家族時細分：`402` → `credit`；`429` → body 含 insufficient credits/balance 為 `credit`、含 quota/billing 為 `quota`（OpenAI 的 `insufficient_quota` 以 429 到達）、其餘 `rate_limit`；其他 status（含 400/403/5xx）、沒有觀測到 status（binding 直接 throw、連線錯誤），或 200 之後的串流中途失敗，一律 `general`。retry hint（body 的 `try again in …`／`Retry-After: N`，以及 `retryProviderRequest` 的 `Server requested Ns retry delay` 措辭）只在 `429`（RFC 6585 §4）與 `503`（RFC 9110 §15.6.4；`Retry-After` 欄位本身定義於 RFC 9110 §10.2.3）採用——兩者的規範都載明可附 `Retry-After` 表示何時可重試，其他 status 的 body hint 一律忽略。代價：以非 402/429 回報的額度用盡（例如 Anthropic 以 400 回的 credit balance too low）走 `general` ladder 而非 flat rest——寧可多 probe 一次，也不讓使用者文字讓 key 休息。`onResponse` 也帶 `Retry-After` header，現行 rest 只採用 body 文字的 hint。
 
 rest 時長照抄 magpie `restAfterMarked` 的瀑布（per-class 參數）：
 
-| 分類                                          | rest 時長                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| `credit`（402／insufficient credits/balance） | 30 分，固定                                                               |
-| `quota`（quota/billing 文字）                 | 15 分，固定                                                               |
-| `rate_limit`（429/rate limit）                | 60s 起、連續失敗逐次 double，上限 30 分；`Retry-After` 存在時於上限內照用 |
-| `general`                                     | 60s 起 double，上限 10 分                                                 |
+| 分類                                                         | rest 時長                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `credit`（402；429 且 body 含 insufficient credits/balance） | 30 分，固定                                                               |
+| `quota`（429 且 body 含 quota/billing）                      | 15 分，固定                                                               |
+| `rate_limit`（其餘 429）                                     | 60s 起、連續失敗逐次 double，上限 30 分；`Retry-After` 存在時於上限內照用 |
+| `general`（其他所有失敗）                                    | 60s 起 double，上限 10 分；503 的 `Retry-After` 於上限內照用              |
 
 基數 60s 與 #99 的 platform cooldown map（429/timeout TTL 60s）一致化；(#473) 的 5 次連續失敗門檻延續既有語意，ladder 指數為 `failures - MAX_FAILURES_FOR_COOLDOWN`。分級 rest 狀態以 write-through snapshot persist 進 **DO storage**（settle 時寫入、DO 重生時 hydrate、rest 期滿 24h 後 prune）——shard 自持其 keys、寫遺失只放寬不限流，**不用 D1**（reserve/admit 熱路徑免跨服務延遲、免第二事實源；與 ledger fail-open 哲學一致）。quota 重讀／背景 probe 的提前恢復**第一期不做**（每個 rest 中 member 一次真實 provider 呼叫，本專案上限 ≤30 分不划算；隨 #80 的 healthcheck 訊號再議）。
 

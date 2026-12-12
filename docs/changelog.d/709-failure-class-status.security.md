@@ -1,0 +1,1 @@
+- gateway 失敗分類改以 provider 回報的 HTTP status 判定 quota／credit／rate-limit，上游錯誤 body 回顯的使用者原文（如 OpenRouter moderation 的 flagged_input）不再能讓 key 進入 15／30 分休息（#709）
