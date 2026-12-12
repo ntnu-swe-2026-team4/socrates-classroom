@@ -60,10 +60,21 @@ interface EventRow {
   participant_id: string | null;
   entry_id: number;
   kind: string;
+  turn: number;
   role: string | null;
   emotion: string | null;
   violation_type: string | null;
   occurred_at: number;
+}
+
+interface FlagOccurrence {
+  readonly turn: number;
+  readonly entryId: number;
+}
+
+function flagOccurrenceWins(candidate: FlagOccurrence, current: FlagOccurrence | undefined): boolean {
+  if (current === undefined || candidate.turn > current.turn) return true;
+  return candidate.turn === current.turn && candidate.entryId < current.entryId;
 }
 
 export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
@@ -72,7 +83,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   let concludedAt: number | null = null;
   let conclusionProposed = false;
   let latestEmotion: { entryId: number; emotion: string } | null = null;
-  const flags = new Map<string, LiveFlag>();
+  const flags = new Map<LiveFlag["type"], FlagOccurrence>();
   for (const event of events) {
     if (event.kind === "message" && event.role === "user") {
       rounds++;
@@ -82,10 +93,10 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     } else if (event.kind === "concluded") {
       concludedAt ??= event.occurred_at;
     } else if (event.kind === "violation") {
-      const parsed = LiveFlagSchema.safeParse({ id: String(event.entry_id), type: event.violation_type });
-      if (!parsed.success) continue;
-      const existing = flags.get(parsed.data.type);
-      if (existing === undefined || event.entry_id > Number(existing.id)) flags.set(parsed.data.type, parsed.data);
+      const type = LiveFlagSchema.shape.type.safeParse(event.violation_type);
+      if (!type.success) continue;
+      const occurrence = { turn: event.turn, entryId: event.entry_id };
+      if (flagOccurrenceWins(occurrence, flags.get(type.data))) flags.set(type.data, occurrence);
     } else if (event.kind === "emotion" && event.emotion !== null) {
       if (latestEmotion === null || event.entry_id > latestEmotion.entryId) {
         latestEmotion = { entryId: event.entry_id, emotion: event.emotion };
@@ -98,7 +109,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     lastActiveAt,
     concludedAt,
     conclusionProposed,
-    flags: [...flags.values()],
+    flags: [...flags].map(([type, { entryId }]) => ({ id: String(entryId), type })),
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
   };
 }
@@ -116,7 +127,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
             c.last_entry_id AS checkpoint,
-            e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
+            e.entry_id, e.kind, e.turn, e.role, e.emotion, e.violation_type, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
