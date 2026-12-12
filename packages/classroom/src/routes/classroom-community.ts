@@ -3,9 +3,16 @@ import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/contract"
 import { all, one, run, principalRequest, type Principal } from "@socrates/lib";
 import type { ClassroomEnv } from "../env";
 import { publishClassroom } from "../classroom-events";
-import { fail, guardUser, langOf, requireUser, validateQuery } from "@socrates/lib";
+import { fail, guardUser, requireUser, validateQuery } from "@socrates/lib";
+import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import type { AppEnv } from "../env";
-import { classroomAccess } from "../services/members";
+import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
+  type ActivityTopicRow,
+  activityTopicFields,
+  classroomAccess,
+} from "../services/members";
 import { fetchPage } from "@socrates/lib";
 
 interface RosterMember {
@@ -14,10 +21,10 @@ interface RosterMember {
   joined_at: string;
 }
 
-interface ListedActivity {
+interface ListedActivity extends ActivityTopicRow {
   id: string;
+  topic_id: string;
   mode: ActivityMode;
-  topic_title: string;
   created_at: string;
   finished_at: string | null;
 }
@@ -82,28 +89,30 @@ export function classroomCommunityRoutes() {
     })
     .get("/classrooms/:id/activities", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const { classroom, isTeacher } = await classroomAccess(c.env.DB, c.req.param("id"), requireUser(c));
+      const translations = topicTranslationsFor(c);
       const page = await fetchPage(
         (limit, at, after) =>
           all<ListedActivity>(
             c.env.DB,
-            `SELECT a.id, a.mode, a.created_at, a.finished_at, COALESCE(v.title, t.title) AS topic_title
+            `SELECT a.id, a.topic_id, a.mode, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS}
              FROM activities a JOIN topics t ON t.id = a.topic_id
-             LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
+             ${ACTIVITY_TOPIC_JOINS}
              WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
                AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
              ORDER BY a.created_at DESC, a.id DESC LIMIT $limit`,
-            { cid: classroom.id, teacher: isTeacher ? 1 : 0, lang: langOf(c), at, after, limit },
+            { cid: classroom.id, teacher: isTeacher ? 1 : 0, lang: translations.lang, at, after, limit },
           ),
         c.req.valid("query"),
         (row) => [row.created_at, row.id],
         (row) => ({
           id: row.id,
           mode: row.mode,
-          topicTitle: row.topic_title,
+          ...activityTopicFields(row, row.topic_id, translations),
           createdAt: row.created_at,
           finishedAt: row.finished_at,
         }),
       );
+      await translations.start();
       return c.json(page);
     })
     .get("/classrooms/:id/events", guardUser(), async (c) => {

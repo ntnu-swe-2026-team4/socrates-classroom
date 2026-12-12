@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { ClassroomSummary, Topic } from "@socrates/contract";
+import type { ClassroomSummary, Lang, Topic } from "@socrates/contract";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
@@ -16,13 +16,20 @@ import {
 } from "lucide-react";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomsOptions } from "@/api/queries";
+import { classroomActivitiesOptions, classroomActivitiesScopeOptions, classroomsOptions } from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
-import { AddTopic, CopyTopic, StartActivity, useClassroomTopics } from "@/components/ClassroomTopics";
+import {
+  AddTopic,
+  CopyTopic,
+  StartActivity,
+  TopicLanguageSelect,
+  useClassroomTopics,
+} from "@/components/ClassroomTopics";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
-import { apiLangOf, useFormatDate, useI18n, useT } from "@/i18n";
+import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 
 const channels = {
   topics: { label: "room_tab_topics", icon: BookOpen },
@@ -293,9 +300,9 @@ function HeaderInviteCode({
 }
 
 function ActivityHistory({ room }: { room: ClassroomSummary }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const formatDate = useFormatDate();
-  const options = classroomActivitiesOptions(room.id);
+  const options = classroomActivitiesOptions(room.id, apiLangOf(locale));
   const history = useInfiniteQuery(options);
   const teacher = room.role === "teacher";
   const activities =
@@ -313,6 +320,7 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
             <li key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words font-serif text-base text-ink">{activity.topicTitle}</p>
+                <TopicTranslationNotice status={activity.translationStatus} />
                 <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-ink-soft">
                   <time dateTime={activity.createdAt}>{formatDate(activity.createdAt)}</time>
                   {activity.mode === "test" && <span>{t("room_activity_test")}</span>}
@@ -381,6 +389,7 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
             <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
               {current.topicStatement}
             </p>
+            <TopicTranslationNotice status={current.translationStatus} />
             <div className="mt-6 flex flex-wrap gap-2">
               {teacher ? (
                 <>
@@ -435,28 +444,53 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
   );
 }
 
-function Topics({ room, onSchedule }: { room: ClassroomSummary; onSchedule: (topic: Topic) => void }) {
-  const t = useT();
-  const topics = useClassroomTopics(room.id);
+type TopicsProps = { room: ClassroomSummary; onSchedule: (topic: Topic) => void };
+
+function TopicPreview({ room, onSchedule }: TopicsProps) {
+  const { t, locale } = useI18n();
+  const [lang, setLang] = useState<Lang>(apiLangOf(locale));
+  const topics = useClassroomTopics(room.id, lang);
+  return (
+    <div className="space-y-3">
+      <div className="max-w-48">
+        <TopicLanguageSelect label={t("classroom_preview_language")} lang={lang} onChange={setLang} />
+      </div>
+      <PanelState pending={topics.isPending} error={topics.isError} retry={() => void topics.refetch()} />
+      {topics.data?.length === 0 && <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>}
+      <ul className="flex flex-col gap-1">
+        {topics.data?.map((topic) => (
+          <li key={topic.id} className="rounded-xl bg-paper-deep p-3">
+            <div
+              className="break-words"
+              lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
+            >
+              <b className="block font-serif text-[15px] font-medium text-ink">{topic.title}</b>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-soft">{topic.statement}</span>
+            </div>
+            {topic.translationStatus === "ready" ? (
+              <span className="mt-1 block text-xs text-moss">
+                {t(topic.sourceLang === lang ? "topic_translation_original" : "topic_translation_ready")}
+              </span>
+            ) : (
+              <TopicTranslationNotice status={topic.translationStatus} />
+            )}
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => onSchedule(topic)}>
+              {t("calendar_schedule_discussion")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Topics({ room, onSchedule }: TopicsProps) {
+  const { t, locale } = useI18n();
   return (
     <section>
       <SectionTitle>{t("classroom_topics")}</SectionTitle>
       <Card className="p-5">
-        {(topics.data ?? []).length === 0 ? (
-          <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {(topics.data ?? []).map((topic) => (
-              <li key={topic.id} className="rounded-xl bg-paper-deep p-3">
-                <b className="block font-serif text-[15px] font-medium text-ink">{topic.title}</b>
-                <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-soft">{topic.statement}</span>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => onSchedule(topic)}>
-                  {t("calendar_schedule_discussion")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <TopicPreview key={locale} room={room} onSchedule={onSchedule} />
         <div className="mt-5 border-t border-line pt-5">
           <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
           <AddTopic classroomId={room.id} />
@@ -478,7 +512,7 @@ function NewActivity({ room }: { room: ClassroomSummary }) {
         classroomId={room.id}
         allowTest
         onStarted={(started) => {
-          void client.invalidateQueries({ queryKey: classroomActivitiesOptions(room.id).queryKey });
+          void client.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(room.id).queryKey });
           if (started.mode === "test") void navigate({ to: "/t/live/$id", params: { id: started.activityId } });
         }}
       />

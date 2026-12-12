@@ -10,9 +10,14 @@ import {
 } from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
 import { all, type NamedSqlEntry, namedBatch, one, run, type SqlEntry } from "@socrates/lib";
-import { fail, guardUser, langOf, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
+import { fail, guardUser, newId, nowIso, requireUser, validateJson } from "@socrates/lib";
+import { topicTranslationsFor, type TopicTranslationRequest } from "../services/topic-translation-jobs";
 import type { AppEnv } from "../env";
 import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
+  type ActivityTopicRow,
+  activityTopicFields,
   classroomAccess,
   createOrGetTopic,
   deleteClassroomTopic,
@@ -136,7 +141,7 @@ async function scheduledEvent(db: D1Database, classroomId: string, id: string, t
   return event;
 }
 
-interface SummaryRow {
+interface SummaryRow extends ActivityTopicRow {
   id: string;
   name: string;
   teacher_id: string;
@@ -147,28 +152,27 @@ interface SummaryRow {
   activity_id: string | null;
   finished_at: string | null;
   topic_id: string | null;
-  topic_title: string | null;
   topic_statement: string | null;
 }
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
   a.id AS activity_id, a.finished_at, t.id AS topic_id,
-  COALESCE(v.title, t.title) AS topic_title, COALESCE(v.statement, t.statement) AS topic_statement
+  ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id
   LEFT JOIN activities a ON a.id = c.current_activity_id
   LEFT JOIN topics t ON t.id = a.topic_id
-  LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang`;
+  ${ACTIVITY_TOPIC_JOINS}`;
 
-function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary {
+function toSummary(row: SummaryRow, user: User, base: string, translations: TopicTranslationRequest): ClassroomSummary {
   const owner = row.teacher_id === user.id;
   const currentBase =
     row.activity_id && row.topic_id
       ? {
           activityId: row.activity_id,
           topicId: row.topic_id,
-          topicTitle: row.topic_title ?? "",
+          ...activityTopicFields(row, row.topic_id, translations),
           topicStatement: row.topic_statement ?? "",
         }
       : null;
@@ -196,14 +200,17 @@ export function classroomsRoutes() {
     .get("/classrooms", async (c) => {
       const user = requireUser(c);
       const base = baseUrl(c.env);
+      const translations = topicTranslationsFor(c);
       const rows = await all<SummaryRow>(
         c.env.DB,
         `${SUMMARY_SQL} WHERE c.teacher_id = $uid
            OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
          ORDER BY c.created_at DESC`,
-        { uid: user.id, lang: langOf(c) },
+        { uid: user.id, lang: translations.lang },
       );
-      return c.json(rows.map((row) => toSummary(row, user, base)));
+      const summaries = rows.map((row) => toSummary(row, user, base, translations));
+      await translations.start();
+      return c.json(summaries);
     })
     .post("/classrooms", guardUser(), validateJson(ClassroomCreateInputSchema), async (c) => {
       const user = requireUser(c);
@@ -233,7 +240,7 @@ export function classroomsRoutes() {
       const user = requireUser(c);
       const { classroom } = await classroomAccess(c.env.DB, c.req.param("id"), user);
       const pool = topicPoolSql(["classroom"], { userId: user.id, classroomId: classroom.id });
-      return c.json(await listTopics(c.env.DB, pool, langOf(c)));
+      return c.json(await listTopics(c, pool));
     })
     .post("/classrooms/:id/topics", guardUser(), validateJson(TopicCreateInputSchema), async (c) => {
       const user = requireUser(c);

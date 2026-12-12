@@ -7,7 +7,6 @@ import { PARTICIPANT_COOKIE, lookupParticipant, startParticipantSession } from "
 import {
   enforceIpLimit,
   fail,
-  langOf,
   nowIso,
   rateLimit,
   sessionUserOf,
@@ -19,7 +18,7 @@ import {
   createGuestParticipant,
   ensureParticipant,
   participantOf,
-  topicOf,
+  localizedTopicOf,
   type ClassroomRow,
   type MemberRow,
 } from "../services/members";
@@ -36,7 +35,7 @@ export function joinRoutes() {
         id: classroom.current_activity_id,
       });
       if (!activity) fail(404, "join_code_invalid");
-      const topic = await topicOf(c.env.DB, activity.topic_id, langOf(c));
+      const topic = await localizedTopicOf(c, activity.topic_id);
       return c.json({ code: classroom.join_code, classroomName: classroom.name, topic });
     })
     .post("/join", rateLimit("join", 30), validateJson(JoinInputSchema), async (c) => {

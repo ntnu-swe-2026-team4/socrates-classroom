@@ -7,6 +7,7 @@ import { meOf } from "@/api/me";
 import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Card, buttonStyles } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
 
@@ -49,6 +50,7 @@ function DialoguePage() {
         <div className="flex h-full min-h-dvh items-center justify-center p-6">
           <Card className="flex w-full max-w-md flex-col items-start gap-4 p-6">
             <h1 className="font-serif text-xl break-words text-ink">{activity.topic.title}</h1>
+            <TopicTranslationNotice status={activity.topic.translationStatus} />
             <p className="text-[14px] leading-relaxed text-ink-soft">{t("dlg_not_participated")}</p>
             <Link
               to="/classrooms/$classroomId"
@@ -78,6 +80,11 @@ function DialoguePage() {
             </span>
             <span className="min-w-0 text-ink-soft">{t("guest_mode_classroom_hint")}</span>
           </div>
+        </div>
+      )}
+      {topic && topic.translationStatus !== "ready" && (
+        <div className="shrink-0 px-4 pb-1 pl-14 md:pl-4">
+          <TopicTranslationNotice status={topic.translationStatus} />
         </div>
       )}
       <DialogueView

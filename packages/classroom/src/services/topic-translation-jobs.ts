@@ -1,16 +1,18 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
-import { type Lang, LangSchema, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
+import { type Lang, LangSchema, type Topic, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
 import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
-import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
+import { batchWithAdminAction, langOf, type AdminActionEntry } from "@socrates/lib";
 import { z } from "zod";
-import type { ClassroomEnv } from "../env";
+import type { ClassroomEnv, Ctx } from "../env";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
-import { enqueueTopicTranslations } from "./topic-translation-sql";
+import { enqueueRequestedTranslations, enqueueTopicTranslations } from "./topic-translation-sql";
 
 const JOBS_PER_TICK = 4;
 const MAX_ATTEMPTS = 3;
 // Outlast the scheduled invocation so another Worker cannot claim its live job.
 const LEASE_MS = 16 * 60_000;
+const REQUEST_LEASE_MS = 35_000;
+const FAILURE_COOLDOWN_MS = 60 * 60_000;
 const BACKFILL_PAGE_SIZE = 25;
 const INITIAL_BACKOFF_MS = 60_000;
 
@@ -84,18 +86,33 @@ export async function backfillTopicTranslations(db: Db, after: string, retryFail
   };
 }
 
-async function claimJob(db: Db, at: number): Promise<ClaimedJob | null> {
-  return one<ClaimedJob>(
+interface RequestedTranslations {
+  ids: string[];
+  lang: Lang;
+}
+
+async function claimJobs(db: Db, scope?: RequestedTranslations): Promise<ClaimedJob[]> {
+  const at = Date.now();
+  return all<ClaimedJob>(
     db,
     `UPDATE topic_translation_jobs
         SET status = 'running', attempts = attempts + 1, available_at = NULL,
             lease_token = $token, lease_until = $until
-      WHERE (topic_id, target) = (
+      WHERE (topic_id, target) IN (
         SELECT topic_id, target FROM topic_translation_jobs
         WHERE attempts < $cap AND ((status = 'pending' AND available_at <= $at) OR (status = 'running' AND lease_until <= $at))
-        ORDER BY COALESCE(available_at, lease_until), topic_id, target LIMIT 1
+        ${scope ? "AND topic_id IN (SELECT value FROM json_each($ids)) AND target IN ('source', $lang)" : ""}
+        ORDER BY COALESCE(available_at, lease_until), topic_id, target LIMIT $limit
       ) RETURNING topic_id, target, attempts, lease_token`,
-    { at, cap: MAX_ATTEMPTS, token: crypto.randomUUID(), until: at + LEASE_MS },
+    {
+      at,
+      cap: MAX_ATTEMPTS,
+      token: crypto.randomUUID(),
+      until: at + (scope ? REQUEST_LEASE_MS : LEASE_MS),
+      ids: JSON.stringify(scope?.ids),
+      lang: scope?.lang,
+      limit: scope ? JOBS_PER_TICK : 1,
+    },
   );
 }
 
@@ -225,7 +242,7 @@ async function failJob(db: Db, job: ClaimedJob, code: TranslationFailure) {
     {
       ...jobKey(job),
       status: retry ? "pending" : "failed",
-      at: retry ? Date.now() + INITIAL_BACKOFF_MS * 2 ** (job.attempts - 1) : null,
+      at: Date.now() + (retry ? INITIAL_BACKOFF_MS * 2 ** (job.attempts - 1) : FAILURE_COOLDOWN_MS),
       code,
     },
   );
@@ -263,16 +280,55 @@ async function processJob(env: ClassroomEnv, job: ClaimedJob): Promise<void> {
   ]);
 }
 
+async function processRequestedTranslations(env: ClassroomEnv, scope: RequestedTranslations) {
+  const jobs = await claimJobs(env.DB, scope);
+  await Promise.all(
+    jobs.map(async (job) => {
+      await processJob(env, job);
+      if (job.target !== "source") return;
+      const [translation] = await claimJobs(env.DB, { ids: [job.topic_id], lang: scope.lang });
+      if (translation) await processJob(env, translation);
+    }),
+  );
+}
+
+export function topicTranslationsFor(c: Ctx) {
+  const lang = langOf(c);
+  const missing = new Set<string>();
+  const due = new Set<string>();
+  return {
+    lang,
+    request(
+      id: string,
+      status: Topic["translationStatus"],
+      availableAt: number,
+    ): NonNullable<Topic["translationStatus"]> {
+      if (status === "ready") return status;
+      if (availableAt > Date.now()) return status === "failed" ? "failed" : "pending";
+      if (status !== "pending") missing.add(id);
+      due.add(id);
+      return "pending";
+    },
+    async start() {
+      if (due.size === 0) return;
+      if (missing.size) await batch(c.env.DB, enqueueRequestedTranslations([...missing], lang));
+      c.executionCtx.waitUntil(processRequestedTranslations(c.env, { ids: [...due], lang }));
+    },
+  };
+}
+
+export type TopicTranslationRequest = ReturnType<typeof topicTranslationsFor>;
+
 export async function processTopicTranslationJobs(env: ClassroomEnv): Promise<void> {
   await run(
     env.DB,
-    `UPDATE topic_translation_jobs SET status = 'failed', available_at = NULL, last_error = 'lease_expired',
+    `UPDATE topic_translation_jobs SET status = 'failed', available_at = $retryAt, last_error = 'lease_expired',
           lease_token = NULL, lease_until = NULL
      WHERE status = 'running' AND attempts >= $cap AND lease_until <= $at`,
-    { cap: MAX_ATTEMPTS, at: Date.now() },
+    { cap: MAX_ATTEMPTS, at: Date.now(), retryAt: Date.now() + FAILURE_COOLDOWN_MS },
   );
   for (let processed = 0; processed < JOBS_PER_TICK; processed += 1) {
-    const job = await claimJob(env.DB, Date.now());
+    const [job] = await claimJobs(env.DB);
     if (!job) return;
     await processJob(env, job);
   }

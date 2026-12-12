@@ -7,6 +7,7 @@ import { api } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
 import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner } from "@/components/ui";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
 
@@ -116,6 +117,7 @@ function JoinPage() {
                 <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
                   {topic.summary ?? topic.statement}
                 </p>
+                <TopicTranslationNotice status={topic.translationStatus} />
               </div>
               {failed && (
                 <p role="alert" className="text-[13px] text-flag">

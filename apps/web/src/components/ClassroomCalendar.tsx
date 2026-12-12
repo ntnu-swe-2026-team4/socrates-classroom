@@ -4,7 +4,11 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/api";
-import { classroomActivitiesOptions, classroomCalendarOptions, classroomCalendarScopeOptions } from "@/api/queries";
+import {
+  classroomActivitiesScopeOptions,
+  classroomCalendarOptions,
+  classroomCalendarScopeOptions,
+} from "@/api/queries";
 import { EmptyPanel, PanelState } from "@/components/ClassroomCommunity";
 import { StartActivity } from "@/components/ClassroomTopics";
 import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn } from "@/components/ui";
@@ -297,7 +301,7 @@ export function ClassroomCalendar({
                           onStarted={() => {
                             setStarting(null);
                             void refresh();
-                            void client.invalidateQueries({ queryKey: classroomActivitiesOptions(id).queryKey });
+                            void client.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(id).queryKey });
                           }}
                         />
                         <Button variant="ghost" size="sm" onClick={() => setStarting(null)}>

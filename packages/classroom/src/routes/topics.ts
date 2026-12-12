@@ -16,7 +16,7 @@ import {
   listTopics,
   parsePrompts,
   serializeAxes,
-  topicOf,
+  localizedTopicOf,
   type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
@@ -51,7 +51,7 @@ export function topicsRoutes() {
     .get("/topics", async (c) => {
       const user = requireUser(c);
       const pool = topicPoolSql(["system", "personal"], { userId: user.id });
-      return c.json(await listTopics(c.env.DB, pool, langOf(c)));
+      return c.json(await listTopics(c, pool));
     })
     .post("/topics/:id/copy", guardUser(), validateJson(TopicCopyInputSchema), async (c) => {
       const user = requireUser(c);
@@ -76,7 +76,7 @@ export function topicsRoutes() {
         axesLang: (inheritAxes ? undefined : input.axesLang) ?? source.axes_source_lang,
         inheritAxes,
       });
-      return c.json(await topicOf(c.env.DB, row.id, langOf(c)), created ? 201 : 200);
+      return c.json(await localizedTopicOf(c, row.id), created ? 201 : 200);
     })
     .post("/topics", guardUser(), validateJson(TopicCreateInputSchema), async (c) => {
       const user = requireUser(c);

@@ -1,6 +1,6 @@
 # 前端架構
 
-> 更新日期：2026-12-08
+> 更新日期：2026-12-12
 > 前端架構 SSOT：產品形態、route map、技術棧、契約層與互動設計。功能存在性見 [`reference/features.md`](../reference/features.md)，API 契約見 [`reference/api-contract.md`](../reference/api-contract.md)。
 
 ## 1. 產品形態
@@ -72,7 +72,11 @@ flowchart LR
 | 18  | `/verify-email`                   | 驗證信箱                     | 收到驗證信的使用者                 | 從 `#token=` 讀 token，按「驗證這個信箱」才送出（apps/web 禁用 `useEffect`，不自動觸發）；成功後從網址移除 token 並提供回教室連結，token 無效或過期時提示並同樣提供回教室連結                                                                                                                                          | #259                  |
 | 19  | `/try`                            | 訪客試用對話                 | 未登入訪客（已登入導 `/chat`）     | 自動呼叫 `POST /api/solo/guest` 啟動 `SoloChat` 試用對話，頂欄顯示「試用模式」提示列與登入保存入口；共用 DialogueView，附範例提問與「開新對話」按鈕                                                                                                                                                                    | #743                  |
 
-系統題管理分頁使用 `/admin?tab=topics`，並接入[系統題 Admin API](../reference/api-contract.md#管理員系統題632)。教室卡片的活動題名來自 `GET /api/classrooms`，前端以介面語言區分 query key，切換語言時讀取該語言的活動題名。
+系統題管理分頁使用 `/admin?tab=topics`，並接入[系統題 Admin API](../reference/api-contract.md#管理員系統題632)。
+
+教室摘要、活動歷史、議題集、對話、邀請與報告各自依請求語言區分 query key。老師可在議題集單獨預覽譯文，開活動的選題清單仍跟隨介面語言。變更介面語言時，預覽也切回新的介面語言。教室事件透過共用 query key prefix 讓各語言的活動歷史一起失效。
+
+有未完成譯文時，query 的 `staleTime` 為 0，切回該語言會立即重新讀取。前景 query 只要有 `pending` 就每 15 秒檢查一次。只剩 `failed` 時改為每 5 分鐘檢查，讓已開啟的畫面能收到重試結果。譯文齊備或失去讀取權限時停止 polling。
 
 單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](../reference/api-contract.md)。
 

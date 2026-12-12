@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
+import { activityOptions, classroomActivitiesOptions } from "@/api/queries";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { routeTree } from "@/routeTree.gen";
 
@@ -77,7 +78,176 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+test("#791: activity history caches each requested language separately", async () => {
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    const lang = new Headers(init.headers).get("Accept-Language");
+    return Response.json(page([{ id: "past", topicTitle: lang === "es" ? "Justicia" : "Justice" }]));
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const english = await client.fetchInfiniteQuery(classroomActivitiesOptions("room", "en"));
+  const spanish = await client.fetchInfiniteQuery(classroomActivitiesOptions("room", "es"));
+  expect(english.pages[0]?.items[0]?.topicTitle).toBe("Justice");
+  expect(spanish.pages[0]?.items[0]?.topicTitle).toBe("Justicia");
+});
+
+test("#791: switching back to a pending language immediately checks for a completed title and statement", async () => {
+  let ready = false;
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    const es = new Headers(init.headers).get("Accept-Language") === "es";
+    const topic = es
+      ? { title: "Justicia", statement: "¿Es justo?", translationStatus: "ready" }
+      : ready
+        ? { title: "Justice", statement: "Is it fair?", translationStatus: "ready" }
+        : { title: "正義", statement: "公平嗎？", translationStatus: "pending" };
+    return Response.json({ topic });
+  });
+  const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    expect((await observer.refetch()).data?.topic.title).toBe("正義");
+    observer.setOptions(activityOptions("active", "es"));
+    await waitFor(() => expect(observer.getCurrentResult().data?.topic.statement).toBe("¿Es justo?"));
+    ready = true;
+    observer.setOptions(activityOptions("active", "en"));
+    await waitFor(() =>
+      expect(observer.getCurrentResult().data?.topic).toMatchObject({ title: "Justice", statement: "Is it fair?" }),
+    );
+  } finally {
+    unsubscribe();
+  }
+});
+
+test("#791: an open student dialogue picks up a completed translation", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let ready = false;
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      topic: { title: ready ? "Justice" : "正義", translationStatus: ready ? "ready" : "pending" },
+    }),
+  );
+  const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    expect((await observer.refetch()).data?.topic.title).toBe("正義");
+    ready = true;
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(observer.getCurrentResult().data?.topic.title).toBe("Justice");
+  } finally {
+    unsubscribe();
+  }
+});
+
+test("#791: a failed translation checks for recovery without polling every 15 seconds", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ topic: { title: "正義", translationStatus: "failed" } }))
+    .mockResolvedValueOnce(Response.json({ topic: { title: "Justice", translationStatus: "ready" } }));
+  vi.stubGlobal("fetch", fetch);
+  const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    expect((await observer.refetch()).data?.topic.translationStatus).toBe("failed");
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(285_000);
+    expect(observer.getCurrentResult().data?.topic.title).toBe("Justice");
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    unsubscribe();
+  }
+});
+
+test("#791: pending current and historical topics refresh in place and stop polling when translated", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let ready = false;
+  const { fetch } = mount("/classrooms/room", (url) => {
+    const translationStatus = ready ? "ready" : "pending";
+    if (url.pathname === "/api/classrooms") {
+      const current = {
+        activityId: "active",
+        topicId: "phones",
+        status: "active",
+        finishedAt: null,
+        topicTitle: ready ? "School phones" : "校園手機",
+        topicStatement: ready ? "Ban phones?" : "應該禁用手機嗎？",
+        translationStatus,
+      };
+      return Response.json([{ ...room, current }]);
+    }
+    if (url.pathname.endsWith("/activities")) {
+      return Response.json(
+        page([
+          {
+            id: "past",
+            mode: "live",
+            createdAt: timestamp,
+            finishedAt: timestamp,
+            topicTitle: ready ? "Homework" : "家庭作業",
+            translationStatus,
+          },
+        ]),
+      );
+    }
+  });
+  expect(await screen.findByText("應該禁用手機嗎？")).toBeTruthy();
+  expect(await screen.findByText("家庭作業")).toBeTruthy();
+  expect(screen.getAllByText(/Translation in progress/)).toHaveLength(2);
+  ready = true;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(await screen.findByText("Ban phones?")).toBeTruthy();
+  expect(await screen.findByText("School phones")).toBeTruthy();
+  expect(await screen.findByText("Homework")).toBeTruthy();
+  expect(screen.queryByText(/Translation in progress/)).toBeNull();
+  const count = fetch.mock.calls.length;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
+  expect(fetch).toHaveBeenCalledTimes(count);
+});
+
+test("#791: teachers can preview translations and identify fallback without changing the classroom language", async () => {
+  mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname.endsWith("/topics")) {
+      const lang = new Headers(init?.headers).get("Accept-Language");
+      return Response.json([
+        {
+          id: "phones",
+          classroomId: "room",
+          sourceLang: "zh",
+          prompts: [],
+          axes: [],
+          title: lang === "es" ? "Móviles" : "校園手機",
+          statement: lang === "es" ? "¿Prohibir los móviles?" : "應該禁用手機嗎？",
+          translationStatus: lang === "en" ? "failed" : "ready",
+        },
+      ]);
+    }
+  });
+  const preview = await screen.findByRole("combobox", { name: "Preview language" });
+  await waitFor(() => expect(screen.getAllByText(/Translation failed/)).toHaveLength(2));
+  fireEvent.change(preview, { target: { value: "es" } });
+  expect(await screen.findByText("¿Prohibir los móviles?")).toBeTruthy();
+  expect(screen.getByText("Móviles")).toBeTruthy();
+  expect(screen.getByText("校園手機")).toBeTruthy();
+  expect(document.documentElement.lang).toBe("en");
+  fireEvent.change(preview, { target: { value: "zh" } });
+  await waitFor(() => expect(screen.getAllByText("校園手機")).toHaveLength(2));
+  expect(screen.queryByText("Móviles")).toBeNull();
+  act(() => setLocale("es"));
+  await waitFor(() => expect(screen.getAllByText("Móviles")).toHaveLength(2));
+  expect(screen.getAllByText("¿Prohibir los móviles?")).toHaveLength(2);
+  expect(screen.queryByText("校園手機")).toBeNull();
 });
 
 test("deep-links to announcements and hides publishing controls for students", async () => {
@@ -192,8 +362,8 @@ test("opens a classroom invitation without joining and preserves the invitation 
   );
 });
 
-test("shows personal reports from the classroom index", async () => {
-  mount("/classrooms", (url) => {
+test("#791: personal report titles follow the classroom language", async () => {
+  mount("/classrooms", (url, init) => {
     if (url.pathname === "/api/me/reports") {
       return Response.json(
         page([
@@ -201,7 +371,9 @@ test("shows personal reports from the classroom index", async () => {
             activityId: "activity",
             classroomId: "former-room",
             classroomName: "Former class",
-            topicTitle: "Previous report",
+            topicTitle:
+              new Headers(init?.headers).get("Accept-Language") === "es" ? "Informe anterior" : "Previous report",
+            translationStatus: "ready",
             finishedAt: timestamp,
           },
         ]),
@@ -211,6 +383,8 @@ test("shows personal reports from the classroom index", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "My reports" }));
   const report = await screen.findByRole("link", { name: /Previous report/ });
   expect(report.getAttribute("href")).toBe("/report/activity");
+  act(() => setLocale("es"));
+  expect(await screen.findByRole("link", { name: /Informe anterior/ })).toBeTruthy();
 });
 
 test("a teacher schedules a topic and starts the scheduled discussion from its calendar event", async () => {
