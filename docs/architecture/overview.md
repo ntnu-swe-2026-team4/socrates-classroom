@@ -1,6 +1,6 @@
 # 系統架構總覽
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-12
 > 相關文件：[`guides/deployment.md`](../guides/deployment.md)（Cloudflare CLI 與 CI/CD）、[`pi-durable.md`](./pi-durable.md)（Pi Durable）、[`reference/providers.md`](../reference/providers.md)（provider 規格）、[`reference/features.md`](../reference/features.md)（功能總覽）、[`decisions/README.md`](../decisions/README.md)（ADR 與擴展設計）
 
 ## 0. 已定決策（本文的約束條件）
@@ -255,7 +255,9 @@ Migration `031_topic_translation.sql` 為 `topics` 新增 `source_lang`、`axes_
 
 Worker 的 Cron Trigger 每分鐘處理一小批到期工作。D1 conditional update 取得有期限的 lease，寫入結果時依 token 確認工作仍由該次執行持有。暫時失敗經 backoff 重試。`packages/classroom` 的 `topic-translate` profile 使用 `runProfile` 與既有 [`createEndpoint` 契約](../reference/providers.md#9-createendpoint-契約)，依題目作者選擇 chain。無作者的系統題使用既有 admin BYOK 與 platform 路徑。管理端點將舊題排入同一流程。 [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
 
-Classroom 負責讀取指定語言的題目。`apps/server` 以 port 注入 Dialogue，Socrates 在組裝 prompt 時依學生語言取得 `title` 與 `statement`。報告的立場軸使用 canonical 資料以維持位置對應。
+Classroom 讀取題目時，僅對這次回傳且缺譯文的題目補排工作。若來源語言未知，先辨識再翻譯。HTTP request 透過 [`waitUntil`](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) 優先認領至多四筆指定語言或來源辨識工作，讓使用者先看到原文。HTTP 工作使用 35 秒 lease，逾時後由下一次讀取或 Cron Trigger 接手。排程工作沿用 16 分鐘 lease。兩者共用 D1 工作與 token 檢查，避免同時重複翻譯。連續三次失敗後，下一次自動重排須等一小時再讀取，管理員仍可提前重試。
+
+`apps/server` 以 port 注入 Dialogue，Socrates 在組裝 prompt 時依學生語言取得 `title` 與 `statement`。報告的題名跟隨檢視者語言。報告內文維持產生時的內容，立場軸使用 canonical 資料以維持位置對應。
 
 ## 7. 型別共享（`packages/contract` + Hono RPC）
 

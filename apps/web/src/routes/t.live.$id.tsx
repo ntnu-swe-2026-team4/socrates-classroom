@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveBoard } from "@/components/LiveBoard";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
 export const Route = createFileRoute("/t/live/$id")({
   beforeLoad: async ({ context, params, location }) => {
@@ -119,6 +120,7 @@ function LivePage() {
             <p className="mt-3 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
               {topic.statement}
             </p>
+            <TopicTranslationNotice status={topic.translationStatus} />
           </Card>
         )}
 

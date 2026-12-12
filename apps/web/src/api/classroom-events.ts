@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ClassroomEvent, ClassroomEventResource } from "@socrates/contract";
 import {
-  classroomActivitiesOptions,
+  classroomActivitiesScopeOptions,
   classroomAnnouncementsOptions,
   classroomCalendarScopeOptions,
   classroomMembersOptions,
@@ -10,7 +10,7 @@ import {
 } from "./queries";
 
 const optionsFor = {
-  activities: classroomActivitiesOptions,
+  activities: classroomActivitiesScopeOptions,
   announcements: classroomAnnouncementsOptions,
   calendar: classroomCalendarScopeOptions,
   members: classroomMembersOptions,

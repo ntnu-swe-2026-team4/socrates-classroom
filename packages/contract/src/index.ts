@@ -269,6 +269,7 @@ export const TeacherStudentEntrySchema = z.object({
 export const TeacherReportSchema = z.object({
   role: z.literal("teacher"),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   classReport: ClassReportSchema.nullable(),
   engagementVisibility: EngagementVisibilitySchema,
   students: z.array(TeacherStudentEntrySchema),
@@ -277,6 +278,7 @@ export const TeacherReportSchema = z.object({
 export const StudentReportSchema = z.object({
   role: z.literal("student"),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   participantName: z.string(),
   pseudonym: z.string(),
   analysis: StudentAnalysisSchema.nullable(),
@@ -662,6 +664,7 @@ export const ClassroomSummarySchema = z.object({
     topicId: z.string(),
     topicTitle: z.string(),
     topicStatement: z.string(),
+    translationStatus: TopicSchema.shape.translationStatus,
   }).nullable(),
   createdAt: z.string(),
 });

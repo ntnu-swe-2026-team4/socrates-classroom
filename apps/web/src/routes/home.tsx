@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { DotField } from "@/components/DotField";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { apiLangOf, useFormatDate, useI18n, type MessageKey } from "@/i18n";
 
@@ -153,6 +154,7 @@ function HomePage() {
                   <span className="block truncate text-xs text-ink-faint">
                     {room.current ? room.current.topicTitle : t("classroom_no_topic")}
                   </span>
+                  {room.current && <TopicTranslationNotice status={room.current.translationStatus} />}
                 </span>
                 {room.current && (
                   <span
