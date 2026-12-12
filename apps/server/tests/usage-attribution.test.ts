@@ -60,7 +60,7 @@ beforeAll(async () => {
 });
 
 describe("usage attribution by the decided credential (#356)", () => {
-  it("an admin-leg turn lands in the platform pool and leaves the teacher's quota untouched", async () => {
+  it("an admin-member turn lands in the platform pool and leaves the teacher's quota untouched", async () => {
     const before = await all<{ n: number }>(
       env.DB,
       "SELECT COUNT(*) AS n FROM teacher_key_usage WHERE user_id = 'u_attr'",
@@ -86,7 +86,7 @@ describe("usage attribution by the decided credential (#356)", () => {
     expect(alerts[0]?.n).toBe(0);
   });
 
-  it("a teacher-leg turn records against the teacher pool", async () => {
+  it("a teacher-member turn records against the teacher pool", async () => {
     await recordKeyedUsage(env, { provider: "openrouter", credential: "teacher:u_attr" }, sample("openrouter", 0.02));
     const rows = await all<{ user_id: string; cost_usd: number }>(
       env.DB,
@@ -96,7 +96,7 @@ describe("usage attribution by the decided credential (#356)", () => {
     expect(rows[0]?.cost_usd).toBeCloseTo(0.02, 6);
   });
 
-  it("a platform leg or an unknown decision records nothing in either keyed pool", async () => {
+  it("a platform member or an unknown decision records nothing in either keyed pool", async () => {
     await recordKeyedUsage(env, null, sample("openrouter", 9));
     await recordKeyedUsage(env, { provider: "workers-ai", credential: "platform" }, sample("openrouter", 9));
     const teacherRows = await all<{ n: number }>(
@@ -494,7 +494,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     });
   });
 
-  it("never leaks a routed placeholder key: unkeyed/platform legs see options.apiKey undefined", async () => {
+  it("never leaks a routed placeholder key: unkeyed/platform members see options.apiKey undefined", async () => {
     const seenKeys: Array<{ apiKey: string | undefined }> = [];
     const spyProvider = createProvider({
       id: "workers-ai",

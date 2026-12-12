@@ -103,7 +103,7 @@ pnpm seed
 ### 語音功能（TTS/STT）在本地
 
 - **mock（預設）**：TTS 回本地合成音檔、STT 回固定 transcript（`packages/dialogue/src/routes/voice.ts`）——離線可測 UI 接線，非真語音
-- **真語音（`CF_REMOTE_AI=true`＋非 mock `LLM_PROVIDER`）**：TTS／STT 都從 unified billing credits 扣款（模型與費率見 providers.md §4）——帳號缺 Workers Paid 或 credits 為零時固定 502（前端「語音播放失敗」／「語音輸入失敗」）；`CF_REMOTE_AI=true` 只保證免費對話腿，不涵蓋語音
+- **真語音（`CF_REMOTE_AI=true`＋非 mock `LLM_PROVIDER`）**：TTS／STT 都從 unified billing credits 扣款（模型與費率見 providers.md §4）——帳號缺 Workers Paid 或 credits 為零時固定 502（前端「語音播放失敗」／「語音輸入失敗」）；`CF_REMOTE_AI=true` 只保證免費對話成員，不涵蓋語音
 
 ## 常見問題
 

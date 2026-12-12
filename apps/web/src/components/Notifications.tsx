@@ -101,7 +101,13 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         onClick={popover.pin}
       >
         <Bell className="size-[17px]" aria-hidden />
-        {unread > 0 && <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-ember" />}
+        {unread > 0 && (
+          <span
+            aria-hidden
+            data-notice-dot
+            className="anim-notice-blink absolute top-1 right-1 size-2 rounded-full bg-vermilion"
+          />
+        )}
       </button>
       <HoverPopoverPanel
         popover={popover}

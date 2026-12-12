@@ -8,12 +8,12 @@ import { LEDGER_LEASE_TTL_MS, type SettleKind } from "./ledger";
 
 export type TrafficClass = "interactive" | "judgment" | "batch";
 
-export interface ResolvedLeg {
+export interface ResolvedMember {
   provider: string;
   model: string;
 }
 
-interface RoutedLeg {
+interface RoutedMember {
   entry: AvailabilityEntry;
   model: string;
   key: LedgerKey;
@@ -24,7 +24,7 @@ interface RoutedLeg {
  * `routed-untracked` is the fail-open path (no ledger binding, or the shard RPC failed or blew
  * its deadline) — nothing is owed to the ledger, by construction instead of by nullability.
  */
-export type RouteDecision = RoutedLeg & ({ kind: "leased"; lease: string } | { kind: "routed-untracked" });
+export type RouteDecision = RoutedMember & ({ kind: "leased"; lease: string } | { kind: "routed-untracked" });
 
 /**
  * Ceiling on one ledger RPC. A hang must never delay a terminal stream event: settle calls that
@@ -98,20 +98,20 @@ export class Router {
 
   async chain(
     trafficClass: TrafficClass,
-    canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: readonly AvailabilityEntry[],
+    canServe?: (entry: ResolvedMember) => boolean,
+    keyedMembers?: readonly AvailabilityEntry[],
   ): Promise<AvailabilityEntry[]> {
-    const candidates = this.#candidates(trafficClass, canServe, keyedLegs);
+    const candidates = this.#candidates(trafficClass, canServe, keyedMembers);
     const { admitted } = await this.#admit(candidates);
     return candidates.filter((_, index) => admitted[index]).map((candidate) => candidate.entry);
   }
 
   async pick(
     trafficClass: TrafficClass,
-    canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: readonly AvailabilityEntry[],
+    canServe?: (entry: ResolvedMember) => boolean,
+    keyedMembers?: readonly AvailabilityEntry[],
   ): Promise<RouteDecision | null> {
-    for (const group of shardGroups(this.#candidates(trafficClass, canServe, keyedLegs))) {
+    for (const group of shardGroups(this.#candidates(trafficClass, canServe, keyedMembers))) {
       const head = group[0];
       if (!head) continue;
       const outcome = await this.#call(head.key.credential, "reserve", (stub) =>
@@ -128,10 +128,10 @@ export class Router {
 
   async budget(
     trafficClass: TrafficClass,
-    keyedLegs?: readonly AvailabilityEntry[],
-    canServe?: (entry: ResolvedLeg) => boolean,
+    keyedMembers?: readonly AvailabilityEntry[],
+    canServe?: (entry: ResolvedMember) => boolean,
   ): Promise<number> {
-    const candidates = this.#candidates(trafficClass, canServe, keyedLegs);
+    const candidates = this.#candidates(trafficClass, canServe, keyedMembers);
     const { admitted, degraded } = await this.#admit(candidates);
     if (degraded) return 0;
     const sums = new Map<string, number>();
@@ -226,34 +226,34 @@ export class Router {
 
   #candidates(
     trafficClass: TrafficClass,
-    canServe?: (entry: ResolvedLeg) => boolean,
-    keyedLegs?: readonly AvailabilityEntry[],
+    canServe?: (entry: ResolvedMember) => boolean,
+    keyedMembers?: readonly AvailabilityEntry[],
   ): Candidate[] {
     const availability = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
     const platform = (availability === "defaults" ? [...gatewayConfig.defaults.availability] : []).sort(
       (a, b) => a.priority - b.priority,
     );
-    return [...(keyedLegs ?? []), ...platform]
+    return [...(keyedMembers ?? []), ...platform]
       .map((entry) => {
         const def = gatewayConfig.providers[entry.provider];
         const model = def === undefined ? (entry.model ?? "") : (entry.model ?? providerModelOf(def));
         return { entry, def, model };
       })
-      .filter((leg) => {
-        if (canServe && !canServe({ provider: leg.entry.provider, model: leg.model })) return false;
-        if (isKeyedCredential(leg.entry.credential)) return true;
-        if (leg.def === undefined) return false;
-        if (leg.def.kind === "binding" && !this.#deps.ai) return false;
-        if (leg.def.kind === "openai-completions") {
-          if (!leg.model) return false;
-          if (leg.def.baseUrlEnv && !this.#deps.secretOf(leg.def.baseUrlEnv)) return false;
+      .filter((candidate) => {
+        if (canServe && !canServe({ provider: candidate.entry.provider, model: candidate.model })) return false;
+        if (isKeyedCredential(candidate.entry.credential)) return true;
+        if (candidate.def === undefined) return false;
+        if (candidate.def.kind === "binding" && !this.#deps.ai) return false;
+        if (candidate.def.kind === "openai-completions") {
+          if (!candidate.model) return false;
+          if (candidate.def.baseUrlEnv && !this.#deps.secretOf(candidate.def.baseUrlEnv)) return false;
         }
         return true;
       })
-      .map((leg) => ({
-        entry: leg.entry,
-        model: leg.model,
-        key: this.#keyOf(leg.entry, leg.def),
+      .map((candidate) => ({
+        entry: candidate.entry,
+        model: candidate.model,
+        key: this.#keyOf(candidate.entry, candidate.def),
       }));
   }
 

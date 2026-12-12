@@ -93,11 +93,11 @@ describe("admin action audit log (#359)", () => {
     expect(after).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: 3, monthlyQuotaUsd: 5 });
     expect(JSON.stringify(rows[0])).not.toContain("sk-or-");
 
-    const leg = await call(
+    const memberRow = await call(
       `/api/admin/keys/${key.id}/models`,
       putInit({ model: "z-ai/glm-5.3-flash", maxConcurrency: 2 }, admin),
     );
-    expect(leg.status).toBe(200);
+    expect(memberRow.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({
       action: "admin_key_model.upsert",
@@ -324,7 +324,7 @@ describe("admin action audit log (#359)", () => {
     }
   });
 
-  test("key and leg ordering write audit rows without key material (#390)", async () => {
+  test("key and member ordering write audit rows without key material (#390)", async () => {
     const key = await createAdminKey(admin, "sk-or-v1-auditorder");
     const legRes = await call(`/api/admin/keys/${key.id}/models`, putInit({ model: "z-ai/glm-5.3-flash" }, admin));
     expect(legRes.status).toBe(200);

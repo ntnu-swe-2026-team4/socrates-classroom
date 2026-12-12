@@ -113,7 +113,7 @@ test("canceling the provider delete leaves the row untouched", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-test("removing a model leg asks for confirmation and names the model", async () => {
+test("removing a model entry asks for confirmation and names the model", async () => {
   renderKeys();
   await expandRow();
   fireEvent.click(screen.getByRole("button", { name: "Remove model z-ai/glm-4.7-flash" }));
@@ -246,7 +246,7 @@ test("a failed order save rolls the visual order back and reports the error", as
   expect(sortIds()).toEqual(["openrouter", "deepseek", "kimi"]);
 });
 
-test("model legs reorder through the same handle semantics", async () => {
+test("model entries reorder through the same handle semantics", async () => {
   calls.listTeacherKeys.mockResolvedValue([
     {
       ...fixture,

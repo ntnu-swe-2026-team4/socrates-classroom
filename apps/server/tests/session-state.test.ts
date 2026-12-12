@@ -195,7 +195,7 @@ describe("account token verify-and-read (#587)", () => {
       expect(resolverCalls).toBe(before);
     });
 
-    it("still accepts a legitimate token through the resolver", async () => {
+    it("still accepts a memberitimate token through the resolver", async () => {
       const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding");
       const before = resolverCalls;
       const claims = await openAccountToken(envCtx, "email_verify", token, countingResolver);

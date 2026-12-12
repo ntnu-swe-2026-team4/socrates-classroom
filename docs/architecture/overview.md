@@ -42,7 +42,7 @@ flowchart TD
         AGENT -->|"thread-per-DO"| CHAT["Chat / SoloChat DO（packages/dialogue）"]
         CHAT --> PH["PiHarness（pi-durable：transcript／admission／retry／crash recovery）"]
         PH --> REG["registry（extensions：socrates／avatar／judgment／websearch／conclusion／btw）"]
-        PH --> MODELS["@socrates/gateway createEndpoint（group model + fallback legs）"]
+        PH --> MODELS["@socrates/gateway createEndpoint（group model + fallback members）"]
         CHAT -->|"app.emotion／app.violation entry"| VIEW["view + chord ops → WS"]
         CHAT -->|"settled turns 投影（chat_turn_events）"| DB
 
@@ -54,7 +54,7 @@ flowchart TD
         RR --> ROUTER
     end
 
-    MODELS -->|"createAI binding"| WAI["Workers AI（glm-5.3 → glm-4.7-flash legs）"]
+    MODELS -->|"createAI binding"| WAI["Workers AI（glm-5.3 → glm-4.7-flash members）"]
 
     ROUTER -->|"openrouter / BYOK"| OR["BYOK Providers（teacher / admin key）"]
     VOICE --> WAI
@@ -167,7 +167,7 @@ export interface Db {
 
 - `PiHarness`＋`Lifecycle`：pi-durable 的宿主（transcript／admission／retry／crash recovery 全在 pi，見 [`pi-durable.md`](./pi-durable.md)）
 - `registry`（per-object field，官方要求）：裝對話 extensions（`socrates`／`avatar`／`judgment`／`websearch`／`conclusion`／`btw`）——均吃極窄 injected ports，零 `Env`/D1 耦合
-- `models`（由 `@socrates/gateway` `createEndpoint` 提供）：group model 與 fallback legs 綁在 model object 上（symbol 機制，[`pi-durable.md`](./pi-durable.md#fallback-legs)）
+- `models`（由 `@socrates/gateway` `createEndpoint` 提供）：group model 與 fallback members 綁在 model object 上（symbol 機制，[`pi-durable.md`](./pi-durable.md#fallback-members)）
 - `packages/dialogue/src/ws/sockets.ts`：transport glue——`watch`(view+chord ops)／`submit`(whenBusy: reject)／`entries`；`onStart` reattach
 - `packages/dialogue/src/turn-projection.ts`：以 pi entry log 為 outbox 的 D1 Read Model 投影（`chat_turn_events`＋`chat_projection_checkpoints`，#534；機制見 [`pi-durable.md`](./pi-durable.md#跨-do-投影534)）。每次 submit 受理與 run settlement 都 schedule drain；panel／report 讀取遇到 checkpoint 缺失時以 `projectAll()` 冪等 backfill
 
@@ -230,11 +230,11 @@ provider 政策層位於 `packages/gateway/src/`，對外單一出口為 `endpoi
 | `gateway/gateway-schema.ts`                    | YAML 的 Zod schema：provider 實例（endpoint+model）×credential 分離；classifiers；availability（priority/maxConcurrency）；trafficClasses                                                                                                                                                                         |
 | `gateway/config.gen.ts`                        | `apps/server/scripts/gen-config.mjs` 產出（Workers 無檔案系統）                                                                                                                                                                                                                                                   |
 | `gateway/ledger.ts`                            | `(provider, model, credential)` 記帳＋cooldown 的狀態機（pi 無結構化錯誤狀態→由 `errorMessage` 分類 failure class，rate_limit／quota／credit／general 分級 rest、`Retry-After` 於上限內照用、ok 重置、過期自然回無 probe；進出規則集中於純函數 `transitionCooldown`，#473）；instances 由 `RoutingLedger` DO 持有 |
-| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin legs 前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用或 RPC 超時時 fail-open 為 `routed-untracked`（`RouteDecision` 判別，不再是 `lease: null` nullability）                                         |
+| `gateway/router.ts`                            | traffic class 鏈走訪（priority 排序＋teacher/admin 成員前置）→ candidate；交由 DO 做 `reserve`/`admit`（限額與 cooldown 過濾），依 credential 選 shard，DO 不可用或 RPC 超時時 fail-open 為 `routed-untracked`（`RouteDecision` 判別，不再是 `lease: null` nullability）                                          |
 
-**請求層 vs 決策層**：fallback legs 的試錯、retry 退避由 pi 原生（`streamWithFallback`／`settings.retry`）；gateway 只決定「誰該拿到哪條 legs、誰的錢、記誰的帳」。調查過 LiteLLM Router／pi-router／pi-fallback-provider（#98 留言，2026-11-06）——結論：不引入，pi 原生＋三個小件已涵蓋。
+**請求層 vs 決策層**：fallback members 的試錯、retry 退避由 pi 原生（`streamWithFallback`／`settings.retry`）；gateway 只決定「誰該拿到哪組 members、誰的錢、記誰的帳」。調查過 LiteLLM Router／pi-router／pi-fallback-provider（#98 留言，2026-11-06）——結論：不引入，pi 原生＋三個小件已涵蓋。
 
-**credential** 以 `platform`（env）或 `teacher:{user_id}`（D1 `teacher_keys`，每個 provider 一把 key，AES-GCM）識別。單人對話以 DO name 中的 thread 擁有者為 credential owner。教室對話以 activity 所屬 classroom 的教師為 credential owner。Model legs、credential lookup 與 usage ledger 都使用同一個帳戶。帳戶的 model legs 優先，沒有可用的帳戶 model leg 時使用 ZDR platform chain。
+**credential** 以 `platform`（env）或 `teacher:{user_id}`（D1 `teacher_keys`，每個 provider 一把 key，AES-GCM）識別。單人對話以 DO name 中的 thread 擁有者為 credential owner。教室對話以 activity 所屬 classroom 的教師為 credential owner。Model members、credential lookup 與 usage ledger 都使用同一個帳戶。帳戶的 model members 優先，沒有可用的帳戶 model member 時使用 ZDR platform chain。
 
 **traffic class**：interactive（對話/lookup）／judgment（分類）／batch（報告/生成）——agent profile 只寫角色，model 全由這裡解析（#113）。
 

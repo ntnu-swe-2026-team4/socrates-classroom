@@ -7,7 +7,7 @@ export function keyableProvider(providerId: string) {
   return keyableProviders.find((provider) => provider.id === providerId);
 }
 
-/** The provider's catalog minus models that cannot call tools (#670): what a BYOK key may add as a model leg. */
+/** The provider's catalog minus models that cannot call tools (#670): what a BYOK key may add as a model entry. */
 export function keyableModels(provider: (typeof keyableProviders)[number]) {
   return provider.getModels().filter((model) => supportsTools(provider.id, model.id));
 }

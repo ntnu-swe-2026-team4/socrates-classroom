@@ -301,17 +301,17 @@ function AdminKeyEditor({
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeysOptions.queryKey });
 
   const sort = useSortableOrder({
-    ids: entry.models.map((leg) => leg.model),
+    ids: entry.models.map((modelRow) => modelRow.model),
     save: async (models) => {
       await api.orderAdminKeyModels(entry.id, models);
       await refresh();
     },
     onError,
   });
-  const byModel = useMemo(() => new Map(entry.models.map((leg) => [leg.model, leg])), [entry.models]);
+  const byModel = useMemo(() => new Map(entry.models.map((modelRow) => [modelRow.model, modelRow])), [entry.models]);
 
   const catalog = models.data ?? [];
-  const owned = new Set(entry.models.map((leg) => leg.model));
+  const owned = new Set(entry.models.map((modelRow) => modelRow.model));
   const results =
     search === ""
       ? []
@@ -389,32 +389,32 @@ function AdminKeyEditor({
 
       <ul className="flex flex-col gap-1">
         {sort.order.map((model) => {
-          const leg = byModel.get(model);
-          if (!leg) return null;
+          const modelRow = byModel.get(model);
+          if (!modelRow) return null;
           return (
             <li
-              key={leg.model}
-              data-sort-id={leg.model}
+              key={modelRow.model}
+              data-sort-id={modelRow.model}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5"
             >
               <button
                 type="button"
                 {...sort.handleProps}
-                aria-label={`${t("settings_keys_drag")} ${leg.model}`}
+                aria-label={`${t("settings_keys_drag")} ${modelRow.model}`}
                 title={t("settings_keys_drag")}
                 className="cursor-grab touch-none rounded-md p-1 text-ink-faint hover:text-ink active:cursor-grabbing"
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{leg.model}</span>
-              {limitEdit?.model === leg.model ? (
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{modelRow.model}</span>
+              {limitEdit?.model === modelRow.model ? (
                 <span className="flex items-center gap-1">
                   <input
                     type="number"
                     min={1}
                     max={100}
                     value={limitEdit.draft}
-                    onChange={(event) => setLimitEdit({ model: leg.model, draft: event.target.value })}
+                    onChange={(event) => setLimitEdit({ model: modelRow.model, draft: event.target.value })}
                     placeholder={t("settings_keys_concurrency_default")}
                     aria-label={t("settings_keys_edit_concurrency")}
                     className="w-20 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
@@ -446,23 +446,23 @@ function AdminKeyEditor({
                   type="button"
                   onClick={() =>
                     setLimitEdit({
-                      model: leg.model,
-                      draft: leg.maxConcurrency === null ? "" : String(leg.maxConcurrency),
+                      model: modelRow.model,
+                      draft: modelRow.maxConcurrency === null ? "" : String(modelRow.maxConcurrency),
                     })
                   }
-                  aria-label={`${t("settings_keys_edit_concurrency")} ${leg.model}`}
+                  aria-label={`${t("settings_keys_edit_concurrency")} ${modelRow.model}`}
                   title={t("settings_keys_edit_concurrency")}
                   className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
                 >
-                  {leg.maxConcurrency === null
+                  {modelRow.maxConcurrency === null
                     ? t("settings_keys_concurrency_default")
-                    : t("settings_keys_concurrency", { n: leg.maxConcurrency })}
+                    : t("settings_keys_concurrency", { n: modelRow.maxConcurrency })}
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setConfirmTarget({ kind: "model", model: leg.model })}
-                aria-label={`${t("settings_keys_remove_model")} ${leg.model}`}
+                onClick={() => setConfirmTarget({ kind: "model", model: modelRow.model })}
+                aria-label={`${t("settings_keys_remove_model")} ${modelRow.model}`}
                 className="cursor-pointer rounded-md px-1.5 py-1 text-ink-faint hover:text-flag"
               >
                 ✕
@@ -959,22 +959,25 @@ function PlatformChain() {
           </p>
         ) : (
           <ol className="flex flex-col gap-2">
-            {chain.data.legs.map((leg, index) => (
+            {chain.data.members.map((modelRow, index) => (
               <li
-                key={`${leg.provider}/${leg.model}/${leg.priority}`}
+                key={`${modelRow.provider}/${modelRow.model}/${modelRow.priority}`}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-paper px-3 py-2"
               >
                 <span className="text-[11.5px] text-ink-faint tabular-nums">{index + 1}</span>
-                <ProviderIcon id={leg.provider} className="h-6 w-6 shrink-0" />
+                <ProviderIcon id={modelRow.provider} className="h-6 w-6 shrink-0" />
                 <button
                   type="button"
                   className="flex min-w-0 flex-1 cursor-default flex-col items-start gap-0.5 text-left"
                 >
-                  <span className="text-[14.5px] font-medium text-ink">{leg.provider}</span>
-                  <span className="font-mono text-[12px] text-ink-faint">{leg.model}</span>
+                  <span className="text-[14.5px] font-medium text-ink">{modelRow.provider}</span>
+                  <span className="font-mono text-[12px] text-ink-faint">{modelRow.model}</span>
                 </button>
                 <span className="text-[11.5px] text-ink-faint">
-                  {t("admin_providers_chain_leg", { concurrency: leg.maxConcurrency, priority: leg.priority })}
+                  {t("admin_providers_chain_member", {
+                    concurrency: modelRow.maxConcurrency,
+                    priority: modelRow.priority,
+                  })}
                 </span>
               </li>
             ))}

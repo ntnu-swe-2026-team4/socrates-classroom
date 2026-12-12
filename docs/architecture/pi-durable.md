@@ -129,7 +129,7 @@ watch 沒有 event cursor（官方設計，pi 的 NOTES.md：「Events have no c
 
 驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。structured-output 的單發任務（報告交件，#531）不走這條迴圈：`packages/agent/src/agents/structured.ts` 的 `runStructured` 直接 `streamSimple` 一個帶 submit `Tool`（`constrainedSampling: json_schema`）的請求，取 tool call arguments 交 Zod 驗證——零 harness、零 registry，routing 仍走 `createEndpoint`。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，且 phase 只記錄已完成的 transition——`configure` 被 reject 後 handle 仍停在 created 可重試，不會讓後續 submit 走在未配置的 model 上（不得靜默走 default model，ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼——有答案但無 assistant 文字時 settle 為 `failed`（`empty_answer`），route shell 一律經 `profileTextOf` 解碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
 
-## Fallback legs
+## Fallback members
 
 `createAI` 的 model options 原生支援 fallback 鏈：
 
@@ -139,10 +139,10 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 行為（`agents/dist/models/pi-ai/models/fallback.js` 源碼）：
 
-- legs 陣列無上限，依序嘗試
-- leg 在**吐出任何內容之前**以 error 結束 → 換下一 leg；已吐內容 → committed，之後的 error 直接往上拋（不重複輸出）
-- `start` / `text_start` 等只宣告不帶內容的事件不算產出（held back），換腿乾淨
-- 被放棄的 legs 記錄在回答的 `cloudflare-fallback` diagnostic
+- members 陣列無上限，依序嘗試
+- member 在**吐出任何內容之前**以 error 結束 → 換下一 member；已吐內容 → committed，之後的 error 直接往上拋（不重複輸出）
+- `start` / `text_start` 等只宣告不帶內容的事件不算產出（held back），換成員乾淨
+- 被放棄的 members 記錄在回答的 `cloudflare-fallback` diagnostic
 
 綁定機制（本專案實證）：options 存在 model object 的 `MODEL_OPTIONS` symbol。pi generation 經 `Models.getModel(ref)` 取得 provider catalog 的原物件（引用，非拷貝），symbol 保留，provider 層的 `streamWithFallback` 就會生效。所以 `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）包裝 provider 的 `getModels`，把鏈首換成帶 fallback members 的版本。鏈的順序來自 `providers.config.yaml`，程式碼裡沒有模型 id。
 

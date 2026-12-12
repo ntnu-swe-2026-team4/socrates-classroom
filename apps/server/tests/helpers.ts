@@ -346,7 +346,7 @@ export async function speak(thread: string, cookie: string, question: string): P
   socket.close();
 }
 
-// agents' MODEL_OPTIONS symbol: fallback legs are bound on the model object
+// agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
 export function modelFallbackOf(model: unknown): string[] | undefined {
   if (typeof model !== "object" || model === null) return undefined;
   const OPTIONS = Symbol.for("agents.models.pi-ai.options");

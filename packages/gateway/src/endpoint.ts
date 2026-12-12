@@ -1,5 +1,5 @@
 import { one } from "@socrates/lib/d1";
-import { attestationCutoff, keyedLegsOf } from "./credentials";
+import { attestationCutoff, keyedMembersOf } from "./credentials";
 import { createEndpoint, PROVIDER_ENV_NAMES } from "./endpoint/adapter";
 import type { LlmCredentialRef, LlmEndpoint, LlmEndpointPorts, LlmUsageSample } from "./endpoint/contract";
 import type { LlmEnv } from "./env";
@@ -21,7 +21,7 @@ const sharedByEnv = new WeakMap<LlmEnv, LlmEndpoint>();
 export function portsOf(env: LlmEnv): LlmEndpointPorts {
   const common = {
     ledger: env.RoutingLedger ?? null,
-    keyedMembersOf: (teacherId: string | null) => keyedLegsOf(env, teacherId),
+    keyedMembersOf: (teacherId: string | null) => keyedMembersOf(env, teacherId),
     recordKeyedUsage: (decided: LlmCredentialRef, sample: LlmUsageSample) => recordKeyedUsage(env, decided, sample),
     keyOf: async (ref: LlmCredentialRef) => {
       if (isTeacherCredential(ref.credential)) {

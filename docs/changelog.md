@@ -10,7 +10,7 @@ Socrates Classroom 正式發佈 v1.0.0：首頁新增零摩擦「一鍵試用」
 
 ### 🔒 Security
 
-- ZDR attestation 保鮮期：`adminChain.attestationFreshnessWeeks`（YAML 必填，現值 4 週）定 cutoff，過期或缺少 `verified_at` 的 admin key 腿 fail-closed 退出平台鏈；管理面板以 `zdrStale` 標示並引導重核可（#357）
+- ZDR attestation 保鮮期：`adminChain.attestationFreshnessWeeks`（YAML 必填，現值 4 週）定 cutoff，過期或缺少 `verified_at` 的 admin key 成員 fail-closed 退出平台鏈；管理面板以 `zdrStale` 標示並引導重核可（#357）
 
 ### 🚀 Features
 
@@ -31,7 +31,7 @@ Socrates Classroom 正式發佈 v1.0.0：首頁新增零摩擦「一鍵試用」
 - 報告生成遷移至 Cloudflare Workflows 與非同步輪詢：以 `ReportWorkflow`（step-level checkpoint 與原生 retry）＋純 `pi-ai` structured call 取代舊 `ReportRunner` DO；`POST /activities/:id/finish` 改回 `202 Accepted`，`GET /activities/:id/report` 回傳五態 discriminated union（`pending`／`generating`／`ready`／`partial`／`failed`）供前端輪詢切換（#531、#638）
 - 對話紀錄 CQRS Read Model：每輪 settled turn 以 versioned event 投影至 D1 `chat_turn_events`（不受 auto-compaction 截斷），教師即時面板、測試模式與報告輸入改直讀 D1，移除逐 DO RPC 掃描（#534）
 - WebSocket RPC v2 與 Edge 認證上收：升級 `socrates.v2` 子協定（typed Request/Response/Event 信封、per-watch seq 序號自動重同步與過期重載提示）；WS 升級認證授權上收至 edge Worker，並改為 push-based session revocation，改密碼、解綁或停用帳號時即時斷線（#533、#639、#640）
-- 長對話自動摘要與模型鏈演進：context 超限時自動摘要較早內容續聊不中斷（#680）；availability chain 加入 `deepseek-v4.1-flash`（1M context）中繼（#708）；退役自架 DGX Spark 腿（#548）；升級 `pi-durable`（`~1.6.1`）與 `agents`（`^0.34.1`）並重構後端 AI 路由架構（#498、#535）
+- 長對話自動摘要與模型鏈演進：context 超限時自動摘要較早內容續聊不中斷（#680）；availability chain 加入 `deepseek-v4.1-flash`（1M context）中繼（#708）；退役自架 DGX Spark 成員（#548）；升級 `pi-durable`（`~1.6.1`）與 `agents`（`^0.34.1`）並重構後端 AI 路由架構（#498、#535）
 - 契約 SSOT、規格生成與 D1 Stored JSON 版本化：API／WS 契約全面收斂為 tagged unions（#604）；新增 `pnpm specs:gen`／`specs:check` 自動產出並驗證 `openapi.json` 與 `asyncapi.json`（#641）；報告與稽核 JSON 統一以 versioned `{ v: 1, data }` envelope 儲存（migration 035 冪等回填）並嚴格驗證讀寫邊界（#637）
 - 全系統隱式狀態機收斂：將 `lib`、`auth`、`gateway`、`agent`、`classroom`、`dialogue` 的核心生命週期、併發閘門與資料轉移收斂為顯式狀態機與原子操作，含 `RateLimiter` 閘門原子化、`teacher_keys` 停用狀態分離、OAuth 原子解綁與 `runProfile` typestate handle（#587–#598、#601、#603）
 - 管理後台金鑰管理體驗改善：併發上限與每月額度改為單一編輯工作階段，驗證錯誤由草稿即時推導（#360）

@@ -50,7 +50,7 @@ export const FAILURE_REPLAY_MS = 120_000;
  * Dialogue compaction (#680): compact only when the routed model reports a context overflow. Dialogue turns run on the
  * group model, which reports the availability head's window (1M for workers-ai glm-5.3), so the blocking threshold
  * `contextWindow - reserveTokens` is never reached on the platform; a turn routed to a smaller member (the
- * 131,072-token glm-4.7-flash leg, a BYOK model) that overflows is compacted and retried once instead of failing.
+ * 131,072-token glm-4.7-flash member, a BYOK model) that overflows is compacted and retried once instead of failing.
  * No background compaction: a compaction drops the turns before its cut from the active context the model sees
  * (`session.messages()`), so it runs only when the turn would otherwise fail. It only appends a `pi.compaction` entry:
  * reports, `app.violation` records and the WebSocket view read the entry log (the #534 read model, the judgment scan,

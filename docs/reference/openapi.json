@@ -670,7 +670,7 @@
       "AdminProviderChain": {
         "additionalProperties": false,
         "properties": {
-          "legs": {
+          "members": {
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -704,7 +704,7 @@
             "type": "string"
           }
         },
-        "required": ["mode", "legs"],
+        "required": ["mode", "members"],
         "type": "object"
       },
       "AdminSettings": {
@@ -5550,7 +5550,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Add or update a model leg of a platform key",
+        "summary": "Add or update a model entry of a platform key",
         "tags": ["admin-keys"],
         "x-socrates-auth": "admin"
       }
@@ -5677,7 +5677,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Remove a model leg of a platform key",
+        "summary": "Remove a model entry of a platform key",
         "tags": ["admin-keys"],
         "x-socrates-auth": "admin"
       }
@@ -11763,7 +11763,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Remove a model leg",
+        "summary": "Remove a model entry",
         "tags": ["teacher-keys"],
         "x-socrates-auth": "user"
       }
