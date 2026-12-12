@@ -62,7 +62,7 @@ export function ProviderKeys() {
   const byProvider = useMemo(() => new Map(list.map((entry) => [entry.provider, entry])), [list]);
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card id="provider-keys" className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
           <h2 className="font-serif text-[17px] text-ink">{t("settings_keys_title")}</h2>
@@ -436,17 +436,17 @@ function ProviderEditor({
   const refresh = () => queryClient.invalidateQueries({ queryKey: teacherKeysOptions.queryKey });
 
   const sort = useSortableOrder({
-    ids: entry.models.map((leg) => leg.model),
+    ids: entry.models.map((modelRow) => modelRow.model),
     save: async (models) => {
       await api.orderTeacherKeyModels(entry.provider, models);
       await refresh();
     },
     onError,
   });
-  const byModel = useMemo(() => new Map(entry.models.map((leg) => [leg.model, leg])), [entry.models]);
+  const byModel = useMemo(() => new Map(entry.models.map((modelRow) => [modelRow.model, modelRow])), [entry.models]);
 
   const catalog = models.data ?? [];
-  const owned = new Set(entry.models.map((leg) => leg.model));
+  const owned = new Set(entry.models.map((modelRow) => modelRow.model));
   const results =
     search === ""
       ? []
@@ -551,25 +551,25 @@ function ProviderEditor({
     <div className="flex flex-col gap-3 border-t border-line bg-card px-3 py-3">
       <ul className="flex flex-col gap-1">
         {sort.order.map((model) => {
-          const leg = byModel.get(model);
-          if (!leg) return null;
+          const modelRow = byModel.get(model);
+          if (!modelRow) return null;
           return (
             <li
-              key={leg.model}
-              data-sort-id={leg.model}
+              key={modelRow.model}
+              data-sort-id={modelRow.model}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5"
             >
               <button
                 type="button"
                 {...sort.handleProps}
-                aria-label={`${t("settings_keys_drag")} ${leg.model}`}
+                aria-label={`${t("settings_keys_drag")} ${modelRow.model}`}
                 title={t("settings_keys_drag")}
                 className="cursor-grab touch-none rounded-md p-1 text-ink-faint hover:text-ink active:cursor-grabbing"
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{leg.model}</span>
-              {editingLimit === leg.model ? (
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{modelRow.model}</span>
+              {editingLimit === modelRow.model ? (
                 <span className="flex items-center gap-1">
                   <input
                     type="number"
@@ -583,7 +583,7 @@ function ProviderEditor({
                   />
                   <button
                     type="button"
-                    onClick={() => saveLimit(leg.model)}
+                    onClick={() => saveLimit(modelRow.model)}
                     aria-label={t("settings_keys_concurrency_save")}
                     className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
                   >
@@ -611,23 +611,23 @@ function ProviderEditor({
                 <button
                   type="button"
                   onClick={() => {
-                    setEditingLimit(leg.model);
-                    setLimitDraft(leg.maxConcurrency === null ? "" : String(leg.maxConcurrency));
+                    setEditingLimit(modelRow.model);
+                    setLimitDraft(modelRow.maxConcurrency === null ? "" : String(modelRow.maxConcurrency));
                     setLimitError(false);
                   }}
-                  aria-label={`${t("settings_keys_edit_concurrency")} ${leg.model}`}
+                  aria-label={`${t("settings_keys_edit_concurrency")} ${modelRow.model}`}
                   title={t("settings_keys_edit_concurrency")}
                   className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
                 >
-                  {leg.maxConcurrency === null
+                  {modelRow.maxConcurrency === null
                     ? t("settings_keys_concurrency_default")
-                    : t("settings_keys_concurrency", { n: leg.maxConcurrency })}
+                    : t("settings_keys_concurrency", { n: modelRow.maxConcurrency })}
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => removeModel(leg.model)}
-                aria-label={`${t("settings_keys_remove_model")} ${leg.model}`}
+                onClick={() => removeModel(modelRow.model)}
+                aria-label={`${t("settings_keys_remove_model")} ${modelRow.model}`}
                 className="cursor-pointer rounded-md px-1.5 py-1 text-ink-faint hover:text-flag"
               >
                 ✕

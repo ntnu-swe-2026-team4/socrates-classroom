@@ -72,6 +72,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const AdminSystemTopicSchema = TopicSchema.extend({
+  classroomId: z.null(),
+  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+});
+export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
+
 export const JoinInfoSchema = z.object({
   code: z.string(),
   classroomName: z.string(),
@@ -134,11 +140,16 @@ export const InviteJoinedSchema = z.object({
 });
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
+export const PARTICIPANT_KINDS = ["member", "guest", "teacher"] as const;
+export const ParticipantKindSchema = z.enum(PARTICIPANT_KINDS);
+export type ParticipantKindValue = z.infer<typeof ParticipantKindSchema>;
+
 export const ActivityInfoSchema = withLifecycle({
   id: z.string(),
   classroomId: z.string(),
   classroomName: z.string(),
   participantId: z.string().nullable(),
+  participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
 });
@@ -165,9 +176,12 @@ export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
 
+export const LIVE_ACTIVE_WINDOW_MS = 120_000;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
+  kind: z.enum(["member", "guest"]),
   status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
   rounds: z.number().int().nonnegative().nullable(),
   lastActiveAt: z.iso.datetime().nullable(),
@@ -243,6 +257,7 @@ export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 export const TeacherStudentEntrySchema = z.object({
   participantId: z.string(),
   participantName: z.string(),
+  participantKind: ParticipantKindSchema,
   pseudonym: z.string(),
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
@@ -431,6 +446,79 @@ export const ProfileUpdateInputSchema = z
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateInputSchema>;
+export const TERM_HISTORY_LIMIT = 30;
+export const TermQuerySchema = z.object({
+  term: z.string().trim().min(1).max(30),
+  at: z.iso.datetime(),
+});
+export type TermQuery = z.infer<typeof TermQuerySchema>;
+const TermQueryWriteSchema = TermQuerySchema.strict();
+const preferenceFields = {
+  theme: z.enum(["light", "dark"]),
+  companionVisible: z.boolean(),
+  companionMuted: z.boolean(),
+  voiceVolume: z.number().min(0).max(1),
+  voiceStyle: z.enum(["elder", "natural"]),
+  uxSound: z.boolean(),
+  chatSidebarOpen: z.boolean(),
+  companionPanelOpen: z.boolean(),
+  companionPanelY: z.number().min(0).max(1),
+  termHistory: z.array(TermQuerySchema).max(TERM_HISTORY_LIMIT),
+  changelogSeen: z.string().min(1).max(32),
+  tourSeen: z.boolean(),
+};
+const PreferenceValuesSchema = z.object(preferenceFields);
+export type PreferenceValues = z.infer<typeof PreferenceValuesSchema>;
+export type PreferenceKey = keyof PreferenceValues;
+export const PREFERENCE_KEYS = PreferenceValuesSchema.keyof().options;
+export const PreferencesSchema = PreferenceValuesSchema.partial();
+export type Preferences = z.infer<typeof PreferencesSchema>;
+
+export interface BootstrapPayload {
+  userId: string;
+  preferences: Preferences;
+}
+export const PreferencesPatchSchema = PreferenceValuesSchema.extend({
+  termHistory: z.array(TermQueryWriteSchema).max(TERM_HISTORY_LIMIT),
+})
+  .strict()
+  .partial()
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined));
+export type PreferencesPatch = z.infer<typeof PreferencesPatchSchema>;
+const PREFERENCE_ENTRY_SCHEMAS: Partial<Record<PreferenceKey, z.ZodType>> = {
+  termHistory: TermQuerySchema,
+};
+export function sanitizePreferences(stored: unknown): { preferences: Preferences; dirty: boolean } {
+  if (stored === undefined) return { preferences: {}, dirty: false };
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return { preferences: {}, dirty: true };
+  const entries = new Map(Object.entries(stored));
+  const preferences: Record<string, unknown> = {};
+  const keySet = new Set<string>(PREFERENCE_KEYS);
+  let dirty = [...entries.keys()].some((key) => !keySet.has(key));
+  for (const key of PREFERENCE_KEYS) {
+    const value: unknown = entries.get(key);
+    if (value === undefined) continue;
+    const entrySchema: z.ZodType | undefined = PREFERENCE_ENTRY_SCHEMAS[key];
+    if (Array.isArray(value) && entrySchema) {
+      const kept: unknown[] = value
+        .map((entry) => entrySchema.safeParse(entry))
+        .filter((parsed) => parsed.success)
+        .map((parsed) => parsed.data)
+        .slice(0, TERM_HISTORY_LIMIT);
+      preferences[key] = kept;
+      dirty ||= kept.length !== value.length || JSON.stringify(kept) !== JSON.stringify(value);
+      continue;
+    }
+    const parsed = PreferenceValuesSchema.shape[key].safeParse(value);
+    if (parsed.success) {
+      preferences[key] = parsed.data;
+      dirty ||= JSON.stringify(parsed.data) !== JSON.stringify(value);
+    } else {
+      dirty = true;
+    }
+  }
+  return { preferences, dirty };
+}
 export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),
   name: z.string().trim().max(80).optional(),
@@ -499,6 +587,12 @@ export const TopicCreateInputSchema = z.object({
   axesLang: LangSchema.optional(),
 });
 export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
+export const AdminSystemTopicInputSchema = TopicCreateInputSchema.omit({ axesLang: true }).extend({
+  summary: TopicCreateInputSchema.shape.summary.nullable(),
+  axesSourceLang: LangSchema.optional(),
+});
+export type AdminSystemTopicInput = z.input<typeof AdminSystemTopicInputSchema>;
+
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
 });
@@ -537,6 +631,18 @@ export const SoloThreadUpdateInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
 });
 export type SoloThreadUpdateInput = z.infer<typeof SoloThreadUpdateInputSchema>;
+
+export const GuestSoloSessionSchema = z.object({
+  guestId: z.string().min(1),
+  threadId: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type GuestSoloSession = z.infer<typeof GuestSoloSessionSchema>;
+
+export const GuestSoloStartInputSchema = z.object({
+  fresh: z.boolean().optional(),
+});
+export type GuestSoloStartInput = z.infer<typeof GuestSoloStartInputSchema>;
 export const LookupInputSchema = z.object({ term: z.string().trim().min(1).max(30) });
 export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
@@ -640,7 +746,7 @@ export type AdminTeacherKeyStatus = z.infer<typeof AdminTeacherKeyStatusSchema>;
 
 export const AdminProviderChainSchema = z.object({
   mode: z.literal("static"),
-  legs: z.array(
+  members: z.array(
     z.object({
       provider: z.string(),
       model: z.string(),
@@ -675,6 +781,7 @@ export const ZdrVerificationSchema = z.discriminatedUnion("status", [
     status: z.literal("approved"),
     retentionSource: z.url().max(500),
     verifiedAt: z.string().date(),
+    stale: z.boolean(),
   }),
 ]);
 export type ZdrVerification = z.infer<typeof ZdrVerificationSchema>;
@@ -843,6 +950,9 @@ export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
 
 export const UsageBreakdownItemSchema = z.object({
   key: z.string(),
+  /** Admin `credential` dimension only: the teacher's name, or `provider ····last4` for a platform key (#626).
+   * Absent when the owner no longer exists. */
+  ownerName: z.string().optional(),
   requests: z.number().int().nonnegative(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
@@ -863,12 +973,21 @@ export const UsageDetailItemSchema = z.object({
   id: z.number().int(),
   createdAt: z.iso.datetime(),
   source: z.enum(["teacher", "admin"]),
+  /** Admin detail only: same owner label as the breakdown's `ownerName` (#626). */
+  ownerName: z.string().optional(),
   provider: z.string(),
   model: z.string(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
   costUsd: z.number(),
+  /** Present on rows written after migration 038; absent on legacy rows. See api-contract §9.5. */
+  cacheReadTokens: z.number().int().nonnegative().optional(),
+  cacheWriteTokens: z.number().int().nonnegative().optional(),
+  /** Present only when the provider reported a reasoning breakdown. See api-contract §9.5. */
+  reasoningTokens: z.number().int().nonnegative().optional(),
+  /** True when `cost_usd` is NULL (no recorded cost): callers must not render the row as $0. */
+  unpriced: z.boolean().optional(),
 });
 export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
 

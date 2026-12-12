@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DotField } from "@/components/DotField";
 import { cn, trapDialogFocus } from "@/components/ui";
-import { usePersistentFlag } from "@/hooks/usePersistentFlag";
+import { usePreferenceFlag } from "@/lib/preferences";
 import { useMediaQuery } from "@/hooks/useSubscription";
 import { useT } from "@/i18n";
 
@@ -32,7 +32,7 @@ function trapSidebarFocus(node: HTMLElement | null) {
 export function ChatLayout({ sidebar, children }: { sidebar?: ReactNode; children: ReactNode }) {
   const t = useT();
   const mobile = useIsMobile();
-  const [desktopOpen, setDesktopOpen] = usePersistentFlag("chat_sidebar_open", true);
+  const [desktopOpen, setDesktopOpen] = usePreferenceFlag("chatSidebarOpen", true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [prevMobile, setPrevMobile] = useState(mobile);
   if (mobile !== prevMobile) {

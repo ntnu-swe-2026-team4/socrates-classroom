@@ -1,1 +1,0 @@
-- 對話紀錄 CQRS Read Model（#534）：每輪 settled turn 以 versioned event 投影至 D1（chat_turn_events，含 emotion／violation、不受 auto-compaction 截斷），老師即時面板、test-mode slots 與報告輸入改讀 D1，移除逐 DO RPC 掃描與 LiveProgressProjection alarm

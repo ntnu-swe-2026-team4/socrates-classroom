@@ -147,6 +147,16 @@ export async function enforceIpLimit<E extends RateLimitEnv>(c: Context<E>, scop
   if (!(await allowIp(c, ip, scope, limit))) fail(429, "rate_limited");
 }
 
+export function enforceUserLimit<E extends RequestVars & RateLimitEnv>(
+  key: string,
+  limit: number,
+): MiddlewareHandler<E> {
+  return async (c, next) => {
+    if (!(await allowUser(c, requireUser(c).id, key, limit))) fail(429, "rate_limited");
+    await next();
+  };
+}
+
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
 function unavailable(error: unknown): string {
@@ -177,6 +187,22 @@ async function allowIp<E extends RateLimitEnv>(
     async () => {
       const limiter = c.env.RateLimiter.get(c.env.RateLimiter.idFromName(`${scope}:${ip}`));
       return await limiter.allow(limit, RATE_LIMIT_WINDOW_MS);
+    },
+    true,
+  );
+}
+
+async function allowUser<E extends RequestVars & RateLimitEnv>(
+  c: Context<E>,
+  userId: string,
+  scope: string,
+  limit: number,
+): Promise<boolean> {
+  return failOpen(
+    "allowing request",
+    async () => {
+      const { key, limiter } = await identifierTarget(c, scope, userId);
+      return await limiter.allowKey(key, limit, RATE_LIMIT_WINDOW_MS);
     },
     true,
   );

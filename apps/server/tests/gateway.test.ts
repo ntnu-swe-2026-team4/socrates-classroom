@@ -377,7 +377,7 @@ describe("rest persistence (#473: the rest survives a DO restart; ok clears the 
 describe("endpoint-path classification (#473: the endpoint settles the classified rest; the external frame is unchanged)", () => {
   const RATE_LIMIT_MESSAGE =
     '(429): {"error":{"message":"Rate limit exceeded: free-models per-day: limit reached, please try again in 3s"}}';
-  const leg = {
+  const member = {
     provider: "test-live",
     model: "m-1",
     credential: "teacher:t_live",
@@ -446,7 +446,7 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     return {
       mode: "mock" as const,
       ledger: namespace,
-      keyedMembersOf: async () => [leg],
+      keyedMembersOf: async () => [member],
       keyOf: async () => "sk-test",
       recordKeyedUsage: async () => {},
       envSecretOf: () => undefined,
@@ -509,25 +509,29 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     await expect(router.pick("interactive")).resolves.toBeNull();
   });
 
-  it("config: workers-ai is one provider with two model entries, priority ordering correct", async () => {
+  it("config: workers-ai is one provider with three model entries, priority ordering correct (#708)", async () => {
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const wa = gatewayConfig.providers["workers-ai"];
     expect(wa?.kind).toBe("binding");
-    expect(wa?.models?.map((m) => m.id)).toEqual(["@cf/zai-org/glm-5.3", "@cf/zai-org/glm-4.7-flash"]);
+    const expected = ["@cf/zai-org/glm-5.3", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/zai-org/glm-4.7-flash"];
+    expect(wa?.models?.map((m) => m.id)).toEqual(expected);
     const waEntries = gatewayConfig.defaults.availability.filter((e) => e.provider === "workers-ai");
-    expect(waEntries.map((e) => e.model)).toEqual(["@cf/zai-org/glm-5.3", "@cf/zai-org/glm-4.7-flash"]);
-    expect(must(waEntries[0], "first workers-ai leg").priority).toBeLessThan(
-      must(waEntries[1], "second workers-ai leg").priority,
+    expect(waEntries.map((e) => e.model)).toEqual(expected);
+    expect(must(waEntries[0], "first workers-ai member").priority).toBeLessThan(
+      must(waEntries[1], "second workers-ai member").priority,
+    );
+    expect(must(waEntries[1], "second workers-ai member").priority).toBeLessThan(
+      must(waEntries[2], "third workers-ai member").priority,
     );
   });
 
-  it("config: a workers-ai availability leg on a model without tool support is rejected (#670)", async () => {
+  it("config: a workers-ai availability member on a model without tool support is rejected (#670)", async () => {
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = structuredClone(gatewayConfig);
     must(cfg.providers["workers-ai"]?.models, "workers-ai models").push({ id: "@cf/openai/gpt-oss-20b" });
     cfg.defaults.availability.push({
-      ...must(cfg.defaults.availability[0], "first leg"),
+      ...must(cfg.defaults.availability[0], "first member"),
       model: "@cf/openai/gpt-oss-20b",
       priority: 9,
     });
@@ -540,28 +544,30 @@ describe("router chain walk (config-driven, cooldown-filtered)", () => {
     const { ledgerKey } = await import("@socrates/gateway/gateway/gateway-schema");
     const cfg = (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig;
     const def = must(cfg.providers["workers-ai"], "workers-ai provider def");
-    const flash = ledgerKey(
-      { ...must(cfg.defaults.availability[0], "first availability"), credential: "teacher:t_unit_models" },
-      def,
-    );
-    const free = ledgerKey(
-      { ...must(cfg.defaults.availability[1], "second availability"), credential: "teacher:t_unit_models" },
+    const platformLegOf = (model: string) =>
+      must(
+        cfg.defaults.availability.find((entry) => entry.provider === "workers-ai" && entry.model === model),
+        `workers-ai member ${model}`,
+      );
+    const glm53 = ledgerKey({ ...platformLegOf("@cf/zai-org/glm-5.3"), credential: "teacher:t_unit_models" }, def);
+    const deepseek = ledgerKey(
+      { ...platformLegOf("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), credential: "teacher:t_unit_models" },
       def,
     );
     const stub = ledgerShard("teacher:t_unit_models");
     const only = (key: LedgerKey) => [{ key, maxConcurrency: 1 }];
-    expect(await stub.reserve(only(flash))).not.toBeNull();
-    expect(await stub.reserve(only(flash))).toBeNull();
-    expect(await stub.reserve(only(free))).not.toBeNull();
-    expect(await stub.admit(only(flash))).toEqual([false]);
+    expect(await stub.reserve(only(glm53))).not.toBeNull();
+    expect(await stub.reserve(only(glm53))).toBeNull();
+    expect(await stub.reserve(only(deepseek))).not.toBeNull();
+    expect(await stub.admit(only(glm53))).toEqual([false]);
   });
 });
 
-describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_concurrency)", () => {
-  it("joins keys and model legs: order = provider sort_order then model sort_order; NULL limit falls back to the config default", async () => {
+describe("teacherMembersOf (#152: one member per (provider, model), each its own max_concurrency)", () => {
+  it("joins keys and model members: order = provider sort_order then model sort_order; NULL limit falls back to the config default", async () => {
     const { env } = await import("cloudflare:workers");
     const { applyD1Migrations } = await import("cloudflare:test");
-    const { teacherLegsOf } = await import("@socrates/gateway/credentials");
+    const { teacherMembersOf } = await import("@socrates/gateway/credentials");
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
     await applyD1Migrations(env.DB, inject("d1Migrations"));
 
@@ -569,47 +575,47 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
     await run(
       env.DB,
       `INSERT INTO users (id, name, email, password_hash, lang, created_at)
-       VALUES ('u_legs', '腿老師', 'legs@example.com', 'x', 'zh', $at)`,
+       VALUES ('u_members', '王老師', 'members@example.com', 'x', 'zh', $at)`,
       { at },
     );
     await run(
       env.DB,
       `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
-       VALUES ('u_legs', 'openrouter', 'enc', 'zzzz', 0, $at)`,
+       VALUES ('u_members', 'openrouter', 'enc', 'zzzz', 0, $at)`,
       { at },
     );
     await run(
       env.DB,
       `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency)
-       VALUES ('u_legs', 'deepseek', 'enc', 'aaaa', 1, $at, 6)`,
+       VALUES ('u_members', 'deepseek', 'enc', 'aaaa', 1, $at, 6)`,
       { at },
     );
     await run(
       env.DB,
       `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
-       VALUES ('u_legs', 'openrouter', 'z-ai/glm-5.3-flash', NULL, 1, $at)`,
+       VALUES ('u_members', 'openrouter', 'z-ai/glm-5.3-flash', NULL, 1, $at)`,
       { at },
     );
     await run(
       env.DB,
       `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
-       VALUES ('u_legs', 'openrouter', 'z-ai/glm-4.7-flash', 2, 0, $at)`,
+       VALUES ('u_members', 'openrouter', 'z-ai/glm-4.7-flash', 2, 0, $at)`,
       { at },
     );
     await run(
       env.DB,
       `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
-       VALUES ('u_legs', 'deepseek', 'glm-4.6', NULL, 0, $at)`,
+       VALUES ('u_members', 'deepseek', 'glm-4.6', NULL, 0, $at)`,
       { at },
     );
 
-    const legs = await teacherLegsOf(env, "u_legs");
+    const members = await teacherMembersOf(env, "u_members");
     const fallback = gatewayConfig.teacherChain.maxConcurrency;
-    expect(legs).toEqual([
+    expect(members).toEqual([
       {
         provider: "openrouter",
         model: "z-ai/glm-4.7-flash",
-        credential: "teacher:u_legs",
+        credential: "teacher:u_members",
         maxConcurrency: 2,
         priority: 0,
         providerMaxConcurrency: null,
@@ -617,7 +623,7 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
       {
         provider: "openrouter",
         model: "z-ai/glm-5.3-flash",
-        credential: "teacher:u_legs",
+        credential: "teacher:u_members",
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: null,
@@ -625,7 +631,7 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
       {
         provider: "deepseek",
         model: "glm-4.6",
-        credential: "teacher:u_legs",
+        credential: "teacher:u_members",
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: 6,
@@ -633,17 +639,17 @@ describe("teacherLegsOf (#152: one leg per (provider, model), each its own max_c
     ]);
   }, 60_000);
 
-  it("a teacher with no keys yields no legs", async () => {
+  it("a teacher with no keys yields no members", async () => {
     const { env } = await import("cloudflare:workers");
     const { applyD1Migrations } = await import("cloudflare:test");
-    const { teacherLegsOf } = await import("@socrates/gateway/credentials");
+    const { teacherMembersOf } = await import("@socrates/gateway/credentials");
     await applyD1Migrations(env.DB, inject("d1Migrations"));
-    expect(await teacherLegsOf(env, "u_nobody")).toEqual([]);
+    expect(await teacherMembersOf(env, "u_nobody")).toEqual([]);
   }, 60_000);
 });
 
-describe("provider aggregate cap (#152 follow-up: teacher_keys.max_concurrency bounds all of a provider's legs together)", () => {
-  const legs = (providerMaxConcurrency: number | null) => [
+describe("provider aggregate cap (#152 follow-up: teacher_keys.max_concurrency bounds all of a provider's members together)", () => {
+  const members = (providerMaxConcurrency: number | null) => [
     {
       provider: "openrouter",
       model: "z-ai/glm-4.7-flash",
@@ -662,37 +668,37 @@ describe("provider aggregate cap (#152 follow-up: teacher_keys.max_concurrency b
     },
   ];
 
-  const own = (leg: { provider: string }) => leg.provider === "openrouter" || leg.provider === "deepseek";
+  const own = (member: { provider: string }) => member.provider === "openrouter" || member.provider === "deepseek";
 
-  it("chain skips a provider's legs once their combined in-flight hits the provider cap; null cap never binds", async () => {
+  it("chain skips a provider's members once their combined in-flight hits the provider cap; null cap never binds", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
 
-    const capped = legs(2);
+    const capped = members(2);
     expect(await router.pick("interactive", own, capped)).not.toBeNull();
     expect(await router.pick("interactive", own, capped)).not.toBeNull();
     expect(await router.pick("interactive", own, capped)).toBeNull();
 
-    const uncapped = legs(null);
+    const uncapped = members(null);
     expect(await router.pick("interactive", own, uncapped)).not.toBeNull();
     expect(await router.pick("interactive", own, uncapped)).not.toBeNull();
     expect(await router.pick("interactive", own, uncapped)).not.toBeNull();
     expect(await router.pick("interactive", own, uncapped)).not.toBeNull();
   });
 
-  it("budget = sum over providers of min(sum of legs, provider cap)", async () => {
+  it("budget = sum over providers of min(sum of members, provider cap)", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
-    const capped = legs(2);
+    const capped = members(2);
     const other = [
       { provider: "deepseek", model: "glm-4.6", credential: "teacher:t_cap", maxConcurrency: 2, priority: 2 },
     ];
     expect(await router.budget("interactive", [...capped, ...other], own)).toBe(4);
-    expect(await router.budget("interactive", [...legs(null), ...other], own)).toBe(10);
+    expect(await router.budget("interactive", [...members(null), ...other], own)).toBe(10);
   });
 });
 
-describe("teacher legs (#82: teacher keys first, platform chain as fallback)", () => {
+describe("teacher members (#82: teacher keys first, platform chain as fallback)", () => {
   const teacherLeg = {
     provider: "openrouter",
     model: "z-ai/glm-5.3-flash",
@@ -701,21 +707,21 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
     priority: 0,
   };
 
-  it("teacher leg precedes the platform chain; canServe rejection falls through to the platform chain", async () => {
+  it("teacher member precedes the platform chain; canServe rejection falls through to the platform chain", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv({}));
     const chain = await router.chain("interactive", undefined, [teacherLeg]);
-    expect(must(chain[0], "first chain leg")).toMatchObject({
+    expect(must(chain[0], "first chain member")).toMatchObject({
       provider: "openrouter",
       credential: "teacher:u_teacher",
     });
-    expect(must(chain[1], "second chain leg").provider).toBe("workers-ai");
+    expect(must(chain[1], "second chain member").provider).toBe("workers-ai");
 
     const blocked = await router.chain("interactive", () => false, [teacherLeg]);
     expect(blocked.every((e) => e.credential !== "teacher:u_teacher")).toBe(true);
   });
 
-  it("cooldown filters Router.chain: a leg with five straight failures is evicted, the next leg takes over", async () => {
+  it("cooldown filters Router.chain: a member with five straight failures is evicted, the next member takes over", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
     const failed: { entry: { provider: string; credential: string }; model: string }[] = [];
@@ -730,7 +736,7 @@ describe("teacher legs (#82: teacher keys first, platform chain as fallback)", (
     expect(chain.length).toBeGreaterThan(0);
   });
 
-  it("teacher leg is accounted independently: its cooldown does not affect the platform chain", async () => {
+  it("teacher member is accounted independently: its cooldown does not affect the platform chain", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
@@ -757,7 +763,7 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
     // agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
     const OPTIONS = Symbol.for("agents.models.pi-ai.options");
     const options = symbolValue<{ fallback?: string[] }>(must(model, "workers-ai model"), OPTIONS);
-    expect(options?.fallback).toEqual(["@cf/zai-org/glm-4.7-flash"]);
+    expect(options?.fallback).toEqual(["@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/zai-org/glm-4.7-flash"]);
   }, 20_000);
 
   it("mock mode: faux has no fallback (the faux model bypasses createAI)", async () => {
@@ -770,7 +776,7 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
   });
 });
 
-describe("gateway schema (availability reference validation — typos fail fast instead of silently dropping a leg)", () => {
+describe("gateway schema (availability reference validation — typos fail fast instead of silently dropping a member)", () => {
   const base = {
     providers: {
       "workers-ai": { kind: "binding", models: [{ id: "@cf/zai-org/glm-4.7-flash" }] },
@@ -786,7 +792,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
       axes: "both",
     },
     teacherChain: { maxConcurrency: 4 },
-    adminChain: { maxConcurrency: 4 },
+    adminChain: { maxConcurrency: 4, attestationFreshnessWeeks: 4 },
     trafficClasses: {},
   };
 
@@ -816,6 +822,21 @@ describe("gateway schema (availability reference validation — typos fail fast 
       },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("missing adminChain.attestationFreshnessWeeks → parse rejects (fail fast on the ZDR gate config)", async () => {
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const result = GatewayConfigSchema.safeParse({
+      ...base,
+      adminChain: { maxConcurrency: 4 },
+      defaults: { availability: [] },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join("/"))).toContain(
+        "adminChain/attestationFreshnessWeeks",
+      );
+    }
   });
 
   it("classifier/voice binding ids: typo or missing key fails fast", async () => {
@@ -869,7 +890,7 @@ describe("gateway schema (availability reference validation — typos fail fast 
 });
 
 describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy must not leak the slot)", () => {
-  const legs = (maxConcurrency: number) => [
+  const members = (maxConcurrency: number) => [
     {
       provider: "openrouter",
       model: "z-ai/glm-5.3-flash",
@@ -884,37 +905,70 @@ describe("Router.withRoute (reservation → verdict lifecycle; ConversationBusy 
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 6; i += 1) {
-      const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
+      const decision = must(await router.pick("interactive", own, members(1)), "interactive decision");
       const busy = new Error("conversation busy");
       busy.name = "ConversationBusy";
       await expect(router.withRoute(decision, () => Promise.reject(busy))).rejects.toThrow();
     }
-    expect(await router.pick("interactive", own, legs(1))).not.toBeNull();
+    expect(await router.pick("interactive", own, members(1))).not.toBeNull();
   });
 
-  it("a real failure settles as error: five straight failures cool the leg down", async () => {
+  it("a real failure settles as error: five straight failures cool the member down", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
     for (let i = 0; i < 5; i += 1) {
-      const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
+      const decision = must(await router.pick("interactive", own, members(1)), "interactive decision");
       await expect(router.withRoute(decision, () => Promise.reject(new Error("boom")))).rejects.toThrow();
     }
-    await expect(router.chain("interactive", own, legs(1))).resolves.toEqual([]);
+    await expect(router.chain("interactive", own, members(1))).resolves.toEqual([]);
   });
 
   it("success path leaves the slot to the caller's settle", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
-    const decision = must(await router.pick("interactive", own, legs(1)), "interactive decision");
+    const decision = must(await router.pick("interactive", own, members(1)), "interactive decision");
     await expect(router.withRoute(decision, () => Promise.resolve("receipt"))).resolves.toBe("receipt");
-    expect(await router.pick("interactive", own, legs(1))).toBeNull();
+    expect(await router.pick("interactive", own, members(1))).toBeNull();
     await router.settle(decision, "ok");
-    expect(await router.pick("interactive", own, legs(1))).not.toBeNull();
+    expect(await router.pick("interactive", own, members(1))).not.toBeNull();
   });
 });
 
+describe("platform chain (#708: head full routes to the 1M middle member, not the 131k tail)", () => {
+  it("with the head's 20 slots held, pick routes to deepseek-v4.1-flash before glm-4.7-flash", async () => {
+    const { getRouter } = await import("@socrates/gateway/gateway/router");
+    const router = getRouter(ledgerEnv());
+    const headModel = "@cf/zai-org/glm-5.3";
+    const middleModel = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
+    const tailModel = "@cf/zai-org/glm-4.7-flash";
+
+    const headLeases = [];
+    for (let i = 0; i < 20; i += 1) {
+      const decision = must(await router.pick("interactive"), "head decision");
+      expect(decision.model).toBe(headModel);
+      headLeases.push(decision);
+    }
+
+    const overflowDecision = must(await router.pick("interactive"), "overflow decision");
+    expect(overflowDecision.model).toBe(middleModel);
+
+    const middleLease = overflowDecision;
+    const middleLeases = [middleLease];
+    for (let i = 1; i < 20; i += 1) {
+      const decision = must(await router.pick("interactive"), "middle decision");
+      expect(decision.model).toBe(middleModel);
+      middleLeases.push(decision);
+    }
+    expect((await router.pick("interactive"))?.model).toBe(tailModel);
+
+    await router.release(must(middleLeases[0], "middle lease"));
+    expect((await router.pick("interactive"))?.model).toBe(middleModel);
+    for (const lease of [...headLeases, ...middleLeases.slice(1)]) await router.release(lease);
+  }, 30_000);
+});
+
 describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isolates)", () => {
-  const leg = (model: string, maxConcurrency: number, providerMaxConcurrency: number | null = null) => [
+  const member = (model: string, maxConcurrency: number, providerMaxConcurrency: number | null = null) => [
     {
       provider: "openrouter",
       model,
@@ -925,23 +979,23 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     },
   ];
   const twoLegs = (maxConcurrency: number, providerMaxConcurrency: number | null = null) => [
-    ...leg("z-ai/glm-4.7-flash", maxConcurrency, providerMaxConcurrency),
-    { ...must(leg("z-ai/glm-5.3-flash", maxConcurrency, providerMaxConcurrency)[0], "second leg"), priority: 1 },
+    ...member("z-ai/glm-4.7-flash", maxConcurrency, providerMaxConcurrency),
+    { ...must(member("z-ai/glm-5.3-flash", maxConcurrency, providerMaxConcurrency)[0], "second member"), priority: 1 },
   ];
   const own = (entry: { provider: string }) => entry.provider === "openrouter";
 
-  it("two Router instances (= two isolates) cannot overshoot one leg's maxConcurrency", async () => {
+  it("two Router instances (= two isolates) cannot overshoot one member's maxConcurrency", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const isolateA = getRouter(ledgerEnv());
     const isolateB = getRouter(ledgerEnv());
-    const legs = leg("z-ai/glm-4.7-flash", 2);
-    expect(await isolateA.pick("interactive", own, legs)).not.toBeNull();
-    expect(await isolateB.pick("interactive", own, legs)).not.toBeNull();
-    expect(await isolateA.pick("interactive", own, legs)).toBeNull();
-    expect(await isolateB.pick("interactive", own, legs)).toBeNull();
+    const members = member("z-ai/glm-4.7-flash", 2);
+    expect(await isolateA.pick("interactive", own, members)).not.toBeNull();
+    expect(await isolateB.pick("interactive", own, members)).not.toBeNull();
+    expect(await isolateA.pick("interactive", own, members)).toBeNull();
+    expect(await isolateB.pick("interactive", own, members)).toBeNull();
   });
 
-  it("the per-provider cap spans both legs and both isolates", async () => {
+  it("the per-provider cap spans both members and both isolates", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const isolateA = getRouter(ledgerEnv());
     const isolateB = getRouter(ledgerEnv());
@@ -1090,12 +1144,12 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     const down = () => Promise.reject(new Error("ledger down"));
     const broken = { getByName: () => ({ admit: down, reserve: down }) };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
-    const legs = leg("z-ai/glm-4.7-flash", 1);
-    const decision = must(await router.pick("interactive", own, legs), "fail-open decision");
+    const members = member("z-ai/glm-4.7-flash", 1);
+    const decision = must(await router.pick("interactive", own, members), "fail-open decision");
     expect(decision.kind).toBe("routed-untracked");
-    expect(await router.pick("interactive", own, legs)).not.toBeNull();
+    expect(await router.pick("interactive", own, members)).not.toBeNull();
     await expect(router.settle(decision, "general")).resolves.toBe(true);
-    await expect(router.chain("interactive", own, legs)).resolves.toHaveLength(1);
+    await expect(router.chain("interactive", own, members)).resolves.toHaveLength(1);
   });
 
   it("fail-open: budget degrades to 0 (the report pipeline falls back to its fixed batch) and settle failures are swallowed", async () => {
@@ -1108,9 +1162,9 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
       }),
     };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
-    const legs = leg("z-ai/glm-4.7-flash", 1);
-    await expect(router.budget("batch", legs, own)).resolves.toBe(0);
-    const decision = must(await router.pick("batch", own, legs), "batch decision");
+    const members = member("z-ai/glm-4.7-flash", 1);
+    await expect(router.budget("batch", members, own)).resolves.toBe(0);
+    const decision = must(await router.pick("batch", own, members), "batch decision");
     expect(decision).toMatchObject({ kind: "leased", lease: "l1" });
     await expect(router.settle(decision, "general")).resolves.toBe(false);
   });
@@ -1132,8 +1186,8 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
       }),
     };
     const router = getRouter(ledgerEnv({ RoutingLedger: broken }));
-    const legs = leg("z-ai/glm-4.7-flash", 1);
-    const decision = must(await router.pick("batch", own, legs), "hung ledger decision");
+    const members = member("z-ai/glm-4.7-flash", 1);
+    const decision = must(await router.pick("batch", own, members), "hung ledger decision");
     expect(decision).toMatchObject({ kind: "leased", lease: "l-hang" });
 
     const settled = router.settle(decision, "general");
@@ -1198,14 +1252,14 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_a', 'openrouter', 'enc', 'aaaa', 0, $at, NULL, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(
       env.DB,
-      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved')`,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+       VALUES ('ak_b', 'deepseek', 'enc', 'bbbb', 1, $at, 0.1, 'approved', strftime('%Y-%m-%d','now'))`,
       { at },
     );
     await run(
@@ -1228,13 +1282,13 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     );
   }
 
-  it("adminLegsOf lists keys ordered by sort order with the adminChain fallback and skips quota-capped keys", async () => {
+  it("adminMembersOf lists keys ordered by sort order with the adminChain fallback and skips quota-capped keys", async () => {
     await seedKeyedPools();
     const { env } = await import("cloudflare:workers");
-    const { adminLegsOf } = await import("@socrates/gateway/credentials");
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const { gatewayConfig } = await import("@socrates/gateway/gateway/config.gen");
-    const legs = await adminLegsOf(env);
-    expect(legs).toEqual([
+    const members = await adminMembersOf(env);
+    expect(members).toEqual([
       {
         provider: "openrouter",
         model: "z-ai/glm-5.3-flash",
@@ -1246,22 +1300,34 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     ]);
   });
 
-  it("keyedLegsOf places teacher legs before admin legs; the chain keeps both ahead of the YAML binding legs", async () => {
+  it("keyedMembersOf places teacher members before admin members; the chain keeps both ahead of the YAML binding members", async () => {
     await seedKeyedPools();
     const { env } = await import("cloudflare:workers");
-    const { keyedLegsOf } = await import("@socrates/gateway/credentials");
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const { getRouter } = await import("@socrates/gateway/gateway/router");
 
-    const legs = await keyedLegsOf(env, "u_chain");
-    expect(legs.map((leg) => leg.credential)).toEqual(["teacher:u_chain", "admin:ak_a"]);
+    const members = await keyedMembersOf(env, "u_chain");
+    expect(members.map((member) => member.credential)).toEqual(["teacher:u_chain", "admin:ak_a"]);
 
     const router = getRouter(ledgerEnv());
-    const entries = await router.chain("interactive", undefined, legs);
-    expect(entries.map((entry) => entry.credential)).toEqual(["teacher:u_chain", "admin:ak_a", "platform", "platform"]);
-    expect(entries.map((entry) => entry.provider)).toEqual(["openrouter", "openrouter", "workers-ai", "workers-ai"]);
+    const entries = await router.chain("interactive", undefined, members);
+    expect(entries.map((entry) => entry.credential)).toEqual([
+      "teacher:u_chain",
+      "admin:ak_a",
+      "platform",
+      "platform",
+      "platform",
+    ]);
+    expect(entries.map((entry) => entry.provider)).toEqual([
+      "openrouter",
+      "openrouter",
+      "workers-ai",
+      "workers-ai",
+      "workers-ai",
+    ]);
   });
 
-  it("same provider, teacher and admin credentials: cooldown on one leg does not touch the other", async () => {
+  it("same provider, teacher and admin credentials: cooldown on one member does not touch the other", async () => {
     const { getRouter } = await import("@socrates/gateway/gateway/router");
     const router = getRouter(ledgerEnv());
     const teacherLeg = {
@@ -1279,7 +1345,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
       await router.settle(decision, "general");
     }
     const entries = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
-    expect(entries.map((entry) => entry.credential)).toEqual(["admin:ak_a", "platform", "platform"]);
+    expect(entries.map((entry) => entry.credential)).toEqual(["admin:ak_a", "platform", "platform", "platform"]);
 
     for (let i = 0; i < 5; i += 1) {
       const decision = must(await router.pick("interactive", undefined, [teacherLeg, adminLeg]), "admin decision");
@@ -1287,7 +1353,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
       await router.settle(decision, "general");
     }
     const afterBothCooled = await router.chain("interactive", undefined, [teacherLeg, adminLeg]);
-    expect(afterBothCooled.map((entry) => entry.credential)).toEqual(["platform", "platform"]);
+    expect(afterBothCooled.map((entry) => entry.credential)).toEqual(["platform", "platform", "platform"]);
   });
 });
 

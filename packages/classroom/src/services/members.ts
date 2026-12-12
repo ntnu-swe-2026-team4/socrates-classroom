@@ -137,18 +137,23 @@ function readAxes(raw: string): Axis[] {
   return AxisSchema.array().catch([]).parse(JSON.parse(raw));
 }
 
+export function topicTranslationStatus(
+  topic: Topic,
+  lang: Lang,
+  hasText: boolean,
+  hasAxes: boolean,
+  jobStatus: string | null,
+): Topic["translationStatus"] {
+  const needsAxes = topic.axes.length > 0 && (topic.axesSourceLang ?? topic.sourceLang) !== lang;
+  if ((topic.sourceLang === lang || hasText) && (!needsAxes || hasAxes)) return "ready";
+  if (jobStatus === "failed") return "failed";
+  if (jobStatus === "pending" || jobStatus === "running") return "pending";
+}
+
 function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
   const original = parsePrompts(row);
   const hasText = row.localized_title !== null;
   const needsAxes = original.axes.length > 0 && original.axesSourceLang !== lang;
-  const ready = (original.sourceLang === lang || hasText) && (!needsAxes || row.localized_axes !== null);
-  const translationStatus = ready
-    ? "ready"
-    : row.job_status === "failed"
-      ? "failed"
-      : row.job_status === "pending" || row.job_status === "running"
-        ? "pending"
-        : undefined;
   return {
     ...original,
     title: row.localized_title ?? original.title,
@@ -156,7 +161,7 @@ function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
     summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
     prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
     axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
-    translationStatus,
+    translationStatus: topicTranslationStatus(original, lang, hasText, row.localized_axes !== null, row.job_status),
   };
 }
 
@@ -338,6 +343,40 @@ export interface ClassroomAccess {
   isTeacher: boolean;
 }
 
+/** Account-level session revocation targets: classroom event sockets to close. */
+export async function classroomIdsOf(db: Db, userId: string): Promise<string[]> {
+  const rows = await all<{ id: string }>(
+    db,
+    `SELECT id FROM classrooms WHERE teacher_id = $uid OR EXISTS (
+       SELECT 1 FROM members m WHERE m.classroom_id = classrooms.id AND m.user_id = $uid
+     )`,
+    { uid: userId },
+  );
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Account-level session revocation targets: open chat threads to disconnect.
+ * A superset of the edge grant predicate (`chatThreadPermits`) — teacher
+ * observers, guest-kind participant rows, and finished activities included —
+ * so every socket the edge could have granted is targeted; `disconnectMember`
+ * is a no-op for threads the user never connected to.
+ */
+export async function memberChatThreadsOf(
+  db: Db,
+  userId: string,
+): Promise<Array<{ activityId: string; participantId: string }>> {
+  const rows = await all<{ activity_id: string; id: string }>(
+    db,
+    `SELECT p.activity_id, p.id FROM activity_participants p
+     JOIN activities a ON a.id = p.activity_id
+     JOIN classrooms c ON c.id = a.classroom_id
+     WHERE c.teacher_id = $uid OR p.user_id = $uid`,
+    { uid: userId },
+  );
+  return rows.map((row) => ({ activityId: row.activity_id, participantId: row.id }));
+}
+
 export async function classroomAccess(db: Db, classroomId: string, user: Pick<User, "id">): Promise<ClassroomAccess> {
   const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $id", { id: classroomId });
   if (!classroom) fail(404, "not_found");
@@ -367,6 +406,11 @@ export async function participantOf(db: Db, activityId: string, participantId: s
     aid: activityId,
     pid: participantId,
   });
+}
+
+export async function participantIsGuest(db: Db, activityId: string, participantId: string): Promise<boolean> {
+  const row = await participantOf(db, activityId, participantId);
+  return row === null || row.kind === "guest";
 }
 
 async function participantOfUser(db: Db, activityId: string, userId: string): Promise<ParticipantRow | null> {

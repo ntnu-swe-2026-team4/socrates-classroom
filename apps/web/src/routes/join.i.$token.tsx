@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
-import { classroomsOptions, scopedInviteOptions } from "@/api/queries";
+import { classroomsScopeOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
 import { Button, Card, Checkbox, Field, Input, PageHeader, buttonStyles } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
@@ -100,7 +100,7 @@ function ClassroomInvitation({ token }: { token: string }) {
                         join.mutate(undefined, {
                           onSuccess: async (joined) => {
                             if (scope !== "activity_guest")
-                              await queryClient.invalidateQueries({ queryKey: classroomsOptions.queryKey });
+                              await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
                             if (joined.activityId) {
                               await navigate({
                                 to: "/dialogue",

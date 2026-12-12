@@ -9,6 +9,7 @@ export type { EmailAddress, EmailMessageBuilder, SendEmailBinding } from "@socra
 export const FAIL_FAST_SECRETS = ["AUTH_SECRET", "BYOK_ENC_KEY"] as const;
 
 export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiterBindings {
+  ASSETS: Fetcher;
   Chat: DurableObjectNamespace<import("@socrates/dialogue/chat").Chat>;
   SoloChat: DurableObjectNamespace<import("@socrates/dialogue/solo-chat").SoloChat>;
   REPORT_WORKFLOW: import("@socrates/classroom/env").ReportWorkflowStarter;

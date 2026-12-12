@@ -22,6 +22,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   "admin_user.enable",
   "settings.report_axes",
   "notification.broadcast",
+  "system_topic.create",
+  "system_topic.update",
+  "system_topic.delete",
+  "system_topic.retry",
   "topic_translation.backfill",
   "topic_translation.source_language",
 ] as const;
@@ -44,11 +48,13 @@ function storedAdminJson(value: Record<string, unknown> | null | undefined): str
   if (value === undefined || value === null) return null;
   return JSON.stringify(z.encode(StoredAdminJsonCodec, value));
 }
-export function adminActionEntry(entry: AdminActionEntry): SqlEntry {
+export function adminActionEntry(entry: AdminActionEntry, condition?: SqlEntry): SqlEntry {
   return {
     sql: `INSERT INTO admin_actions (actor_id, action, target, before_json, after_json)
-          VALUES ($actor, $action, $target, $before, $after)`,
+          SELECT $actor, $action, $target, $before, $after
+          ${condition ? `WHERE (${condition.sql})` : ""}`,
     params: {
+      ...condition?.params,
       actor: entry.actorId,
       action: entry.action,
       target: entry.target,

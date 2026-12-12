@@ -4,10 +4,10 @@ import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import type { Lang } from "@socrates/contract";
 import type { SessionLookup } from "@socrates/lib/http";
+import { b64url } from "@socrates/lib/crypto";
 import { all, run } from "@socrates/lib/d1";
 import { fetchPage, pageBounds } from "@socrates/lib/pagination";
 import {
-  b64url,
   DUMMY_HASH,
   type AccountTokenPurpose,
   hashPassword,
@@ -195,7 +195,7 @@ describe("account token verify-and-read (#587)", () => {
       expect(resolverCalls).toBe(before);
     });
 
-    it("still accepts a legitimate token through the resolver", async () => {
+    it("still accepts a memberitimate token through the resolver", async () => {
       const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding");
       const before = resolverCalls;
       const claims = await openAccountToken(envCtx, "email_verify", token, countingResolver);

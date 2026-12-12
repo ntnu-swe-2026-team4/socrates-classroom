@@ -1,6 +1,6 @@
 # 前端架構
 
-> 更新日期：2026-12-02
+> 更新日期：2026-12-08
 > 前端架構 SSOT：產品形態、route map、技術棧、契約層與互動設計。功能存在性見 [`reference/features.md`](../reference/features.md)，API 契約見 [`reference/api-contract.md`](../reference/api-contract.md)。
 
 ## 1. 產品形態
@@ -14,7 +14,8 @@
 ```mermaid
 flowchart LR
     subgraph student[學生]
-        A["/　Landing 故事頁"] -->|"點邀請連結/QR"| B["/join/:code　入場頁"]
+        A["/　Landing 故事頁"] -->|"免登入試用"| T["/try　訪客試用對話"]
+        A -->|"點邀請連結/QR"| B["/join/:code　入場頁"]
         B -->|"名字＋ToS"| D["/dialogue　對話頁 ★"]
     end
     subgraph teacher[老師]
@@ -37,7 +38,7 @@ flowchart LR
     end
     A -.-> J
     subgraph admin[管理員]
-        I["/admin　Admin console（總覽／使用者／Provider／稽核日誌／通知）"]
+        I["/admin　Admin console（總覽／使用者／Provider／系統題／稽核日誌／通知）"]
     end
     subgraph recovery[密碼找回]
         M["/forgot-password　申請重設信"] -->|"信中連結"| N["/reset-password　設定新密碼"]
@@ -49,26 +50,29 @@ flowchart LR
     N --> C
 ```
 
-| #   | Route                             | 頁面                         | 誰用                               | 畫面上只有                                                                                                                                                                                                                                                                                 | 對應                  |
-| --- | --------------------------------- | ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| 1   | `/`                               | Landing／故事頁              | 所有人                             | 故事動畫＋進入 CTA                                                                                                                                                                                                                                                                         | #83                   |
-| 2   | `/join/:code`                     | 入場頁                       | 學生                               | 主題預覽＋名字＋ToS 勾選；帳號註冊（選用）同頁，註冊屬入場流程                                                                                                                                                                                                                             | #66、#70、#67         |
-| 3   | `/login`                          | 帳號登入                     | 老師／回訪者                       | dithered colonnade（#178）：email 登入＋註冊（name 必填）＋SSO 按鈕按 provider 探測＋忘記密碼入口（#230）＋公告欄＋邀請碼入場；admin 由 guard 導 `/admin`。訪客不經此頁                                                                                                                    | #67、#178             |
-| 4   | `/classrooms`（New class 對話框） | 建教室（#185 取代 /t/setup） | 老師                               | 名字輸入→建立後直達教室頁；議題集（自訂／AI 生成候選）與開活動在教室頁（row 11）                                                                                                                                                                                                           | #77、#66、#135、#185  |
-| 5   | `/dialogue`                       | 對話頁 ★                     | 學生；`slot` 參數供老師開測試 slot | 主題標題＋對話流＋按住說話＋文字框＋頭像（DialogueView 元件：頭像側欄可收合）；查詢／順帶一問（#121）／STT／TTS 內嵌於此                                                                                                                                                                   | #68、#69、#76、#134   |
-| 6   | `/t/live/:id`                     | 即時面板                     | 老師                               | `live`：前景每 5 秒更新名單，依標記及狀態排序，支援搜尋、篩選、分頁與新標記提示；`test`：1–6 個 slot；結束活動需確認                                                                                                                                                                       | #73、#134、#182       |
-| 7   | `/report/:id`                     | 報告頁                       | 老師＋學生（看自己）               | 群體：維度漸展星圖＋分群（老師勾選時附假名認真度表）；單人：論點總結＋認真度＋六角圖；老師另有認真度可見性勾選列（#267）；同頁兩視角、去識別化                                                                                                                                             | #74、#78、#79、#72    |
-| 8   | `/settings`                       | 設定                         | 老師                               | 分區導覽：帳號與登入方式（`GET /api/me/identities` 列表、re-auth 後綁定／解綁 email 與 SSO，#138）／介面語言／教室視角偏好（per-device，#213）／對話體驗／API keys。學生經 account sheet（名字顯示＋登出）                                                                                 | —、#138               |
-| 9   | `/home`                           | 首頁                         | 所有人（rail）                     | greeting＋教室統計/動態                                                                                                                                                                                                                                                                    | PR #108               |
-| 10  | `/classrooms`                     | 教室列表                     | 登入帳戶（rail）                   | 班級清單、舊邀請碼入口與跨班級的「我的報告」；預設視角為 client-side 偏好（per-user `localStorage`，刻意不跨裝置同步，#213），`beforeLoad` 將無參數的 `/classrooms` 轉址成已解析的 `?view=`（URL 為單一事實來源；只有 rail 與設定頁的明確選擇會寫入偏好，`?view=` 深連結屬於讀取而非選擇） | #187、#213            |
-| 11  | `/classrooms/:id`                 | 教室詳情                     | 成員                               | 主題／公告／討論區／成員。老師管理議題、活動及邀請，學生參與活動、討論及查看報告                                                                                                                                                                                                           | #187                  |
-| 12  | `/admin`                          | Admin console（tabbed）      | 管理員                             | #185：總覽（`GET /admin/overview` 帳號層計數）／使用者（建立＋停用，create-password masking）／Provider 管理（#360，admin keys＋ZDR）／稽核日誌（#359，`GET /admin/actions` 依時間與對象篩選）／通知（NotificationComposer）。ops 維度（通道健康、水位、違規）屬 #80（P1，blocked on #63） | #185、#359、#360、#80 |
-| 13  | `/forgot-password`                | 申請重設密碼                 | email 帳號使用者                   | email 欄位＋送出；送出後一律顯示相同的確認訊息（不透露帳號是否存在）。登入頁「忘記密碼」入口（#178）                                                                                                                                                                                       | #230                  |
-| 14  | `/reset-password`                 | 設定新密碼                   | 收到重設信的使用者                 | 從 `#token=` 讀 token；新密碼欄位＋送出；成功後從網址移除 token 並提供登入連結，token 無效時提供重新申請連結                                                                                                                                                                               | #230                  |
-| 15  | `/chat`                           | 提問                         | 登入帳戶（rail）                   | 首問 composer、建議問題與對話歷史                                                                                                                                                                                                                                                          | #186                  |
-| 16  | `/chat/:chatId`                   | 單人對話                     | thread 擁有者                      | 共用 DialogueView 和 BTW，歷史側欄提供搜尋、改名與刪除                                                                                                                                                                                                                                     | #186                  |
-| 17  | `/join/i/:token`                  | 教室邀請                     | 受邀者                             | 預覽邀請。需要帳號時可登入或註冊，明確接受後導向該班或活動                                                                                                                                                                                                                                 | #187                  |
-| 18  | `/verify-email`                   | 驗證信箱                     | 收到驗證信的使用者                 | 從 `#token=` 讀 token，按「驗證這個信箱」才送出（apps/web 禁用 `useEffect`，不自動觸發）；成功後從網址移除 token 並提供回教室連結，token 無效或過期時提示並同樣提供回教室連結                                                                                                              | #259                  |
+| #   | Route                             | 頁面                         | 誰用                               | 畫面上只有                                                                                                                                                                                                                                                                                                             | 對應                  |
+| --- | --------------------------------- | ---------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 1   | `/`                               | Landing／故事頁              | 所有人                             | 故事動畫＋首屏並排「登入」／「免登入試用」（`/try`）CTA，捲離首屏後移至右上角頂欄（#743、#770）                                                                                                                                                                                                                        | #83、#743             |
+| 2   | `/join/:code`                     | 入場頁                       | 學生                               | 主題預覽＋名字＋ToS 勾選；帳號註冊（選用）同頁，註冊屬入場流程                                                                                                                                                                                                                                                         | #66、#70、#67         |
+| 3   | `/login`                          | 帳號登入                     | 老師／回訪者                       | dithered colonnade（#178）：email 登入＋註冊（name 必填）＋SSO 按鈕按 provider 探測＋忘記密碼入口（#230）＋公告欄（行動版改為「大聲公」公告中心，未讀以閃爍紅點提示，未登入者已讀狀態存於 localStorage）＋邀請碼入場＋「免登入試用」卡；登入／註冊以卡片縱軸翻轉切換（#770）；admin 由 guard 導 `/admin`。訪客不經此頁 | #67、#178             |
+| 4   | `/classrooms`（New class 對話框） | 建教室（#185 取代 /t/setup） | 老師                               | 名字輸入→建立後直達教室頁；議題集（自訂／AI 生成候選）與開活動在教室頁（row 11）                                                                                                                                                                                                                                       | #77、#66、#135、#185  |
+| 5   | `/dialogue`                       | 對話頁 ★                     | 學生；`slot` 參數供老師開測試 slot | 主題標題＋對話流＋按住說話＋文字框＋頭像（DialogueView 元件：頭像側欄可收合）；查詢／順帶一問（#121）／STT／TTS 內嵌於此                                                                                                                                                                                               | #68、#69、#76、#134   |
+| 6   | `/t/live/:id`                     | 即時面板                     | 老師                               | `live`：前景每 5 秒更新名單，依標記及狀態排序，支援搜尋、篩選、分頁與新標記提示；`test`：1–6 個 slot；結束活動需確認                                                                                                                                                                                                   | #73、#134、#182       |
+| 7   | `/report/:id`                     | 報告頁                       | 老師＋學生（看自己）               | 群體：維度漸展星圖＋分群（老師勾選時附假名認真度表）；單人：論點總結＋認真度＋六角圖；老師另有認真度可見性勾選列（#267）；同頁兩視角、去識別化                                                                                                                                                                         | #74、#78、#79、#72    |
+| 8   | `/settings`                       | 設定                         | 老師                               | 分區導覽：帳號與登入方式（`GET /api/me/identities` 列表、re-auth 後綁定／解綁 email 與 SSO，#138）／介面語言／教室視角偏好（per-device，#213）／對話體驗／API keys。學生經 account sheet（名字顯示＋登出）                                                                                                             | —、#138               |
+| 9   | `/home`                           | 首頁                         | 所有人（rail）                     | greeting＋教室統計/動態                                                                                                                                                                                                                                                                                                | PR #108               |
+| 10  | `/classrooms`                     | 教室列表                     | 登入帳戶（rail）                   | 班級清單、舊邀請碼入口與跨班級的「我的報告」；預設視角為 client-side 偏好（per-user `localStorage`，刻意不跨裝置同步，#213），`beforeLoad` 將無參數的 `/classrooms` 轉址成已解析的 `?view=`（URL 為單一事實來源；只有 rail 與設定頁的明確選擇會寫入偏好，`?view=` 深連結屬於讀取而非選擇）                             | #187、#213            |
+| 11  | `/classrooms/:id`                 | 教室詳情                     | 成員                               | 主題／公告／討論區／成員。老師管理議題、活動及邀請，學生參與活動、討論及查看報告                                                                                                                                                                                                                                       | #187                  |
+| 12  | `/admin`                          | Admin console（tabbed）      | 管理員                             | #185：總覽（`GET /admin/overview` 帳號層計數）／使用者（建立＋停用，create-password masking）／Provider 管理（#360，admin keys＋ZDR）／稽核日誌（#359，`GET /admin/actions` 依時間與對象篩選）／通知（NotificationComposer）。ops 維度（通道健康、水位、違規）屬 #80（P1，blocked on #63）                             | #185、#359、#360、#80 |
+| 13  | `/forgot-password`                | 申請重設密碼                 | email 帳號使用者                   | email 欄位＋送出；送出後一律顯示相同的確認訊息（不透露帳號是否存在）。登入頁「忘記密碼」入口（#178）                                                                                                                                                                                                                   | #230                  |
+| 14  | `/reset-password`                 | 設定新密碼                   | 收到重設信的使用者                 | 從 `#token=` 讀 token；新密碼欄位＋送出；成功後從網址移除 token 並提供登入連結，token 無效時提供重新申請連結                                                                                                                                                                                                           | #230                  |
+| 15  | `/chat`                           | 提問                         | 登入帳戶（rail）                   | 首問 composer、建議問題與對話歷史                                                                                                                                                                                                                                                                                      | #186                  |
+| 16  | `/chat/:chatId`                   | 單人對話                     | thread 擁有者                      | 共用 DialogueView 和 BTW，歷史側欄提供搜尋、改名與刪除                                                                                                                                                                                                                                                                 | #186                  |
+| 17  | `/join/i/:token`                  | 教室邀請                     | 受邀者                             | 預覽邀請。需要帳號時可登入或註冊，明確接受後導向該班或活動                                                                                                                                                                                                                                                             | #187                  |
+| 18  | `/verify-email`                   | 驗證信箱                     | 收到驗證信的使用者                 | 從 `#token=` 讀 token，按「驗證這個信箱」才送出（apps/web 禁用 `useEffect`，不自動觸發）；成功後從網址移除 token 並提供回教室連結，token 無效或過期時提示並同樣提供回教室連結                                                                                                                                          | #259                  |
+| 19  | `/try`                            | 訪客試用對話                 | 未登入訪客（已登入導 `/chat`）     | 自動呼叫 `POST /api/solo/guest` 啟動 `SoloChat` 試用對話，頂欄顯示「試用模式」提示列與登入保存入口；共用 DialogueView，附範例提問與「開新對話」按鈕                                                                                                                                                                    | #743                  |
+
+系統題管理分頁使用 `/admin?tab=topics`，並接入[系統題 Admin API](../reference/api-contract.md#管理員系統題632)。教室卡片的活動題名來自 `GET /api/classrooms`，前端以介面語言區分 query key，切換語言時讀取該語言的活動題名。
 
 單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](../reference/api-contract.md)。
 
@@ -96,6 +100,21 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 
 不採用：tRPC（非 REST、client ~12KB）；oRPC（typed SSE／OpenAPI 為優勢，待對外 API 需求再評）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA＋Hono 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
 
+PDF export 使用 dynamic import 載入 pdfmake，字型僅在匯出時下載，以 [Vite asset URL import](https://vite.dev/guide/assets.html#importing-asset-as-url) 產生含 content hash 的 `/assets/` URL，沿用 `_headers` 的一年 `immutable` cache。正文、姓名、議題、軸名稱與 SVG labels 一律使用 Noto Sans TC Regular 400；固定的多語標題與標籤使用 Noto Serif TC SemiBold 600，呼應頁面的 serif 標題。兩份都是保留 upstream 完整 cmap 的 static WOFF，不以 UI 字串 subset 裁掉使用者文字所需的字元，也不以同一份 variable font 假冒不同字重。
+
+字型來源與產物（2026-12-08 驗證）：
+
+| Asset                       | Upstream source                                                                                                                                   | Weight | Bytes     | cmap code points |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- | ---------------- |
+| `NotoSansTC-Regular.woff`   | [Google Fonts `3be1884`](https://github.com/google/fonts/blob/3be1884c48c3e45b52ecc725676a08f87776373e/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf)   | 400    | 4,277,192 | 20,745           |
+| `NotoSerifTC-SemiBold.woff` | [Google Fonts `8b0a1d0`](https://github.com/google/fonts/blob/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | 600    | 5,883,572 | 20,748           |
+
+轉製使用 FontTools 4.69.1：以 `TTFont(source)` 開啟，呼叫 `instantiateVariableFont(font, {"wght": weight}, inplace=True, updateFontNames=True)`，設定 `font.flavor = "woff"` 後 `save(target)`；驗證輸出不含 `fvar`、`OS/2.usWeightClass` 等於目標 weight、cmap 與各自 source 完全一致。兩份 SIL OFL 隨 `public/NotoSansTC-OFL.txt` 與 `public/NotoSerifTC-OFL.txt` 發佈。首次完整匯出最多下載 10,160,764 bytes，較原先 11,941,968 bytes 減少約 15%。採 WOFF 而非 TTF 以減少傳輸；實測 WOFF2 在目前 pdfmake/fontkit 組合無法有效 glyph subsetting，少量文字即產生約 19 MB PDF，因此不採用。
+
+PDF 採 A4、獨立於螢幕主題的淺色列印配色，從 `index.css` 的 comic tokens 與 `stance-base-*` tokens 讀取顏色；這些 tokens 以 Tailwind `@theme static` 保證可供 JavaScript 讀取。群集的點、輪廓與中心記號使用淺色主題共用的 base tokens，避免把深色模式的淡色畫在白紙上。正文 10.5 pt，pdfmake `lineHeight: 1.18` 搭配字型 metrics 的實際 baseline distance 約 17.9 pt。以 `pageBreakBefore` 保留標籤、說明與依據開頭在同頁，長段落仍可跨頁；認真度表格使用重複表頭。每位學生以獨立 document section 起頁並帶有身分頁首，頁尾顯示匯出種類與全檔頁碼。
+
+語音模式的 VAD 同樣只在需要時下載（#758）：`vadSegmenter` chunk（gzip 約 118 KB）在第一次切到語音模式時才 dynamic import，載入後整頁共用；ONNX Runtime 的 `ort-wasm-simd-threaded.wasm`（約 14.8 MB，gzip 約 3.9 MB）與 `.mjs` 以 Vite `?url` 產生含 content hash 的 `/assets/` URL。`@ricky0123/vad-web` 以「目錄前綴＋固定檔名」載入 AudioWorklet 與 Silero 模型，無法套用逐檔 hash，因此由 `apps/web/dev/vad-assets-plugin.ts` 以兩檔內容的 SHA-256 產生 `/assets/vad-<hash>/` 目錄（dev server 以 middleware 提供、build 時 emit），同樣沿用 `_headers` 的一年 `immutable` cache，升版後也不會讀到舊檔。不使用套件預設的 CDN 路徑。VAD 的 `AudioContext` 只在收音期間 `resume`，放開後 `suspend`。
+
 ## 4. 契約層（前後端溝通）
 
 ```mermaid
@@ -119,7 +138,9 @@ flowchart LR
 
 ## 5. 語音路徑（對話頁內建）
 
-- 輸入：能力偵測分流——Web Speech API 原生（支援者），否則 `getUserMedia`／`MediaRecorder` 上傳 → server STT（whisper）
+- 輸入：所有瀏覽器同一路徑——`getUserMedia`／`MediaRecorder` 錄音，放開後上傳 server STT（whisper）。不使用 Web Speech API：Chrome 實測會在連續說話約 20 秒後停止回傳結果、不觸發 `end`，定案時也會砍掉預覽過的尾字，前端拿不到它沒回傳的字（#688）
+- 逐句轉寫（#758）：切到語音模式時才 dynamic import 瀏覽器端 VAD（Silero VAD v6，`@ricky0123/vad-web`＋`onnxruntime-web` wasm）。收音中偵測停頓，靜默 ≥1 秒即切段，每段以 16 kHz 16-bit WAV 送 `POST /api/stt`，結果依講話順序顯示在輸入區；放開時講到一半的那段一起送出，所有段落回來後依序以空白串接成一則訊息。VAD 沒偵測到說話的時間不送轉寫
+- 整段錄音（`MediaRecorder`）在每次收音都同時進行，作為保底：VAD 尚未載入或載入失敗、啟動逾時（3 秒）、整次收音沒處理到任何音訊、任一段轉寫失敗，或 VAD 晚於錄音 300 ms 才接上且一接上就是說話中（開頭可能漏字）時，改送整段錄音，內容不會因 VAD 遺失
 - 輸出：TTS 保證路徑＝server-side（依據見 [`overview.md`](./overview.md) §1）
 - 頭像嘴型由 speaking 狀態驅動；表情由判斷層 choice 驅動（#90 後）
 
@@ -131,7 +152,7 @@ flowchart LR
 - 麥克風與朗讀共用同一輸出通道：任何收音開始（含 hold-to-talk）皆先終止進行中的朗讀（barge-in，#315），由 `VoiceInputController` 在收音起點統一仲裁
 - 頭像＝狀態機：listening（微 pulse、追蹤麥克風振幅）／thinking（獨立動畫）／speaking（追蹤 TTS 振幅）；單一 pulse 語法讓 barge-in 可見
 - mute 而非 pause（Doubao 數據：56% 採用、次日留存 +2.23%）；打斷需明示（tap to interrupt）
-- STT interim transcript 顯示於 composer 上方半透明預覽，定稿轉為訊息
+- 收音中顯示「聆聽中…」與振幅，每段講完即在輸入區顯示已轉好的文字（#758）；放開後若仍有段落在轉寫則顯示「轉成文字中…」，全部完成後直接送出為訊息
 - streaming 紀律：不逐 token 動畫；caret hard blink（`steps(2)`）；shimmer 僅限狀態行；`aria-busy`＋句批次 `aria-live`；上捲釋放 auto-scroll
 - 空狀態：開場題大字置中＋prompt 按鈕（非純文字，NN/g 2026）
 - CJK 排版：行高 ≥1.7；中英混排微調拉丁字比例（Typotheque）

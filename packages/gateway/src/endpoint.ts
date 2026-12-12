@@ -1,5 +1,5 @@
 import { one } from "@socrates/lib/d1";
-import { keyedLegsOf } from "./credentials";
+import { attestationCutoff, keyedMembersOf } from "./credentials";
 import { createEndpoint, PROVIDER_ENV_NAMES } from "./endpoint/adapter";
 import type { LlmCredentialRef, LlmEndpoint, LlmEndpointPorts, LlmUsageSample } from "./endpoint/contract";
 import type { LlmEnv } from "./env";
@@ -21,7 +21,7 @@ const sharedByEnv = new WeakMap<LlmEnv, LlmEndpoint>();
 export function portsOf(env: LlmEnv): LlmEndpointPorts {
   const common = {
     ledger: env.RoutingLedger ?? null,
-    keyedMembersOf: (teacherId: string | null) => keyedLegsOf(env, teacherId),
+    keyedMembersOf: (teacherId: string | null) => keyedMembersOf(env, teacherId),
     recordKeyedUsage: (decided: LlmCredentialRef, sample: LlmUsageSample) => recordKeyedUsage(env, decided, sample),
     keyOf: async (ref: LlmCredentialRef) => {
       if (isTeacherCredential(ref.credential)) {
@@ -35,8 +35,8 @@ export function portsOf(env: LlmEnv): LlmEndpointPorts {
       if (isAdminCredential(ref.credential)) {
         const row = await one<KeyRow>(
           env.DB,
-          "SELECT key_enc FROM admin_keys WHERE id = $id AND provider_id = $pid AND zdr_status = 'approved'",
-          { id: ref.credential.slice(ADMIN_CREDENTIAL_PREFIX.length), pid: ref.provider },
+          "SELECT key_enc FROM admin_keys WHERE id = $id AND provider_id = $pid AND zdr_status = 'approved' AND zdr_verified_at IS NOT NULL AND zdr_verified_at >= $cutoff",
+          { id: ref.credential.slice(ADMIN_CREDENTIAL_PREFIX.length), pid: ref.provider, cutoff: attestationCutoff() },
         );
         return row ? decryptKey(env, row.key_enc) : null;
       }

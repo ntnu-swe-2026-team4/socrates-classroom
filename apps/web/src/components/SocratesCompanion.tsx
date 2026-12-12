@@ -8,9 +8,15 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight, GripHorizontal, Square, UserRound } from "lucide-react";
 import { cn } from "@/components/ui";
-import { usePersistentFlag } from "@/hooks/usePersistentFlag";
 import { useT } from "@/i18n";
 import { attachScene, useCompanion } from "@/lib/companion";
+import {
+  COMPANION_PANEL_Y_KEY,
+  parsePanelY,
+  useLocalSetting,
+  usePreferenceFlag,
+  writeCompanionPanelY,
+} from "@/lib/preferences";
 import { createSocratesScene } from "@/lib/socrates/scene";
 import { stopSpeech } from "@/lib/speech";
 import { createFrameLoop } from "@/lib/frameLoop";
@@ -23,7 +29,6 @@ interface DockRect {
   size: number;
 }
 
-const HEIGHT_KEY = "socrates_window_y";
 const EDGE_GAP = 8;
 const DRAG_SLOP = 4;
 const KEY_STEP = 0.05;
@@ -33,33 +38,26 @@ const OPEN_HEIGHT = "calc(2.25rem + 3px + min(196px, 26dvh))";
 
 const unit = (value: number) => Math.min(1, Math.max(0, value));
 
-function readHeight(): number {
-  try {
-    const value = Number.parseFloat(localStorage.getItem(HEIGHT_KEY) ?? "");
-    return Number.isFinite(value) ? unit(value) : 0;
-  } catch {
-    return 0;
-  }
-}
-
 export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
   const t = useT();
   const { visible } = useCompanion();
   const wide = typeof window === "undefined" || !window.matchMedia?.("(max-width: 767px)").matches;
-  const [open, setOpen] = usePersistentFlag("socrates_panel_open", wide);
+  const [open, setOpen] = usePreferenceFlag("companionPanelOpen", wide);
   const [settled, setSettled] = useState(true);
-  const [height, setHeight] = useState(readHeight);
+  const storedHeight = parsePanelY(useLocalSetting(COMPANION_PANEL_Y_KEY)) ?? 0;
+  const [height, setHeight] = useState(storedHeight);
+  const [syncedHeight, setSyncedHeight] = useState(storedHeight);
+  if (storedHeight !== syncedHeight) {
+    setSyncedHeight(storedHeight);
+    setHeight(storedHeight);
+  }
   const rootRef = useRef<HTMLElement>(null);
   const dragged = useRef(false);
 
   if (!visible) return null;
 
   const place = (next: number) => setHeight(unit(next));
-  const persistHeight = (value: number) => {
-    try {
-      localStorage.setItem(HEIGHT_KEY, String(value));
-    } catch {}
-  };
+  const persistHeight = (value: number) => writeCompanionPanelY(value);
 
   const startDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const node = rootRef.current;

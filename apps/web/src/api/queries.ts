@@ -21,10 +21,14 @@ export const clientConfigOptions = queryOptions({
   queryFn: () => api.config(),
 });
 
-export const classroomsOptions = queryOptions({
-  queryKey: ["classrooms"],
-  queryFn: () => api.listClassrooms(),
-});
+export const classroomsScopeOptions = queryOptions({ queryKey: ["classrooms"] });
+
+export function classroomsOptions(lang: Lang) {
+  return queryOptions({
+    queryKey: [...classroomsScopeOptions.queryKey, lang],
+    queryFn: () => api.listClassrooms(lang),
+  });
+}
 
 const TRANSLATION_REFRESH_MS = 15_000;
 
@@ -36,9 +40,11 @@ function topicListRefresh(topics?: Topic[]) {
   return topics?.some((topic) => topic.translationStatus === "pending") ? TRANSLATION_REFRESH_MS : false;
 }
 
+export const topicsScopeOptions = queryOptions({ queryKey: ["topics"] });
+
 export function topicsOptions(lang: Lang) {
   return queryOptions({
-    queryKey: ["topics", lang],
+    queryKey: [...topicsScopeOptions.queryKey, lang],
     queryFn: () => api.listTopics(lang),
     refetchInterval: ({ state }) => !state.error && topicListRefresh(state.data),
   });
@@ -110,6 +116,13 @@ export function activitySlotsOptions(activityId: string) {
     queryFn: () => api.listActivitySlots(activityId),
   });
 }
+
+export const guestSoloOptions = queryOptions({
+  queryKey: ["guestSolo"],
+  queryFn: () => api.startGuestSolo(),
+  staleTime: Infinity,
+  retry: 1,
+});
 
 export function soloThreadsOptions(userId: string) {
   return queryOptions({
@@ -196,6 +209,15 @@ export const adminUsersOptions = queryOptions({
 export const adminOverviewOptions = queryOptions({
   queryKey: ["admin-overview"],
   queryFn: () => api.adminOverview(),
+});
+
+export const adminSystemTopicsOptions = queryOptions({
+  queryKey: ["admin-system-topics"],
+  queryFn: () => api.listAdminSystemTopics(),
+  refetchInterval: ({ state }) =>
+    !state.error && state.data?.some((topic) => Object.values(topic.translationStatuses).includes("pending"))
+      ? TRANSLATION_REFRESH_MS
+      : false,
 });
 
 export const adminKeysOptions = queryOptions({

@@ -43,6 +43,7 @@ async function addLeg(cookie: string, id: string, model: string) {
 
 const CF_WORKERS_AI = "cloudflare-workers-ai";
 const GLM_FLASH = "@cf/zai-org/glm-5.3-flash";
+const VERIFIED = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
 
 let admin: string;
 let student: string;
@@ -56,10 +57,10 @@ beforeAll(async () => {
 
 describe("admin BYOK ZDR gate (#357)", () => {
   test("an unapproved key never enters the chain; the approval endpoint is admin-only", async () => {
-    const { adminLegsOf } = await import("@socrates/gateway/credentials");
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdrcheck-01");
     await addLeg(admin, key.id, GLM_FLASH);
-    expect(await adminLegsOf(env)).toEqual([]);
+    expect(await adminMembersOf(env)).toEqual([]);
 
     const anonymous = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit({}));
     expect(anonymous.status).toBe(401);
@@ -69,14 +70,14 @@ describe("admin BYOK ZDR gate (#357)", () => {
 
     const missing = await call(
       `/api/admin/keys/ak_none/zdr`,
-      jsonInit({ retentionSource: "https://example.com/privacy", verifiedAt: "2026-11-08" }, admin),
+      jsonInit({ retentionSource: "https://example.com/privacy", verifiedAt: VERIFIED }, admin),
     );
     expect(missing.status).toBe(404);
 
-    const noSource = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit({ verifiedAt: "2026-11-08" }, admin));
+    const noSource = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit({ verifiedAt: VERIFIED }, admin));
     expect(noSource.status).toBe(422);
     expect(str(await noSource.json(), "code")).toBe("validation");
-    expect(await adminLegsOf(env)).toEqual([]);
+    expect(await adminMembersOf(env)).toEqual([]);
 
     const removed = await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
     expect(removed.status).toBe(204);
@@ -91,7 +92,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       jsonInit(
         {
           retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
-          verifiedAt: "2026-11-08",
+          verifiedAt: VERIFIED,
         },
         admin,
       ),
@@ -106,7 +107,8 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(keyList.find((row) => row.id === key.id)?.zdr).toEqual({
       status: "approved",
       retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
-      verifiedAt: "2026-11-08",
+      verifiedAt: VERIFIED,
+      stale: false,
     });
 
     const removed = await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
@@ -114,7 +116,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
   });
 
   test("an attested key enters the chain with the checklist snapshot in the audit log", async () => {
-    const { adminLegsOf } = await import("@socrates/gateway/credentials");
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdropass-002");
     await addLeg(admin, key.id, GLM_FLASH);
 
@@ -123,7 +125,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       jsonInit(
         {
           retentionSource: "https://developers.cloudflare.com/workers-ai/models/glm-5.3-flash/",
-          verifiedAt: "2026-11-08",
+          verifiedAt: VERIFIED,
         },
         admin,
       ),
@@ -133,11 +135,11 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(status.zdr.status).toBe("approved");
     if (status.zdr.status === "approved") {
       expect(status.zdr.retentionSource).toContain("glm-5.3-flash");
-      expect(status.zdr.verifiedAt).toBe("2026-11-08");
+      expect(status.zdr.verifiedAt).toBe(VERIFIED);
     }
 
-    const legs = await adminLegsOf(env);
-    expect(legs).toEqual([
+    const members = await adminMembersOf(env);
+    expect(members.filter((member) => member.credential === `admin:${key.id}`)).toEqual([
       {
         provider: CF_WORKERS_AI,
         model: GLM_FLASH,
@@ -157,18 +159,63 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(field(after, "zdrStatus")).toBe("approved");
     expect(field(after, "models")).toEqual([GLM_FLASH]);
     expect(JSON.stringify(rows[0])).not.toContain("cf-token");
+
+    expect((await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } })).status).toBe(
+      204,
+    );
   });
 
-  test("re-approval is idempotent and refreshes the leg snapshot; malformed or future dates are rejected", async () => {
-    const { adminLegsOf } = await import("@socrates/gateway/credentials");
+  test("an expired attestation drops the members from the chain until re-approval (#357 freshness)", async () => {
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    const key = await createKey(admin, "openrouter", "sk-or-v1-zdrstale01");
+    await addLeg(admin, key.id, "z-ai/glm-5.3-flash");
+    const today = new Date().toISOString().slice(0, 10);
+    const source = {
+      retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
+      verifiedAt: today,
+    };
+    const approved = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit(source, admin));
+    expect(approved.status).toBe(200);
+    expect((await adminMembersOf(env)).map((member) => member.credential)).toEqual([`admin:${key.id}`]);
+
+    const keyList = async () =>
+      AdminKeyStatusSchema.array().parse(await (await call("/api/admin/keys", { headers: { Cookie: admin } })).json());
+    expect((await keyList()).find((row) => row.id === key.id)?.zdr).toMatchObject({ status: "approved", stale: false });
+
+    const weeks = (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig.adminChain
+      .attestationFreshnessWeeks;
+    const staleDate = new Date(Date.now() - (weeks * 7 + 1) * 86_400_000).toISOString().slice(0, 10);
+    await env.DB.prepare("UPDATE admin_keys SET zdr_verified_at = ? WHERE id = ?").bind(staleDate, key.id).run();
+
+    expect(await adminMembersOf(env)).toEqual([]);
+    const staleRow = (await keyList()).find((row) => row.id === key.id);
+    expect(staleRow?.zdr).toMatchObject({ status: "approved", stale: true });
+
+    const { portsOf } = await import("@socrates/gateway/endpoint");
+    const resolved = await portsOf(env).keyOf({ provider: "openrouter", credential: `admin:${key.id}` });
+    expect(resolved).toBeNull();
+
+    const renewed = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit(source, admin));
+    expect(renewed.status).toBe(200);
+    expect((await adminMembersOf(env)).map((member) => member.credential)).toEqual([`admin:${key.id}`]);
+    expect((await keyList()).find((row) => row.id === key.id)?.zdr).toMatchObject({ status: "approved", stale: false });
+
+    expect((await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } })).status).toBe(
+      204,
+    );
+  });
+
+  test("re-approval is idempotent and refreshes the member snapshot; malformed or future dates are rejected", async () => {
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, "openrouter", "sk-or-v1-zdrrepeat1");
     const firstModel = "z-ai/glm-5.3-flash";
     await addLeg(admin, key.id, firstModel);
-    const legsOfKey = async () => (await adminLegsOf(env)).filter((leg) => leg.credential === `admin:${key.id}`);
+    const membersOfKey = async () =>
+      (await adminMembersOf(env)).filter((member) => member.credential === `admin:${key.id}`);
 
     const source = {
       retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
-      verifiedAt: "2026-11-08",
+      verifiedAt: VERIFIED,
     };
     const malformed = await call(
       `/api/admin/keys/${key.id}/zdr`,
@@ -180,7 +227,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
       jsonInit({ ...source, verifiedAt: "2999-01-01" }, admin),
     );
     expect(future.status).toBe(422);
-    expect(await legsOfKey()).toEqual([]);
+    expect(await membersOfKey()).toEqual([]);
 
     const first = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit(source, admin));
     expect(first.status).toBe(200);
@@ -191,7 +238,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(again.status).toBe(200);
     const status = AdminKeyStatusSchema.parse(await again.json());
     expect(status.zdr.status).toBe("approved");
-    if (status.zdr.status === "approved") expect(status.zdr.verifiedAt).toBe("2026-11-08");
+    if (status.zdr.status === "approved") expect(status.zdr.verifiedAt).toBe(VERIFIED);
 
     const rows = await all<{ after_json: string }>(
       env.DB,
@@ -199,8 +246,10 @@ describe("admin BYOK ZDR gate (#357)", () => {
     );
     const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "models")).toEqual([firstModel, secondModel]);
-    expect((await legsOfKey()).map((leg) => leg.model)).toEqual([firstModel, secondModel]);
+    expect((await membersOfKey()).map((member) => member.model)).toEqual([firstModel, secondModel]);
 
-    await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
+    expect((await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } })).status).toBe(
+      204,
+    );
   });
 });

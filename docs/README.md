@@ -6,22 +6,23 @@
 
 適合正在搭建本地環境、設定部署或串接第三方服務的開發者與維運人員。
 
-| 文件                                               | 內容                                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [`guides/development.md`](./guides/development.md) | 本地開發：前置需求、`.env.local` secrets、常用指令、D1 migrations、示範資料 seed 與離線 mock                       |
-| [`guides/deployment.md`](./guides/deployment.md)   | Cloudflare `cf` CLI、多環境資源對照（`development` / `dev` / `production`）、secrets、CI/CD 與 Cloudflare for SaaS |
-| [`guides/sso.md`](./guides/sso.md)                 | Google 與 Facebook OAuth 2.0／OIDC 設定與金鑰輪替                                                                  |
+| 文件                                                 | 內容                                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`guides/development.md`](./guides/development.md)   | 本地開發：前置需求、`.env.local` secrets、常用指令、D1 migrations、示範資料 seed 與離線 mock                       |
+| [`guides/deployment.md`](./guides/deployment.md)     | Cloudflare `cf` CLI、多環境資源對照（`development` / `dev` / `production`）、secrets、CI/CD 與 Cloudflare for SaaS |
+| [`guides/sso.md`](./guides/sso.md)                   | Google 與 Facebook OAuth 2.0／OIDC 設定與金鑰輪替                                                                  |
+| [`guides/ui-checklist.md`](./guides/ui-checklist.md) | UI 審查清單：關鍵路徑、RWD、i18n、a11y、互動邊界、效能與跨瀏覽器品質關卡（含對應 agent skills）                    |
 
 ## Architecture（系統架構與設計）
 
 說明現行系統如何運作、模組邊界與核心機制。
 
-| 文件                                                         | 內容                                                                                |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [`architecture/overview.md`](./architecture/overview.md)     | 系統拓撲、7-package 嚴格 DAG、Durable Objects、Gateway、D1 資料層與 CI/CD 驗證閘門  |
-| [`architecture/frontend.md`](./architecture/frontend.md)     | 前端產品形態、route map、技術棧、契約層（`hc<RpcApi>` + WS）與互動設計原則          |
-| [`architecture/accounts.md`](./architecture/accounts.md)     | 帳號與權限模型（無 mode 關係模型、訪客轉化、email 驗證與換信語意）                  |
-| [`architecture/pi-durable.md`](./architecture/pi-durable.md) | Pi Durable（`PiHarness`）整合、extensions、agent profiles、fallback legs 與測試方法 |
+| 文件                                                         | 內容                                                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [`architecture/overview.md`](./architecture/overview.md)     | 系統拓撲、7-package 嚴格 DAG、Durable Objects、Gateway、D1 資料層與 CI/CD 驗證閘門     |
+| [`architecture/frontend.md`](./architecture/frontend.md)     | 前端產品形態、route map、技術棧、契約層（`hc<RpcApi>` + WS）與互動設計原則             |
+| [`architecture/accounts.md`](./architecture/accounts.md)     | 帳號與權限模型（無 mode 關係模型、訪客轉化、email 驗證與換信語意）                     |
+| [`architecture/pi-durable.md`](./architecture/pi-durable.md) | Pi Durable（`PiHarness`）整合、extensions、agent profiles、fallback members 與測試方法 |
 
 ## Reference（技術規格與查詢手冊）
 

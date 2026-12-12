@@ -86,6 +86,7 @@ beforeEach(() => {
           classroomId: "class-1",
           classroomName: "Class",
           participantId: "p_1",
+          participantKind: "member",
           mode: "live",
           topic,
           finishedAt: null,
@@ -109,6 +110,7 @@ const liveActivity = {
   classroomId: "class-1",
   classroomName: "Class",
   participantId: "p_1",
+  participantKind: "member",
   mode: "live",
   topic,
   finishedAt: null,
@@ -399,6 +401,39 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   }
 });
 
+test("classroom cards replace the current topic title when the interface language changes", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+      if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
+      const lang = new Headers(init?.headers).get("Accept-Language");
+      return Response.json([
+        {
+          ...roomSummary("teacher"),
+          current: {
+            activityId: "activity-1",
+            topicId: "topic-1",
+            topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
+            topicStatement: "",
+            finished: false,
+          },
+        },
+      ]);
+    }),
+  );
+  const dispose = await mountRoute("/classrooms?view=teaching");
+  try {
+    expect(await screen.findByText("Tool libraries")).toBeTruthy();
+    act(() => setLocale("es"));
+    expect(await screen.findByText("Bibliotecas de herramientas")).toBeTruthy();
+    expect(screen.queryByText("Tool libraries")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
 test("the classroom list keeps joined courses and managed classrooms on separate views", async () => {
   const rooms = [
     { ...roomSummary("student"), id: "class-joined", name: "Joined course" },
@@ -602,6 +637,55 @@ test("#178: the colonnade login page renders provider buttons from the probe and
   }
 });
 
+test("the login megaphone opens a notice center listing every announcement and closes from the same corner", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": {
+          items: [
+            { id: "n2", title: "Newest notice", body: "Details", createdAt: "2026-02-01T00:00:00.000Z" },
+            { id: "n1", title: "Older notice", body: "", createdAt: "2026-01-01T00:00:00.000Z" },
+          ],
+          unread: null,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login");
+  try {
+    const megaphone = await screen.findByRole("button", { name: "System announcements · 2" });
+    expect(megaphone.querySelector("[data-notice-dot]")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    fireEvent.click(megaphone);
+    const center = screen.getByRole("region", { name: "System announcements" });
+    expect(within(center).getByText("Newest notice")).toBeTruthy();
+    expect(within(center).getByText("Older notice")).toBeTruthy();
+    const close = screen.getByRole("button", { name: "Close announcements" });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(close);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    const reopened = screen.getByRole("button", { name: "System announcements · 2" });
+    expect(reopened.querySelector("[data-notice-dot]")).toBeNull();
+    expect(localStorage.getItem("socrates_notice_seen")).toBe("2026-02-01T00:00:00.000Z");
+    fireEvent.click(reopened);
+    expect(screen.getByRole("region", { name: "System announcements" })).toBeTruthy();
+    const backdrop = document.querySelector<HTMLElement>("[data-notice-backdrop]");
+    if (!backdrop) throw new Error("backdrop missing");
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#178: an unconfigured probe disables the buttons and a failed feed hides the notice bar", async () => {
   stubStoaObservers();
   vi.stubGlobal(
@@ -679,10 +763,12 @@ test("the sign-in form reserves the register-only rows without exposing them", a
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByLabelText("Display name")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Register", pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "I don't have an account" }));
     expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
     expect(screen.getByLabelText("Display name")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I already have an account" }));
+    expect(screen.queryByLabelText("Display name")).toBeNull();
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -905,6 +991,7 @@ test("F01c: a signed-in join posts without a name", async () => {
           classroomId: "class-1",
           classroomName: "Class",
           participantId: "p_2",
+          participantKind: "member",
           mode: "live",
           topic,
           finishedAt: null,
@@ -1154,6 +1241,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   const students = Array.from({ length: 1000 }, (_, index) => ({
     id: String(index),
     name: `Student ${String(index).padStart(4, "0")}`,
+    kind: "member",
     status: index === 999 ? "active" : "not_started",
     rounds: index === 999 ? 2 : 0,
     lastActiveAt: index === 999 ? asOf : null,
@@ -1214,7 +1302,18 @@ function liveStudent(
   concludedAt: string | null,
   conclusionProposed = false,
 ) {
-  return { id, name, status, rounds: 3, lastActiveAt, concludedAt, conclusionProposed, flags: [], tone: null };
+  return {
+    id,
+    name,
+    kind: "member",
+    status,
+    rounds: 3,
+    lastActiveAt,
+    concludedAt,
+    conclusionProposed,
+    flags: [],
+    tone: null,
+  };
 }
 
 async function mountLiveRoster(students: unknown[]) {
@@ -1294,6 +1393,48 @@ test("#666: a student the model proposed to end is labelled without changing the
   }
 });
 
+test("#620: the summary counts idle students and explains how each status is decided", async () => {
+  const { dispose } = await mountLiveRoster([
+    liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
+    liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
+    { ...liveStudent("d", "Silent Sam", "not_started", null, null), rounds: 0 },
+  ]);
+  try {
+    const stat = (label: string) =>
+      must(screen.getAllByText(label, { selector: "dt" })[0], label).nextElementSibling?.textContent;
+    expect(stat("Students")).toBe("4");
+    expect(stat("Recently active")).toBe("1");
+    expect(stat("Idle")).toBe("2");
+    expect(stat("Not started")).toBe("1");
+    const legend = screen.getByText("How is status decided?").closest("details");
+    expect(legend?.textContent).toContain("Sent a message in the last 2 minutes.");
+    expect(legend?.textContent).toContain("Has spoken, but not in the last 2 minutes.");
+  } finally {
+    dispose();
+  }
+});
+
+test("#620: each row shows when the student last spoke, measured against the snapshot time", async () => {
+  const { table, dispose } = await mountLiveRoster([
+    liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+    liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
+    liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
+    { ...liveStudent("d", "Silent Sam", "not_started", null, null), rounds: 0 },
+    { ...liveStudent("e", "Syncing Sue", "unknown", null, null), rounds: null },
+  ]);
+  try {
+    const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
+    expect(row("Active Al")).toContain("Spoke just now");
+    expect(row("Idle Ivy")).toContain("Spoke 5 min ago");
+    expect(row("Idle Ike")).toContain("Spoke at");
+    expect(row("Silent Sam")).toContain("No messages yet");
+    expect(row("Syncing Sue")).not.toMatch(/Spoke|No messages yet/);
+  } finally {
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
@@ -1322,6 +1463,7 @@ test("#182: announces only new flags and hides the roster after permission is re
             {
               id: "student",
               name: "Student",
+              kind: "member",
               status: "active",
               rounds: 1,
               lastActiveAt: asOf,
@@ -1570,6 +1712,9 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
   try {
     expect(await screen.findByRole("heading", { name: "Class report" })).toBeTruthy();
     expect(screen.getByText(topic.title)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download student report PDF" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download group report PDF" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download all student reports PDF" })).toBeNull();
   } finally {
     dispose();
   }
@@ -1611,6 +1756,7 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
               {
                 participantId: "p1",
                 participantName: "Ana",
+                participantKind: "member",
                 pseudonym: "S1",
                 analysis: null,
                 indicators: null,
@@ -1627,6 +1773,19 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
   );
   return puts;
 }
+
+test("#452: teachers can download the group report and a combined set of student reports", async () => {
+  stubTeacherReport({ classReport: false, student: false });
+  const dispose = await mountRoute("/report/activity-1");
+  try {
+    expect(await screen.findByRole("button", { name: "Download group report PDF" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download all student reports PDF" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Individual" }));
+    expect(screen.getByRole("button", { name: "Download student report PDF" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
 
 test("#267: the teacher toggles engagement sharing; both options start off", async () => {
   const puts = stubTeacherReport({ classReport: false, student: false });
@@ -1744,6 +1903,7 @@ test.each([
   "/settings?section=keys",
   "/admin",
   "/admin?tab=users",
+  "/admin?tab=topics",
   "/t/live/activity-1",
 ])("#318: a signed-out visit to %s goes to login carrying the address to return to", async (url) => {
   const location = await loadLocation(url, { "/api/me": null });
@@ -1754,6 +1914,158 @@ test.each([
 test("#185: the console redirects non-admins away from /admin", async () => {
   const path = await loadPath("/admin", { "/api/me": { id: "student-1", name: "Student", isAdmin: false } });
   expect(path).toBe("/classrooms");
+});
+
+const systemTopic = {
+  id: "system-topic-1",
+  classroomId: null,
+  title: "Fairness",
+  statement: "Is it always fair to apply the same rules?",
+  summary: "Equality and equity",
+  prompts: ["Who benefits from uniform rules?"],
+  axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
+  sourceLang: "en",
+  axesSourceLang: "zh",
+  translationStatuses: { zh: "ready", en: "ready", es: "failed" },
+};
+
+function mockSystemTopics(
+  write: (path: string, init: RequestInit) => Response = () => {
+    throw new Error("Unexpected system topic write");
+  },
+  read: () => object[] = () => [systemTopic],
+) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "u-admin", name: "Admin", isAdmin: true });
+      if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
+      if (path.startsWith("/api/admin/topics")) return write(path, init);
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+}
+
+test("#632: an admin can create a system topic with its original content and language", async () => {
+  let topics: object[] = [];
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics");
+      expect(init.method).toBe("POST");
+      expect(init.body).toBeTypeOf("string");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Justicia",
+        statement: "¿Qué hace justa una regla?",
+        summary: "Un dilema",
+        prompts: ["¿A quién afecta?"],
+        axes: [],
+        sourceLang: "es",
+      });
+      const created = {
+        ...systemTopic,
+        title: "Justicia",
+        statement: "¿Qué hace justa una regla?",
+        sourceLang: "es",
+        translationStatuses: { zh: "pending", en: "pending", es: "ready" },
+      };
+      topics = [created];
+      return Response.json(created, { status: 201 });
+    },
+    () => topics,
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Add system topic" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add system topic" }));
+    fireEvent.change(editor.getByLabelText("Topic title"), { target: { value: "Justicia" } });
+    fireEvent.change(editor.getByLabelText("Statement"), { target: { value: "¿Qué hace justa una regla?" } });
+    fireEvent.change(editor.getByLabelText("Summary"), { target: { value: "Un dilema" } });
+    fireEvent.change(editor.getByLabelText("Topic language"), { target: { value: "es" } });
+    fireEvent.click(editor.getByRole("button", { name: "Add prompt" }));
+    fireEvent.change(editor.getByLabelText("Prompt 1"), { target: { value: "¿A quién afecta?" } });
+    fireEvent.click(editor.getByRole("button", { name: "Save topic" }));
+    expect(await screen.findByRole("heading", { name: "Justicia" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: editing preserves the source prompt and axis language and can clear a summary", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Fairness revised",
+        statement: "Is it always fair to apply the same rules?",
+        prompts: ["Who benefits from uniform rules?"],
+        axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
+        sourceLang: "en",
+        axesSourceLang: "zh",
+      });
+      current = { ...systemTopic, title: "Fairness revised", summary: "" };
+      return Response.json(current);
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Fairness" }));
+    const editor = within(screen.getByRole("dialog", { name: "Edit system topic" }));
+    fireEvent.change(editor.getByLabelText("Topic title"), { target: { value: "Fairness revised" } });
+    fireEvent.change(editor.getByLabelText("Summary"), { target: { value: "" } });
+    fireEvent.click(editor.getByRole("button", { name: "Save topic" }));
+    expect(await screen.findByRole("heading", { name: "Fairness revised" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: a failed translation can be retried from the system topic list", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1/retry");
+      expect(init.method).toBe("POST");
+      current = { ...systemTopic, translationStatuses: { zh: "ready", en: "ready", es: "pending" } };
+      return Response.json({ queued: 1 }, { status: 202 });
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    expect(await screen.findByText("Failed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry translation for Fairness" }));
+    expect(await screen.findByText("Pending")).toBeTruthy();
+    expect(screen.queryByText("Failed")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
+test("#632: deleting a system topic requires confirmation and removes it from the list", async () => {
+  let topics = [systemTopic];
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("DELETE");
+      topics = [];
+      return new Response(null, { status: 204 });
+    },
+    () => topics,
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Fairness" }));
+    const confirmation = within(screen.getByRole("alertdialog", { name: "Delete Fairness?" }));
+    expect(screen.getByRole("heading", { name: "Fairness" })).toBeTruthy();
+    fireEvent.click(confirmation.getByRole("button", { name: "Delete topic" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Fairness" })).toBeNull());
+  } finally {
+    dispose();
+  }
 });
 
 test("#185: the overview tab shows account-level counts", async () => {
@@ -1874,6 +2186,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
               status: "approved",
               retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
               verifiedAt: "2026-11-23",
+              stale: false,
             },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
           }),
@@ -1902,6 +2215,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
                   status: "approved",
                   retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
                   verifiedAt: "2026-11-23",
+                  stale: false,
                 }
               : { status: "unverified" },
             models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
@@ -1916,7 +2230,12 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
             monthTokens: 0,
             sortOrder: 1,
             updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: { status: "unverified" },
+            zdr: {
+              status: "approved",
+              retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
+              verifiedAt: "2026-10-01",
+              stale: true,
+            },
             models: [],
           },
         ],
@@ -1942,7 +2261,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
         ],
         "/api/admin/platform-chain": {
           mode: "static",
-          legs: [
+          members: [
             {
               provider: "workers-ai",
               model: "@cf/zai-org/glm-5.3",
@@ -1963,6 +2282,9 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     const poolRow = must((await screen.findByText("····tok3")).closest("li"), "pool row");
     expect(within(poolRow).getByText("cloudflare-workers-ai")).toBeTruthy();
     expect(within(poolRow).getByText("ZDR unverified")).toBeTruthy();
+    const staleRow = must((await screen.findByText("····rou2")).closest("li"), "stale row");
+    expect(within(staleRow).getByText("ZDR verification stale")).toBeTruthy();
+    expect(within(staleRow).getByRole("button", { name: "Approve ZDR" })).toBeTruthy();
 
     expect(screen.getByText("Teacher keys survey")).toBeTruthy();
     const teacherRow = must(screen.getByText("林老師").closest("li"), "teacher row");
@@ -1980,7 +2302,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     expect(await screen.findByText("ZDR approved")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^cloudflare-workers-ai/ }));
-    expect(await screen.findByText("Add model leg")).toBeTruthy();
+    expect(await screen.findByText("Add model entry")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models…" }), {
       target: { value: "4.7" },
     });
@@ -2039,7 +2361,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2048,16 +2370,16 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model leg row");
-    fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
-    const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
+    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model entry row");
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const draft = within(modelRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1/models")).toHaveLength(0);
     fireEvent.change(draft, { target: { value: "8" } });
     expect(screen.queryByText("Enter a whole number from 1 to 100, or leave it empty")).toBeNull();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     await waitFor(() =>
       expect(calls).toContainEqual({
         method: "PUT",
@@ -2066,7 +2388,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
       }),
     );
     await waitFor(() =>
-      expect(within(legRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
+      expect(within(modelRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
     );
   } finally {
     dispose();
@@ -2105,7 +2427,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2178,7 +2500,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
         ],
         "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2327,5 +2649,59 @@ test("#318: the join page sends account holders to login with the invite address
   } finally {
     dispose();
     vi.unstubAllGlobals();
+  }
+});
+
+function finishedActivity(participantId: string | null) {
+  return {
+    id: "activity-1",
+    classroomId: "class-1",
+    classroomName: "Class",
+    participantId,
+    participantKind: participantId ? "member" : null,
+    mode: "live",
+    topic,
+    status: "finished",
+    finishedAt: "2026-12-01T00:00:00.000Z",
+  };
+}
+
+function stubActivity(activity: unknown) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
+      if (path === "/api/activities/activity-1") return Response.json(activity);
+      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+}
+
+test("#679: reopening an ended activity shows the saved dialogue with the input closed", async () => {
+  stubActivity(finishedActivity("p_1"));
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    await waitFor(() => expect(agent.options).not.toBeNull());
+    emitView(history);
+    expect(await screen.findByText("My saved question")).toBeTruthy();
+    expect(screen.getByText("The activity has ended; the dialogue is closed.")).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#679: an ended activity the student never joined says there is nothing to review and links back", async () => {
+  stubActivity(finishedActivity(null));
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    expect(
+      await screen.findByText("You didn't take part in this activity, so there is no dialogue to review."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to classroom" }).getAttribute("href")).toBe("/classrooms/class-1");
+    expect(agent.options).toBeNull();
+  } finally {
+    dispose();
   }
 });

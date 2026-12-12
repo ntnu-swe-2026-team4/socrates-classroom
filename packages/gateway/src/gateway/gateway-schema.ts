@@ -80,6 +80,7 @@ export const GatewayConfigSchema = z
     }),
     adminChain: z.object({
       maxConcurrency: z.number().int().min(1).max(100),
+      attestationFreshnessWeeks: z.number().int().min(1).max(520),
     }),
     defaults: z.object({ availability: z.array(AvailabilityEntrySchema) }),
     trafficClasses: z.record(z.string(), TrafficClassSchema),

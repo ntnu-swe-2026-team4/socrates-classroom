@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider, type Message, type TranscriptContext } from "@earendil-works/pi-ai";
@@ -29,6 +28,7 @@ import {
 import { REPLY_LANGUAGE_LINES, topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
 import {
+  routeAgentRequest,
   assistantText,
   call,
   classroomWithActivity,
@@ -414,15 +414,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     }
   });
 
-  it("an admin keyed leg carries the turn and its usage lands in the platform pool (#356)", async () => {
+  it("an admin keyed member carries the turn and its usage lands in the platform pool (#356)", async () => {
     const student = await registerStudent(classroomCode, "歸因生");
     const provider = "admin-gateway";
     const now = new Date().toISOString();
     const enc = await encryptKey(env, "sk-or-v1-adminattr");
     await batch(env.DB, [
       {
-        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-              VALUES ('ak_attr', $provider, $enc, 'attr', 0, $now, 5, 'approved')`,
+        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+              VALUES ('ak_attr', $provider, $enc, 'attr', 0, $now, 5, 'approved', strftime('%Y-%m-%d','now'))`,
         params: { provider, enc, now },
       },
       {
@@ -649,7 +649,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     }
   }, 20_000);
 
-  it("revoked participant is refused after hibernation wake (ownership re-verified, not trusted from connect time)", async () => {
+  it("a removed participant reconnects → the edge re-verifies the grant and refuses (1008), even though the old socket hibernated", async () => {
     const student = await joinStudent("被移出的學生");
     const thread = `${activityId}:${student.participantId}`;
     const socket = await connect(thread, student.cookie);
@@ -664,20 +664,12 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     });
     await evictDurableObject(env.Chat.get(env.Chat.idFromName(thread)));
 
-    const closeCode = new Promise<number | null>((resolve) => {
-      const bail = setTimeout(() => resolve(null), 8_000);
-      socket.addEventListener(
-        "close",
-        (event) => {
-          clearTimeout(bail);
-          resolve(event.code);
-        },
-        { once: true },
-      );
-    });
-    socket.send(JSON.stringify({ id: "revoked", method: "submit", params: { input: "還能送嗎" } }));
-    expect(await closeCode).toBe(1008);
-    expect(rx.list.some((m) => m.type === "response" && m.ok && m.id === "revoked")).toBe(false);
+    const again = await connect(thread, student.cookie);
+    const reconnected = frames(again);
+    await reconnected.until((f) => f.length > 0 || again.readyState === WebSocket.CLOSED);
+    expect(reconnected.list.some((m) => m.type === "event" && m.event === "hello")).toBe(false);
+    expect(again.readyState).toBe(WebSocket.CLOSED);
+    again.close();
   }, 20_000);
 
   it("submit bounds: empty string / over 2000 chars → error frame, nothing enters the transcript", async () => {
@@ -792,7 +784,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     expect(res?.status).toBe(404);
   });
 
-  it("authorization race: watch sent after rejection but before close → no view (per-message gate)", async () => {
+  it("an unauthenticated upgrade is refused: a watch sent before close gets no view or hello", async () => {
     const owner = await joinStudent("賽窗本人");
     const thread = `${activityId}:${owner.participantId}`;
     const socket = await connect(thread);
@@ -804,7 +796,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     socket.close();
   });
 
-  it("disabled account: the open socket is refused on its next message and reconnects are rejected", async () => {
+  it("disabled account: the push closes the open socket and reconnects are rejected", async () => {
     const account = await registerStudent(classroomCode, "停用本人");
     const participantId = await participantIdOf(activityId, account.cookie);
     const thread = `${activityId}:${participantId}`;
@@ -947,15 +939,15 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     side.socket.close();
   }, 20_000);
 
-  it("a btw side-session round on a keyed leg is accounted like the root's (#356)", async () => {
-    const student = await joinStudent("副視窗記帳生");
+  it("a btw side-session round on a keyed member is accounted like the root's (#356)", async () => {
+    const student = await registerStudent(classroomCode, "副視窗記帳生");
     const provider = "btw-gateway";
     const now = new Date().toISOString();
     const enc = await encryptKey(env, "sk-or-v1-btwkey");
     await batch(env.DB, [
       {
-        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status)
-              VALUES ('ak_btw', $provider, $enc, 'btwa', 0, $now, 5, 'approved')`,
+        sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, zdr_status, zdr_verified_at)
+              VALUES ('ak_btw', $provider, $enc, 'btwa', 0, $now, 5, 'approved', strftime('%Y-%m-%d','now'))`,
         params: { provider, enc, now },
       },
       {

@@ -13,6 +13,8 @@ import type {
   AdminUsageTotalsQuery,
   AdminOverview,
   AdminProviderChain,
+  AdminSystemTopic,
+  AdminSystemTopicInput,
   AdminTeacherKeyStatus,
   AdminUser,
   AdminKeyStatus,
@@ -25,6 +27,8 @@ import type {
   LoginMethod,
   Notification,
   PasswordChangeInput,
+  Preferences,
+  PreferencesPatch,
   Profile,
   ProfileUpdateInput,
   Axis,
@@ -34,6 +38,8 @@ import type {
   ClassroomSummary,
   DevAccounts,
   EngagementVisibility,
+  GuestSoloSession,
+  GuestSoloStartInput,
   InviteInfo,
   InviteJoined,
   JoinInfo,
@@ -69,6 +75,7 @@ import type {
 import {
   ActivityLiveSchema,
   ActivityStartInputSchema,
+  AdminSystemTopicInputSchema,
   AdminUserCreateInputSchema,
   AdminUserUpdateInputSchema,
   BindEmailInputSchema,
@@ -80,6 +87,8 @@ import {
   EngagementVisibilitySchema,
   ERROR_CODES,
   GenerateTopicsInputSchema,
+  GuestSoloSessionSchema,
+  GuestSoloStartInputSchema,
   JoinInputSchema,
   LoginInputSchema,
   LookupInputSchema,
@@ -90,7 +99,9 @@ import {
   NotificationInputSchema,
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
+  PreferencesPatchSchema,
   PasswordResetInputSchema,
+  ProfileSchema,
   ProfileUpdateInputSchema,
   SignupInputSchema,
   SoloThreadCreateInputSchema,
@@ -100,9 +111,11 @@ import {
   TopicCopyInputSchema,
   TopicCreateInputSchema,
   TtsInputSchema,
+  sanitizePreferences,
   type ErrorCode,
 } from "@socrates/contract";
 import type { RpcApi } from "@server/rpc";
+import { disconnectPreferences } from "@/lib/preferences";
 import { clearLocalUserState, persistActivityId, recordTerm } from "./local";
 
 export class ApiError extends Error {
@@ -148,6 +161,8 @@ export interface Api {
   authProviders(): Promise<OAuthProviders>;
   identities(): Promise<IdentitySummary>;
   meProfile(): Promise<Profile>;
+  preferences(): Promise<Preferences>;
+  updatePreferences(patch: PreferencesPatch): Promise<Preferences>;
   updateMe(input: ProfileUpdateInput): Promise<Profile>;
   uploadAvatar(bytes: Blob): Promise<Profile>;
   deleteAvatar(): Promise<void>;
@@ -167,6 +182,11 @@ export interface Api {
     filters?: AdminActionFilters,
     cursor?: number,
   ): Promise<{ items: AdminAction[]; nextCursor: number | null }>;
+  listAdminSystemTopics(): Promise<AdminSystemTopic[]>;
+  createAdminSystemTopic(input: AdminSystemTopicInput): Promise<AdminSystemTopic>;
+  updateAdminSystemTopic(id: string, input: AdminSystemTopicInput): Promise<AdminSystemTopic>;
+  deleteAdminSystemTopic(id: string): Promise<void>;
+  retryAdminSystemTopic(id: string): Promise<{ queued: number }>;
   listAdminKeys(): Promise<AdminKeyStatus[]>;
   createAdminKey(input: {
     provider: string;
@@ -205,7 +225,7 @@ export interface Api {
   listTopics(lang?: Lang): Promise<Topic[]>;
   generateTopics(direction: string): Promise<TopicDraft[]>;
   createClassroom(name: string): Promise<ClassroomCreated>;
-  listClassrooms(): Promise<ClassroomSummary[]>;
+  listClassrooms(lang: Lang): Promise<ClassroomSummary[]>;
   listClassroomTopics(classroomId: string, lang?: Lang): Promise<Topic[]>;
   createClassroomTopic(classroomId: string, input: TopicCreateInput): Promise<Topic>;
   copyTopic(topicId: string, classroomId: string, override?: { axes: Axis[]; axesLang?: Lang }): Promise<Topic>;
@@ -228,6 +248,8 @@ export interface Api {
   finishActivity(activityId: string): Promise<void>;
   report(activityId: string): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
+  guestSoloSession(): Promise<GuestSoloSession | null>;
+  startGuestSolo(input?: GuestSoloStartInput): Promise<GuestSoloSession>;
   listSoloThreads(): Promise<SoloThread[]>;
   getSoloThread(id: string): Promise<SoloThread>;
   createSoloThread(input: SoloThreadCreateInput): Promise<SoloThread>;
@@ -501,6 +523,7 @@ export const httpApi: Api = {
     return user;
   },
   async logout() {
+    await disconnectPreferences();
     await unwrap(await client.auth.logout.$post());
     clearLocalUserState();
     announceSession();
@@ -524,13 +547,30 @@ export const httpApi: Api = {
     return unwrap(await client.me.identities.$get());
   },
   async meProfile() {
-    return unwrap(await client.me.profile.$get());
+    return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
+  },
+  async preferences() {
+    const { preferences } = sanitizePreferences(await unwrap(await client.me.preferences.$get()));
+    return preferences;
+  },
+  async updatePreferences(patch) {
+    const { preferences } = sanitizePreferences(
+      await unwrap(
+        await client.me.preferences.$patch(
+          { json: PreferencesPatchSchema.parse(patch) },
+          { init: { keepalive: true } },
+        ),
+      ),
+    );
+    return preferences;
   },
   async updateMe(input) {
-    return unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) }));
+    return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));
   },
   async uploadAvatar(bytes) {
-    return unwrap(await client.me.avatar.$post({ body: bytes }));
+    return unwrap(
+      await client.me.avatar.$post({}, { headers: { "Content-Type": "image/jpeg" }, init: { body: bytes } }),
+    );
   },
   async deleteAvatar() {
     await unwrap(await client.me.avatar.$delete());
@@ -588,6 +628,23 @@ export const httpApi: Api = {
     if (filters?.until !== undefined) query.until = filters.until;
     if (filters?.target !== undefined) query.target = filters.target;
     return unwrap(await client.admin.actions.$get({ query }));
+  },
+  async listAdminSystemTopics() {
+    return unwrap(await client.admin.topics.$get());
+  },
+  async createAdminSystemTopic(input) {
+    return unwrap(await client.admin.topics.$post({ json: AdminSystemTopicInputSchema.parse(input) }));
+  },
+  async updateAdminSystemTopic(id, input) {
+    return unwrap(
+      await client.admin.topics[":id"].$patch({ param: { id }, json: AdminSystemTopicInputSchema.parse(input) }),
+    );
+  },
+  async deleteAdminSystemTopic(id) {
+    await unwrap(await client.admin.topics[":id"].$delete({ param: { id } }));
+  },
+  async retryAdminSystemTopic(id) {
+    return unwrap(await client.admin.topics[":id"].retry.$post({ param: { id } }));
   },
   async listAdminKeys() {
     return unwrap(await client.admin.keys.$get());
@@ -716,8 +773,8 @@ export const httpApi: Api = {
     const input = ClassroomCreateInputSchema.parse({ name });
     return unwrap(await client.classrooms.$post({ json: input }));
   },
-  async listClassrooms() {
-    return unwrap(await client.classrooms.$get());
+  async listClassrooms(lang) {
+    return unwrap(await client.classrooms.$get(undefined, languageOptions(lang)));
   },
   async listClassroomTopics(classroomId, lang) {
     return unwrap(await client.classrooms[":id"].topics.$get({ param: { id: classroomId } }, languageOptions(lang)));
@@ -786,6 +843,15 @@ export const httpApi: Api = {
         param: { id: activityId },
         json: EngagementVisibilitySchema.parse(visibility),
       }),
+    );
+  },
+  async guestSoloSession() {
+    const data = await unwrap(await client.solo.guest.$get());
+    return data === null ? null : GuestSoloSessionSchema.parse(data);
+  },
+  async startGuestSolo(input = {}) {
+    return GuestSoloSessionSchema.parse(
+      await unwrap(await client.solo.guest.$post({ json: GuestSoloStartInputSchema.parse(input) })),
     );
   },
   async listSoloThreads() {

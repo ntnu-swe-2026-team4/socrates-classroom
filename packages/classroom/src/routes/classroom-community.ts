@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { ClassroomPageQuerySchema, type ActivityMode } from "@socrates/contract";
-import { all, one, run } from "@socrates/lib";
+import { all, one, run, principalRequest, type Principal } from "@socrates/lib";
 import type { ClassroomEnv } from "../env";
 import { publishClassroom } from "../classroom-events";
 import { fail, guardUser, langOf, requireUser, validateQuery } from "@socrates/lib";
@@ -106,7 +106,20 @@ export function classroomCommunityRoutes() {
       );
       return c.json(page);
     })
-    .get("/classrooms/:id/events", guardUser(), (c) =>
-      c.env.ClassroomEvents.getByName(c.req.param("id")).fetch(c.req.raw),
-    );
+    .get("/classrooms/:id/events", guardUser(), async (c) => {
+      const user = requireUser(c);
+      if (!user.emailVerified) fail(403, "email_unverified");
+      const { classroom } = await classroomAccess(c.env.DB, c.req.param("id"), user);
+      const lookup = c.get("session");
+      if (lookup.kind !== "ok") fail(401, "unauthorized");
+      const principal: Principal = {
+        kind: "member",
+        userId: user.id,
+        version: lookup.session.version,
+        expiresAt: lookup.session.expiresAt,
+        grantedFor: classroom.id,
+        maySubmit: false,
+      };
+      return c.env.ClassroomEvents.getByName(classroom.id).fetch(principalRequest(c.req.raw, principal));
+    });
 }

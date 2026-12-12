@@ -349,3 +349,30 @@ test("an OAuth error notice routes the visitor to the account section", async ()
     dispose();
   }
 });
+
+test("#677: choosing a language in settings saves it to the account", async () => {
+  const patches: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/me" && init?.method === "PATCH") {
+        const body: { lang: string } = JSON.parse(String(init.body));
+        patches.push(body);
+        return json({ name: "Teacher", email: "teacher@example.com", lang: body.lang, avatar: null });
+      }
+      if (path === "/api/me") return teacher();
+      if (path === "/api/me/profile") return teacherProfile();
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const dispose = await mountRoute("/settings");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Español" }));
+    await waitFor(() => expect(patches).toEqual([{ lang: "es" }]));
+    expect(await screen.findByText("Idioma")).toBeTruthy();
+  } finally {
+    dispose();
+    setLocale("en");
+  }
+});

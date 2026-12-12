@@ -151,6 +151,7 @@ export const userArb: fc.Arbitrary<z.infer<typeof UserSchema>> = fc.record({
 const teacherStudentEntryArb = fc.record({
   participantId: idArb,
   participantName: textArb,
+  participantKind: fc.constantFrom("member", "guest", "teacher"),
   pseudonym: textArb,
   analysis: fc.option(analysisArb, { nil: null }),
   indicators: fc.option(thinkingIndicatorsArb, { nil: null }),
@@ -238,6 +239,7 @@ const zdrVerificationArb = fc.oneof(
     status: fc.constant("approved"),
     retentionSource: urlArb,
     verifiedAt: dateArb,
+    stale: fc.boolean(),
   }),
 );
 
@@ -295,6 +297,7 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     classroomId: idArb,
     classroomName: textArb,
     participantId: fc.option(idArb, { nil: null }),
+    participantKind: fc.option(fc.constantFrom("member", "guest", "teacher"), { nil: null }),
     mode: fc.constantFrom("live", "test"),
     topic: topicArb,
   }),
@@ -303,6 +306,7 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
 const studentLiveArb = fc.record({
   id: idArb,
   name: textArb,
+  kind: fc.constantFrom("member", "guest"),
   status: fc.constantFrom("not_started", "active", "idle", "concluded", "unknown"),
   rounds: fc.option(fc.integer({ min: 0, max: 50 }), { nil: null }),
   lastActiveAt: fc.option(isoArb, { nil: null }),

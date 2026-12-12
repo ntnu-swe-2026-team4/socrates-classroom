@@ -36,7 +36,7 @@ interface BoardIssue {
   assignees: string[];
   blockedBy: Array<{ number: number; state: string }>;
   subTotal: number;
-  prs: Array<{ number: number; state: string }>;
+  prs: Array<{ number: number; state: string; isDraft: boolean }>;
 }
 
 const HELP: Record<string, string> = {
@@ -228,7 +228,7 @@ function fetchBoardItems(): {
                 assignees?: { nodes: Array<{ login: string }> };
                 blockedBy?: { nodes: Array<{ number: number; state: string }> };
                 subIssuesSummary?: { total: number } | null;
-                closedByPullRequestsReferences?: { nodes: Array<{ number: number; state: string }> };
+                closedByPullRequestsReferences?: { nodes: Array<{ number: number; state: string; isDraft: boolean }> };
                 issueFieldValues?: { nodes: Array<{ name?: string; field?: { name?: string } }> };
               } | null;
             }>;
@@ -257,7 +257,7 @@ function fetchBoardItems(): {
                   assignees(first: 10) { nodes { login } }
                   blockedBy(first: 20) { nodes { number state } }
                   subIssuesSummary { total }
-                  closedByPullRequestsReferences(first: 10) { nodes { number state } }
+                  closedByPullRequestsReferences(first: 10) { nodes { number state isDraft } }
                   issueFieldValues(first: 20) {
                     nodes { ... on IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect { name } } } }
                   }
@@ -463,10 +463,10 @@ function cmdAudit(argv: string[]): void {
       .filter((i) => i.status === "In progress" && (!i.type || !CONTAINER_TYPES.has(i.type)) && i.assignees.length === 0)
       .map((i) => i.number),
     inProgressWithOpenPr: openIssues
-      .filter((i) => i.status === "In progress" && i.prs.some((p) => p.state === "OPEN"))
-      .map((i) => ({ number: i.number, prs: i.prs.filter((p) => p.state === "OPEN").map((p) => p.number) })),
+      .filter((i) => i.status === "In progress" && i.prs.some((p) => p.state === "OPEN" && !p.isDraft))
+      .map((i) => ({ number: i.number, prs: i.prs.filter((p) => p.state === "OPEN" && !p.isDraft).map((p) => p.number) })),
     inReviewWithoutOpenPr: openIssues
-      .filter((i) => i.status === "In review" && !i.prs.some((p) => p.state === "OPEN"))
+      .filter((i) => i.status === "In review" && !i.prs.some((p) => p.state === "OPEN" && !p.isDraft))
       .map((i) => i.number),
     needsDecisionNonDecision: openIssues
       .filter((i) => i.status === "Needs Decision" && i.type !== "Decision")

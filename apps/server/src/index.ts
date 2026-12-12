@@ -1,13 +1,15 @@
 import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
 import { ReportWorkflow } from "@socrates/classroom/report-workflow";
-import { activityTopicText, participantOf, teacherOfActivity } from "@socrates/classroom/services/members";
+import { activityTopicText, participantIsGuest, teacherOfActivity } from "@socrates/classroom/services/members";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
 import { RoutingLedger } from "@socrates/gateway/routing-ledger";
 import { SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
 import { routeAgentRequest } from "agents";
+import { principalConnectHook, principalStripHook } from "./edge-auth";
 import { createApp } from "./app";
+import { serveSpaShell } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
 
@@ -15,7 +17,7 @@ const apiApp = createApp();
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, { participantOf, teacherOfActivity, activityTopicText });
+    super(ctx, env, { teacherOfActivity, activityTopicText, participantIsGuest });
   }
 }
 
@@ -28,8 +30,15 @@ export default {
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
       return apiApp.fetch(request, env, ctx);
     }
+    if (!url.pathname.startsWith("/agents/")) {
+      return serveSpaShell(request, env);
+    }
     try {
-      const response = await routeAgentRequest(request, env, { cors: false });
+      const response = await routeAgentRequest(request, env, {
+        cors: false,
+        onBeforeConnect: principalConnectHook(env),
+        onBeforeRequest: principalStripHook(),
+      });
       if (response === null) return new Response("Not found", { status: 404 });
       // RFC 6455 subprotocol negotiation: the browser fails any handshake whose requested subprotocols go
       // unacknowledged, so the 101 MUST echo socrates.v2 back when the client offered it.

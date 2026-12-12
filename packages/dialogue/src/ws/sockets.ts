@@ -32,6 +32,7 @@ import {
   type SocketIdentity,
   UNBOUND,
   bindBtw,
+  identityExpired,
   parseSocketAttachment,
   serializeAttachment,
   sessionOf,
@@ -41,8 +42,7 @@ export type { SocketIdentity } from "./connection-state";
 
 export type Authorize = (request: Request) => Promise<SocketIdentity | null>;
 export type ReverifyOutcome = "member" | "revoked" | "error";
-export type Reverify = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
-export type Revalidate = (identity: SocketIdentity) => Promise<ReverifyOutcome>;
+export type Reverify = (identity: SocketIdentity) => ReverifyOutcome | Promise<ReverifyOutcome>;
 export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>;
 export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
@@ -54,8 +54,13 @@ export interface ChatSocketsPorts {
   readonly submitRoute?: SubmitRoute;
   readonly canSubmit?: CanSubmit;
   readonly openBtw?: OpenBtw;
-  readonly revalidate?: Revalidate;
   readonly recentRunFailure?: (session: string) => string | undefined;
+  /**
+   * Every socket the host currently holds, live or hibernated. Revocation
+   * pushes need it: the in-memory map alone misses sockets that outlived an
+   * eviction, so a host that forgets this port cannot answer disconnects.
+   */
+  readonly connectionsOf?: () => Iterable<Connection>;
   readonly conclude?: Conclude;
   readonly conclusionOf?: ConclusionOf;
 }
@@ -119,10 +124,11 @@ export class ChatSockets {
   readonly #submitRoute?: SubmitRoute;
   readonly #canSubmit?: CanSubmit;
   readonly #openBtw?: OpenBtw;
-  readonly #revalidate?: Revalidate;
   readonly #conclude?: Conclude;
   readonly #conclusionOf?: ConclusionOf;
+
   readonly #recentRunFailure?: (session: string) => string | undefined;
+  readonly #connectionsOf?: () => Iterable<Connection>;
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
 
@@ -133,8 +139,8 @@ export class ChatSockets {
     this.#submitRoute = ports.submitRoute;
     this.#canSubmit = ports.canSubmit;
     this.#openBtw = ports.openBtw;
-    this.#revalidate = ports.revalidate;
     this.#recentRunFailure = ports.recentRunFailure;
+    this.#connectionsOf = ports.connectionsOf;
     this.#conclude = ports.conclude;
     this.#conclusionOf = ports.conclusionOf;
   }
@@ -161,7 +167,11 @@ export class ChatSockets {
         this.#versionMismatch(connection);
         continue;
       }
-      const outcome = reverify ? await reverify(attachment.identity) : "member";
+      const outcome = identityExpired(attachment.identity, Date.now())
+        ? "revoked"
+        : reverify
+          ? await reverify(attachment.identity)
+          : "member";
       if (outcome === "revoked") {
         this.#refuse(connection);
         continue;
@@ -229,6 +239,12 @@ export class ChatSockets {
   async disconnectUser(userId: string): Promise<void> {
     for (const [socket, record] of [...this.#connections]) {
       if (!(record.identity.kind === "member" && record.identity.userId === userId)) continue;
+      await this.#shutdown(socket, 1008, "unauthorized");
+    }
+    for (const socket of this.#connectionsOf?.() ?? []) {
+      if (this.#connections.has(socket)) continue;
+      const attachment = parseSocketAttachment(socket.state);
+      if (attachment?.identity.kind !== "member" || attachment.identity.userId !== userId) continue;
       await this.#shutdown(socket, 1008, "unauthorized");
     }
   }
@@ -401,18 +417,6 @@ export class ChatSockets {
       this.#refuse(connection);
       return;
     }
-    const revalidate = this.#revalidate;
-    if (revalidate && record) {
-      const outcome = await revalidate(record.identity);
-      if (outcome === "error") {
-        this.#unavailable(connection);
-        return;
-      }
-      if (outcome === "revoked") {
-        this.#refuse(connection);
-        return;
-      }
-    }
     const parsed = parseWsRequest(raw);
     if (!parsed.ok) {
       this.#respondToIssue(connection, parsed.issue);
@@ -515,7 +519,7 @@ export class ChatSockets {
 
   async #submit(socket: Connection, record: ConnectionState | undefined, params: WsParams<"submit">) {
     const identity = record?.identity;
-    if (identity === undefined) throw new SubmitForbiddenError();
+    if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
     const canSubmit = this.#canSubmit;
     if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
     if (this.#detached(socket, record)) throw new SubmitForbiddenError();
@@ -536,7 +540,7 @@ export class ChatSockets {
 
   async #concludeDiscussion(socket: Connection, record: ConnectionState | undefined, _params: WsParams<"conclude">) {
     const identity = record?.identity;
-    if (identity === undefined) throw new SubmitForbiddenError();
+    if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
     const canSubmit = this.#canSubmit;
     if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
     if (this.#detached(socket, record)) throw new SubmitForbiddenError();
@@ -549,7 +553,9 @@ export class ChatSockets {
   async #btw(socket: Connection, record: ConnectionState | undefined, params: WsParams<"btw">) {
     let session: string;
     if (params.session === undefined) {
-      if (record?.identity === undefined) throw new SubmitForbiddenError();
+      if (record?.identity === undefined || identityExpired(record.identity, Date.now())) {
+        throw new SubmitForbiddenError();
+      }
       const openBtw = this.#openBtw;
       if (!openBtw) throw new SubmitForbiddenError();
       const canSubmit = this.#canSubmit;

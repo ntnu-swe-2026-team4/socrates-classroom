@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { routeAgentRequest } from "agents";
 import { beforeAll, expect, inject, it } from "vitest";
 import { z } from "zod";
 import { ReportStatusResponseSchema } from "@socrates/contract";
 import {
+  routeAgentRequest,
   call,
   classroomWithActivity,
   cookieOf,

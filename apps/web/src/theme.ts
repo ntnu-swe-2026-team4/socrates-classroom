@@ -1,19 +1,25 @@
 import { useSyncExternalStore } from "react";
+import { pushPreference } from "@/lib/preferences";
+import { bootstrapTheme } from "@/lib/bootstrapPreferences";
 
 export type Theme = "light" | "dark";
 
 const KEY = "theme";
 const listeners = new Set<() => void>();
 
-function initial(): Theme {
+export function explicitTheme(): Theme | undefined {
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {}
+  return undefined;
+}
+
+function systemTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-let current: Theme = initial();
+let current: Theme = bootstrapTheme() ?? explicitTheme() ?? systemTheme();
 
 function apply() {
   document.documentElement.dataset.theme = current;
@@ -37,6 +43,16 @@ export function setTheme(theme: Theme) {
   try {
     localStorage.setItem(KEY, theme);
   } catch {}
+  apply();
+  for (const notify of listeners) notify();
+  pushPreference({ theme });
+}
+
+export function followSystemTheme() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  current = systemTheme();
   apply();
   for (const notify of listeners) notify();
 }

@@ -6,14 +6,22 @@ import {
   AdminKeyStatusSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
+  GuestSoloSessionSchema,
+  GuestSoloStartInputSchema,
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  ParticipantKindSchema,
+  PreferencesPatchSchema,
+  PreferencesSchema,
   ReportStatusResponseSchema,
+  sanitizePreferences,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
+  StudentLiveSchema,
   StudentReportSchema,
   TeacherReportSchema,
+  TeacherStudentEntrySchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
 
@@ -103,13 +111,24 @@ describe("AdminKeyStatusSchema.zdr", () => {
     expect(
       AdminKeyStatusSchema.parse({
         ...base,
-        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" },
+        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08", stale: false },
       }).zdr,
-    ).toEqual({ status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" });
+    ).toEqual({
+      status: "approved",
+      retentionSource: "https://example.com/zdr",
+      verifiedAt: "2026-11-08",
+      stale: false,
+    });
   });
 
   it("rejects approved without the attestation fields and legacy flat columns", () => {
     expect(AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved" } }).success).toBe(false);
+    expect(
+      AdminKeyStatusSchema.safeParse({
+        ...base,
+        zdr: { status: "approved", retentionSource: "https://example.com/zdr", verifiedAt: "2026-11-08" },
+      }).success,
+    ).toBe(false);
     expect(
       AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "approved", retentionSource: "https://e.com" } })
         .success,
@@ -250,6 +269,7 @@ describe("report response schemas", () => {
         {
           participantId: "p_1",
           participantName: "小明",
+          participantKind: "member",
           pseudonym: "學生1",
           analysis,
           indicators,
@@ -272,6 +292,7 @@ describe("report response schemas", () => {
         {
           participantId: "p_1",
           participantName: "小明",
+          participantKind: "member",
           pseudonym: "學生1",
           analysis: null,
           indicators: null,
@@ -434,6 +455,7 @@ describe("lifecycle applied across the wire types", () => {
         classroomId: "c_1",
         classroomName: "c",
         participantId: null,
+        participantKind: null,
         mode: "live",
         topic,
         status: "active",
@@ -495,6 +517,173 @@ describe("lifecycle applied across the wire types", () => {
         url: null,
         current: { activityId: "a_1", topicId: "t_1", topicTitle: "t", topicStatement: "s", finished: false },
         createdAt: "2026-01-01T00:00:00.000Z",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("PreferencesSchema", () => {
+  it("parses only the preferences an account has stored and ignores unknown keys", () => {
+    expect(PreferencesSchema.parse({ theme: "dark", tourSeen: true, futureKey: 1 })).toEqual({
+      theme: "dark",
+      tourSeen: true,
+    });
+    expect(PreferencesSchema.parse({})).toEqual({});
+  });
+
+  it("rejects out-of-range values", () => {
+    expect(PreferencesSchema.safeParse({ voiceVolume: 1.5 }).success).toBe(false);
+    expect(PreferencesSchema.safeParse({ theme: "sepia" }).success).toBe(false);
+    expect(
+      PreferencesSchema.safeParse({
+        termHistory: Array.from({ length: 31 }, () => ({ term: "x", at: "2026-12-01T00:00:00.000Z" })),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("PreferencesPatchSchema", () => {
+  it("accepts a partial patch and rejects an empty one or unknown keys", () => {
+    expect(PreferencesPatchSchema.parse({ uxSound: true })).toEqual({ uxSound: true });
+    expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
+  });
+
+  it("rejects a patch whose only key is undefined and term entries with unknown keys or bad values", () => {
+    expect(PreferencesPatchSchema.safeParse({ theme: undefined }).success).toBe(false);
+    expect(
+      PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "2026-12-01T00:00:00.000Z", extra: 1 }] })
+        .success,
+    ).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ termHistory: [{ term: "x", at: "not-a-date" }] }).success).toBe(false);
+  });
+});
+
+describe("sanitizePreferences", () => {
+  it("drops unknown keys and reports whether the input needed canonicalization", () => {
+    expect(sanitizePreferences({ theme: "dark", staleKey: "x" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
+    expect(sanitizePreferences({ theme: "dark", tourSeen: true })).toEqual({
+      preferences: { theme: "dark", tourSeen: true },
+      dirty: false,
+    });
+    expect(sanitizePreferences({})).toEqual({ preferences: {}, dirty: false });
+  });
+
+  it("keeps valid sibling keys when one stored value violates the schema", () => {
+    expect(sanitizePreferences({ voiceVolume: 9, theme: "dark" })).toEqual({
+      preferences: { theme: "dark" },
+      dirty: true,
+    });
+  });
+
+  it("keeps valid termHistory entries when only some violate the schema", () => {
+    const history = [
+      { term: "正義", at: "2026-12-01T00:00:00.000Z" },
+      { term: "bad", at: "not-a-date" },
+      { term: "德行", at: "2026-12-02T00:00:00.000Z" },
+    ];
+    expect(sanitizePreferences({ theme: "dark", termHistory: history })).toEqual({
+      preferences: {
+        theme: "dark",
+        termHistory: [history[0], history[2]],
+      },
+      dirty: true,
+    });
+  });
+
+  it("is immune to prototype-chain keys in stored blobs", () => {
+    const poisoned = JSON.parse('{"__proto__":{"theme":"dark"},"constructor":"x","theme":"dark"}');
+    expect(sanitizePreferences(poisoned)).toEqual({ preferences: { theme: "dark" }, dirty: true });
+    expect(sanitizePreferences(JSON.parse('{"__proto__":{"theme":"dark"}}'))).toEqual({
+      preferences: {},
+      dirty: true,
+    });
+    expect(() => sanitizePreferences(JSON.parse('{"__proto__":{"frozen":1},"theme":"dark"}'))).not.toThrow();
+  });
+
+  it("treats non-object input as dirty empty", () => {
+    expect(sanitizePreferences(null)).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
+    expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
+  });
+});
+
+describe("guest solo and participant kind schemas", () => {
+  it("parses GuestSoloSessionSchema and GuestSoloStartInputSchema", () => {
+    expect(
+      GuestSoloSessionSchema.parse({
+        guestId: "g_123",
+        threadId: "solo_456",
+        expiresAt: "2026-12-09T00:00:00.000Z",
+      }),
+    ).toEqual({
+      guestId: "g_123",
+      threadId: "solo_456",
+      expiresAt: "2026-12-09T00:00:00.000Z",
+    });
+    expect(GuestSoloSessionSchema.safeParse({ guestId: "", threadId: "solo_1", expiresAt: "bad" }).success).toBe(false);
+    expect(GuestSoloStartInputSchema.parse({})).toEqual({});
+    expect(GuestSoloStartInputSchema.parse({ fresh: true })).toEqual({ fresh: true });
+  });
+
+  it("requires participantKind on ActivityInfo and TeacherStudentEntry, and kind on StudentLive", () => {
+    expect(ParticipantKindSchema.parse("guest")).toBe("guest");
+    expect(ParticipantKindSchema.parse("member")).toBe("member");
+    expect(ParticipantKindSchema.parse("teacher")).toBe("teacher");
+    expect(
+      StudentLiveSchema.safeParse({
+        id: "p_1",
+        name: "Guest",
+        kind: "guest",
+        status: "active",
+        rounds: 1,
+        lastActiveAt: "2026-12-08T00:00:00.000Z",
+        concludedAt: null,
+        conclusionProposed: false,
+        flags: [],
+        tone: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      StudentLiveSchema.safeParse({
+        id: "p_1",
+        name: "Guest",
+        status: "active",
+        rounds: 1,
+        lastActiveAt: "2026-12-08T00:00:00.000Z",
+        concludedAt: null,
+        conclusionProposed: false,
+        flags: [],
+        tone: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      TeacherStudentEntrySchema.safeParse({
+        participantId: "p_1",
+        participantName: "Guest",
+        participantKind: "guest",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: { visibility: "shown", value: null },
+        violations: [],
+        positions: [],
+      }).success,
+    ).toBe(true);
+    expect(
+      TeacherStudentEntrySchema.safeParse({
+        participantId: "p_1",
+        participantName: "Guest",
+        pseudonym: "學生1",
+        analysis: null,
+        indicators: null,
+        engagement: { visibility: "shown", value: null },
+        violations: [],
+        positions: [],
       }).success,
     ).toBe(false);
   });

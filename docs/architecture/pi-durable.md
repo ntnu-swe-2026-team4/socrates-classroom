@@ -129,7 +129,7 @@ watch 沒有 event cursor（官方設計，pi 的 NOTES.md：「Events have no c
 
 驅動（`runProfile`）：`endpoint.groupOf(teacherId, trafficClass)` 同步取得 group model → `conversation.configure({ model })` → `submit` → `wait` → 從 answer entry 取文。structured-output 的單發任務（報告交件，#531）不走這條迴圈：`packages/agent/src/agents/structured.ts` 的 `runStructured` 直接 `streamSimple` 一個帶 submit `Tool`（`constrainedSampling: json_schema`）的請求，取 tool call arguments 交 Zod 驗證——零 harness、零 registry，routing 仍走 `createEndpoint`。此序列由 `packages/agent` 的 compile-time typestate handle（`CreatedConversation.configure` → `ConfiguredConversation.submitAndWait` → `SettledConversation.entries`，各自只暴露合法的下一個 transition）enforce：漏 `configure` 或在 settle 前讀 entries 在 TypeScript 即編譯失敗，runtime phase guard 與 single-use consumption 僅作 defense-in-depth，且 phase 只記錄已完成的 transition——`configure` 被 reject 後 handle 仍停在 created 可重試，不會讓後續 submit 走在未配置的 model 上（不得靜默走 default model，ZDR 合規，#593）。回傳為三態 discriminated union（`text` / `payload` / `failed`），不再以空字串組合編碼——有答案但無 assistant 文字時 settle 為 `failed`（`empty_answer`），route shell 一律經 `profileTextOf` 解碼。models 與 registry 由呼叫端傳入，MUST 與 harness 同一實例——registry 訂閱與 faux 狀態都是 per-instance，另建一份拿不到（踩過）。
 
-## Fallback legs
+## Fallback members
 
 `createAI` 的 model options 原生支援 fallback 鏈：
 
@@ -139,16 +139,29 @@ const model = ai(head, { fallback: [leg1, leg2] });
 
 行為（`agents/dist/models/pi-ai/models/fallback.js` 源碼）：
 
-- legs 陣列無上限，依序嘗試
-- leg 在**吐出任何內容之前**以 error 結束 → 換下一 leg；已吐內容 → committed，之後的 error 直接往上拋（不重複輸出）
-- `start` / `text_start` 等只宣告不帶內容的事件不算產出（held back），換腿乾淨
-- 被放棄的 legs 記錄在回答的 `cloudflare-fallback` diagnostic
+- members 陣列無上限，依序嘗試
+- member 在**吐出任何內容之前**以 error 結束 → 換下一 member；已吐內容 → committed，之後的 error 直接往上拋（不重複輸出）
+- `start` / `text_start` 等只宣告不帶內容的事件不算產出（held back），換成員乾淨
+- 被放棄的 members 記錄在回答的 `cloudflare-fallback` diagnostic
 
 綁定機制（本專案實證）：options 存在 model object 的 `MODEL_OPTIONS` symbol。pi generation 經 `Models.getModel(ref)` 取得 provider catalog 的原物件（引用，非拷貝），symbol 保留，provider 層的 `streamWithFallback` 就會生效。所以 `packages/gateway/src/endpoint/adapter.ts`（`modelsBundleOf`）包裝 provider 的 `getModels`，把鏈首換成帶 fallback members 的版本。鏈的順序來自 `providers.config.yaml`，程式碼裡沒有模型 id。
 
 ## 設定與恢復
 
-`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction: { enabled: false }`（#535：Chat 與 SoloChat 共用 `createDialogueCore`，兩個 harness 一併停用 threshold／background／overflow 自動 compaction，compaction task 根本不會被建立，`app.violation` 合規紀錄不會被摘要截斷。機制：pi 的 `CompactionSettings` 於 1.5.1 落地；此處設定的是 **harness-wide** 的 `HarnessSettings.compaction`——policy 各欄位依 conversation model override → model overrides → conversation → harness-wide 順序解析，harness-wide 是最後一層 fallback；上游「conversation 的 `enabled: false` 蓋過 model overrides」僅適用於 conversation 級 `configure({ compaction })`。本 workspace 現無任何 conversation 級 compaction 設定（唯一 `configure` 呼叫只設定 model），若未來加入 MUST 重新審視此不變量。回歸釘：`packages/dialogue/test/dialogue-core.test.ts`）。
+`Harness.open` 的 `settings`：`retry: { enabled: true, maxRetries: 5, baseDelayMs: 1000 }`（指數退避 1/2/4/8/16 秒）、`afterFailedRun: "continue"`、`compaction`（見下節）。
+
+### Compaction（#680）
+
+`settings.compaction` 是 `DIALOGUE_COMPACTION`（`packages/dialogue/src/dialogue-core.ts`）：`reserveTokens` 8192、`keepRecentTokens` 8000、`backgroundTokens` 0，只在模型回 context overflow 時壓縮。
+
+- 對話跑在 group model 上，group model 回報的是 availability 第一順位的 window（平台預設 workers-ai glm-5.3，1,048,576），blocking 門檻 `window - reserveTokens` 在平台上碰不到。每一輪實際可能被路由到 window 較小的成員，例如 131,072 的 glm-4.7-flash 或老師自備 key 的模型；成員回 overflow 時，pi-durable 先壓縮再重送一次（overflow 不走 retry，每個 generation 只壓縮一次）
+- pi-durable 預設的 `keepRecentTokens` 是 20000：估算的整段對話不到 20000 token 時找不到切點，overflow 也不壓縮，那一輪直接失敗。131k 的 glm-4.7-flash 用預設值也會在 overflow 時壓縮，差別主要在 window 小的 BYOK 模型；8000 讓切點較早存在，壓縮後保留最近約 8000 token 的原文，摘要最多用 `reserveTokens` 的 80%
+- 不開背景壓縮：壓縮點之前的發言會從 active context（`session.messages()`）消失，模型只看得到摘要，所以只在不壓縮就會失敗時才壓縮。壓縮只追加一筆 `pi.compaction` entry，不刪任何 entry：報告讀 D1 Read Model（`entries()` 投影，見跨 DO 投影），`app.violation` 合規紀錄留在 entry log，WS view 走 `watch()` 與 `entries` RPC 讀 entry log 而不是 active context，三者都不受影響
+- system prompt（`socrates` preamble 與 topic section）每次請求重新 render；摘要的輸入不含 system 訊息，壓縮後的下一次請求照樣送出完整 system prompt；壓縮後 pi-durable 會重新附上完整的 system entry 與 tools，`report_violation` 仍在。`judgment` extension 對每個 run 的 `pi.user` entries 分類（`entries()`，不經 context view），也不受影響
+- token 估算用 pi-ai 的「字元數 / 3.5」，中文會低估，實際保留的原文 token 比 8000 多。window 很小的 BYOK 模型（例如 24k）遇到很長的中文對話，壓縮後重送仍可能 overflow；中文 system prompt 約 9,400 字，8k window 的模型本來就放不下
+- 壓縮要靠 pi-ai 的 `isContextOverflow` 認出成員回的錯誤文字。z.ai、OpenAI、OpenRouter 等有列在它的 pattern 裡，Workers AI 沒有專屬 pattern，glm-4.7-flash 實際 overflow 時回什麼尚未驗證；認不出來時那一輪照舊失敗
+- 設定的是 **harness-wide** 的 `HarnessSettings.compaction`（`dialogueHarnessSettings`，Chat 與 SoloChat 共用 `createDialogueCore`）。policy 各欄位依 conversation model override → model overrides → conversation → harness-wide 順序解析，harness-wide 是最後一層 fallback。本 workspace 現無任何 conversation 級 compaction 設定（唯一 `configure` 呼叫只設定 model），若未來加入 MUST 重新審視此設定
+- 測試：`packages/dialogue/test/compaction.test.ts`（1M window 的 faux group model，成員超過上限回 z.ai 的 overflow 錯誤，跑 40 輪）；設定回歸釘：`packages/dialogue/test/dialogue-core.test.ts`
 
 ### Run deadline（#148/#597）
 
@@ -157,6 +170,8 @@ const model = ai(head, { fallback: [leg1, leg2] });
 ### Socket 生命週期（#595/#598）
 
 `ws/sockets.ts` 以單一 in-memory `ConnectionState`（identity × `SessionBinding` × watch generation）取代三個平行 Map。`SessionBinding` 是 tagged union：`unbound`／`root`／`btw(session)`，唯一的轉移是 `bindBtw`（任何狀態可進 btw，永不回到 unbound/root）。refuse／revoked／unavailable／close／error 全部走同一 teardown：停 watch、刪 record、清 persisted attachment。每個 watch 帶 monotonic generation，被取代的舊 watch listener 不再送 ops、其自然結束也不觸發 re-watch（亂序與殘留 watch 都不可能）。綁定的 btw session 消失後（dispatch 前以 `sessions.list()` 驗證），訊息回 `UnknownSession`，不會轉投 root；hibernation 喚醒（`reattach`）時同樣驗證，死綁定保留、只跳過首個 watch。
+
+身份來源（#533）：DO 不再讀 cookie 或身份 D1——升級請求由 edge（`apps/server/src/edge-auth.ts`）驗證後注入 `Principal` header，DO 只做純綁定（`grantedFor === ctx.id.name`）與純 `canSubmit`（participant 綁定＋`maySubmit` 能力）；per-message D1 revalidation 已移除，改由 push 撤銷：`disconnectUser` 透過 `connectionsOf` port 同時涵蓋 live 與 hibernated socket，驅逐後的撤銷推送也有效；member identity 另帶 edge 鑄造的 `expiresAt`，DO 在 reattach 與 submit 閘門以純比較強制 session 到期 —— push 遺失時 socket 至多存活到重連或到期為止。
 
 睡覺中的任務靠 `onWake` 喚醒，`PiHarness` 把它接上 DO alarm（`Lifecycle.install(this).use(this.harness)`），物件其他時間可休眠。
 
@@ -190,7 +205,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 - test-only vars 集中在 `apps/server/wrangler.vitest.jsonc`（值為 fixture，與 production secrets 同名但非真實憑證）：`FAUX_TOKENS_PER_SECOND=100` 加速串流（production faux 依 config；faux 是「每次 generation 前 `appendResponses([script])` 重補預設 reply」的 queue，需要 run 跨越時序窗口的測試 MUST 先 `setResponses([長回應])` 覆寫——見 chat.test.ts 的 run deadline 測試）、`REPORT_ALARM_BACKOFF_MS` 把 ReportRunner 的 alarm retry backoff（production 依 `providers.config.yaml` `report.alarmBackoffMs`，4s 起跳）壓到近零；兩者只在測試 runner 生效，production 不設
 - faux 的 response factory 裡不能 `require()`——workerd 模組解析失敗，要用頂層 import（踩過）
 - responses 耗盡後 faux 回 error（`No more faux responses queued`），測試要設足夠的 responses
-- WebSocket 測試用真 DO＋真升級（`routeAgentRequest`）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`
+- WebSocket 測試用真 DO＋真升級；`tests/helpers.ts` 的 `routeAgentRequest` shim 一律走真 Worker 入口，edge principal hook 不可繞過（直接打 SDK router 會繞過授權）；首幀是 SDK 的 `cf_agent_identity`，斷言用 `frames.some(...)` 而非 `frames[0]`
 - 升級請求 MUST 帶 `Sec-WebSocket-Protocol: socrates.v2`（#639）：測試 helper 的 upgrade headers 加上該 header；未帶會被 close `4002 protocol_version_mismatch`，hello 永不到達。Worker 入口（`apps/server/src/index.ts`）在 101 時 echo 該子協定——瀏覽器要求 echoed，否則握手失敗
 - 回合收尾斷言用 `settled` event（`operationId` 配對 submit 時自帶的冪等鍵），response 只是 admission receipt
 - eviction 測試：`evictDurableObject(stub)`，傳 stub 而非 `(namespace, id)`
@@ -205,7 +220,7 @@ faux.setResponses([fauxAssistantMessage([fauxText("…")])]);
 | 儲存格式跨 minor 不相容                   | 升級單向門                                                                                                                                                                                                                                                                                                 |
 | DNS rebinding 殘餘                        | websearch 的 SSRF 防護在 URL 層（WHATWG 正規化＋私網/協定/NAT64 檢查）；Workers 無 DNS pre-resolution hook，故依賴：per-hop `validateUrl`＋redirect 目的地須同站（sameSite）＋Workers egress 隔離。2026-11-10 起搜尋與抓取對全網開放（allowlist 與 search-hit 閘門移除），DNS rebinding 殘餘為已接受的邊界 |
 | 同一學生多分頁                            | 兩分頁共用同一 Chat DO：另一分頁 run 失敗的 id-less 廣播會清掉本分頁 pending（單分頁是主流情境，接受）                                                                                                                                                                                                     |
-| report transcript 走 `session.messages()` | 報告路徑已於 #534 改讀 D1 Read Model（`entries()` cursor 投影，不受 compaction 截斷）；仍吃 `messages()` 的只剩 SoloChat（個人對話）與 Chat 的 WS view（view 顯示 active context 本就是 UX 意圖）                                                                                                          |
+| report transcript 走 `session.messages()` | 報告路徑已於 #534 改讀 D1 Read Model（`entries()` cursor 投影，不受 compaction 截斷）；仍吃 `messages()` 的只剩 `SoloChat.transcript()`（目前沒有呼叫端）；overflow 觸發 compaction（#680）後它只剩壓縮點之後的發言。WS view 走 `watch()` 與 `entries` RPC，不經 `messages()`                              |
 
 ## 來源
 

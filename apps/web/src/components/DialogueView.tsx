@@ -8,8 +8,14 @@ import { cn } from "@/components/ui";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
-import { useVoiceInput, type VoiceInput } from "@/hooks/useVoiceInput";
+import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
 import { useT, type MessageKey } from "@/i18n";
+
+export const VOICE_HINT_KEY: Record<VoiceState, MessageKey> = {
+  idle: "dlg_hold_to_talk",
+  listening: "dlg_listening",
+  processing: "dlg_transcribing",
+};
 
 export const VOICE_ERROR_KEY: Record<"denied" | "unsupported" | "failed", MessageKey> = {
   denied: "voice_denied",
@@ -166,6 +172,7 @@ export function DialogueView({
 
   function switchMode(next: boolean) {
     modeSwitched.current = true;
+    if (next) voice.prepare();
     if (!next && voice.state === "listening") void voice.stop();
     setVoiceMode(next);
   }
@@ -213,8 +220,8 @@ export function DialogueView({
   const busy = phase !== "idle";
   const awaitingReply = phase === "thinking" || phase === "streaming";
   const status =
-    voice.state === "listening"
-      ? t("dlg_listening")
+    voice.state !== "idle"
+      ? t(VOICE_HINT_KEY[voice.state])
       : phase === "thinking"
         ? t("dlg_thinking")
         : phase === "streaming"
@@ -395,11 +402,7 @@ export function DialogueView({
             />
           )}
           <div className="relative flex w-full flex-col gap-2">
-            {voice.interim && (
-              <p className="truncate rounded-full bg-paper-deep px-4 py-1.5 text-center text-[13px] text-ink-faint">
-                {voice.interim}
-              </p>
-            )}
+            <VoicePreview text={voice.preview} />
             {voice.error && (
               <p
                 role="alert"
@@ -487,7 +490,7 @@ export function DialogueView({
                   )}
                 </div>
                 <p className={cn("relative pt-1 text-[12px] text-ink-faint", !sidebarOverlay && "z-[1]")}>
-                  {voice.state === "listening" ? t("dlg_listening") : t("dlg_hold_to_talk")}
+                  {t(VOICE_HINT_KEY[voice.state])}
                 </p>
               </div>
             ) : (
@@ -555,6 +558,18 @@ export function DialogueView({
         userId={userId}
         agent={agent}
       />
+    </div>
+  );
+}
+
+export function VoicePreview({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <div
+      aria-live="polite"
+      className="flex max-h-[4.5rem] flex-col justify-end overflow-hidden rounded-2xl bg-paper-deep px-4 py-1.5 text-[13px] leading-5 text-ink-faint"
+    >
+      <p>{text}</p>
     </div>
   );
 }

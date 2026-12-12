@@ -1,1 +1,0 @@
-- 收斂 classroom 隱式狀態機:activity-live 狀態改單一純函式推導(已發言但缺時間戳改列 unknown 並回填,消除永久 idle 卡死)、invite redeem/createActivity 的 SQL 批次步驟具名化、kind 升級規則與 reports.status 轉移表集中單一來源(#601)

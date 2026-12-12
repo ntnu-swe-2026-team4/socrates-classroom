@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { pushPreference } from "@/lib/preferences";
 
 export type CompanionExpression = "Happy" | "Confused" | "Angry";
 export type SpeechSource = "dialogue" | "assistant";
@@ -23,7 +24,7 @@ function readVoiceStyle(): VoiceStyle {
   try {
     return localStorage.getItem(VOICE_STYLE_KEY) === "natural" ? "natural" : "elder";
   } catch {
-    return "elder";
+    return DEFAULT_VOICE_STYLE;
   }
 }
 
@@ -32,7 +33,7 @@ function readVolume(): number {
     const saved = Number(localStorage.getItem(VOLUME_KEY));
     if (localStorage.getItem(VOLUME_KEY) !== null && Number.isFinite(saved)) return Math.min(1, Math.max(0, saved));
   } catch {}
-  return 0.8;
+  return DEFAULT_VOLUME;
 }
 
 function readFlag(key: string, fallback: boolean): boolean {
@@ -44,6 +45,32 @@ function readFlag(key: string, fallback: boolean): boolean {
   return fallback;
 }
 
+function storedValue(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function forget(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+}
+
+const DEFAULT_VISIBLE = true;
+const DEFAULT_MUTED = false;
+const DEFAULT_VOLUME = 0.8;
+const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+
+export const storedCompanionPreferences = {
+  visible: () => (storedValue(VISIBLE_KEY) === null ? undefined : readFlag(VISIBLE_KEY, DEFAULT_VISIBLE)),
+  muted: () => (storedValue(MUTED_KEY) === null ? undefined : readFlag(MUTED_KEY, DEFAULT_MUTED)),
+  volume: () => (storedValue(VOLUME_KEY) === null ? undefined : readVolume()),
+  voiceStyle: () => (storedValue(VOICE_STYLE_KEY) === null ? undefined : readVoiceStyle()),
+};
+
 function writeFlag(key: string, value: boolean) {
   try {
     localStorage.setItem(key, value ? "1" : "0");
@@ -51,8 +78,8 @@ function writeFlag(key: string, value: boolean) {
 }
 
 let state: CompanionState = {
-  visible: readFlag(VISIBLE_KEY, true),
-  muted: readFlag(MUTED_KEY, false),
+  visible: readFlag(VISIBLE_KEY, DEFAULT_VISIBLE),
+  muted: readFlag(MUTED_KEY, DEFAULT_MUTED),
   volume: readVolume(),
   voiceStyle: readVoiceStyle(),
   speaking: false,
@@ -108,6 +135,7 @@ export const companion = {
   setVisible(v: boolean) {
     if (state.visible === v) return;
     writeFlag(VISIBLE_KEY, v);
+    pushPreference({ companionVisible: v });
     update({ visible: v });
   },
   toggleVisible() {
@@ -116,6 +144,7 @@ export const companion = {
   setMuted(v: boolean) {
     if (state.muted === v) return;
     writeFlag(MUTED_KEY, v);
+    pushPreference({ companionMuted: v });
     update({ muted: v });
   },
   setVoiceStyle(style: VoiceStyle) {
@@ -123,6 +152,7 @@ export const companion = {
     try {
       localStorage.setItem(VOICE_STYLE_KEY, style);
     } catch {}
+    pushPreference({ voiceStyle: style });
     update({ voiceStyle: style });
   },
   setVolume(v: number) {
@@ -131,7 +161,12 @@ export const companion = {
     try {
       localStorage.setItem(VOLUME_KEY, String(volume));
     } catch {}
+    pushPreference({ voiceVolume: volume });
     update({ volume });
+  },
+  resetPreferences() {
+    for (const key of [VISIBLE_KEY, MUTED_KEY, VOLUME_KEY, VOICE_STYLE_KEY]) forget(key);
+    update({ visible: DEFAULT_VISIBLE, muted: DEFAULT_MUTED, volume: DEFAULT_VOLUME, voiceStyle: DEFAULT_VOICE_STYLE });
   },
   toggleMuted() {
     companion.setMuted(!state.muted);

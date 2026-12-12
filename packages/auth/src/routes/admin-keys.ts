@@ -14,6 +14,7 @@ import {
 } from "@socrates/contract";
 import { all, one } from "@socrates/lib";
 import { batchWithAdminAction } from "@socrates/lib";
+import { attestationCutoff } from "@socrates/gateway/credentials";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { supportsTools } from "@socrates/gateway/tool-support";
@@ -93,15 +94,21 @@ async function loadAdminKey(db: D1Database, id: string): Promise<AdminKeyRow | n
   );
 }
 
-function zdrVerificationOf(row: AdminKeyRow): ZdrVerification {
+function zdrVerificationOf(row: AdminKeyRow, cutoff: string): ZdrVerification {
   return row.zdr_status === "approved" && row.zdr_retention_source !== null && row.zdr_verified_at !== null
-    ? { status: "approved", retentionSource: row.zdr_retention_source, verifiedAt: row.zdr_verified_at }
+    ? {
+        status: "approved",
+        retentionSource: row.zdr_retention_source,
+        verifiedAt: row.zdr_verified_at,
+        stale: row.zdr_verified_at < cutoff,
+      }
     : { status: "unverified" };
 }
 
 async function adminKeyStatusOf(db: D1Database, row: AdminKeyRow): Promise<AdminKeyStatus> {
+  const cutoff = attestationCutoff();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const [usage, legs] = await Promise.all([
+  const [usage, members] = await Promise.all([
     one<{ cost: number; tokens: number }>(
       db,
       "SELECT COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM admin_key_usage WHERE admin_key_id = $id AND created_at >= $start",
@@ -123,11 +130,11 @@ async function adminKeyStatusOf(db: D1Database, row: AdminKeyRow): Promise<Admin
     monthTokens: usage?.tokens ?? 0,
     sortOrder: row.sort_order,
     updatedAt: row.updated_at,
-    zdr: zdrVerificationOf(row),
-    models: legs.map((leg) => ({
-      model: leg.model,
-      maxConcurrency: leg.max_concurrency,
-      sortOrder: leg.sort_order,
+    zdr: zdrVerificationOf(row, cutoff),
+    models: members.map((modelRow) => ({
+      model: modelRow.model,
+      maxConcurrency: modelRow.max_concurrency,
+      sortOrder: modelRow.sort_order,
     })),
   };
 }
@@ -161,15 +168,15 @@ export function adminKeyRoutes() {
       );
       const usageKey = (userId: string, providerId: string) => `${userId}|${providerId}`;
       const usageMap = new Map(usage.map((row) => [usageKey(row.user_id, row.provider_id), row]));
-      const legs = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
+      const members = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
         c.env.DB,
         "SELECT user_id, provider_id, model, sort_order FROM teacher_key_models ORDER BY sort_order",
       );
       const legMap = new Map<string, Array<{ model: string; sortOrder: number }>>();
-      for (const leg of legs) {
-        const key = usageKey(leg.user_id, leg.provider_id);
+      for (const modelRow of members) {
+        const key = usageKey(modelRow.user_id, modelRow.provider_id);
         const list = legMap.get(key) ?? [];
-        list.push({ model: leg.model, sortOrder: leg.sort_order });
+        list.push({ model: modelRow.model, sortOrder: modelRow.sort_order });
         legMap.set(key, list);
       }
       return c.json(
@@ -276,7 +283,7 @@ export function adminKeyRoutes() {
       requireAdmin(c);
       return c.json({
         mode: "static" as const,
-        legs: [...gatewayConfig.defaults.availability]
+        members: [...gatewayConfig.defaults.availability]
           .sort((a, b) => a.priority - b.priority)
           .map((entry) => ({
             provider: entry.provider,
@@ -300,16 +307,17 @@ export function adminKeyRoutes() {
         { start: monthStart },
       );
       const usageById = new Map(usage.map((row) => [row.admin_key_id, row]));
-      const legs = await all<ModelRow>(
+      const members = await all<ModelRow>(
         c.env.DB,
         "SELECT admin_key_id, model, max_concurrency, sort_order FROM admin_key_models ORDER BY sort_order",
       );
       const byKey = new Map<string, ModelRow[]>();
-      for (const leg of legs) {
-        const list = byKey.get(leg.admin_key_id) ?? [];
-        list.push(leg);
-        byKey.set(leg.admin_key_id, list);
+      for (const modelRow of members) {
+        const list = byKey.get(modelRow.admin_key_id) ?? [];
+        list.push(modelRow);
+        byKey.set(modelRow.admin_key_id, list);
       }
+      const cutoff = attestationCutoff();
       const statuses: AdminKeyStatus[] = keys.map((row) => ({
         id: row.id,
         provider: row.provider_id,
@@ -320,11 +328,11 @@ export function adminKeyRoutes() {
         monthTokens: usageById.get(row.id)?.tokens ?? 0,
         sortOrder: row.sort_order,
         updatedAt: row.updated_at,
-        zdr: zdrVerificationOf(row),
-        models: (byKey.get(row.id) ?? []).map((leg) => ({
-          model: leg.model,
-          maxConcurrency: leg.max_concurrency,
-          sortOrder: leg.sort_order,
+        zdr: zdrVerificationOf(row, cutoff),
+        models: (byKey.get(row.id) ?? []).map((modelRow) => ({
+          model: modelRow.model,
+          maxConcurrency: modelRow.max_concurrency,
+          sortOrder: modelRow.sort_order,
         })),
       }));
       return c.json(statuses);
@@ -545,7 +553,7 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
-      // Only new legs are gated: a leg saved before #670 stays editable (and deletable).
+      // Only new model entries are gated: an entry saved before #670 stays editable (and deletable).
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing
@@ -585,13 +593,13 @@ export function adminKeyRoutes() {
         const key = await loadAdminKey(c.env.DB, c.req.param("id"));
         if (!key) fail(404, "not_found");
         const input = c.req.valid("json");
-        const legs = await all<{ model: string }>(
+        const members = await all<{ model: string }>(
           c.env.DB,
           "SELECT model FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
           { id: key.id },
         );
-        if (legs.length === 0) fail(422, "validation");
-        const models = legs.map((leg) => leg.model);
+        if (members.length === 0) fail(422, "validation");
+        const models = members.map((modelRow) => modelRow.model);
         await batchWithAdminAction(
           c.env.DB,
           [

@@ -1,8 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
-import { ApiError, type ClassroomEvent, type ClassroomEventResource } from "@socrates/contract";
-import { SESSION_COOKIE, cookieValue, lookupSession, all } from "@socrates/lib";
+import type { ClassroomEvent, ClassroomEventResource } from "@socrates/contract";
+import { PRINCIPAL_HEADER, parsePrincipal } from "@socrates/lib";
 import type { ClassroomEnv, ClassroomEventsPublisher } from "./env";
-import { classroomAccess } from "./services/members";
 
 interface ConnectionIdentity {
   userId: string;
@@ -19,64 +18,57 @@ function connectionIdentityOf(attachment: unknown): ConnectionIdentity | null {
   return { userId, version, expiresAt };
 }
 
+/**
+ * Pure fan-out engine: the edge Worker resolves the session and classroom
+ * access, then injects the member principal. The DO only binds the grant to
+ * its own instance name; revocation arrives as a push (`disconnectUser` /
+ * `publish(..., removedUserId)`), never as an in-DO identity lookup.
+ */
 export class ClassroomEvents extends DurableObject<ClassroomEnv> {
   async fetch(request: Request): Promise<Response> {
     const origin = new URL(request.url).origin;
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
     if (request.headers.get("Origin") !== origin) return new Response(null, { status: 403 });
 
-    const lookup = await lookupSession(this.env, cookieValue(request.headers.get("Cookie") ?? "", SESSION_COOKIE));
-    if (lookup.kind !== "ok") return new Response(null, { status: lookup.kind === "disabled" ? 403 : 401 });
-    if (!lookup.session.user.emailVerified) return new Response(null, { status: 403 });
-    const classroomId = this.ctx.id.name;
-    if (!classroomId) return new Response(null, { status: 404 });
-    const { user, version, expiresAt } = lookup.session;
-    try {
-      await classroomAccess(this.env.DB, classroomId, user);
-    } catch (error) {
-      if (error instanceof ApiError) return new Response(null, { status: error.status });
-      throw error;
+    const principal = parsePrincipal(request.headers.get(PRINCIPAL_HEADER));
+    if (principal?.kind !== "member" || principal.grantedFor !== this.ctx.id.name) {
+      return new Response(null, { status: 401 });
     }
 
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server, [user.id]);
-    server.serializeAttachment({ userId: user.id, version, expiresAt } satisfies ConnectionIdentity);
+    this.ctx.acceptWebSocket(server, [principal.userId]);
+    server.serializeAttachment({
+      userId: principal.userId,
+      version: principal.version,
+      expiresAt: principal.expiresAt,
+    } satisfies ConnectionIdentity);
     server.send(JSON.stringify({ type: "ready" } satisfies ClassroomEvent));
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async publish(resource: ClassroomEventResource, removedUserId?: string): Promise<void> {
-    if (removedUserId) {
-      for (const socket of this.ctx.getWebSockets(removedUserId)) socket.close(1008, "Classroom access revoked");
-    }
-    const sockets = this.ctx.getWebSockets();
-    if (!sockets.length) return;
-
-    const connections = sockets.map((socket) => ({
-      socket,
-      identity: connectionIdentityOf(socket.deserializeAttachment()),
-    }));
-    const userIds = [...new Set(connections.flatMap(({ identity }) => (identity ? [identity.userId] : [])))];
-    const authorized = await all<{ id: string; session_version: number }>(
-      this.env.DB,
-      `SELECT u.id, u.session_version
-       FROM json_each($users) ids JOIN users u ON u.id = ids.value
-       JOIN classrooms c ON c.id = $cid
-       WHERE u.disabled_at IS NULL AND (c.teacher_id = u.id OR EXISTS (
-         SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = u.id
-       ))`,
-      { cid: this.ctx.id.name, users: JSON.stringify(userIds) },
-    );
-    const versions = new Map(authorized.map((user) => [user.id, user.session_version]));
+    if (removedUserId) this.#closeUser(removedUserId);
     const now = Date.now();
     const event = JSON.stringify({ type: "classroom.changed", resource } satisfies ClassroomEvent);
-    for (const { socket, identity } of connections) {
+    for (const socket of this.ctx.getWebSockets()) {
       if (socket.readyState !== WebSocket.OPEN) continue;
-      if (!identity || identity.expiresAt <= now || versions.get(identity.userId) !== identity.version) {
+      const identity = connectionIdentityOf(socket.deserializeAttachment());
+      if (identity === null || identity.expiresAt <= now) {
         socket.close(1008, "Classroom access revoked");
         continue;
       }
       socket.send(event);
+    }
+  }
+
+  /** Push revocation entry point: closes the account's sockets with 1008. */
+  async disconnectUser(userId: string): Promise<void> {
+    this.#closeUser(userId);
+  }
+
+  #closeUser(userId: string): void {
+    for (const socket of this.ctx.getWebSockets(userId)) {
+      socket.close(1008, "Classroom access revoked");
     }
   }
 

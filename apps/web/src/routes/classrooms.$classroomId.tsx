@@ -22,7 +22,7 @@ import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/Cl
 import { ClassroomPeople } from "@/components/ClassroomPeople";
 import { AddTopic, CopyTopic, StartActivity, useClassroomTopics } from "@/components/ClassroomTopics";
 import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
-import { useFormatDate, useT } from "@/i18n";
+import { apiLangOf, useFormatDate, useI18n, useT } from "@/i18n";
 
 const channels = {
   topics: { label: "room_tab_topics", icon: BookOpen },
@@ -55,11 +55,11 @@ export const Route = createFileRoute("/classrooms/$classroomId")({
 });
 
 function ClassroomPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { classroomId } = Route.useParams();
   const { viewerId } = Route.useRouteContext();
   const { tab = "topics" } = Route.useSearch();
-  const classrooms = useQuery(classroomsOptions);
+  const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const room = classrooms.data?.find((entry) => entry.id === classroomId);
 
   if (classrooms.isPending || classrooms.isError) {
@@ -320,13 +320,24 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
                 </div>
               </div>
               {activity.finishedAt ? (
-                <Link
-                  to="/report/$id"
-                  params={{ id: activity.id }}
-                  className={buttonStyles({ variant: "outline", size: "sm" })}
-                >
-                  {t("classroom_view_report")}
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  {!teacher && (
+                    <Link
+                      to="/dialogue"
+                      search={{ activityId: activity.id }}
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
+                    >
+                      {t("classroom_review_dialogue")}
+                    </Link>
+                  )}
+                  <Link
+                    to="/report/$id"
+                    params={{ id: activity.id }}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    {t("classroom_view_report")}
+                  </Link>
+                </div>
               ) : teacher ? (
                 <Link
                   to="/t/live/$id"
@@ -388,10 +399,19 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
                   </Button>
                 </>
               ) : current.status === "finished" ? (
-                <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
-                  <ChartNoAxesColumn className="size-4" />
-                  {t("classroom_view_report")}
-                </Button>
+                <>
+                  <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
+                    <ChartNoAxesColumn className="size-4" />
+                    {t("classroom_view_report")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => void navigate({ to: "/dialogue", search: { activityId: current.activityId } })}
+                  >
+                    <MessageSquare className="size-4" />
+                    {t("classroom_review_dialogue")}
+                  </Button>
+                </>
               ) : (
                 <Button
                   onClick={() =>

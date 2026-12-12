@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { activityOptions, classroomsOptions, reportOptions } from "@/api/queries";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
   type Engagement,
@@ -16,8 +16,10 @@ import { ApiError } from "@/api";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
-import { apiLangOf, type MessageKey, useI18n, useT } from "@/i18n";
+import { apiLangOf, useI18n, useT } from "@/i18n";
+import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
+import { downloadReportPdf, reportChartSvg } from "@/lib/reportPdf";
 
 export const Route = createFileRoute("/report/$id")({
   beforeLoad: async ({ context, location }) => {
@@ -27,22 +29,20 @@ export const Route = createFileRoute("/report/$id")({
   component: ReportPage,
 });
 
-const ENGAGEMENT_DIMENSIONS = [
-  ["substance", "report_engagement_substance"],
-  ["uptake", "report_engagement_uptake"],
-  ["focus", "report_engagement_focus"],
-] as const satisfies ReadonlyArray<readonly [keyof Engagement, MessageKey]>;
-
 function ReportPage() {
   const { t, locale } = useI18n();
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+  const savingVisibility = useIsMutating({ mutationKey: ["engagement-visibility", id] }) > 0;
   const report = useQuery(reportOptions(id));
   const failed = report.data?.status === "failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
-  const rooms = useQuery({ ...classroomsOptions, enabled: failed });
+  const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: failed });
 
   if (report.isPending || (failed && (activity.isPending || rooms.isPending))) {
     return (
@@ -98,10 +98,15 @@ function ReportPage() {
     );
   }
   const isTeacherView = data.role === "teacher";
+  const guestPseudonyms = isTeacherView
+    ? new Set(
+        data.students.filter((student) => student.participantKind === "guest").map((student) => student.pseudonym),
+      )
+    : new Set<string>();
   const person = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
     : data;
-  if (person === undefined) {
+  if (person === undefined && !isTeacherView) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
         <p>{t("common_error")}</p>
@@ -110,7 +115,7 @@ function ReportPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-8">
+    <div ref={reportRef} className="mx-auto w-full max-w-4xl px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
         <div>
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("report_title")}</h1>
@@ -131,7 +136,65 @@ function ReportPage() {
 
       {isTeacherView && <EngagementSharing activityId={id} visibility={data.engagementVisibility} />}
 
-      {!isTeacherView && (
+      <div className="mt-5 flex flex-wrap gap-2" aria-busy={exporting}>
+        {isTeacherView && view === "group" && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void Promise.resolve()
+                .then(() => {
+                  const chart = reportRef.current ? reportChartSvg(reportRef.current) : null;
+                  if (data.classReport?.axes.length && !chart) throw new Error("Report chart unavailable");
+                  return downloadReportPdf({ kind: "group", report: data, chart }, locale);
+                })
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_group")}
+          </button>
+        )}
+        {person && (!isTeacherView || view === "individual") && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void downloadReportPdf({ kind: "person", report: data, person }, locale)
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_person")}
+          </button>
+        )}
+        {isTeacherView && data.students.length > 0 && (
+          <button
+            type="button"
+            disabled={exporting || savingVisibility}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            onClick={() => {
+              setExporting(true);
+              setExportError(false);
+              void downloadReportPdf({ kind: "all", report: data }, locale)
+                .catch(() => setExportError(true))
+                .finally(() => setExporting(false));
+            }}
+          >
+            {t("report_pdf_all")}
+          </button>
+        )}
+        {exporting && <p role="status">{t("report_pdf_generating")}</p>}
+        {exportError && <p role="alert">{t("report_pdf_error")}</p>}
+      </div>
+
+      {!isTeacherView && person && (
         <section className="mt-6 flex flex-col gap-6">
           <p className="text-[14px] text-ink-soft">{person.participantName}</p>
           <Positions positions={person.positions} />
@@ -167,6 +230,11 @@ function ReportPage() {
                       {axis.positions.map((position) => (
                         <li key={`${axis.name}-${position.id}`} className="text-[13.5px] text-ink-soft">
                           <span className="font-medium text-ink">{position.id}</span>
+                          {guestPseudonyms.has(position.id) && (
+                            <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                              {t("guest_badge")}
+                            </span>
+                          )}
                           <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
                           <span> — {position.view}</span>
                         </li>
@@ -193,6 +261,7 @@ function ReportPage() {
             <ClassEngagement
               rows={data.students.map((student) => ({
                 pseudonym: student.pseudonym,
+                isGuest: student.participantKind === "guest",
                 engagement: student.engagement.visibility === "shown" ? student.engagement.value : null,
               }))}
             />
@@ -216,6 +285,11 @@ function ReportPage() {
                 )}
               >
                 {student.participantName}
+                {student.participantKind === "guest" && (
+                  <span className="ml-1.5 border border-line-strong bg-paper px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                    {t("guest_badge")}
+                  </span>
+                )}
                 {student.participantName === student.pseudonym ? null : (
                   <span className="ml-1.5 text-ink-faint">· {student.pseudonym}</span>
                 )}
@@ -236,6 +310,7 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
   const t = useT();
   const queryClient = useQueryClient();
   const save = useMutation({
+    mutationKey: ["engagement-visibility", activityId],
     mutationFn: (next: EngagementVisibility) => api.setEngagementVisibility(activityId, next),
     onSuccess: (saved) =>
       queryClient.setQueryData<ReportStatusResponse>(reportOptions(activityId).queryKey, (current) => {
@@ -312,9 +387,15 @@ function EngagementPanel({ engagement }: { engagement: Engagement | null }) {
   );
 }
 
-function ClassEngagement({ rows }: { rows: Array<{ pseudonym: string; engagement: Engagement | null }> }) {
+function ClassEngagement({
+  rows,
+}: {
+  rows: Array<{ pseudonym: string; isGuest: boolean; engagement: Engagement | null }>;
+}) {
   const t = useT();
-  const judged = rows.filter((row): row is { pseudonym: string; engagement: Engagement } => row.engagement !== null);
+  const judged = rows.filter(
+    (row): row is { pseudonym: string; isGuest: boolean; engagement: Engagement } => row.engagement !== null,
+  );
   if (judged.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -335,10 +416,15 @@ function ClassEngagement({ rows }: { rows: Array<{ pseudonym: string; engagement
             </tr>
           </thead>
           <tbody>
-            {judged.map(({ pseudonym, engagement }) => (
+            {judged.map(({ pseudonym, isGuest, engagement }) => (
               <tr key={pseudonym} className="border-b border-line last:border-0">
                 <th scope="row" className="px-4 py-2 font-medium text-ink">
-                  {pseudonym}
+                  <span>{pseudonym}</span>
+                  {isGuest && (
+                    <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                      {t("guest_badge")}
+                    </span>
+                  )}
                 </th>
                 {ENGAGEMENT_DIMENSIONS.map(([key]) => (
                   <td key={key} className="px-4 py-2 tabular-nums text-ink-soft">
