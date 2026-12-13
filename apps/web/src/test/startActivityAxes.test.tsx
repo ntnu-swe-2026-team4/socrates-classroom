@@ -49,10 +49,7 @@ const withAxes: Topic = {
 const legacy: Topic = { ...withAxes, id: "t_legacy", title: "Old topic", axes: [] };
 const started = { classroomId: "c1", code: "abcdef", url: "u", activityId: "a1", mode: "live" as const };
 
-function renderStart(
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  allowTest = false,
-) {
+function renderStart(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), allowTest = false) {
   const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> });
   const startRoute = createRoute({
     getParentRoute: () => rootRoute,

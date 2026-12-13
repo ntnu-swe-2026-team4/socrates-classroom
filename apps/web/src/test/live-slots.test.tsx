@@ -29,21 +29,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function Probe({ poll }: { poll: boolean }) {
+function Harness({ poll }: { poll: boolean }) {
   const query = useQuery(activitySlotsOptions("a1", poll));
   return <p data-testid="calls">{query.data ? String(query.data.slots.length) : "loading"}</p>;
 }
 
 async function mount(poll: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const view = render(
     <QueryClientProvider client={client}>
-      <Probe poll={poll} />
+      <Harness poll={poll} />
     </QueryClientProvider>,
   );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
+  return {
+    client,
+    rerender: (next: boolean) =>
+      view.rerender(
+        <QueryClientProvider client={client}>
+          <Harness poll={next} />
+        </QueryClientProvider>,
+      ),
+  };
 }
 
 test("polls the test-dialogue slots while the activity runs", async () => {
@@ -66,4 +75,18 @@ test("does not poll after the activity finishes", async () => {
     await vi.advanceTimersByTimeAsync(15_000);
   });
   expect(listActivitySlots).toHaveBeenCalledTimes(1);
+});
+
+test("stops polling the moment the activity finishes mid-session", async () => {
+  const { rerender } = await mount(true);
+  expect(listActivitySlots).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5_000);
+  });
+  expect(listActivitySlots).toHaveBeenCalledTimes(2);
+  rerender(false);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20_000);
+  });
+  expect(listActivitySlots).toHaveBeenCalledTimes(2);
 });
