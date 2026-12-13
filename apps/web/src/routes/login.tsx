@@ -381,8 +381,13 @@ function LoginPage() {
       </section>
 
       <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-5 px-4 py-8 sm:px-8 lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:gap-3 lg:short:py-3 lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
-        <div className={cn(BOX, "flex items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5")}>
-          <div className="min-w-0">
+        <div
+          className={cn(
+            BOX,
+            "flex flex-wrap items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5",
+          )}
+        >
+          <div className="min-w-0 flex-[1_1_7rem]">
             <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
             <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
           </div>
@@ -390,7 +395,7 @@ function LoginPage() {
             to="/try"
             className={cn(
               BOX,
-              "comic-sink shrink-0 bg-vermilion px-4 py-2 text-[13px] font-bold whitespace-nowrap text-comic-paper",
+              "comic-sink min-w-0 bg-vermilion px-4 py-2 text-center text-[13px] font-bold text-comic-paper wrap-anywhere",
               FOCUS,
             )}
           >
@@ -400,8 +405,8 @@ function LoginPage() {
 
         <div className="[perspective:1600px]">
           <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-5 sm:p-7 lg:short:p-5")}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="grid font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="grid min-w-0 font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
                 {(["login", "register"] as const).map((value) => (
                   <span
                     key={value}
@@ -419,7 +424,7 @@ function LoginPage() {
                 onClick={flipMode}
                 className={cn(
                   BOX,
-                  "shrink-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-[13px] whitespace-nowrap hover:bg-ht-accent",
+                  "min-w-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-center text-[13px] wrap-anywhere hover:bg-ht-accent",
                   FOCUS,
                 )}
               >
