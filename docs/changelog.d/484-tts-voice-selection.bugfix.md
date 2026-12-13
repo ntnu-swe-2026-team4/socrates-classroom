@@ -1,0 +1,1 @@
+設定頁「對話體驗」的聲線選項（長者／自然）先前沒有寫進 `POST /api/tts` 請求，後端也把 `voice_id` 寫死，導致切換聲線後朗讀聲音固定不變。現在做完三段串接：`TtsInputSchema` 新增 `voiceStyle` 欄位（省略時預設 `elder`，值域與偏好設定共用同一組常數）、後端依聲線對應 grok-tts 實際 voice（`elder`→`rex`、`natural`→`eve`）、前端 `lib/speechArbiter.ts` 把 companion 的聲線設定帶進每次朗讀請求；mock 合成音也依聲線調整基頻便於驗證。未知聲線值一律回 `422 validation`，localStorage 內的髒值回到預設聲線。
