@@ -94,6 +94,7 @@ function metaGateOf(context: RestContext) {
       if (principal.kind === "disabled") fail(403, "account_disabled");
       if (principal.kind !== "ok") fail(401, "unauthorized");
       if (meta.gate === "verified" && !principal.user.emailVerified) fail(403, "email_unverified");
+      if (meta.auth === "admin" && !principal.user.isAdmin) fail(403, "forbidden");
     }
     return options.next();
   };

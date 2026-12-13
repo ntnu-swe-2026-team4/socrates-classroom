@@ -133,7 +133,7 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
 }
 
 export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts, context: RestContext) {
-  const teacherKeysList = implementer.admin.teacherKeys.list.handler(async (): Promise<AdminTeacherKeyStatus[]> => {
+  const teacherKeysList = implementer.platform.teacherKeys.list.handler(async (): Promise<AdminTeacherKeyStatus[]> => {
     requireAdminOf(context);
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
     const rows = await all<{
@@ -191,7 +191,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     });
   });
 
-  const teacherKeysSetDisabled = implementer.admin.teacherKeys.setDisabled.handler(async ({ input }) => {
+  const teacherKeysSetDisabled = implementer.platform.teacherKeys.setDisabled.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-teacher-key-toggle", 30);
     const { userId, provider, ...rest } = input;
@@ -259,23 +259,25 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return { userId, provider, ...disableFieldsOf(disableStateOf(updated)) };
   });
 
-  const platformChain = implementer.admin.teacherKeys.platformChain.handler(async (): Promise<AdminProviderChain> => {
-    requireAdminOf(context);
-    return {
-      mode: "static",
-      members: [...gatewayConfig.defaults.availability]
-        .sort((a, b) => a.priority - b.priority)
-        .map((entry) => ({
-          provider: entry.provider,
-          model: entry.model ?? entry.provider,
-          credential: entry.credential,
-          maxConcurrency: entry.maxConcurrency,
-          priority: entry.priority,
-        })),
-    };
-  });
+  const platformChain = implementer.platform.teacherKeys.platformChain.handler(
+    async (): Promise<AdminProviderChain> => {
+      requireAdminOf(context);
+      return {
+        mode: "static",
+        members: [...gatewayConfig.defaults.availability]
+          .sort((a, b) => a.priority - b.priority)
+          .map((entry) => ({
+            provider: entry.provider,
+            model: entry.model ?? entry.provider,
+            credential: entry.credential,
+            maxConcurrency: entry.maxConcurrency,
+            priority: entry.priority,
+          })),
+      };
+    },
+  );
 
-  const keysList = implementer.admin.keys.list.handler(async (): Promise<AdminKeyStatus[]> => {
+  const keysList = implementer.platform.keys.list.handler(async (): Promise<AdminKeyStatus[]> => {
     requireAdminOf(context);
     const keys = await all<AdminKeyRow>(
       ports.db,
@@ -318,18 +320,18 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     }));
   });
 
-  const keysProviders = implementer.admin.keys.providers.handler(async () =>
+  const keysProviders = implementer.platform.keys.providers.handler(async () =>
     keyableProviders.map((provider) => ({ id: provider.id, name: provider.name })),
   );
 
-  const keysProviderModels = implementer.admin.keys.providerModels.handler(async ({ input }) => {
+  const keysProviderModels = implementer.platform.keys.providerModels.handler(async ({ input }) => {
     requireAdminOf(context);
     const provider = keyableProvider(input.provider);
     if (!provider) fail(404, "not_found");
     return keyableModels(provider).map((model) => ({ id: model.id, name: model.name }));
   });
 
-  const keysCreate = implementer.admin.keys.create.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysCreate = implementer.platform.keys.create.handler(async ({ input }): Promise<AdminKeyStatus> => {
     const actor = requireAdminOf(context);
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-key", 30);
     const parsed = AdminKeyCreateInputSchema.parse(input);
@@ -377,7 +379,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, created);
   });
 
-  const keysOrder = implementer.admin.keys.order.handler(async ({ input }) => {
+  const keysOrder = implementer.platform.keys.order.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     const parsed = AdminKeyOrderInputSchema.parse(input);
     const owned = await all<{ id: string; sort_order: number }>(ports.db, "SELECT id, sort_order FROM admin_keys");
@@ -405,7 +407,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return { keys: parsed.keys };
   });
 
-  const keysUpdate = implementer.admin.keys.update.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysUpdate = implementer.platform.keys.update.handler(async ({ input }): Promise<AdminKeyStatus> => {
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
@@ -458,7 +460,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, updated);
   });
 
-  const keysRemove = implementer.admin.keys.remove.handler(async ({ input }) => {
+  const keysRemove = implementer.platform.keys.remove.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
@@ -480,7 +482,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return undefined;
   });
 
-  const keysModelsOrder = implementer.admin.keys.modelsOrder.handler(async ({ input }) => {
+  const keysModelsOrder = implementer.platform.keys.modelsOrder.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
@@ -514,7 +516,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return { models: parsed.models };
   });
 
-  const keysModelUpsert = implementer.admin.keys.modelUpsert.handler(async ({ input }) => {
+  const keysModelUpsert = implementer.platform.keys.modelUpsert.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
@@ -556,7 +558,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     });
   });
 
-  const keysZdr = implementer.admin.keys.zdr.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysZdr = implementer.platform.keys.zdr.handler(async ({ input }): Promise<AdminKeyStatus> => {
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
@@ -599,7 +601,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, approved);
   });
 
-  const keysModelRemove = implementer.admin.keys.modelRemove.handler(async ({ input }) => {
+  const keysModelRemove = implementer.platform.keys.modelRemove.handler(async ({ input }) => {
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");

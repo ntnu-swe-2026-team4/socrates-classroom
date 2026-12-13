@@ -1,12 +1,11 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { ApiError, type ClientConfig } from "@socrates/contract";
+import { ApiError } from "@socrates/contract";
 import { localize } from "@socrates/lib/messages";
 import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
 import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { getCookie } from "hono/cookie";
-import { authRoutes } from "@socrates/auth/routes/auth";
 import { joinRoutes } from "@socrates/classroom/routes/join";
 import { classroomInviteRoutes } from "@socrates/classroom/routes/classroom-invites";
 import { inviteRoutes } from "@socrates/classroom/routes/invites";
@@ -21,28 +20,13 @@ import { voiceRoutes } from "@socrates/dialogue/routes/voice";
 import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
 import { handleOrpc, restContextOf } from "./orpc";
 import type { RestPrincipal } from "@socrates/contract/orpc";
-import { teacherKeyRoutes } from "@socrates/auth/routes/teacher-keys";
-import { adminKeyRoutes } from "@socrates/auth/routes/admin-keys";
-import { adminRoutes } from "@socrates/auth/routes/admin";
-import { usageAdminRoutes, usageTeacherRoutes } from "@socrates/auth/routes/usage";
-import { notificationRoutes } from "@socrates/auth/routes/notifications";
 import { soloRoutes } from "@socrates/dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
 import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
 import { timingSafeEqual } from "@socrates/lib/crypto";
-import type { IdentityPorts } from "@socrates/auth/routes/auth";
-import type { AdminPorts } from "@socrates/auth/routes/admin";
-import { publishClassroom } from "@socrates/classroom/classroom-events";
-import { revokeUserSessions } from "./revocation";
-import { ensureParticipant } from "@socrates/classroom/services/members";
-import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 
 export function createApi() {
-  const identityPorts: IdentityPorts = { publishClassroom, ensureParticipant, revokeUserSessions };
-  const adminPorts: AdminPorts = { reportAxesPolicyOf, setReportAxesPolicy, revokeUserSessions };
   return new Hono<AppEnv>()
-    .get("/config", async (c) => c.json({ reportAxes: await reportAxesPolicyOf(c.env.DB) } satisfies ClientConfig))
-    .route("/", authRoutes(identityPorts))
     .route("/", joinRoutes())
     .route("/", inviteRoutes())
     .route("/", classroomInviteRoutes())
@@ -55,12 +39,6 @@ export function createApi() {
     .route("/", activityRoutes())
     .route("/", voiceRoutes())
     .route("/", lookupRoutes())
-    .route("/", teacherKeyRoutes())
-    .route("/", adminKeyRoutes())
-    .route("/", adminRoutes(adminPorts))
-    .route("/", usageTeacherRoutes())
-    .route("/", usageAdminRoutes())
-    .route("/", notificationRoutes())
     .route("/", soloRoutes())
     .route("/", devRoutes());
 }

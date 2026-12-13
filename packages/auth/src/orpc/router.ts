@@ -39,14 +39,14 @@ export function authRouter(ports: AuthPorts, context: RestContext, dev: AuthDevH
     avatars: h.avatars,
     notifications,
     teacherKeys,
-    admin: {
+    platform: {
       overview: admin.overview,
       actions: admin.actions,
       users: admin.users,
       settings: admin.settings,
       teacherKeys: adminKeys.teacherKeys,
       keys: adminKeys.keys,
-      usage: usage.admin.usage,
+      usage: usage.platform.usage,
     },
     settings: usage.settings,
   });

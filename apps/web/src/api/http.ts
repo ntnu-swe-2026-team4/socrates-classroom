@@ -344,18 +344,11 @@ async function hono<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (res.status === 204) return undefined as T;
   if (!res.ok) return raiseApiError(res);
-<<<<<<< HEAD
-  return (await res.json()) as unknown as Awaited<ReturnType<R["json"]>>;
-=======
   return (await res.json()) as T;
 }
 
 function honoVoid(path: string, init?: RequestInit): Promise<void> {
   return hono<void>(path, init);
-}
-
-function honoNoContent(path: string, init?: RequestInit): Promise<void> {
-  return honoVoid(path, init);
 }
 
 function unwrap<T>(call: Promise<T>): Promise<T> {
@@ -365,10 +358,8 @@ function unwrap<T>(call: Promise<T>): Promise<T> {
     }
     throw error;
   });
->>>>>>> 9b24542 (feat(web): consume the oRPC contract via OpenAPILink + ContractRouterClient)
 }
 
-/** Unwraps a detailed-output oRPC call ({ status, body }) to its body. */
 function unwrapBody<T>(call: Promise<{ status: number; body: T }>): Promise<T> {
   return unwrap(call).then((detailed) => detailed.body);
 }
@@ -399,22 +390,10 @@ async function playTts(
   playback: TtsPlayback = {},
 ): Promise<void> {
   const input = TtsInputSchema.parse({ text, lang: langHeaders()["Accept-Language"] });
-<<<<<<< HEAD
-  const res = await client.tts.$post({ json: input }, { init: { signal } });
-  if (!res.ok) return raiseApiError(res);
-  const bytes = await res.arrayBuffer();
-=======
   const stream = await client.voice.tts(input, { signal });
   const bytes = await new Response(stream).arrayBuffer();
->>>>>>> 9b24542 (feat(web): consume the oRPC contract via OpenAPILink + ContractRouterClient)
-  const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
-  const AudioContextCtor =
-    window.AudioContext ??
-    (typeof legacyCtor === "function" ? (legacyCtor as unknown as typeof AudioContext) : undefined);
-  const context = new AudioContextCtor();
-  const source = context.createBufferSource();
-  const aborted = abortRace(signal);
-  let raf = 0;
+  const stream = await client.voice.tts(input, { signal });
+  const bytes = await new Response(stream).arrayBuffer();
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
   let started = false;
   try {
@@ -479,7 +458,6 @@ function announceSession(): void {
 type ScopedInviteInput =
   | { scope: "classroom" }
   | { scope: Exclude<ClassroomInviteScope, "classroom">; activityId: string };
-
 
 const classroomApi = {
   async calendar(id: string, query: { from: string; to: string; cursor?: string }, signal: AbortSignal) {

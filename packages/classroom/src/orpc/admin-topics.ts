@@ -74,7 +74,8 @@ export function registerAdminTopics<I extends AdminTopicsImplementer>(
   });
 
   const backfill = implementer.admin.topics.backfill.handler(async ({ input }) => {
-    const { after, retryFailed } = backfillQuery.parse(input);
+    const query = input ?? Object.fromEntries(new URL(context.request.url).searchParams);
+    const { after, retryFailed } = backfillQuery.parse(query);
     const actor = requireAdminOfContext(context);
     return backfillTopicTranslations(ports.db, after ?? "", retryFailed === "true", {
       actorId: actor.id,

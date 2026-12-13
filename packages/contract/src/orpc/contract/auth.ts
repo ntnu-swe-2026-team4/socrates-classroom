@@ -247,7 +247,7 @@ export const authContract = {
       .input(providerParam)
       .output(z.void()),
   },
-  admin: {
+  platform: {
     overview: oc.route({ method: "GET", path: "/admin/overview" }).meta(adminAuth).output(AdminOverviewSchema),
     actions: oc
       .route({ method: "GET", path: "/admin/actions" })

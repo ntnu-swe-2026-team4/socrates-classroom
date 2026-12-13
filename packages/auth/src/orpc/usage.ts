@@ -69,7 +69,7 @@ export function registerUsage(implementer: AuthImplementer, ports: AuthPorts, co
     return UsageDetailPageSchema.parse(page);
   });
 
-  const adminSeries = implementer.admin.usage.series.handler(async ({ input }) => {
+  const adminSeries = implementer.platform.usage.series.handler(async ({ input }) => {
     requireAdminOf(context);
     const query = AdminUsageSeriesQuerySchema.parse(input);
     const range = resolveRange(query, query.bucket);
@@ -78,7 +78,7 @@ export function registerUsage(implementer: AuthImplementer, ports: AuthPorts, co
     return UsageSeriesSchema.parse({ bucket: query.bucket, from: range.from, to: range.to, points });
   });
 
-  const adminBreakdown = implementer.admin.usage.breakdown.handler(async ({ input }) => {
+  const adminBreakdown = implementer.platform.usage.breakdown.handler(async ({ input }) => {
     requireAdminOf(context);
     const query = AdminUsageBreakdownQuerySchema.parse(input);
     const range = resolveRange(query, "day");
@@ -87,7 +87,7 @@ export function registerUsage(implementer: AuthImplementer, ports: AuthPorts, co
     return UsageBreakdownSchema.parse({ dimension: query.dimension, items });
   });
 
-  const adminTotals = implementer.admin.usage.totals.handler(async ({ input }) => {
+  const adminTotals = implementer.platform.usage.totals.handler(async ({ input }) => {
     requireAdminOf(context);
     const query = AdminUsageTotalsQuerySchema.parse(input);
     const range = resolveRange(query, "day");
@@ -96,7 +96,7 @@ export function registerUsage(implementer: AuthImplementer, ports: AuthPorts, co
     return UsageTotalsSchema.parse(totals);
   });
 
-  const adminDetail = implementer.admin.usage.detail.handler(async ({ input }) => {
+  const adminDetail = implementer.platform.usage.detail.handler(async ({ input }) => {
     requireAdminOf(context);
     const query = AdminUsageDetailQuerySchema.parse(input);
     const range = detailWindow(query.at, query.bucket);
@@ -107,7 +107,7 @@ export function registerUsage(implementer: AuthImplementer, ports: AuthPorts, co
 
   return {
     settings: { usage: { series, breakdown, totals, detail } },
-    admin: { usage: { series: adminSeries, breakdown: adminBreakdown, totals: adminTotals, detail: adminDetail } },
+    platform: { usage: { series: adminSeries, breakdown: adminBreakdown, totals: adminTotals, detail: adminDetail } },
   };
 }
 
