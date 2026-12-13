@@ -1,7 +1,6 @@
 import type { ReportAxesPlan } from "./report-submit";
 import type { LlmEnv } from "@socrates/gateway/env";
-import type { RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
-import type { Context } from "hono";
+import type { SessionEnv } from "@socrates/lib";
 
 export interface ChatStub {
   projectAll(): Promise<void>;
@@ -50,9 +49,3 @@ export interface ClassroomEnv extends SessionEnv, LlmEnv {
   ClassroomEvents: ClassroomEventsNamespace;
   PUBLIC_BASE_URL?: string;
 }
-
-export interface AppEnv extends RequestVars {
-  Bindings: ClassroomEnv & RateLimitEnv["Bindings"];
-}
-
-export type Ctx = Context<AppEnv>;

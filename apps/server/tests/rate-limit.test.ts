@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
-import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
 import { ApiError } from "@socrates/contract";
-import { fail, sha256Hex, withIdentifierGate, type GateVerdict } from "@socrates/lib";
+import { fail, sha256Hex, withIdentifierGateByEnv, type GateVerdict } from "@socrates/lib";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
@@ -273,52 +272,44 @@ describe("per-identifier lockout (#393)", () => {
     expect(ok.status).toBe(200);
   });
 
-  describe("withIdentifierGate settles every exit path", () => {
+  describe("withIdentifierGateByEnv settles every exit path", () => {
     const json = (body: unknown, status: number): Response =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-    const gateApp = new Hono<{ Bindings: Env }>().post("/attempt", async (c) => {
-      const body = await c.req.json<{
-        identifier: string;
-        limit?: number;
-        behavior: "count" | "release" | "clear" | "apiError" | "unexpected";
-      }>();
+    type GateBehavior = "count" | "release" | "clear" | "apiError" | "unexpected";
+    const attemptGate = async (input: {
+      identifier: string;
+      limit?: number;
+      behavior: GateBehavior;
+    }): Promise<Response> => {
       try {
-        const value = await withIdentifierGate(
-          c,
+        const value = await withIdentifierGateByEnv(
+          env,
           "test-scope",
-          body.identifier,
-          body.limit ?? 1,
+          input.identifier,
+          input.limit ?? 1,
           60_000,
           async (): Promise<GateVerdict<{ ok: boolean }>> => {
-            if (body.behavior === "count")
+            if (input.behavior === "count")
               return { outcome: "count_failure", failWith: { status: 401, code: "unauthorized" } };
-            if (body.behavior === "release")
+            if (input.behavior === "release")
               return { outcome: "release", failWith: { status: 403, code: "account_disabled" } };
-            if (body.behavior === "clear") return { outcome: "clear", value: { ok: true } };
-            if (body.behavior === "apiError") fail(401, "unauthorized");
+            if (input.behavior === "clear") return { outcome: "clear", value: { ok: true } };
+            if (input.behavior === "apiError") fail(401, "unauthorized");
             throw new Error("boom");
           },
         );
-        return c.json(value);
+        return json(value, 200);
       } catch (error) {
         if (error instanceof ApiError) return json({ code: error.code }, error.status);
         return json({ code: "unexpected" }, 500);
       }
-    });
+    };
 
-    async function attempt(behavior: "count" | "release" | "clear" | "apiError" | "unexpected") {
+    async function attempt(behavior: GateBehavior, limit?: number) {
       const identifier = `wg-${crypto.randomUUID()}`;
       const key = await sha256Hex(identifier.toLowerCase());
       const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
-      const res = await gateApp.request(
-        "/attempt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, behavior }),
-        },
-        env,
-      );
+      const res = await attemptGate({ identifier, limit, behavior });
       return { res, stub, key };
     }
 
@@ -341,15 +332,7 @@ describe("per-identifier lockout (#393)", () => {
       const key = await sha256Hex(identifier.toLowerCase());
       const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
       expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
-      const res = await gateApp.request(
-        "/attempt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, limit: 2, behavior: "clear" }),
-        },
-        env,
-      );
+      const res = await attemptGate({ identifier, limit: 2, behavior: "clear" });
       expect(res.status).toBe(200);
       expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
     });

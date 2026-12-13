@@ -1,3 +1,4 @@
+import type { SessionEnv } from "@socrates/lib";
 import {
   AxisSchema,
   type ActivityMode,

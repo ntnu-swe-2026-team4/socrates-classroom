@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "pnpm typecheck && vite build",
-    "typecheck": "pnpm --filter @socrates/server run build:types && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "preview": "vite preview",
     "deploy": "cf deploy",

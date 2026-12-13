@@ -3,6 +3,7 @@ import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import { ORPCError } from "@orpc/client";
 import { ApiError } from "@socrates/contract";
 import { localize } from "@socrates/lib/messages";
+import { ZodError } from "zod";
 import { fail } from "@socrates/lib";
 import type { RestContext, RestMeta } from "@socrates/contract/orpc";
 import { classroomRouter } from "@socrates/classroom/orpc/router";
@@ -114,6 +115,12 @@ export async function handleOrpc(request: Request, env: Env, context: RestContex
         try {
           return await next();
         } catch (error) {
+          if (error instanceof ZodError) {
+            throw new ORPCError("validation", {
+              status: 422,
+              message: localize("validation", interceptorContext.lang),
+            });
+          }
           if (error instanceof ApiError) {
             throw new ORPCError(error.code, {
               status: error.status,

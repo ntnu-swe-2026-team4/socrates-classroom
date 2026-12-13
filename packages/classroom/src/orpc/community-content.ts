@@ -100,7 +100,8 @@ async function createContent(
   const user = requireUserOf(context);
   const { isTeacher } = await classroomAccess(db, cid, user);
   if (resource === "announcements" && !isTeacher) fail(403, "forbidden");
-  if (key !== undefined && !/^[\x21-\x7e]{1,128}$/.test(key)) fail(422, "validation");
+  const dedupeKey = key ?? context.request.headers.get("Idempotency-Key") ?? undefined;
+  if (dedupeKey !== undefined && !/^[\x21-\x7e]{1,128}$/.test(dedupeKey)) fail(422, "validation");
   const id = newId(resource === "announcements" ? "an_" : "po_");
   const operation = parent ? `reply:${parent}` : resource;
   const params = { cid, uid: user.id, parent, body, id, at: nowIso(), canMember: resource === "posts" ? 1 : 0 };
@@ -111,9 +112,9 @@ async function createContent(
     SELECT $id, $cid, $uid, $body, $at ${parentValue} WHERE ${eligible}`;
 
   let contentId = id;
-  if (key !== undefined) {
+  if (dedupeKey !== undefined) {
     const hash = await sha256Hex(body);
-    const request = { ...params, operation, key, hash };
+    const request = { ...params, operation, key: dedupeKey, hash };
     const receipt = "classroom_id = $cid AND user_id = $uid AND operation = $operation AND request_key = $key";
     await batch(db, [
       {

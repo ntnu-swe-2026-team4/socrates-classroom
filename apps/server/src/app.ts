@@ -1,113 +1,97 @@
-import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 import { ApiError } from "@socrates/contract";
 import { localize } from "@socrates/lib/messages";
-import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
+import { httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
-import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
-import { getCookie } from "hono/cookie";
+import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
+import { classroomEventsUpgrade } from "@socrates/classroom/classroom-events";
 import { handleOrpc, restContextOf } from "./orpc";
 import type { RestPrincipal } from "@socrates/contract/orpc";
-import { devRoutes, isDev } from "./routes/dev";
-import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
+import { isDev } from "./orpc-auth";
+import { FAIL_FAST_SECRETS, type Env } from "./env";
 import { timingSafeEqual } from "@socrates/lib/crypto";
 
-export function createApi() {
-  return new Hono<AppEnv>().route("/", devRoutes());
+export type RpcApp = (request: Request, env: Env, ctx?: ExecutionContext) => Promise<Response>;
+
+const API_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
+
+function apiResponse(status: number, body: unknown, dev: boolean, cache: boolean): Response {
+  const headers = new Headers({ ...API_HEADERS });
+  if (cache) headers.set("Cache-Control", "private, no-store");
+  if (dev) headers.set("X-Robots-Tag", "noindex, nofollow");
+  return new Response(JSON.stringify(body), { status, headers });
 }
-export type RpcApi = ReturnType<typeof createApi>;
 
-const VERIFICATION_BYPASS = new Set([
-  "GET /api/me",
-  "POST /api/auth/login",
-  "POST /api/auth/logout",
-  "POST /api/auth/register",
-  "POST /api/auth/signup",
-  "GET /api/auth/providers",
-  "POST /api/auth/password/forgot",
-  "POST /api/auth/password/reset",
-  "POST /api/auth/email/verify",
-  "POST /api/auth/email/verify/resend",
-]);
+function errorResponse(error: unknown, lang: ReturnType<typeof normalizeLang>, dev: boolean): Response {
+  if (error instanceof ApiError) {
+    const status = httpStatusOf(error.status) ?? 500;
+    return apiResponse(status, { message: localize(error.code, lang, error.vars), code: error.code }, dev, true);
+  }
+  console.error("[api] unhandled", error);
+  return apiResponse(500, { message: localize("internal_error", lang), code: "internal_error" }, dev, true);
+}
 
-export function createApp() {
-  return new Hono<AppEnv>()
-    .use("*", async (c, next) => {
-      if (isDev(c.env)) c.header("X-Robots-Tag", "noindex, nofollow");
-      await next();
-    })
-    .use("/api/*", async (c, next) => {
-      c.header("Cache-Control", "private, no-store");
-      c.set("lang", normalizeLang(c.req.header("Accept-Language")));
-      const lookup = await lookupSession(c.env, getCookie(c, SESSION_COOKIE));
-      c.set("session", lookup);
-      if (
-        lookup.kind === "ok" &&
-        !lookup.session.user.emailVerified &&
-        !VERIFICATION_BYPASS.has(`${c.req.method} ${c.req.path}`)
-      ) {
-        fail(403, "email_unverified");
-      }
-      await next();
-    })
-    .use("/api/*", async (c, next) => {
-      const lookup = c.get("session");
-      const principal: RestPrincipal =
-        lookup.kind === "ok"
-          ? {
-              kind: "ok",
-              user: lookup.session.user,
-              version: lookup.session.version,
-              expiresAt: lookup.session.expiresAt,
-            }
-          : lookup;
-      const response = await handleOrpc(
-        c.req.raw,
-        c.env,
-        restContextOf(
-          c.req.raw,
-          principal,
-          c.get("lang"),
-          (promise) => c.executionCtx.waitUntil(promise),
-          isDev(c.env),
-        ),
+function notFoundResponse(lang: ReturnType<typeof normalizeLang>, dev: boolean): Response {
+  return apiResponse(404, { message: localize("not_found", lang), code: "not_found" }, dev, true);
+}
+
+export function createApp(): RpcApp {
+  return async (request, env, ctx) => {
+    const url = new URL(request.url);
+    const dev = isDev(env);
+    const lang = normalizeLang(request.headers.get("Accept-Language") ?? undefined);
+
+    if (url.pathname === "/health") {
+      const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
+      if (dev) headers.set("X-Robots-Tag", "noindex, nofollow");
+      return new Response(
+        JSON.stringify(dev ? { ok: true, warnings: FAIL_FAST_SECRETS.filter((key) => !env[key]) } : { ok: true }),
+        { headers },
       );
-      if (response) return response;
-      await next();
-    })
-    .route("/api", createApi())
-    .get("/health", (c) =>
-      isDev(c.env)
-        ? c.json({ ok: true, warnings: FAIL_FAST_SECRETS.filter((key) => !c.env[key]) })
-        : c.json({ ok: true }),
-    )
-    .post("/api/dev/seed", async (c) => {
-      if (!isDev(c.env)) fail(404, "not_found");
-      const token = c.req.header("x-seed-token") ?? "";
-      const allowed = !!c.env.SEED_TOKEN && timingSafeEqual(token, c.env.SEED_TOKEN);
-      if (!allowed) fail(404, "not_found");
-      await seedFixture(c.env.DB);
-      return c.json({ seeded: true });
-    })
-    .onError((error, c) => {
-      const lang = c.get("lang") ?? normalizeLang(c.req.header("Accept-Language"));
-      if (error instanceof ApiError) {
-        const status = httpStatusOf(error.status) ?? 500;
-        return c.json({ message: localize(error.code, lang, error.vars), code: error.code }, status);
-      }
-      if (error instanceof HTTPException && error.status === 400) {
-        return c.json({ message: localize("validation", lang), code: "validation" }, 422);
-      }
-      if (error instanceof HTTPException) {
-        return error.getResponse();
-      }
-      console.error("[api] unhandled", error);
-      return c.json({ message: localize("internal_error", lang), code: "internal_error" }, 500);
-    })
-    .notFound((c) => {
-      const lang = normalizeLang(c.req.header("Accept-Language"));
-      return c.json({ message: localize("not_found", lang), code: "not_found" }, 404);
-    });
-}
+    }
 
-export type RpcApp = ReturnType<typeof createApp>;
+    if (!url.pathname.startsWith("/api/")) return notFoundResponse(lang, dev);
+
+    if (url.pathname === "/api/dev/seed") {
+      if (!dev) return notFoundResponse(lang, dev);
+      const token = request.headers.get("x-seed-token") ?? "";
+      const allowed = !!env.SEED_TOKEN && timingSafeEqual(token, env.SEED_TOKEN);
+      if (!allowed) return notFoundResponse(lang, dev);
+      await seedFixture(env.DB);
+      return apiResponse(200, { seeded: true }, dev, true);
+    }
+
+    const lookup = await lookupSession(env, cookieValue(request.headers.get("Cookie") ?? undefined, SESSION_COOKIE));
+
+    const principal: RestPrincipal =
+      lookup.kind === "ok"
+        ? {
+            kind: "ok",
+            user: lookup.session.user,
+            version: lookup.session.version,
+            expiresAt: lookup.session.expiresAt,
+          }
+        : lookup;
+
+    if (request.method === "GET" && /^\/api\/classrooms\/[^/]+\/events$/.test(url.pathname)) {
+      if (principal.kind !== "ok")
+        return apiResponse(401, { message: localize("unauthorized", lang), code: "unauthorized" }, dev, true);
+      const classroomId = url.pathname.split("/")[3] ?? "";
+      return classroomEventsUpgrade(
+        { db: env.DB, classroomEvents: env.ClassroomEvents },
+        classroomId,
+        principal.user,
+        { version: principal.version, expiresAt: principal.expiresAt },
+        request,
+      ).catch((error: unknown) => errorResponse(error, lang, dev));
+    }
+
+    const context = restContextOf(request, principal, lang, ctx ? (promise) => ctx.waitUntil(promise) : undefined, dev);
+    try {
+      const response = await handleOrpc(request, env, context);
+      if (response) return response;
+    } catch (error) {
+      return errorResponse(error, lang, dev);
+    }
+    return notFoundResponse(lang, dev);
+  };
+}

@@ -1,10 +1,6 @@
-import type { Context, MiddlewareHandler } from "hono";
-import type { z } from "zod";
-import { zValidator } from "@hono/zod-validator";
-import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/contract";
+import { ApiError, type ErrorCode, type Lang } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
 import type { SessionLookup } from "./session-types";
-
 export type { Session, SessionLookup, SessionStart } from "./session-types";
 
 export interface RequestVars {
@@ -12,16 +8,6 @@ export interface RequestVars {
     session: SessionLookup;
     lang: Lang;
   };
-}
-
-export function sessionUserOf<E extends RequestVars>(c: Context<E>): User | null {
-  const lookup = c.get("session");
-  return lookup.kind === "ok" ? lookup.session.user : null;
-}
-
-export function sessionVersionOf<E extends RequestVars>(c: Context<E>): number | null {
-  const lookup = c.get("session");
-  return lookup.kind === "ok" ? lookup.session.version : null;
 }
 
 export interface RateLimiterStub {
@@ -61,10 +47,6 @@ export function normalizeLang(header: string | undefined): Lang {
   return "zh";
 }
 
-export function langOf<E extends RequestVars>(c: Context<E>): Lang {
-  return c.get("lang");
-}
-
 export const FAIL_STATUSES = [400, 401, 403, 404, 409, 410, 422, 429, 500, 502] as const;
 export type FailStatus = (typeof FAIL_STATUSES)[number];
 
@@ -74,46 +56,6 @@ export function httpStatusOf(status: number): FailStatus | undefined {
 
 export function fail(status: FailStatus, code: ErrorCode, vars: Record<string, string | number> = {}): never {
   throw new ApiError(status, code, vars);
-}
-
-export function validateJson<S extends z.ZodType>(schema: S) {
-  return zValidator("json", schema, (result) => {
-    if (!result.success) fail(422, "validation");
-  });
-}
-
-export function validateQuery<S extends z.ZodType>(schema: S) {
-  return zValidator("query", schema, (result) => {
-    if (!result.success) fail(422, "validation");
-  });
-}
-
-export function rateLimit<E extends RequestVars & RateLimitEnv>(key: string, max: number): MiddlewareHandler<E> {
-  return async (c, next) => {
-    await enforceIpLimit(c, key, max);
-    await next();
-  };
-}
-
-export function guardUser<E extends RequestVars>(): MiddlewareHandler<E> {
-  return async (c, next) => {
-    requireUser(c);
-    await next();
-  };
-}
-
-export function guardAdmin<E extends RequestVars>(): MiddlewareHandler<E> {
-  return async (c, next) => {
-    requireAdmin(c);
-    await next();
-  };
-}
-
-export function requireUser<E extends RequestVars>(c: Context<E>): User {
-  const lookup = c.get("session");
-  if (lookup.kind === "ok") return lookup.session.user;
-  if (lookup.kind === "disabled") fail(403, "account_disabled");
-  fail(401, "unauthorized");
 }
 
 export function uniqueViolationColumns(error: unknown): Array<[string, string]> {
@@ -135,47 +77,6 @@ export function uniqueViolationColumns(error: unknown): Array<[string, string]> 
   return [];
 }
 
-export function requireAdmin<E extends RequestVars>(c: Context<E>): User {
-  const user = requireUser(c);
-  if (!user.isAdmin) fail(403, "forbidden");
-  return user;
-}
-
-export async function enforceIpLimit<E extends RateLimitEnv>(c: Context<E>, scope: string, limit = 30): Promise<void> {
-  const ip = c.req.header("CF-Connecting-IP");
-  if (!ip) return;
-  if (!(await allowIp(c, ip, scope, limit))) fail(429, "rate_limited");
-}
-
-export async function enforceIpLimitByHeader(
-  limiter: RateLimiterBindings,
-  ip: string | undefined,
-  scope: string,
-  limit = 30,
-): Promise<void> {
-  if (!ip) return;
-  if (!(await allowIpByEnv(limiter, ip, scope, limit))) fail(429, "rate_limited");
-}
-
-export function enforceUserLimit<E extends RequestVars & RateLimitEnv>(
-  key: string,
-  limit: number,
-): MiddlewareHandler<E> {
-  return async (c, next) => {
-    if (!(await allowUser(c, requireUser(c).id, key, limit))) fail(429, "rate_limited");
-    await next();
-  };
-}
-
-export async function enforceUserLimitById(
-  limiter: RateLimiterBindings,
-  userId: string,
-  scope: string,
-  limit: number,
-): Promise<void> {
-  if (!(await allowUserByEnv(limiter, userId, scope, limit))) fail(429, "rate_limited");
-}
-
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
 function unavailable(error: unknown): string {
@@ -192,33 +93,13 @@ async function failOpen<T>(what: string, action: () => Promise<T>, fallback: T):
   }
 }
 
-async function allowIp<E extends RateLimitEnv>(
-  c: Context<E>,
-  ip: string,
-  scope: string,
-  limit: number,
-): Promise<boolean> {
-  return allowIpByEnv(c.env, ip, scope, limit);
-}
-
-async function allowIpByEnv(bindings: RateLimiterBindings, ip: string, scope: string, limit: number): Promise<boolean> {
-  return failOpen(
-    "allowing request",
-    async () => {
-      const stub = bindings.RateLimiter.get(bindings.RateLimiter.idFromName(`${scope}:${ip}`));
-      return await stub.allow(limit, RATE_LIMIT_WINDOW_MS);
-    },
-    true,
-  );
-}
-
-async function allowUser<E extends RequestVars & RateLimitEnv>(
-  c: Context<E>,
+export async function enforceUserLimitById(
+  limiter: RateLimiterBindings,
   userId: string,
   scope: string,
   limit: number,
-): Promise<boolean> {
-  return allowUserByEnv(c.env, userId, scope, limit);
+): Promise<void> {
+  if (!(await allowUserByEnv(limiter, userId, scope, limit))) fail(429, "rate_limited");
 }
 
 async function allowUserByEnv(
@@ -237,6 +118,27 @@ async function allowUserByEnv(
   );
 }
 
+export async function enforceIpLimitByHeader(
+  limiter: RateLimiterBindings,
+  ip: string | undefined,
+  scope: string,
+  limit = 30,
+): Promise<void> {
+  if (!ip) return;
+  if (!(await allowIpByEnv(limiter, ip, scope, limit))) fail(429, "rate_limited");
+}
+
+async function allowIpByEnv(bindings: RateLimiterBindings, ip: string, scope: string, limit: number): Promise<boolean> {
+  return failOpen(
+    "allowing request",
+    async () => {
+      const stub = bindings.RateLimiter.get(bindings.RateLimiter.idFromName(`${scope}:${ip}`));
+      return await stub.allow(limit, RATE_LIMIT_WINDOW_MS);
+    },
+    true,
+  );
+}
+
 async function identifierTargetByEnv(bindings: RateLimiterBindings, scope: string, identifier: string) {
   const key = await sha256Hex(identifier.toLowerCase());
   const shard = key.slice(0, 2);
@@ -250,16 +152,6 @@ export interface IdentifierAttempt {
   limiter: RateLimiterStub;
   key: string;
   token: number;
-}
-
-export async function gateIdentifier<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  limit: number,
-  windowMs: number,
-): Promise<IdentifierAttempt | null> {
-  return gateIdentifierByEnv(c.env, scope, identifier, limit, windowMs);
 }
 
 export async function gateIdentifierByEnv(
@@ -307,17 +199,6 @@ async function settleIdentifierGate(
   if (outcome === "clear") await clearIdentifierLimitByEnv(bindings, scope, identifier);
 }
 
-export async function withIdentifierGate<E extends RateLimitEnv, T>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  limit: number,
-  windowMs: number,
-  attempt: () => Promise<GateVerdict<T>>,
-): Promise<T> {
-  return withIdentifierGateByEnv(c.env, scope, identifier, limit, windowMs, attempt);
-}
-
 export async function withIdentifierGateByEnv<T>(
   bindings: RateLimiterBindings,
   scope: string,
@@ -344,16 +225,6 @@ export async function withIdentifierGateByEnv<T>(
   }
 }
 
-export async function allowIdentifier<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-  limit: number,
-  windowMs: number,
-): Promise<boolean> {
-  return allowIdentifierByEnv(c.env, scope, identifier, limit, windowMs);
-}
-
 export async function allowIdentifierByEnv(
   bindings: RateLimiterBindings,
   scope: string,
@@ -371,14 +242,6 @@ export async function allowIdentifierByEnv(
   );
 }
 
-export async function clearIdentifierLimit<E extends RateLimitEnv>(
-  c: Context<E>,
-  scope: string,
-  identifier: string,
-): Promise<void> {
-  return clearIdentifierLimitByEnv(c.env, scope, identifier);
-}
-
 export async function clearIdentifierLimitByEnv(
   bindings: RateLimiterBindings,
   scope: string,
@@ -392,20 +255,6 @@ export async function clearIdentifierLimitByEnv(
   }
 }
 
-export async function failLimited<E extends RateLimitEnv, T>(
-  c: Context<E>,
-  attempt: () => Promise<T>,
-  isFailure: (error: unknown) => boolean,
-  scope: string,
-  identifier: string,
-  limit: number,
-  windowMs: number,
-): Promise<T> {
-  return failLimitedByEnv(c.env, attempt, isFailure, scope, identifier, limit, windowMs);
-}
-
-/** Transport-agnostic variant of {@link failLimited}: binds straight to the
- * RateLimiter DO namespace instead of a Hono context. */
 export async function failLimitedByEnv<T>(
   bindings: RateLimiterBindings,
   attempt: () => Promise<T>,

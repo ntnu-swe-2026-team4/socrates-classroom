@@ -1,6 +1,3 @@
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import type { Context } from "hono";
-import type { User } from "@socrates/contract";
 import {
   EMAIL_CHANGE_TTL_MINUTES,
   EMAIL_VERIFY_TTL_HOURS,
@@ -9,10 +6,8 @@ import {
 } from "@socrates/contract";
 import { b64url, fromB64url, timingSafeEqual } from "./crypto";
 import { type Db, one } from "./d1";
-import { fail, sessionUserOf, sessionVersionOf, type RequestVars } from "./http";
-import type { SessionLookup, SessionStart } from "./session-types";
-
-type SessionCtxBase = RequestVars & { Bindings: SessionEnv };
+import { fail } from "./http";
+import type { User } from "@socrates/contract";
 
 type SecretCtx = { env: { AUTH_SECRET?: string } };
 
@@ -26,6 +21,7 @@ const GUEST_SOLO_HOURS = 24;
 const REAUTH_PATH = "/api";
 
 export type { Session, SessionLookup, SessionStart } from "./session-types";
+import type { SessionLookup, SessionStart } from "./session-types";
 
 /** Minimal cookie capability for session-state transitions: handlers write
  * cookies through this sink instead of a transport-specific context, so the
@@ -57,16 +53,6 @@ export function headersCookieSink(headers: Headers): CookieSink {
   return {
     set: (name, value, options) => headers.append("Set-Cookie", serializeSetCookie(name, value, options)),
     delete: (name, options) => headers.append("Set-Cookie", serializeSetCookie(name, "", { ...options, maxAge: 0 })),
-  };
-}
-
-/** Cookie-writing adapter for a Hono context of any shape: Hono's cookie
- * helpers only need the shape-erased context. */
-export function contextCookieSink(c: { env: unknown }): CookieSink {
-  const raw = c as Context;
-  return {
-    set: (name, value, options) => setCookie(raw, name, value, options),
-    delete: (name, options) => deleteCookie(raw, name, options),
   };
 }
 
@@ -276,12 +262,6 @@ export async function readReauth(
       return { uid: decoded.uid, ver: decoded.ver, exp: decoded.exp };
     },
   );
-}
-
-export async function requireReauth<E extends SessionCtxBase>(
-  c: Context<E>,
-): Promise<{ exp: number; version: number }> {
-  return requireReauthOf(sessionUserOf(c), sessionVersionOf(c), c, getCookie(c, REAUTH_COOKIE));
 }
 
 /** Transport-agnostic variant of {@link requireReauth}: takes the resolved
