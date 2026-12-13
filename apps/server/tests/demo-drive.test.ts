@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, expect, inject, test } from "vitest";
-import { seedDemo, verifyDemo, type DemoPorts, type DemoSocket } from "../src/demo-drive";
+import { seedDemo, verifyDemo, type DemoSocket, type SeedPorts } from "../src/demo-drive";
 import { must, workerFetch } from "./helpers";
 
 const migrations = inject("d1Migrations");
@@ -19,7 +19,7 @@ function wrapSocket(socket: WebSocket): DemoSocket {
   };
 }
 
-function ports(): DemoPorts {
+function ports(): SeedPorts {
   return {
     token: env.SEED_TOKEN ?? "",
     http: (path, init) => workerFetch(env, new Request(`http://worker.test${path}`, init)),

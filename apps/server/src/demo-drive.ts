@@ -59,12 +59,15 @@ export interface DemoSocket {
 }
 
 export interface DemoPorts {
-  readonly token: string;
   readonly http: (path: string, init?: RequestInit) => Promise<Response>;
   readonly connect: (path: string, cookie: string) => Promise<DemoSocket>;
   readonly sleep: (ms: number) => Promise<void>;
   readonly log?: (message: string) => void;
   readonly timeouts?: DemoTimeouts;
+}
+
+export interface SeedPorts extends DemoPorts {
+  readonly token: string;
 }
 
 type Frame = Record<string, unknown>;
@@ -296,7 +299,7 @@ export interface DemoSeedResult {
   readonly spoken: readonly SpokenTurns[];
 }
 
-export async function seedDemo(ports: DemoPorts): Promise<DemoSeedResult> {
+export async function seedDemo(ports: SeedPorts): Promise<DemoSeedResult> {
   const seeded = await ports.http("/api/dev/seed", {
     method: "POST",
     headers: { "x-seed-token": ports.token },

@@ -1,32 +1,10 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
 import WebSocket from "ws";
 import { verifyDemo } from "../src/demo-drive.ts";
 
 const BASE = (process.env.SEED_BASE ?? "http://localhost:5173").replace(/\/$/, "");
 
-function readFileOrNull(name) {
-  try {
-    return readFileSync(new URL(name, import.meta.url), "utf8");
-  } catch {}
-  return null;
-}
-
-function parseToken(text) {
-  const line = text.split("\n").find((l) => /^SEED_TOKEN=/.test(l));
-  return (
-    line
-      ?.slice("SEED_TOKEN=".length)
-      .trim()
-      .replace(/^["']|["']$/g, "") || ""
-  );
-}
-
-const devVarsText = readFileOrNull("../../web/.dev.vars");
-const TOKEN = devVarsText !== null ? parseToken(devVarsText) : (process.env.SEED_TOKEN ?? "");
-
 const ports = {
-  token: TOKEN,
   http: (path, init) => fetch(`${BASE}${path}`, init),
   connect: (path, cookie) =>
     new Promise((resolve, reject) => {
