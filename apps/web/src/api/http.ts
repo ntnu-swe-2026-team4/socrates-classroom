@@ -368,6 +368,11 @@ function unwrap<T>(call: Promise<T>): Promise<T> {
 >>>>>>> 9b24542 (feat(web): consume the oRPC contract via OpenAPILink + ContractRouterClient)
 }
 
+/** Unwraps a detailed-output oRPC call ({ status, body }) to its body. */
+function unwrapBody<T>(call: Promise<{ status: number; body: T }>): Promise<T> {
+  return unwrap(call).then((detailed) => detailed.body);
+}
+
 export interface TtsPlayback {
   volume?: number;
   onStart?: () => void;
@@ -883,7 +888,7 @@ export const httpApi: Api = {
     return unwrap(client.topics.generate(input));
   },
   async createTopic(input) {
-    return unwrap(client.topics.create(TopicCreateInputSchema.parse(input)));
+    return unwrapBody(client.topics.create(TopicCreateInputSchema.parse(input)));
   },
   async createClassroom(name) {
     const input = ClassroomCreateInputSchema.parse({ name });
@@ -896,10 +901,10 @@ export const httpApi: Api = {
     return unwrap(client.classrooms.topics({ id: classroomId }, { context: { lang } }));
   },
   async createClassroomTopic(classroomId, input) {
-    return unwrap(client.classrooms.createTopic({ id: classroomId, ...TopicCreateInputSchema.parse(input) }));
+    return unwrapBody(client.classrooms.createTopic({ id: classroomId, ...TopicCreateInputSchema.parse(input) }));
   },
   async copyTopic(topicId, classroomId, override) {
-    return unwrap(client.topics.copy({ id: topicId, ...TopicCopyInputSchema.parse({ classroomId, ...override }) }));
+    return unwrapBody(client.topics.copy({ id: topicId, ...TopicCopyInputSchema.parse({ classroomId, ...override }) }));
   },
   async startActivity(classroomId, topicId, mode = "live", reportAxes, topicAxes, calendarEventId, axesLang) {
     const input = ActivityStartInputSchema.parse({ topicId, mode, reportAxes, topicAxes, calendarEventId, axesLang });

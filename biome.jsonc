@@ -180,7 +180,9 @@
         "packages/classroom/src/orpc/**",
         "packages/dialogue/src/orpc/**",
         "packages/lib/src/session.ts",
-        "packages/contract/src/orpc/**"
+        "packages/contract/src/orpc/**",
+        "apps/server/src/orpc.ts",
+        "apps/server/src/orpc-auth.ts"
       ],
       "linter": {
         "rules": {
