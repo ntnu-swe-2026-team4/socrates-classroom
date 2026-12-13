@@ -1,0 +1,1 @@
+- 蘇格拉底對話新增示意圖：說明難以只用文字呈現的結構或對比時，agent 可在回覆最後附上 ```svg 圍欄區塊；對話頁經 allowlist sanitizer 淨化後以 inline SVG 呈現（移除 script/style/class/event handler 與外部 URL、重寫 id 引用），語音朗讀與報告 transcript 自動略過 agent 圖區（學生貼的 svg 圍欄屬其發言原文，原樣保留；未關欄的圍欄不會被唸出）（#434）
