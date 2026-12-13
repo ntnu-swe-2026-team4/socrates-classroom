@@ -4,6 +4,7 @@ import {
   activitySlotsOptions,
   classroomsOptions,
   liveActivityUnavailable,
+  reportOptions,
   teacherActivityOptions,
 } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -20,6 +21,7 @@ import {
   Field,
   Input,
   PageHeader,
+  ProgressBar,
   SectionTitle,
   Spinner,
   cn,
@@ -54,6 +56,7 @@ function LivePage() {
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
   const finished = board.data?.status === "finished" || activity.data?.status === "finished";
+  const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => api.finishActivity(id),
@@ -106,6 +109,17 @@ function LivePage() {
         onCancel={() => setConfirming(null)}
       />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6">
+        {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
+          <Card className="p-5">
+            <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
+            <ProgressBar
+              value={report.data.status === "generating" ? report.data.progress : 0}
+              label={t("report_progress", {
+                n: report.data.status === "generating" ? report.data.progress : 0,
+              })}
+            />
+          </Card>
+        )}
         {finish.isError && (
           <p role="alert" className="text-[13px] text-flag">
             {t("common_error")}
