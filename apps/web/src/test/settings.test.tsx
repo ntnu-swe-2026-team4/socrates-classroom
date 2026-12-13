@@ -7,7 +7,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion } from "@/lib/companion";
+import { playFeedback } from "@/lib/sound";
 
+vi.mock("@/lib/sound", () => ({ playFeedback: vi.fn(), playSound: vi.fn() }));
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/ProviderKeys", () => ({
   ProviderKeys: () => (
@@ -47,6 +49,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  vi.clearAllMocks();
   companion.setVisible(true);
   companion.setMuted(false);
   companion.setVolume(0.8);
@@ -197,6 +200,35 @@ test("the general panel wires the sound toggle and volume to the preference stor
 
     fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "35" } });
     expect(localStorage.getItem("socrates:ux-sound-volume")).toBe("0.35");
+  } finally {
+    dispose();
+  }
+});
+
+test("the account notice plays a feedback sound for each distinct notice, including consecutive same-kind ones", async () => {
+  const dispose = await mountRoute("/settings?section=account&reauth=ok");
+  try {
+    await screen.findByRole("status");
+    expect(playFeedback).toHaveBeenCalledWith("success");
+    expect(playFeedback).toHaveBeenCalledTimes(1);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(playFeedback).toHaveBeenCalledTimes(1);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account", reauth: "ok" } });
+    await screen.findByRole("status");
+    expect(playFeedback).toHaveBeenCalledWith("success");
+    expect(playFeedback).toHaveBeenCalledTimes(2);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(playFeedback).toHaveBeenCalledTimes(2);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account", error: "oauth_failed" } });
+    await screen.findByText("Third-party sign-in failed. Please try again.");
+    expect(playFeedback).toHaveBeenCalledWith("error");
+    expect(playFeedback).toHaveBeenCalledTimes(3);
   } finally {
     dispose();
   }

@@ -104,8 +104,9 @@ function SettingsNotice() {
   const feedback = text === null ? null : failed ? "error" : ("success" as const);
   const lastFeedback = useRef<"success" | "error" | null>(null);
   useLayoutEffect(() => {
-    if (feedback === null || feedback === lastFeedback.current) return;
+    if (feedback === lastFeedback.current) return;
     lastFeedback.current = feedback;
+    if (feedback === null) return;
     playFeedback(feedback);
   }, [feedback]);
   if (text === null) return null;

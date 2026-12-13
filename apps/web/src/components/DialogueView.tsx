@@ -27,8 +27,7 @@ export const VOICE_ERROR_KEY: Record<"denied" | "unsupported" | "failed", Messag
 
 const onAmplitudeNoop = () => {};
 
-const TTS_SOUND_ERROR = "tts-failed";
-const VOICE_SOUND_ERROR = "voice-error";
+type DialogueSoundError = { kind: "dialogue"; error: unknown } | { kind: "tts" } | { kind: "voice" };
 
 const BTW_COMMAND = /^\/btw(?:\s+([\s\S]*))?$/i;
 
@@ -162,7 +161,14 @@ export function DialogueView({
   const voice = useVoiceInput(onVoiceFinal, onAmplitudeNoop);
 
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode);
-  useDialogueSound(phase, error ?? (ttsFailed ? TTS_SOUND_ERROR : null) ?? (voice.error ? VOICE_SOUND_ERROR : null));
+  const soundError: DialogueSoundError | null = error
+    ? { kind: "dialogue", error }
+    : ttsFailed
+      ? { kind: "tts" }
+      : voice.error
+        ? { kind: "voice" }
+        : null;
+  useDialogueSound(phase, soundError);
   const sidebarOverlay = useSidebarOverlay();
   const modeSwitched = useRef(false);
   const attachHold = useCallback((node: HTMLButtonElement | null) => {
