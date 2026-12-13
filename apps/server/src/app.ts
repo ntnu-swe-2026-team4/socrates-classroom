@@ -113,7 +113,13 @@ export function createApp() {
       const response = await handleOrpc(
         c.req.raw,
         c.env,
-        restContextOf(c.req.raw, principal, c.get("lang"), (promise) => c.executionCtx.waitUntil(promise)),
+        restContextOf(
+          c.req.raw,
+          principal,
+          c.get("lang"),
+          (promise) => c.executionCtx.waitUntil(promise),
+          isDev(c.env),
+        ),
       );
       if (response) return response;
       await next();
