@@ -1,0 +1,1 @@
+- `PATCH /api/me`（`profile-update`）的寫入限流從 per-IP 改為 per-user 30/min（`enforceUserLimit`，以 userId 分片到 RateLimiter DO）：大型學校共用少數 NAT 出口 IP 時，改名等寫入不再全校互誤傷；未登入 endpoint（login/register/password-reset）維持 per-IP（#721）

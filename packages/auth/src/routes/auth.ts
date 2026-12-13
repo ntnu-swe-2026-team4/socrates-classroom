@@ -438,7 +438,7 @@ export function authRoutes(ports: IdentityPorts) {
         return c.json(preferences);
       },
     )
-    .patch("/me", rateLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
+    .patch("/me", enforceUserLimit("profile-update", 30), validateJson(ProfileUpdateInputSchema), async (c) => {
       const user = requireUser(c);
       const input = c.req.valid("json");
       const sets: string[] = [];

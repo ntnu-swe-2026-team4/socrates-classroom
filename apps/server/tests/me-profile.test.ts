@@ -1,9 +1,10 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import type { Env } from "../src/env";
 import { seedFixture } from "../src/seed";
 import { one, run } from "@socrates/lib/d1";
-import { call, classroomWithActivity, cookieOf, field, registerStudent, str } from "./helpers";
+import { call, callWith, classroomWithActivity, cookieOf, field, registerStudent, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
@@ -38,13 +39,12 @@ async function profile(session: string): Promise<Record<string, unknown>> {
   return body;
 }
 
-async function patchMe(session: string, body: unknown): Promise<Response> {
-  return call("/api/me", {
+const patchMe = (session: string, body: unknown, ip?: string): Promise<Response> =>
+  call("/api/me", {
     method: "PATCH",
-    headers: { ...json, Cookie: session },
+    headers: { ...json, Cookie: session, "CF-Connecting-IP": ip ?? "198.51.100.7" },
     body: JSON.stringify(body),
   });
-}
 
 function jpegOf(payload: number): Uint8Array {
   return new Uint8Array([0xff, 0xd8, 0xff, ...new Array(payload).fill(0x11), 0xff, 0xd9]);
@@ -154,6 +154,33 @@ describe("account profile (#234): read, rename, lang, avatar color token, R2 ima
   test("PATCH /me requires a session", async () => {
     const res = await call("/api/me", { method: "PATCH", headers: json, body: JSON.stringify({ name: "無" }) });
     expect(res.status).toBe(401);
+    expect(str(await res.json(), "code")).toBe("unauthorized");
+  });
+
+  test("PATCH /me is rate limited per user, not per IP (#721)", async () => {
+    const a = await signup(`profile-limit-a-${crypto.randomUUID()}@socrates.tw`);
+    const b = await signup(`profile-limit-b-${crypto.randomUUID()}@socrates.tw`);
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i += 1) statuses.push((await patchMe(a.session, { lang: "en" }, "203.0.113.90")).status);
+    expect(statuses[29]).toBe(200);
+    expect(statuses[30]).toBe(429);
+    const otherUser = await patchMe(b.session, { lang: "en" }, "203.0.113.90");
+    expect(otherUser.status).toBe(200);
+  });
+
+  test("PATCH /me rate limiting fails open when the limiter is unreachable (#721)", async () => {
+    const student = await signup(`profile-failopen-${crypto.randomUUID()}@socrates.tw`);
+    const unavailable: Env["RateLimiter"] = new Proxy(env.RateLimiter, {
+      get() {
+        throw new Error("limiter unavailable");
+      },
+    });
+    const res = await callWith({ RateLimiter: unavailable }, "/api/me", {
+      method: "PATCH",
+      headers: { ...json, Cookie: student.session },
+      body: JSON.stringify({ name: "降級仍可寫" }),
+    });
+    expect(res.status).toBe(200);
   });
 
   test("POST /me/avatar stores a content-hashed JPEG and serves it back", async () => {
