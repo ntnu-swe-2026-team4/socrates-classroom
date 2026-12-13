@@ -1,6 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { cn, Truncate } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
+import { cn, Truncate, useHoverPopover } from "@/components/ui";
+import { useDomEvent } from "@/hooks/useSubscription";
 import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
@@ -69,7 +71,6 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
-const LANG_ROWS = [LANGS.slice(0, 2), LANGS.slice(2)];
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
@@ -1606,9 +1607,86 @@ function HoldTurn({
   );
 }
 
-function ComicLanding() {
+function LanguageMenu() {
   const { t, locale } = useI18n();
   const chooseLocale = useChooseLocale();
+  const popover = useHoverPopover();
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pinned = popover.phase === "pinned";
+  const expanded = pinned || popover.phase === "hover";
+  const closeFromOutside = (event: Event) => {
+    if (popover.open && event.target instanceof Node && !rootRef.current?.contains(event.target)) popover.close();
+  };
+  useDomEvent(document, "pointerdown", closeFromOutside);
+  useDomEvent(document, "focusin", closeFromOutside);
+  useDomEvent(document, "keydown", (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !pinned) return;
+    popover.close();
+    triggerRef.current?.focus();
+  });
+  return (
+    <div ref={rootRef} className="relative flex w-13 shrink-0" {...popover.hoverProps}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={`${t("settings_lang")}: ${LANGS.find((lang) => lang.code === locale)?.label}`}
+        aria-expanded={expanded}
+        aria-controls={menuId}
+        onClick={pinned ? popover.close : popover.pin}
+        className={cn(
+          "flex flex-1 cursor-pointer items-center justify-center gap-1 text-[12.5px] font-bold hover:bg-comic-ink hover:text-comic-paper",
+          PLATE_FOCUS,
+          expanded && "bg-comic-ink text-comic-paper",
+        )}
+      >
+        {LANG_SHORT[locale]}
+        <ChevronDown aria-hidden className="size-3" strokeWidth={2.5} />
+      </button>
+      <div
+        id={menuId}
+        aria-hidden={!expanded}
+        className={cn(
+          "absolute -inset-x-0.5 top-full grid border-2 border-comic-ink transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none",
+          expanded ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+        )}
+      >
+        <fieldset className="m-0 flex min-h-0 min-w-0 flex-col overflow-hidden p-0">
+          <legend className="sr-only">{t("settings_lang")}</legend>
+          {LANGS.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              lang={lang.code}
+              title={lang.label}
+              aria-label={lang.label}
+              aria-pressed={locale === lang.code}
+              onClick={() => {
+                chooseLocale(lang.code);
+                popover.close();
+                triggerRef.current?.focus();
+              }}
+              className={cn(
+                "h-9 shrink-0 cursor-pointer text-[12.5px] [button+&]:border-t-2 [button+&]:border-comic-ink",
+                PLATE_FOCUS,
+                "focus-visible:-outline-offset-2",
+                locale === lang.code
+                  ? "bg-comic-ink font-bold text-comic-paper"
+                  : "bg-comic-paper hover:bg-comic-ground",
+              )}
+            >
+              {LANG_SHORT[lang.code]}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+    </div>
+  );
+}
+
+function ComicLanding() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [heroCtaInView, setHeroCtaInView] = useState(true);
@@ -1744,39 +1822,7 @@ function ComicLanding() {
             </svg>
             <span className="hidden md:inline">{t("comic_skip")}</span>
           </button>
-          <fieldset className="flex shrink-[999] flex-wrap items-stretch content-stretch px-1.5 sm:px-2">
-            <legend className="sr-only">{t("settings_lang")}</legend>
-            {LANG_ROWS.map((row, rowIndex) => (
-              <span key={row[0]?.code} className="flex items-stretch">
-                {row.map((lang, index) => (
-                  <span key={lang.code} className="flex items-stretch">
-                    {rowIndex + index > 0 && (
-                      <span aria-hidden className="self-center px-0.5 text-[11px] text-comic-ink/30 max-sm:hidden">
-                        /
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      lang={lang.code}
-                      title={lang.label}
-                      aria-label={lang.label}
-                      aria-pressed={locale === lang.code}
-                      onClick={() => chooseLocale(lang.code)}
-                      className={cn(
-                        "cursor-pointer px-1 text-[12px] leading-4 tracking-[0.08em] sm:px-1.5",
-                        PLATE_FOCUS,
-                        locale === lang.code
-                          ? "font-bold text-comic-ink"
-                          : "font-medium text-comic-ink/45 hover:text-vermilion",
-                      )}
-                    >
-                      {LANG_SHORT[lang.code]}
-                    </button>
-                  </span>
-                ))}
-              </span>
-            ))}
-          </fieldset>
+          <LanguageMenu />
           <div
             data-header-cta={heroCtaInView ? "hidden" : "shown"}
             aria-hidden={heroCtaInView}
@@ -1856,7 +1902,7 @@ function ComicLanding() {
             >
               <span aria-hidden className="anim-breathe-gold size-2 shrink-0" />
               <span className="min-w-0 flex-1 truncate text-center">
-                <Truncate text={t("login_title")} kind="body" />
+                <Truncate text={t("login_title")} kind="title" />
               </span>
             </Link>
             <Link
@@ -1870,7 +1916,7 @@ function ComicLanding() {
               )}
             >
               <span className="min-w-0 truncate">
-                <Truncate text={t("guest_try_cta")} kind="body" />
+                <Truncate text={t("guest_try_cta")} kind="title" />
               </span>
               <span aria-hidden className="shrink-0">
                 →

@@ -136,6 +136,30 @@ test("landing hero offers side-by-side sign-in and no-sign-up trial buttons", as
   expect(screen.queryByRole("link", { name: /Sign in with Google/i })).toBeNull();
 });
 
+test("landing language menu shows only the current language until opened", async () => {
+  mount("/", (pathname) =>
+    pathname === "/api/me" ? Response.json(null) : Response.json({ code: "not_found" }, { status: 404 }),
+  );
+  const trigger = await screen.findByRole("button", { name: "Language: English" });
+  const option = () => screen.queryByRole("button", { name: "Español" });
+  expect(option()).toBeNull();
+
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(option()).toBeNull();
+
+  fireEvent.click(trigger);
+  fireEvent.pointerDown(document.body);
+  expect(option()).toBeNull();
+
+  fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
+  fireEvent.click(await screen.findByRole("button", { name: "Español" }));
+  expect(await screen.findByRole("button", { name: "Idioma: Español" })).toBe(trigger);
+  expect(option()).toBeNull();
+});
+
 test("/try starts a guest solo session with zero sign-up, shows guest trial banner, and supports starting a fresh chat", async () => {
   let count = 0;
   const { fetchMock } = mount("/try", (pathname, init) => {
