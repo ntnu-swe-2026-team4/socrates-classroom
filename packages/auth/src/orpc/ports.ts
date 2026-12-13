@@ -1,5 +1,6 @@
 import { fail } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
+import type { Implementer } from "@orpc/server";
+import type { AuthContract, RestContext } from "@socrates/contract/orpc";
 import type { ReportAxesPolicy } from "@socrates/contract";
 import type { AdminActionEntry } from "@socrates/lib/audit";
 import type { Db } from "@socrates/lib/d1";
@@ -26,6 +27,10 @@ export interface AuthPorts {
 }
 
 export type { IdentityEnv };
+
+/** Implementer shape produced by `implement(authContract).$context<RestContext>()`;
+ * shared by every auth register function so oRPC's deep generics agree. */
+export type AuthImplementer = Implementer<AuthContract, RestContext & Record<never, never>, RestContext>;
 
 export function userOf(
   context: RestContext,
