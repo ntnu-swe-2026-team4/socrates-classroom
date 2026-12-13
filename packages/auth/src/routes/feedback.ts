@@ -34,7 +34,7 @@ function toFeedbackEntry(row: FeedbackRow): FeedbackEntry {
 
 export function feedbackRoutes() {
   return new Hono<AppEnv>()
-    .post("/feedback", rateLimit("feedback-submit", 10), validateJson(FeedbackSubmitInputSchema), async (c) => {
+    .post("/feedback", rateLimit("feedback-submit", 30), validateJson(FeedbackSubmitInputSchema), async (c) => {
       const user = sessionUserOf(c);
       const input = c.req.valid("json");
       const userAgent = c.req.header("User-Agent");

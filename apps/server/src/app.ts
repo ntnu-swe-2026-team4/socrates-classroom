@@ -68,6 +68,7 @@ export type RpcApi = ReturnType<typeof createApi>;
 
 const VERIFICATION_BYPASS = new Set([
   "GET /api/me",
+  "POST /api/feedback",
   "POST /api/auth/login",
   "POST /api/auth/logout",
   "POST /api/auth/register",
