@@ -8,7 +8,7 @@ import {
   StoredTeacherReportCodec,
 } from "@socrates/contract";
 import type { ActivityInfo, ActivitySlot, EngagementVisibility, ParticipantKindValue } from "@socrates/contract";
-import { all, batch, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
+import { all, one, fetchPage, newId, nowIso, run, uniqueViolationColumns } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import type { RestContext } from "@socrates/contract/orpc";
 import type { ActivityRow } from "../services/members";
@@ -23,6 +23,7 @@ import {
 import { publishClassroom } from "../classroom-events";
 import { startReport } from "../report-launch";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 import type { ClassroomPorts } from "./ports";
@@ -192,8 +193,6 @@ export function registerActivity<I extends ActivityImplementer>(
     );
     const taken = existing?.n ?? 0;
     if (taken + rest.count > ACTIVITY_SLOT_MAX) fail(409, "conflict");
-    const label = SLOT_NAME[context.lang];
-    const at = nowIso();
     const used = new Set(
       (
         await all<{ display_name: string }>(
@@ -203,31 +202,17 @@ export function registerActivity<I extends ActivityImplementer>(
         )
       ).map((row) => row.display_name),
     );
-    let next = taken + 1;
+    const names = slotNames(SLOT_NAME[context.lang], taken, used, rest.count);
+    let inserted: boolean;
     try {
-      await batch(
-        ports.db,
-        Array.from({ length: rest.count }, (_unused, index) => {
-          while (used.has(`${label} ${next}`)) next++;
-          const name = `${label} ${next}`;
-          used.add(name);
-          next++;
-          return {
-            sql: `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-                  SELECT $aid, $pid, $uid, 'teacher', $name, $at, $at
-                  WHERE (SELECT COUNT(*) FROM activity_participants
-                         WHERE activity_id = $aid AND kind = 'teacher') < $room`,
-            params: {
-              aid: activity.id,
-              pid: newId("p_"),
-              uid: user.id,
-              name,
-              at,
-              room: ACTIVITY_SLOT_MAX - taken - index,
-            },
-          };
-        }),
-      );
+      inserted = await insertSlots(ports.db, {
+        activityId: activity.id,
+        userId: user.id,
+        ids: names.map(() => newId("p_")),
+        names,
+        taken,
+        at: nowIso(),
+      });
     } catch (error) {
       const stolen = uniqueViolationColumns(error).some(
         ([table, column]) => table === "activity_participants" && column === "display_name",
@@ -235,12 +220,7 @@ export function registerActivity<I extends ActivityImplementer>(
       if (stolen) fail(409, "name_taken");
       throw error;
     }
-    const created = await one<{ n: number }>(
-      ports.db,
-      "SELECT COUNT(*) AS n FROM activity_participants WHERE activity_id = $aid AND kind = 'teacher'",
-      { aid: activity.id },
-    );
-    if ((created?.n ?? 0) !== taken + rest.count) fail(409, "conflict");
+    if (!inserted) fail(409, "conflict");
     return slotsPayload(ports, context, activity.id);
   });
 
