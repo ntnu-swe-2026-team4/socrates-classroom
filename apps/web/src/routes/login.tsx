@@ -326,9 +326,9 @@ function LoginPage() {
           <Link
             to="/"
             title={t("login_back_to_story")}
-            className={cn(BOX, "inline-flex items-center bg-comic-paper", FOCUS)}
+            className={cn(BOX, "inline-flex h-10 items-center bg-comic-paper", FOCUS)}
           >
-            <span className="flex size-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
+            <span className="flex h-full w-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
               {t("app_mark")}
             </span>
             <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[375px]:hidden">
@@ -345,7 +345,7 @@ function LoginPage() {
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(
-                  "cursor-pointer px-3 text-[12.5px] not-first:border-l-[1.5px] not-first:border-comic-ink",
+                  "cursor-pointer px-3 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
                   locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",
                   FOCUS,
                 )}
