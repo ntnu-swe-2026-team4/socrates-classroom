@@ -1648,11 +1648,11 @@ function LanguageMenu() {
         id={menuId}
         aria-hidden={!expanded}
         className={cn(
-          "absolute -inset-x-0.5 top-full grid border-2 border-comic-ink transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none",
-          expanded ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+          "absolute -inset-x-0.5 top-full border-2 border-comic-ink transition-[clip-path,visibility] duration-200 ease-out motion-reduce:transition-none",
+          expanded ? "visible [clip-path:inset(0)]" : "invisible [clip-path:inset(0_0_100%)]",
         )}
       >
-        <fieldset className="m-0 flex min-h-0 min-w-0 flex-col overflow-hidden p-0">
+        <fieldset className="m-0 flex min-w-0 flex-col p-0">
           <legend className="sr-only">{t("settings_lang")}</legend>
           {LANGS.map((lang) => (
             <button
