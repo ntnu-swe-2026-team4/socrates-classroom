@@ -1923,6 +1923,11 @@
           "uxSound": {
             "type": "boolean"
           },
+          "uxSoundVolume": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
           "voiceStyle": {
             "enum": ["elder", "natural"],
             "type": "string"
@@ -1990,6 +1995,11 @@
           },
           "uxSound": {
             "type": "boolean"
+          },
+          "uxSoundVolume": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
           },
           "voiceStyle": {
             "enum": ["elder", "natural"],

@@ -1,5 +1,10 @@
 import { getCompanion } from "@/lib/companion";
-import { PREFERENCE_FLAG_KEYS, readPreferenceFlag } from "@/lib/preferences";
+import {
+  PREFERENCE_FLAG_KEYS,
+  PREFERENCE_NUMBER_KEYS,
+  readPreferenceFlag,
+  readPreferenceNumber,
+} from "@/lib/preferences";
 
 export const SOUND_EFFECTS = {
   click: "/sounds/tap_01.mp3",
@@ -7,6 +12,10 @@ export const SOUND_EFFECTS = {
   swipe: "/sounds/swipe_01.mp3",
   toggleOn: "/sounds/toggle_on.mp3",
   toggleOff: "/sounds/toggle_off.mp3",
+  send: "/sounds/send.mp3",
+  reply: "/sounds/reply.mp3",
+  success: "/sounds/success.mp3",
+  error: "/sounds/error.mp3",
   turnPage: "/sounds/turn_page.mp3",
   comic1: "/sounds/comic_1.mp3",
   comic3: "/sounds/comic_2_3.mp3",
@@ -44,13 +53,22 @@ const BGM_RAMP_MS = 250;
 const HOLD_FADE_MS = 120;
 
 export const UX_SOUND_STORAGE_KEY = PREFERENCE_FLAG_KEYS.uxSound;
+export const UX_SOUND_VOLUME_STORAGE_KEY = PREFERENCE_NUMBER_KEYS.uxSoundVolume;
+export const DEFAULT_UX_SOUND_VOLUME = 1;
+export const FEEDBACK_VOLUME = 0.4;
+
+export type FeedbackKind = "success" | "error";
 
 export function isUxSoundEnabled(): boolean {
   return readPreferenceFlag("uxSound") ?? false;
 }
 
+export function uxSoundVolume(): number {
+  return readPreferenceNumber("uxSoundVolume") ?? DEFAULT_UX_SOUND_VOLUME;
+}
+
 function canPlaySound(): boolean {
-  return isUxSoundEnabled() && !getCompanion().muted;
+  return isUxSoundEnabled() && !getCompanion().muted && !getCompanion().speaking;
 }
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -110,7 +128,7 @@ export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll
 
   const instance = base.cloneNode();
   if (!(instance instanceof HTMLAudioElement)) return;
-  instance.volume = clamp01(volume);
+  instance.volume = clamp01(volume * uxSoundVolume());
   if (!opts.survivesStopAll) {
     activeClones.add(instance);
     instance.addEventListener("ended", () => activeClones.delete(instance), { once: true });
@@ -118,6 +136,10 @@ export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll
   instance.play()?.catch(() => {
     activeClones.delete(instance);
   });
+}
+
+export function playFeedback(kind: FeedbackKind): void {
+  playSound(kind, FEEDBACK_VOLUME);
 }
 
 let bgmAudio: HTMLAudioElement | null = null;
@@ -306,7 +328,7 @@ export function startHoldSound(name: SoundName, volume = 0.65): void {
 
   const audio = new Audio(SOUND_EFFECTS[name]);
   audio.loop = true;
-  audio.volume = clamp01(volume);
+  audio.volume = clamp01(volume * uxSoundVolume());
   holdAudio = audio;
   holdName = name;
   audio.play()?.catch((error: unknown) => {

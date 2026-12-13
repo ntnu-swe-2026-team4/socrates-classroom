@@ -97,6 +97,25 @@ test("#678: another account on the same browser starts from defaults, not the pr
   expect(calls.update).not.toHaveBeenCalled();
 });
 
+test("#129: the ux sound volume preference round-trips through the account like other browser settings", async () => {
+  localStorage.setItem("socrates:ux-sound-volume", "0.4");
+  const m = await load();
+  expect(m.readPreferenceNumber("uxSoundVolume")).toBe(0.4);
+  m.adoptAccountPreferences("u1", { uxSoundVolume: 0.8 });
+  expect(localStorage.getItem("socrates:ux-sound-volume")).toBe("0.8");
+  await settleWrites();
+  expect(calls.update).not.toHaveBeenCalled();
+
+  m.writePreferenceNumber("uxSoundVolume", 0.2);
+  await settleWrites();
+  expect(calls.update).toHaveBeenCalledWith({ uxSoundVolume: 0.2 });
+
+  localStorage.setItem("preferences-owner", "u1");
+  m.adoptAccountPreferences("u2", {});
+  expect(m.readPreferenceNumber("uxSoundVolume")).toBeUndefined();
+  expect(localStorage.getItem("socrates:ux-sound-volume")).toBeNull();
+});
+
 test("#678: changes after signing in are merged into one write once the user pauses", async () => {
   const m = await load();
   m.adoptAccountPreferences("u1", {});

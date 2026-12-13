@@ -473,6 +473,7 @@ const preferenceFields = {
   voiceVolume: z.number().min(0).max(1),
   voiceStyle: VoiceStyleSchema,
   uxSound: z.boolean(),
+  uxSoundVolume: z.number().min(0).max(1),
   chatSidebarOpen: z.boolean(),
   companionPanelOpen: z.boolean(),
   companionPanelY: z.number().min(0).max(1),

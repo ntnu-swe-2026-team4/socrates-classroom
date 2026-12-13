@@ -174,6 +174,28 @@ test("the dialogue panel wires the model and voice controls to the companion sto
   }
 });
 
+test("the general panel wires the sound toggle and volume to the preference store", async () => {
+  const dispose = await mountRoute("/settings");
+  try {
+    expect(await screen.findByText("Interface sounds")).toBeTruthy();
+    const soundSwitch = () => screen.getByRole("switch", { name: "Play interface sounds" });
+    expect(soundSwitch().getAttribute("aria-checked")).toBe("false");
+    const volume = screen.getByRole("slider", { name: "Volume" });
+    expect(volume).toHaveProperty("value", "100");
+    expect(volume.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(soundSwitch());
+    expect(localStorage.getItem("socrates:ux-sound")).toBe("1");
+    expect(soundSwitch().getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("slider", { name: "Volume" }).hasAttribute("disabled")).toBe(false);
+
+    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "35" } });
+    expect(localStorage.getItem("socrates:ux-sound-volume")).toBe("0.35");
+  } finally {
+    dispose();
+  }
+});
+
 test("switching to the keys tab mounts the provider keys panel", async () => {
   const dispose = await mountRoute("/settings");
   try {

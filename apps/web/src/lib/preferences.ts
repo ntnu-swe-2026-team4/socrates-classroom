@@ -120,6 +120,11 @@ export const PREFERENCE_FLAG_KEYS = {
 } as const;
 export type PreferenceFlag = keyof typeof PREFERENCE_FLAG_KEYS;
 
+export const PREFERENCE_NUMBER_KEYS = {
+  uxSoundVolume: "socrates:ux-sound-volume",
+} as const;
+export type PreferenceNumber = keyof typeof PREFERENCE_NUMBER_KEYS;
+
 export function readPreferenceFlag(name: PreferenceFlag): boolean | undefined {
   const raw = readLocalSetting(PREFERENCE_FLAG_KEYS[name]);
   return raw === "1" ? true : raw === "0" ? false : undefined;
@@ -137,6 +142,31 @@ export function usePreferenceFlag(name: PreferenceFlag, fallback: boolean): [boo
   const raw = useLocalSetting(PREFERENCE_FLAG_KEYS[name]);
   const value = raw === "1" ? true : raw === "0" ? false : fallback;
   const update = useCallback((next: boolean) => writePreferenceFlag(name, next), [name]);
+  return [value, update];
+}
+
+function parsePreferenceNumber(raw: string | null): number | undefined {
+  if (raw === null) return undefined;
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
+}
+
+export function readPreferenceNumber(name: PreferenceNumber): number | undefined {
+  return parsePreferenceNumber(readLocalSetting(PREFERENCE_NUMBER_KEYS[name]));
+}
+
+export function writePreferenceNumber(name: PreferenceNumber, value: number | null): void {
+  writeLocalSetting(PREFERENCE_NUMBER_KEYS[name], value === null ? null : String(value));
+  if (value === null) return;
+  const patch: PreferencesPatch = {};
+  patch[name] = value;
+  pushPreference(patch);
+}
+
+export function usePreferenceNumber(name: PreferenceNumber, fallback: number): [number, (next: number) => void] {
+  const raw = useLocalSetting(PREFERENCE_NUMBER_KEYS[name]);
+  const value = parsePreferenceNumber(raw) ?? fallback;
+  const update = useCallback((next: number) => writePreferenceNumber(name, next), [name]);
   return [value, update];
 }
 
