@@ -1,5 +1,5 @@
-export const QUOTA_WINDOW_KINDS = ["monthly", "weekly", "rolling7d"] as const;
-export type QuotaWindowKind = (typeof QUOTA_WINDOW_KINDS)[number];
+import type { QuotaWindowKind } from "@socrates/contract";
+import { QUOTA_WINDOW_KINDS } from "@socrates/contract";
 
 export const DEFAULT_QUOTA_WINDOW: QuotaWindowKind = "monthly";
 

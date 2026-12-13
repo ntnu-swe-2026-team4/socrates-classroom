@@ -6,7 +6,8 @@ import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
 import { claimQuotaThresholds, type QuotaAnnounceOutcome } from "./quota-alerts";
-import { isQuotaWindowKind, quotaWindowOf, type QuotaWindowKind } from "./quota-window";
+import { isQuotaWindowKind, quotaWindowOf } from "./quota-window";
+import type { QuotaWindowKind } from "@socrates/contract";
 
 export interface UsageSample {
   provider: string;

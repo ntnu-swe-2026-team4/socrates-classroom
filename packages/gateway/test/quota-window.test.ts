@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUOTA_WINDOW_KINDS, isoWeekOf, isQuotaWindowKind, quotaWindowOf } from "../src/gateway/quota-window";
+import { QUOTA_WINDOW_KINDS } from "@socrates/contract";
+import { isoWeekOf, isQuotaWindowKind, quotaWindowOf } from "../src/gateway/quota-window";
 
 describe("quotaWindowOf", () => {
   it("monthly window starts at the first UTC instant of the month and labels YYYY-MM", () => {

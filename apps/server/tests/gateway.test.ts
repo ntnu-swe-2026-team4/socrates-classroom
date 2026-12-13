@@ -1495,7 +1495,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_week" });
   });
 
-  it("in-flight reserves occupy quota水位: concurrent legs cannot oversell past the window quota", async () => {
+  it("in-flight reserves occupy quota headroom: concurrent legs cannot oversell past the window quota", async () => {
     await seedEnv();
     await seedAdminKey("ak_476_res", { quota: 0.2 });
     await seedAdminModel("ak_476_res", "glm-4.6", null);

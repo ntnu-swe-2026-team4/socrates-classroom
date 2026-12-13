@@ -1,6 +1,7 @@
 import { all } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
-import { DEFAULT_QUOTA_WINDOW, isQuotaWindowKind, quotaWindowOf, type QuotaWindowKind } from "./gateway/quota-window";
+import { DEFAULT_QUOTA_WINDOW, isQuotaWindowKind, quotaWindowOf } from "./gateway/quota-window";
+import type { QuotaWindowKind } from "@socrates/contract";
 import type { LlmEnv } from "./env";
 
 export function attestationCutoff(now: Date = new Date()): string {
