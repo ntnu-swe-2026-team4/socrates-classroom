@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, X } from "lucide-react";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { accountNotificationsOptions, notificationsOptions } from "@/api/queries";
 import {
   Button,
@@ -22,7 +22,7 @@ export function NotificationComposer() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const post = useMutation({
-    mutationFn: () => api.postAdminNotification({ title: title.trim(), body: body.trim() }),
+    mutationFn: () => client.notifications.adminCreate({ title: title.trim(), body: body.trim() }),
     onSuccess: async () => {
       setTitle("");
       setBody("");
@@ -80,7 +80,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
     mutationFn: async () => {
       const current = feed.data ?? (await queryClient.fetchQuery(options));
       if ((current.unread ?? 0) > 0) {
-        await api.markNotificationsSeen();
+        await client.notifications.seen();
         await queryClient.invalidateQueries({ queryKey: options.queryKey });
       }
     },

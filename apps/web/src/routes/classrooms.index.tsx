@@ -7,7 +7,7 @@ import type { ClassroomSummary } from "@socrates/contract";
 
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
@@ -62,7 +62,7 @@ function ClassroomsPage() {
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 
   const create = useMutation({
-    mutationFn: () => api.createClassroom(name.trim()),
+    mutationFn: () => client.classrooms.create({ name: name.trim() }),
     onSuccess: async (created) => {
       setName("");
       setCreating(false);

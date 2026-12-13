@@ -1,12 +1,12 @@
 import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronUp, MessageCircle, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { api } from "@/api";
+import { client as orpc } from "@/api";
 import { classroomAnnouncementsOptions, classroomPostsOptions, classroomRepliesOptions } from "@/api/queries";
 import { Button, ConfirmDialog, Spinner, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 
-type Message = Awaited<ReturnType<typeof api.classroom.posts>>["items"][number];
+type Message = Awaited<ReturnType<typeof orpc.community.posts.list>>["items"][number];
 
 export function LoadMore({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   const t = useT();
@@ -80,7 +80,9 @@ export function ClassroomFeed({
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const remove = useMutation({
     mutationFn: ({ messageId }: NonNullable<typeof deleting>) =>
-      announcements ? api.classroom.deleteAnnouncement(id, messageId) : api.classroom.deletePost(id, messageId),
+      announcements
+        ? orpc.community.announcements.remove({ id, itemId: messageId })
+        : orpc.community.posts.remove({ id, postId: messageId }),
     onSuccess: refresh,
   });
 
@@ -91,8 +93,8 @@ export function ClassroomFeed({
           placeholder={announcements ? t("room_announce_placeholder") : t("room_board_placeholder")}
           action={announcements ? t("room_announce_publish") : t("room_board_post")}
           write={async (body, key) => {
-            if (announcements) await api.classroom.publish(id, body, key);
-            else await api.classroom.post(id, body, key);
+            if (announcements) await orpc.community.announcements.create({ id, body, requestKey: key });
+            else await orpc.community.posts.create({ id, body, requestKey: key });
             await refresh();
           }}
         />
@@ -361,7 +363,7 @@ function Replies({
           placeholder={t("room_board_reply_placeholder")}
           action={t("room_send")}
           write={async (body, key) => {
-            await api.classroom.reply(id, postId, body, key);
+            await orpc.community.posts.replies.create({ id, postId, body, requestKey: key });
             setReplyingTo(null);
             await client.invalidateQueries({ queryKey: options.queryKey });
           }}

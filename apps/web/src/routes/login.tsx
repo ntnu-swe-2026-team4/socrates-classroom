@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, X } from "lucide-react";
-import { api, ApiError, type User } from "@/api";
+import { ApiError, login, signup, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner, Truncate } from "@/components/ui";
@@ -494,8 +494,8 @@ function LoginPage() {
                 if (!formReady) return;
                 void run(() =>
                   mode === "login"
-                    ? api.login(email.trim(), password)
-                    : api.signup({ name: name.trim(), email: email.trim(), password, tosAccepted: tos }),
+                    ? login(email.trim(), password)
+                    : signup({ name: name.trim(), email: email.trim(), password, tosAccepted: tos }),
                 );
               }}
             >

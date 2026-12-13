@@ -24,9 +24,9 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { api, type User } from "@/api";
+import { client, logout as sessionLogout, type User } from "@/api";
 import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
-import { SESSION_SIGNAL_KEY } from "@/api/http";
+import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import {
@@ -150,7 +150,7 @@ function useSessionSync() {
     if (before === undefined) return;
     checking.current = true;
     try {
-      const now = await api.me();
+      const now = await client.me.get();
       if ((now?.id ?? null) !== (before?.id ?? null)) {
         window.location.reload();
         return;
@@ -234,7 +234,7 @@ function VerifyGate() {
   const [resent, setResent] = useState(false);
   const [failed, setFailed] = useState(false);
   const resend = useMutation({
-    mutationFn: () => api.resendEmailVerification(),
+    mutationFn: () => client.auth.emailVerifyResend(),
     onSuccess: () => {
       setFailed(false);
       setResent(true);
@@ -242,7 +242,7 @@ function VerifyGate() {
     onError: () => setFailed(true),
   });
   const logout = useMutation({
-    mutationFn: () => api.logout(),
+    mutationFn: () => sessionLogout(),
     onSuccess: async () => {
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, null);
@@ -297,7 +297,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const profile = useProfile(me.data);
   const accountProfile = useQuery({ ...profileQueryOptions, enabled: Boolean(me.data) });
   const logout = useMutation({
-    mutationFn: () => api.logout(),
+    mutationFn: () => sessionLogout(),
     onSuccess: async () => {
       account.close();
       queryClient.clear();

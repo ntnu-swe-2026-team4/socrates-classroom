@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Keyboard, Mic } from "lucide-react";
-import { api } from "@/api";
+import { client } from "@/api";
 import { soloThreadOptions, soloThreadsOptions } from "@/api/queries";
 import { HoldToTalkButton, VOICE_ERROR_KEY, VOICE_HINT_KEY, VoicePreview } from "@/components/DialogueView";
 import { Spinner, Truncate } from "@/components/ui";
@@ -23,7 +23,7 @@ export function StartChat({ userId }: { userId: string }) {
   const [voiceMode, setVoiceMode] = useState(false);
   const start = useMutation({
     mutationFn: ({ question }: { question: string; voiceMode: boolean }) =>
-      api.createSoloThread({ title: question.replace(/\s+/g, " ").slice(0, 120) }),
+      client.solo.threads.create({ title: question.replace(/\s+/g, " ").slice(0, 120) }),
     onSuccess: async (chat, { question, voiceMode }) => {
       const list = soloThreadsOptions(userId);
       await queryClient.cancelQueries({ queryKey: list.queryKey, exact: true });
