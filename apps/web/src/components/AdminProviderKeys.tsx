@@ -11,7 +11,18 @@ import {
   keyProvidersOptions,
 } from "@/api/queries";
 import { ProviderIcon } from "@/components/ProviderKeys";
-import { Button, Card, ConfirmDialog, Field, FormDialog, Input, SectionTitle, Spinner, cn } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  FormDialog,
+  Input,
+  SectionTitle,
+  Spinner,
+  cn,
+  Truncate,
+} from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useFormatDate, useT } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
@@ -406,7 +417,9 @@ function AdminKeyEditor({
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{modelRow.model}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
+                <Truncate text={modelRow.model} kind="title" />
+              </span>
               {limitEdit?.model === modelRow.model ? (
                 <span className="flex items-center gap-1">
                   <input
@@ -713,7 +726,9 @@ function AdminKeySheet({
                 ←
               </button>
               <ProviderIcon id={picked} className="h-6 w-6" />
-              <h3 className="min-w-0 truncate font-serif text-[15px] text-ink">{picked}</h3>
+              <h3 className="min-w-0 truncate font-serif text-[15px] text-ink">
+                <Truncate text={picked} kind="title" />
+              </h3>
             </>
           ) : (
             <h3 className="min-w-0 font-serif text-[15px] text-ink">{t("admin_providers_add")}</h3>
@@ -818,7 +833,7 @@ function AdminKeySheet({
                         >
                           <ProviderIcon id={entry.id} className="h-6 w-6 shrink-0" />
                           <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
-                            {entry.name}
+                            <Truncate text={entry.name} kind="title" />
                           </span>
                           {added ? (
                             <span title={t("admin_providers_conflict")} className="text-[14px] text-moss" aria-hidden>

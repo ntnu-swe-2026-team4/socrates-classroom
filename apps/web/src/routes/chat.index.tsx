@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SidebarToggle } from "@/components/ChatLayout";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { StartChat } from "@/components/StartChat";
+import { Truncate } from "@/components/ui";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/chat/")({
@@ -15,7 +16,9 @@ function NewChatPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper pr-3 pl-14 md:pl-2">
         <SidebarToggle />
-        <h1 className="truncate pl-1 text-[14.5px] font-medium text-ink">{t("chat_new")}</h1>
+        <h1 className="truncate pl-1 text-[14.5px] font-medium text-ink">
+          <Truncate text={t("chat_new")} kind="title" />
+        </h1>
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <SocratesWindow />

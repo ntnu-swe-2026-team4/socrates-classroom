@@ -29,7 +29,16 @@ import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/
 import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
-import { Button, HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover } from "@/components/ui";
+import {
+  Button,
+  HoverPopoverPanel,
+  Initial,
+  POPUP_SURFACE,
+  TrapDialog,
+  cn,
+  useHoverPopover,
+  Truncate,
+} from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
 import { playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
@@ -326,7 +335,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     <nav className="flex h-full w-[88px] flex-col items-center overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface py-4 font-comic-sans">
       <Link
         to="/home"
-        aria-label={t("app_name")}
+        aria-label={t("brand_name")}
         className={cn(
           "flex size-11 shrink-0 items-center justify-center bg-ht-solid font-comic-serif text-[21px] font-black text-ht-on-solid",
           RAIL_FOCUS,
@@ -459,8 +468,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               )}
             />
           )}
-          <span className="line-clamp-1 max-w-[76px] break-all text-center text-[11px] leading-tight">
-            {profile.name}
+          <span className="max-w-[76px] truncate text-center text-[11px] leading-tight">
+            <Truncate text={profile.name} kind="title" />
           </span>
         </button>
       ) : (
@@ -574,7 +583,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               <div className="flex items-center gap-3 px-2.5 py-2.5">
                 <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium text-ink">{profile.name}</div>
+                  <div className="truncate text-[14px] font-medium text-ink">
+                    <Truncate text={profile.name} kind="title" />
+                  </div>
                 </div>
               </div>
             )}

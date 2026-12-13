@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
 import { api } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
-import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner, Truncate } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
@@ -128,7 +128,9 @@ function JoinPage() {
                 <div className="flex items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
                   <Initial name={account.name} className="size-9 text-sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] text-ink">{t("join_as", { name: account.name })}</p>
+                    <p className="truncate text-[13.5px] text-ink">
+                      <Truncate text={t("join_as", { name: account.name })} kind="body" />
+                    </p>
                     <p className="text-[12px] text-ink-faint">{t("join_with_account")}</p>
                   </div>
                   <button

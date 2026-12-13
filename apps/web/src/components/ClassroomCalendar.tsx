@@ -11,7 +11,7 @@ import {
 } from "@/api/queries";
 import { EmptyPanel, PanelState } from "@/components/ClassroomCommunity";
 import { StartActivity } from "@/components/ClassroomTopics";
-import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn, Truncate } from "@/components/ui";
 import { useI18n, useT } from "@/i18n";
 import { dayKey, eventsByDay, localDateTime, monthDays, shiftDay, weekStart } from "@/lib/calendar";
 
@@ -223,7 +223,7 @@ export function ClassroomCalendar({
                         key={event.id}
                         className="w-full truncate rounded-sm bg-ember-wash px-1 text-[11.5px] leading-5 text-ink max-sm:hidden"
                       >
-                        {event.title}
+                        <Truncate text={event.title} kind="title" />
                       </span>
                     ))}
                     {list.length > 2 && (

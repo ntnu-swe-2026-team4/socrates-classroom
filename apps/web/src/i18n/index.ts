@@ -150,8 +150,7 @@ const messages = {
     sound_off: "關閉介面音效",
     account_logout: "登出",
     menu_open: "開合側欄",
-    app_name: "詰問",
-    app_sub: "蘇格拉底對話教室",
+    app_sub: "蘇格拉底式對話教室",
     join_title: "即將開始",
     join_name_label: "你的名字",
     join_name_placeholder: "課堂中顯示給老師看",
@@ -1176,7 +1175,6 @@ const messages = {
     sound_off: "Mute interface sounds",
     account_logout: "Sign out",
     menu_open: "Toggle sidebar",
-    app_name: "Elenchus",
     app_sub: "Socratic Dialogue Classroom",
     join_title: "You're about to begin",
     join_name_label: "Your name",
@@ -1559,7 +1557,7 @@ const messages = {
     classroom_teacher_is: "Teacher: {name}",
     classroom_current: "Current topic",
     classroom_enter: "Join the discussion",
-    app_mark: "S",
+    app_mark: "詰",
     chat_delete: "Delete chat",
     chat_delete_confirm: "Delete this chat?",
     chat_empty: "No chats yet — ask a question to begin.",
@@ -2269,8 +2267,7 @@ const messages = {
     sound_off: "Silenciar sonidos",
     account_logout: "Salir",
     menu_open: "Alternar barra lateral",
-    app_name: "Elenquista",
-    app_sub: "Aula de Diálogo Socrático",
+    app_sub: "Aula de diálogo socrático",
     join_title: "Estás a punto de empezar",
     join_name_label: "Tu nombre",
     join_name_placeholder: "Visible para tu docente",
@@ -2661,7 +2658,7 @@ const messages = {
     classroom_teacher_is: "Docente: {name}",
     classroom_current: "Tema actual",
     classroom_enter: "Entrar a la discusión",
-    app_mark: "S",
+    app_mark: "詰",
     chat_delete: "Eliminar chat",
     chat_delete_confirm: "¿Eliminar este chat?",
     chat_empty: "Aún no hay chats: haz una pregunta para empezar.",
@@ -3274,7 +3271,16 @@ export const dictionaries: Record<Locale, Record<MessageKey, string>> = messages
 
 const STORAGE_KEY = "locale";
 let current: Locale = readInitial();
-document.documentElement.lang = { "zh-TW": "zh-TW", en: "en", es: "es" }[current];
+syncDocument(current);
+
+export function documentTitle(locale: Locale): string {
+  return `${dictionaries[locale].brand_name} · ${dictionaries[locale].app_sub}`;
+}
+
+function syncDocument(locale: Locale) {
+  document.documentElement.lang = locale;
+  document.title = documentTitle(locale);
+}
 
 function readInitial(): Locale {
   try {
@@ -3302,7 +3308,7 @@ export function setLocale(locale: Locale) {
   try {
     localStorage.setItem(STORAGE_KEY, locale);
   } catch {}
-  document.documentElement.lang = { "zh-TW": "zh-TW", en: "en", es: "es" }[locale];
+  syncDocument(locale);
   for (const notify of listeners) notify();
 }
 

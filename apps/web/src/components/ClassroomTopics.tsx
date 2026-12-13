@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ActivityMode, ActivityStarted, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
 import { ApiError, api } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
-import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
 
@@ -308,7 +308,9 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
               {(system.data ?? []).map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <p className="truncate font-serif text-[14px] text-ink">
+                      <Truncate text={topic.title} kind="title" />
+                    </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
@@ -341,7 +343,9 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
               {otherTopics.data?.map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <p className="truncate font-serif text-[14px] text-ink">
+                      <Truncate text={topic.title} kind="title" />
+                    </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>

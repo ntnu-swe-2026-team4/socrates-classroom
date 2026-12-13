@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Pencil, Search, SquarePen, Trash2, X } from "lucide-react";
 import { api } from "@/api";
 import { ChatLayout, SidebarHeader } from "@/components/ChatLayout";
-import { ConfirmDialog, cn } from "@/components/ui";
+import { ConfirmDialog, cn, Truncate } from "@/components/ui";
 import { useNow } from "@/hooks/useSubscription";
 import { useT, type MessageKey } from "@/i18n";
 import type { SoloThread } from "@socrates/contract";
@@ -276,7 +276,7 @@ function ChatRow({
         className="min-w-0 flex-1 truncate py-2 pl-2.5 text-[13.5px]"
         title={displayTitle}
       >
-        {displayTitle}
+        <Truncate text={displayTitle} kind="title" />
       </Link>
       <span
         className={cn(

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AdminActionFilters } from "@/api";
 import { adminActionsOptions } from "@/api/queries";
-import { Button, Card, Field, Input, Spinner } from "@/components/ui";
+import { Button, Card, Field, Input, Spinner, Truncate } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 
 function toIso(local: string): string | undefined {
@@ -90,8 +90,12 @@ export function AdminAuditLog() {
               <Card className="p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[13px] text-ink">{item.action}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-faint">{item.target}</p>
+                    <p className="truncate font-mono text-[13px] text-ink">
+                      <Truncate text={item.action} kind="title" />
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-ink-faint">
+                      <Truncate text={item.target} kind="body" />
+                    </p>
                   </div>
                   <time className="shrink-0 text-[11.5px] text-ink-faint">{formatDate(item.createdAt)}</time>
                 </div>
