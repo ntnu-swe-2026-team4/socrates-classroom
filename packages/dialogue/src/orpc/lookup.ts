@@ -6,7 +6,7 @@ import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
 import type { DialoguePorts } from "./ports";
-import { callerOf } from "./ports";
+import { callerOf, requireDialogueCaller } from "./ports";
 
 function mockMarkdown(term: string, lang: string): string {
   if (lang === "en") return `**${term}** — a working definition for our dialogue, then back to the argument.`;
@@ -27,10 +27,12 @@ export function registerDialogueLookup<I extends LookupImplementer>(
   context: RestContext,
 ) {
   const explain = implementer.lookup.explain.handler(async ({ input }): Promise<TermExplanation> => {
+    await requireDialogueCaller(context, ports);
     const parsed = LookupInputSchema.parse(input);
     await enforceIpLimitByHeader(ports.rateLimiter, ports.connectingIp, "lookup", 20);
     const caller = callerOf(context);
     if (ports.llm.LLM_PROVIDER === "mock") {
+      context.resHeaders?.set("X-Socrates-Fallback", "mock");
       return { term: parsed.term, markdown: mockMarkdown(parsed.term, context.lang) };
     }
     if (!ports.llm.AI) fail(502, "llm_unavailable");
