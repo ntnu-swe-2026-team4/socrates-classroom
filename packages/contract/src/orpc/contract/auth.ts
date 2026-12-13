@@ -67,10 +67,6 @@ const adminAuth: RestMeta = { gate: "verified", auth: "admin" };
 const devAuth: RestMeta = { gate: "exempt", auth: "dev" };
 
 const providerParam = z.object({ provider: z.string().min(1).max(32) });
-const userPage = z.object({
-  items: z.array(AdminUserSchema),
-  nextCursor: z.string().nullable(),
-});
 
 export const authContract = {
   dev: {
@@ -227,12 +223,12 @@ export const authContract = {
     providerModelsOrder: oc
       .route({ method: "PUT", path: "/settings/keys/{provider}/models/order" })
       .meta(userAuth)
-      .input(providerParam.extend({ models: z.array(z.string()) }))
+      .input(AdminKeyModelOrderInputSchema.extend({ provider: z.string() }))
       .output(ModelOrderEchoSchema),
     modelUpsert: oc
       .route({ method: "PUT", path: "/settings/keys/{provider}/models" })
       .meta(userAuth)
-      .input(providerParam.extend({ model: z.string(), maxConcurrency: z.number().int().optional() }))
+      .input(AdminKeyModelInputSchema.extend({ provider: z.string() }))
       .output(TeacherKeyModelEchoSchema),
     modelRemove: oc
       .route({ method: "DELETE", path: "/settings/keys/{provider}/models/{model}" })
@@ -242,7 +238,7 @@ export const authContract = {
     upsert: oc
       .route({ method: "PUT", path: "/settings/keys/{provider}" })
       .meta(userAuth)
-      .input(providerParam.extend({ key: z.string().optional(), maxConcurrency: z.number().int().optional() }))
+      .input(AdminKeyUpdateInputSchema.extend({ provider: z.string() }))
       .output(TeacherKeyEchoSchema),
     remove: oc
       .route({ method: "DELETE", path: "/settings/keys/{provider}" })
@@ -257,15 +253,16 @@ export const authContract = {
       .meta(adminAuth)
       .input(
         z.object({
-          since: z.string().optional(),
-          until: z.string().optional(),
-          target: z.string().optional(),
-          cursor: z.string().optional(),
+          limit: z.coerce.number().int().min(1).max(100).default(30),
+          cursor: z.coerce.number().int().min(0).optional(),
+          since: z.iso.datetime({ precision: 3 }).optional(),
+          until: z.iso.datetime({ precision: 3 }).optional(),
+          target: z.string().trim().min(1).max(200).optional(),
         }),
       )
       .output(z.object({ items: z.array(AdminActionSchema), nextCursor: z.number().int().nullable() })),
     users: {
-      list: oc.route({ method: "GET", path: "/admin/users" }).meta(adminAuth).output(userPage),
+      list: oc.route({ method: "GET", path: "/admin/users" }).meta(adminAuth).output(z.array(AdminUserSchema)),
       create: oc
         .route({ method: "POST", path: "/admin/users", successStatus: 201 })
         .meta(adminAuth)
