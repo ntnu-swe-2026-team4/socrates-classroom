@@ -16,15 +16,14 @@
    - **ESLint plugin**（如 `eslint-plugin-no-comments`）：為單一規則引入整個第二 linter toolchain，與全 repo Biome 標準衝突。
    - **等 Biome 內建規則**：`noComments` 截至 2026-11 仍只是 upstream idea discussion，無實作時程。
 3. **唯一豁免**：`biome-ignore` suppression comments（機器指令、非 prose，且受 `apps/web/src/test/review/lint-suppressions.test.ts` 白名單凍結）。prompt assets（`src/prompts/*.md`）與 generated files（`routeTree.gen.ts` 等）不在範圍。
+4. **非 Biome 射程的表面以 walk 測試補位**：Biome plugin 的 `JS_MODULE` query 結構上只覆蓋 JS/TS module（`.d.ts` 不在 Biome 檢查範圍；`.css`／`.json(c)`／`.yml`／`.yaml`／`.sql` 非 JS module，SQL 另被 `biome.jsonc` `files.includes` 排除），這些表面的零註解回歸由 `lint-suppressions.test.ts` 的行級 walk 斷言把關（同樣凍結於該測試，新增註解必須先改測試）。覆蓋邊界如實為：JS/TS module 走 parser 級 Biome gate，其餘表面走行級 walk，兩者併入同一 CI 測試圖。
 
 ## 移除 rationale 附錄
 
 以下為自程式碼移除、但仍有參考價值的 design rationale 原文（按檔案分組，內容為移除當下的 verbatim 快照；若與現行 docs 衝突以 docs 為準）。
 
 <details>
-<summary>展開附錄（261 條，verbatim）</summary>
-<details>
-<summary>展開附錄（261 條，verbatim）</summary>
+<summary>展開附錄（262 條，verbatim）</summary>
 
 # gateway / agent / auth
 
@@ -588,6 +587,13 @@
 // capability under test and the rest stays undefined.
 ```
 # apps/server
+
+### apps/server/tests/cloudflare-test.d.ts:4
+
+```ts
+// The vitest plugin's namespace type loses the DO generic; test code passes
+// the worker env straight into src functions typed on ServerEnv, so pin it.
+```
 
 ### apps/server/scripts/seed.mjs:2
 

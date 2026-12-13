@@ -1,8 +1,6 @@
 import type { Env as ServerEnv } from "../src/env";
 
 declare module "cloudflare:test" {
-  // The vitest plugin's namespace type loses the DO generic; test code passes
-  // the worker env straight into src functions typed on ServerEnv, so pin it.
   interface ProvidedEnv extends ServerEnv {
     Chat: DurableObjectNamespace<import("@socrates/dialogue/chat").Chat>;
     SoloChat: DurableObjectNamespace<import("@socrates/dialogue/solo-chat").SoloChat>;
