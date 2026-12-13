@@ -1,5 +1,6 @@
 import { goto } from "./utils/navigate";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PREFERENCE_FLAG_KEYS } from "../src/lib/preferences.ts";
 import { LANGS, translate, type Locale } from "../src/i18n/index.ts";
 import { LANG_SHORT, locales, uiText, uiTextIn } from "./utils/i18n";
 
@@ -262,4 +263,25 @@ test("landing app icon links and manifest resolve as real assets (#107)", async 
     const response = await request.get(new URL(icon.src, page.url()).toString());
     expect(response.status(), `GET ${icon.src}`).toBe(200);
   }
+});
+
+test("landing sound toggle defaults to muted and persists the enabled choice (#128)", async ({ page }) => {
+  await goto(page, "/");
+  const toggle = page.locator("[data-sound-toggle='true']");
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-label", uiText("sound_on"));
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-label", uiText("sound_off"));
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), PREFERENCE_FLAG_KEYS.uxSound)).toBe("1");
+  await goto(page, "/");
+  await expect(page.locator("[data-sound-toggle='true']")).toHaveAttribute("aria-label", uiText("sound_off"));
+});
+
+test("landing sound toggle persists the muted choice back to storage (#128)", async ({ page }) => {
+  await goto(page, "/");
+  const toggle = page.locator("[data-sound-toggle='true']");
+  await toggle.click();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-label", uiText("sound_on"));
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), PREFERENCE_FLAG_KEYS.uxSound)).toBe("0");
 });

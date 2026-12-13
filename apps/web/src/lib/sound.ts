@@ -16,11 +16,32 @@ export const SOUND_EFFECTS = {
   comic6: "/sounds/comic_6.mp3",
   bgm: "/sounds/bgm_story_loop.mp3",
   walk: "/sounds/walk.mp3",
+  sandWalk: "/sounds/walk_in_sand.mp3",
+  tornado: "/sounds/tornado_loop.mp3",
   whispering: "/sounds/whispering.mp3",
   rockMove: "/sounds/rock_move.mp3",
 } as const;
 
 export type SoundName = keyof typeof SOUND_EFFECTS;
+
+const SCENE_AMBIENCE: Partial<Record<SoundName, SoundName>> = {
+  comic1: "walk",
+  comic_band: "sandWalk",
+  comic4: "tornado",
+  comic5: "whispering",
+};
+
+const AMBIENCE_VOLUME: Partial<Record<SoundName, number>> = {
+  walk: 0.9,
+  sandWalk: 0.55,
+  tornado: 0.35,
+  whispering: 0.6,
+};
+
+const SCENE_FADE_MS = 700;
+const BGM_FADE_MS = 900;
+const BGM_RAMP_MS = 250;
+const HOLD_FADE_MS = 120;
 
 export const UX_SOUND_STORAGE_KEY = PREFERENCE_FLAG_KEYS.uxSound;
 
@@ -30,6 +51,41 @@ export function isUxSoundEnabled(): boolean {
 
 function canPlaySound(): boolean {
   return isUxSoundEnabled() && !getCompanion().muted;
+}
+
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+const ramps = new WeakMap<HTMLAudioElement, { raf: number | null }>();
+
+function rampVolume(audio: HTMLAudioElement, to: number, ms: number, settle: () => void = () => {}): void {
+  const ramp = ramps.get(audio) ?? { raf: null };
+  ramps.set(audio, ramp);
+  if (ramp.raf !== null) {
+    cancelAnimationFrame(ramp.raf);
+    ramp.raf = null;
+  }
+  const from = clamp01(audio.volume);
+  const target = clamp01(to);
+  if (typeof requestAnimationFrame !== "function" || ms <= 0 || from === target) {
+    audio.volume = target;
+    settle();
+    return;
+  }
+  const startVolume = from;
+  let startTime: number | null = null;
+  const step = (now: number) => {
+    if (startTime === null) startTime = now;
+    const progress = Math.min(Math.max((now - startTime) / ms, 0), 1);
+    audio.volume = clamp01(startVolume + (target - startVolume) * progress);
+    if (progress < 1) {
+      ramp.raf = requestAnimationFrame(step);
+    } else {
+      ramp.raf = null;
+      settle();
+    }
+  };
+  ramp.raf = requestAnimationFrame(step);
 }
 
 const audioCache = new Map<SoundName, HTMLAudioElement>();
@@ -54,7 +110,7 @@ export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll
 
   const instance = base.cloneNode();
   if (!(instance instanceof HTMLAudioElement)) return;
-  instance.volume = Math.max(0, Math.min(1, volume));
+  instance.volume = clamp01(volume);
   if (!opts.survivesStopAll) {
     activeClones.add(instance);
     instance.addEventListener("ended", () => activeClones.delete(instance), { once: true });
@@ -65,7 +121,6 @@ export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll
 }
 
 let bgmAudio: HTMLAudioElement | null = null;
-let bgmFadeRaf: number | null = null;
 let pendingBgmVolume: number | null = null;
 let desiredBgmVolume: number | null = null;
 
@@ -73,24 +128,23 @@ export function playBgm(volume = 0.25): void {
   desiredBgmVolume = volume;
   if (!canPlaySound() || typeof Audio === "undefined") return;
 
-  if (bgmFadeRaf !== null) {
-    cancelAnimationFrame(bgmFadeRaf);
-    bgmFadeRaf = null;
-  }
-
   if (!bgmAudio) {
     bgmAudio = new Audio(SOUND_EFFECTS.bgm);
     bgmAudio.loop = true;
   }
 
-  bgmAudio.volume = Math.max(0, Math.min(1, volume));
+  if (!bgmAudio.paused) {
+    rampVolume(bgmAudio, volume, BGM_RAMP_MS);
+    return;
+  }
 
-  if (!bgmAudio.paused) return;
-
-  bgmAudio
+  bgmAudio.volume = 0;
+  const audio = bgmAudio;
+  audio
     .play()
     ?.then(() => {
       pendingBgmVolume = null;
+      rampVolume(audio, volume, BGM_FADE_MS);
     })
     ?.catch(() => {
       pendingBgmVolume = volume;
@@ -102,42 +156,79 @@ export function fadeOutBgm(durationMs = 800, clearDesired = true): void {
   pendingBgmVolume = null;
   if (!bgmAudio) return;
 
-  if (bgmFadeRaf !== null) {
-    cancelAnimationFrame(bgmFadeRaf);
-    bgmFadeRaf = null;
-  }
-
   const audio = bgmAudio;
-  const startVolume = audio.volume;
-  if (startVolume <= 0 || durationMs <= 0) {
+  rampVolume(audio, 0, durationMs, () => {
     audio.pause();
     audio.currentTime = 0;
-    return;
+  });
+}
+
+export function resumeDesiredBgm(): void {
+  if (desiredBgmVolume !== null) {
+    playBgm(desiredBgmVolume);
   }
-
-  let startTime: number | null = null;
-
-  const step = (now: number) => {
-    if (startTime === null) startTime = now;
-    const elapsed = Math.max(0, now - startTime);
-    const progress = Math.min(Math.max(elapsed / durationMs, 0), 1);
-    audio.volume = Math.min(1, Math.max(0, startVolume * (1 - progress)));
-
-    if (progress < 1) {
-      bgmFadeRaf = requestAnimationFrame(step);
-    } else {
-      audio.pause();
-      audio.currentTime = 0;
-      bgmFadeRaf = null;
-    }
-  };
-
-  bgmFadeRaf = requestAnimationFrame(step);
 }
 
 let currentNarration: HTMLAudioElement | null = null;
-let currentAmbience: HTMLAudioElement | null = null;
 let pendingNarration: { name: SoundName; volume: number } | null = null;
+let currentAmbience: HTMLAudioElement | null = null;
+let currentAmbienceName: SoundName | null = null;
+let desiredAmbience: SoundName | null = null;
+let pendingAmbience: SoundName | null = null;
+
+function retireAmbience(fadeMs: number): void {
+  desiredAmbience = null;
+  pendingAmbience = null;
+  const outgoing = currentAmbience;
+  currentAmbience = null;
+  currentAmbienceName = null;
+  if (!outgoing) return;
+  rampVolume(outgoing, 0, fadeMs, () => {
+    outgoing.pause();
+    outgoing.currentTime = 0;
+  });
+}
+
+function launchAmbience(audio: HTMLAudioElement, name: SoundName): void {
+  audio
+    .play()
+    ?.then(() => {
+      rampVolume(audio, AMBIENCE_VOLUME[name] ?? 0.5, SCENE_FADE_MS);
+    })
+    ?.catch(() => {
+      pendingAmbience = name;
+    });
+}
+
+function setAmbience(name: SoundName | null): void {
+  if (!name) {
+    retireAmbience(SCENE_FADE_MS);
+    return;
+  }
+  const volume = AMBIENCE_VOLUME[name] ?? 0.5;
+  if (currentAmbienceName === name) {
+    desiredAmbience = name;
+    pendingAmbience = null;
+    const audio = currentAmbience;
+    if (!audio) return;
+    if (!audio.paused) {
+      rampVolume(audio, volume, SCENE_FADE_MS);
+      return;
+    }
+    launchAmbience(audio, name);
+    return;
+  }
+  retireAmbience(SCENE_FADE_MS);
+  desiredAmbience = name;
+  if (!canPlaySound() || reducedMotion() || typeof Audio === "undefined") return;
+
+  const audio = new Audio(SOUND_EFFECTS[name]);
+  audio.loop = true;
+  audio.volume = 0;
+  currentAmbience = audio;
+  currentAmbienceName = name;
+  launchAmbience(audio, name);
+}
 
 export function stopNarration(): void {
   pendingNarration = null;
@@ -146,48 +237,93 @@ export function stopNarration(): void {
     currentNarration.currentTime = 0;
     currentNarration = null;
   }
-  if (currentAmbience) {
-    currentAmbience.pause();
-    currentAmbience.currentTime = 0;
-    currentAmbience = null;
-  }
+  retireAmbience(SCENE_FADE_MS);
 }
 
 export function playNarration(name: SoundName, volume = 0.85): void {
   stopNarration();
+  if (name === "comic1") playBgm(0.25);
   if (!canPlaySound()) return;
 
-  if (name === "comic1") {
-    playBgm(0.25);
-  }
+  setAmbience(SCENE_AMBIENCE[name] ?? null);
 
-  if (!canPlaySound()) return;
-
-  if (name === "comic1") {
-    const walkAudio = new Audio(SOUND_EFFECTS.walk);
-    walkAudio.loop = true;
-    walkAudio.volume = 0.9;
-    currentAmbience = walkAudio;
-    walkAudio.play()?.catch(() => {});
-  }
-
-  if (name === "comic5") {
-    const whisperAudio = new Audio(SOUND_EFFECTS.whispering);
-    whisperAudio.loop = true;
-    whisperAudio.volume = 0.6;
-    currentAmbience = whisperAudio;
-    whisperAudio.play()?.catch(() => {});
-  }
-
-  const src = SOUND_EFFECTS[name];
-  if (!src) return;
-
-  const audio = new Audio(src);
-  audio.volume = Math.max(0, Math.min(1, volume));
+  const audio = new Audio(SOUND_EFFECTS[name]);
+  audio.volume = clamp01(volume);
   currentNarration = audio;
   audio.play()?.catch(() => {
     pendingNarration = { name, volume };
   });
+}
+
+let holdAudio: HTMLAudioElement | null = null;
+let pendingHold: { name: SoundName; volume: number } | null = null;
+
+function hardStopHold(): void {
+  pendingHold = null;
+  const audio = holdAudio;
+  holdAudio = null;
+  if (!audio) return;
+  audio.pause();
+  audio.currentTime = 0;
+}
+
+export function stopHoldSound(): void {
+  pendingHold = null;
+  const audio = holdAudio;
+  holdAudio = null;
+  if (!audio) return;
+  rampVolume(audio, 0, HOLD_FADE_MS, () => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
+}
+
+export function startHoldSound(name: SoundName, volume = 0.65): void {
+  if (!canPlaySound() || typeof Audio === "undefined") return;
+  if (holdAudio && !holdAudio.paused) return;
+
+  const audio = new Audio(SOUND_EFFECTS[name]);
+  audio.loop = true;
+  audio.volume = clamp01(volume);
+  holdAudio = audio;
+  audio.play()?.catch(() => {
+    pendingHold = { name, volume };
+  });
+}
+
+function hardStopNarration(): void {
+  pendingNarration = null;
+  if (currentNarration) {
+    currentNarration.pause();
+    currentNarration.currentTime = 0;
+    currentNarration = null;
+  }
+}
+
+export function stopAllSounds(): void {
+  hardStopNarration();
+  retireAmbience(0);
+  hardStopHold();
+  for (const instance of activeClones) {
+    instance.pause();
+  }
+  activeClones.clear();
+  fadeOutBgm(150, false);
+}
+
+function suspendLoops(): void {
+  for (const audio of [bgmAudio, currentAmbience, currentNarration]) {
+    audio?.pause();
+  }
+  hardStopHold();
+}
+
+function resumeLoops(): void {
+  if (desiredBgmVolume !== null) playBgm(desiredBgmVolume);
+  const name = desiredAmbience;
+  const audio = currentAmbience;
+  if (!name || !audio?.paused || !canPlaySound() || reducedMotion()) return;
+  launchAmbience(audio, name);
 }
 
 if (typeof window !== "undefined") {
@@ -207,51 +343,26 @@ if (typeof window !== "undefined") {
       pendingHold = null;
       startHoldSound(name, volume);
     }
+    if (pendingAmbience) {
+      const name = pendingAmbience;
+      pendingAmbience = null;
+      setAmbience(name);
+    }
   };
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
-}
 
-let holdAudio: HTMLAudioElement | null = null;
-let pendingHold: { name: SoundName; volume: number } | null = null;
-
-export function startHoldSound(name: SoundName, volume = 0.65): void {
-  if (!canPlaySound() || typeof Audio === "undefined") return;
-  if (holdAudio && !holdAudio.paused) return;
-
-  const src = SOUND_EFFECTS[name];
-  if (!src) return;
-
-  const audio = new Audio(src);
-  audio.loop = true;
-  audio.volume = Math.max(0, Math.min(1, volume));
-  holdAudio = audio;
-  audio.play()?.catch(() => {
-    pendingHold = { name, volume };
+  const motionQuery =
+    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  motionQuery?.addEventListener?.("change", (event) => {
+    if (!event.matches) return;
+    retireAmbience(SCENE_FADE_MS);
   });
 }
 
-export function stopHoldSound(): void {
-  pendingHold = null;
-  if (holdAudio) {
-    holdAudio.pause();
-    holdAudio.currentTime = 0;
-    holdAudio = null;
-  }
-}
-
-export function stopAllSounds(): void {
-  stopNarration();
-  stopHoldSound();
-  for (const instance of activeClones) {
-    instance.pause();
-  }
-  activeClones.clear();
-  fadeOutBgm(150, false);
-}
-
-export function resumeDesiredBgm(): void {
-  if (desiredBgmVolume !== null) {
-    playBgm(desiredBgmVolume);
-  }
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") suspendLoops();
+    else resumeLoops();
+  });
 }
