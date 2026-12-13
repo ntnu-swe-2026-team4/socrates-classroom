@@ -6,7 +6,7 @@ import {
   type LiveTone,
   type StudentLive,
 } from "@socrates/contract";
-import { CircleHelp, Flag } from "lucide-react";
+import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
 
@@ -33,6 +33,8 @@ const toneLabel = {
   confused: "live_tone_confused",
   dismissive: "live_tone_dismissive",
 } as const satisfies Record<LiveTone, MessageKey>;
+
+const providerNames = (providers: readonly string[]) => providers.join(", ");
 
 const legend = [
   ["live_status_active", "live_legend_active"],
@@ -75,6 +77,50 @@ function updateFlags(students: StudentLive[], previous = new Map<string, string>
 }
 
 export type LiveSync = "current" | "failed" | "offline";
+
+function HealthNotice({ snapshot }: { snapshot: ActivityLive }) {
+  const { t, locale } = useI18n();
+  const { systemHealth, byokQuota } = snapshot;
+  const system =
+    systemHealth.kind === "degraded" ? (
+      <p role="alert" className="flex items-start gap-2">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {t(systemHealth.scope === "teacher" ? "live_health_teacher_key" : "live_health_platform", {
+            providers: providerNames(systemHealth.providers),
+          })}
+          {systemHealth.retryableAt !== null && (
+            <span className="block text-ink-soft">
+              {t("live_health_retry", {
+                time: new Date(systemHealth.retryableAt).toLocaleTimeString(locale, {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              })}
+            </span>
+          )}
+        </span>
+      </p>
+    ) : null;
+  const quota =
+    byokQuota.kind === "warning" || byokQuota.kind === "exhausted" ? (
+      <p role="alert" className="flex items-start gap-2">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {t(byokQuota.kind === "exhausted" ? "live_health_byok_exhausted" : "live_health_byok_warning", {
+            providers: providerNames(byokQuota.providers),
+          })}
+        </span>
+      </p>
+    ) : null;
+  if (!system && !quota) return null;
+  return (
+    <div className="flex flex-col gap-1.5 border-y border-line bg-flag-wash px-4 py-3 text-[13px] text-flag sm:px-5">
+      {system}
+      {quota}
+    </div>
+  );
+}
 
 export function LiveBoard({
   snapshot,
@@ -185,6 +231,8 @@ export function LiveBoard({
           ))}
         </dl>
       </details>
+
+      <HealthNotice snapshot={snapshot} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 sm:px-5">
         <p role="status" className={cn("text-sm font-medium text-flag", alerts.count > 0 && "py-2")}>

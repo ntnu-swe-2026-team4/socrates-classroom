@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { EntryDraft } from "@earendil-works/pi-durable";
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
-import { beforeAll, expect, inject, it } from "vitest";
+import { beforeAll, expect, inject, it, vi } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import { ActivityLiveSchema } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
@@ -12,10 +12,12 @@ import {
   cookieOf,
   field,
   joinGuest,
+  must,
   participantIdOf,
   registerStudent,
   rows,
   speak,
+  str,
 } from "./helpers";
 
 let teacher: string;
@@ -63,6 +65,8 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
   });
   const students = rows(field(body, "students"));
   expect(students).toHaveLength(1000);
+  expect(field(body, "systemHealth")).toEqual({ kind: "healthy" });
+  expect(field(body, "byokQuota")).toEqual({ kind: "unused" });
   expect(students).toContainEqual({
     id: guest.participantId,
     name: "Guest",
@@ -365,3 +369,118 @@ it("shows flags for a 50-student class that speaks at once, and a reload keeps t
   await expect.poll(flagged, { timeout: 15_000, interval: 1_000 }).toBe(50);
   expect(await flagged()).toBe(50);
 }, 120_000);
+
+it("reflects the teacher's BYOK quota state from live spend against the monthly quota", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Live byok quota");
+  const teacherId = str(await one(env.DB, "SELECT id FROM users WHERE email = 'demo@socrates.tw'"), "id");
+  const stranger = await registerStudent(code, "Quota Stranger");
+  const strangerId = str(
+    await one(env.DB, "SELECT id FROM users WHERE email = $email", { email: stranger.email }),
+    "id",
+  );
+  const at = new Date().toISOString();
+  try {
+    await run(
+      env.DB,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, disabled_at)
+       VALUES
+         ($uid, 'glm', 'enc', '1234', 0, $at, 100, NULL),
+         ($uid, 'openrouter', 'enc', '5678', 1, $at, 100, NULL),
+         ($uid, 'workers-ai', 'enc', '9012', 2, $at, 100, $at)`,
+      { uid: teacherId, at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, disabled_at)
+       VALUES ($uid, 'glm', 'enc', '9999', 0, $at, 100, NULL)`,
+      { uid: strangerId, at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ($uid, 'glm', 'glm-4.6', 1, 1, 2, 1000, 0)`,
+      { uid: strangerId },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage
+         (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES
+         ($uid, 'glm', 'glm-4.6', 1, 1, 2, 500, 0, '2020-01-01T00:00:00.000Z'),
+         ($uid, 'workers-ai', '@cf/zai-org/glm-5.3', 1, 1, 2, 200, 0, $at)`,
+      { uid: teacherId, at },
+    );
+    const usage = await live(activityId, teacher);
+    expect(usage.status).toBe(200);
+    expect(field(await usage.json(), "byokQuota")).toEqual({ kind: "ok" });
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ($uid, 'glm', 'glm-4.6', 1, 1, 2, 85, 0)`,
+      { uid: teacherId },
+    );
+    const warned = await live(activityId, teacher);
+    expect(field(await warned.json(), "byokQuota")).toEqual({ kind: "warning", providers: ["glm"] });
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed)
+       VALUES ($uid, 'openrouter', 'z-ai/glm-5.3-flash', 1, 1, 2, 100, 0)`,
+      { uid: teacherId },
+    );
+    const exhausted = await live(activityId, teacher);
+    expect(field(await exhausted.json(), "byokQuota")).toEqual({
+      kind: "exhausted",
+      providers: ["openrouter"],
+    });
+  } finally {
+    await run(env.DB, "DELETE FROM teacher_key_usage WHERE user_id = $uid", { uid: teacherId });
+    await run(env.DB, "DELETE FROM teacher_keys WHERE user_id = $uid", { uid: teacherId });
+    await run(env.DB, "DELETE FROM teacher_key_usage WHERE user_id = $uid", { uid: strangerId });
+    await run(env.DB, "DELETE FROM teacher_keys WHERE user_id = $uid", { uid: strangerId });
+  }
+});
+
+it("surfaces a persistently failing teacher key, hides other teachers' cooldowns, and recovers", async () => {
+  const { activityId } = await classroomWithActivity(teacher, "Live health");
+  const teacherId = str(await one(env.DB, "SELECT id FROM users WHERE email = 'demo@socrates.tw'"), "id");
+  const key = { provider: "glm", model: "glm-4.6", credential: `teacher:${teacherId}` };
+  const shard = must(env.RoutingLedger, "RoutingLedger binding").getByName(`teacher:${teacherId}`);
+  for (let i = 0; i < 5; i += 1) {
+    const reservation = await shard.reserve([{ key, maxConcurrency: 4 }], 60_000);
+    await shard.settle(must(reservation, "reservation").lease, "general");
+  }
+  const degraded = await live(activityId, teacher);
+  expect(degraded.status).toBe(200);
+  expect(field(await degraded.json(), "systemHealth")).toEqual({
+    kind: "degraded",
+    scope: "teacher",
+    providers: ["glm"],
+    retryableAt: expect.any(String),
+  });
+  const stranger = await registerStudent((await classroomWithActivity(teacher, "Live health class")).code, "Stranger");
+  const strangerId = str(
+    await one(env.DB, "SELECT id FROM users WHERE email = $email", { email: stranger.email }),
+    "id",
+  );
+  const strangerKey = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: `teacher:${strangerId}` };
+  const strangerShard = must(env.RoutingLedger, "RoutingLedger binding").getByName(`teacher:${strangerId}`);
+  for (let i = 0; i < 5; i += 1) {
+    const reservation = await strangerShard.reserve([{ key: strangerKey, maxConcurrency: 4 }], 60_000);
+    await strangerShard.settle(must(reservation, "reservation").lease, "general");
+  }
+  const stillOnlyOwn = await live(activityId, teacher);
+  expect(field(await stillOnlyOwn.json(), "systemHealth")).toEqual({
+    kind: "degraded",
+    scope: "teacher",
+    providers: ["glm"],
+    retryableAt: expect.any(String),
+  });
+  const clock = vi.spyOn(Date, "now");
+  const shifted = Date.now() + 120_000;
+  clock.mockImplementation(() => shifted);
+  const afterExpiry = await shard.reserve([{ key, maxConcurrency: 4 }], 60_000);
+  await shard.settle(must(afterExpiry, "post-cooldown reservation").lease, "ok");
+  clock.mockRestore();
+  const recovered = await live(activityId, teacher);
+  expect(field(await recovered.json(), "systemHealth")).toEqual({ kind: "healthy" });
+}, 30_000);

@@ -110,7 +110,7 @@ function VerifyEmailPage() {
       )}
       {(state === "invalid" || state === "taken" || state === "error") && (
         <div className="mt-3 flex flex-col items-start gap-4">
-          <p role="alert" className="text-[13px] leading-relaxed text-vermilion">
+          <p role="alert" className="text-[13px] leading-relaxed text-ember">
             {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
           </p>
           <Link to="/home" className={AUTH_SECONDARY}>

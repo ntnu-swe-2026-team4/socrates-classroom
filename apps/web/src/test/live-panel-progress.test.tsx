@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ActivityLive } from "@socrates/contract";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
@@ -35,10 +36,12 @@ const activity = {
 const liveBoard = {
   activityId: "activity-1",
   asOf: "2026-01-01T01:00:00.000Z",
+  systemHealth: { kind: "healthy" },
+  byokQuota: { kind: "unused" },
   students: [],
   status: "finished",
   finishedAt: "2026-01-01T01:00:00.000Z",
-};
+} satisfies ActivityLive;
 
 function roomSummary(role: "teacher" | "student") {
   return {
@@ -92,6 +95,7 @@ test("the teacher live panel renders the generation progress card while generati
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  expect(await screen.findByRole("heading", { name: "Live student roster" })).toBeTruthy();
   expect(await screen.findByText("Generating the report — check back in a moment…")).toBeTruthy();
   const bar = screen.getByRole("progressbar");
   expect(bar).toBeTruthy();
