@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * Seeds demo data into the local dev server (pnpm dev, http://localhost:5173
- * by default). SEED_TOKEN resolution mirrors the dev server's local bindings
- * (loadDevVars): apps/web/.dev.vars when present — in that mode env and the
- * .env files are not read at all; otherwise env var, then apps/web/.env.local,
- * then apps/web/.env.
- */
 import { readFileSync } from "node:fs";
 
 const BASE = process.env.SEED_BASE ?? "http://localhost:5173";

@@ -12,21 +12,10 @@ import {
 import type { FailureClass } from "./gateway/failure-class";
 import type { LedgerKey } from "./gateway/gateway-schema";
 
-/**
- * Lease lifecycle: `active` holds an in-flight slot until its holder discharges it — release
- * (no verdict; the run never reached the provider) or settle (frees the slot and records the
- * verdict) — or the TTL alarm sweeps it. A discharge deletes the entry at once: DO calls are
- * serialized, so a second settle finding nothing is exactly the first-verdict-wins guarantee,
- * and normally-completed leases never linger in the map. Only a sweep leaves a tombstone, the
- * sole terminal state that survives: a late `settle` after the sweep still attributes its
- * verdict to cooldown (#590). Tombstones are consumed by the first late verdict, purged by
- * age, and hard-capped so sustained sweep traffic cannot bloat DO state.
- */
 type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number };
 type SweptTombstone = { kind: "swept"; key: LedgerKey; endedAt: number };
 type LeaseState = ActiveLease | SweptTombstone;
 
-/** How long a swept lease stays attributable, and how many tombstones may exist at once. */
 export const LEDGER_TOMBSTONE_TTL_MS = LEDGER_LEASE_TTL_MS;
 export const LEDGER_TOMBSTONE_CAP = 64;
 
@@ -43,18 +32,8 @@ function isLedgerKey(value: unknown): value is LedgerKey {
   );
 }
 
-/**
- * Alarm lifecycle: `armed` while a storage alarm is scheduled (at the earliest active expiry),
- * `disarmed` otherwise — the tagged union keeps the armed ⇔ setAlarm invariant explicit instead
- * of inferring it from `#alarmAt === null`.
- */
 type AlarmState = { kind: "disarmed" } | { kind: "armed"; at: number };
 
-/**
- * One instance per credential (`teacher:<id>`, `platform`): in-flight counters and cooldowns are
- * only meaningful inside a single shard, and the shard key is what makes them globally exact.
- * Accounting lives in memory; a lost instance is a looser limit, never a stuck one.
- */
 export class RoutingLedger extends DurableObject<LlmEnv> {
   readonly #ledger = new GatewayLedger();
   readonly #leases = new Map<string, LeaseState>();
@@ -81,7 +60,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     return candidates.map((candidate) => this.#ledger.hasRoom(candidate, candidate.key));
   }
 
-  /** Read-only: unlike reserve/admit it never sweeps, so an expired slot is visible until the alarm. */
   async status(key: LedgerKey): Promise<{
     inFlight: number;
     inFlightProvider: number;
@@ -135,7 +113,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
   async alarm(): Promise<void> {
     await this.#hydrate();
     this.#sweep(Date.now());
-    // The fired alarm consumed itself: re-arm from the surviving active leases.
     this.#alarm = { kind: "disarmed" };
     await this.#schedule();
   }
@@ -153,7 +130,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     }
   }
 
-  /** Sweep a dead lease into a bounded tombstone: the late-verdict attribution window (#590). */
   #tombstone(lease: string, key: LedgerKey, now: number): void {
     this.#leases.set(lease, { kind: "swept", key, endedAt: now });
     let count = 0;
@@ -205,14 +181,6 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     await this.ctx.storage.put(storageKey, { key, cooldown: state });
   }
 
-  /**
-   * Sole home of the armed ⇔ setAlarm invariant: schedule at the earliest active expiry, keep the
-   * current alarm while it is not later than that, and delete it once no active lease survives.
-   * A discharge can only ever find `armed.at <= earliest` (the armed time was a minimum that
-   * included the discharged lease), so it here reduces to a pure disarm-on-idle. The fired alarm
-   * marks itself disarmed before scheduling — a consumed alarm must re-arm even when the
-   * surviving earliest expiry equals the fired time.
-   */
   async #schedule(): Promise<void> {
     const earliest = this.#earliestExpiry();
     if (earliest === null) {

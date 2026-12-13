@@ -60,11 +60,6 @@ export function attestationCutoff(now: Date = new Date()): string {
   return new Date(now.getTime() - weeks * 7 * 86_400_000).toISOString().slice(0, 10);
 }
 
-/**
- * Admin BYOK members of the platform pool. A key whose monthly quota is already
- * spent skips the chain until the UTC month window resets — the prepay
- * exposure cap of the middle tier (#355 拍板: skip, not manual disable).
- */
 export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.adminChain.maxConcurrency;
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();

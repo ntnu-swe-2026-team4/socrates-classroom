@@ -312,7 +312,6 @@ async function raiseApiError(res: { statusText: string; json(): Promise<unknown>
 async function unwrap<R extends JsonLike>(res: R): Promise<Awaited<ReturnType<R["json"]>>> {
   if (res.status === 204) return undefined as unknown as Awaited<ReturnType<R["json"]>>;
   if (!res.ok) return raiseApiError(res);
-  // same-origin API — R is the Hono-typed response whose json() the generic carries
   return (await res.json()) as unknown as Awaited<ReturnType<R["json"]>>;
 }
 
@@ -345,7 +344,6 @@ async function playTts(
   const res = await client.tts.$post({ json: input }, { init: { signal } });
   if (!res.ok) return raiseApiError(res);
   const bytes = await res.arrayBuffer();
-  // Safari legacy prefix — same constructor shape under the vendor name
   const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
   const AudioContextCtor =
     window.AudioContext ??

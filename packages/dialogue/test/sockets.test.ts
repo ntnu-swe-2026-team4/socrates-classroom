@@ -83,7 +83,6 @@ interface HarnessOptions {
   readonly listed?: Array<{ id: string; parent?: string; busy: boolean }>;
   onWatch?: (session: string, watch: FakeWatch) => void;
   watchGate?: Promise<void>;
-  /** Consumed in creation order: the nth watch creation awaits the nth gate. */
   watchGates?: Promise<void>[];
 }
 
@@ -335,7 +334,6 @@ describe("ChatSockets connection lifecycle", () => {
     await Promise.all([first, second]);
 
     expect(created).toHaveLength(2);
-    // The newer creation's shorter gate resolves first, so creation order is [current, late].
     const [current, late] = created as [FakeWatch, FakeWatch];
     expect(late.stopCount).toBe(1);
     expect(current.stopCount).toBe(0);
@@ -361,8 +359,6 @@ describe("ChatSockets connection lifecycle", () => {
     const rebind = deliver(sockets, socket, { id: "b1", method: "btw", params: { session: "42" } });
     await flush();
     expect(harness.visited).toEqual([ROOT_SESSION, "42"]);
-    // The stale root watch resolves while the rebinding watch is still being created: it must stop instead of
-    // installing session A's view on a socket the client already bound to "42".
     releaseFirst();
     await flush();
     expect(socket.frames("view")).toHaveLength(0);
@@ -398,9 +394,6 @@ describe("ChatSockets connection lifecycle", () => {
       { session: ROOT_SESSION, window: {} },
       { session: "42", window: {} },
     ]);
-    // The root watch fails while the rebinding watch is still being created: its end must not spawn a duplicate
-    // re-watch (which would resume session "42" from the root session's entry ids and strip the in-flight
-    // request's generation), and nothing may install until the newer watch resolves.
     rootWatch?.end("failed");
     await flush();
     expect(harness.watchRequests).toHaveLength(2);
@@ -409,7 +402,6 @@ describe("ChatSockets connection lifecycle", () => {
     await Promise.all([rebind]);
     expect(harness.watchRequests).toHaveLength(2);
     expect(harness.watches.get("42")?.stopped).toBe(false);
-    // One install view from the original root watch, one from the rebinding watch.
     expect(socket.frames("view")).toHaveLength(2);
     expect(socket.frames("result").some((frame) => frame.type === "response" && frame.ok && frame.id === "b1")).toBe(
       true,
@@ -436,8 +428,6 @@ describe("ChatSockets connection lifecycle", () => {
       { session: ROOT_SESSION, window: {} },
       { session: "42", window: {} },
     ]);
-    // The installed root watch keeps streaming while the rebinding watch is being created: its ops must not reach
-    // a socket the client has already bound to "42" — the requested-generation guard stops it instead.
     rootWatch?.emit({ entries: [] }, ["stale-op"]);
     expect(socket.frames("ops")).toHaveLength(0);
     expect(rootWatch?.stopped).toBe(true);
@@ -605,7 +595,6 @@ describe("ChatSockets connection lifecycle", () => {
       method: "submit",
       value: { operationId: "op", session: ROOT_SESSION },
     });
-    // Exactly one settled event per settle call, addressed to the bound session's sockets.
     sockets.notifySettled(ROOT_SESSION, "op", { status: "done", text: "回答" });
     sockets.notifySettled(ROOT_SESSION, "op", { status: "aborted" });
     const settled = socket.frames("settled");
@@ -639,12 +628,10 @@ describe("ChatSockets connection lifecycle", () => {
     harness.listed.length = 0;
     await deliver(sockets, socket, { id: "s1", method: "submit", params: { input: "還能送嗎" } });
     expect(socket.errorOf("s1")).toMatchObject({ type: "response", ok: false, error: { code: "UnknownSession" } });
-    // Same for abort and entries against the dead binding.
     await deliver(sockets, socket, { id: "a1", method: "abort", params: {} });
     expect(socket.errorOf("a1")).toMatchObject({ error: { code: "UnknownSession" } });
     await deliver(sockets, socket, { id: "e1", method: "entries", params: { query: {}, limit: 10 } });
     expect(socket.errorOf("e1")).toMatchObject({ error: { code: "UnknownSession" } });
-    // Re-btw without a session targets the root session again... but the dead btw binding still gates it.
     await deliver(sockets, socket, { id: "b2", method: "btw", params: {} });
     expect(socket.errorOf("b2")).toMatchObject({ error: { code: "UnknownSession" } });
   });
@@ -708,7 +695,6 @@ describe("ChatSockets frame sequencing (#640)", () => {
     await flush();
     const views = socket.frames("view");
     expect(views).toHaveLength(2);
-    // The resumed watch's own first value defines the cursor; its sequence restarts at 0.
     expect(views[1]).toMatchObject({ event: "view", seq: 0, cursor: 0 });
     expect(harness.watchRequests.at(-1)?.window).toEqual({ from: 8 });
     const resumed = harness.watches.get(ROOT_SESSION);

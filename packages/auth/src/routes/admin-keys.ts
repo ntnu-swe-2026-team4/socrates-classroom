@@ -57,24 +57,12 @@ export type DisableState =
   | { kind: "disabled"; by: string | null; at: string }
   | { kind: "orphan_author"; by: string };
 
-/** Total parser for the managed-disable state. `disabled_at` is the state
- * carrier: a timestamp means the key is disabled, and `disabled_by` is author
- * metadata that `ON DELETE SET NULL` may clear independently when the author
- * account is deleted (the key must stay disabled — migration 028 aborts only
- * the one illegal shape, an author without a timestamp, and the gateway
- * enables a key on `disabled_at IS NULL`). The parser stays total (not a
- * throw) so a legacy orphan-author row degrades fail-closed instead of
- * failing every request that merely lists keys. */
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
   if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
   if (row.disabled_by !== null) return { kind: "orphan_author", by: row.disabled_by };
   return { kind: "enabled" };
 }
 
-/** Fail-closed projection for the admin console: an orphan-author row renders
- * as disabled (never as enabled), with `warnDisableCorruption` supplying the
- * observability the old throw gave — without letting one bad row take down
- * the whole key list or block healthy-key mutations. */
 function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
   if (state.kind === "enabled") return { disabled: false, disabledAt: null };
   return { disabled: true, disabledAt: state.kind === "disabled" ? state.at : null };
@@ -220,9 +208,6 @@ export function adminKeyRoutes() {
         if (targetState.kind === "orphan_author") {
           warnDisableCorruption("PATCH /admin/teacher-keys", `${userId}/${provider}`);
         }
-        // Only a row whose parsed state exactly matches the request is a no-op;
-        // an orphan-author row falls through to the paired write below, which
-        // repairs it.
         if (
           (targetState.kind === "disabled" && input.disabled) ||
           (targetState.kind === "enabled" && !input.disabled)
@@ -553,7 +538,6 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
-      // Only new model entries are gated: an entry saved before #670 stays editable (and deletable).
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing

@@ -158,7 +158,6 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     return this.canSubmit(identity) ? "member" : "revoked";
   }
 
-  /** Push revocation entry point: closes every open socket of the account. */
   async disconnectMember(userId: string): Promise<void> {
     await this.sockets.disconnectUser(userId);
   }

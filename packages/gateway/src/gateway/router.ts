@@ -19,17 +19,8 @@ interface RoutedMember {
   key: LedgerKey;
 }
 
-/**
- * Routing outcome of `Router.pick`: `leased` holds a DO lease that a settle/release discharges;
- * `routed-untracked` is the fail-open path (no ledger binding, or the shard RPC failed or blew
- * its deadline) — nothing is owed to the ledger, by construction instead of by nullability.
- */
 export type RouteDecision = RoutedMember & ({ kind: "leased"; lease: string } | { kind: "routed-untracked" });
 
-/**
- * Ceiling on one ledger RPC. A hang must never delay a terminal stream event: settle calls that
- * blow it report "outcome unknown" and lean on the lease TTL sweep + late-verdict attribution.
- */
 export const LEDGER_SETTLE_DEADLINE_MS = 5_000;
 
 export const TEACHER_CREDENTIAL_PREFIX = "teacher:";
@@ -148,17 +139,11 @@ export class Router {
     return total;
   }
 
-  /** Drops the reservation without a verdict — the run never reached the provider. */
   async release(decision: RouteDecision): Promise<void> {
     if (decision.kind !== "leased") return;
     await this.#call(decision.key.credential, "release", (stub) => stub.release(decision.lease));
   }
 
-  /**
-   * Discharges the lease with a verdict. Returns whether the ledger durably recorded it: `true`
-   * for untracked routes (nothing owed) and confirmed RPCs, `false` when the outcome is unknown
-   * (binding vanished, rejection, deadline) and the TTL sweep + late-verdict path takes over.
-   */
   async settle(decision: RouteDecision, kind: SettleKind, retryAfterMs: number | null = null): Promise<boolean> {
     if (decision.kind === "routed-untracked") return true;
     const outcome = await this.#call(decision.key.credential, "settle", (stub) =>
@@ -167,7 +152,6 @@ export class Router {
     return outcome.kind === "ok";
   }
 
-  /** ConversationBusy must not count as a failure: release the slot without a verdict. */
   async withRoute<T>(decision: RouteDecision, operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
@@ -178,7 +162,6 @@ export class Router {
     }
   }
 
-  /** One ledger RPC bounded by a deadline; the deadline's timer is always cleared, never leaked. */
   async #call<T>(
     shard: string,
     what: string,
@@ -265,7 +248,6 @@ export class Router {
     };
   }
 
-  /** Per-Router-instance de-duplication: module-level state leaked across Env/endpoint instances. */
   #warnOnce(shard: string, what: string, error: unknown): void {
     const flavor = error instanceof Error && error.name === "LedgerDeadlineError" ? "deadline" : "rpc";
     const warned = `${shard}:${what}:${flavor}`;
@@ -288,7 +270,6 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   providerMaxConcurrency: candidate.entry.providerMaxConcurrency ?? null,
 });
 
-/** Priority order survives sharding: only consecutive candidates can share a shard call. */
 function shardGroups(candidates: Candidate[]): Candidate[][] {
   const groups: Candidate[][] = [];
   for (const candidate of candidates) {

@@ -24,11 +24,6 @@ interface NotificationRow {
   created_at: string;
 }
 
-/** Read-state contract: an item is unread iff it was created strictly after
- * the per-user watermark, compared as epochs (never as raw ISO strings, whose
- * ordering breaks if the stored format ever drifts). An unparseable or missing
- * watermark means "nothing seen yet"; an item stamped at the exact watermark
- * instant counts as read so the badge always clears after "seen". */
 function unreadCount(rows: NotificationRow[], watermark: number | null): number {
   if (watermark === null) return rows.length;
   return rows.filter((row) => {
