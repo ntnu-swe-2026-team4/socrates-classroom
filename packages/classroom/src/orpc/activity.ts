@@ -11,7 +11,8 @@ import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
-import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { activityLiveSnapshot, backfillTargets, byokQuotaOf, byokQuotaRows } from "../services/activity-live";
+import { systemHealthOf } from "@socrates/gateway/gateway/health";
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import {
@@ -143,7 +144,11 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const { activity, classroom } = await activityOf(ports.db, input.id);
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "live") fail(409, "conflict");
-    const snapshot = await activityLiveSnapshot(ports.db, activity.id);
+    const [snapshot, systemHealth, byokQuota] = await Promise.all([
+      activityLiveSnapshot(ports.db, activity.id),
+      systemHealthOf(ports.llm.RoutingLedger ?? null, classroom.teacher_id),
+      byokQuotaRows(ports.db, classroom.teacher_id).then(byokQuotaOf),
+    ]);
     if (!snapshot) fail(404, "not_found");
     const selected = backfillTargets(
       snapshot.reproject,
@@ -155,7 +160,15 @@ export function registerActivity(implementer: ClassroomImplementer) {
         Promise.allSettled(selected.map((id) => ports.chat.getByName(`${activity.id}:${id}`).projectAll())),
       );
     }
-    return snapshot.live;
+    return snapshot.live.status === "active"
+      ? { ...snapshot.live, status: "active" as const, finishedAt: null, systemHealth, byokQuota }
+      : {
+          ...snapshot.live,
+          status: "finished" as const,
+          finishedAt: snapshot.live.finishedAt,
+          systemHealth,
+          byokQuota,
+        };
   });
 
   const slots = implementer.activity.slots.handler(async ({ input, context }) => {

@@ -803,6 +803,11 @@ const messages = {
     live_tone_confused: "困惑",
     live_tone_dismissive: "敷衍",
     live_stat_idle: "閒置",
+    live_health_platform: "平台 AI 服務目前回應不穩定，學生的蘇格拉底回覆可能延遲或失敗。",
+    live_health_teacher_key: "你設定的 AI 金鑰（{providers}）暫時無法使用，對話已改用平台備援。",
+    live_health_byok_warning: "你設定的 AI 金鑰（{providers}）本月額度即將耗盡，請補充額度或調整設定。",
+    live_health_byok_exhausted: "你設定的 AI 金鑰（{providers}）本月額度已用盡，請補充額度或調整設定。",
+    live_health_retry: "預計 {time} 起恢復",
     live_legend_toggle: "狀態怎麼判斷？",
     live_legend_active: "最近 {minutes} 分鐘內有發言。",
     live_legend_idle: "發過言，但已超過 {minutes} 分鐘沒有再發言。",
@@ -1923,6 +1928,14 @@ const messages = {
     live_tone_confused: "Confused",
     live_tone_dismissive: "Dismissive",
     live_stat_idle: "Idle",
+    live_health_platform: "The platform AI service is responding unreliably; student replies may be delayed or fail.",
+    live_health_teacher_key:
+      "Your AI key ({providers}) is temporarily unavailable; conversations are falling back to the platform pool.",
+    live_health_byok_warning:
+      "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings.",
+    live_health_byok_exhausted:
+      "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings.",
+    live_health_retry: "Expected to recover after {time}",
     live_legend_toggle: "How is status decided?",
     live_legend_active: "Sent a message in the last {minutes} minutes.",
     live_legend_idle: "Has spoken, but not in the last {minutes} minutes.",
@@ -3070,6 +3083,15 @@ const messages = {
     live_tone_confused: "Confundido",
     live_tone_dismissive: "Displicente",
     live_stat_idle: "Inactivos",
+    live_health_platform:
+      "El servicio de IA de la plataforma está respondiendo de forma inestable; las respuestas de los estudiantes pueden retrasarse o fallar.",
+    live_health_teacher_key:
+      "Tu clave de IA ({providers}) no está disponible temporalmente; las conversaciones usan la reserva de la plataforma.",
+    live_health_byok_warning:
+      "Tu clave de IA ({providers}) está cerca de su cuota mensual; recárgala o ajusta tu configuración.",
+    live_health_byok_exhausted:
+      "Tu clave de IA ({providers}) agotó su cuota mensual; recárgala o ajusta tu configuración.",
+    live_health_retry: "Se espera recuperación después de {time}",
     live_legend_toggle: "¿Cómo se decide el estado?",
     live_legend_active: "Envió un mensaje en los últimos {minutes} minutos.",
     live_legend_idle: "Ya habló, pero no en los últimos {minutes} minutos.",

@@ -26,6 +26,7 @@ describe("Router.pick lease hygiene", () => {
         released.push(lease);
       },
       settle: async () => {},
+      health: async () => [],
     };
     const router = routerOf(shard);
     const decision = await router.pick("interactive", undefined, [keyedMember]);
@@ -42,6 +43,7 @@ describe("Router.pick lease hygiene", () => {
         released.push(lease);
       },
       settle: async () => {},
+      health: async () => [],
     };
     const router = routerOf(shard);
     const decision = await router.pick("interactive", undefined, [keyedMember]);

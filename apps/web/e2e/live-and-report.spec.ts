@@ -58,6 +58,49 @@ test("live board surfaces a sync-failure banner with retry and recovers (#777)",
   await closeSessions([teacher]);
 });
 
+test("live board surfaces degraded health and BYOK quota alerts and recovers (#624)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("health"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "健康警示題",
+    statement: "警示橫幅",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
+
+  const retryAt = new Date(Date.now() + 3_600_000).toISOString();
+  await teacher.page.route("**/api/activities/*/live", async (route) => {
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    body.systemHealth = { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: retryAt };
+    body.byokQuota = { kind: "warning", providers: ["glm"] };
+    await route.fulfill({
+      status: upstream.status(),
+      contentType: upstream.headers()["content-type"] ?? "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+  const healthAlert = teacher.page
+    .getByRole("alert")
+    .filter({ hasText: uiTextPattern("live_health_teacher_key", { providers: "glm" }) });
+  const quotaAlert = teacher.page
+    .getByRole("alert")
+    .filter({ hasText: uiTextPattern("live_health_byok_warning", { providers: "glm" }) });
+  await expect(healthAlert).toBeVisible({ timeout: 30_000 });
+  await expect(healthAlert).toContainText("glm");
+  await expect(quotaAlert).toBeVisible();
+
+  await teacher.page.unroute("**/api/activities/*/live");
+  await expect(healthAlert).toBeHidden({ timeout: 30_000 });
+  await expect(quotaAlert).toBeHidden();
+  await closeSessions([teacher]);
+});
+
 const STUDENT_NAME_ROW = "王小明";
 
 test("live board follows a student from silent to active to flagged to concluded", async ({

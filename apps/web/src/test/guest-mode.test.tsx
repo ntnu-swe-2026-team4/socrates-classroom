@@ -281,6 +281,8 @@ test("teacher live board and teacher report mark guest participants distinctly f
         status: "active",
         finishedAt: null,
         asOf,
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "unused" },
         students: [
           {
             id: "p_g",
