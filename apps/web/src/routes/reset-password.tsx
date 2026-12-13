@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import type { MessageKey } from "@/i18n";
 import { Button, buttonStyles, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
 
@@ -18,17 +20,25 @@ function ResetPasswordPage() {
   const token = useRouterState({ select: (state) => tokenOf(state.location.hash) });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "error">("idle");
+  const [state, setState] = useState<{ kind: "idle" | "busy" | "done" | "invalid" | "error"; message?: MessageKey }>({
+    kind: "idle",
+  });
 
   async function submit() {
-    if (state === "busy") return;
-    setState("busy");
+    if (state.kind === "busy") return;
+    setState({ kind: "busy" });
     try {
       await client.auth.passwordReset({ token, password });
-      setState("done");
+      setState({ kind: "done" });
       void navigate({ to: "/reset-password", hash: "", replace: true });
     } catch (error) {
-      setState(error instanceof ApiError && error.code === "reset_token_invalid" ? "invalid" : "error");
+      if (error instanceof ApiError && error.code === "reset_token_invalid") {
+        setState({ kind: "invalid" });
+      } else if (error instanceof ApiError && (error.code === "weak_password" || error.code === "common_password")) {
+        setState({ kind: "error", message: error.code === "weak_password" ? "api_err_weak_password" : "api_err_common_password" });
+      } else {
+        setState({ kind: "error" });
+      }
     }
   }
 
@@ -36,7 +46,7 @@ function ResetPasswordPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
       <div className="w-full max-w-sm">
         <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{t("reset_title")}</h1>
-        {state === "done" ? (
+        {state.kind === "done" ? (
           <div className="mt-3 flex flex-col items-start gap-4">
             <p role="status" className="text-sm leading-relaxed text-ink-soft">
               {t("reset_done")}
@@ -45,7 +55,7 @@ function ResetPasswordPage() {
               {t("login_title")}
             </Link>
           </div>
-        ) : !token || state === "invalid" ? (
+        ) : !token || state.kind === "invalid" ? (
           <div className="mt-3 flex flex-col items-start gap-4">
             <p role="alert" className="text-sm leading-relaxed text-flag">
               {t("reset_invalid")}
@@ -66,8 +76,8 @@ function ResetPasswordPage() {
               <Input
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
+                minLength={PASSWORD_MIN}
+                maxLength={PASSWORD_MAX}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -82,13 +92,13 @@ function ResetPasswordPage() {
             >
               {showPassword ? t("password_hide") : t("password_show")}
             </Button>
-            {state === "error" && (
+            {state.kind === "error" && (
               <p role="alert" className="text-[13px] text-flag">
-                {t("common_error")}
+                {state.message ? t(state.message) : t("common_error")}
               </p>
             )}
-            <Button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}>
-              {state === "busy" ? t("dlg_thinking") : t("reset_submit")}
+            <Button type="submit" disabled={state.kind === "busy"} aria-busy={state.kind === "busy"}>
+              {state.kind === "busy" ? t("dlg_thinking") : t("reset_submit")}
             </Button>
           </form>
         )}
