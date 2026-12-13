@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { setLocale } from "@/i18n";
-import { clientFrames, fetchMockOf, fetchUrl, helloFrame, must } from "./helpers";
+import { clientFrames, fetchMockOf, fetchUrl, helloFrame, must, viewFrame } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import type { SoloThread, User } from "@socrates/contract";
 
@@ -262,7 +262,7 @@ test("retries the first question with the same operation ID after a disconnect a
   await waitFor(() => expect(router.state.location.state).not.toHaveProperty("soloQuestion"));
 });
 
-test("starts a new topic in voice mode and keeps voice mode in the dialogue", async () => {
+test("a finished voice recording lands in the start composer for review and sends the edited question", async () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -274,15 +274,21 @@ test("starts a new topic in voice mode and keeps voice mode in the dialogue", as
   voiceHook.prepare = prepare;
   const { fetch, router } = mountChat("/chat");
   await screen.findByRole("textbox", { name: "Type a question you want to think through…" });
-  voiceHook.preview = "What is justice";
+  voiceHook.preview = "What is justce";
   fireEvent.click(screen.getByRole("button", { name: "Voice mode" }));
   expect(prepare).toHaveBeenCalledTimes(1);
-  expect(screen.getByText("What is justice")).toBeTruthy();
-  voiceHook.preview = "";
+  expect(screen.getByText("What is justce")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Hold to talk" })).toBeTruthy();
   expect(screen.queryByRole("textbox", { name: "Type a question you want to think through…" })).toBeNull();
 
-  act(() => voiceHook.onFinal?.(thread.title));
+  act(() => voiceHook.onFinal?.("What is justce"));
+
+  voiceHook.preview = "";
+  const composer = await screen.findByLabelText<HTMLInputElement>("Type a question you want to think through…");
+  expect(composer.value).toBe("What is justce");
+  expect(document.activeElement).toBe(composer);
+  fireEvent.change(composer, { target: { value: "What is justice?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
   await waitFor(() => expect(router.state.location.href).toBe(`/chat/${thread.id}`));
   expect(
@@ -292,15 +298,53 @@ test("starts a new topic in voice mode and keeps voice mode in the dialogue", as
         (init?.method ?? (input instanceof Request ? input.method : "")) === "POST",
     ),
   ).toBe(true);
-  expect(router.state.location.state).toHaveProperty("soloQuestion.voiceMode", true);
+  expect(router.state.location.state).toHaveProperty("soloQuestion.text", "What is justice?");
+  expect(router.state.location.state).toHaveProperty("soloQuestion.voiceMode", false);
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: `u_1:${thread.id}` }));
   act(() => {
-    socket.options?.onMessage({
-      data: JSON.stringify({ type: "event", event: "view", view: { conversation: { id: 1 }, entries: [], docs: {} } }),
-    });
+    socket.options?.onMessage({ data: JSON.stringify(helloFrame()) });
+    socket.options?.onMessage({ data: JSON.stringify(viewFrame([])) });
   });
-  expect(await screen.findByRole("button", { name: "Hold to talk" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Type instead" })).toBeTruthy();
+  await waitFor(() => {
+    const submits = socket.send.mock.calls
+      .map(([frame]) => JSON.parse(frame))
+      .filter((frame) => frame.method === "submit");
+    expect(submits[0]).toMatchObject({ params: { input: "What is justice?" } });
+  });
+});
+
+test("a finished voice recording in the dialogue lands in the composer for review and sends the edited text", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  mountChat(`/chat/${thread.id}`);
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: `u_1:${thread.id}` }));
+  act(() => {
+    socket.options?.onMessage({ data: JSON.stringify(helloFrame()) });
+    socket.options?.onMessage({ data: JSON.stringify(viewFrame([])) });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Voice mode" }));
+  expect(screen.getByRole("button", { name: "Hold to talk" })).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "or type…" })).toBeNull();
+
+  act(() => voiceHook.onFinal?.("Socrates taught by asking"));
+
+  const composer = await screen.findByLabelText<HTMLInputElement>("or type…");
+  expect(composer.value).toBe("Socrates taught by asking");
+  expect(document.activeElement).toBe(composer);
+  fireEvent.change(composer, { target: { value: "Socrates taught by asking questions" } });
+  fireEvent.keyDown(composer, { key: "Enter" });
+
+  await waitFor(() => {
+    const submits = socket.send.mock.calls
+      .map(([frame]) => JSON.parse(frame))
+      .filter((frame) => frame.method === "submit");
+    expect(submits[0]).toMatchObject({ params: { input: "Socrates taught by asking questions" } });
+  });
 });
 
 test("renames a selected thread and returns to the composer when that thread is deleted", async () => {

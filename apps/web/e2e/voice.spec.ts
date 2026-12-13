@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { fauxReplyOf } from "./utils/dialogue";
 import { uiText } from "./utils/i18n";
+import { goto } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
 async function holdToTalk(page: import("@playwright/test").Page): Promise<void> {
@@ -13,6 +15,15 @@ async function holdToTalk(page: import("@playwright/test").Page): Promise<void> 
   await expect(listeningHint).toBeHidden({ timeout: 20_000 });
 }
 
+async function holdToTalkForKeyboardHold(page: import("@playwright/test").Page): Promise<void> {
+  const hold = page.getByRole("button", { name: uiText("dlg_hold_to_talk") });
+  await expect(hold).toBeVisible({ timeout: 15_000 });
+  await hold.focus();
+  await page.keyboard.press("Space", { delay: 2_000 });
+  const listeningHint = page.getByRole("paragraph").filter({ hasText: uiText("dlg_listening") });
+  await expect(listeningHint).toBeHidden({ timeout: 20_000 });
+}
+
 test("composer offers voice mode and returns to text (#462)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/chat");
   const voiceModeButton = student.page.getByRole("button", { name: uiText("dlg_voice_mode") });
@@ -23,6 +34,48 @@ test("composer offers voice mode and returns to text (#462)", async ({ browser, 
   await expect(student.page.getByRole("button", { name: uiText("dlg_text_mode") })).toBeVisible();
   await student.page.getByRole("button", { name: uiText("dlg_text_mode") }).click();
   await expect(student.page.getByRole("textbox", { name: uiText("chat_start_placeholder") })).toBeVisible();
+  await closeSession(student);
+});
+
+test("voice transcript lands in the composer for review before sending (#440)", async ({
+  browser,
+  browserName,
+  request,
+}) => {
+  test.skip(browserName === "webkit", "Headless Linux WebKit lacks fake mic capture");
+  const student = await openSessionAs(browser, request, "student", "/home");
+  const { page } = student;
+  await goto(page, "/chat");
+  await page.route("**/api/stt", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ text: "What is justce" }) }),
+  );
+  await page.route(/assets\/vad-/, (route) => route.abort());
+
+  await page.getByRole("button", { name: uiText("dlg_voice_mode") }).click();
+  await holdToTalkForKeyboardHold(page);
+
+  const composer = page.getByRole("textbox", { name: uiText("chat_start_placeholder") });
+  await expect(composer).toBeVisible({ timeout: 20_000 });
+  await expect(composer).toHaveValue(/What is justce/);
+  await expect(composer).toBeFocused();
+
+  await composer.fill("What is justice?");
+  await page.getByRole("button", { name: uiText("common_send") }).click();
+  await expect(page.getByText(fauxReplyOf("What is justice?"))).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: uiText("dlg_voice_mode") }).click();
+  await holdToTalkForKeyboardHold(page);
+
+  const dialogueComposer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(dialogueComposer).toBeVisible({ timeout: 20_000 });
+  await expect(dialogueComposer).toHaveValue(/What is justce/);
+  await expect(dialogueComposer).toBeFocused();
+
+  await dialogueComposer.fill("What is justice? Socrates taught by asking");
+  await dialogueComposer.press("Enter");
+  await expect(page.getByText(fauxReplyOf("What is justice? Socrates taught by asking"))).toBeVisible({
+    timeout: 30_000,
+  });
   await closeSession(student);
 });
 
