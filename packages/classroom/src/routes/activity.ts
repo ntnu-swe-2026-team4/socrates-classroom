@@ -348,15 +348,18 @@ export function activityRoutes() {
       const row = await one<{
         status: string;
         started_at: string | null;
+        progress: number;
         teacher_report: string | null;
         student_reports: string | null;
-      }>(c.env.DB, "SELECT status, started_at, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
-        id: activity.id,
-      });
+      }>(
+        c.env.DB,
+        "SELECT status, started_at, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+        { id: activity.id },
+      );
       if (!row || row.status === "pending") return c.json({ status: "pending" });
       if (row.status === "generating") {
         return row.started_at
-          ? c.json({ status: "generating", startedAt: row.started_at })
+          ? c.json({ status: "generating", startedAt: row.started_at, progress: row.progress })
           : c.json({ status: "pending" });
       }
       if (row.status === "failed") {
