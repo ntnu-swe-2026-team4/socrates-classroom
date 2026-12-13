@@ -104,7 +104,6 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
   };
   return (
     <>
-      <span aria-hidden className="size-10 shrink-0 lg:hidden" />
       <button
         type="button"
         aria-hidden
@@ -156,7 +155,7 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
             className="flex h-full flex-col transition-opacity delay-200 duration-200 ease-[cubic-bezier(0.45,0,0.55,1)] starting:opacity-0 motion-reduce:transition-none"
           >
             <h2 className="flex h-[37px] shrink-0 items-center border-b-2 border-dotted border-comic-ink px-3.5 pr-12 font-dot text-[13px]">
-              {label}
+              <Truncate text={label} kind="title" className="min-w-0" />
             </h2>
             {items.length ? (
               <ul className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2 text-[13px]">
@@ -186,7 +185,10 @@ function NoticeBar({ open, onToggle }: NoticeToggle) {
   return (
     <div className={cn(BOX, "flex min-h-0 flex-col bg-comic-paper text-[12.5px]", !latest && "max-lg:hidden")}>
       <div className="flex shrink-0 items-center gap-2.5 px-3.5 py-2.5 max-lg:justify-center">
-        <span className="shrink-0 font-dot">{t("notify_board")} ·</span>
+        <span className={cn("flex shrink-0 font-dot", latest && "max-w-1/3")}>
+          <Truncate text={t("notify_board")} kind="title" className="min-w-0" />
+          <span className="shrink-0 whitespace-pre"> ·</span>
+        </span>
         {latest ? (
           <>
             <span className="min-w-0 truncate lg:flex-1">
@@ -320,16 +322,18 @@ function LoginPage() {
       <StoaField reserve={RIGHT_COLUMN_PX} className="opacity-35 max-lg:hidden" />
 
       <section className="relative flex flex-col gap-6 px-4 pt-6 sm:px-8 lg:gap-10 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
-        <div className="relative flex flex-wrap items-center gap-3">
+        <div className="relative flex flex-wrap items-center gap-3 max-lg:has-[[data-notice-center]]:pr-13">
           <Link
             to="/"
             title={t("login_back_to_story")}
-            className={cn(BOX, "inline-flex items-center gap-3 bg-comic-paper pr-3.5", FOCUS)}
+            className={cn(BOX, "inline-flex items-center bg-comic-paper", FOCUS)}
           >
-            <span className="flex size-10 items-center justify-center bg-comic-ink text-[20px] font-bold text-comic-paper">
+            <span className="flex size-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
               {t("app_mark")}
             </span>
-            <span className="text-[13px] font-bold tracking-[0.3em] uppercase">{t("brand_name")}</span>
+            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[375px]:hidden">
+              {t("brand_name")}
+            </span>
           </Link>
           <fieldset className={cn(BOX, "m-0 flex h-10 p-0")}>
             <legend className="sr-only">{t("settings_lang")}</legend>
