@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { useAgent } from "agents/react";
 import { useI18n } from "@/i18n";
-import { markIntent, speak, stopSpeech } from "@/lib/speech";
+import { SentenceSplitter } from "@/lib/sentenceSplitter";
+import { markIntent, speak, speakStream, stopSpeech, type SpeechOutcome, type SpeechStream } from "@/lib/speech";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
@@ -190,6 +191,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const [baseline, setBaseline] = useState<number | null>(null);
   const failedInputRef = useRef<string | null>(null);
   const speechToken = useRef(0);
+  const streamRef = useRef<{ token: number; splitter: SentenceSplitter; stream: SpeechStream } | null>(null);
   const phaseRef = useRef<DialoguePhase>("idle");
   const sentOnceRef = useRef(false);
   const playedEmotionRef = useRef<EntryId | null>(null);
@@ -231,6 +233,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
 
   useOnUnmount(() => {
     speechToken.current += 1;
+    streamRef.current = null;
     stopSpeech("dialogue");
     pendingRef.current = null;
     setBaseline(null);
@@ -257,14 +260,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     syncEmotion();
   }
 
-  function speakAnswer(text: string, userInitiated = false) {
-    speechToken.current += 1;
-    const token = speechToken.current;
-    phaseRef.current = "speaking";
-    setPhase("speaking");
-    setTtsFailed(false);
-    setTtsSkipped(false);
-    speak("dialogue", text, { userInitiated })
+  function trackSpeech(promise: Promise<SpeechOutcome>, token: number) {
+    promise
       .then((outcome) => {
         if (token === speechToken.current && outcome === "skipped") setTtsSkipped(true);
       })
@@ -281,11 +278,50 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       });
   }
 
+  function speakAnswer(text: string, userInitiated = false) {
+    streamRef.current = null;
+    speechToken.current += 1;
+    const token = speechToken.current;
+    phaseRef.current = "speaking";
+    setPhase("speaking");
+    setTtsFailed(false);
+    setTtsSkipped(false);
+    trackSpeech(speak("dialogue", text, { userInitiated }), token);
+  }
+
+  function feedStream() {
+    if (!pendingRef.current) return;
+    const live = liveTextOf(viewRef.current);
+    if (!live) return;
+    if (!streamRef.current) {
+      speechToken.current += 1;
+      streamRef.current = {
+        token: speechToken.current,
+        splitter: new SentenceSplitter(),
+        stream: speakStream("dialogue"),
+      };
+    }
+    const entry = streamRef.current;
+    for (const sentence of entry.splitter.push(live)) entry.stream.push(sentence);
+  }
+
   function completePending(finalText?: string) {
     pendingRef.current = null;
     setPendingView(false);
     setBaseline(null);
     failedInputRef.current = null;
+    const entry = streamRef.current;
+    streamRef.current = null;
+    if (entry && entry.token === speechToken.current) {
+      const tail = entry.splitter.flush(finalText ?? lastAssistantText(viewRef.current));
+      if (tail) entry.stream.push(tail);
+      phaseRef.current = "speaking";
+      setPhase("speaking");
+      setTtsFailed(false);
+      setTtsSkipped(false);
+      trackSpeech(entry.stream.finish(), entry.token);
+      return;
+    }
     const text = finalText ?? lastAssistantText(viewRef.current);
     if (text) {
       speakAnswer(text);
@@ -297,6 +333,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   }
 
   function failPending(code: string) {
+    streamRef.current = null;
+    stopSpeech("dialogue");
     pendingRef.current = null;
     setPendingView(false);
     setBaseline(null);
@@ -373,6 +411,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         if (next.state.kind !== "synced") return;
         const nextView = next.state.view;
         adopt(nextView);
+        feedStream();
         arbitrate(nextView.entries, false);
         if (frame.ops.length > 0 && pendingRef.current && liveTextOf(nextView)) {
           phaseRef.current = "streaming";
@@ -392,6 +431,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         } else if (frame.outcome.status === "unanswered") {
           failPending("llm_unavailable");
         } else {
+          streamRef.current = null;
+          stopSpeech("dialogue");
           pendingRef.current = null;
           setPendingView(false);
           setBaseline(null);
@@ -423,6 +464,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     onMessage: (event) => onFrame(event.data),
     onConnectionError: () => {
       speechToken.current += 1;
+      streamRef.current = null;
       stopSpeech("dialogue");
     },
     onClose: (event) => {
@@ -471,6 +513,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     if (socket.readyState !== WebSocket.OPEN) return false;
     markIntent("dialogue");
     speechToken.current += 1;
+    streamRef.current = null;
     stopSpeech("dialogue");
     const opId = operationId ?? crypto.randomUUID();
     pendingRef.current = opId;
@@ -561,6 +604,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       setBaseline(null);
     }
     speechToken.current += 1;
+    streamRef.current = null;
     stopSpeech("dialogue");
     phaseRef.current = "idle";
     setPhase("idle");

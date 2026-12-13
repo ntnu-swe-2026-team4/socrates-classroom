@@ -56,6 +56,8 @@ vi.mock("agents/react", () => ({
 
 const tts = vi.fn();
 vi.mock("@/api/voice", () => ({ tts: (...args: unknown[]) => tts(...args), stt: vi.fn(async () => ({ text: "" })) }));
+const audioPlay = vi.fn();
+vi.mock("@/lib/audioPlayer", () => ({ playAudioBytes: (...args: unknown[]) => audioPlay(...args) }));
 
 let greeted = false;
 let opsSeq = 0;
@@ -169,8 +171,10 @@ beforeEach(() => {
   agent.options = null;
   agent.sent = [];
   greeted = false;
+  audioPlay.mockReset();
+  audioPlay.mockResolvedValue(undefined);
   tts.mockReset();
-  tts.mockResolvedValue(undefined);
+  tts.mockResolvedValue(new ArrayBuffer(8));
 });
 
 describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
@@ -335,7 +339,7 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     act(() => result.current.send("第一問"));
     emit(opsFrame([userEntry(1, "第一問"), assistantEntry(2, "第一答")]));
     expect(result.current.phase).toBe("speaking");
-    const firstSignal = must(tts.mock.calls[0], "tts call")[2];
+    const firstSignal = must(tts.mock.calls[0], "tts call")[1];
     if (!(firstSignal instanceof AbortSignal)) throw new Error("tts call did not receive an AbortSignal");
 
     act(() => result.current.send("第二問"));
@@ -529,7 +533,7 @@ describe("lain round-3: reconnect rollover + empty assistant entries", () => {
       ]),
     );
     await waitFor(() => expect(result.current.pending).toBe(false));
-    expect(tts).toHaveBeenCalledWith("新回答", expect.anything(), expect.anything(), expect.anything());
+    expect(tts).toHaveBeenCalledWith("新回答", expect.anything(), expect.anything());
   });
 
   it("assistant entry with empty text does not complete the round; the real answer later does", async () => {
@@ -542,7 +546,7 @@ describe("lain round-3: reconnect rollover + empty assistant entries", () => {
     expect(result.current.pending).toBe(true);
     emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, ""), assistantEntry(3, "真正的回答")]));
     await waitFor(() => expect(result.current.pending).toBe(false));
-    expect(tts).toHaveBeenCalledWith("真正的回答", expect.anything(), expect.anything(), expect.anything());
+    expect(tts).toHaveBeenCalledWith("真正的回答", expect.anything(), expect.anything());
   });
 
   it.each([
@@ -726,10 +730,8 @@ describe("useDialogue (v2 settled events)", () => {
     });
     emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: "權威答案" }));
     expect(result.current.pending).toBe(false);
-    await waitFor(() =>
-      expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything(), expect.anything()),
-    );
-    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything(), expect.anything());
+    await waitFor(() => expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything()));
+    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything());
   });
 
   it("a settled=unanswered event fails the pending round with llm_unavailable", () => {
@@ -871,5 +873,121 @@ describe("useDialogue: discussion conclusion (#433)", () => {
     await act(async () => {});
     expect(result.current.conclusion).toBe("concluded");
     expect(result.current.error).toBeNull();
+  });
+});
+
+function abortedSignal(call: unknown[] | undefined, label: string): AbortSignal {
+  const signal = must(call, label)[1];
+  if (!(signal instanceof AbortSignal)) throw new Error("tts call did not receive an AbortSignal");
+  return signal;
+}
+
+describe("useDialogue (streaming read-aloud #485)", () => {
+  function liveFrame(text: string): JsonObject {
+    return { "pi.live": { generation: { message: { role: "assistant", content: [{ type: "text", text }] } } } };
+  }
+
+  it("feeds each completed sentence to speech while the reply streams", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("先想想什麼是正義。然後")));
+    expect(result.current.phase).toBe("streaming");
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("先想想什麼是正義。");
+    expect(result.current.phase).toBe("streaming");
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")]));
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(tts.mock.calls[1]?.[0]).toBe("然後問問自己。");
+  });
+
+  it("cancels the unplayed sentence queue when a new message is sent after the reply completes", async () => {
+    audioPlay.mockImplementation(
+      (_bytes: unknown, options: { signal: AbortSignal }) =>
+        new Promise<void>((resolve) => {
+          if (options.signal.aborted) return resolve();
+          options.signal.addEventListener("abort", () => resolve(), { once: true });
+        }),
+    );
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("第一句。第二句。第三句。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(2));
+    expect(result.current.phase).toBe("streaming");
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "第一句。第二句。第三句。")]));
+    expect(result.current.phase).toBe("speaking");
+
+    act(() => result.current.send("第二問"));
+    expect(result.current.phase).toBe("thinking");
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(abortedSignal(tts.mock.calls[0], "playing tts").aborted).toBe(true);
+    expect(abortedSignal(tts.mock.calls[1], "prepared tts").aborted).toBe(true);
+  });
+
+  it("sends no speech requests for streamed sentences while muted", async () => {
+    companion.setMuted(true);
+    try {
+      const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+      emit(viewFrame([]));
+      act(() => result.current.send("問題"));
+      emit(submitResponse(submitId() ?? "none"));
+      emit(opsFrame([userEntry(1, "問題")], liveFrame("先想想什麼是正義。然後問問自己。")));
+      expect(result.current.phase).toBe("streaming");
+      emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")]));
+      await waitFor(() => expect(result.current.phase).toBe("idle"));
+      expect(tts).not.toHaveBeenCalled();
+    } finally {
+      companion.setMuted(false);
+    }
+  });
+
+  it("interrupt cancels the streaming queue and returns to idle", async () => {
+    audioPlay.mockImplementation(
+      (_bytes: unknown, options: { signal: AbortSignal }) =>
+        new Promise<void>((resolve) => {
+          if (options.signal.aborted) return resolve();
+          options.signal.addEventListener("abort", () => resolve(), { once: true });
+        }),
+    );
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("第一句。第二句。第三句。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(2));
+
+    act(() => result.current.interrupt());
+    expect(result.current.phase).toBe("idle");
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(abortedSignal(tts.mock.calls[0], "first tts").aborted).toBe(true);
+    expect(abortedSignal(tts.mock.calls[1], "prepared tts").aborted).toBe(true);
+  });
+
+  it("keeps the replay hint when a streamed sentence fails to synthesize", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    tts.mockRejectedValueOnce(new Error("502"));
+    emit(
+      opsFrame(
+        [userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")],
+        liveFrame("先想想什麼是正義。然後問問自己。"),
+      ),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(result.current.ttsFailed).toBe(true);
+
+    act(() => result.current.replay());
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(result.current.ttsFailed).toBe(false);
+    expect(tts).toHaveBeenLastCalledWith("先想想什麼是正義。然後問問自己。", expect.anything(), expect.anything());
   });
 });

@@ -9,16 +9,15 @@ test("F07: an aborted synthesis request rejects without returning bytes", async 
   const controller = new AbortController();
   vi.stubGlobal(
     "fetch",
-    vi.fn(
-      (_input: RequestInfo | URL, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          const signal = init?.signal;
-          if (signal instanceof AbortSignal) {
-            signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
-            if (signal.aborted) reject(new DOMException("aborted", "AbortError"));
-          }
-        }),
-    ),
+    vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      const signal = init?.signal ?? (_input instanceof Request ? _input.signal : undefined);
+      return new Promise<Response>((_resolve, reject) => {
+        if (signal instanceof AbortSignal) {
+          signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+          if (signal.aborted) reject(new DOMException("aborted", "AbortError"));
+        }
+      });
+    }),
   );
   const settled = tts("A reply", controller.signal).then(
     () => "ended",
@@ -29,7 +28,10 @@ test("F07: an aborted synthesis request rejects without returning bytes", async 
 });
 
 test("the transport hands the synthesized bytes to the audio player", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2, 3]))));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "audio/mpeg" } })),
+  );
   const bytes = await tts("A reply");
   expect(bytes).toBeInstanceOf(ArrayBuffer);
   expect(bytes.byteLength).toBe(3);
@@ -38,9 +40,12 @@ test("the transport hands the synthesized bytes to the audio player", async () =
 test("a failed synthesis surfaces the API error code", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(new Response(JSON.stringify({ code: "rate_limited", message: "too fast" }), { status: 429 })),
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ code: "rate_limited", message: "too fast" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ),
   );
   await expect(tts("A reply")).rejects.toMatchObject({ code: "rate_limited" });
 });
