@@ -405,6 +405,80 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   }
 });
 
+test("#123: picking a generated candidate adopts its axes into the editor", async () => {
+  const matched = {
+    id: "t_fx_trolley",
+    title: "電車難題：你會拉桿嗎？",
+    statement: "一輛失控電車即將撞上五個人。你拉嗎？",
+    prompts: ["你的直覺是拉還是不拉？為什麼？"],
+    axes: [{ name: "拉桿的理由", left: "看結果：救多數", right: "看手段：不能親手害人" }],
+    sourceLang: "zh",
+    axesSourceLang: "zh",
+  };
+  const calls: Array<{ path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (init.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/config": { reportAxes: "teacher" },
+          "/api/topics": [],
+          "/api/topics/generate": [matched],
+          "/api/classrooms": [
+            {
+              id: "class-9",
+              name: "Class 9",
+              role: "teacher",
+              teacherName: "Teacher",
+              memberCount: 3,
+              code: "code999",
+              url: "http://localhost/join/code999",
+              current: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+          "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
+          "/api/classrooms/class-9/topics": calls.some((call) => call.path === "/api/classrooms/class-9/topics")
+            ? [{ ...matched, id: "topic-persisted", classroomId: "class-9" }]
+            : [],
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/classrooms/class-9");
+  try {
+    fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
+    const direction = await screen.findByPlaceholderText("Topic direction");
+    fireEvent.change(direction, { target: { value: "電車難題" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(await screen.findByRole("button", { name: /電車難題/ }));
+
+    expect(await screen.findByLabelText("What this axis asks 1")).toHaveProperty("value", "拉桿的理由");
+    expect(screen.getByLabelText("Left end 1")).toHaveProperty("value", "看結果：救多數");
+    expect(screen.getByLabelText("Right end 1")).toHaveProperty("value", "看手段：不能親手害人");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
+    await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
+    const createCall = calls.find((call) => call.path === "/api/classrooms/class-9/topics");
+    expect(must(createCall, "create call").body).toMatchObject({
+      title: "電車難題：你會拉桿嗎？",
+      axes: [{ name: "拉桿的理由", left: "看結果：救多數", right: "看手段：不能親手害人" }],
+      axesLang: "zh",
+    });
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("classroom cards replace the current topic title when the interface language changes", async () => {
   vi.stubGlobal(
     "fetch",

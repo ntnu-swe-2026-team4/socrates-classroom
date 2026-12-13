@@ -8,6 +8,7 @@ import {
   createOrGetTopic,
   listTopics,
   localizedTopicOf,
+  matchSystemTopicDraft,
   parsePrompts,
   serializeAxes,
   type TopicRow,
@@ -94,6 +95,8 @@ export function registerTopics(implementer: ClassroomImplementer) {
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
+    const matched = await matchSystemTopicDraft(translationContextOf(context), user.id, input.direction);
+    if (matched) return [matched];
     if (ports.llm.LLM_PROVIDER === "mock") {
       context.resHeaders.set("X-Socrates-Fallback", "mock");
       return withGeneratedTopicIds(mockTopics(input.direction).topics, "zh");

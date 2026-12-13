@@ -67,6 +67,30 @@ test("AI topic generation produces candidates from the mock LLM (#629)", async (
   await closeSession(teacher);
 });
 
+test("AI generation returns the seeded default topic when the direction names it (#123)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("default-topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const add = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_topics"), exact: true }) });
+  await add.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
+  await add.getByPlaceholder(uiText("setup_topic_direction")).fill("電車難題");
+  await add.getByRole("button", { name: uiText("setup_topic_generate") }).click();
+  const candidate = add.getByRole("button", { name: /電車難題：你會拉桿嗎？/ });
+  await expect(candidate).toBeVisible({ timeout: 15_000 });
+  await candidate.click();
+  await expect(add.getByLabel(`${uiText("setup_axis_name")} 1`)).toHaveValue("拉桿的理由");
+  const addGenerated = add.getByRole("button", { name: uiText("setup_topic_add") });
+  await expect(addGenerated).toBeEnabled();
+  await addGenerated.click();
+  await expect(add.getByText(/電車難題：你會拉桿嗎？/).first()).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
 test("teacher starts a live activity from a picked topic and enters the live board", async ({
   browser,
   request,

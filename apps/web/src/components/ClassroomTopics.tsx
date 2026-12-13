@@ -244,8 +244,9 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               onPick={(id) => {
                 if (id === candidateId) return;
                 setCandidateId(id);
-                setGeneratedAxes([]);
-                setGeneratedAxesLang(undefined);
+                const draft = generated.data?.find((item) => item.id === id);
+                setGeneratedAxes(draft && draft.axes.length > 0 ? draftsOf(draft.axes) : []);
+                setGeneratedAxesLang(draft?.axesSourceLang ?? undefined);
               }}
             />
           )}
