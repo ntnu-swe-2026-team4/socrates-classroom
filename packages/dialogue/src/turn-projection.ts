@@ -2,7 +2,8 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type Harness, ROOT_CONVERSATION_ID } from "@earendil-works/pi-durable";
 import type { LifecycleJobOutcome, LifecycleJobs } from "agents/lifecycle";
 import type { Db } from "@socrates/lib";
-import { checkpointOf, projectTurnEvents, projectionHeadOf, turnEventsOf } from "./read-model";
+import { CHAT_PROJECTION_SCAN_INCOMPLETE, CHAT_PROJECTOR_VERSION } from "@socrates/contract";
+import { checkpointOf, projectTurnEvents, projectionHeadOf, scanStartOf, turnEventsOf } from "./read-model";
 import { parseChatThreadName } from "./thread-name";
 import { entryIdOf } from "./ws/protocol";
 
@@ -79,8 +80,9 @@ export class TurnProjection {
     if (!name) return { advanced: false, busy: false };
     const pi = await this.pi();
     const root = await pi.conversation(ROOT_CONVERSATION_ID, BACKGROUND_CONTEXT);
-    let checkpoint = (await checkpointOf(this.db, name.activityId, name.participantId)) ?? 0;
-    const start = checkpoint;
+    const stored = await checkpointOf(this.db, name.activityId, name.participantId);
+    const start = stored?.lastEntryId ?? 0;
+    let checkpoint = scanStartOf(stored);
     const head = await projectionHeadOf(this.db, name.activityId, name.participantId, checkpoint);
     let turn = head.turns;
     let lastUserAt = head.lastUserAt;
@@ -106,6 +108,7 @@ export class TurnProjection {
         participantId: name.participantId,
         events,
         lastEntryId,
+        projectorVersion: page?.next === undefined ? CHAT_PROJECTOR_VERSION : CHAT_PROJECTION_SCAN_INCOMPLETE,
         at: Date.now(),
       });
       checkpoint = lastEntryId;

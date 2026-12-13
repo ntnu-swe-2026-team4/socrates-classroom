@@ -90,7 +90,6 @@ export function intermediateAssistant(entry: WindowedEntry): boolean {
   if (message?.role !== "assistant") return false;
   if (message.stopReason === undefined) return false;
   if (ANSWER_STOP_REASONS.has(message.stopReason)) return false;
-  // pi answers a toolUse message that carries no tool calls (malformed provider output ends the run)
   if (message.stopReason === "toolUse" && !message.content.some((part) => part.type === "toolCall")) {
     return false;
   }
@@ -287,8 +286,6 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     setPendingView(false);
     setBaseline(null);
     failedInputRef.current = null;
-    // The server's settled event carries the authoritative final text of this round;
-    // view-derived text is only a fallback (arbitration paths predate settled events).
     const text = finalText ?? lastAssistantText(viewRef.current);
     if (text) {
       speakAnswer(text);
@@ -391,8 +388,6 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       case "settled": {
         if (frame.operationId !== pendingRef.current) return;
         if (frame.outcome.status === "done") {
-          // The settled event may arrive before this round's entries stream in, so speak the
-          // event's authoritative text rather than whatever the view currently holds.
           completePending(frame.outcome.text.trim() || undefined);
         } else if (frame.outcome.status === "unanswered") {
           failPending("llm_unavailable");
@@ -417,10 +412,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     protocols: SOCRATES_WS_PROTOCOL,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {
-      // The socket reference lands in socketRef one layout effect after mount; the open
-      // event's own target is the only sender guaranteed to exist at this moment.
       const target = event.target;
-      // A retained view resumes incrementally from its cursor; a first connect watches the full window.
       dispatch({ type: "opened", resume: viewRef.current !== null }, (frame) => {
         if (!canSend(target)) return false;
         target.send(frame);
@@ -502,8 +494,6 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         options?.onSubmitReceipt?.();
       })
       .catch((error: unknown) => {
-        // A close-driven rejection (failAll on reconnect) is transient: the re-established
-        // watch re-arbitrates the run, so only surface errors delivered on an open socket.
         if (socket.readyState !== WebSocket.OPEN || pendingRef.current !== opId) return;
         if (pendingAutoSend.current === opId) {
           pendingAutoSend.current = null;
@@ -583,9 +573,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     if (!transcript) return;
     try {
       setTranscriptView(await transcript.loadEarlier(BACKGROUND_CONTEXT));
-    } catch {
-      /* retryable — the transcript clears its in-flight load when the loader settles */
-    }
+    } catch {}
   }
 
   async function fillGap(gap: Extract<TranscriptItem, { kind: "gap" }>) {
@@ -593,9 +581,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     if (!transcript) return;
     try {
       setTranscriptView(await transcript.fillGap(gap, BACKGROUND_CONTEXT));
-    } catch {
-      /* retryable */
-    }
+    } catch {}
   }
 
   const messages = useMemo(() => {

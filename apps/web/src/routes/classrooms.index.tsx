@@ -9,6 +9,7 @@ import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { api, ApiError } from "@/api";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
@@ -185,6 +186,7 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
         <p className="line-clamp-2 min-h-10 text-[13.5px] leading-relaxed text-ink">
           {room.current ? room.current.topicTitle : <span className="text-ink-faint">{t("classroom_no_topic")}</span>}
         </p>
+        {room.current && <TopicTranslationNotice status={room.current.translationStatus} />}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-faint">
           <span className="flex items-center gap-1">
             <Users className="size-3.5" />
@@ -244,9 +246,9 @@ function PersonalReports({ userId }: { userId: string }) {
 }
 
 function PersonalReportList({ userId }: { userId: string }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const formatDate = useFormatDate();
-  const reports = useInfiniteQuery(myReportsOptions(userId));
+  const reports = useInfiniteQuery(myReportsOptions(userId, apiLangOf(locale)));
   const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className="space-y-3">
@@ -262,6 +264,7 @@ function PersonalReportList({ userId }: { userId: string }) {
                 className="block px-4 py-3 outline-none hover:bg-paper-deep focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ember"
               >
                 <p className="break-words font-serif text-base text-ink">{report.topicTitle}</p>
+                <TopicTranslationNotice status={report.translationStatus} />
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-soft">
                   <span className="break-words">{report.classroomName}</span>
                   {report.finishedAt && <time dateTime={report.finishedAt}>{formatDate(report.finishedAt)}</time>}

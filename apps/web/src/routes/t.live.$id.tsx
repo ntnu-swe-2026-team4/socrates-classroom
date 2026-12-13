@@ -27,6 +27,7 @@ import {
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveBoard } from "@/components/LiveBoard";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
 export const Route = createFileRoute("/t/live/$id")({
   beforeLoad: async ({ context, params, location }) => {
@@ -120,6 +121,7 @@ function LivePage() {
             <p className="mt-3 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
               {topic.statement}
             </p>
+            <TopicTranslationNotice status={topic.translationStatus} />
           </Card>
         )}
 
@@ -131,7 +133,7 @@ function LivePage() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper p-5 text-sm text-ink"
             >
               <p>{t(sessionExpired ? "live_session_expired" : "live_unavailable")}</p>
-              {sessionExpired && (
+              {sessionExpired ? (
                 <Link
                   to="/login"
                   search={{ next: `/t/live/${id}` }}
@@ -139,10 +141,20 @@ function LivePage() {
                 >
                   {t("login_title")}
                 </Link>
+              ) : (
+                <Link to="/classrooms" className={buttonStyles({ variant: "outline", size: "sm" })}>
+                  {t("live_back_classrooms")}
+                </Link>
               )}
             </div>
           ) : board.data ? (
-            <LiveBoard key={id} snapshot={board.data} stale={board.isError || board.fetchStatus === "paused"} />
+            <LiveBoard
+              key={id}
+              snapshot={board.data}
+              sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
+              retrying={board.isFetching}
+              onRetry={() => void board.refetch()}
+            />
           ) : (
             <Card className="p-5 text-sm text-ink-soft">
               {board.isError ? (

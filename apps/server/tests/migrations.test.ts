@@ -729,3 +729,14 @@ describe("migration 038: usage ledger cache/reasoning columns and nullable cost 
     expect(await all(env.DB, "SELECT * FROM admin_key_usage WHERE admin_key_id = 'ak_38'")).toEqual([]);
   });
 });
+
+describe("migration 040: chat projector version (#704)", () => {
+  it("adds projector_version defaulting existing checkpoints to the previous projector", async () => {
+    await applyD1Migrations(env.DB, migrations);
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('chat_projection_checkpoints') WHERE name = 'projector_version'",
+    );
+    expect(columns).toEqual([{ name: "projector_version", notnull: 1, dflt_value: "1" }]);
+  });
+});

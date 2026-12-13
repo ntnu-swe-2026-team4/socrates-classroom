@@ -1,10 +1,28 @@
+import type { Lang } from "@socrates/contract";
 import type { SqlEntry } from "@socrates/lib";
 
-function scheduleTopicTranslations(topicId: string, retryFailed: boolean, condition?: SqlEntry): SqlEntry[] {
-  const conflict = retryFailed
-    ? `DO UPDATE SET status = 'pending', attempts = 0, available_at = excluded.available_at, last_error = NULL
-       WHERE topic_translation_jobs.status = 'failed'`
-    : "DO NOTHING";
+type Schedule =
+  | { kind: "enqueue" | "retry"; topicId: string; condition?: SqlEntry }
+  | { kind: "request"; topicIds: readonly string[]; lang: Lang };
+
+const requeue =
+  "DO UPDATE SET status = 'pending', attempts = 0, available_at = excluded.available_at, last_error = NULL";
+const onConflict = {
+  enqueue: "DO NOTHING",
+  retry: `${requeue} WHERE topic_translation_jobs.status = 'failed'`,
+  request: `${requeue} WHERE topic_translation_jobs.status = 'ready' OR
+    (topic_translation_jobs.status = 'failed' AND COALESCE(topic_translation_jobs.available_at, 0) <= excluded.available_at)`,
+};
+
+function scheduleTopicTranslations(schedule: Schedule): SqlEntry[] {
+  const scope =
+    schedule.kind === "request"
+      ? {
+          sql: "t.id IN (SELECT value FROM json_each($translationTopicIds)) AND targets.lang IN ('source', $translationLang)",
+          params: { translationTopicIds: JSON.stringify(schedule.topicIds), translationLang: schedule.lang },
+        }
+      : { sql: "t.id = $translationTopicId", params: { translationTopicId: schedule.topicId } };
+  const condition = schedule.kind === "request" ? undefined : schedule.condition;
   return [
     {
       sql: `WITH targets(lang) AS (VALUES ('source'), ('zh'), ('en'), ('es'))
@@ -12,25 +30,29 @@ function scheduleTopicTranslations(topicId: string, retryFailed: boolean, condit
       SELECT t.id, targets.lang, 'pending', $translationAt
       FROM topics t CROSS JOIN targets
       LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = targets.lang
-      WHERE t.id = $translationTopicId AND (
+      WHERE ${scope.sql} AND (
         (t.source_lang IS NULL AND targets.lang = 'source') OR
         (t.source_lang IS NOT NULL AND targets.lang != 'source' AND (
           (targets.lang != t.source_lang AND v.title IS NULL) OR
           (t.axes != '[]' AND targets.lang != COALESCE(t.axes_source_lang, t.source_lang) AND v.axes IS NULL)
         ))
       ) ${condition ? `AND (${condition.sql})` : ""}
-      ON CONFLICT (topic_id, target) ${conflict}`,
-      params: { ...condition?.params, translationTopicId: topicId, translationAt: Date.now() },
+      ON CONFLICT (topic_id, target) ${onConflict[schedule.kind]}`,
+      params: { ...condition?.params, ...scope.params, translationAt: Date.now() },
     },
   ];
 }
 
 export function enqueueTopicTranslations(topicId: string, condition?: SqlEntry): SqlEntry[] {
-  return scheduleTopicTranslations(topicId, false, condition);
+  return scheduleTopicTranslations({ kind: "enqueue", topicId, condition });
 }
 
 export function retryTopicTranslations(topicId: string, condition?: SqlEntry): SqlEntry[] {
-  return scheduleTopicTranslations(topicId, true, condition);
+  return scheduleTopicTranslations({ kind: "retry", topicId, condition });
+}
+
+export function enqueueRequestedTranslations(topicIds: readonly string[], lang: Lang): SqlEntry[] {
+  return scheduleTopicTranslations({ kind: "request", topicIds, lang });
 }
 
 export function invalidateTopicTranslations(topicId: string, condition: SqlEntry): SqlEntry[] {

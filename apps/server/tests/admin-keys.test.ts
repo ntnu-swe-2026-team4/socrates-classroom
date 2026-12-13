@@ -158,7 +158,6 @@ describe("admin BYOK credential layer (#354)", () => {
     });
     expect(deniedCatalog.status).toBe(403);
 
-    // #670: same tool-capability gate as teacher keys
     const cfKey = await createAdminKey(admin, "cloudflare-workers-ai", "cf-token-legtest01");
     const toolless = await call(
       `/api/admin/keys/${cfKey.id}/models`,
@@ -268,8 +267,6 @@ describe("teacher-key managed-disable state (#603)", () => {
 
   test("an orphan author (disabled_by without disabled_at) renders fail-closed without taking down the admin console", async () => {
     const key = await seedTeacherKey();
-    // Simulate a memberacy half-write: the orphan-author trigger is dropped only
-    // for the corruption write, then restored.
     await run(env.DB, "DROP TRIGGER teacher_keys_disable_orphan_author_update");
     await run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
       actor: "u_fx_admin",
@@ -281,8 +278,6 @@ describe("teacher-key managed-disable state (#603)", () => {
       "CREATE TRIGGER teacher_keys_disable_orphan_author_update BEFORE UPDATE ON teacher_keys WHEN NEW.disabled_by IS NOT NULL AND NEW.disabled_at IS NULL BEGIN SELECT RAISE(ABORT, 'teacher_keys.disabled_by without disabled_at'); END",
     );
 
-    // One corrupted row must not 500 the whole list nor block healthy-key
-    // mutations; the corrupted key itself renders as disabled, never enabled.
     const list = await call("/api/admin/teacher-keys", { headers: { Cookie: admin } });
     expect(list.status).toBe(200);
     const statuses = rows(await list.json());
@@ -292,8 +287,6 @@ describe("teacher-key managed-disable state (#603)", () => {
     expect(field(corrupted, "disabled")).toBe(true);
     expect(field(corrupted, "disabledAt")).toBeNull();
 
-    // The corrupted key also reads as disabled to the toggle (fail-closed), so
-    // a re-enable is a real mutation, not a "no change" no-op.
     const reenable = await call(
       `/api/admin/teacher-keys/${key.userId}/${key.provider}`,
       patchInit({ disabled: false }, admin),
@@ -311,7 +304,6 @@ describe("teacher-key managed-disable state (#603)", () => {
 
   test("the DB boundary aborts an orphan author; ON DELETE SET NULL keeps the key disabled (#603)", async () => {
     const key = await seedTeacherKey();
-    // The only illegal shape is an author without a disable timestamp.
     await expect(
       run(env.DB, "UPDATE teacher_keys SET disabled_by = $actor WHERE user_id = $uid AND provider_id = $pid", {
         actor: "u_fx_admin",
@@ -330,9 +322,6 @@ describe("teacher-key managed-disable state (#603)", () => {
       ),
     ).rejects.toThrow(/disabled_by without disabled_at/);
 
-    // Clearing only the author is legal: that is what ON DELETE SET NULL does
-    // when the author account is deleted, and the key must stay disabled —
-    // which is why the gateway enables a key on disabled_at IS NULL.
     const disabler = `u_${crypto.randomUUID()}`;
     await run(env.DB, "INSERT INTO users (id, name, lang, created_at) VALUES ($id, 'disabler', 'zh', $at)", {
       id: disabler,

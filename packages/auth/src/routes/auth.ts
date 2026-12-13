@@ -102,9 +102,6 @@ type PublishEnv = {
 
 type ParticipantDb = D1Database;
 
-/** Structural slice the composition root fans out to close live sockets.
- * Optional: the auth env slice itself carries no DO bindings — the port is
- * implemented against the composition root's full Env. */
 export interface SessionRevocationEnv {
   DB: D1Database;
   Chat?: { getByName(name: string): { disconnectMember(userId: string): Promise<void> } };
@@ -215,10 +212,6 @@ function previousImageKey(userId: string, token: string | null): string | null {
   return avatarKey(userId, token.slice("image:".length));
 }
 
-/** Single cutoff judgment for the `pending_email` claim window: a pending
- * address older than `EMAIL_CHANGE_TTL_MINUTES` is released (signup may claim
- * it) and MUST be treated as absent everywhere it surfaces — identity
- * overview, claim checks, and the promote UPDATE guard. */
 function pendingEmailOf(
   row: { pending_email: string | null; pending_email_at: string | null },
   now = Date.now(),
@@ -245,9 +238,6 @@ function publicBase(c: Ctx): string {
   return c.env.PUBLIC_BASE_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
 }
 
-/** An unverified account older than the verification TTL never proved email
- * ownership, so the address is free to claim: re-registering overwrites the
- * credentials (and bumps session_version, killing the old sessions). */
 function isStaleUnverified(row: { email_verified_at: string | null; created_at: string }): boolean {
   if (row.email_verified_at !== null) return false;
   const created = Date.parse(row.created_at);
@@ -346,10 +336,6 @@ async function failUnbind(db: ParticipantDb, userId: string, method: "email" | O
   fail(decision.kind === "identity_not_found" ? 404 : 409, decision.kind);
 }
 
-/** Unbind must rotate the session to the bumped version before reissuing the
- * reauth window against that same version; this helper is the only way the
- * pair is issued, and the version always comes from the persisted account
- * row (requireAccountState), never a defaulted read. */
 async function resumeSessionWithReauth(c: Ctx, user: User, expiresAt: number): Promise<void> {
   const state = await requireAccountState(c.env.DB, user.id);
   await resumeSession(c, user, state.version);
@@ -777,8 +763,6 @@ export function authRoutes(ports: IdentityPorts) {
       queueVerificationMail(c, { id, email: input.email, lang: langOf(c) });
       const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
       await ports.ensureParticipant(c.env.DB, classroom.current_activity_id, user, at);
-      // startSession reads the version fresh from the account row (after the
-      // takeover bump), so a concurrent bump can never invalidate the token.
       if ((await startSession(c, user)).kind === "user_missing") fail(500, "internal_error");
       return c.json(user);
     })
@@ -1069,9 +1053,6 @@ export function authRoutes(ports: IdentityPorts) {
         if (!updated.meta.changes) await failUnbind(c.env.DB, user.id, method);
         else await ports.revokeUserSessions(c.env, user.id);
       } else {
-        // One atomic batch, both statements gated by the same pre-delete
-        // guard: a refused unbind bumps nothing, and a successful one can
-        // never leave the session-version bump behind if the batch aborts.
         const results = await batch(c.env.DB, [
           {
             sql: `UPDATE users SET session_version = session_version + 1 WHERE id = $id AND ${OAUTH_UNBIND_ALLOWED}`,

@@ -7,6 +7,7 @@ const REPO_ROOT = join(import.meta.dirname, "../../../../../");
 const WALK_ROOTS = ["apps", "packages"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public"]);
 const LINTABLE_EXTENSIONS = /\.(ts|tsx|js|jsx|css|json|jsonc|yml|yaml)$/;
+const NON_MODULE_EXTENSIONS = /\.(d\.ts|css|json|jsonc|yml|yaml|sql)$/;
 
 const WHITELIST_PATHS: ReadonlyArray<readonly [string, string]> = [
   ["apps/web/src/components/AdminProviderKeys.tsx", "lint/a11y/useKeyWithClickEvents"],
@@ -26,14 +27,14 @@ const WHITELIST_PATHS: ReadonlyArray<readonly [string, string]> = [
 const SUPPRESSION_PATTERN =
   /biome-ignore(?:-all|-start|-end)?\s+((?:lint|assist|syntax)\/[a-z0-9]+\/[a-zA-Z]+(?:\([^)]*\))?)/g;
 
-function walk(dir: string): string[] {
+function walk(dir: string, extensions: RegExp): string[] {
   const paths: string[] = [];
   for (const name of readdirSync(dir)) {
     if (SKIP_DIRS.has(name)) continue;
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      paths.push(...walk(path));
-    } else if (LINTABLE_EXTENSIONS.test(name)) {
+      paths.push(...walk(path, extensions));
+    } else if (extensions.test(name)) {
       paths.push(path);
     }
   }
@@ -43,7 +44,7 @@ function walk(dir: string): string[] {
 test("#293 step 3: biome-ignore suppressions are frozen to the whitelist — adding or removing one MUST edit this test", () => {
   const found: string[] = [];
   for (const root of WALK_ROOTS) {
-    for (const path of walk(join(REPO_ROOT, root))) {
+    for (const path of walk(join(REPO_ROOT, root), LINTABLE_EXTENSIONS)) {
       for (const line of readFileSync(path, "utf-8").split("\n")) {
         for (const match of line.matchAll(SUPPRESSION_PATTERN)) {
           found.push(`${path.slice(REPO_ROOT.length).replace(/\\/g, "/")}: ${match[1]}`);
@@ -62,3 +63,49 @@ test("#293 step 3: biome-ignore suppressions are frozen to the whitelist — add
     expected.sort(byCodeUnit),
   );
 });
+
+test("#703: non-Biome surfaces (.d.ts/.css/.json/.jsonc/.yml/.yaml/.sql) carry zero comment lines — adding one MUST edit this test", () => {
+  const offenders: string[] = [];
+  for (const root of WALK_ROOTS) {
+    for (const path of walk(join(REPO_ROOT, root), NON_MODULE_EXTENSIONS)) {
+      const numbered = commentLineNumbers(readFileSync(path, "utf-8").split("\n"), path);
+      if (numbered.length > 0) {
+        offenders.push(`${path.slice(REPO_ROOT.length).replace(/\\/g, "/")}: ${numbered.join(", ")}`);
+      }
+    }
+  }
+  expect(
+    offenders,
+    "comments on non-Biome surfaces violate the AGENTS.md no-comments rule; record rationale in docs, PRs, or issues instead",
+  ).toEqual([]);
+});
+
+function commentLineNumbers(lines: readonly string[], path: string): number[] {
+  const hits: number[] = [];
+  let inBlock = false;
+  for (const [index, line] of lines.entries()) {
+    if (/\.ya?ml$/.test(path)) {
+      if (/^\s*#/.test(line)) hits.push(index + 1);
+      continue;
+    }
+    if (/\.sql$/.test(path)) {
+      if (/^\s*--/.test(line)) hits.push(index + 1);
+      continue;
+    }
+    if (inBlock) {
+      hits.push(index + 1);
+      if (line.includes("*/")) inBlock = false;
+      continue;
+    }
+    if (/^\s*\/\/\s*biome-ignore/.test(line)) continue;
+    if (/^\s*\/\//.test(line)) {
+      hits.push(index + 1);
+      continue;
+    }
+    if (/^\s*\/\*/.test(line)) {
+      hits.push(index + 1);
+      if (!line.includes("*/")) inBlock = true;
+    }
+  }
+  return hits;
+}
