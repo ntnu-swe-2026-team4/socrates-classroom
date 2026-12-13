@@ -90,6 +90,7 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
+  await expect(row).toContainText(uiText("live_tone_none"));
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
