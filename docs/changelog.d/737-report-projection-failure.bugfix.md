@@ -1,0 +1,1 @@
+- 報告管線投影失敗 fail-loud：projection drain 或 transcript 讀取失敗時，transcripts step 以原錯誤大聲失敗並終止報告生成，不再以 stale／partial transcript 餵報告；startReport 在 REPORT_WORKFLOW.create 失敗時以 run_episode CAS 把保留列回收為 failed 並重拋原錯誤，不留孤兒 pending 列（#737）
