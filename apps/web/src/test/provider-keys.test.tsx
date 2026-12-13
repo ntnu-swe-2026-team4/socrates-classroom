@@ -21,16 +21,21 @@ const calls = vi.hoisted(() => ({
   listTeacherKeys: vi.fn(),
 }));
 
-vi.mock("@/api", () => ({
-  api: {
-    listTeacherKeys: calls.listTeacherKeys,
-    listKeyProviders: vi.fn().mockResolvedValue([]),
-    deleteTeacherKey: calls.deleteTeacherKey,
-    deleteTeacherKeyModel: calls.deleteTeacherKeyModel,
-    orderTeacherKeys: calls.orderTeacherKeys,
-    orderTeacherKeyModels: calls.orderTeacherKeyModels,
-    putTeacherKeyProviderLimit: calls.putTeacherKeyProviderLimit,
-    putTeacherKeyMonthlyQuota: calls.putTeacherKeyMonthlyQuota,
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  client: {
+    teacherKeys: {
+      list: calls.listTeacherKeys,
+      providers: vi.fn().mockResolvedValue([]),
+      remove: calls.deleteTeacherKey,
+      modelRemove: calls.deleteTeacherKeyModel,
+      order: calls.orderTeacherKeys,
+      providerModelsOrder: calls.orderTeacherKeyModels,
+      upsert: (input: { provider: string; maxConcurrency?: number | null; monthlyQuotaUsd?: number | null }) =>
+        "monthlyQuotaUsd" in input
+          ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
+          : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
+    },
   },
 }));
 
@@ -101,7 +106,7 @@ test("deleting a provider asks for confirmation and only then calls the API", as
   expect(screen.getByRole("alertdialog")).toBeTruthy();
   expect(calls.deleteTeacherKey).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  await waitFor(() => expect(calls.deleteTeacherKey).toHaveBeenCalledWith("openrouter"));
+  await waitFor(() => expect(calls.deleteTeacherKey).toHaveBeenCalledWith({ provider: "openrouter" }));
 });
 
 test("canceling the provider delete leaves the row untouched", async () => {
@@ -120,7 +125,9 @@ test("removing a model entry asks for confirmation and names the model", async (
   expect(screen.getByRole("alertdialog")).toBeTruthy();
   expect(calls.deleteTeacherKeyModel).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  await waitFor(() => expect(calls.deleteTeacherKeyModel).toHaveBeenCalledWith("openrouter", "z-ai/glm-4.7-flash"));
+  await waitFor(() =>
+    expect(calls.deleteTeacherKeyModel).toHaveBeenCalledWith({ provider: "openrouter", model: "z-ai/glm-4.7-flash" }),
+  );
 });
 
 test("saving an invalid concurrency limit shows an inline error and keeps the editor open", async () => {
@@ -170,13 +177,17 @@ async function renderOrderedKeys() {
 test("Alt+ArrowDown on a handle persists the new provider order", async () => {
   await renderOrderedKeys();
   fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, key: "ArrowDown" });
-  await waitFor(() => expect(calls.orderTeacherKeys).toHaveBeenCalledWith(["deepseek", "openrouter", "kimi"]));
+  await waitFor(() =>
+    expect(calls.orderTeacherKeys).toHaveBeenCalledWith({ providers: ["deepseek", "openrouter", "kimi"] }),
+  );
 });
 
 test("Alt+Shift+ArrowDown sends the provider to the bottom", async () => {
   await renderOrderedKeys();
   fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, shiftKey: true, key: "ArrowDown" });
-  await waitFor(() => expect(calls.orderTeacherKeys).toHaveBeenCalledWith(["deepseek", "kimi", "openrouter"]));
+  await waitFor(() =>
+    expect(calls.orderTeacherKeys).toHaveBeenCalledWith({ providers: ["deepseek", "kimi", "openrouter"] }),
+  );
 });
 
 test("a pointer drag past the threshold commits the drop exactly once", async () => {
@@ -186,7 +197,7 @@ test("a pointer drag past the threshold commits the drop exactly once", async ()
   fireEvent.pointerMove(handle, { pointerId: 7, clientX: 8, clientY: 70 });
   fireEvent.pointerUp(handle, { pointerId: 7 });
   await waitFor(() => expect(calls.orderTeacherKeys).toHaveBeenCalledTimes(1));
-  expect(calls.orderTeacherKeys).toHaveBeenCalledWith(["deepseek", "kimi", "openrouter"]);
+  expect(calls.orderTeacherKeys).toHaveBeenCalledWith({ providers: ["deepseek", "kimi", "openrouter"] });
 });
 
 test("a scrolled list keeps the pointer displacement 1:1 with the dragged row", async () => {
@@ -264,6 +275,9 @@ test("model entries reorder through the same handle semantics", async () => {
     { altKey: true, key: "ArrowDown" },
   );
   await waitFor(() =>
-    expect(calls.orderTeacherKeyModels).toHaveBeenCalledWith("openrouter", ["z-ai/glm-4.6", "z-ai/glm-4.7-flash"]),
+    expect(calls.orderTeacherKeyModels).toHaveBeenCalledWith({
+      provider: "openrouter",
+      models: ["z-ai/glm-4.6", "z-ai/glm-4.7-flash"],
+    }),
   );
 });

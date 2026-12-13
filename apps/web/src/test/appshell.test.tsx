@@ -6,11 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AppShell } from "@/components/AppShell";
-import { api } from "@/api";
+import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { startTour } from "@/lib/tour";
-import { SESSION_SIGNAL_KEY } from "@/api/http";
 import { viewpointKey } from "@/lib/viewpoint";
 import { resetAccountLocaleAdoption } from "@/lib/profile";
 import { setLocale } from "@/i18n";
@@ -18,15 +17,35 @@ import type { User } from "@socrates/contract";
 
 const calls = vi.hoisted(() => ({
   me: vi.fn(),
+  resend: vi.fn().mockResolvedValue(undefined),
   logout: vi.fn().mockResolvedValue(undefined),
   navigate: vi.fn().mockResolvedValue(undefined),
   pathname: "/report/activity-1",
 }));
-
-vi.mock("@/api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/api")>();
-  return { ...actual, api: { ...actual.api, me: calls.me, logout: calls.logout } };
+vi.mock("@/api/client", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/api/client")>();
+  const overrides: Record<string, Record<string | symbol, unknown>> = {
+    me: { get: calls.me },
+    auth: { emailVerifyResend: calls.resend },
+  };
+  const clientProxy = new Proxy(real.client, {
+    get(target, prop) {
+      const override = typeof prop === "string" ? overrides[prop] : undefined;
+      if (override === undefined) return Reflect.get(target, prop);
+      return new Proxy(Reflect.get(target, prop), {
+        get(sub, subProp) {
+          if (subProp in override) return override[subProp];
+          return Reflect.get(sub, subProp);
+        },
+      });
+    },
+  });
+  return { ...real, client: clientProxy };
 });
+vi.mock("@/api/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/session")>()),
+  logout: calls.logout,
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, onClick }: { children: ReactNode; to?: string; onClick?: () => void }) => (
     <a href={to ?? "#"} onClick={onClick}>
@@ -86,6 +105,7 @@ test("opening the rail bell shows notices and clears the unread count through th
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = fetchUrl(input);
     const resolved = await fetchInit(input, init);
+    console.log("FETCH", path);
     if (path === "/api/notifications") return Response.json({ items: [notice], unread });
     if (path === "/api/notifications/seen" && resolved.method === "POST") {
       unread = 0;
@@ -353,12 +373,12 @@ test("#437: an unverified account is gated out of the shell with resend and logo
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     expect(screen.queryByText("page")).toBeNull();
 
-    const resend = vi.spyOn(api, "resendEmailVerification").mockResolvedValue(undefined);
+    const resend = calls.resend;
     await user.click(screen.getByRole("button", { name: "Resend verification email" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Resent" })).toBeTruthy());
     expect(resend).toHaveBeenCalledTimes(1);
 
-    resend.mockRejectedValue(new Error("rate limited"));
+    calls.resend.mockRejectedValue(new Error("rate limited"));
     await user.click(screen.getByRole("button", { name: "Resent" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
 
