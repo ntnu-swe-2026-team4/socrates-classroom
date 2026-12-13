@@ -202,12 +202,6 @@ export class Chat extends DurableObject<DialogueEnv> {
     });
   }
 
-  /**
-   * The only identity source: the edge-injected principal, already verified
-   * against cookies and classroom rows in the Worker. The DO just binds the
-   * grant to its own thread name — a mismatched or missing principal is
-   * anonymous, never trusted.
-   */
   private principalOf(request: Request): SocketIdentity | null {
     const name = parseChatThreadName(this.ctx.id.name);
     if (!name) return null;

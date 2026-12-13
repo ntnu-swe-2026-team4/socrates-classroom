@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { activityOptions, classroomsOptions, reportOptions } from "@/api/queries";
+import { activityOptions, classroomsOptions, reportOptions, reportScopeOptions } from "@/api/queries";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +14,7 @@ import {
 import { meOf } from "@/api/me";
 import { ApiError } from "@/api";
 import { StanceConstellation } from "@/components/StanceConstellation";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, useI18n, useT } from "@/i18n";
@@ -39,7 +40,7 @@ function ReportPage() {
   const [exportError, setExportError] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
   const savingVisibility = useIsMutating({ mutationKey: ["engagement-visibility", id] }) > 0;
-  const report = useQuery(reportOptions(id));
+  const report = useQuery(reportOptions(id, apiLangOf(locale)));
   const failed = report.data?.status === "failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
   const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: failed });
@@ -120,6 +121,7 @@ function ReportPage() {
         <div>
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("report_title")}</h1>
           <p className="mt-1 text-[13px] text-ink-faint">{data.topicTitle}</p>
+          <TopicTranslationNotice status={data.translationStatus} />
         </div>
         {isTeacherView && (
           <Segmented
@@ -313,15 +315,18 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
     mutationKey: ["engagement-visibility", activityId],
     mutationFn: (next: EngagementVisibility) => api.setEngagementVisibility(activityId, next),
     onSuccess: (saved) =>
-      queryClient.setQueryData<ReportStatusResponse>(reportOptions(activityId).queryKey, (current) => {
-        if (current?.status === "ready" && current.report.role === "teacher") {
-          return { ...current, report: { ...current.report, engagementVisibility: saved } };
-        }
-        if (current?.status === "partial" && current.report.role === "teacher") {
-          return { ...current, report: { ...current.report, engagementVisibility: saved } };
-        }
-        return current;
-      }),
+      queryClient.setQueriesData<ReportStatusResponse>(
+        { queryKey: reportScopeOptions(activityId).queryKey },
+        (current) => {
+          if (current?.status === "ready" && current.report.role === "teacher") {
+            return { ...current, report: { ...current.report, engagementVisibility: saved } };
+          }
+          if (current?.status === "partial" && current.report.role === "teacher") {
+            return { ...current, report: { ...current.report, engagementVisibility: saved } };
+          }
+          return current;
+        },
+      ),
   });
   const shown = save.isPending && save.variables ? save.variables : visibility;
   const toggle = (patch: Partial<EngagementVisibility>) => {

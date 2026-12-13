@@ -13,7 +13,7 @@ import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunit
 import { QrBlock, absoluteUrl } from "@/components/QrBlock";
 import { Button, ConfirmDialog, Field } from "@/components/ui";
 import { useNow } from "@/hooks/useSubscription";
-import { useFormatDate, useT } from "@/i18n";
+import { apiLangOf, useFormatDate, useI18n, useT } from "@/i18n";
 import { inviteScopeLabels, isClassroomInviteScope } from "@/lib/classroomInvite";
 
 const selectStyle =
@@ -207,7 +207,7 @@ function ClassroomJoinCode({
 }
 
 function ClassroomInvites({ id }: { id: string }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const formatDate = useFormatDate();
   const now = useNow(30_000);
   const client = useQueryClient();
@@ -218,7 +218,10 @@ function ClassroomInvites({ id }: { id: string }) {
   const [revoking, setRevoking] = useState<string | null>(null);
   const options = classroomInvitesOptions(id);
   const invites = useInfiniteQuery(options);
-  const activities = useInfiniteQuery({ ...classroomActivitiesOptions(id), enabled: scope !== "classroom" });
+  const activities = useInfiniteQuery({
+    ...classroomActivitiesOptions(id, apiLangOf(locale)),
+    enabled: scope !== "classroom",
+  });
   const openActivities =
     activities.data?.pages
       .flatMap((page) => page.items)

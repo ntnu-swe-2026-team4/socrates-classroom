@@ -1,5 +1,6 @@
 import {
   type ActivityLive,
+  CHAT_PROJECTOR_VERSION,
   LiveFlagSchema,
   type LiveFlag,
   LiveToneSchema,
@@ -35,14 +36,13 @@ export function studentLiveStatusOf(
   return now - lastActiveAt < LIVE_ACTIVE_WINDOW_MS ? "active" : "idle";
 }
 
-export function backfillTargets(students: readonly StudentLive[], bucket: number, limit: number): StudentLive[] {
-  const pending = students.filter((student) => student.status === "unknown");
+export function backfillTargets<T>(pending: readonly T[], bucket: number, limit: number): T[] {
   if (pending.length === 0 || limit <= 0) return [];
   const offset = (bucket * limit) % pending.length;
-  const selected: StudentLive[] = [];
+  const selected: T[] = [];
   for (let index = 0; index < Math.min(limit, pending.length); index++) {
     const target = pending[(offset + index) % pending.length];
-    if (target) selected.push(target);
+    if (target !== undefined) selected.push(target);
   }
   return selected;
 }
@@ -105,17 +105,23 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
 
 interface SnapshotRow extends EventRow {
   checkpoint: number | null;
+  projector_version: number | null;
   display_name: string;
   participant_kind: string | null;
   finished_at: string | null;
   live_projection_legacy: number;
 }
 
-export async function activityLiveSnapshot(db: Db, activityId: string): Promise<ActivityLive | null> {
+export interface LiveSnapshot {
+  live: ActivityLive;
+  reproject: string[];
+}
+
+export async function activityLiveSnapshot(db: Db, activityId: string): Promise<LiveSnapshot | null> {
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
-            c.last_entry_id AS checkpoint,
+            c.last_entry_id AS checkpoint, c.projector_version,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
@@ -132,7 +138,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const students: StudentLive[] = [];
   const grouped = new Map<
     string,
-    { name: string; kind: "member" | "guest"; checkpoint: number | null; legacy: number; events: EventRow[] }
+    {
+      name: string;
+      kind: "member" | "guest";
+      checkpoint: number | null;
+      projectorVersion: number | null;
+      legacy: number;
+      events: EventRow[];
+    }
   >();
   for (const row of rows) {
     if (row.participant_id === null) continue;
@@ -145,12 +158,17 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       name: row.display_name,
       kind: row.participant_kind === "guest" ? "guest" : "member",
       checkpoint: row.checkpoint,
+      projectorVersion: row.projector_version,
       legacy: row.live_projection_legacy,
       events: [row],
     });
   }
+  const reproject: string[] = [];
   for (const [participantId, entry] of grouped) {
+    if (entry.projectorVersion !== null && entry.projectorVersion < CHAT_PROJECTOR_VERSION)
+      reproject.push(participantId);
     if (entry.checkpoint === null && entry.legacy === 1) {
+      reproject.push(participantId);
       students.push({
         id: participantId,
         name: entry.name,
@@ -179,7 +197,9 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       tone: derived.tone,
     });
   }
-  return finishedAt === null
-    ? { activityId, status: "active", finishedAt: null, asOf, students }
-    : { activityId, status: "finished", finishedAt, asOf, students };
+  const live: ActivityLive =
+    finishedAt === null
+      ? { activityId, status: "active", finishedAt: null, asOf, students }
+      : { activityId, status: "finished", finishedAt, asOf, students };
+  return { live, reproject };
 }

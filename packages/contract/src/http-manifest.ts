@@ -170,6 +170,7 @@ const ListedActivitySchema = z.object({
   id: z.string(),
   mode: z.enum(["live", "test"]),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   createdAt: z.string(),
   finishedAt: z.string().nullable(),
 });
@@ -222,6 +223,7 @@ const StudentReportSummarySchema = z.object({
   classroomId: z.string(),
   classroomName: z.string(),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   finishedAt: z.string().nullable(),
 });
 const StudentReportListPageSchema = page(StudentReportSummarySchema);

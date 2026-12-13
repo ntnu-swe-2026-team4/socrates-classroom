@@ -137,7 +137,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
   });
 
   it("a post-expiry error re-opens from the healthy branch (old behavior preserved)", () => {
-    // expiry only affects reads (inCooldownState), never the stored state: the machine has no timer
     const cooled = { kind: "cooling" as const, failures: 5, failureClass: "general" as const, until: 1_000 };
     const next = transitionCooldown(cooled, at(70_000));
     expect(next).toEqual({ kind: "cooling", failures: 6, failureClass: "general", until: 70_000 + 120_000 });
@@ -151,7 +150,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
       ledger.begin(key);
       ledger.settle(key, "general");
     }
-    // lease swept by the TTL alarm: the slot is reclaimed without a settle call
     ledger.record(key);
     ledger.begin(key);
     ledger.end(key);
@@ -694,7 +692,6 @@ describe("dialogue run fallback members (endpoint wiring)", () => {
     const endpoint = createEndpoint(portsOf(fakeEnv({ AI: fakeAi })));
     const model = endpoint.models.getModel("cloudflare", "@cf/zai-org/glm-5.3");
     expect(model).toBeDefined();
-    // agents' MODEL_OPTIONS symbol: fallback members are bound on the model object
     const OPTIONS = Symbol.for("agents.models.pi-ai.options");
     const options = symbolValue<{ fallback?: string[] }>(must(model, "workers-ai model"), OPTIONS);
     expect(options?.fallback).toEqual(["@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/zai-org/glm-4.7-flash"]);
@@ -719,9 +716,15 @@ describe("gateway schema (availability reference validation — typos fail fast 
     voice: { stt: "@cf/openai/whisper-large-v3-turbo", tts: "@cf/myshell-ai/melotts" },
     report: {
       studentAttempts: 2,
+      classAttempts: 2,
       alarmAttempts: 3,
       alarmBackoffMs: 4000,
       alarmTimeoutMs: 300000,
+      callTimeoutMs: 600000,
+      runTimeoutMs: 1800000,
+      stepTimeoutMs: 900000,
+      cleanupGraceMs: 30000,
+      finalizeTimeoutMs: 60000,
       pseudonymPrefix: "學生",
       axes: "both",
     },
@@ -737,6 +740,16 @@ describe("gateway schema (availability reference validation — typos fail fast 
       defaults: { availability: [{ provider: "typo-name", credential: "platform", maxConcurrency: 1, priority: 1 }] },
     });
     expect(result.success).toBe(false);
+  });
+
+  it.each([
+    { callTimeoutMs: 1_000_000, stepTimeoutMs: 900_000, runTimeoutMs: 1_800_000 },
+    { callTimeoutMs: 600_000, stepTimeoutMs: 1_900_000, runTimeoutMs: 1_800_000 },
+  ])("rejects report budgets that invert their containment: %j", async (budgets) => {
+    const { GatewayConfigSchema } = await import("@socrates/gateway/gateway/gateway-schema");
+    const config = { ...base, report: { ...base.report, ...budgets }, defaults: { availability: [] } };
+    expect(GatewayConfigSchema.safeParse({ ...config, report: base.report }).success).toBe(true);
+    expect(GatewayConfigSchema.safeParse(config).success).toBe(false);
   });
 
   it("reference to a model the provider does not offer → parse rejects", async () => {
@@ -1055,7 +1068,6 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP - 1 });
 
     now += LEDGER_TOMBSTONE_TTL_MS + 1;
-    // tombstone age purge is lazy housekeeping: no alarm of its own, it runs on the next RPC
     expect(await runDurableObjectAlarm(stub)).toBe(false);
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
     expect(await stub.status(key)).toMatchObject({ leases: 1, tombstones: 0 });

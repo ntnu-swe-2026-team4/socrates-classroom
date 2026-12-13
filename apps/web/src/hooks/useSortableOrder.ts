@@ -63,11 +63,6 @@ const releaseRow = (node: HTMLElement) => {
   node.style.boxShadow = "";
 };
 
-/**
- * magpie dragRows geometry: the pressed row follows the pointer as a
- * transform while passed rows shift by one row height; the destination comes
- * from midpoint crossing with endpoint overrides at the clamped top/bottom.
- */
 const paint = (drag: DragSession, pointerY: number) => {
   const boxes = drag.rows.map((row) => ({
     node: row.node,
@@ -121,13 +116,6 @@ const release = (drag: DragSession) => {
   for (const row of drag.rows) releaseRow(row.node);
 };
 
-/**
- * Shared pointer-capture row sorter ported from magpie's `dragRows`
- * (yetone/magpie, internal/gui/assets/app.js). Commit happens exactly once on
- * pointerup and only when the destination differs from the origin; saves are
- * optimistic, roll back on failure, and a sequence counter keeps an older
- * in-flight save from clobbering a newer move.
- */
 export function useSortableOrder({ ids, save, onError }: SortableOrderOptions) {
   const [pending, setPending] = useState<{ base: string[]; next: string[] } | null>(null);
   const session = useRef<DragSession | null>(null);
@@ -178,10 +166,7 @@ export function useSortableOrder({ ids, save, onError }: SortableOrderOptions) {
       };
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // synthetic or inactive pointers have nothing to capture; the drag
-        // then only tracks while the pointer stays over the handle
-      }
+      } catch {}
     },
     onPointerMove: (event) => {
       const drag = session.current;

@@ -9,7 +9,7 @@ import {
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
 } from "@socrates/contract";
-import { all, batch, one, run } from "@socrates/lib";
+import { all, one, run } from "@socrates/lib";
 import {
   enforceIpLimit,
   fail,
@@ -26,19 +26,27 @@ import {
 import type { AppEnv } from "../env";
 import type { ClassroomEnv } from "../env";
 import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
   type ActivityRow,
+  type ActivityTopicRow,
+  activityTopicFields,
+  activityTopicTitle,
   activityAccess,
   activityAccessOf,
   activityOf,
   classroomAccess,
   ensureParticipant,
   participantOf,
+  localizedTopicOf,
   topicOf,
 } from "../services/members";
+import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import { publishClassroom } from "../classroom-events";
 import { startReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 
@@ -131,7 +139,7 @@ export function activityRoutes() {
         if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");
         self = slot;
       }
-      const topic = await topicOf(c.env.DB, activity.topic_id, langOf(c));
+      const topic = await localizedTopicOf(c, activity.topic_id);
       const info = {
         id: activity.id,
         classroomId: classroom.id,
@@ -154,19 +162,17 @@ export function activityRoutes() {
       if (activity.mode !== "live") fail(409, "conflict");
       const snapshot = await activityLiveSnapshot(c.env.DB, activity.id);
       if (!snapshot) fail(404, "not_found");
-      if (snapshot.status === "active") {
-        const selected = backfillTargets(
-          snapshot.students,
-          Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-          LIVE_BACKFILL_PER_POLL,
+      const selected = backfillTargets(
+        snapshot.reproject,
+        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+        LIVE_BACKFILL_PER_POLL,
+      );
+      if (selected.length) {
+        c.executionCtx.waitUntil(
+          Promise.allSettled(selected.map((id) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
         );
-        if (selected.length) {
-          c.executionCtx.waitUntil(
-            Promise.allSettled(selected.map(({ id }) => c.env.Chat.getByName(`${activity.id}:${id}`).projectAll())),
-          );
-        }
       }
-      return c.json(snapshot);
+      return c.json(snapshot.live);
     })
     .get("/activities/:id/slots", async (c) => {
       const user = requireUser(c);
@@ -195,8 +201,6 @@ export function activityRoutes() {
       );
       const taken = existing?.n ?? 0;
       if (taken + input.count > ACTIVITY_SLOT_MAX) fail(409, "conflict");
-      const label = SLOT_NAME[langOf(c)];
-      const at = nowIso();
       const used = new Set(
         (
           await all<{ display_name: string }>(
@@ -206,31 +210,17 @@ export function activityRoutes() {
           )
         ).map((row) => row.display_name),
       );
-      let next = taken + 1;
+      const names = slotNames(SLOT_NAME[langOf(c)], taken, used, input.count);
+      let inserted: boolean;
       try {
-        await batch(
-          c.env.DB,
-          Array.from({ length: input.count }, (_unused, index) => {
-            while (used.has(`${label} ${next}`)) next++;
-            const name = `${label} ${next}`;
-            used.add(name);
-            next++;
-            return {
-              sql: `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
-                    SELECT $aid, $pid, $uid, 'teacher', $name, $at, $at
-                    WHERE (SELECT COUNT(*) FROM activity_participants
-                           WHERE activity_id = $aid AND kind = 'teacher') < $room`,
-              params: {
-                aid: activity.id,
-                pid: newId("p_"),
-                uid: user.id,
-                name,
-                at,
-                room: ACTIVITY_SLOT_MAX - taken - index,
-              },
-            };
-          }),
-        );
+        inserted = await insertSlots(c.env.DB, {
+          activityId: activity.id,
+          userId: user.id,
+          ids: names.map(() => newId("p_")),
+          names,
+          taken,
+          at: nowIso(),
+        });
       } catch (error) {
         const stolen = uniqueViolationColumns(error).some(
           ([table, column]) => table === "activity_participants" && column === "display_name",
@@ -238,12 +228,7 @@ export function activityRoutes() {
         if (stolen) fail(409, "name_taken");
         throw error;
       }
-      const created = await one<{ n: number }>(
-        c.env.DB,
-        "SELECT COUNT(*) AS n FROM activity_participants WHERE activity_id = $aid AND kind = 'teacher'",
-        { aid: activity.id },
-      );
-      if ((created?.n ?? 0) !== taken + input.count) fail(409, "conflict");
+      if (!inserted) fail(409, "conflict");
       return c.json(await slotsPayload(c.env, c.executionCtx, activity.id), 201);
     })
     .post("/activities/:id/finish", async (c) => {
@@ -294,22 +279,26 @@ export function activityRoutes() {
     })
     .get("/me/reports", guardUser(), validateQuery(ClassroomPageQuerySchema), async (c) => {
       const user = requireUser(c);
+      const translations = topicTranslationsFor(c);
       const page = await fetchPage(
         (limit, at, after) =>
-          all<{
-            id: string;
-            classroom_id: string;
-            classroom_name: string;
-            topic_title: string;
-            finished_at: string | null;
-            report_created_at: string;
-          }>(
+          all<
+            ActivityTopicRow & {
+              id: string;
+              classroom_id: string;
+              classroom_name: string;
+              topic_id: string;
+              finished_at: string | null;
+              report_created_at: string;
+            }
+          >(
             c.env.DB,
-            `SELECT a.id, a.classroom_id, c.name AS classroom_name, t.title AS topic_title, a.finished_at, r.created_at AS report_created_at
+            `SELECT a.id, a.classroom_id, c.name AS classroom_name, a.topic_id, ${ACTIVITY_TOPIC_COLUMNS}, a.finished_at, r.created_at AS report_created_at
              FROM activity_participants p
              JOIN activities a ON a.id = p.activity_id
              JOIN classrooms c ON c.id = a.classroom_id
              JOIN topics t ON t.id = a.topic_id
+             ${ACTIVITY_TOPIC_JOINS}
              JOIN reports r ON r.activity_id = a.id
              WHERE p.user_id = $uid AND a.mode = 'live' AND r.status IN ('partial', 'ready')
                AND ($at IS NULL OR (r.created_at, a.id) < ($at, $after))
@@ -322,7 +311,7 @@ export function activityRoutes() {
                         END)
                            WHERE key = p.id)
              GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
-            { uid: user.id, at, after, limit },
+            { uid: user.id, lang: translations.lang, at, after, limit },
           ),
         c.req.valid("query"),
         (row) => [row.report_created_at, row.id],
@@ -330,10 +319,11 @@ export function activityRoutes() {
           activityId: row.id,
           classroomId: row.classroom_id,
           classroomName: row.classroom_name,
-          topicTitle: row.topic_title,
+          ...activityTopicFields(row, row.topic_id, translations),
           finishedAt: row.finished_at,
         }),
       );
+      await translations.start();
       return c.json(page);
     })
     .get("/activities/:id/report", async (c) => {
@@ -372,8 +362,10 @@ export function activityRoutes() {
       if (row.status === "failed") {
         return c.json({ status: "failed", error: { code: "generation_failed" } });
       }
-      const topic = await topicOf(c.env.DB, activity.topic_id);
-      const context = { topicTitle: topic.title, engagementVisibility: engagementVisibilityOf(activity) };
+      const context = async () => ({
+        ...(await activityTopicTitle(c, activity.topic_id)),
+        engagementVisibility: engagementVisibilityOf(activity),
+      });
       const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
       const students = storedReport(row.student_reports, StoredStudentReportsCodec);
       if (isTeacher) {
@@ -388,7 +380,7 @@ export function activityRoutes() {
         const participantKinds = new Map<string, ParticipantKindValue>(
           participantRows.map((entry) => [entry.id, entry.kind]),
         );
-        const report = toApiTeacherReport(teacher, students, { ...context, participantKinds });
+        const report = toApiTeacherReport(teacher, students, { ...(await context()), participantKinds });
         if (row.status !== "partial" && report.classReport !== null) {
           return c.json({ status: "ready" as const, report });
         }
@@ -397,6 +389,6 @@ export function activityRoutes() {
       if (!students) return c.json({ status: "failed" as const, error: { code: "corrupted_report" as const } });
       const own = owned.find(({ id }) => students[id] !== undefined);
       if (!own) fail(404, "not_found");
-      return c.json({ status: "ready" as const, report: toApiStudentReport(own.id, students, context) });
+      return c.json({ status: "ready" as const, report: toApiStudentReport(own.id, students, await context()) });
     });
 }
