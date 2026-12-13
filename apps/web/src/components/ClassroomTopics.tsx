@@ -128,60 +128,28 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   const [direction, setDirection] = useState("");
   const [candidateId, setCandidateId] = useState<string | null>(null);
   const [customSourceLang, setCustomSourceLang] = useState<Lang>();
-  const [customAxes, setCustomAxes] = useState<AxisDraft[]>([]);
-  const [generatedAxes, setGeneratedAxes] = useState<AxisDraft[]>([]);
-  const [customAxesLang, setCustomAxesLang] = useState<Lang>();
-  const [generatedAxesLang, setGeneratedAxesLang] = useState<Lang>();
-  const config = useQuery(clientConfigOptions);
-  const policy = config.data?.reportAxes;
   const clearFeedback = () => {
     if (create.isSuccess) create.reset();
   };
-  const axes = source === "custom" ? customAxes : generatedAxes;
-  const setAxes = source === "custom" ? setCustomAxes : setGeneratedAxes;
   const sourceLang = customSourceLang ?? language;
-  const axesLang = source === "custom" ? (customAxesLang ?? sourceLang) : (generatedAxesLang ?? language);
-  const setAxesLang = source === "custom" ? setCustomAxesLang : setGeneratedAxesLang;
   const generated = useMutation({ mutationFn: () => client.topics.generate({ direction }) });
   const candidate = generated.data?.find(({ id }) => id === candidateId);
   const create = useMutation({
-    mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) => {
-      const topicAxes = policy === "ai" ? [] : axesOf(axes);
-      return client.classrooms.createTopic({
+    mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) =>
+      client.classrooms.createTopic({
         id: classroomId,
         ...input,
-        axes: topicAxes,
-        ...(topicAxes.length > 0 ? { axesLang } : {}),
-      });
-    },
+      }),
     onSuccess: async () => {
       if (source === "custom") {
         setTitle("");
         setStatement("");
-        setCustomAxes([]);
-        setCustomAxesLang(undefined);
       } else {
         setCandidateId(null);
-        setGeneratedAxes([]);
-        setGeneratedAxesLang(undefined);
       }
       await invalidateTopics(queryClient, classroomId);
     },
   });
-  const canSave = policy !== undefined && (policy === "ai" || axesValid(axes, policy === "both")) && !create.isPending;
-  const editor = (policy === "teacher" || policy === "both") && (
-    <>
-      <AxesEditor axes={axes} onChange={setAxes} disabled={create.isPending} optional={policy === "both"} />
-      {axes.length > 0 && (
-        <TopicLanguageSelect
-          label={t("setup_axes_language")}
-          lang={axesLang}
-          onChange={setAxesLang}
-          disabled={create.isPending}
-        />
-      )}
-    </>
-  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -225,10 +193,9 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
             onChange={setCustomSourceLang}
             disabled={create.isPending}
           />
-          {editor}
           <Button
             className="self-start"
-            disabled={!title.trim() || !statement.trim() || !canSave}
+            disabled={!title.trim() || !statement.trim() || create.isPending}
             onClick={() => create.mutate({ title: title.trim(), statement: statement.trim(), prompts: [], sourceLang })}
           >
             {create.isPending ? <Spinner /> : t("setup_topic_add")}
@@ -248,8 +215,6 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               onClick={() => {
                 clearFeedback();
                 setCandidateId(null);
-                setGeneratedAxes([]);
-                setGeneratedAxesLang(undefined);
                 generated.mutate();
               }}
             >
@@ -269,30 +234,24 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               onPick={(id) => {
                 if (id === candidateId) return;
                 setCandidateId(id);
-                const draft = generated.data?.find((item) => item.id === id);
-                setGeneratedAxes(draft && draft.axes.length > 0 ? draftsOf(draft.axes) : []);
-                setGeneratedAxesLang(draft?.axesSourceLang ?? undefined);
               }}
             />
           )}
           {candidate && (
-            <>
-              {editor}
-              <Button
-                className="self-start"
-                disabled={!canSave}
-                onClick={() =>
-                  create.mutate({
-                    title: candidate.title,
-                    statement: candidate.statement,
-                    prompts: candidate.prompts,
-                    sourceLang: candidate.sourceLang ?? undefined,
-                  })
-                }
-              >
-                {create.isPending ? <Spinner /> : t("setup_topic_add")}
-              </Button>
-            </>
+            <Button
+              className="self-start"
+              disabled={create.isPending}
+              onClick={() =>
+                create.mutate({
+                  title: candidate.title,
+                  statement: candidate.statement,
+                  prompts: candidate.prompts,
+                  sourceLang: candidate.sourceLang ?? undefined,
+                })
+              }
+            >
+              {create.isPending ? <Spinner /> : t("setup_topic_add")}
+            </Button>
           )}
         </div>
       )}
@@ -305,11 +264,6 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
         <p role="status" className="text-[13px] text-moss">
           {t("setup_topic_added")}
         </p>
-      )}
-      {config.isError && !policy && (
-        <Button variant="outline" className="self-start" onClick={() => void config.refetch()}>
-          {t("room_retry")}
-        </Button>
       )}
     </div>
   );

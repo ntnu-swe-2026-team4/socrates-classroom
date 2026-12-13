@@ -47,9 +47,7 @@ export function AxesEditor({
     onChange(axes.map((axis, i) => (i === index ? { ...axis, [key]: value } : axis)));
   return (
     <fieldset className="flex flex-col gap-2 border-t border-line pt-4">
-      <legend className="text-[13px] font-medium text-ink">
-        {label ?? t(optional ? "setup_axes_label_optional" : "setup_axes_label")}
-      </legend>
+      <legend className="text-[13px] font-medium text-ink">{label ?? t("setup_axes_label")}</legend>
       <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("setup_axes_hint")}</p>
       {axes.map((axis, index) => (
         <div key={axis.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
