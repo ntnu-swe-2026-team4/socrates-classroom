@@ -8,7 +8,7 @@ import { call, cookieOf, str } from "./helpers";
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
 
-async function signup(password = "password-1", email?: string): Promise<{ id: string; session: string }> {
+async function signup(password = "Pw7qx9Kz2Vt!mQe", email?: string): Promise<{ id: string; session: string }> {
   const address = email ?? `password-change-${crypto.randomUUID()}@socrates.tw`;
   const res = await call("/api/auth/signup", {
     method: "POST",
@@ -47,7 +47,7 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
   test("correct current password rotates sessions and keeps the current device alive", async () => {
     const { id, session } = await signup();
     await verifyEmailOf(id);
-    const res = await changePassword(session, "password-1", "password-2");
+    const res = await changePassword(session, "Pw7qx9Kz2Vt!mQe", "Tt8wmRc4Yhn!Zp6f");
     expect(res.status).toBe(204);
     const fresh = cookieOf(res);
     expect(fresh).not.toBe(session);
@@ -63,20 +63,20 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
 
   test("the new password signs in on a fresh device", async () => {
     const email = `rotate-login-${crypto.randomUUID()}@socrates.tw`;
-    const { id, session } = await signup("password-1", email);
+    const { id, session } = await signup("Pw7qx9Kz2Vt!mQe", email);
     await verifyEmailOf(id);
-    const changed = await changePassword(session, "password-1", "password-2");
+    const changed = await changePassword(session, "Pw7qx9Kz2Vt!mQe", "Tt8wmRc4Yhn!Zp6f");
     expect(changed.status).toBe(204);
     const res = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email, password: "password-2" }),
+      body: JSON.stringify({ email, password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(200);
     const wrong = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email, password: "password-1" }),
+      body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(wrong.status).toBe(401);
   });
@@ -84,7 +84,7 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
   test("wrong current password is rejected and sessions survive", async () => {
     const { id, session } = await signup();
     await verifyEmailOf(id);
-    const res = await changePassword(session, "wrong-password", "password-2");
+    const res = await changePassword(session, "wrong-password", "Tt8wmRc4Yhn!Zp6f");
     expect(res.status).toBe(401);
     expect(str(await res.json(), "code")).toBe("invalid_credentials");
     const me = await meOf(session);
@@ -102,7 +102,7 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
     const res = await call("/api/me/password", {
       method: "POST",
       headers: { ...json, Cookie: `socrates_session=${token}` },
-      body: JSON.stringify({ currentPassword: "password-1", newPassword: "password-2" }),
+      body: JSON.stringify({ currentPassword: "Pw7qx9Kz2Vt!mQe", newPassword: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(409);
     expect(str(await res.json(), "code")).toBe("password_not_set");
@@ -111,13 +111,13 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
   test("weak new passwords fail validation", async () => {
     const { id, session } = await signup();
     await verifyEmailOf(id);
-    const res = await changePassword(session, "password-1", "short");
+    const res = await changePassword(session, "Pw7qx9Kz2Vt!mQe", "short");
     expect(res.status).toBe(422);
   });
 
   test("unverified accounts stay behind the hard gate (#437)", async () => {
     const { session } = await signup();
-    const res = await changePassword(session, "password-1", "password-2");
+    const res = await changePassword(session, "Pw7qx9Kz2Vt!mQe", "Tt8wmRc4Yhn!Zp6f");
     expect(res.status).toBe(403);
     expect(str(await res.json(), "code")).toBe("email_unverified");
   });
@@ -144,7 +144,7 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
     const res = await call("/api/me/password", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ currentPassword: "password-1", newPassword: "password-2" }),
+      body: JSON.stringify({ currentPassword: "Pw7qx9Kz2Vt!mQe", newPassword: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(401);
   });

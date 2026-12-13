@@ -197,7 +197,7 @@ afterEach(() => {
 
 describe("email signup (standalone account)", () => {
   test("signup → session → logout → login returns the same user", async () => {
-    const body = { email: "New.User@Example.com", password: "password-1", name: "新用戶", tosAccepted: true };
+    const body = { email: "New.User@Example.com", password: "Pw7qx9Kz2Vt!mQe", name: "新用戶", tosAccepted: true };
     const res = await call("/api/auth/signup", { method: "POST", headers: json, body: JSON.stringify(body) });
     expect(res.status).toBe(200);
     const user = await res.json();
@@ -210,14 +210,14 @@ describe("email signup (standalone account)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "new.user@example.com", password: "password-1" }),
+      body: JSON.stringify({ email: "new.user@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(login.status).toBe(200);
     expect(str(await login.json(), "id")).toBe(str(user, "id"));
   });
 
   test("duplicate email → 409, missing ToS → 422, weak password → 422", async () => {
-    const base = { email: "dup@example.com", password: "password-1", name: "A", tosAccepted: true };
+    const base = { email: "dup@example.com", password: "Pw7qx9Kz2Vt!mQe", name: "A", tosAccepted: true };
     expect((await call("/api/auth/signup", { method: "POST", headers: json, body: JSON.stringify(base) })).status).toBe(
       200,
     );
@@ -242,7 +242,12 @@ describe("email signup (standalone account)", () => {
     const res = await call("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "joiner@example.com", password: "password-1", name: "加入者", tosAccepted: true }),
+      body: JSON.stringify({
+        email: "joiner@example.com",
+        password: "Pw7qx9Kz2Vt!mQe",
+        name: "加入者",
+        tosAccepted: true,
+      }),
     });
     const session = cookieOf(res);
     await verifyUserEmail(str(await res.json(), "id"));
@@ -315,7 +320,7 @@ describe("Google OAuth", () => {
     const signup = await call("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "g-200@gmail.com", password: "password-1", name: "E", tosAccepted: true }),
+      body: JSON.stringify({ email: "g-200@gmail.com", password: "Pw7qx9Kz2Vt!mQe", name: "E", tosAccepted: true }),
     });
     const emailUser = await signup.json();
     const google = await googleLogin("g-200");
@@ -326,7 +331,7 @@ describe("Google OAuth", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "g-200@gmail.com", password: "password-1" }),
+      body: JSON.stringify({ email: "g-200@gmail.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(str(await login.json(), "id")).toBe(str(emailUser, "id"));
   });

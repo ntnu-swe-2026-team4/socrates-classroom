@@ -59,7 +59,7 @@ async function signup(m: Mailbox, email: string, lang = "zh-TW") {
   const before = m.sent.length;
   const res = await m.post(
     "/api/auth/signup",
-    { email, password: "verify-pass-1", name: "驗證測試", tosAccepted: true },
+    { email, password: "Pw7qx9Kz2Vt!mQe", name: "驗證測試", tosAccepted: true },
     { "Accept-Language": lang },
   );
   expect(res.status).toBe(200);
@@ -159,7 +159,7 @@ describe("email verification (#259)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "verify-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "班級驗證生",
       tosAccepted: true,
     });
@@ -230,7 +230,7 @@ describe("email verification (#259)", () => {
 
     const resetWithVerify = await m.post("/api/auth/password/reset", {
       token: verifyToken,
-      password: "reset-pass-1",
+      password: "Tt8wmRc4Yhn!Zp6f",
     });
     expect(resetWithVerify.status).toBe(400);
     expect(await codeOf(resetWithVerify)).toBe("reset_token_invalid");
@@ -261,7 +261,7 @@ describe("email verification (#259)", () => {
       const m = mailbox(delivery);
       const res = await m.post("/api/auth/signup", {
         email: freshEmail(),
-        password: "verify-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         name: "寄不出去",
         tosAccepted: true,
       });
@@ -381,7 +381,7 @@ describe("email verification hard gate (#437)", () => {
 
     const res = await m.post("/api/auth/signup", {
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "正主",
       tosAccepted: true,
     });
@@ -394,7 +394,7 @@ describe("email verification hard gate (#437)", () => {
 
     const retry = await m.post("/api/auth/signup", {
       email,
-      password: "reclaim-pass-2",
+      password: "Tt8wmRc4Yhn!Zp6f",
       name: "再試",
       tosAccepted: true,
     });
@@ -416,7 +416,7 @@ describe("email verification hard gate (#437)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "正主生",
       tosAccepted: true,
     });
@@ -435,7 +435,7 @@ describe("email verification hard gate (#437)", () => {
     const squatter = await m.post("/api/auth/register", {
       code,
       email,
-      password: "squatter-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "佔位生",
       tosAccepted: true,
     });
@@ -450,7 +450,7 @@ describe("email verification hard gate (#437)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "佔位生",
       tosAccepted: true,
     });
@@ -482,7 +482,7 @@ describe("email verification hard gate (#437)", () => {
 
     const res = await m.post("/api/auth/signup", {
       email,
-      password: "hijack-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "搶註者",
       tosAccepted: true,
     });
