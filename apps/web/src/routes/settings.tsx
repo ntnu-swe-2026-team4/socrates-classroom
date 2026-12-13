@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
+import { tts } from "@/api/voice";
 import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -27,12 +28,15 @@ import {
   ExternalLink,
   KeyRound,
   MessagesSquare,
+  Play,
   ShieldCheck,
   SlidersHorizontal,
+  Square,
   Volume1,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useOnUnmount } from "@/hooks/useSubscription";
 
 const SECTIONS = [
   { id: "account", label: "settings_nav_account", icon: ShieldCheck },
@@ -343,6 +347,38 @@ function VoiceCard() {
   const enabled = !muted;
   const percent = Math.round(volume * 100);
   const Icon = !enabled || percent === 0 ? VolumeX : percent < 50 ? Volume1 : Volume2;
+  const previewAbort = useRef<AbortController | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  useOnUnmount(() => previewAbort.current?.abort());
+  const stopPreview = () => {
+    previewAbort.current?.abort();
+    previewAbort.current = null;
+    setPreviewing(false);
+  };
+  const togglePreview = () => {
+    if (previewAbort.current) {
+      stopPreview();
+      return;
+    }
+    setPreviewFailed(false);
+    setPreviewing(true);
+    const controller = new AbortController();
+    previewAbort.current = controller;
+    tts(t("settings_voice_preview_line"), () => {}, controller.signal, { volume, voiceStyle })
+      .then(() => {
+        if (previewAbort.current !== controller) return;
+        previewAbort.current = null;
+        setPreviewing(false);
+        setPreviewFailed(false);
+      })
+      .catch(() => {
+        if (previewAbort.current !== controller) return;
+        previewAbort.current = null;
+        setPreviewing(false);
+        setPreviewFailed(true);
+      });
+  };
   return (
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_voice")}</p>
@@ -369,18 +405,40 @@ function VoiceCard() {
           <span className="w-10 shrink-0 text-right font-mono text-[12px] text-ink-faint">{percent}%</span>
         </label>
       </div>
-      <div className={cn("flex flex-wrap items-center gap-3", !enabled && "opacity-40")}>
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-[13px] text-ink-soft">{t("settings_voice_style")}</span>
-        <Segmented
-          label={t("settings_voice_style")}
-          value={voiceStyle}
-          onChange={(value) => companion.setVoiceStyle(value)}
-          items={[
-            { value: "elder", label: t("settings_voice_elder") },
-            { value: "natural", label: t("settings_voice_natural") },
-          ]}
-        />
+        <div className={cn("flex flex-wrap items-center gap-3", !enabled && "opacity-40")}>
+          <Segmented
+            label={t("settings_voice_style")}
+            value={voiceStyle}
+            onChange={(value) => {
+              stopPreview();
+              setPreviewFailed(false);
+              companion.setVoiceStyle(value);
+            }}
+            items={[
+              { value: "elder", label: t("settings_voice_elder") },
+              { value: "natural", label: t("settings_voice_natural") },
+            ]}
+          />
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={previewing ? t("settings_voice_preview_stop") : t("settings_voice_preview")}
+          aria-pressed={previewing}
+          onClick={togglePreview}
+          className="shrink-0"
+        >
+          {previewing ? <Square className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+          {previewing ? t("settings_voice_preview_stop") : t("settings_voice_preview")}
+        </Button>
       </div>
+      {previewFailed && (
+        <p role="alert" className="text-[12px] text-flag">
+          {t("settings_voice_preview_failed")}
+        </p>
+      )}
       <p className="text-[12px] text-ink-faint">{t("settings_voice_hint")}</p>
     </Card>
   );
