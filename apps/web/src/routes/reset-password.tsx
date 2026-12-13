@@ -75,7 +75,10 @@ function ResetPasswordPage() {
               void submit();
             }}
           >
-            <Field label={t("reset_new_password")}>
+            <Field
+              label={t("reset_new_password")}
+              hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+            >
               <Input
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
