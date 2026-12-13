@@ -886,7 +886,7 @@ export const httpApi: Api = {
   },
   async startActivity(classroomId, topicId, mode = "live", reportAxes, topicAxes, calendarEventId, axesLang) {
     const input = ActivityStartInputSchema.parse({ topicId, mode, reportAxes, topicAxes, calendarEventId, axesLang });
-    return unwrap(client.classrooms.startActivity({ id: classroomId, ...input }));
+    return unwrapBody(client.classrooms.startActivity({ id: classroomId, ...input }));
   },
   async listActivitySlots(activityId) {
     return unwrap(client.activity.slots({ id: activityId }));

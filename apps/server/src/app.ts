@@ -6,16 +6,6 @@ import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
 import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { getCookie } from "hono/cookie";
-import { joinRoutes } from "@socrates/classroom/routes/join";
-import { classroomInviteRoutes } from "@socrates/classroom/routes/classroom-invites";
-import { inviteRoutes } from "@socrates/classroom/routes/invites";
-import { topicTranslationAdminRoutes } from "@socrates/classroom/routes/topic-translation-admin";
-import { topicsRoutes } from "@socrates/classroom/routes/topics";
-import { classroomCommunityRoutes } from "@socrates/classroom/routes/classroom-community";
-import { classroomCalendarRoutes } from "@socrates/classroom/routes/classroom-calendar";
-import { communityContentRoutes } from "@socrates/classroom/routes/community-content";
-import { classroomsRoutes } from "@socrates/classroom/routes/classrooms";
-import { activityRoutes } from "@socrates/classroom/routes/activity";
 import { voiceRoutes } from "@socrates/dialogue/routes/voice";
 import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
 import { handleOrpc, restContextOf } from "./orpc";
@@ -27,16 +17,6 @@ import { timingSafeEqual } from "@socrates/lib/crypto";
 
 export function createApi() {
   return new Hono<AppEnv>()
-    .route("/", joinRoutes())
-    .route("/", inviteRoutes())
-    .route("/", classroomInviteRoutes())
-    .route("/", topicTranslationAdminRoutes())
-    .route("/", topicsRoutes())
-    .route("/", classroomsRoutes())
-    .route("/", classroomCommunityRoutes())
-    .route("/", classroomCalendarRoutes())
-    .route("/", communityContentRoutes())
-    .route("/", activityRoutes())
     .route("/", voiceRoutes())
     .route("/", lookupRoutes())
     .route("/", soloRoutes())

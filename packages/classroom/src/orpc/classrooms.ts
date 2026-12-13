@@ -281,17 +281,20 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
     const { id, ...rest } = ActivityStartInputSchema.extend({ id: z.string() }).parse(input);
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
-    const started = (activityId: string) => ({
-      classroomId: classroom.id,
-      code: classroom.join_code,
-      url: `${baseUrl}/join/${classroom.join_code}`,
-      activityId,
-      mode: rest.mode,
+    const started = (status: 200 | 201, activityId: string) => ({
+      status,
+      body: {
+        classroomId: classroom.id,
+        code: classroom.join_code,
+        url: `${baseUrl}/join/${classroom.join_code}`,
+        activityId,
+        mode: rest.mode,
+      },
     });
     const eventId = rest.calendarEventId;
     if (eventId && rest.mode !== "live") fail(422, "validation");
     const event = eventId ? await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId) : null;
-    if (event?.activity_id) return started(event.activity_id);
+    if (event?.activity_id) return started(200, event.activity_id);
     const topic = await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
     const source = activitySourceCondition(topic, classroom.id, user.id);
     const calendar = eventId ? scheduledStartCondition(classroom.id, eventId, rest.topicId) : undefined;
@@ -353,12 +356,12 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
     if (!activityId) {
       if (eventId) {
         const current = await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId);
-        if (current.activity_id) return started(current.activity_id);
+        if (current.activity_id) return started(200, current.activity_id);
       }
       await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
       fail(409, "conflict");
     }
-    return started(activityId);
+    return started(201, activityId);
   });
 
   return {

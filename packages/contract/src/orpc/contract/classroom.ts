@@ -138,10 +138,15 @@ export const classroomContract = {
       .input(z.object({ id: z.string(), topicId: z.string() }))
       .output(z.void()),
     startActivity: oc
-      .route({ method: "POST", path: "/classrooms/{id}/activities", successStatus: 201 })
+      .route({ method: "POST", path: "/classrooms/{id}/activities", outputStructure: "detailed" })
       .meta(userAuth)
       .input(ActivityStartInputSchema.extend({ id: z.string() }))
-      .output(ActivityStartedSchema),
+      .output(
+        z.union([
+          z.object({ status: z.literal(200), body: ActivityStartedSchema }),
+          z.object({ status: z.literal(201), body: ActivityStartedSchema }),
+        ]),
+      ),
   },
   topics: {
     list: oc.route({ method: "GET", path: "/topics" }).meta(userAuth).output(z.array(TopicSchema)),

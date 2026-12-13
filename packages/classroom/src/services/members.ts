@@ -1,6 +1,4 @@
-import { getCookie } from "hono/cookie";
 import {
-  ApiError,
   AxisSchema,
   type ActivityMode,
   type Axis,
@@ -11,8 +9,8 @@ import {
 } from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
-import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "@socrates/lib";
-import { fail, newId, nowIso, sessionUserOf } from "@socrates/lib";
+import type { ParticipantIdentity } from "@socrates/lib";
+import { fail, newId, nowIso } from "@socrates/lib";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import { topicTranslationsFor, type TopicTranslationRequest } from "./topic-translation-jobs";
 import type { Ctx } from "../env";
@@ -608,20 +606,6 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
     }
   }
   fail(401, "unauthorized");
-}
-
-export async function activityAccessOf(c: Ctx, activityId: string): Promise<ActivityAccess> {
-  const user = sessionUserOf(c);
-  const participant = await lookupParticipant({ env: c.env }, getCookie(c, PARTICIPANT_COOKIE));
-  if (user) {
-    try {
-      return await activityAccess(c.env.DB, activityId, { user, participant: null });
-    } catch (error) {
-      const cookieOnlyGuest = participant !== null && error instanceof ApiError && error.code === "forbidden";
-      if (!cookieOnlyGuest) throw error;
-    }
-  }
-  return await activityAccess(c.env.DB, activityId, { user: null, participant });
 }
 
 export interface InviteRow {
