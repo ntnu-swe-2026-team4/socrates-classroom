@@ -48,6 +48,7 @@ import {
   ReauthResultSchema,
   RegisterInputSchema,
   SignupInputSchema,
+  SignupResultSchema,
   TeacherKeyEchoSchema,
   TeacherKeyModelEchoSchema,
   TeacherKeyStatusSchema,
@@ -121,12 +122,12 @@ export const authContract = {
       .route({
         method: "POST",
         path: "/auth/signup",
-        summary: "Self-registration without a classroom",
+        summary: "Self-registration, enrolling into the default classroom when one is live",
         tags: ["auth"],
         successDescription: "Account created, session issued",
       })
       .input(SignupInputSchema)
-      .output(UserSchema),
+      .output(SignupResultSchema),
     logout: exemptSessionOc(noLimit("session-scoped idempotent sign-out"))
       .route({
         method: "POST",

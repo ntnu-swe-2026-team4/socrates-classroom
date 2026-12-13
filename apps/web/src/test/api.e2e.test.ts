@@ -285,7 +285,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
   });
 
   test("signup posts the consented account and announces the session", async () => {
-    handler.mockReturnValue(json({ id: "u2", name: "小明", isAdmin: false }, 201));
+    handler.mockReturnValue(json({ id: "u2", name: "小明", isAdmin: false, classroomId: "c-default" }, 201));
     localStorage.removeItem("socrates_session_changed");
     const user = await signup({
       name: "小明",
@@ -294,6 +294,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
       tosAccepted: true,
     });
     expect(user.id).toBe("u2");
+    expect(user.classroomId).toBe("c-default");
     const [path, init] = lastCall();
     expect(path).toBe("/api/auth/signup");
     expect(init.method).toBe("POST");

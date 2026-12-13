@@ -30,6 +30,7 @@ import {
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
+import { takeClassroomInvite } from "@/lib/classroomInvite";
 
 const channels = {
   topics: { label: "room_tab_topics", icon: BookOpen },
@@ -53,9 +54,11 @@ export const Route = createFileRoute("/classrooms/$classroomId")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => ({
     tab: typeof search.tab === "string" && isTab(search.tab) ? search.tab : undefined,
   }),
-  beforeLoad: async ({ context, location }) => {
+  beforeLoad: async ({ context, location, preload }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
+    const invite = preload ? undefined : takeClassroomInvite();
+    if (invite) throw redirect({ href: invite, replace: true });
     return { viewerId: me.id };
   },
   component: ClassroomPage,

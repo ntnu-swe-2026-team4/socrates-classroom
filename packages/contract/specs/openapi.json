@@ -8459,7 +8459,7 @@
           }
         },
         "security": [],
-        "summary": "Self-registration without a classroom",
+        "summary": "Self-registration, enrolling into the default classroom when one is live",
         "tags": ["auth"],
         "x-socrates-auth": "public"
       }

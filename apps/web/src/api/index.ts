@@ -30,6 +30,7 @@ export type {
   ReportPosition,
   ReportStatusResponse,
   ReportRetryResult,
+  SignupResult,
   StudentAnalysis,
   StudentLive,
   TeacherReport,

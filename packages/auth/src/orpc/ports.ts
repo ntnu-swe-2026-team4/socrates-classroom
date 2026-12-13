@@ -18,6 +18,7 @@ export interface AuthPorts {
   publishClassroom(classroomId: string, resource: ClassroomEventResource, removedUserId?: string): Promise<void>;
   revokeUserSessions(userId: string): Promise<void>;
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
+  enrollDefaultClassroom(db: Db, user: { id: string; name: string }, now: string): Promise<string | null>;
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
   setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
   invalidatePreferences(userId: string): void;

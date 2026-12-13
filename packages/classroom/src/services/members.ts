@@ -1,4 +1,5 @@
 import {
+  ApiError,
   AxisSchema,
   type ActivityMode,
   type Axis,
@@ -11,7 +12,7 @@ import {
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
 import type { ParticipantIdentity } from "@socrates/lib";
-import { fail, newId, nowIso } from "@socrates/lib";
+import { fail, newId, nowIso, uniqueViolationColumns } from "@socrates/lib";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import {
   topicTranslationsFor,
@@ -678,4 +679,71 @@ export async function resolveInvite(
   if (invite.expires_at && invite.expires_at <= nowIso()) fail(410, "invite_expired");
   const { activity, classroom } = await activityOf(db, invite.activity_id);
   return { invite, activity, classroom };
+}
+
+export function nextRosterName(taken: ReadonlySet<string>, base: string): string {
+  if (!taken.has(base)) return base;
+  for (let attempt = 2; ; attempt += 1) {
+    const candidate = `${base} ${attempt}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+interface DefaultClassroomRow {
+  id: string;
+  activityId: string;
+}
+
+const DEFAULT_CLASSROOM_SQL = `SELECT c.id, c.current_activity_id AS activityId
+  FROM classrooms c
+  JOIN activities a ON a.id = c.current_activity_id
+  LEFT JOIN members m ON m.classroom_id = c.id
+  WHERE c.is_default = 1 AND a.finished_at IS NULL
+  GROUP BY c.id
+  ORDER BY COUNT(m.user_id), c.created_at, c.id
+  LIMIT 1`;
+
+export async function enrollDefaultClassroom(
+  db: Db,
+  user: Pick<User, "id" | "name">,
+  now: string,
+): Promise<string | null> {
+  const classroom = await one<DefaultClassroomRow>(db, DEFAULT_CLASSROOM_SQL);
+  if (!classroom?.activityId) return null;
+  let name = user.name;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const roster = await all<{ name: string }>(db, "SELECT name FROM members WHERE classroom_id = $cid", {
+      cid: classroom.id,
+    });
+    name = nextRosterName(new Set(roster.map((row) => row.name)), user.name);
+    const inserted = await run(
+      db,
+      `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+       VALUES ($cid, $uid, $name, $at, $at)
+       ON CONFLICT(classroom_id, user_id) DO NOTHING`,
+      { cid: classroom.id, uid: user.id, name, at: now },
+    ).catch((error: unknown) => {
+      if (uniqueViolationColumns(error).some(([table, column]) => table === "members" && column === "name"))
+        return null;
+      throw error;
+    });
+    if (inserted === null) continue;
+    if (!inserted.meta.changes) {
+      const member = await one<{ name: string }>(
+        db,
+        "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+        { cid: classroom.id, uid: user.id },
+      );
+      if (!member) continue;
+      name = member.name;
+    }
+    try {
+      await ensureParticipant(db, classroom.activityId, { id: user.id, name }, now);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "activity_finished") return classroom.id;
+      throw error;
+    }
+    return classroom.id;
+  }
+  return classroom.id;
 }

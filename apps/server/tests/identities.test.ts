@@ -5,7 +5,7 @@ import { seedFixture } from "../src/seed";
 import { IdentitySummarySchema } from "@socrates/contract";
 import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache, verifyGoogleIdToken } from "@socrates/auth/oauth";
 import { call, cookieOf, field, must, stepClock, str, verifyUserEmail } from "./helpers";
-import { run } from "@socrates/lib/d1";
+import { one, run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
 const CLIENT_ID = "test-google-client-id";
@@ -103,6 +103,11 @@ function readStart(res: Response, body: unknown): OAuthStart {
 }
 
 async function loginWithGoogle(sub: string): Promise<{ id: string; session: string }> {
+  const known = await one<{ n: number }>(
+    env.DB,
+    "SELECT COUNT(*) AS n FROM user_identities WHERE provider = 'google' AND provider_user_id = $sub",
+    { sub },
+  );
   const started = await call("/api/auth/oauth/google/start", { redirect: "manual" });
   const url = new URL(must(started.headers.get("Location"), "location"));
   const oauth = must(cookieNamed(started, "socrates_oauth"), "socrates_oauth cookie");
@@ -113,7 +118,9 @@ async function loginWithGoogle(sub: string): Promise<{ id: string; session: stri
   );
   vi.restoreAllMocks();
   expect(res.status).toBe(302);
-  expect(res.headers.get("Location")).toBe("/home");
+  const location = must(res.headers.get("Location"), "Location header");
+  if (must(known, "identity count").n > 0) expect(location).toBe("/home");
+  else expect(location).toMatch(/^\/classrooms\/c_fx_/);
   const session = must(cookieNamed(res, "socrates_session"), "socrates_session cookie");
   return { id: str(await (await call("/api/me", { headers: { Cookie: session } })).json(), "id"), session };
 }

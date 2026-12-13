@@ -266,7 +266,7 @@ describe("email signup (standalone account)", () => {
     });
     expect(joined.status).toBe(200);
     const list = rows(await (await call("/api/classrooms", { headers: { Cookie: session } })).json());
-    expect(list.length).toBe(2);
+    expect(list.length).toBe(3);
     expect(list.some((room) => str(room, "role") === "teacher" && optStr(room, "code") !== null)).toBe(true);
     expect(list.some((room) => str(room, "role") === "student" && optStr(room, "code") === null)).toBe(true);
   });
@@ -293,7 +293,7 @@ describe("Google OAuth", () => {
   test("first login creates a standalone account; second login reuses it", async () => {
     const first = await googleLogin("g-100");
     expect(first.status).toBe(302);
-    expect(first.headers.get("Location")).toBe("/home");
+    expect(first.headers.get("Location")).toMatch(/^\/classrooms\/c_fx_/);
     const session = must(cookieNamed(first, "socrates_session"), "socrates_session cookie");
     const user = await me(session);
     expect(user?.isAdmin).toBe(false);
@@ -302,6 +302,23 @@ describe("Google OAuth", () => {
     const second = await googleLogin("g-100");
     const again = await me(must(cookieNamed(second, "socrates_session"), "socrates_session cookie"));
     expect(again?.id).toBe(user?.id);
+    expect(second.headers.get("Location")).toBe("/home");
+  });
+
+  test("first login enrolls the new account into the default classroom", async () => {
+    const res = await googleLogin("g-default");
+    expect(res.status).toBe(302);
+    const location = must(res.headers.get("Location"), "Location header");
+    expect(location).toMatch(/^\/classrooms\/c_fx_/);
+    const classroomId = location.replace("/classrooms/", "");
+    const session = must(cookieNamed(res, "socrates_session"), "socrates_session cookie");
+    const userId = must(await me(session), "signed-in user").id;
+    const member = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroomId, uid: userId },
+    );
+    expect(must(member, "membership count").n).toBe(1);
   });
 
   test("disabled account is refused at the OAuth gate, same as password login", async () => {
@@ -494,7 +511,7 @@ describe("Facebook OAuth (#207)", () => {
   test("first login creates a standalone account; second login reuses it", async () => {
     const first = await fbLogin({ id: "fb-100", name: "林書豪", email: "fb100@example.com" });
     expect(first.status).toBe(302);
-    expect(first.headers.get("Location")).toBe("/home");
+    expect(first.headers.get("Location")).toMatch(/^\/classrooms\/c_fx_/);
     const session = must(cookieNamed(first, "socrates_session"), "socrates_session cookie");
     const user = await me(session);
     expect(user?.name).toBe("林書豪");

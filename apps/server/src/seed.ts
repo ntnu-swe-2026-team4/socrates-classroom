@@ -127,12 +127,13 @@ async function ensureUser(db: Db, account: FixtureAccount, hash: string, at: str
 async function resetClassroom(db: Db, spec: FixtureClassroom, teacherId: string, at: string): Promise<string> {
   const inserted = await one<{ id: string }>(
     db,
-    `INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at)
-     VALUES ($id, $name, $tid, $code, NULL, $at)
+    `INSERT INTO classrooms (id, name, teacher_id, join_code, is_default, current_activity_id, created_at)
+     VALUES ($id, $name, $tid, $code, 1, NULL, $at)
      ON CONFLICT DO UPDATE SET
        name = excluded.name,
        teacher_id = excluded.teacher_id,
-       join_code = excluded.join_code
+       join_code = excluded.join_code,
+       is_default = 1
      RETURNING id`,
     { id: spec.id, name: spec.name, tid: teacherId, code: spec.code, at },
   );

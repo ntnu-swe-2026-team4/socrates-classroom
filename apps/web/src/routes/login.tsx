@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, X } from "lucide-react";
-import { ApiError, login, signup, type User } from "@/api";
+import { ApiError, login, signup, type SignupResult, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { LegalLinks } from "@/components/Legal";
@@ -276,14 +276,16 @@ function LoginPage() {
   const providers = useQuery(authProvidersOptions);
   const me = useQuery({ ...meQueryOptions, enabled: false });
 
-  async function run(action: () => Promise<User>) {
+  async function run(action: () => Promise<User | SignupResult>) {
     if (busy) return;
     setErrorKey(null);
     setBusy(true);
     try {
-      const user = await action();
-      queryClient.setQueryData(meQueryOptions.queryKey, user);
-      await navigate({ href: user.isAdmin && !search.next ? "/admin" : next });
+      const resolved = await action();
+      const classroomId = "classroomId" in resolved ? resolved.classroomId : null;
+      queryClient.setQueryData(meQueryOptions.queryKey, resolved);
+      const fallback = resolved.isAdmin && !search.next ? "/admin" : next;
+      await navigate({ href: classroomId && !search.next ? `/classrooms/${classroomId}` : fallback });
     } catch (caught) {
       setErrorKey(submitErrorKey(mode, caught));
     } finally {

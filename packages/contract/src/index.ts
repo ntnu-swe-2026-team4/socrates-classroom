@@ -400,6 +400,8 @@ export const SignupInputSchema = z.object({
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
+export const SignupResultSchema = UserSchema.extend({ classroomId: z.string().nullable() });
+export type SignupResult = z.infer<typeof SignupResultSchema>;
 export const PasswordForgotInputSchema = z.object({ email: emailField });
 export const PasswordResetInputSchema = z.object({
   token: z.string().max(2048),
