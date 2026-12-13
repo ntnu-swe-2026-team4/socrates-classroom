@@ -70,8 +70,8 @@ export const ClassroomInvitePreviewSchema = z.object({
 
 export const ClassroomInviteRedeemedSchema = z.object({
   classroomId: z.string(),
-  activityId: z.string(),
-  participantId: z.string(),
-  displayName: z.string(),
-  kind: z.enum(["guest", "member"]),
+  activityId: z.string().nullable(),
+  participantId: z.string().nullable(),
+  displayName: z.string().nullable(),
+  kind: z.enum(["guest", "member"]).nullable(),
 });

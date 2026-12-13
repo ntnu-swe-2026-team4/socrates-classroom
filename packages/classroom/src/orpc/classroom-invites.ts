@@ -110,7 +110,13 @@ async function redeem(
   sink: import("@socrates/lib/session").CookieSink | undefined,
   token: string,
   input: InviteJoinInput,
-): Promise<z.infer<typeof RedemptionSchema>> {
+): Promise<{
+  classroomId: string;
+  activityId: string | null;
+  participantId: string | null;
+  displayName: string | null;
+  kind: "guest" | "member" | null;
+}> {
   if (!input.tosAccepted) fail(422, "tos_required");
   const db = ports.db;
   const invite = await resolve(db, token);
@@ -212,7 +218,13 @@ async function redeem(
   if (joinedClassroom) {
     await publishClassroom({ ClassroomEvents: ports.classroomEvents }, result.classroom_id, "members");
   }
-  return result;
+  return {
+    classroomId: result.classroom_id,
+    activityId: result.activity_id,
+    participantId: result.participant_id,
+    displayName: result.display_name,
+    kind: result.kind,
+  };
 }
 
 /** Structural surface of the classroom implementer this module needs. */
