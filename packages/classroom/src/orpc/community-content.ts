@@ -98,6 +98,8 @@ async function createContent(
 ): Promise<{ id: string; body: string; authorId: string | null; authorName: string | null; createdAt: string }> {
   const db = ports.db;
   const user = requireUserOf(context);
+  const { isTeacher } = await classroomAccess(db, cid, user);
+  if (resource === "announcements" && !isTeacher) fail(403, "forbidden");
   if (key !== undefined && !/^[\x21-\x7e]{1,128}$/.test(key)) fail(422, "validation");
   const id = newId(resource === "announcements" ? "an_" : "po_");
   const operation = parent ? `reply:${parent}` : resource;
