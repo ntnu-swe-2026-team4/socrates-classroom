@@ -4478,6 +4478,17 @@
             },
             "type": "array"
           },
+          "axesSourceLang": {
+            "anyOf": [
+              {
+                "enum": ["zh", "en", "es"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },

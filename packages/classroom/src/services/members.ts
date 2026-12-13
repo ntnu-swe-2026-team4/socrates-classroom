@@ -10,7 +10,6 @@ import {
 } from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
-<<<<<<< HEAD
 import type { ParticipantIdentity } from "@socrates/lib";
 import { fail, newId, nowIso } from "@socrates/lib";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
