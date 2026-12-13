@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:strict": "playwright test --config playwright.strict.config.ts",
     "preview": "vite preview",
     "deploy": "cf deploy",
     "migrate": "cf d1 migrations apply 722c35f0-eceb-4ce4-9fea-a265852d71ac --local --persist-to .cloudflare/state --dir ../server/migrations"

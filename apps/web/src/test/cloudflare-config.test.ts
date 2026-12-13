@@ -1,5 +1,56 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { SECURITY_HEADERS } from "@socrates/contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiBindingFor, buildWorkerConfig, default as cfConfig } from "../../cloudflare.config";
+
+const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function headersRuleFor(urlPattern: string): Map<string, string> {
+  const text = readFileSync(path.join(webRoot, "public", "_headers"), "utf8");
+  const rules = new Map<string, Map<string, string>>();
+  let current: string | null = null;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) {
+      current = null;
+      continue;
+    }
+    if (/^\s/.test(line)) {
+      const [name, ...rest] = line.trim().split(": ");
+      if (current === null || name === undefined || rest.length === 0)
+        throw new Error(`malformed _headers line: ${line}`);
+      rules.get(current)?.set(name, rest.join(": "));
+      continue;
+    }
+    current = line.trim();
+    rules.set(current, new Map());
+  }
+  const rule = rules.get(urlPattern);
+  if (!rule) throw new Error(`no _headers rule for ${urlPattern}`);
+  return rule;
+}
+
+function themeBootstrapScriptOf(html: string, origin: string): string {
+  const match = html.match(/<script id="theme-bootstrap">([\s\S]*?)<\/script>/);
+  if (!match?.[1]) throw new Error(`no #theme-bootstrap inline script found in ${origin}`);
+  return match[1];
+}
+
+function builtShellPath(): string | null {
+  const root = path.join(webRoot, ".cloudflare", "output");
+  if (!existsSync(root)) return null;
+  for (const version of readdirSync(root)) {
+    const workers = path.join(root, version, "workers");
+    if (!existsSync(workers)) continue;
+    for (const worker of readdirSync(workers)) {
+      const candidate = path.join(workers, worker, "assets", "index.html");
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
 
 const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
 
@@ -106,6 +157,42 @@ describe("cloudflare config shape", () => {
     expect(aiBindingFor(true, true)).toMatchObject({ type: "ai", dev: { remote: true } });
     expect(aiBindingFor(false, false)).toMatchObject({ type: "ai" });
     expect(aiBindingFor(false, true)).toMatchObject({ type: "ai", dev: { remote: true } });
+  });
+
+  it("applies the contract security headers to every static asset response (#739)", () => {
+    for (const mode of ["production", "dev"] as const) {
+      const { assets } = config(mode);
+      expect(assets?.notFoundHandling).toBe("single-page-application");
+      const wildcard = headersRuleFor("/*");
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+        expect(wildcard.get(name), `${mode} ${name}`).toBe(value);
+      }
+    }
+  });
+
+  it("allows the inline theme-bootstrap script by its exact sha256 hash (#739)", () => {
+    const script = themeBootstrapScriptOf(readFileSync(path.join(webRoot, "index.html"), "utf8"), "index.html");
+    const hash = createHash("sha256").update(script, "utf8").digest("base64");
+    const csp = headersRuleFor("/*").get("Content-Security-Policy");
+    expect(csp).toBe(SECURITY_HEADERS["Content-Security-Policy"]);
+    expect(csp).toContain(`'sha256-${hash}'`);
+  });
+
+  it("allows the theme-bootstrap script in the built shell after Vite transforms (#739)", (context) => {
+    const built = builtShellPath();
+    if (built === null) {
+      if (process.env.CI) throw new Error("no built shell found — build before running vitest");
+      return context.skip();
+    }
+    const script = themeBootstrapScriptOf(readFileSync(built, "utf8"), built);
+    const hash = createHash("sha256").update(script, "utf8").digest("base64");
+    const csp = headersRuleFor("/*").get("Content-Security-Policy");
+    expect(csp, built).toContain(`'sha256-${hash}'`);
+  });
+
+  it("keeps hashed assets on their immutable cache rule alongside the security headers (#739)", () => {
+    expect(headersRuleFor("/assets/*").get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(headersRuleFor("/story/*").get("Cache-Control")).toBe("public, max-age=31536000, immutable");
   });
 
   it("applies local env file values over local development defaults (#735)", () => {

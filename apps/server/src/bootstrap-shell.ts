@@ -1,10 +1,15 @@
-import { sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
+import {
+  LOCAL_DEV_SECURITY_HEADERS,
+  SECURITY_HEADERS,
+  sanitizePreferences,
+  type BootstrapPayload,
+} from "@socrates/contract";
 import { one } from "@socrates/lib/d1";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { TtlCache } from "@socrates/lib/ttl-cache";
 import type { Env } from "./env";
 
-const PREFS_GLOBAL = "window.__PREFS__";
+const PREFS_ISLAND_ID = "bootstrap-prefs";
 const THEME_SCRIPT_MARKER =
   /<script\b[^>]*\bid\s*=\s*(?:"theme-bootstrap"|'theme-bootstrap'|theme-bootstrap(?=[\s/>]))[^>]*>/i;
 const PREFS_CACHE_TTL_MS = 10_000;
@@ -81,8 +86,24 @@ function escapeJsonForScript(json: string): string {
     });
 }
 
+function withSecurityHeaders(response: Response, headers: Record<string, string>): Response {
+  const secured = new Response(response.body, response);
+  for (const [name, value] of Object.entries(headers)) secured.headers.set(name, value);
+  return secured;
+}
+
+function isLocalHost(url: URL): boolean {
+  return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+}
+
+async function isLocalViteDev(url: URL, shell: Response): Promise<boolean> {
+  if (!isLocalHost(url) || shell.status === 304 || shell.body === null) return false;
+  const html = await shell.clone().text();
+  return html.includes("/@vite/client");
+}
+
 export function bootstrapScript(payload: BootstrapPayload): string {
-  return `<script>${PREFS_GLOBAL}=${escapeJsonForScript(JSON.stringify(payload))}</script>`;
+  return `<script type="application/json" id="${PREFS_ISLAND_ID}">${escapeJsonForScript(JSON.stringify(payload))}</script>`;
 }
 
 function injectBootstrapScript(html: string, payload: BootstrapPayload): string | null {
@@ -126,38 +147,44 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
   }
 }
 
-function rewrittenShell(html: string, shell: Response): Response {
+function rewrittenShell(html: string, shell: Response, security: Record<string, string>): Response {
   const headers = new Headers(shell.headers);
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
+  for (const [name, value] of Object.entries(security)) headers.set(name, value);
   return new Response(html, { status: shell.status, statusText: shell.statusText, headers });
 }
 
 export async function serveSpaShell(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (/\.\w+$/.test(url.pathname) && !url.pathname.endsWith(".html")) {
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await env.ASSETS.fetch(request), SECURITY_HEADERS);
   }
   const payloadPromise = bootstrapPayload(request, env);
   try {
     const shell = await env.ASSETS.fetch(new Request(new URL("/index.html", url)));
+    const headers = (await isLocalViteDev(url, shell)) ? LOCAL_DEV_SECURITY_HEADERS : SECURITY_HEADERS;
     const payload = await payloadPromise;
-    if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD") return shell;
-    if (!payload) return shell;
+    if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD" || !payload) {
+      return withSecurityHeaders(shell, headers);
+    }
     const html = await shell.text();
     const injected = injectBootstrapScript(html, payload);
     if (injected === null) {
       console.warn("spa shell is missing the theme-bootstrap marker; first-paint preferences were not injected");
-      return rewrittenShell(html, shell);
+      return rewrittenShell(html, shell, headers);
     }
-    const response = rewrittenShell(injected, shell);
+    const response = rewrittenShell(injected, shell, headers);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   } catch (error) {
     console.error("shell bootstrap failed", error);
-    return new Response(shellFailureHtml(request.headers.get("Accept-Language")), {
-      status: 503,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5", Vary: "Accept-Language" },
-    });
+    return withSecurityHeaders(
+      new Response(shellFailureHtml(request.headers.get("Accept-Language")), {
+        status: 503,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5", Vary: "Accept-Language" },
+      }),
+      SECURITY_HEADERS,
+    );
   }
 }

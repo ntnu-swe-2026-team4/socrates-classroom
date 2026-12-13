@@ -23,6 +23,7 @@ Command SSOTs: root `AGENTS.md` (global commands), `apps/web/AGENTS.md` (web com
 - Whole dev flow needs no Cloudflare account by default (D1/R2/DOs are local in `apps/web/.cloudflare/state/`). Only `CF_REMOTE_AI=true` (real Workers AI dialogue) needs `cf auth login`.
 - Schema SSOT is `apps/server/migrations/*.sql`; `pnpm migrate` applies them locally (`--persist-to .cloudflare/state` must match the dev server's state dir). Changing `cloudflare.config.ts` makes local data "disappear" — persistence scope is keyed by config hash; restart dev (auto-migrates) or rerun `pnpm migrate`.
 - Production has always run forward migrations (since 2026-11-10); never rewrite applied files. D1 enforces foreign keys — `DROP TABLE` on a referenced table cascades; back up, drop leaf-first, recreate, backfill (verified by `tests/migrations.test.ts`).
+- Production preview: `pnpm exec vite build --mode development && pnpm exec vite preview` runs the built assets + worker in workerd with local bindings (mock LLM, no AI binding). The shell carries the strict CSP policy — the relaxed `LOCAL_DEV_SECURITY_HEADERS` applies only to the Vite dev shell (detected by its `/@vite/client` marker on localhost). `pnpm --filter @socrates/web run test:e2e:strict` drives this preview with Playwright.
 
 ## Seed fixtures (#130)
 

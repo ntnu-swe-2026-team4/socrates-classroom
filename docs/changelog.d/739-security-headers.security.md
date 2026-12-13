@@ -1,0 +1,1 @@
+- 所有 Worker 回應與靜態資產加入安全回應標頭：CSP（inline theme-bootstrap 以固定 sha256 hash 允許，偏好注入改為 CSP 豁免的 JSON data island）、X-Content-Type-Options: nosniff、Referrer-Policy: strict-origin-when-cross-origin 與 frame-ancestors 'none'（#739）
