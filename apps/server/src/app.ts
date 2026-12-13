@@ -40,7 +40,7 @@ export function createApp(): RpcApp {
     const dev = isDev(env);
     const lang = normalizeLang(request.headers.get("Accept-Language") ?? undefined);
 
-    if (url.pathname === "/health") {
+    if (request.method === "GET" && url.pathname === "/health") {
       const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
       if (dev) headers.set("X-Robots-Tag", "noindex, nofollow");
       return new Response(
@@ -51,7 +51,7 @@ export function createApp(): RpcApp {
 
     if (!url.pathname.startsWith("/api/")) return notFoundResponse(lang, dev);
 
-    if (url.pathname === "/api/dev/seed") {
+    if (request.method === "POST" && url.pathname === "/api/dev/seed") {
       if (!dev) return notFoundResponse(lang, dev);
       const token = request.headers.get("x-seed-token") ?? "";
       const allowed = !!env.SEED_TOKEN && timingSafeEqual(token, env.SEED_TOKEN);
@@ -73,8 +73,15 @@ export function createApp(): RpcApp {
         : lookup;
 
     if (request.method === "GET" && /^\/api\/classrooms\/[^/]+\/events$/.test(url.pathname)) {
-      if (principal.kind !== "ok")
+      if (principal.kind === "disabled") {
+        return apiResponse(403, { message: localize("account_disabled", lang), code: "account_disabled" }, dev, true);
+      }
+      if (principal.kind !== "ok") {
         return apiResponse(401, { message: localize("unauthorized", lang), code: "unauthorized" }, dev, true);
+      }
+      if (!principal.user.emailVerified) {
+        return apiResponse(403, { message: localize("email_unverified", lang), code: "email_unverified" }, dev, true);
+      }
       const classroomId = url.pathname.split("/")[3] ?? "";
       return classroomEventsUpgrade(
         { db: env.DB, classroomEvents: env.ClassroomEvents },

@@ -1,12 +1,9 @@
-import { oc } from "@orpc/contract";
 import { ClientConfigSchema } from "../../index";
-import type { RestMeta } from "../base";
-
-const exemptPublic: RestMeta = { gate: "exempt", auth: "public" };
+import { publicOc } from "../base";
 
 export const metaContract = {
   config: {
-    get: oc.route({ method: "GET", path: "/config" }).meta(exemptPublic).output(ClientConfigSchema),
+    get: publicOc.route({ method: "GET", path: "/config" }).output(ClientConfigSchema),
   },
 } as const;
 

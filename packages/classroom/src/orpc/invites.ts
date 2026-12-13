@@ -1,8 +1,7 @@
-import { InviteJoinInputSchema, type ActivityInvite, type InviteInfo, type InviteJoined } from "@socrates/contract";
 import { fail, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
-import { headersCookieSink } from "@socrates/lib/session";
+import type { Db } from "@socrates/lib/d1";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
+import { headersCookieSink } from "@socrates/lib/session";
 import {
   activityAccess,
   createGuestParticipant,
@@ -14,13 +13,9 @@ import {
   type InviteRow,
   type MemberRow,
 } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { heldParticipantOf, userOf, requireUserOf } from "./ports";
-import { z } from "zod";
+import { heldParticipantOf, requireUserOf, userOf, type ClassroomImplementer } from "./ports";
 
-type ClassroomUser = NonNullable<ReturnType<typeof userOf>>;
-
-async function activeInvite(db: import("@socrates/lib/d1").Db, activityId: string): Promise<InviteRow | null> {
+async function activeInvite(db: Db, activityId: string): Promise<InviteRow | null> {
   return await one<InviteRow>(
     db,
     `SELECT * FROM activity_invites
@@ -30,27 +25,12 @@ async function activeInvite(db: import("@socrates/lib/d1").Db, activityId: strin
   );
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface InvitesImplementer {
-  invites: {
-    create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    preview: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    join: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerInvites<I extends InvitesImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-  const sink = context.resHeaders ? headersCookieSink(context.resHeaders) : undefined;
-
-  const create = implementer.invites.create.handler(async ({ input }): Promise<ActivityInvite> => {
+export function registerInvites(implementer: ClassroomImplementer) {
+  const create = implementer.invites.create.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
-    const { id } = input as { id: string };
-    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode === "test") fail(409, "conflict");
     if (activity.finished_at) fail(409, "activity_finished");
@@ -77,10 +57,10 @@ export function registerInvites<I extends InvitesImplementer>(
     };
   });
 
-  const preview = implementer.invites.preview.handler(async ({ input }): Promise<InviteInfo> => {
+  const preview = implementer.invites.preview.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-preview", 60);
-    const { token } = input as { token: string };
-    const { invite, activity, classroom } = await resolveInvite(ports.db, token);
+    const { invite, activity, classroom } = await resolveInvite(ports.db, input.token);
     const base = {
       token: invite.token,
       activityId: activity.id,
@@ -88,23 +68,24 @@ export function registerInvites<I extends InvitesImplementer>(
       topic: await topicOf(ports.db, activity.topic_id, context.lang),
     };
     return activity.finished_at === null
-      ? { ...base, status: "active", finishedAt: null }
-      : { ...base, status: "finished", finishedAt: activity.finished_at };
+      ? { ...base, status: "active" as const, finishedAt: null }
+      : { ...base, status: "finished" as const, finishedAt: activity.finished_at };
   });
 
-  const join = implementer.invites.join.handler(async ({ input }): Promise<InviteJoined> => {
-    const { token, ...parsed } = InviteJoinInputSchema.extend({ token: z.string() }).parse(input);
+  const join = implementer.invites.join.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const sink = headersCookieSink(context.resHeaders);
+    const { token, ...parsed } = input;
     if (parsed.tosAccepted !== true) fail(422, "tos_required");
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-join", 30);
     const { activity } = await resolveInvite(ports.db, token);
     if (activity.finished_at) fail(409, "activity_finished");
 
-    const user: ClassroomUser | null = userOf(context);
-    const held = await heldParticipantOf(context, ports);
+    const user = userOf(context);
+    const held = await heldParticipantOf(context);
     if (held?.activityId === activity.id) {
       const existing = await participantOf(ports.db, activity.id, held.participantId);
       if (existing && existing.user_id === (user?.id ?? null)) {
-        if (!sink) fail(500, "internal_error");
         await startParticipantSession(
           { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
           sink,
@@ -128,7 +109,6 @@ export function registerInvites<I extends InvitesImplementer>(
         { cid: activity.classroom_id, uid: user.id },
       );
       const participant = await ensureParticipant(ports.db, activity.id, user, at, member ? "member" : "guest");
-      if (!sink) fail(500, "internal_error");
       await startParticipantSession(
         { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
         sink,
@@ -146,7 +126,6 @@ export function registerInvites<I extends InvitesImplementer>(
     const name = parsed.name?.trim();
     if (!name) fail(422, "validation");
     const participant = await createGuestParticipant(ports.db, activity.id, name, at);
-    if (!sink) fail(500, "internal_error");
     await startParticipantSession(
       { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
       sink,
@@ -157,13 +136,9 @@ export function registerInvites<I extends InvitesImplementer>(
       activityId: activity.id,
       participantId: participant.id,
       displayName: participant.display_name,
-      kind: "guest",
+      kind: "guest" as const,
     };
   });
 
-  return {
-    create: create as ReturnType<I["invites"]["create"]["handler"]>,
-    preview: preview as ReturnType<I["invites"]["preview"]["handler"]>,
-    join: join as ReturnType<I["invites"]["join"]["handler"]>,
-  };
+  return { create, preview, join };
 }

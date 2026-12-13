@@ -1,33 +1,27 @@
 import { implement } from "@orpc/server";
-import { authContract, type RestContext } from "@socrates/contract/orpc";
-import type { DevAccounts } from "@socrates/contract";
-import type { AuthPorts } from "./ports";
+import type { DevAccounts, DevLoginInput, User } from "@socrates/contract";
+import { authContract } from "@socrates/contract/orpc";
 import { registerAdmin } from "./admin";
 import { registerAdminKeys } from "./admin-keys";
 import { registerAuthHandlers } from "./handlers";
 import { registerNotifications } from "./notifications";
+import type { AuthContext } from "./ports";
 import { registerTeacherKeys } from "./teacher-keys";
 import { registerUsage } from "./usage";
 
 export interface AuthDevHandlers {
-  accounts: (options: { input: unknown }) => DevAccounts | Promise<DevAccounts>;
-  login: (options: { input: unknown }) => unknown;
+  accounts: (options: { context: AuthContext }) => DevAccounts | Promise<DevAccounts>;
+  login: (options: { input: DevLoginInput; context: AuthContext }) => User | Promise<User>;
 }
 
-/**
- * Transport-agnostic auth router. The dev handlers (fixture account listing
- * and login) are implemented by the composition root — the fixtures live in
- * apps/server — and attached here so the contract's output schemas still
- * validate their results.
- */
-export function authRouter(ports: AuthPorts, context: RestContext, dev: AuthDevHandlers) {
-  const implementer = implement(authContract).$context<RestContext>();
-  const h = registerAuthHandlers(implementer, ports, context);
-  const notifications = registerNotifications(implementer, ports, context);
-  const teacherKeys = registerTeacherKeys(implementer, ports, context);
-  const usage = registerUsage(implementer, ports, context);
-  const admin = registerAdmin(implementer, ports, context);
-  const adminKeys = registerAdminKeys(implementer, ports, context);
+export function createAuthRouter(dev: AuthDevHandlers) {
+  const implementer = implement(authContract).$context<AuthContext>();
+  const h = registerAuthHandlers(implementer);
+  const notifications = registerNotifications(implementer);
+  const teacherKeys = registerTeacherKeys(implementer);
+  const usage = registerUsage(implementer);
+  const admin = registerAdmin(implementer);
+  const adminKeys = registerAdminKeys(implementer);
 
   return implementer.router({
     dev: {
@@ -52,4 +46,4 @@ export function authRouter(ports: AuthPorts, context: RestContext, dev: AuthDevH
   });
 }
 
-export type AuthRouter = ReturnType<typeof authRouter>;
+export type AuthRouter = ReturnType<typeof createAuthRouter>;

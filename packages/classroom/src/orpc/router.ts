@@ -1,80 +1,66 @@
-import { implement, type Router } from "@orpc/server";
-import { classroomContract, metaContract, type RestContext } from "@socrates/contract/orpc";
-import type { ClassroomPorts } from "./ports";
+import { implement } from "@orpc/server";
+import { classroomContract, metaContract } from "@socrates/contract/orpc";
+import { reportAxesPolicyOf } from "../services/settings";
 import { registerActivity } from "./activity";
-import { registerClassrooms } from "./classrooms";
-import { registerTopics } from "./topics";
-import { registerCommunityContent } from "./community-content";
-import { registerCommunity } from "./community";
-import { registerClassroomCalendar } from "./classroom-calendar";
-import { registerInvites } from "./invites";
-import { registerClassroomInvites } from "./classroom-invites";
-import { registerJoin } from "./join";
 import { registerAdminTopics } from "./admin-topics";
+import { registerClassroomCalendar } from "./classroom-calendar";
+import { registerClassroomInvites } from "./classroom-invites";
+import { registerClassrooms } from "./classrooms";
+import { registerCommunity } from "./community";
+import { registerCommunityContent } from "./community-content";
+import { registerInvites } from "./invites";
+import { registerJoin } from "./join";
+import type { ClassroomContext } from "./ports";
+import { registerTopics } from "./topics";
 
-/**
- * Transport-agnostic classroom handlers. Each register function returns the
- * implemented procedures it attached handlers to; the composition root
- * assembles them into the router the OpenAPIHandler serves.
- */
-export function classroomRouter(ports: ClassroomPorts, context: RestContext) {
-  const metaImplementer = implement(metaContract).$context<RestContext>();
+export function createClassroomRouter() {
+  const metaImplementer = implement(metaContract).$context<ClassroomContext>();
   const metaRouter = metaImplementer.router({
     config: {
-      get: metaImplementer.config.get.handler(async () => {
-        const { reportAxesPolicyOf } = await import("../services/settings");
-        return { reportAxes: await reportAxesPolicyOf(ports.db) };
-      }),
+      get: metaImplementer.config.get.handler(async ({ context }) => ({
+        reportAxes: await reportAxesPolicyOf(context.classroomPorts.db),
+      })),
     },
   });
-  const implementer = implement(classroomContract).$context<RestContext>();
-  const activity = registerActivity(implementer, ports, context);
-  const classrooms = registerClassrooms(implementer, ports, context);
-  const topics = registerTopics(implementer, ports, context);
-  const content = registerCommunityContent(implementer, ports, context);
-  const community = registerCommunity(implementer, ports, context);
-  const calendar = registerClassroomCalendar(implementer, ports, context);
-  const invites = registerInvites(implementer, ports, context);
-  const classroomInvites = registerClassroomInvites(implementer, ports, context);
-  const join = registerJoin(implementer, ports, context);
-  const adminTopics = registerAdminTopics(implementer, ports, context);
 
-  return implementer.router({
+  const implementer = implement(classroomContract).$context<ClassroomContext>();
+  const activity = registerActivity(implementer);
+  const content = registerCommunityContent(implementer);
+  const community = registerCommunity(implementer);
+
+  return {
     config: metaRouter.config,
-    join,
-    invites,
-    classroomInvites,
-    classrooms,
-    topics,
-    community: {
-      members: community.members,
-      removeMember: community.removeMember,
-      activities: community.activities,
-      announcements: content.announcements,
-      posts: {
-        list: content.posts.list,
-        create: content.posts.create,
-        remove: content.posts.remove,
-        replies: content.posts.replies,
+    ...implementer.router({
+      join: registerJoin(implementer),
+      invites: registerInvites(implementer),
+      classroomInvites: registerClassroomInvites(implementer),
+      classrooms: registerClassrooms(implementer),
+      topics: registerTopics(implementer),
+      community: {
+        members: community.members,
+        removeMember: community.removeMember,
+        activities: community.activities,
+        announcements: content.announcements,
+        posts: content.posts,
       },
-    },
-    calendar,
-    activity: {
-      info: activity.info,
-      live: activity.live,
-      slots: activity.slots,
-      createSlots: activity.createSlots,
-      finish: activity.finish,
-      setEngagementVisibility: activity.setEngagementVisibility,
-      report: activity.report,
-    },
-    reports: {
-      mine: activity.mine,
-    },
-    admin: {
-      topics: adminTopics,
-    },
-  });
+      calendar: registerClassroomCalendar(implementer),
+      activity: {
+        info: activity.info,
+        live: activity.live,
+        slots: activity.slots,
+        createSlots: activity.createSlots,
+        finish: activity.finish,
+        setEngagementVisibility: activity.setEngagementVisibility,
+        report: activity.report,
+      },
+      reports: {
+        mine: activity.mine,
+      },
+      admin: {
+        topics: registerAdminTopics(implementer),
+      },
+    }),
+  };
 }
 
-export type ClassroomRouter = Router<typeof classroomContract, RestContext>;
+export type ClassroomRouter = ReturnType<typeof createClassroomRouter>;

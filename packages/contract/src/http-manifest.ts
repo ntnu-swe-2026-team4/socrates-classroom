@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AdminActionSchema,
   ActivityInfoSchema,
   ActivityInviteSchema,
   ActivityLiveSchema,
@@ -109,10 +110,41 @@ import {
   ClassroomContentInputSchema,
 } from "./community";
 
+import type { HttpAuth } from "./orpc/contract-base";
+import {
+  ActivityQuerySchema,
+  AdminActionPageSchema,
+  AdminKeyOrderEchoSchema,
+  AdminTeacherKeyToggleSchema,
+  CalendarEventPageSchema,
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  ClassroomInvitePreviewSchema,
+  ClassroomInviteRedeemedSchema,
+  ContentItemSchema,
+  ContentPageSchema,
+  KeyOrderEchoSchema,
+  ListedActivityPageSchema,
+  ListedActivitySchema,
+  MembersPageSchema,
+  ModelOrderEchoSchema,
+  ModelRefSchema,
+  ProviderRefSchema,
+  RosterMemberSchema,
+  StudentReportListPageSchema,
+  StudentReportSummarySchema,
+  TopicSourceLanguageInputSchema,
+  TopicTranslationBackfillQuerySchema,
+  TopicTranslationBackfillResultSchema,
+  TopicTranslationQueuedSchema,
+} from "./http-schemas";
+
+export type { HttpAuth };
+export { AdminActionPageSchema };
+
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
-
-export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 
 export interface HttpRouteResponse {
   readonly status: number;
@@ -149,6 +181,7 @@ export const HealthSchema = z.object({
 });
 export const DevSeedResultSchema = z.object({ seeded: z.literal(true) });
 
+<<<<<<< HEAD
 const ProviderRefSchema = z.object({ id: z.string(), name: z.string() });
 const ModelRefSchema = z.object({ id: z.string(), name: z.string() });
 
@@ -266,6 +299,8 @@ const TopicSourceLanguageInputSchema = z.object({
   axesLang: z.enum(["zh", "en", "es"]).optional(),
 });
 
+=======
+>>>>>>> b3dd8ce (refactor(orpc): tighten contracts, make handler singleton, fix regressions, and freeze lint overrides (#730))
 export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ApiErrorEnvelope: ApiErrorEnvelopeSchema,
   ActivityInfo: ActivityInfoSchema,
@@ -932,7 +967,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     summary: "Calendar events in a time range (paginated)",
     auth: "user",
     request: { query: CalendarEventPageQuerySchema },
-    responses: [json(page(CalendarEventSchema), 200, "Calendar event page")],
+    responses: [json(CalendarEventPageSchema, 200, "Calendar event page")],
   },
   {
     method: "post",
@@ -1030,7 +1065,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     path: "/api/activities/:id/report",
     tag: "report",
     summary: "Report status: 5-state discriminated union (async generation)",
-    auth: "user",
+    auth: "session",
     responses: [json(ReportStatusResponseSchema, 200, "pending | generating | failed | ready | partial")],
   },
   {

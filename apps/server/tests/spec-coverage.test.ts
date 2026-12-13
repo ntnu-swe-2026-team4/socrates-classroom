@@ -1,6 +1,6 @@
 import { traverseContractProcedures } from "@orpc/server";
 import { HTTP_ROUTES } from "@socrates/contract/http";
-import { authContract, classroomContract, dialogueContract, metaContract } from "@socrates/contract/orpc";
+import { appContract } from "@socrates/contract/orpc";
 import { describe, expect, it } from "vitest";
 
 const SHELL_ROUTES = [
@@ -13,15 +13,12 @@ const SHELL_ROUTES = [
 
 function contractRoutes(): Array<{ method: string; path: string }> {
   const routes: Array<{ method: string; path: string }> = [];
-  traverseContractProcedures(
-    { router: { ...authContract, ...classroomContract, ...dialogueContract, ...metaContract }, path: [] },
-    ({ contract }) => {
-      const route = contract["~orpc"].route;
-      if (route.method && route.path) {
-        routes.push({ method: route.method.toUpperCase(), path: `/api${route.path}`.replace(/\{([^}]+)\}/g, ":$1") });
-      }
-    },
-  );
+  traverseContractProcedures({ router: appContract, path: [] }, ({ contract }) => {
+    const route = contract["~orpc"].route;
+    if (route.method && route.path) {
+      routes.push({ method: route.method.toUpperCase(), path: `/api${route.path}`.replace(/\{([^}]+)\}/g, ":$1") });
+    }
+  });
   return [...routes, ...SHELL_ROUTES];
 }
 

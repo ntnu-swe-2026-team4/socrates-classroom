@@ -1,10 +1,4 @@
-import {
-  authContract,
-  classroomContract,
-  dialogueContract,
-  metaContract,
-  type RestClient,
-} from "@socrates/contract/orpc";
+import { appContract, type AppContract, type RestClient } from "@socrates/contract/orpc";
 import type {
   ActivityInfo,
   ActivityInvite,
@@ -284,44 +278,31 @@ export interface Api {
   updateAdminUser(id: string, input: { disabled?: boolean }): Promise<AdminUser>;
 }
 
-export type OrpcContract = typeof authContract &
-  typeof classroomContract &
-  typeof dialogueContract &
-  typeof metaContract;
-
 interface OrpcCallContext {
   lang?: Lang;
 }
 
-const orpcLink = new OpenAPILink<OrpcCallContext>(
-  {
-    ...authContract,
-    ...classroomContract,
-    ...dialogueContract,
-    ...metaContract,
-  } as OrpcContract,
-  {
-    url: `${window.location.origin}/api`,
-    headers: (_options, _path, _input) => ({
-      ...langHeaders(),
-      ...(_options.context.lang ? { "Accept-Language": _options.context.lang } : {}),
-    }),
-    fetch: (request, init) => fetch(request, { ...init, credentials: "include" }),
-    customErrorResponseBodyDecoder: (body, response) => {
-      if (typeof body !== "object" || body === null) return undefined;
-      const code = Reflect.get(body, "code");
-      const message = Reflect.get(body, "message");
-      if (typeof code !== "string") return undefined;
-      return new ORPCError(toErrorCode(code), {
-        status: response.status,
-        message: typeof message === "string" ? message : `HTTP ${response.status}`,
-        defined: true,
-      });
-    },
+const orpcLink = new OpenAPILink<OrpcCallContext>(appContract, {
+  url: `${window.location.origin}/api`,
+  headers: (options) => ({
+    ...langHeaders(),
+    ...(options.context.lang ? { "Accept-Language": options.context.lang } : {}),
+  }),
+  fetch: (request, init) => fetch(request, { ...init, credentials: "include" }),
+  customErrorResponseBodyDecoder: (body, response) => {
+    if (typeof body !== "object" || body === null) return undefined;
+    const code = Reflect.get(body, "code");
+    const message = Reflect.get(body, "message");
+    if (typeof code !== "string") return undefined;
+    return new ORPCError(toErrorCode(code), {
+      status: response.status,
+      message: typeof message === "string" ? message : `HTTP ${response.status}`,
+      defined: true,
+    });
   },
-);
+});
 
-const client = createORPCClient(orpcLink) as RestClient<OrpcContract>;
+const client: RestClient<AppContract> = createORPCClient(orpcLink);
 
 function langHeaders(): Record<string, string> {
   const tag = document.documentElement.lang || "zh-TW";
@@ -361,6 +342,12 @@ function abortRace(signal?: AbortSignal): { promise: Promise<never>; dispose: ()
   return { promise, dispose: () => signal?.removeEventListener("abort", onAbort) };
 }
 
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
 async function playTts(
   text: string,
   onAmplitude: (value: number) => void,
@@ -370,10 +357,8 @@ async function playTts(
   const input = TtsInputSchema.parse({ text, lang: langHeaders()["Accept-Language"] });
   const stream = await client.voice.tts(input, { signal });
   const bytes = await new Response(stream).arrayBuffer();
-  const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
-  const AudioContextCtor =
-    window.AudioContext ??
-    (typeof legacyCtor === "function" ? (legacyCtor as unknown as typeof AudioContext) : undefined);
+  const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
+  if (!AudioContextCtor) throw new Error("audio_unavailable");
   const context = new AudioContextCtor();
   const source = context.createBufferSource();
   const aborted = abortRace(signal);
@@ -517,15 +502,15 @@ export const httpApi: Api = {
   },
   classroom: classroomApi,
   async me() {
-    return (await unwrap(client.me.get())) as User | null;
+    return unwrap(client.me.get());
   },
   async login(email, password) {
-    const user = (await unwrap(client.auth.login(LoginInputSchema.parse({ email, password })))) as User;
+    const user = await unwrap(client.auth.login(LoginInputSchema.parse({ email, password })));
     announceSession();
     return user;
   },
   async signup(input) {
-    const user = (await unwrap(client.auth.signup(SignupInputSchema.parse(input)))) as User;
+    const user = await unwrap(client.auth.signup(SignupInputSchema.parse(input)));
     announceSession();
     return user;
   },
@@ -592,15 +577,11 @@ export const httpApi: Api = {
   },
   async startOAuthReauth(provider, returnTo) {
     const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
-    return (await unwrap(
-      client.auth.reauthOauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }),
-    )) as OAuthStartResult;
+    return unwrap(client.auth.reauthOauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }));
   },
   async startIdentityBind(provider, returnTo) {
     const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
-    return (await unwrap(
-      client.me.identities.oauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }),
-    )) as OAuthStartResult;
+    return unwrap(client.me.identities.oauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }));
   },
   async bindEmail(input) {
     return unwrap(client.me.identities.bindEmail(BindEmailInputSchema.parse(input)));
@@ -876,7 +857,7 @@ export const httpApi: Api = {
     return unwrap(client.dev.accounts());
   },
   async devLogin(email) {
-    const user = (await unwrap(client.dev.login(DevLoginInputSchema.parse({ email })))) as User;
+    const user = await unwrap(client.dev.login(DevLoginInputSchema.parse({ email })));
     announceSession();
     return user;
   },

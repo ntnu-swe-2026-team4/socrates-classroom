@@ -345,6 +345,7 @@ export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
 
 export const LoginInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
 export const DevLoginInputSchema = z.object({ email: emailField });
+export type DevLoginInput = z.infer<typeof DevLoginInputSchema>;
 export const RegisterInputSchema = z.object({
   code: z.string().min(4).max(32),
   email: emailField,

@@ -1,11 +1,9 @@
-import { TtsInputSchema, type SttResult } from "@socrates/contract";
+import type { RestContext } from "@socrates/contract/orpc";
+import { sharedEndpoint } from "@socrates/gateway/endpoint";
+import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
 import { fail } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
-import { sharedEndpoint } from "@socrates/gateway/endpoint";
-import type { RestContext } from "@socrates/contract/orpc";
-import type { DialoguePorts } from "./ports";
-import { requireDialogueCaller } from "./ports";
+import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const SAMPLE_RATE = 22050;
@@ -27,7 +25,7 @@ function wavBytes(samples: Float32Array): Uint8Array {
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, 1, true);
-  view.setUint16(24, SAMPLE_RATE, true);
+  view.setUint32(24, SAMPLE_RATE, true);
   view.setUint32(28, SAMPLE_RATE * 2, true);
   view.setUint16(32, 2, true);
   view.setUint16(34, 16, true);
@@ -58,14 +56,12 @@ function bindingTtsInput(model: string, text: string, lang: "zh" | "en" | "es"):
 }
 
 function setAudioHeaders(context: RestContext, contentType: string): void {
-  context.resHeaders?.set("Content-Type", contentType);
-  context.resHeaders?.set("Cache-Control", "no-store");
+  context.resHeaders.set("Content-Type", contentType);
+  context.resHeaders.set("Cache-Control", "no-store");
 }
 
 function ttsBytesOf(result: unknown): Uint8Array | null {
-  if (result instanceof ReadableStream) {
-    return null;
-  }
+  if (result instanceof ReadableStream) return null;
   if (result instanceof ArrayBuffer) return new Uint8Array(result);
   if (result instanceof Uint8Array) return result;
   if (typeof result === "string" && /^[A-Za-z0-9+/=]+$/.test(result.slice(0, 8))) {
@@ -100,22 +96,11 @@ function synthSamples(text: string, lang: string): Float32Array {
   return samples;
 }
 
-/** Minimal structural surface of the voice implementer this module needs. */
-interface VoiceImplementer {
-  voice: {
-    stt: { handler(h: (options: { input: { audio: File } }) => unknown): unknown };
-    tts: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerDialogueVoice<I extends VoiceImplementer>(
-  implementer: I,
-  ports: DialoguePorts,
-  context: RestContext,
-) {
-  const stt = implementer.voice.stt.handler(async ({ input }): Promise<SttResult> => {
-    await requireDialogueCaller(context, ports);
-    await enforceIpLimitByHeader(ports.rateLimiter, ports.connectingIp, "stt", 20);
+export function registerDialogueVoice(implementer: DialogueImplementer) {
+  const stt = implementer.voice.stt.handler(async ({ input, context }) => {
+    const ports = context.dialoguePorts;
+    await requireDialogueCaller(context);
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "stt", 20);
     const audio = input.audio;
     if (audio.size === 0 || audio.size > MAX_AUDIO_BYTES) fail(422, "validation");
     if (ports.llm.LLM_PROVIDER === "mock") return { text: mockTranscript() };
@@ -141,13 +126,13 @@ export function registerDialogueVoice<I extends VoiceImplementer>(
     }
   });
 
-  const tts = implementer.voice.tts.handler(async ({ input }) => {
-    await requireDialogueCaller(context, ports);
-    await enforceIpLimitByHeader(ports.rateLimiter, ports.connectingIp, "tts", 30);
-    const parsed = TtsInputSchema.parse(input);
-    const speech = cleanSpeechText(parsed.text);
+  const tts = implementer.voice.tts.handler(async ({ input, context }) => {
+    const ports = context.dialoguePorts;
+    await requireDialogueCaller(context);
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "tts", 30);
+    const speech = cleanSpeechText(input.text);
     if (!speech) fail(502, "llm_unavailable");
-    const ttsLang = parsed.lang;
+    const ttsLang = input.lang;
     if (ports.llm.TTS_MODEL && !BindingModelSchema.safeParse(ports.llm.TTS_MODEL).success) {
       fail(500, "internal_error");
     }
@@ -200,8 +185,5 @@ export function registerDialogueVoice<I extends VoiceImplementer>(
     });
   });
 
-  return {
-    stt: stt as ReturnType<I["voice"]["stt"]["handler"]>,
-    tts: tts as ReturnType<I["voice"]["tts"]["handler"]>,
-  };
+  return { stt, tts };
 }

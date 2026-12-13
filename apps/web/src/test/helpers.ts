@@ -42,6 +42,7 @@ export async function fetchInit(
           : "";
   return { method: init?.method ?? "GET", body: text, json: text ? JSON.parse(text) : undefined };
 }
+
 export function fetchMockOf(
   respond: (url: URL, init: RequestInit) => Response | Promise<Response>,
 ): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {

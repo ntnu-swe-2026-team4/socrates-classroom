@@ -65,6 +65,26 @@ describe("RateLimiter DO (#157)", () => {
     expect(await limiter(`password-reset:${ip}`).allow(10, 60_000)).toBe(false);
   });
 
+  it("enforces IP rate limits on dialogue endpoints using CF-Connecting-IP", async () => {
+    const ip = "203.0.113.159";
+    const init = (): RequestInit => ({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+      body: JSON.stringify({}),
+    });
+    for (let i = 0; i < 20; i += 1) {
+      expect((await call("/api/solo/guest", init())).status).toBe(200);
+    }
+    const limited = await call("/api/solo/guest", init());
+    expect(limited.status).toBe(429);
+    expect(str(await limited.json(), "code")).toBe("rate_limited");
+  });
+
+  it("rejects wrong HTTP methods on transport-shell endpoints", async () => {
+    expect((await call("/health", { method: "POST" })).status).toBe(404);
+    expect((await call("/api/dev/seed", { method: "GET" })).status).toBe(404);
+  });
+
   it("falls open when the limiter is unreachable", async () => {
     const unavailable: Env["RateLimiter"] = new Proxy(env.RateLimiter, {
       get() {

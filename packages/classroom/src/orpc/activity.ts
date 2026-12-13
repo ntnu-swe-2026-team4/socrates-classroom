@@ -1,17 +1,20 @@
-import { fail } from "@socrates/lib";
 import {
   ACTIVITY_SLOT_MAX,
-  ActivitySlotCreateInputSchema,
-  ClassroomPageQuerySchema,
-  EngagementVisibilitySchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
+  type ActivitySlot,
+  type EngagementVisibility,
+  type ParticipantKindValue,
 } from "@socrates/contract";
-import type { ActivityInfo, ActivitySlot, EngagementVisibility, ParticipantKindValue } from "@socrates/contract";
-import { all, one, fetchPage, newId, nowIso, run, uniqueViolationColumns } from "@socrates/lib";
+import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
-import type { ActivityRow } from "../services/members";
+import type { z } from "zod";
+import { publishClassroom } from "../classroom-events";
+import { startReport } from "../report-launch";
+import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
+import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
+import { insertSlots, slotNames } from "../services/activity-slots";
+import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import {
   activityAccess,
   activityOf,
@@ -19,23 +22,22 @@ import {
   ensureParticipant,
   participantOf,
   topicOf,
+  type ActivityRow,
 } from "../services/members";
-import { publishClassroom } from "../classroom-events";
-import { startReport } from "../report-launch";
-import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
-import { insertSlots, slotNames } from "../services/activity-slots";
-import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
-import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
-import type { ClassroomPorts } from "./ports";
-import { activityAccessOfContext, requireUserOf, userOf } from "./ports";
-import { z } from "zod";
+import {
+  activityAccessOfContext,
+  requireUserOf,
+  userOf,
+  type ClassroomContext,
+  type ClassroomImplementer,
+  type ClassroomPorts,
+} from "./ports";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const REPORT_RETRY_AFTER_SECONDS = "4";
 
 const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
-const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
 interface SlotRow {
   id: string;
@@ -77,7 +79,8 @@ async function slotStats(ports: ClassroomPorts, activityId: string, slot: SlotRo
   }
 }
 
-async function slotsPayload(ports: ClassroomPorts, context: RestContext, activityId: string) {
+async function slotsPayload(context: ClassroomContext, activityId: string) {
+  const ports = context.classroomPorts;
   const rows = await all<SlotRow>(
     ports.db,
     `SELECT id, display_name FROM activity_participants
@@ -96,30 +99,11 @@ async function slotsPayload(ports: ClassroomPorts, context: RestContext, activit
   return { activityId, mode: "test" as const, maxSlots: ACTIVITY_SLOT_MAX, slots };
 }
 
-/** Structural surface of the classroom implementer the activity module needs. */
-interface ActivityImplementer {
-  activity: {
-    info: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    live: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    slots: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    createSlots: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    finish: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    setEngagementVisibility: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    report: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-  reports: {
-    mine: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerActivity<I extends ActivityImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const info = implementer.activity.info.handler(async ({ input }): Promise<ActivityInfo> => {
-    const { id, participantId: requested } = ActivityQuerySchema.extend({ id: z.string() }).parse(input);
-    const access = await activityAccessOfContext(context, ports, id);
+export function registerActivity(implementer: ClassroomImplementer) {
+  const info = implementer.activity.info.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, participantId: requested } = input;
+    const access = await activityAccessOfContext(context, id);
     const { activity, classroom, participant, member, isTeacher, user } = access;
     let self =
       isTeacher || activity.finished_at || !user
@@ -142,13 +126,14 @@ export function registerActivity<I extends ActivityImplementer>(
       topic,
     };
     return activity.finished_at === null
-      ? { ...base, status: "active", finishedAt: null }
-      : { ...base, status: "finished", finishedAt: activity.finished_at };
+      ? { ...base, status: "active" as const, finishedAt: null }
+      : { ...base, status: "finished" as const, finishedAt: activity.finished_at };
   });
 
-  const live = implementer.activity.live.handler(async ({ input }) => {
+  const live = implementer.activity.live.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityOf(ports.db, (input as { id: string }).id);
+    const { activity, classroom } = await activityOf(ports.db, input.id);
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "live") fail(409, "conflict");
     const snapshot = await activityLiveSnapshot(ports.db, activity.id);
@@ -168,20 +153,19 @@ export function registerActivity<I extends ActivityImplementer>(
     return snapshot;
   });
 
-  const slots = implementer.activity.slots.handler(async ({ input }) => {
+  const slots = implementer.activity.slots.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, (input as { id: string }).id, {
-      user,
-      participant: null,
-    });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "test") fail(409, "conflict");
-    return slotsPayload(ports, context, activity.id);
+    return slotsPayload(context, activity.id);
   });
 
-  const createSlots = implementer.activity.createSlots.handler(async ({ input }) => {
+  const createSlots = implementer.activity.createSlots.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, ...rest } = ActivitySlotCreateInputSchema.extend({ id: z.string() }).parse(input);
+    const { id, count } = input;
     const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "test") fail(409, "conflict");
@@ -192,7 +176,7 @@ export function registerActivity<I extends ActivityImplementer>(
       { aid: activity.id },
     );
     const taken = existing?.n ?? 0;
-    if (taken + rest.count > ACTIVITY_SLOT_MAX) fail(409, "conflict");
+    if (taken + count > ACTIVITY_SLOT_MAX) fail(409, "conflict");
     const used = new Set(
       (
         await all<{ display_name: string }>(
@@ -202,7 +186,7 @@ export function registerActivity<I extends ActivityImplementer>(
         )
       ).map((row) => row.display_name),
     );
-    const names = slotNames(SLOT_NAME[context.lang], taken, used, rest.count);
+    const names = slotNames(SLOT_NAME[context.lang], taken, used, count);
     let inserted: boolean;
     try {
       inserted = await insertSlots(ports.db, {
@@ -221,16 +205,14 @@ export function registerActivity<I extends ActivityImplementer>(
       throw error;
     }
     if (!inserted) fail(409, "conflict");
-    return slotsPayload(ports, context, activity.id);
+    return slotsPayload(context, activity.id);
   });
 
-  const finish = implementer.activity.finish.handler(async ({ input }) => {
+  const finish = implementer.activity.finish.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "activity-finish", 6);
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, (input as { id: string }).id, {
-      user,
-      participant: null,
-    });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(ports.db, activity.topic_id)).axes : null;
     const finished = await run(
@@ -246,30 +228,29 @@ export function registerActivity<I extends ActivityImplementer>(
       ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
     });
     if (result === "started") {
-      context.resHeaders?.set("Location", `/api/activities/${activity.id}/report`);
-      context.resHeaders?.set("Retry-After", REPORT_RETRY_AFTER_SECONDS);
+      context.resHeaders.set("Location", `/api/activities/${activity.id}/report`);
+      context.resHeaders.set("Retry-After", REPORT_RETRY_AFTER_SECONDS);
     }
-    return { status: 202, body: { status: result } };
+    return { status: 202 as const, body: { status: result } };
   });
 
-  const setEngagementVisibility = implementer.activity.setEngagementVisibility.handler(
-    async ({ input }): Promise<EngagementVisibility> => {
-      const user = requireUserOf(context);
-      const { id, ...visibility } = EngagementVisibilitySchema.extend({ id: z.string() }).parse(input);
-      const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
-      if (classroom.teacher_id !== user.id) fail(403, "forbidden");
-      await run(
-        ports.db,
-        "UPDATE activities SET engagement_to_class = $cls, engagement_to_student = $stu WHERE id = $id",
-        { id: activity.id, cls: visibility.classReport ? 1 : 0, stu: visibility.student ? 1 : 0 },
-      );
-      return visibility;
-    },
-  );
-
-  const mine = implementer.reports.mine.handler(async ({ input }) => {
+  const setEngagementVisibility = implementer.activity.setEngagementVisibility.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const query = ClassroomPageQuerySchema.parse(input);
+    const { id, ...visibility } = input;
+    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    if (classroom.teacher_id !== user.id) fail(403, "forbidden");
+    await run(
+      ports.db,
+      "UPDATE activities SET engagement_to_class = $cls, engagement_to_student = $stu WHERE id = $id",
+      { id: activity.id, cls: visibility.classReport ? 1 : 0, stu: visibility.student ? 1 : 0 },
+    );
+    return visibility;
+  });
+
+  const mine = implementer.reports.mine.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
     return fetchPage(
       (limit, at, after) =>
         all<{
@@ -300,7 +281,7 @@ export function registerActivity<I extends ActivityImplementer>(
            GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
           { uid: user.id, at, after, limit },
         ),
-      query,
+      input,
       (row) => [row.report_created_at, row.id],
       (row) => ({
         activityId: row.id,
@@ -312,12 +293,13 @@ export function registerActivity<I extends ActivityImplementer>(
     );
   });
 
-  const report = implementer.activity.report.handler(async ({ input }) => {
-    context.resHeaders?.set("Cache-Control", "no-store");
-    const activityId = (input as { id: string }).id;
+  const report = implementer.activity.report.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    context.resHeaders.set("Cache-Control", "no-store");
+    const activityId = input.id;
     const user = userOf(context);
     if (!user) {
-      await activityAccessOfContext(context, ports, activityId);
+      await activityAccessOfContext(context, activityId);
       fail(403, "forbidden");
     }
     const { activity, classroom } = await activityOf(ports.db, activityId);
@@ -339,18 +321,20 @@ export function registerActivity<I extends ActivityImplementer>(
     }>(ports.db, "SELECT status, started_at, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
       id: activity.id,
     });
-    if (!row || row.status === "pending") return { status: "pending" };
+    if (!row || row.status === "pending") return { status: "pending" as const };
     if (row.status === "generating") {
-      return row.started_at ? { status: "generating", startedAt: row.started_at } : { status: "pending" };
+      return row.started_at
+        ? { status: "generating" as const, startedAt: row.started_at }
+        : { status: "pending" as const };
     }
-    if (row.status === "failed") return { status: "failed", error: { code: "generation_failed" } };
+    if (row.status === "failed") return { status: "failed" as const, error: { code: "generation_failed" as const } };
     const topic = await topicOf(ports.db, activity.topic_id);
     const reportContext = { topicTitle: topic.title, engagementVisibility: engagementVisibilityOf(activity) };
     const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
     const students = storedReport(row.student_reports, StoredStudentReportsCodec);
     if (isTeacher) {
       if (teacher === undefined || students === undefined) {
-        return { status: "failed", error: { code: "corrupted_report" } };
+        return { status: "failed" as const, error: { code: "corrupted_report" as const } };
       }
       const participantRows = await all<{ id: string; kind: ParticipantKindValue }>(
         ports.db,
@@ -362,24 +346,19 @@ export function registerActivity<I extends ActivityImplementer>(
       );
       const teacherReport = toApiTeacherReport(teacher, students, { ...reportContext, participantKinds });
       if (row.status !== "partial" && teacherReport.classReport !== null) {
-        return { status: "ready", report: teacherReport };
+        return { status: "ready" as const, report: { ...teacherReport, classReport: teacherReport.classReport } };
       }
-      return { status: "partial", report: teacherReport, missing: ["class_report"] };
+      return {
+        status: "partial" as const,
+        report: { ...teacherReport, classReport: null },
+        missing: ["class_report" as const],
+      };
     }
-    if (!students) return { status: "failed", error: { code: "corrupted_report" } };
+    if (!students) return { status: "failed" as const, error: { code: "corrupted_report" as const } };
     const own = owned.find(({ id }) => students[id] !== undefined);
     if (!own) fail(404, "not_found");
-    return { status: "ready", report: toApiStudentReport(own.id, students, reportContext) };
+    return { status: "ready" as const, report: toApiStudentReport(own.id, students, reportContext) };
   });
 
-  return {
-    info: info as ReturnType<I["activity"]["info"]["handler"]>,
-    live: live as ReturnType<I["activity"]["live"]["handler"]>,
-    slots: slots as ReturnType<I["activity"]["slots"]["handler"]>,
-    createSlots: createSlots as ReturnType<I["activity"]["createSlots"]["handler"]>,
-    finish: finish as ReturnType<I["activity"]["finish"]["handler"]>,
-    setEngagementVisibility: setEngagementVisibility as ReturnType<I["activity"]["setEngagementVisibility"]["handler"]>,
-    report: report as ReturnType<I["activity"]["report"]["handler"]>,
-    mine: mine as ReturnType<I["reports"]["mine"]["handler"]>,
-  };
+  return { info, live, slots, createSlots, finish, setEngagementVisibility, report, mine };
 }

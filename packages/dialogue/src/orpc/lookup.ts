@@ -1,12 +1,9 @@
-import { LookupInputSchema, type TermExplanation } from "@socrates/contract";
+import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { fail } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
-import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
-import type { DialoguePorts } from "./ports";
-import { callerOf, requireDialogueCaller } from "./ports";
+import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 
 function mockMarkdown(term: string, lang: string): string {
   if (lang === "en") return `**${term}** — a working definition for our dialogue, then back to the argument.`;
@@ -14,26 +11,14 @@ function mockMarkdown(term: string, lang: string): string {
   return `**${term}**——在對話中使用的定義（示例）。理解之後，我們回到論證本身。`;
 }
 
-/** Structural surface of the lookup implementer this module needs. */
-interface LookupImplementer {
-  lookup: {
-    explain: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerDialogueLookup<I extends LookupImplementer>(
-  implementer: I,
-  ports: DialoguePorts,
-  context: RestContext,
-) {
-  const explain = implementer.lookup.explain.handler(async ({ input }): Promise<TermExplanation> => {
-    await requireDialogueCaller(context, ports);
-    const parsed = LookupInputSchema.parse(input);
-    await enforceIpLimitByHeader(ports.rateLimiter, ports.connectingIp, "lookup", 20);
-    const caller = callerOf(context);
+export function registerDialogueLookup(implementer: DialogueImplementer) {
+  const explain = implementer.lookup.explain.handler(async ({ input, context }) => {
+    const ports = context.dialoguePorts;
+    const caller = await requireDialogueCaller(context);
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "lookup", 20);
     if (ports.llm.LLM_PROVIDER === "mock") {
-      context.resHeaders?.set("X-Socrates-Fallback", "mock");
-      return { term: parsed.term, markdown: mockMarkdown(parsed.term, context.lang) };
+      context.resHeaders.set("X-Socrates-Fallback", "mock");
+      return { term: input.term, markdown: mockMarkdown(input.term, context.lang) };
     }
     if (!ports.llm.AI) fail(502, "llm_unavailable");
     let markdown = "";
@@ -43,7 +28,7 @@ export function registerDialogueLookup<I extends LookupImplementer>(
         harness,
         endpoint,
         DIALOGUE_PROFILES.lookup,
-        lookupInput(parsed.term, context.lang),
+        lookupInput(input.term, context.lang),
         null,
         caller.kind === "guest" ? { platformOnly: true } : undefined,
       );
@@ -53,8 +38,8 @@ export function registerDialogueLookup<I extends LookupImplementer>(
       fail(502, "llm_unavailable");
     }
     if (!markdown) fail(502, "llm_unavailable");
-    return { term: parsed.term, markdown };
+    return { term: input.term, markdown };
   });
 
-  return { explain: explain as ReturnType<I["lookup"]["explain"]["handler"]> };
+  return { explain };
 }

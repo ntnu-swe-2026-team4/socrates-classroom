@@ -1,5 +1,4 @@
-import type { ErrorCode } from "../index";
-import { ERROR_CODES } from "../index";
+import { ERROR_CODES, type ErrorCode } from "./contract-base";
 
 export const HTTP_ERROR_STATUSES = [400, 401, 403, 404, 409, 410, 422, 429, 500, 502] as const;
 export type HttpErrorStatus = (typeof HTTP_ERROR_STATUSES)[number];
@@ -48,5 +47,5 @@ export const HTTP_ERROR_STATUS: Readonly<Record<ErrorCode, HttpErrorStatus>> = {
 };
 
 export function isErrorCode(code: string): code is ErrorCode {
-  return (ERROR_CODES as readonly string[]).includes(code);
+  return ERROR_CODES.some((candidate) => candidate === code);
 }

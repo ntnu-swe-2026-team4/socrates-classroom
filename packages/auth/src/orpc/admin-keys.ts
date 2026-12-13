@@ -1,29 +1,13 @@
-import {
-  AdminKeyCreateInputSchema,
-  AdminTeacherKeyDisableInputSchema,
-  AdminKeyModelEchoSchema,
-  AdminKeyModelInputSchema,
-  AdminKeyModelOrderInputSchema,
-  AdminKeyOrderInputSchema,
-  AdminKeyUpdateInputSchema,
-  AdminKeyZdrInputSchema,
-  type AdminKeyStatus,
-  type AdminProviderChain,
-  type AdminTeacherKeyStatus,
-  type ZdrVerification,
-} from "@socrates/contract";
-import { all, batchWithAdminAction, one } from "@socrates/lib";
-import { fail, newId, nowIso, uniqueViolationColumns } from "@socrates/lib";
+import type { AdminKeyStatus, AdminProviderChain, AdminTeacherKeyStatus, ZdrVerification } from "@socrates/contract";
 import { attestationCutoff } from "@socrates/gateway/credentials";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
-import { supportsTools } from "@socrates/gateway/tool-support";
 import { encryptKey } from "@socrates/gateway/secret-box";
+import { supportsTools } from "@socrates/gateway/tool-support";
+import { all, batchWithAdminAction, fail, newId, nowIso, one, uniqueViolationColumns } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
-import type { AuthPorts, AuthImplementer } from "./ports";
-import { requireAdminOf } from "./ports";
 import { patched } from "../patch";
+import { requireAdminOf, type AuthImplementer, type AuthPorts } from "./ports";
 
 interface AdminKeyRow {
   id: string;
@@ -50,24 +34,12 @@ export type DisableState =
   | { kind: "disabled"; by: string | null; at: string }
   | { kind: "orphan_author"; by: string };
 
-/** Total parser for the managed-disable state. `disabled_at` is the state
- * carrier: a timestamp means the key is disabled, and `disabled_by` is author
- * metadata that `ON DELETE SET NULL` may clear independently when the author
- * account is deleted (the key must stay disabled — migration 028 aborts only
- * the one illegal shape, an author without a timestamp, and the gateway
- * enables a key on `disabled_at IS NULL`). The parser stays total (not a
- * throw) so a legacy orphan-author row degrades fail-closed instead of
- * failing every request that merely lists keys. */
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
   if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
   if (row.disabled_by !== null) return { kind: "orphan_author", by: row.disabled_by };
   return { kind: "enabled" };
 }
 
-/** Fail-closed projection for the admin console: an orphan-author row renders
- * as disabled (never as enabled), with `warnDisableCorruption` supplying the
- * observability the old throw gave — without letting one bad row take down
- * the whole key list or block healthy-key mutations. */
 function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
   if (state.kind === "enabled") return { disabled: false, disabledAt: null };
   return { disabled: true, disabledAt: state.kind === "disabled" ? state.at : null };
@@ -132,70 +104,74 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
   };
 }
 
-export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts, context: RestContext) {
-  const teacherKeysList = implementer.platform.teacherKeys.list.handler(async (): Promise<AdminTeacherKeyStatus[]> => {
-    requireAdminOf(context);
-    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-    const rows = await all<{
-      user_id: string;
-      user_name: string;
-      user_email: string | null;
-      provider_id: string;
-      last4: string;
-      disabled_by: string | null;
-      disabled_at: string | null;
-      monthly_quota_usd: number | null;
-      updated_at: string;
-    }>(
-      ports.db,
-      `SELECT k.user_id, u.name AS user_name, u.email AS user_email, k.provider_id, k.last4,
-              k.disabled_by, k.disabled_at, k.monthly_quota_usd, k.updated_at
-       FROM teacher_keys k JOIN users u ON u.id = k.user_id
-       ORDER BY u.name, k.provider_id`,
-    );
-    const usage = await all<{ user_id: string; provider_id: string; cost: number; tokens: number }>(
-      ports.db,
-      "SELECT user_id, provider_id, COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM teacher_key_usage WHERE created_at >= $start GROUP BY user_id, provider_id",
-      { start: monthStart },
-    );
-    const usageKey = (userId: string, providerId: string) => `${userId}|${providerId}`;
-    const usageMap = new Map(usage.map((row) => [usageKey(row.user_id, row.provider_id), row]));
-    const members = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
-      ports.db,
-      "SELECT user_id, provider_id, model, sort_order FROM teacher_key_models ORDER BY sort_order",
-    );
-    const legMap = new Map<string, Array<{ model: string; sortOrder: number }>>();
-    for (const modelRow of members) {
-      const key = usageKey(modelRow.user_id, modelRow.provider_id);
-      const list = legMap.get(key) ?? [];
-      list.push({ model: modelRow.model, sortOrder: modelRow.sort_order });
-      legMap.set(key, list);
-    }
-    return rows.map((row) => {
-      const state = disableStateOf(row);
-      if (state.kind === "orphan_author")
-        warnDisableCorruption("admin.teacherKeys.list", `${row.user_id}/${row.provider_id}`);
-      return {
-        userId: row.user_id,
-        userName: row.user_name,
-        userEmail: row.user_email,
-        provider: row.provider_id,
-        last4: row.last4,
-        ...disableFieldsOf(state),
-        monthlyQuotaUsd: row.monthly_quota_usd,
-        monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
-        monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
-        updatedAt: row.updated_at,
-        models: legMap.get(usageKey(row.user_id, row.provider_id)) ?? [],
-      } satisfies AdminTeacherKeyStatus;
-    });
-  });
+export function registerAdminKeys(implementer: AuthImplementer) {
+  const teacherKeysList = implementer.platform.teacherKeys.list.handler(
+    async ({ context }): Promise<AdminTeacherKeyStatus[]> => {
+      const ports = context.authPorts;
+      requireAdminOf(context);
+      const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+      const rows = await all<{
+        user_id: string;
+        user_name: string;
+        user_email: string | null;
+        provider_id: string;
+        last4: string;
+        disabled_by: string | null;
+        disabled_at: string | null;
+        monthly_quota_usd: number | null;
+        updated_at: string;
+      }>(
+        ports.db,
+        `SELECT k.user_id, u.name AS user_name, u.email AS user_email, k.provider_id, k.last4,
+                k.disabled_by, k.disabled_at, k.monthly_quota_usd, k.updated_at
+         FROM teacher_keys k JOIN users u ON u.id = k.user_id
+         ORDER BY u.name, k.provider_id`,
+      );
+      const usage = await all<{ user_id: string; provider_id: string; cost: number; tokens: number }>(
+        ports.db,
+        "SELECT user_id, provider_id, COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM teacher_key_usage WHERE created_at >= $start GROUP BY user_id, provider_id",
+        { start: monthStart },
+      );
+      const usageKey = (userId: string, providerId: string) => `${userId}|${providerId}`;
+      const usageMap = new Map(usage.map((row) => [usageKey(row.user_id, row.provider_id), row]));
+      const members = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
+        ports.db,
+        "SELECT user_id, provider_id, model, sort_order FROM teacher_key_models ORDER BY sort_order",
+      );
+      const legMap = new Map<string, Array<{ model: string; sortOrder: number }>>();
+      for (const modelRow of members) {
+        const key = usageKey(modelRow.user_id, modelRow.provider_id);
+        const list = legMap.get(key) ?? [];
+        list.push({ model: modelRow.model, sortOrder: modelRow.sort_order });
+        legMap.set(key, list);
+      }
+      return rows.map((row) => {
+        const state = disableStateOf(row);
+        if (state.kind === "orphan_author") {
+          warnDisableCorruption("admin.teacherKeys.list", `${row.user_id}/${row.provider_id}`);
+        }
+        return {
+          userId: row.user_id,
+          userName: row.user_name,
+          userEmail: row.user_email,
+          provider: row.provider_id,
+          last4: row.last4,
+          ...disableFieldsOf(state),
+          monthlyQuotaUsd: row.monthly_quota_usd,
+          monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
+          monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
+          updatedAt: row.updated_at,
+          models: legMap.get(usageKey(row.user_id, row.provider_id)) ?? [],
+        };
+      });
+    },
+  );
 
-  const teacherKeysSetDisabled = implementer.platform.teacherKeys.setDisabled.handler(async ({ input }) => {
+  const teacherKeysSetDisabled = implementer.platform.teacherKeys.setDisabled.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-teacher-key-toggle", 30);
-    const { userId, provider, ...rest } = input;
-    const parsed = AdminTeacherKeyDisableInputSchema.parse(rest);
+    const { userId, provider, disabled } = input;
     const target = await one<{ last4: string; disabled_by: string | null; disabled_at: string | null }>(
       ports.db,
       "SELECT last4, disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
@@ -206,7 +182,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     if (targetState.kind === "orphan_author") {
       warnDisableCorruption("admin.teacherKeys.setDisabled", `${userId}/${provider}`);
     }
-    if ((targetState.kind === "disabled" && parsed.disabled) || (targetState.kind === "enabled" && !parsed.disabled)) {
+    if ((targetState.kind === "disabled" && disabled) || (targetState.kind === "enabled" && !disabled)) {
       const unchanged = await one<{ disabled_by: string | null; disabled_at: string | null }>(
         ports.db,
         "SELECT disabled_by, disabled_at FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
@@ -215,7 +191,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
       if (!unchanged) fail(500, "internal_error");
       return { userId, provider, ...disableFieldsOf(disableStateOf(unchanged)) };
     }
-    if (parsed.disabled) {
+    if (disabled) {
       await batchWithAdminAction(
         ports.db,
         [
@@ -260,7 +236,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
   });
 
   const platformChain = implementer.platform.teacherKeys.platformChain.handler(
-    async (): Promise<AdminProviderChain> => {
+    async ({ context }): Promise<AdminProviderChain> => {
       requireAdminOf(context);
       return {
         mode: "static",
@@ -277,7 +253,8 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     },
   );
 
-  const keysList = implementer.platform.keys.list.handler(async (): Promise<AdminKeyStatus[]> => {
+  const keysList = implementer.platform.keys.list.handler(async ({ context }): Promise<AdminKeyStatus[]> => {
+    const ports = context.authPorts;
     requireAdminOf(context);
     const keys = await all<AdminKeyRow>(
       ports.db,
@@ -324,19 +301,19 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     keyableProviders.map((provider) => ({ id: provider.id, name: provider.name })),
   );
 
-  const keysProviderModels = implementer.platform.keys.providerModels.handler(async ({ input }) => {
+  const keysProviderModels = implementer.platform.keys.providerModels.handler(async ({ input, context }) => {
     requireAdminOf(context);
     const provider = keyableProvider(input.provider);
     if (!provider) fail(404, "not_found");
     return keyableModels(provider).map((model) => ({ id: model.id, name: model.name }));
   });
 
-  const keysCreate = implementer.platform.keys.create.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysCreate = implementer.platform.keys.create.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-key", 30);
-    const parsed = AdminKeyCreateInputSchema.parse(input);
-    if (!keyableProvider(parsed.provider)) fail(422, "byok_provider_invalid");
-    const enc = await encryptKey(ports.llm, parsed.key);
+    if (!keyableProvider(input.provider)) fail(422, "byok_provider_invalid");
+    const enc = await encryptKey(ports.llm, input.key);
     const id = newId("ak_");
     try {
       await batchWithAdminAction(
@@ -347,12 +324,12 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
                   SELECT $id, $pid, $enc, $last4, COALESCE((SELECT MAX(sort_order) FROM admin_keys), -1) + 1, $at, $maxConcurrency, $quota`,
             params: {
               id,
-              pid: parsed.provider,
+              pid: input.provider,
               enc,
-              last4: parsed.key.slice(-4),
+              last4: input.key.slice(-4),
               at: nowIso(),
-              maxConcurrency: parsed.maxConcurrency ?? null,
-              quota: parsed.monthlyQuotaUsd ?? null,
+              maxConcurrency: input.maxConcurrency ?? null,
+              quota: input.monthlyQuotaUsd ?? null,
             },
           },
         ],
@@ -361,10 +338,10 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
           action: "admin_key.create",
           target: `admin_key:${id}`,
           after: {
-            provider: parsed.provider,
-            last4: parsed.key.slice(-4),
-            maxConcurrency: parsed.maxConcurrency ?? null,
-            monthlyQuotaUsd: parsed.monthlyQuotaUsd ?? null,
+            provider: input.provider,
+            last4: input.key.slice(-4),
+            maxConcurrency: input.maxConcurrency ?? null,
+            monthlyQuotaUsd: input.monthlyQuotaUsd ?? null,
           },
         },
       );
@@ -379,18 +356,18 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, created);
   });
 
-  const keysOrder = implementer.platform.keys.order.handler(async ({ input }) => {
+  const keysOrder = implementer.platform.keys.order.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    const parsed = AdminKeyOrderInputSchema.parse(input);
     const owned = await all<{ id: string; sort_order: number }>(ports.db, "SELECT id, sort_order FROM admin_keys");
     const ownedIds = new Set(owned.map((row) => row.id));
-    if (parsed.keys.some((id) => !ownedIds.has(id))) fail(422, "validation");
-    const ordered = new Set(parsed.keys);
+    if (input.keys.some((id) => !ownedIds.has(id))) fail(422, "validation");
+    const ordered = new Set(input.keys);
     let unlisted = 0;
     await batchWithAdminAction(
       ports.db,
       owned.map((row) => {
-        const order = ordered.has(row.id) ? parsed.keys.indexOf(row.id) : parsed.keys.length + unlisted++;
+        const order = ordered.has(row.id) ? input.keys.indexOf(row.id) : input.keys.length + unlisted++;
         return {
           sql: "UPDATE admin_keys SET sort_order = $order, updated_at = $at WHERE id = $id",
           params: { order, at: nowIso(), id: row.id },
@@ -401,21 +378,21 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
         action: "admin_key.order",
         target: "admin_keys",
         before: { order: Object.fromEntries(owned.map((row) => [row.id, row.sort_order])) },
-        after: { keys: parsed.keys },
+        after: { keys: input.keys },
       },
     );
-    return { keys: parsed.keys };
+    return { keys: input.keys };
   });
 
-  const keysUpdate = implementer.platform.keys.update.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysUpdate = implementer.platform.keys.update.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
-    const parsed = AdminKeyUpdateInputSchema.parse(input);
     const keyPatch =
-      parsed.key === undefined ? null : { enc: await encryptKey(ports.llm, parsed.key), last4: parsed.key.slice(-4) };
-    const maxConcurrency = patched(parsed.maxConcurrency, target.max_concurrency);
-    const monthlyQuotaUsd = patched(parsed.monthlyQuotaUsd, target.monthly_quota_usd);
+      input.key === undefined ? null : { enc: await encryptKey(ports.llm, input.key), last4: input.key.slice(-4) };
+    const maxConcurrency = patched(input.maxConcurrency, target.max_concurrency);
+    const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, target.monthly_quota_usd);
     const assignments = [
       ...(keyPatch ? ["key_enc = $enc", "last4 = $last4"] : []),
       "max_concurrency = $maxConcurrency",
@@ -460,7 +437,8 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, updated);
   });
 
-  const keysRemove = implementer.platform.keys.remove.handler(async ({ input }) => {
+  const keysRemove = implementer.platform.keys.remove.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
@@ -482,24 +460,24 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return undefined;
   });
 
-  const keysModelsOrder = implementer.platform.keys.modelsOrder.handler(async ({ input }) => {
+  const keysModelsOrder = implementer.platform.keys.modelsOrder.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
-    const parsed = AdminKeyModelOrderInputSchema.parse(input);
     const owned = await all<{ model: string; sort_order: number }>(
       ports.db,
       "SELECT model, sort_order FROM admin_key_models WHERE admin_key_id = $id",
       { id: key.id },
     );
     const ownedModels = new Set(owned.map((row) => row.model));
-    if (parsed.models.some((model) => !ownedModels.has(model))) fail(422, "validation");
-    const ordered = new Set(parsed.models);
+    if (input.models.some((model) => !ownedModels.has(model))) fail(422, "validation");
+    const ordered = new Set(input.models);
     let unlisted = 0;
     await batchWithAdminAction(
       ports.db,
       owned.map((row) => {
-        const order = ordered.has(row.model) ? parsed.models.indexOf(row.model) : parsed.models.length + unlisted++;
+        const order = ordered.has(row.model) ? input.models.indexOf(row.model) : input.models.length + unlisted++;
         return {
           sql: "UPDATE admin_key_models SET sort_order = $order, updated_at = $at WHERE admin_key_id = $id AND model = $model",
           params: { order, at: nowIso(), id: key.id, model: row.model },
@@ -510,59 +488,59 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
         action: "admin_key_model.order",
         target: `admin_key:${key.id}`,
         before: { order: Object.fromEntries(owned.map((row) => [row.model, row.sort_order])) },
-        after: { models: parsed.models },
+        after: { models: input.models },
       },
     );
-    return { models: parsed.models };
+    return { models: input.models };
   });
 
-  const keysModelUpsert = implementer.platform.keys.modelUpsert.handler(async ({ input }) => {
+  const keysModelUpsert = implementer.platform.keys.modelUpsert.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
-    const parsed = AdminKeyModelInputSchema.parse(input);
     const def = keyableProvider(key.provider_id);
     if (!def) fail(422, "byok_provider_invalid");
-    if (!def.getModels().some((model) => model.id === parsed.model)) fail(422, "byok_provider_invalid");
+    if (!def.getModels().some((model) => model.id === input.model)) fail(422, "byok_provider_invalid");
     const existing = await one<{ max_concurrency: number | null }>(
       ports.db,
       "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
-      { id: key.id, model: parsed.model },
+      { id: key.id, model: input.model },
     );
-    if (!existing && !supportsTools(def.id, parsed.model)) fail(422, "byok_model_no_tools");
-    const maxConcurrency = patched(parsed.maxConcurrency, existing?.max_concurrency ?? null);
+    if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
+    const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
     const write = existing
       ? {
           sql: "UPDATE admin_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE admin_key_id = $id AND model = $model",
-          params: { id: key.id, model: parsed.model, maxConcurrency, at: nowIso() },
+          params: { id: key.id, model: input.model, maxConcurrency, at: nowIso() },
         }
       : {
           sql: `INSERT INTO admin_key_models (admin_key_id, model, max_concurrency, sort_order, updated_at)
                 SELECT $id, $model, $maxConcurrency, COALESCE(
                   (SELECT MAX(sort_order) FROM admin_key_models WHERE admin_key_id = $id
                 ), -1) + 1, $at`,
-          params: { id: key.id, model: parsed.model, maxConcurrency, at: nowIso() },
+          params: { id: key.id, model: input.model, maxConcurrency, at: nowIso() },
         };
     await batchWithAdminAction(ports.db, [write], {
       actorId: actor.id,
       action: "admin_key_model.upsert",
       target: `admin_key:${key.id}`,
-      before: existing ? { model: parsed.model, maxConcurrency: existing.max_concurrency } : null,
-      after: { model: parsed.model, maxConcurrency },
+      before: existing ? { model: input.model, maxConcurrency: existing.max_concurrency } : null,
+      after: { model: input.model, maxConcurrency },
     });
-    return AdminKeyModelEchoSchema.parse({
+    return {
       id: key.id,
       provider: key.provider_id,
-      model: parsed.model,
+      model: input.model,
       maxConcurrency,
-    });
+    };
   });
 
-  const keysZdr = implementer.platform.keys.zdr.handler(async ({ input }): Promise<AdminKeyStatus> => {
+  const keysZdr = implementer.platform.keys.zdr.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
-    const parsed = AdminKeyZdrInputSchema.parse(input);
     const members = await all<{ model: string }>(
       ports.db,
       "SELECT model FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
@@ -576,7 +554,7 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
         {
           sql: `UPDATE admin_keys SET zdr_status = 'approved', zdr_retention_source = $source, zdr_verified_at = $verified, updated_at = $at
                 WHERE id = $id`,
-          params: { source: parsed.retentionSource, verified: parsed.verifiedAt, at: nowIso(), id: key.id },
+          params: { source: input.retentionSource, verified: input.verifiedAt, at: nowIso(), id: key.id },
         },
       ],
       {
@@ -590,8 +568,8 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
         },
         after: {
           zdrStatus: "approved",
-          zdrRetentionSource: parsed.retentionSource,
-          zdrVerifiedAt: parsed.verifiedAt,
+          zdrRetentionSource: input.retentionSource,
+          zdrVerifiedAt: input.verifiedAt,
           models,
         },
       },
@@ -601,7 +579,8 @@ export function registerAdminKeys(implementer: AuthImplementer, ports: AuthPorts
     return adminKeyStatusOf(ports.db, approved);
   });
 
-  const keysModelRemove = implementer.platform.keys.modelRemove.handler(async ({ input }) => {
+  const keysModelRemove = implementer.platform.keys.modelRemove.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");

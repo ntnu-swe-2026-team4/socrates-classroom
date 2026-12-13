@@ -1,8 +1,6 @@
-import { fail } from "@socrates/lib";
-import { ActivityStartInputSchema, ClassroomCreateInputSchema, TopicCreateInputSchema } from "@socrates/contract";
 import type { ActivityMode, ClassroomSummary, ReportAxes, User } from "@socrates/contract";
-import { all, newId, nowIso, one, run, type NamedSqlEntry, type SqlEntry, namedBatch } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
+import { all, fail, namedBatch, newId, nowIso, one, run, type NamedSqlEntry, type SqlEntry } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
 import {
   classroomAccess,
   createOrGetTopic,
@@ -18,9 +16,7 @@ import {
 } from "../services/members";
 import { reportAxesFor } from "../services/settings";
 import { topicPoolSql } from "../services/topic-visibility";
-import type { ClassroomPorts } from "./ports";
-import { requireUserOf } from "./ports";
-import { z } from "zod";
+import { requireUserOf, type ClassroomImplementer } from "./ports";
 
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_MAX = 256 - (256 % CODE_ALPHABET.length);
@@ -75,7 +71,7 @@ function activitySourceCondition(topic: TopicRow, classroomId: string, userId: s
 }
 
 async function createActivity(
-  db: import("@socrates/lib/d1").Db,
+  db: Db,
   classroomId: string,
   topicId: string,
   mode: ActivityMode,
@@ -116,7 +112,7 @@ async function createActivity(
   return results.changed("insert_activity") ? id : null;
 }
 
-async function scheduledEvent(db: import("@socrates/lib/d1").Db, classroomId: string, id: string, topicId: string) {
+async function scheduledEvent(db: Db, classroomId: string, id: string, topicId: string) {
   const event = await one<{ topic_id: string | null; activity_id: string | null }>(
     db,
     "SELECT topic_id, activity_id FROM classroom_calendar_events WHERE classroom_id = $cid AND id = $id",
@@ -182,26 +178,10 @@ function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary 
   };
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface ClassroomsImplementer {
-  classrooms: {
-    list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    topics: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    createTopic: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    deleteTopic: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    startActivity: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerClassrooms<I extends ClassroomsImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-
-  const list = implementer.classrooms.list.handler(async (): Promise<ClassroomSummary[]> => {
+export function registerClassrooms(implementer: ClassroomImplementer) {
+  const list = implementer.classrooms.list.handler(async ({ context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
     const rows = await all<SummaryRow>(
       ports.db,
@@ -213,9 +193,10 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
     return rows.map((row) => toSummary(row, user, baseUrl));
   });
 
-  const create = implementer.classrooms.create.handler(async ({ input }) => {
+  const create = implementer.classrooms.create.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
-    const parsed = ClassroomCreateInputSchema.parse(input);
     const id = newId("c_");
     const at = nowIso();
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -228,7 +209,7 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
         await run(
           ports.db,
           "INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at) VALUES ($id, $name, $tid, $code, NULL, $at)",
-          { id, name: parsed.name, tid: user.id, code, at },
+          { id, name: input.name, tid: user.id, code, at },
         );
       } catch {
         continue;
@@ -238,17 +219,18 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
     fail(500, "internal_error");
   });
 
-  const topics = implementer.classrooms.topics.handler(async ({ input }) => {
+  const topics = implementer.classrooms.topics.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id } = z.object({ id: z.string() }).parse(input);
-    const { classroom } = await classroomAccess(ports.db, id, user);
+    const { classroom } = await classroomAccess(ports.db, input.id, user);
     const pool = topicPoolSql(["classroom"], { userId: user.id, classroomId: classroom.id });
     return listTopics(ports.db, pool, context.lang);
   });
 
-  const createTopic = implementer.classrooms.createTopic.handler(async ({ input }) => {
+  const createTopic = implementer.classrooms.createTopic.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, ...rest } = TopicCreateInputSchema.extend({ id: z.string() }).parse(input);
+    const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
     const { row, created } = await createOrGetTopic(ports.db, {
@@ -264,33 +246,35 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
       axesLang: rest.axesLang,
     });
     const topic = await topicOf(ports.db, row.id, context.lang);
-    return { status: created ? 201 : 200, body: topic };
+    return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
-  const deleteTopic = implementer.classrooms.deleteTopic.handler(async ({ input }) => {
+  const deleteTopic = implementer.classrooms.deleteTopic.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, topicId } = z.object({ id: z.string(), topicId: z.string() }).parse(input);
-    const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
     if (!isTeacher) fail(403, "forbidden");
-    await deleteClassroomTopic(ports.db, classroom.id, topicId);
+    await deleteClassroomTopic(ports.db, classroom.id, input.topicId);
     return undefined;
   });
 
-  const startActivity = implementer.classrooms.startActivity.handler(async ({ input }) => {
+  const startActivity = implementer.classrooms.startActivity.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
-    const { id, ...rest } = ActivityStartInputSchema.extend({ id: z.string() }).parse(input);
+    const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
-    const started = (status: 200 | 201, activityId: string) => ({
-      status,
-      body: {
+    const started = (status: 200 | 201, activityId: string) => {
+      const body = {
         classroomId: classroom.id,
         code: classroom.join_code,
         url: `${baseUrl}/join/${classroom.join_code}`,
         activityId,
         mode: rest.mode,
-      },
-    });
+      };
+      return status === 200 ? { status: 200 as const, body } : { status: 201 as const, body };
+    };
     const eventId = rest.calendarEventId;
     if (eventId && rest.mode !== "live") fail(422, "validation");
     const event = eventId ? await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId) : null;
@@ -364,12 +348,5 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
     return started(201, activityId);
   });
 
-  return {
-    list: list as ReturnType<I["classrooms"]["list"]["handler"]>,
-    create: create as ReturnType<I["classrooms"]["create"]["handler"]>,
-    topics: topics as ReturnType<I["classrooms"]["topics"]["handler"]>,
-    createTopic: createTopic as ReturnType<I["classrooms"]["createTopic"]["handler"]>,
-    deleteTopic: deleteTopic as ReturnType<I["classrooms"]["deleteTopic"]["handler"]>,
-    startActivity: startActivity as ReturnType<I["classrooms"]["startActivity"]["handler"]>,
-  };
+  return { list, create, topics, createTopic, deleteTopic, startActivity };
 }

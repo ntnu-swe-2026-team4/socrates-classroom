@@ -1,17 +1,10 @@
-import { fail } from "@socrates/lib";
-import {
-  CalendarEventCreateInputSchema,
-  CalendarEventPageQuerySchema,
-  CalendarEventUpdateInputSchema,
-  type CalendarEvent,
-} from "@socrates/contract";
-import { all, newId, nowIso, one, run } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
+import type { CalendarEvent } from "@socrates/contract";
+import { all, fail, newId, nowIso, one, run } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
+import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess, topicForActivity } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { requireUserOf } from "./ports";
-import { z } from "zod";
+import { requireUserOf, type ClassroomImplementer } from "./ports";
 
 interface CalendarEventRow {
   id: string;
@@ -74,29 +67,16 @@ function cursorBounds(cursor: string | undefined, from: string, to: string) {
   return { lastStart, lastId };
 }
 
-async function requireTeacher(db: import("@socrates/lib/d1").Db, classroomId: string, user: { id: string }) {
+async function requireTeacher(db: Db, classroomId: string, user: { id: string }) {
   const access = await classroomAccess(db, classroomId, user);
   if (!access.isTeacher) fail(403, "forbidden");
   return access.classroom;
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface CalendarImplementer {
-  calendar: {
-    list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    update: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    remove: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerClassroomCalendar<I extends CalendarImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const list = implementer.calendar.list.handler(async ({ input }) => {
-    const { id, ...query } = CalendarEventPageQuerySchema.extend({ id: z.string() }).parse(input);
+export function registerClassroomCalendar(implementer: ClassroomImplementer) {
+  const list = implementer.calendar.list.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, ...query } = input;
     await classroomAccess(ports.db, id, requireUserOf(context));
     const from = new Date(query.from).toISOString();
     const to = new Date(query.to).toISOString();
@@ -119,11 +99,12 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
     };
   });
 
-  const create = implementer.calendar.create.handler(async ({ input }) => {
-    const { id } = z.object({ id: z.string() }).parse(input);
-    const rest = CalendarEventCreateInputSchema.parse(input);
-    await requireTeacher(ports.db, id, requireUserOf(context));
-    if (rest.topicId) await topicForActivity(ports.db, rest.topicId, id, requireUserOf(context).id);
+  const create = implementer.calendar.create.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, ...rest } = input;
+    const user = requireUserOf(context);
+    await requireTeacher(ports.db, id, user);
+    if (rest.topicId) await topicForActivity(ports.db, rest.topicId, id, user.id);
     const at = nowIso();
     const row: CalendarEventRow = {
       id: newId("cal_"),
@@ -157,9 +138,9 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
     return calendarEventOf(row, null);
   });
 
-  const update = implementer.calendar.update.handler(async ({ input }) => {
-    const { id, eventId } = z.object({ id: z.string(), eventId: z.string() }).parse(input);
-    const rest = CalendarEventUpdateInputSchema.parse(input);
+  const update = implementer.calendar.update.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, eventId, ...rest } = input;
     await requireTeacher(ports.db, id, requireUserOf(context));
     const row = await one<CalendarEventRow>(
       ports.db,
@@ -197,8 +178,9 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
     return calendarEventOf(row, null);
   });
 
-  const remove = implementer.calendar.remove.handler(async ({ input }) => {
-    const { id, eventId } = z.object({ id: z.string(), eventId: z.string() }).parse(input);
+  const remove = implementer.calendar.remove.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, eventId } = input;
     await requireTeacher(ports.db, id, requireUserOf(context));
     const params = { cid: id, id: eventId };
     const deleted = await run(
@@ -219,10 +201,5 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
     return undefined;
   });
 
-  return {
-    list: list as ReturnType<I["calendar"]["list"]["handler"]>,
-    create: create as ReturnType<I["calendar"]["create"]["handler"]>,
-    update: update as ReturnType<I["calendar"]["update"]["handler"]>,
-    remove: remove as ReturnType<I["calendar"]["remove"]["handler"]>,
-  };
+  return { list, create, update, remove };
 }

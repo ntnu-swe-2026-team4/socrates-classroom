@@ -1,14 +1,6 @@
 import { ApiError, type ErrorCode, type Lang } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
-import type { SessionLookup } from "./session-types";
 export type { Session, SessionLookup, SessionStart } from "./session-types";
-
-export interface RequestVars {
-  Variables: {
-    session: SessionLookup;
-    lang: Lang;
-  };
-}
 
 export interface RateLimiterStub {
   allow(limit: number, windowMs: number): Promise<boolean>;
@@ -25,10 +17,6 @@ export interface RateLimiterBindings {
     idFromName(name: string): DurableObjectId;
     get(id: DurableObjectId): RateLimiterStub;
   };
-}
-
-export interface RateLimitEnv {
-  Bindings: RateLimiterBindings;
 }
 
 export function newId(prefix = ""): string {

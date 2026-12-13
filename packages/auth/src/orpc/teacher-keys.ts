@@ -1,12 +1,10 @@
 import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@socrates/contract";
+import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
+import { encryptKey } from "@socrates/gateway/secret-box";
+import { supportsTools } from "@socrates/gateway/tool-support";
 import { all, batch, fail, nowIso, one, run } from "@socrates/lib";
 import { patched } from "../patch";
-import { encryptKey } from "@socrates/gateway/secret-box";
-import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
-import { supportsTools } from "@socrates/gateway/tool-support";
-import type { RestContext } from "@socrates/contract/orpc";
-import type { AuthPorts, AuthImplementer } from "./ports";
-import { requireUserOf } from "./ports";
+import { requireUserOf, type AuthImplementer } from "./ports";
 
 interface ProviderKeyRow {
   provider_id: string;
@@ -24,8 +22,9 @@ interface ModelRow {
   sort_order: number;
 }
 
-export function registerTeacherKeys(implementer: AuthImplementer, ports: AuthPorts, context: RestContext) {
-  const list = implementer.teacherKeys.list.handler(async (): Promise<TeacherKeyStatus[]> => {
+export function registerTeacherKeys(implementer: AuthImplementer) {
+  const list = implementer.teacherKeys.list.handler(async ({ context }): Promise<TeacherKeyStatus[]> => {
+    const ports = context.authPorts;
     const user = requireUserOf(context);
     const keys = await all<ProviderKeyRow>(
       ports.db,
@@ -71,21 +70,20 @@ export function registerTeacherKeys(implementer: AuthImplementer, ports: AuthPor
     keyableProviders.map((provider) => ({ id: provider.id, name: provider.name })),
   );
 
-  const providerModels = implementer.teacherKeys.providerModels.handler(async ({ input }) => {
+  const providerModels = implementer.teacherKeys.providerModels.handler(async ({ input, context }) => {
     requireUserOf(context);
     const provider = keyableProvider(input.provider);
     if (!provider) fail(404, "not_found");
     return keyableModels(provider).map((model) => ({ id: model.id, name: model.name }));
   });
 
-  const order = implementer.teacherKeys.order.handler(async ({ input }) => {
+  const order = implementer.teacherKeys.order.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const user = requireUserOf(context);
     const owned = await all<{ provider_id: string }>(
       ports.db,
       "SELECT provider_id FROM teacher_keys WHERE user_id = $uid",
-      {
-        uid: user.id,
-      },
+      { uid: user.id },
     );
     const ownedProviders = new Set(owned.map((row) => row.provider_id));
     if (input.providers.some((pid) => !ownedProviders.has(pid))) fail(422, "validation");
@@ -106,7 +104,8 @@ export function registerTeacherKeys(implementer: AuthImplementer, ports: AuthPor
     return { providers: input.providers };
   });
 
-  const providerModelsOrder = implementer.teacherKeys.providerModelsOrder.handler(async ({ input }) => {
+  const providerModelsOrder = implementer.teacherKeys.providerModelsOrder.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
     const user = requireUserOf(context);
     const owned = await all<{ model: string }>(
       ports.db,
@@ -130,56 +129,59 @@ export function registerTeacherKeys(implementer: AuthImplementer, ports: AuthPor
     return { models: input.models };
   });
 
-  const modelUpsert = implementer.teacherKeys.modelUpsert.handler(async ({ input }): Promise<TeacherKeyModelEcho> => {
-    const user = requireUserOf(context);
-    const def = keyableProvider(input.provider);
-    if (!def) fail(422, "byok_provider_invalid");
-    if (!def.getModels().some((model) => model.id === input.model)) fail(422, "byok_provider_invalid");
-    const key = await one<{ n: number }>(
-      ports.db,
-      "SELECT 1 AS n FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
-      { uid: user.id, pid: input.provider },
-    );
-    if (!key) fail(422, "validation");
-    const existing = await one<{ max_concurrency: number | null }>(
-      ports.db,
-      "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
-      { uid: user.id, pid: input.provider, model: input.model },
-    );
-    // Only new model entries are gated: an entry saved before #670 stays editable (and deletable).
-    if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
-    const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
-    if (existing) {
-      await run(
+  const modelUpsert = implementer.teacherKeys.modelUpsert.handler(
+    async ({ input, context }): Promise<TeacherKeyModelEcho> => {
+      const ports = context.authPorts;
+      const user = requireUserOf(context);
+      const def = keyableProvider(input.provider);
+      if (!def) fail(422, "byok_provider_invalid");
+      if (!def.getModels().some((model) => model.id === input.model)) fail(422, "byok_provider_invalid");
+      const key = await one<{ n: number }>(
         ports.db,
-        "UPDATE teacher_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE user_id = $uid AND provider_id = $pid AND model = $model",
-        { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+        "SELECT 1 AS n FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+        { uid: user.id, pid: input.provider },
       );
-    } else {
-      await run(
+      if (!key) fail(422, "validation");
+      const existing = await one<{ max_concurrency: number | null }>(
         ports.db,
-        `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
-         SELECT $uid, $pid, $model, $maxConcurrency, COALESCE((
-           SELECT MAX(sort_order) FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid
-         ), -1) + 1, $at`,
-        { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+        "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
+        { uid: user.id, pid: input.provider, model: input.model },
       );
-    }
-    return { provider: input.provider, model: input.model, maxConcurrency };
-  });
+      if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
+      const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
+      if (existing) {
+        await run(
+          ports.db,
+          "UPDATE teacher_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE user_id = $uid AND provider_id = $pid AND model = $model",
+          { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+        );
+      } else {
+        await run(
+          ports.db,
+          `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
+           SELECT $uid, $pid, $model, $maxConcurrency, COALESCE((
+             SELECT MAX(sort_order) FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid
+           ), -1) + 1, $at`,
+          { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+        );
+      }
+      return { provider: input.provider, model: input.model, maxConcurrency };
+    },
+  );
 
-  const modelRemove = implementer.teacherKeys.modelRemove.handler(async ({ input }) => {
-    requireUserOf(context);
+  const modelRemove = implementer.teacherKeys.modelRemove.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
     const result = await run(
-      ports.db,
+      context.authPorts.db,
       "DELETE FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
-      { uid: requireUserOf(context).id, pid: input.provider, model: input.model },
+      { uid: user.id, pid: input.provider, model: input.model },
     );
     if ((result.meta?.changes ?? 0) === 0) fail(404, "not_found");
     return undefined;
   });
 
-  const upsert = implementer.teacherKeys.upsert.handler(async ({ input }): Promise<TeacherKeyEcho> => {
+  const upsert = implementer.teacherKeys.upsert.handler(async ({ input, context }): Promise<TeacherKeyEcho> => {
+    const ports = context.authPorts;
     const user = requireUserOf(context);
     if (!keyableProvider(input.provider)) fail(422, "byok_provider_invalid");
     if (input.key === undefined) {
@@ -235,12 +237,13 @@ export function registerTeacherKeys(implementer: AuthImplementer, ports: AuthPor
     return { provider: input.provider, last4: input.key.slice(-4), maxConcurrency, monthlyQuotaUsd };
   });
 
-  const remove = implementer.teacherKeys.remove.handler(async ({ input }) => {
+  const remove = implementer.teacherKeys.remove.handler(async ({ input, context }) => {
     const user = requireUserOf(context);
-    const result = await run(ports.db, "DELETE FROM teacher_keys WHERE provider_id = $pid AND user_id = $uid", {
-      pid: input.provider,
-      uid: user.id,
-    });
+    const result = await run(
+      context.authPorts.db,
+      "DELETE FROM teacher_keys WHERE provider_id = $pid AND user_id = $uid",
+      { pid: input.provider, uid: user.id },
+    );
     if ((result.meta?.changes ?? 0) === 0) fail(404, "not_found");
     return undefined;
   });

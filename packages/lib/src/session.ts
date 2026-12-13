@@ -23,9 +23,6 @@ const REAUTH_PATH = "/api";
 export type { Session, SessionLookup, SessionStart } from "./session-types";
 import type { SessionLookup, SessionStart } from "./session-types";
 
-/** Minimal cookie capability for session-state transitions: handlers write
- * cookies through this sink instead of a transport-specific context, so the
- * same functions serve the Hono shell and the oRPC handler. */
 export interface CookieOptions {
   readonly maxAge?: number;
   readonly path?: string;
@@ -264,8 +261,6 @@ export async function readReauth(
   );
 }
 
-/** Transport-agnostic variant of {@link requireReauth}: takes the resolved
- * session user/version and the raw reauth token instead of a Hono context. */
 export async function requireReauthOf(
   user: User | null,
   version: number | null,

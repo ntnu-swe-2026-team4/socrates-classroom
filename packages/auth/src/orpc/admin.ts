@@ -1,20 +1,23 @@
 import {
-  AdminActionsQuerySchema,
-  AdminSettingsSchema,
-  AdminUserCreateInputSchema,
-  AdminUserUpdateInputSchema,
+  StoredAdminJsonCodec,
   type AdminAction,
   type AdminOverview,
   type AdminSettings,
   type AdminUser,
-  StoredAdminJsonCodec,
 } from "@socrates/contract";
-import { all, batchWithAdminAction, type Db, hashPassword, newId, nowIso, one } from "@socrates/lib";
-import { fail, uniqueViolationColumns } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
-import type { AuthPorts, AuthImplementer } from "./ports";
-import { requireAdminOf } from "./ports";
+import {
+  all,
+  batchWithAdminAction,
+  fail,
+  hashPassword,
+  newId,
+  nowIso,
+  one,
+  uniqueViolationColumns,
+  type Db,
+} from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
+import { requireAdminOf, type AuthImplementer } from "./ports";
 
 interface AdminUserRow {
   id: string;
@@ -82,13 +85,12 @@ async function loadAdminUser(db: Db, id: string): Promise<AdminUser | null> {
   return row ? toAdminUser(row) : null;
 }
 
-export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, context: RestContext) {
-  const actions = implementer.platform.actions.handler(async ({ input }) => {
+export function registerAdmin(implementer: AuthImplementer) {
+  const actions = implementer.platform.actions.handler(async ({ input, context }) => {
     requireAdminOf(context);
-    const query = AdminActionsQuerySchema.parse(input);
-    const targetPattern = query.target === undefined ? null : query.target.replace(/[\\%_]/g, "\\$&");
+    const targetPattern = input.target === undefined ? null : input.target.replace(/[\\%_]/g, "\\$&");
     const rows = await all<AdminActionRow>(
-      ports.db,
+      context.authPorts.db,
       `SELECT id, actor_id, action, target, before_json, after_json, created_at
        FROM admin_actions
        WHERE ($cursor IS NULL OR id < $cursor)
@@ -98,24 +100,24 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
        ORDER BY id DESC
        LIMIT $limit`,
       {
-        cursor: query.cursor ?? null,
-        since: query.since ?? null,
-        until: query.until ?? null,
+        cursor: input.cursor ?? null,
+        since: input.since ?? null,
+        until: input.until ?? null,
         target: targetPattern,
-        limit: query.limit + 1,
+        limit: input.limit + 1,
       },
     );
-    const page = rows.slice(0, query.limit);
+    const page = rows.slice(0, input.limit);
     return {
       items: page.map(toAdminAction),
-      nextCursor: rows.length > query.limit ? (page[page.length - 1]?.id ?? null) : null,
+      nextCursor: rows.length > input.limit ? (page[page.length - 1]?.id ?? null) : null,
     };
   });
 
-  const overview = implementer.platform.overview.handler(async (): Promise<AdminOverview> => {
+  const overview = implementer.platform.overview.handler(async ({ context }): Promise<AdminOverview> => {
     requireAdminOf(context);
     const counts = await one<{ users: number; classrooms: number; running: number }>(
-      ports.db,
+      context.authPorts.db,
       `SELECT (SELECT COUNT(*) FROM users) AS users,
               (SELECT COUNT(*) FROM classrooms) AS classrooms,
               (SELECT COUNT(*) FROM activities WHERE finished_at IS NULL) AS running`,
@@ -128,21 +130,21 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
     };
   });
 
-  const usersList = implementer.platform.users.list.handler(async (): Promise<AdminUser[]> => {
+  const usersList = implementer.platform.users.list.handler(async ({ context }): Promise<AdminUser[]> => {
     requireAdminOf(context);
     const rows = await all<AdminUserRow>(
-      ports.db,
+      context.authPorts.db,
       `SELECT ${ADMIN_USER_COLUMNS} FROM users ORDER BY is_admin DESC, created_at, name`,
     );
     return rows.map(toAdminUser);
   });
 
-  const usersCreate = implementer.platform.users.create.handler(async ({ input }): Promise<AdminUser> => {
+  const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-user", 30);
-    const parsed = AdminUserCreateInputSchema.parse(input);
     const id = newId("u_");
-    const hash = await hashPassword(parsed.password);
+    const hash = await hashPassword(input.password);
     try {
       await batchWithAdminAction(
         ports.db,
@@ -152,8 +154,8 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
          VALUES ($id, $name, $email, $hash, $lang, $at, $at)`,
             params: {
               id,
-              name: parsed.name,
-              email: parsed.email,
+              name: input.name,
+              email: input.email,
               hash,
               lang: context.lang,
               at: nowIso(),
@@ -164,7 +166,7 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
           actorId: actor.id,
           action: "admin_user.create",
           target: `user:${id}`,
-          after: { name: parsed.name, email: parsed.email },
+          after: { name: input.name, email: input.email },
         },
       );
     } catch (error) {
@@ -178,14 +180,14 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
     return created;
   });
 
-  const usersUpdate = implementer.platform.users.update.handler(async ({ input }): Promise<AdminUser> => {
+  const usersUpdate = implementer.platform.users.update.handler(async ({ input, context }): Promise<AdminUser> => {
+    const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    const parsed = AdminUserUpdateInputSchema.parse(input);
     const target = await one<AdminUserRow>(ports.db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, {
       id: input.id,
     });
     if (!target) fail(404, "not_found");
-    const disabled = parsed.disabled;
+    const disabled = input.disabled;
     if (disabled && target.id === actor.id) fail(409, "conflict");
     await batchWithAdminAction(
       ports.db,
@@ -212,24 +214,26 @@ export function registerAdmin(implementer: AuthImplementer, ports: AuthPorts, co
     return updated;
   });
 
-  const settingsGet = implementer.platform.settings.get.handler(async (): Promise<AdminSettings> => {
+  const settingsGet = implementer.platform.settings.get.handler(async ({ context }): Promise<AdminSettings> => {
     requireAdminOf(context);
-    return { reportAxes: await ports.reportAxesPolicyOf(ports.db) };
+    return { reportAxes: await context.authPorts.reportAxesPolicyOf(context.authPorts.db) };
   });
 
-  const settingsUpdate = implementer.platform.settings.update.handler(async ({ input }): Promise<AdminSettings> => {
-    const actor = requireAdminOf(context);
-    const parsed = AdminSettingsSchema.parse(input);
-    const before = await ports.reportAxesPolicyOf(ports.db);
-    await ports.setReportAxesPolicy(ports.db, parsed.reportAxes, {
-      actorId: actor.id,
-      action: "settings.report_axes",
-      target: "settings",
-      before: { reportAxes: before },
-      after: { reportAxes: parsed.reportAxes },
-    });
-    return { reportAxes: await ports.reportAxesPolicyOf(ports.db) };
-  });
+  const settingsUpdate = implementer.platform.settings.update.handler(
+    async ({ input, context }): Promise<AdminSettings> => {
+      const ports = context.authPorts;
+      const actor = requireAdminOf(context);
+      const before = await ports.reportAxesPolicyOf(ports.db);
+      await ports.setReportAxesPolicy(ports.db, input.reportAxes, {
+        actorId: actor.id,
+        action: "settings.report_axes",
+        target: "settings",
+        before: { reportAxes: before },
+        after: { reportAxes: input.reportAxes },
+      });
+      return { reportAxes: await ports.reportAxesPolicyOf(ports.db) };
+    },
+  );
 
   return {
     overview,

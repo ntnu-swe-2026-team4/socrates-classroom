@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-/** Base contract types that orpc modules consume without importing the
- * root index (which re-exports orpc itself — importing back would cycle). */
+export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 
 export const LangSchema = z.enum(["zh", "en", "es"]);
 export type Lang = z.infer<typeof LangSchema>;

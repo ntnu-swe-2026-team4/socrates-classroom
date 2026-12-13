@@ -1,4 +1,3 @@
-import { oc } from "@orpc/contract";
 import { z } from "zod";
 import {
   GuestSoloSessionSchema,
@@ -11,65 +10,50 @@ import {
   TermExplanationSchema,
   TtsInputSchema,
 } from "../../index";
-import type { RestMeta } from "../base";
-
-const exemptPublic: RestMeta = { gate: "exempt", auth: "public" };
-const sessionAuth: RestMeta = { gate: "verified", auth: "session" };
-const userAuth: RestMeta = { gate: "verified", auth: "user" };
+import { publicOc, sessionOc, userOc } from "../base";
 
 export const dialogueContract = {
   solo: {
     guest: {
-      get: oc
-        .route({ method: "GET", path: "/solo/guest" })
-        .meta(exemptPublic)
-        .output(GuestSoloSessionSchema.nullable()),
-      start: oc
+      get: publicOc.route({ method: "GET", path: "/solo/guest" }).output(GuestSoloSessionSchema.nullable()),
+      start: publicOc
         .route({ method: "POST", path: "/solo/guest" })
-        .meta(exemptPublic)
         .input(GuestSoloStartInputSchema)
         .output(GuestSoloSessionSchema),
     },
     threads: {
-      list: oc.route({ method: "GET", path: "/solo/threads" }).meta(userAuth).output(z.array(SoloThreadSchema)),
-      create: oc
+      list: userOc.route({ method: "GET", path: "/solo/threads" }).output(z.array(SoloThreadSchema)),
+      create: userOc
         .route({ method: "POST", path: "/solo/threads", successStatus: 201 })
-        .meta(userAuth)
         .input(SoloThreadCreateInputSchema)
         .output(SoloThreadSchema),
-      find: oc
+      find: userOc
         .route({ method: "GET", path: "/solo/threads/{id}" })
-        .meta(userAuth)
         .input(z.object({ id: z.string() }))
         .output(SoloThreadSchema),
-      rename: oc
+      rename: userOc
         .route({ method: "PATCH", path: "/solo/threads/{id}" })
-        .meta(userAuth)
         .input(SoloThreadUpdateInputSchema.extend({ id: z.string() }))
         .output(SoloThreadSchema),
-      remove: oc
+      remove: userOc
         .route({ method: "DELETE", path: "/solo/threads/{id}" })
-        .meta(userAuth)
         .input(z.object({ id: z.string() }))
         .output(z.void()),
     },
   },
   lookup: {
-    explain: oc
+    explain: sessionOc
       .route({ method: "POST", path: "/lookup" })
-      .meta(sessionAuth)
       .input(LookupInputSchema)
       .output(TermExplanationSchema),
   },
   voice: {
-    stt: oc
+    stt: sessionOc
       .route({ method: "POST", path: "/stt" })
-      .meta(sessionAuth)
       .input(z.object({ audio: z.instanceof(File) }))
       .output(SttResultSchema),
-    tts: oc
+    tts: sessionOc
       .route({ method: "POST", path: "/tts" })
-      .meta(sessionAuth)
       .input(TtsInputSchema)
       .output(z.instanceof(ReadableStream<Uint8Array>)),
   },

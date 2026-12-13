@@ -1,15 +1,8 @@
-import { ApiError } from "@socrates/contract";
-import {
-  GenerateTopicsInputSchema,
-  TopicCopyInputSchema,
-  TopicCreateInputSchema,
-  TopicGenSchema,
-  type Lang,
-  type Topic,
-} from "@socrates/contract";
+import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
+import { ApiError, TopicGenSchema, type Lang } from "@socrates/contract";
 import { fail, newId } from "@socrates/lib";
-
-import type { RestContext } from "@socrates/contract/orpc";
+import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
+import { topicGenInput } from "../prompts/inputs";
 import {
   classroomAccess,
   createOrGetTopic,
@@ -20,12 +13,7 @@ import {
   type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
-import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
-import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
-import { topicGenInput } from "../prompts/inputs";
-import type { ClassroomPorts } from "./ports";
-import { requireUserOf } from "./ports";
-import { z } from "zod";
+import { requireUserOf, type ClassroomImplementer } from "./ports";
 
 function mockTopics(direction: string) {
   return {
@@ -49,30 +37,18 @@ function withGeneratedTopicIds(
   }));
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface TopicsImplementer {
-  topics: {
-    list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    copy: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    generate: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerTopics<I extends TopicsImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const list = implementer.topics.list.handler(async (): Promise<Topic[]> => {
+export function registerTopics(implementer: ClassroomImplementer) {
+  const list = implementer.topics.list.handler(async ({ context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const pool = topicPoolSql(["system", "personal"], { userId: user.id });
     return listTopics(ports.db, pool, context.lang);
   });
 
-  const copy = implementer.topics.copy.handler(async ({ input }) => {
+  const copy = implementer.topics.copy.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, ...rest } = TopicCopyInputSchema.extend({ id: z.string() }).parse(input);
+    const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, rest.classroomId, user);
     if (!isTeacher) fail(403, "forbidden");
     const source = await copyableTopic<TopicRow>(ports.db, id, user.id);
@@ -93,44 +69,45 @@ export function registerTopics<I extends TopicsImplementer>(
       axesLang: (inheritAxes ? undefined : rest.axesLang) ?? source.axes_source_lang,
       inheritAxes,
     });
-    return { status: created ? 201 : 200, body: await topicOf(ports.db, row.id, context.lang) };
+    const topic = await topicOf(ports.db, row.id, context.lang);
+    return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
-  const create = implementer.topics.create.handler(async ({ input }) => {
+  const create = implementer.topics.create.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const parsed = TopicCreateInputSchema.parse(input);
     const { row, created } = await createOrGetTopic(ports.db, {
       id: newId("t_"),
       ownerId: user.id,
       classroomId: null,
-      title: parsed.title,
-      statement: parsed.statement,
-      summary: parsed.summary,
-      prompts: parsed.prompts,
-      axes: parsed.axes,
-      sourceLang: parsed.sourceLang,
-      axesLang: parsed.axesLang,
+      title: input.title,
+      statement: input.statement,
+      summary: input.summary,
+      prompts: input.prompts,
+      axes: input.axes,
+      sourceLang: input.sourceLang,
+      axesLang: input.axesLang,
     });
-    return { status: created ? 201 : 200, body: parsePrompts(row) };
+    const topic = parsePrompts(row);
+    return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
-  const generate = implementer.topics.generate.handler(async ({ input }) => {
-    const parsed = GenerateTopicsInputSchema.parse(input);
-    requireUserOf(context);
+  const generate = implementer.topics.generate.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
     if (ports.llm.LLM_PROVIDER === "mock") {
-      context.resHeaders?.set("X-Socrates-Fallback", "mock");
-      return withGeneratedTopicIds(mockTopics(parsed.direction).topics, "zh");
+      context.resHeaders.set("X-Socrates-Fallback", "mock");
+      return withGeneratedTopicIds(mockTopics(input.direction).topics, "zh");
     }
     if (!ports.llm.AI) fail(502, "llm_unavailable");
     try {
-      const user = requireUserOf(context);
       const lang = context.lang;
       const { harness, endpoint } = await openClassroomHarness(ports.llm, "topic-gen");
       const result = await runProfile(
         harness,
         endpoint,
         CLASSROOM_PROFILES["topic-gen"],
-        topicGenInput(parsed.direction, lang),
+        topicGenInput(input.direction, lang),
         user.id,
       );
       const gen = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
@@ -143,10 +120,5 @@ export function registerTopics<I extends TopicsImplementer>(
     }
   });
 
-  return {
-    list: list as ReturnType<I["topics"]["list"]["handler"]>,
-    copy: copy as ReturnType<I["topics"]["copy"]["handler"]>,
-    create: create as ReturnType<I["topics"]["create"]["handler"]>,
-    generate: generate as ReturnType<I["topics"]["generate"]["handler"]>,
-  };
+  return { list, copy, create, generate };
 }

@@ -1,33 +1,31 @@
-import {
-  ClassroomInviteCreateSchema,
-  ClassroomPageQuerySchema,
-  InviteJoinInputSchema,
-  type InviteJoinInput,
-  type ClassroomInviteScope,
-} from "@socrates/contract";
+import type { ClassroomInviteScope, InviteJoinInput } from "@socrates/contract";
 import {
   all,
-  fetchPage,
   fail,
+  fetchPage,
+  namedBatch,
   newId,
   nowIso,
   one,
   sha256Hex,
   startParticipantSession,
-  namedBatch,
-  type NamedSqlEntry,
   uniqueViolationColumns,
+  type NamedSqlEntry,
 } from "@socrates/lib";
-import { headersCookieSink } from "@socrates/lib/session";
+import type { Db } from "@socrates/lib/d1";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
+import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess, memberOfClassroomSql, topicOf } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { heldParticipantOf, requireUserOf, userOf } from "./ports";
-
-type ClassroomUser = NonNullable<ReturnType<typeof userOf>>;
+import {
+  heldParticipantOf,
+  requireUserOf,
+  userOf,
+  type ClassroomContext,
+  type ClassroomImplementer,
+  type ClassroomPorts,
+} from "./ports";
 
 interface InviteRow {
   id: string;
@@ -89,7 +87,7 @@ function metadata(row: InviteRow) {
   };
 }
 
-async function resolve(db: import("@socrates/lib/d1").Db, token: string) {
+async function resolve(db: Db, token: string) {
   if (!/^[a-f0-9]{32}$/.test(token)) fail(404, "invite_invalid");
   const invite = await one<ResolvedInvite>(
     db,
@@ -105,9 +103,7 @@ async function resolve(db: import("@socrates/lib/d1").Db, token: string) {
 }
 
 async function redeem(
-  ports: ClassroomPorts,
-  context: RestContext,
-  sink: import("@socrates/lib/session").CookieSink | undefined,
+  context: ClassroomContext,
   token: string,
   input: InviteJoinInput,
 ): Promise<{
@@ -118,12 +114,13 @@ async function redeem(
   kind: "guest" | "member" | null;
 }> {
   if (!input.tosAccepted) fail(422, "tos_required");
+  const ports = context.classroomPorts;
   const db = ports.db;
   const invite = await resolve(db, token);
   if (invite.finished_at) fail(409, "activity_finished");
   const guest = invite.scope === "activity_guest";
-  const user: ClassroomUser | null = guest ? userOf(context) : requireUserOf(context);
-  const held = user ? null : await heldParticipantOf(context, ports);
+  const user = guest ? userOf(context) : requireUserOf(context);
+  const held = user ? null : await heldParticipantOf(context);
   const heldId = held?.activityId === invite.activity_id ? held?.participantId : null;
   const name = user?.name ?? input.name;
   if (!name && !heldId) fail(422, "validation");
@@ -206,10 +203,9 @@ async function redeem(
   if (result.activity_id) {
     if (!result.participant_id) fail(422, "validation");
     if (!user) {
-      if (!sink) fail(500, "internal_error");
       await startParticipantSession(
         { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-        sink,
+        headersCookieSink(context.resHeaders),
         result.activity_id,
         result.participant_id,
       );
@@ -227,31 +223,14 @@ async function redeem(
   };
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface ClassroomInvitesImplementer {
-  classroomInvites: {
-    create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    revoke: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    preview: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    join: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerClassroomInvites<I extends ClassroomInvitesImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-  const sink = context.resHeaders ? headersCookieSink(context.resHeaders) : undefined;
-
-  const create = implementer.classroomInvites.create.handler(async ({ input }) => {
+export function registerClassroomInvites(implementer: ClassroomImplementer) {
+  const create = implementer.classroomInvites.create.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
-    const { id, ...rest } = z.object({ id: z.string() }).and(ClassroomInviteCreateSchema).parse(input);
-    const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
     if (!isTeacher) fail(403, "forbidden");
-    const { scope, activityId } = rest;
+    const activityId = input.scope === "classroom" ? undefined : input.activityId;
     if (activityId) {
       const activity = await one<{ mode: string; finished_at: string | null }>(
         ports.db,
@@ -273,7 +252,7 @@ export function registerClassroomInvites<I extends ClassroomInvitesImplementer>(
         id: newId("iv_"),
         cid: classroom.id,
         aid: activityId ?? null,
-        scope,
+        scope: input.scope,
         hash: await sha256Hex(token),
         at: new Date(created).toISOString(),
         expires: new Date(created + expiryDuration).toISOString(),
@@ -283,8 +262,9 @@ export function registerClassroomInvites<I extends ClassroomInvitesImplementer>(
     return { ...metadata(invite), token, url: `${baseUrl}/join/i/${token}` };
   });
 
-  const list = implementer.classroomInvites.list.handler(async ({ input }) => {
-    const { id, ...query } = ClassroomPageQuerySchema.extend({ id: z.string() }).parse(input);
+  const list = implementer.classroomInvites.list.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, ...query } = input;
     const user = requireUserOf(context);
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
@@ -296,25 +276,25 @@ export function registerClassroomInvites<I extends ClassroomInvitesImplementer>(
     );
   });
 
-  const revoke = implementer.classroomInvites.revoke.handler(async ({ input }) => {
+  const revoke = implementer.classroomInvites.revoke.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, inviteId } = z.object({ id: z.string(), inviteId: z.string() }).parse(input);
-    const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
     if (!isTeacher) fail(403, "forbidden");
     const updated = await one(
       ports.db,
       `UPDATE classroom_invites SET revoked_at = COALESCE(revoked_at, $at)
        WHERE classroom_id = $cid AND id = $id RETURNING id`,
-      { cid: classroom.id, id: inviteId, at: nowIso() },
+      { cid: classroom.id, id: input.inviteId, at: nowIso() },
     );
     if (!updated) fail(404, "not_found");
     return undefined;
   });
 
-  const preview = implementer.classroomInvites.preview.handler(async ({ input }) => {
+  const preview = implementer.classroomInvites.preview.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-preview", 60);
-    const { token } = z.object({ token: z.string() }).parse(input);
-    const invitation = await resolve(ports.db, token);
+    const invitation = await resolve(ports.db, input.token);
     return {
       classroomId: invitation.classroom_id,
       classroomName: invitation.classroom_name,
@@ -326,19 +306,14 @@ export function registerClassroomInvites<I extends ClassroomInvitesImplementer>(
     };
   });
 
-  const join = implementer.classroomInvites.join.handler(async ({ input }) => {
+  const join = implementer.classroomInvites.join.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-join", 30);
-    const { token, ...rest } = InviteJoinInputSchema.extend({ token: z.string() }).parse(input);
-    return redeem(ports, context, sink, token, rest);
+    const { token, ...rest } = input;
+    return redeem(context, token, rest);
   });
 
-  return {
-    create: create as ReturnType<I["classroomInvites"]["create"]["handler"]>,
-    list: list as ReturnType<I["classroomInvites"]["list"]["handler"]>,
-    revoke: revoke as ReturnType<I["classroomInvites"]["revoke"]["handler"]>,
-    preview: preview as ReturnType<I["classroomInvites"]["preview"]["handler"]>,
-    join: join as ReturnType<I["classroomInvites"]["join"]["handler"]>,
-  };
+  return { create, list, revoke, preview, join };
 }
 
 async function listInvitesPage(

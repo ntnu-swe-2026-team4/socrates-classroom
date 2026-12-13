@@ -1,36 +1,44 @@
 import {
+  AvatarTokenSchema,
   AVATAR_IMAGE_VERSION_PATTERN,
   EMAIL_CHANGE_TTL_MINUTES,
   EMAIL_VERIFY_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
-  AvatarTokenSchema,
+  REAUTH_TTL_SECONDS,
   type Lang,
   type Profile,
   type User,
 } from "@socrates/contract";
+import type { RestContext } from "@socrates/contract/orpc";
 import {
+  REAUTH_COOKIE,
   batch,
   cookieValue,
   emailVerifyBinding,
+  fail,
   headersCookieSink,
   issueReauth,
+  newId,
+  nowIso,
   one,
   openPayload,
   readReauth,
-  requireReauthOf,
   requireAccountState,
+  requireReauthOf,
   resumeSession,
   run,
   sealAccountToken,
   sealPayload,
+  secureCookie,
   sendEmailVerificationEmail,
   startSession,
   toUser,
-  type CookieSink,
+  uniqueViolationColumns,
   type CookieScope,
+  type CookieSink,
 } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import { fail, newId, nowIso, uniqueViolationColumns } from "@socrates/lib";
+import { identityPresence, unbindDecision } from "../identity-state";
 import {
   OAuthError,
   facebookAuthorizeUrl,
@@ -46,8 +54,6 @@ import {
   type OAuthProfile,
   type OAuthProvider,
 } from "../oauth";
-import { unbindDecision, identityPresence } from "../identity-state";
-import type { RestContext } from "@socrates/contract/orpc";
 import type { AuthPorts } from "./ports";
 
 const OAUTH_COOKIE = "socrates_oauth";
@@ -59,7 +65,7 @@ export const LOGIN_FAIL_LIMIT = 10;
 export const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 export const FORGOT_EMAIL_SCOPE = "password-forgot-email";
 export const FORGOT_EMAIL_COOLDOWN_MS = 5 * 60_000;
-const REAUTH_TTL_SECONDS = 600;
+
 interface ProfileRow {
   name: string;
   email: string | null;
@@ -124,6 +130,7 @@ export function publicBaseOf(ports: AuthPorts, context: RestContext): string {
 export { AVATAR_IMAGE_VERSION_PATTERN as AVATAR_VERSION_PATTERN, EMAIL_CHANGE_TTL_MINUTES, PASSWORD_RESET_TTL_MINUTES };
 export type { EmailClaimRow };
 export { cookieValue, readReauth };
+
 export function isStaleUnverified(row: { email_verified_at: string | null; created_at: string }): boolean {
   if (row.email_verified_at !== null) return false;
   const created = Date.parse(row.created_at);
@@ -191,16 +198,11 @@ export function returnToUrl(returnTo: string, params: Record<string, string>): s
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** The session-cookie scope for oRPC handlers: cookie decisions only need the
- * auth secret/environment pair and the request URL. */
 export function cookieScopeOf(ports: AuthPorts, context: RestContext): CookieScope {
   return { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } };
 }
 
-/** The oRPC request's cookie sink; absent only when the handler runs without
- * the ResponseHeadersPlugin, which the composition root always mounts. */
 export function sinkOf(context: RestContext): CookieSink {
-  if (!context.resHeaders) fail(500, "internal_error");
   return headersCookieSink(context.resHeaders);
 }
 
@@ -217,7 +219,7 @@ export function requireReauthIn(context: RestContext, ports: AuthPorts): Promise
     principalUserOf(context),
     principalVersionOf(context),
     { env: { AUTH_SECRET: ports.authSecret } },
-    cookieValue(context.cookieHeader, "socrates_reauth"),
+    cookieValue(context.cookieHeader, REAUTH_COOKIE),
   );
 }
 
@@ -239,19 +241,15 @@ export async function beginOAuth(
     nonce: randomToken(),
     exp: Date.now() + OAUTH_TTL_SECONDS * 1000,
   };
-  const secure = secureCookieOf(ports, context) ? "; Secure" : "";
-  context.resHeaders?.append(
-    "Set-Cookie",
-    `${OAUTH_COOKIE}=${await sealPayload({ env: ports.llm }, pending)}; HttpOnly; SameSite=Lax; Path=${OAUTH_COOKIE_PATH}; Max-Age=${OAUTH_TTL_SECONDS}${secure}`,
-  );
+  const scope = cookieScopeOf(ports, context);
+  sinkOf(context).set(OAUTH_COOKIE, await sealPayload({ env: ports.llm }, pending), {
+    httpOnly: true,
+    sameSite: "Lax",
+    path: OAUTH_COOKIE_PATH,
+    maxAge: OAUTH_TTL_SECONDS,
+    secure: secureCookie(scope),
+  });
   return runtime.authorizeUrl(pending);
-}
-
-function secureCookieOf(ports: AuthPorts, context: RestContext): boolean {
-  if (ports.environment !== "dev") return true;
-  const url = new URL(context.url);
-  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
-  return url.protocol !== "http:" || !loopback;
 }
 
 export async function failUnbind(db: AuthPorts["db"], userId: string, method: "email" | OAuthProvider): Promise<never> {
@@ -335,8 +333,8 @@ export async function oauthCallbackResponse(
   const pending = readOAuthPending(
     await openPayload({ env: ports.llm }, cookieValue(context.cookieHeader, OAUTH_COOKIE)),
   );
-  const secure = secureCookieOf(ports, context) ? "; Secure" : "";
-  context.resHeaders?.append("Set-Cookie", `${OAUTH_COOKIE}=; Path=${OAUTH_COOKIE_PATH}; Max-Age=0${secure}`);
+  const scope = cookieScopeOf(ports, context);
+  sinkOf(context).delete(OAUTH_COOKIE, { path: OAUTH_COOKIE_PATH, secure: secureCookie(scope) });
   const returnTo = pending && pending.intent !== "login" ? safeReturnTo(pending.returnTo) : undefined;
   const failed = (code: string) => oauthFailureRedirect(code, returnTo);
   const state = query.get("state");
@@ -357,8 +355,9 @@ export async function oauthCallbackResponse(
   if (pending.intent === "login") {
     const user = await userForIdentity(ports, context, provider, profile);
     if (!user) return failed("account_disabled");
-    if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing")
+    if ((await startSession(ports.db, scope, sinkOf(context), user)).kind === "user_missing") {
       return failed("oauth_failed");
+    }
     return redirect(OAUTH_SUCCESS_PATH);
   }
   const sessionUser = principalUserOf(context);
@@ -373,13 +372,7 @@ export async function oauthCallbackResponse(
   );
   if (pending.intent === "reauth") {
     if (bound?.user_id !== sessionUser.id) return failed("reauth_identity_mismatch");
-    await issueReauth(
-      cookieScopeOf(ports, context),
-      sinkOf(context),
-      sessionUser.id,
-      version,
-      Date.now() + REAUTH_TTL_SECONDS * 1000,
-    );
+    await issueReauth(scope, sinkOf(context), sessionUser.id, version, Date.now() + REAUTH_TTL_SECONDS * 1000);
     return redirect(returnToUrl(safeReturnTo(returnTo), { reauth: "ok" }));
   }
   if (bound && bound.user_id !== sessionUser.id) return failed("identity_taken");
@@ -445,14 +438,13 @@ interface OAuthUserRow {
   disabled_at: string | null;
 }
 
-/** Starts the reauth window for an oRPC-served handler. */
 export async function startReauthIn(
   ports: AuthPorts,
   context: RestContext,
   userId: string,
   version: number,
 ): Promise<number> {
-  const expiresAt = Date.now() + 10 * 60 * 1000;
+  const expiresAt = Date.now() + REAUTH_TTL_SECONDS * 1000;
   await issueReauth(cookieScopeOf(ports, context), sinkOf(context), userId, version, expiresAt);
   return expiresAt;
 }

@@ -1,13 +1,10 @@
-import { ClassroomContentInputSchema, ClassroomPageQuerySchema } from "@socrates/contract";
-import { sha256Hex, all, batch, fail, fetchPage, newId, nowIso, one, run } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
+import { all, batch, fail, fetchPage, newId, nowIso, one, run, sha256Hex } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { requireUserOf } from "./ports";
-import { z } from "zod";
+import { requireUserOf, type ClassroomContext, type ClassroomImplementer } from "./ports";
 
-type Content = Extract<"announcements" | "posts", "announcements" | "posts">;
+type Content = "announcements" | "posts";
 
 const tables = { announcements: "classroom_announcements", posts: "classroom_posts" } as const;
 const contentColumns = "r.id, r.body, r.author_id, r.created_at, u.name AS author_name";
@@ -46,26 +43,23 @@ function contentOf(row: ContentRow): {
   };
 }
 
-async function requireRoot(db: import("@socrates/lib/d1").Db, classroomId: string, id: string) {
+async function requireRoot(db: Db, classroomId: string, id: string) {
   const root = await one(
     db,
     "SELECT id FROM classroom_posts WHERE classroom_id = $cid AND id = $id AND parent_id IS NULL",
-    {
-      cid: classroomId,
-      id,
-    },
+    { cid: classroomId, id },
   );
   if (!root) fail(404, "not_found");
 }
 
 async function listContent(
-  ports: ClassroomPorts,
-  context: RestContext,
+  context: ClassroomContext,
   classroomId: string,
   resource: Content,
   query: { limit?: number; cursor?: string },
   parent: string | null = null,
 ) {
+  const ports = context.classroomPorts;
   await classroomAccess(ports.db, classroomId, requireUserOf(context));
   if (parent) await requireRoot(ports.db, classroomId, parent);
   const order = parent ? "ASC" : "DESC";
@@ -88,19 +82,19 @@ async function listContent(
 }
 
 async function createContent(
-  ports: ClassroomPorts,
-  context: RestContext,
+  context: ClassroomContext,
   cid: string,
   resource: Content,
   body: string,
   key: string | undefined,
   parent: string | null = null,
 ): Promise<{ id: string; body: string; authorId: string | null; authorName: string | null; createdAt: string }> {
+  const ports = context.classroomPorts;
   const db = ports.db;
   const user = requireUserOf(context);
   const { isTeacher } = await classroomAccess(db, cid, user);
   if (resource === "announcements" && !isTeacher) fail(403, "forbidden");
-  const dedupeKey = key ?? context.request.headers.get("Idempotency-Key") ?? undefined;
+  const dedupeKey = key ?? context.idempotencyKey;
   if (dedupeKey !== undefined && !/^[\x21-\x7e]{1,128}$/.test(dedupeKey)) fail(422, "validation");
   const id = newId(resource === "announcements" ? "an_" : "po_");
   const operation = parent ? `reply:${parent}` : resource;
@@ -152,13 +146,8 @@ async function createContent(
   return contentOf(row);
 }
 
-async function deleteContent(
-  ports: ClassroomPorts,
-  context: RestContext,
-  cid: string,
-  resource: Content,
-  id: string,
-): Promise<void> {
+async function deleteContent(context: ClassroomContext, cid: string, resource: Content, id: string): Promise<void> {
+  const ports = context.classroomPorts;
   const db = ports.db;
   const user = requireUserOf(context);
   const { isTeacher } = await classroomAccess(db, cid, user);
@@ -179,93 +168,52 @@ async function deleteContent(
   if (deleted.meta.changes) await publishClassroom({ ClassroomEvents: ports.classroomEvents }, cid, resource);
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface CommunityContentImplementer {
-  community: {
-    announcements: {
-      list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      remove: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    };
-    posts: {
-      list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      remove: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      replies: {
-        list: { handler(h: (options: { input: unknown }) => unknown): unknown };
-        create: { handler(h: (options: { input: unknown }) => unknown): unknown };
-      };
-    };
-  };
-}
-
-export function registerCommunityContent<I extends CommunityContentImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const announcementsList = implementer.community.announcements.list.handler(async ({ input }) => {
-    const { id, ...query } = ClassroomPageQuerySchema.extend({ id: z.string() }).parse(input);
-    return listContent(ports, context, id, "announcements", query);
+export function registerCommunityContent(implementer: ClassroomImplementer) {
+  const announcementsList = implementer.community.announcements.list.handler(async ({ input, context }) => {
+    const { id, ...query } = input;
+    return listContent(context, id, "announcements", query);
   });
-  const announcementsCreate = implementer.community.announcements.create.handler(async ({ input }) => {
-    const { id, body, requestKey } = ClassroomContentInputSchema.extend({
-      id: z.string(),
-      requestKey: z.string().optional(),
-    }).parse(input);
-    return createContent(ports, context, id, "announcements", body, requestKey);
+  const announcementsCreate = implementer.community.announcements.create.handler(async ({ input, context }) => {
+    return createContent(context, input.id, "announcements", input.body, input.requestKey);
   });
-  const announcementsRemove = implementer.community.announcements.remove.handler(async ({ input }) => {
-    const { id, itemId } = z.object({ id: z.string(), itemId: z.string() }).parse(input);
-    await deleteContent(ports, context, id, "announcements", itemId);
+  const announcementsRemove = implementer.community.announcements.remove.handler(async ({ input, context }) => {
+    await deleteContent(context, input.id, "announcements", input.itemId);
     return undefined;
   });
 
-  const postsList = implementer.community.posts.list.handler(async ({ input }) => {
-    const { id, ...query } = ClassroomPageQuerySchema.extend({ id: z.string() }).parse(input);
-    return listContent(ports, context, id, "posts", query);
+  const postsList = implementer.community.posts.list.handler(async ({ input, context }) => {
+    const { id, ...query } = input;
+    return listContent(context, id, "posts", query);
   });
-  const postsCreate = implementer.community.posts.create.handler(async ({ input }) => {
-    const { id, body, requestKey } = ClassroomContentInputSchema.extend({
-      id: z.string(),
-      requestKey: z.string().optional(),
-    }).parse(input);
-    return createContent(ports, context, id, "posts", body, requestKey);
+  const postsCreate = implementer.community.posts.create.handler(async ({ input, context }) => {
+    return createContent(context, input.id, "posts", input.body, input.requestKey);
   });
-  const postsRemove = implementer.community.posts.remove.handler(async ({ input }) => {
-    const { id, postId } = z.object({ id: z.string(), postId: z.string() }).parse(input);
-    await deleteContent(ports, context, id, "posts", postId);
+  const postsRemove = implementer.community.posts.remove.handler(async ({ input, context }) => {
+    await deleteContent(context, input.id, "posts", input.postId);
     return undefined;
   });
 
-  const repliesList = implementer.community.posts.replies.list.handler(async ({ input }) => {
-    const { id, postId, ...query } = ClassroomPageQuerySchema.extend({ id: z.string(), postId: z.string() }).parse(
-      input,
-    );
-    return listContent(ports, context, id, "posts", query, postId);
+  const repliesList = implementer.community.posts.replies.list.handler(async ({ input, context }) => {
+    const { id, postId, ...query } = input;
+    return listContent(context, id, "posts", query, postId);
   });
-  const repliesCreate = implementer.community.posts.replies.create.handler(async ({ input }) => {
-    const { id, postId, body, requestKey } = ClassroomContentInputSchema.extend({
-      id: z.string(),
-      postId: z.string(),
-      requestKey: z.string().optional(),
-    }).parse(input);
-    return createContent(ports, context, id, "posts", body, requestKey, postId);
+  const repliesCreate = implementer.community.posts.replies.create.handler(async ({ input, context }) => {
+    return createContent(context, input.id, "posts", input.body, input.requestKey, input.postId);
   });
 
   return {
     announcements: {
-      list: announcementsList as ReturnType<I["community"]["announcements"]["list"]["handler"]>,
-      create: announcementsCreate as ReturnType<I["community"]["announcements"]["create"]["handler"]>,
-      remove: announcementsRemove as ReturnType<I["community"]["announcements"]["remove"]["handler"]>,
+      list: announcementsList,
+      create: announcementsCreate,
+      remove: announcementsRemove,
     },
     posts: {
-      list: postsList as ReturnType<I["community"]["posts"]["list"]["handler"]>,
-      create: postsCreate as ReturnType<I["community"]["posts"]["create"]["handler"]>,
-      remove: postsRemove as ReturnType<I["community"]["posts"]["remove"]["handler"]>,
+      list: postsList,
+      create: postsCreate,
+      remove: postsRemove,
       replies: {
-        list: repliesList as ReturnType<I["community"]["posts"]["replies"]["list"]["handler"]>,
-        create: repliesCreate as ReturnType<I["community"]["posts"]["replies"]["create"]["handler"]>,
+        list: repliesList,
+        create: repliesCreate,
       },
     },
   };

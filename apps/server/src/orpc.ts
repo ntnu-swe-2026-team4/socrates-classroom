@@ -1,27 +1,24 @@
+import { ORPCError } from "@orpc/client";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
-import { ORPCError } from "@orpc/client";
+import type { AuthContext, AuthPorts } from "@socrates/auth/orpc/ports";
+import { createAuthRouter } from "@socrates/auth/orpc/router";
+import type { ClassroomContext, ClassroomPorts } from "@socrates/classroom/orpc/ports";
+import { createClassroomRouter } from "@socrates/classroom/orpc/router";
 import { ApiError } from "@socrates/contract";
+import { isRestMeta, type RestContext, type RestMeta } from "@socrates/contract/orpc";
+import type { DialogueContext, DialoguePorts } from "@socrates/dialogue/orpc/ports";
+import { createDialogueRouter } from "@socrates/dialogue/orpc/router";
+import { fail } from "@socrates/lib";
 import { localize } from "@socrates/lib/messages";
 import { ZodError } from "zod";
-import { fail } from "@socrates/lib";
-import type { RestContext, RestMeta } from "@socrates/contract/orpc";
-import { classroomRouter } from "@socrates/classroom/orpc/router";
-import { dialogueRouter } from "@socrates/dialogue/orpc/router";
-import { authRouter } from "@socrates/auth/orpc/router";
-import type { AuthPorts } from "@socrates/auth/orpc/ports";
-import type { ClassroomPorts } from "@socrates/classroom/orpc/ports";
-import type { DialoguePorts } from "@socrates/dialogue/orpc/ports";
 import type { Env } from "./env";
-import { authDevHandlersOf, authPortsOf, handleOAuthRedirects } from "./orpc-auth";
+import { authDevHandlers, authPortsOf, handleOAuthRedirects } from "./orpc-auth";
 
-export type { ClassroomPorts, DialoguePorts, AuthPorts };
+export type { AuthPorts, ClassroomPorts, DialoguePorts };
 
-/**
- * Build the per-request oRPC context snapshot from the Worker request. The
- * session lookup and email-verified gate run before this function is called
- * (see app.ts); the snapshot carries the resolved principal onward.
- */
+export interface ServerOrpcContext extends AuthContext, ClassroomContext, DialogueContext {}
+
 export function restContextOf(
   request: Request,
   principal: RestContext["principal"],
@@ -37,13 +34,12 @@ export function restContextOf(
     cookieHeader: request.headers.get("Cookie") ?? undefined,
     url: request.url,
     connectingIp: request.headers.get("CF-Connecting-IP") ?? undefined,
-    request,
+    idempotencyKey: request.headers.get("Idempotency-Key") ?? undefined,
     waitUntil,
     resHeaders,
   };
 }
 
-/** Ports wired from the Worker Env for the classroom domain (narrow view). */
 export function classroomPortsOf(env: Env): ClassroomPorts {
   return {
     db: env.DB,
@@ -57,96 +53,103 @@ export function classroomPortsOf(env: Env): ClassroomPorts {
   };
 }
 
-/** Ports wired from the Worker Env for the dialogue domain (narrow view). */
 export function dialoguePortsOf(env: Env): DialoguePorts {
   return {
     db: env.DB,
     llm: env,
     soloChat: env.SoloChat,
     rateLimiter: env,
-    connectingIp: undefined,
     authSecret: env.AUTH_SECRET ?? "",
     environment: env.ENVIRONMENT,
   };
 }
 
-/**
- * The merged oRPC router serving auth + classroom + dialogue procedures over
- * REST (contract-declared route paths under /api).
- */
-export function orpcRouterOf(env: Env, context: RestContext) {
-  const ports = authPortsOf(env);
-  return {
-    ...authRouter(ports, context, authDevHandlersOf(ports, context)),
-    ...classroomRouter(classroomPortsOf(env), context),
-    ...dialogueRouter(dialoguePortsOf(env), context),
-  };
+function enforceRestMeta(context: RestContext, meta: RestMeta): void {
+  const principal = context.principal;
+  if (meta.auth === "user" || meta.auth === "admin") {
+    if (principal.kind === "disabled") fail(403, "account_disabled");
+    if (principal.kind !== "ok") fail(401, "unauthorized");
+    if (meta.gate === "verified" && !principal.user.emailVerified) fail(403, "email_unverified");
+    if (meta.auth === "admin" && !principal.user.isAdmin) fail(403, "forbidden");
+    return;
+  }
+  if (meta.gate === "verified" && principal.kind === "ok" && !principal.user.emailVerified) {
+    fail(403, "email_unverified");
+  }
 }
 
-export type OrpcHandler = OpenAPIHandler<RestContext>;
+const serverRouter = {
+  ...createAuthRouter(authDevHandlers),
+  ...createClassroomRouter(),
+  ...createDialogueRouter(),
+};
 
-/** Meta gate run before input validation: mirrors the old Hono guard ordering
- * (auth checks fire before zod validation) using the contract's RestMeta. */
-function metaGateOf(context: RestContext) {
-  return async (options: { procedure: unknown; next: () => Promise<unknown> }) => {
-    const meta = (options.procedure as { "~orpc"?: { meta?: RestMeta } })["~orpc"]?.meta;
-    if (meta && (meta.auth === "user" || meta.auth === "admin")) {
-      const principal = context.principal;
-      if (principal.kind === "disabled") fail(403, "account_disabled");
-      if (principal.kind !== "ok") fail(401, "unauthorized");
-      if (meta.gate === "verified" && !principal.user.emailVerified) fail(403, "email_unverified");
-      if (meta.auth === "admin" && !principal.user.isAdmin) fail(403, "forbidden");
-    }
-    return options.next();
-  };
-}
-
-/** Handler is constructed once at module load; the router is swapped in per
- * request via `handle`'s options is not supported, so the handler is instead
- * created per request in `handleOrpc` below with the composed router. */
-export async function handleOrpc(request: Request, env: Env, context: RestContext): Promise<Response | undefined> {
-  const oauth = await handleOAuthRedirects(request, authPortsOf(env), context);
-  if (oauth) return oauth;
-  const handler = new OpenAPIHandler<RestContext>(orpcRouterOf(env, context), {
-    plugins: [new ResponseHeadersPlugin<RestContext>()],
-    clientInterceptors: [metaGateOf(context)],
-    interceptors: [
-      async ({ context: interceptorContext, next }) => {
-        try {
-          return await next();
-        } catch (error) {
-          if (error instanceof ZodError) {
-            throw new ORPCError("validation", {
-              status: 422,
-              message: localize("validation", interceptorContext.lang),
-            });
-          }
-          if (error instanceof ApiError) {
-            throw new ORPCError(error.code, {
-              status: error.status,
-              message: localize(error.code, interceptorContext.lang, error.vars),
-            });
-          }
-          if (error instanceof ORPCError && error.code === "BAD_REQUEST" && !error.defined) {
-            throw new ORPCError("validation", {
-              status: 422,
-              message: localize("validation", interceptorContext.lang),
-            });
-          }
+const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
+  plugins: [new ResponseHeadersPlugin<ServerOrpcContext>()],
+  clientInterceptors: [
+    ({ context, procedure, next }) => {
+      const meta = procedure["~orpc"].meta;
+      if (isRestMeta(meta)) enforceRestMeta(context, meta);
+      return next();
+    },
+  ],
+  interceptors: [
+    async ({ context: interceptorContext, next }) => {
+      try {
+        return await next();
+      } catch (error) {
+        if (error instanceof ZodError) {
+          throw new ORPCError("validation", {
+            status: 422,
+            message: localize("validation", interceptorContext.lang),
+          });
+        }
+        if (error instanceof ApiError) {
+          throw new ORPCError(error.code, {
+            status: error.status,
+            message: localize(error.code, interceptorContext.lang, error.vars),
+          });
+        }
+        if (error instanceof ORPCError && error.code === "BAD_REQUEST" && !error.defined) {
+          throw new ORPCError("validation", {
+            status: 422,
+            message: localize("validation", interceptorContext.lang),
+          });
+        }
+        if (error instanceof ORPCError) {
           throw error;
         }
-      },
-    ],
-    rootInterceptors: [
-      async ({ next }) => {
-        const result = await next();
-        if (result.matched && result.response.status === 200 && result.response.body === undefined) {
-          return { ...result, response: { ...result.response, status: 204 } };
-        }
-        return result;
-      },
-    ],
-  });
-  const { matched, response } = await handler.handle(request, { context, prefix: "/api" });
+        console.error("[api] unhandled", error);
+        throw new ORPCError("internal_error", {
+          status: 500,
+          message: localize("internal_error", interceptorContext.lang),
+        });
+      }
+    },
+  ],
+  rootInterceptors: [
+    async ({ next }) => {
+      const result = await next();
+      if (result.matched && result.response.status === 200 && result.response.body === undefined) {
+        return { ...result, response: { ...result.response, status: 204 } };
+      }
+      return result;
+    },
+  ],
+});
+
+export type OrpcHandler = typeof openApiHandler;
+
+export async function handleOrpc(request: Request, env: Env, context: RestContext): Promise<Response | undefined> {
+  const authPorts = authPortsOf(env);
+  const oauth = await handleOAuthRedirects(request, authPorts, context);
+  if (oauth) return oauth;
+  const serverContext: ServerOrpcContext = {
+    ...context,
+    authPorts,
+    classroomPorts: classroomPortsOf(env),
+    dialoguePorts: dialoguePortsOf(env),
+  };
+  const { matched, response } = await openApiHandler.handle(request, { context: serverContext, prefix: "/api" });
   return matched ? response : undefined;
 }

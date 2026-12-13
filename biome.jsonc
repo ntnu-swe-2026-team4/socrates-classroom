@@ -85,16 +85,6 @@
   },
   "overrides": [
     {
-      "includes": ["packages/contract/src/orpc/**", "packages/contract/src/index.ts"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noImportCycles": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["apps/web/src/**"],
       "linter": {
         "rules": {
@@ -136,7 +126,7 @@
                       "**/packages/classroom/**",
                       "**/packages/dialogue/**"
                     ],
-                    "message": "the frontend contract channel is @socrates/contract and @server/* (dist/types) only — never import backend packages or server source (R6)"
+                    "message": "the frontend contract channel is @socrates/contract only — never import backend packages or server source (R6)"
                   }
                 ]
               }
@@ -171,23 +161,6 @@
         "rules": {
           "suspicious": {
             "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "packages/classroom/src/orpc/**",
-        "packages/dialogue/src/orpc/**",
-        "packages/lib/src/session.ts",
-        "packages/contract/src/orpc/**",
-        "apps/server/src/orpc.ts",
-        "apps/server/src/orpc-auth.ts"
-      ],
-      "linter": {
-        "rules": {
-          "nursery": {
-            "noUnsafeTypeAssertion": "off"
           }
         }
       }
@@ -237,7 +210,6 @@
         "packages/dialogue/test/**",
         "packages/agent/test/profiles.test.ts",
         "packages/gateway/test/ai-run.test.ts",
-        "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
         "apps/server/tests/helpers.ts",

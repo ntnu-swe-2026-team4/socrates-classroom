@@ -1,8 +1,6 @@
-import { JoinInputSchema } from "@socrates/contract";
 import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns } from "@socrates/lib";
-import { headersCookieSink } from "@socrates/lib/session";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
-import type { RestContext } from "@socrates/contract/orpc";
+import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
 import {
   createGuestParticipant,
@@ -12,26 +10,15 @@ import {
   type ClassroomRow,
   type MemberRow,
 } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { heldParticipantOf, userOf } from "./ports";
+import { heldParticipantOf, userOf, type ClassroomImplementer } from "./ports";
 
-type ClassroomUser = NonNullable<ReturnType<typeof userOf>>;
-
-/** Structural surface of the classroom implementer this module needs. */
-interface JoinImplementer {
-  join: {
-    info: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    join: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerJoin<I extends JoinImplementer>(implementer: I, ports: ClassroomPorts, context: RestContext) {
-  const sink = context.resHeaders ? headersCookieSink(context.resHeaders) : undefined;
-
-  const info = implementer.join.info.handler(async ({ input }) => {
+export function registerJoin(implementer: ClassroomImplementer) {
+  const info = implementer.join.info.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join-code", 60);
-    const { code } = input as { code: string };
-    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", { code });
+    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
+      code: input.code,
+    });
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
     const activity = await one<{ topic_id: string }>(ports.db, "SELECT topic_id FROM activities WHERE id = $id", {
       id: classroom.current_activity_id,
@@ -41,12 +28,13 @@ export function registerJoin<I extends JoinImplementer>(implementer: I, ports: C
     return { code: classroom.join_code, classroomName: classroom.name, topic };
   });
 
-  const join = implementer.join.join.handler(async ({ input }) => {
-    const parsed = JoinInputSchema.parse(input);
-    if (parsed.tosAccepted !== true) fail(422, "tos_required");
+  const join = implementer.join.join.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const sink = headersCookieSink(context.resHeaders);
+    if (input.tosAccepted !== true) fail(422, "tos_required");
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join", 30);
     const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
-      code: parsed.code,
+      code: input.code,
     });
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
     const activityId = classroom.current_activity_id;
@@ -56,7 +44,7 @@ export function registerJoin<I extends JoinImplementer>(implementer: I, ports: C
       { id: activityId },
     );
     const finished = Boolean(activity?.finished_at);
-    const user: ClassroomUser | null = userOf(context);
+    const user = userOf(context);
 
     if (user) {
       const existing = await one<MemberRow>(
@@ -89,41 +77,36 @@ export function registerJoin<I extends JoinImplementer>(implementer: I, ports: C
       }
       const participant = finished ? null : await ensureParticipant(ports.db, activityId, user, nowIso());
       return participant === null
-        ? { kind: "classroom_only", user, activityId }
-        : { kind: "member", user, activityId, participantId: participant.id };
+        ? { kind: "classroom_only" as const, user, activityId }
+        : { kind: "member" as const, user, activityId, participantId: participant.id };
     }
 
-    const held = await heldParticipantOf(context, ports);
+    const held = await heldParticipantOf(context);
     if (held?.activityId === activityId) {
       const participant = await participantOf(ports.db, activityId, held.participantId);
       if (participant && participant.user_id === null) {
-        if (!sink) fail(500, "internal_error");
         await startParticipantSession(
           { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
           sink,
           activityId,
           participant.id,
         );
-        return { kind: "guest", activityId, participantId: participant.id };
+        return { kind: "guest" as const, activityId, participantId: participant.id };
       }
     }
 
     if (finished) fail(409, "activity_finished");
-    const name = parsed.name?.trim();
+    const name = input.name?.trim();
     if (!name) fail(422, "validation");
     const participant = await createGuestParticipant(ports.db, activityId, name, nowIso());
-    if (!sink) fail(500, "internal_error");
     await startParticipantSession(
       { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
       sink,
       activityId,
       participant.id,
     );
-    return { kind: "guest", activityId, participantId: participant.id };
+    return { kind: "guest" as const, activityId, participantId: participant.id };
   });
 
-  return {
-    info: info as ReturnType<I["join"]["info"]["handler"]>,
-    join: join as ReturnType<I["join"]["join"]["handler"]>,
-  };
+  return { info, join };
 }

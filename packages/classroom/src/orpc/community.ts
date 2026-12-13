@@ -1,13 +1,8 @@
-import { fail } from "@socrates/lib";
-import { ClassroomPageQuerySchema } from "@socrates/contract";
-import { all, fetchPage, one, run } from "@socrates/lib";
-import type { RestContext } from "@socrates/contract/orpc";
 import type { ActivityMode } from "@socrates/contract";
+import { all, fail, fetchPage, one, run } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess } from "../services/members";
-import type { ClassroomPorts } from "./ports";
-import { requireUserOf } from "./ports";
-import { z } from "zod";
+import { requireUserOf, type ClassroomImplementer, type ClassroomPorts } from "./ports";
 
 interface RosterMember {
   id: string;
@@ -42,22 +37,10 @@ async function disconnectMemberThreads(ports: ClassroomPorts, classroomId: strin
   }
 }
 
-/** Structural surface of the classroom implementer this module needs. */
-interface CommunityImplementer {
-  community: {
-    members: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    removeMember: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    activities: { handler(h: (options: { input: unknown }) => unknown): unknown };
-  };
-}
-
-export function registerCommunity<I extends CommunityImplementer>(
-  implementer: I,
-  ports: ClassroomPorts,
-  context: RestContext,
-) {
-  const members = implementer.community.members.handler(async ({ input }) => {
-    const { id, ...query } = ClassroomPageQuerySchema.extend({ id: z.string() }).parse(input);
+export function registerCommunity(implementer: ClassroomImplementer) {
+  const members = implementer.community.members.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, ...query } = input;
     const { classroom } = await classroomAccess(ports.db, id, requireUserOf(context));
     const teacher = await one<{ id: string; name: string }>(ports.db, "SELECT id, name FROM users WHERE id = $id", {
       id: classroom.teacher_id,
@@ -78,9 +61,10 @@ export function registerCommunity<I extends CommunityImplementer>(
     ).then((page) => ({ teacher, ...page }));
   });
 
-  const removeMember = implementer.community.removeMember.handler(async ({ input }) => {
+  const removeMember = implementer.community.removeMember.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { id, userId } = z.object({ id: z.string(), userId: z.string() }).parse(input);
+    const { id, userId } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (userId === classroom.teacher_id || (!isTeacher && userId !== user.id)) fail(403, "forbidden");
     const removed = await run(ports.db, "DELETE FROM members WHERE classroom_id = $cid AND user_id = $uid", {
@@ -96,8 +80,9 @@ export function registerCommunity<I extends CommunityImplementer>(
     return undefined;
   });
 
-  const activities = implementer.community.activities.handler(async ({ input }) => {
-    const { id, ...query } = ClassroomPageQuerySchema.extend({ id: z.string() }).parse(input);
+  const activities = implementer.community.activities.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const { id, ...query } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, requireUserOf(context));
     return fetchPage(
       (limit, at, after) =>
@@ -123,9 +108,5 @@ export function registerCommunity<I extends CommunityImplementer>(
     );
   });
 
-  return {
-    members: members as ReturnType<I["community"]["members"]["handler"]>,
-    removeMember: removeMember as ReturnType<I["community"]["removeMember"]["handler"]>,
-    activities: activities as ReturnType<I["community"]["activities"]["handler"]>,
-  };
+  return { members, removeMember, activities };
 }

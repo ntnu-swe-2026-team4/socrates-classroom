@@ -4929,7 +4929,7 @@
         ],
         "summary": "Report status: 5-state discriminated union (async generation)",
         "tags": ["report"],
-        "x-socrates-auth": "user"
+        "x-socrates-auth": "session"
       }
     },
     "/api/activities/{id}/slots": {
