@@ -4,6 +4,7 @@ export const ELLIPSIS = "…";
 export const ELLIPSIS_MIN_SIDE = 4;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const words = new Intl.Segmenter(undefined, { granularity: "word" });
 
 export function splitGraphemes(text: string): string[] {
   return Array.from(segmenter.segment(text), (part) => part.segment);
@@ -42,11 +43,27 @@ export function fitEllipsis(
   const upper = graphemes.length - 1;
   const kept = largest(upper, (count) => fits(middle(graphemes, count)));
   if (Math.floor(kept / 2) >= ELLIPSIS_MIN_SIDE) return middle(graphemes, kept);
-  const edge = kind === "title" ? endEllipsis : startEllipsis;
-  return edge(
+  if (kind === "title") return fitEnd(graphemes, fits);
+  const word = lastWord(graphemes);
+  const count = largest(upper, (candidate) => fits(startEllipsis(graphemes, candidate)));
+  if (word.length === 0 || splitGraphemes(tail(graphemes, count)).length >= word.length) {
+    return startEllipsis(graphemes, count);
+  }
+  return fitEnd(word, fits);
+}
+
+function fitEnd(graphemes: readonly string[], fits: (candidate: string) => boolean): string {
+  return endEllipsis(
     graphemes,
-    largest(upper, (count) => fits(edge(graphemes, count))),
+    largest(graphemes.length - 1, (count) => fits(endEllipsis(graphemes, count))),
   );
+}
+
+function lastWord(graphemes: readonly string[]): string[] {
+  const text = graphemes.join("").trimEnd();
+  let start = -1;
+  for (const part of words.segment(text)) if (part.isWordLike) start = part.index;
+  return start < 0 ? [] : splitGraphemes(text.slice(start));
 }
 
 function endEllipsis(graphemes: readonly string[], count: number): string {

@@ -29,12 +29,26 @@ describe("fitEllipsis", () => {
   });
 
   it("falls back to a start ellipsis for body text once head and tail collide", () => {
-    expect(fitEllipsis(splitGraphemes("abcdefghijklmnopqrst"), within(6), "body")).toBe(`${ELLIPSIS}pqrst`);
+    expect(fitEllipsis(splitGraphemes("the quick brown fox jumps"), within(6), "body")).toBe(`${ELLIPSIS}jumps`);
+  });
+
+  it("switches body text to an end ellipsis within the last word once that word no longer fits", () => {
+    expect(fitEllipsis(splitGraphemes("the quick brown fox jumps"), within(5), "body")).toBe(`jump${ELLIPSIS}`);
+    expect(fitEllipsis(splitGraphemes("Iniciar sesión con Google"), within(5), "body")).toBe(`Goog${ELLIPSIS}`);
+  });
+
+  it("keeps trailing punctuation with the last word", () => {
+    expect(fitEllipsis(splitGraphemes("the quick brown fox jumps."), within(7), "body")).toBe(`${ELLIPSIS}jumps.`);
+    expect(fitEllipsis(splitGraphemes("the quick brown fox jumps."), within(6), "body")).toBe(`jumps${ELLIPSIS}`);
+  });
+
+  it("treats a single-word body as its own last word", () => {
+    expect(fitEllipsis(splitGraphemes("abcdefghijklmnopqrst"), within(6), "body")).toBe(`abcde${ELLIPSIS}`);
   });
 
   it("uses the fallback when the text is too short to keep both sides", () => {
     expect(fitEllipsis(splitGraphemes("abcdefg"), within(6), "title")).toBe(`abcde${ELLIPSIS}`);
-    expect(fitEllipsis(splitGraphemes("abcdefg"), within(6), "body")).toBe(`${ELLIPSIS}cdefg`);
+    expect(fitEllipsis(splitGraphemes("ab cdefg"), within(6), "body")).toBe(`${ELLIPSIS}cdefg`);
   });
 
   it("trims whitespace next to the ellipsis", () => {
