@@ -1,0 +1,186 @@
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { meQueryOptions } from "@/api/me";
+import { setLocale } from "@/i18n";
+import { routeTree } from "@/routeTree.gen";
+
+vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
+
+const topic = {
+  id: "topic-1",
+  title: "Is justice a virtue?",
+  statement: "Can injustice ever pay better?",
+  summary: "Thrasymachus",
+  prompts: [],
+  axes: [],
+};
+
+const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+function mount(initialEntries: string[], responses: Record<string, Response>, client?: QueryClient) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const { pathname } = input instanceof Request ? new URL(input.url) : new URL(String(input), "http://localhost");
+    return responses[pathname] ?? json({ code: "not_found" }, 404);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries }),
+    context: { queryClient },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { router, fetchMock };
+}
+
+function signedInClient() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.setQueryData(meQueryOptions.queryKey, member);
+  return queryClient;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  setLocale("en");
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+test("an invalid join code shows the error title instead of the teaser, and Back falls back to the landing page", async () => {
+  const { router } = mount(["/join/badcode"], {
+    "/api/me": json(null),
+    "/api/join/badcode": json({ code: "not_found" }, 404),
+  });
+
+  expect(screen.queryByRole("heading", { level: 1, name: "You're about to begin" })).toBeNull();
+  expect(await screen.findByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
+  expect(screen.getByText("Invalid or expired join code")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("an anonymous visitor who navigated within the app goes Back to where they came from", async () => {
+  const { router } = mount(["/join/othercode", "/join/badcode"], {
+    "/api/me": json(null),
+    "/api/join/badcode": json({ code: "not_found" }, 404),
+    "/api/join/othercode": json({ code: "not_found" }, 404),
+  });
+
+  await screen.findByRole("heading", { level: 1, name: "Unable to join" });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/join/othercode"));
+});
+
+test("a signed-in user with an invalid join code goes Back to /classrooms where the code input lives", async () => {
+  const { router } = mount(["/join/badcode"], { "/api/classrooms": json([]) }, signedInClient());
+
+  await screen.findByRole("heading", { level: 1, name: "Unable to join" });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms"));
+});
+
+test("a valid join code keeps the classroom name as the page title", async () => {
+  mount(["/join/abcdef"], {
+    "/api/me": json(null),
+    "/api/join/abcdef": json({ code: "abcdef", classroomName: "Ethics 101", topic }),
+  });
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Ethics 101" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Unable to join" })).toBeNull();
+});
+
+test("an invalid activity invite link shows the error title and Back falls back to the landing page", async () => {
+  const { router } = mount(["/join/a/deadtoken"], {
+    "/api/me": json(null),
+    "/api/invites/deadtoken": json({ code: "invite_invalid" }, 404),
+  });
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
+  expect(screen.getByText("This activity invite link is invalid or no longer active.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("an ended activity invite keeps the classroom name as the title and still offers Back", async () => {
+  const { router } = mount(["/join/a/endtoken"], {
+    "/api/me": json(null),
+    "/api/invites/endtoken": json({
+      status: "finished",
+      token: "endtoken",
+      activityId: "act-1",
+      classroomName: "Ethics 101",
+      topic,
+      finishedAt: "2026-01-01T00:00:00.000Z",
+    }),
+  });
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Ethics 101" })).toBeTruthy();
+  expect(screen.getByText("This activity has ended")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("a malformed classroom invitation token shows the error title and Back without hitting the API", async () => {
+  const { router, fetchMock } = mount(["/join/i/nothex"], { "/api/me": json(null) });
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("This activity invite link is invalid or no longer active.");
+  expect(screen.getByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
+  expect(
+    fetchMock.mock.calls.every(
+      ([input]) => !(input instanceof Request && input.url.includes("/api/classroom-invites/")),
+    ),
+  ).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("an unknown classroom invitation token shows the error title and Back falls back to the landing page", async () => {
+  const token = "a".repeat(32);
+  const { router } = mount([`/join/i/${token}`], {
+    "/api/me": json(null),
+    [`/api/classroom-invites/${token}`]: json({ code: "invite_invalid" }, 404),
+  });
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("This activity invite link is invalid or no longer active.");
+  expect(screen.getByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("an ended classroom invitation now offers Back like the other join pages", async () => {
+  const token = "b".repeat(32);
+  const { router } = mount([`/join/i/${token}`], {
+    "/api/me": json(null),
+    [`/api/classroom-invites/${token}`]: json({
+      classroomId: "room-1",
+      classroomName: "Ethics 101",
+      activityId: "act-1",
+      scope: "activity_guest",
+      expiresAt: null,
+      finishedAt: "2026-01-01T00:00:00.000Z",
+      topic,
+    }),
+  });
+
+  expect(await screen.findByText("This activity has ended")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
