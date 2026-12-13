@@ -2,28 +2,10 @@ import { b64url, fromB64url } from "./crypto";
 
 const encoder = new TextEncoder();
 
-/**
- * Edge-verified identity injected into Durable Objects over
- * ${PRINCIPAL_HEADER}. Only the Worker's fetch entry resolves cookies and
- * membership; DOs consume the parsed union below and nothing else from the
- * identity domain. The injected header from an external client is always
- * stripped before the edge value is set, so the only producer of a principal
- * is the Worker itself.
- *
- * Discriminated union invariants:
- * - a principal is granted for exactly one DO thread name (`grantedFor`); a DO
- *   accepts only a principal whose `grantedFor` equals its own instance name,
- * - a member always carries an account id and session version, a guest never
- *   does, so an anonymous visitor cannot claim an account identity and
- *   vice versa,
- * - the submit capability (`maySubmit`) is resolved once at the edge, where
- *   the classroom rows live; the DO consults it per message without I/O.
- */
 export interface MemberPrincipal {
   readonly kind: "member";
   readonly userId: string;
   readonly version: number;
-  /** Session expiry (epoch ms), kept for pure client-side liveness checks. */
   readonly expiresAt: number;
   readonly grantedFor: string;
   readonly maySubmit: boolean;
@@ -38,10 +20,6 @@ export type Principal = MemberPrincipal | GuestPrincipal;
 
 export const PRINCIPAL_HEADER = "x-socrates-principal";
 
-/**
- * Forward a request to a DO with the principal attached. Any client-supplied
- * principal header is stripped first: only the edge may mint a principal.
- */
 export function principalRequest(request: Request, principal: Principal): Request {
   const forwarded = new Request(request);
   forwarded.headers.delete(PRINCIPAL_HEADER);
@@ -53,7 +31,6 @@ export function encodePrincipal(principal: Principal): string {
   return b64url(encoder.encode(JSON.stringify(principal)));
 }
 
-/** Strict parse: anything that is not a well-shaped principal is anonymous. */
 export function parsePrincipal(value: string | null | undefined): Principal | null {
   if (!value) return null;
   let decoded: unknown;

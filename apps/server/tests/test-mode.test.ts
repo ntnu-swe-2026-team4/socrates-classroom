@@ -4,7 +4,8 @@ import { byCodeUnit, ReportStatusResponseSchema, SOCRATES_WS_PROTOCOL } from "@s
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
-import { run } from "@socrates/lib/d1";
+import { one, run } from "@socrates/lib/d1";
+import { insertSlots } from "@socrates/classroom/services/activity-slots";
 
 import {
   routeAgentRequest,
@@ -169,6 +170,38 @@ describe("test mode (#134): teacher slots", () => {
 
     const liveSlots = await call(`/api/activities/${liveActivityId}/slots`, { headers: { Cookie: teacher } });
     expect(liveSlots.status).toBe(409);
+  });
+
+  it("#736: a slot request built on a stale count writes nothing", async () => {
+    const activityId = await newTestActivity();
+    expect((await call(`/api/activities/${activityId}/slots`, jsonInit({ count: 1 }, teacher))).status).toBe(201);
+    const owner = await one<{ teacher_id: string }>(env.DB, "SELECT teacher_id FROM classrooms WHERE id = $cid", {
+      cid: classroomId,
+    });
+    const inserted = await insertSlots(env.DB, {
+      activityId,
+      userId: must(owner, "classroom").teacher_id,
+      ids: ["p_stale_a", "p_stale_b"],
+      names: ["過期 1", "過期 2"],
+      taken: 0,
+      at: new Date().toISOString(),
+    });
+    expect(inserted).toBe(false);
+    expect((await slotsOf(activityId)).slots).toHaveLength(1);
+  });
+
+  it("#736: concurrent slot requests either create all their slots or none", async () => {
+    const activityId = await newTestActivity();
+    const responses = await Promise.all(
+      Array.from({ length: 4 }, () => call(`/api/activities/${activityId}/slots`, jsonInit({ count: 2 }, teacher))),
+    );
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.every((status) => status === 201 || status === 409)).toBe(true);
+    const created = statuses.filter((status) => status === 201).length;
+    expect(created).toBeGreaterThan(0);
+    const { slots } = await slotsOf(activityId);
+    expect(slots).toHaveLength(created * 2);
+    expect(new Set(slots.map((slot) => slot.name)).size).toBe(slots.length);
   });
 
   it("slot names skip display names already taken in the activity", async () => {

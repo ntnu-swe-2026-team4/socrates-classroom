@@ -304,7 +304,7 @@ it("starts a scheduled discussion once and keeps its report on the same event", 
     request(startPath, owner, "POST", input),
     request(startPath, owner, "POST", input),
   ]);
-  expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+  expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 201]);
   const activities = await Promise.all(
     responses.map(async (response) => ({ activityId: str(await response.json(), "activityId") })),
   );

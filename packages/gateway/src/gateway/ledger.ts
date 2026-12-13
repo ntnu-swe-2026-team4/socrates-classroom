@@ -14,10 +14,6 @@ export interface LedgerReservation {
   lease: string;
 }
 
-/**
- * Twice the report alarm timeout (providers.config.yaml `report.alarmTimeoutMs` = 5 min), the
- * longest single LLM call the gateway admits: the sweeper must never reclaim a live slot.
- */
 export const LEDGER_LEASE_TTL_MS = 600_000;
 
 export const FAILURE_BASE_MS = 60_000;
@@ -54,11 +50,6 @@ export function cooldownDurationMs(failures: number, failureClass: FailureClass,
   }
 }
 
-/**
- * Sole home of the cooldown entry/exit rules: ok resets the consecutive-failure count, the
- * threshold error opens a window, and errors inside an open window re-arm it (the member stays
- * down under sustained failure instead of probing on every expiry).
- */
 export function transitionCooldown(state: CooldownState, event: CooldownEvent): CooldownState {
   if (event.verdict === "ok") return { kind: "healthy", failures: 0 };
   const failures = state.failures + 1;
@@ -159,16 +150,11 @@ export class GatewayLedger {
     else this.#providerInFlight.set(pid, pNext);
   }
 
-  /** Terminal settle by the lease holder: frees the slot and records the verdict. */
   settle(key: LedgerKey, kind: SettleKind, retryAfterMs: number | null = null): void {
     this.end(key);
     this.recordVerdict(key, kind, retryAfterMs);
   }
 
-  /**
-   * Verdict without a slot: the lease was already swept (its in-flight count reclaimed), so only
-   * the ok/error accounting applies — a late error still counts toward cooldown (#590).
-   */
   recordVerdict(key: LedgerKey, kind: SettleKind, retryAfterMs: number | null = null): void {
     const entry = this.#peek(key);
     entry.lastKind = kind;

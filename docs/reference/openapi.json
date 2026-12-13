@@ -1202,6 +1202,10 @@
                       },
                       "topicTitle": {
                         "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
                       }
                     },
                     "required": ["activityId", "topicId", "topicTitle", "topicStatement", "status", "finishedAt"],
@@ -1229,6 +1233,10 @@
                         "type": "string"
                       },
                       "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
                         "type": "string"
                       }
                     },
@@ -1716,6 +1724,10 @@
             "type": "string"
           },
           "topicTitle": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
             "type": "string"
           }
         },
@@ -2666,6 +2678,10 @@
                       },
                       "topicTitle": {
                         "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
                       }
                     },
                     "required": ["role", "topicTitle", "classReport", "engagementVisibility", "students"],
@@ -3078,6 +3094,10 @@
                         "type": "string"
                       },
                       "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
                         "type": "string"
                       },
                       "violations": {
@@ -3602,6 +3622,10 @@
                       },
                       "topicTitle": {
                         "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
                       }
                     },
                     "required": ["role", "topicTitle", "classReport", "engagementVisibility", "students"],
@@ -4016,6 +4040,10 @@
                       "topicTitle": {
                         "type": "string"
                       },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      },
                       "violations": {
                         "items": {
                           "additionalProperties": false,
@@ -4141,6 +4169,10 @@
             "type": ["string", "null"]
           },
           "topicTitle": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
             "type": "string"
           }
         },

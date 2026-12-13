@@ -10,14 +10,13 @@ import {
   ensureParticipant,
   participantOf,
   resolveInvite,
-  topicOf,
+  localizedTopicOf,
   type InviteRow,
   type MemberRow,
 } from "../services/members";
 import {
   enforceIpLimit,
   fail,
-  langOf,
   newId,
   nowIso,
   rateLimit,
@@ -78,7 +77,7 @@ export function inviteRoutes() {
         token: invite.token,
         activityId: activity.id,
         classroomName: classroom.name,
-        topic: await topicOf(c.env.DB, activity.topic_id, langOf(c)),
+        topic: await localizedTopicOf(c, activity.topic_id),
       };
       const payload: InviteInfo =
         activity.finished_at === null

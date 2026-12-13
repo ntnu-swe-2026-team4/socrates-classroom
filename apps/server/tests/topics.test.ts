@@ -324,7 +324,7 @@ describe("topic lifecycle (#383)", () => {
   it("concurrent identical creates still produce a single row", async () => {
     const body = { title: "併發題", statement: "同時建立", prompts: ["問"] };
     const responses = await Promise.all([1, 2, 3].map(() => postTopic(lifecycleId, teacher, body)));
-    expect(responses.map((res) => res.status).sort()).toEqual([200, 200, 201]);
+    expect(responses.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 200, 201]);
     const ids = new Set(await Promise.all(responses.map(topicIdOf)));
     expect(ids.size).toBe(1);
     expect(await countTopics(lifecycleId, "併發題")).toBe(1);
@@ -527,6 +527,40 @@ describe("topic translation (#630)", () => {
       title: input.title,
       translationStatus: "pending",
     });
+  });
+
+  it("#791: exposes the requested text translation state on current and past classroom activities", async () => {
+    const { classroomId: room } = await createClassroom(teacher, "Translation status");
+    const path = `/api/classrooms/${room}`;
+    const topic = { title: "校園手機", statement: "應該禁用手機嗎？", sourceLang: "zh", prompts: [] };
+    const id = await topicIdOf(await call(`${path}/topics`, jsonInit(topic, teacher)));
+    const { activityId } = await startActivity(teacher, room, id);
+    const check = async (lang: string, title: string, statement: string, translationStatus: string) => {
+      const summary = (await localizedTopics("/api/classrooms", lang)).find((entry) => str(entry, "id") === room);
+      expect(summary).toMatchObject({
+        current: { activityId, topicTitle: title, topicStatement: statement, translationStatus },
+      });
+      const history = await call(`${path}/activities`, { headers: { Cookie: teacher, "Accept-Language": lang } });
+      expect(await history.json()).toMatchObject({ items: [{ id: activityId, topicTitle: title, translationStatus }] });
+    };
+    await check("zh-TW", topic.title, topic.statement, "ready");
+    await check("en", topic.title, topic.statement, "pending");
+    await run(
+      env.DB,
+      "UPDATE topic_translation_jobs SET status = 'failed', available_at = $retryAt WHERE topic_id = $id AND target = 'es'",
+      {
+        id,
+        retryAt: Date.now() + 60_000,
+      },
+    );
+    await check("es", topic.title, topic.statement, "failed");
+    await run(
+      env.DB,
+      `INSERT INTO topic_translations (topic_id, lang, title, statement, prompts)
+       VALUES ($id, 'en', 'School phones', 'Ban phones?', '[]')`,
+      { id },
+    );
+    await check("en", "School phones", "Ban phones?", "ready");
   });
 
   it("localizes a personal topic and copies available text while replacing axes", async () => {

@@ -2,11 +2,12 @@ import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-ai";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
+import { TopicCreateInputSchema } from "@socrates/contract";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { all, one, run } from "@socrates/lib/d1";
 import { afterEach, beforeAll, expect, inject, it, vi } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
-import { call, cookieOf, must, scopedEnv } from "./helpers";
+import { call, cookieOf, createClassroom, must, rows, scopedEnv, startActivity, str, workerFetch } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const backfillUrl = "/api/admin/topics/backfill";
@@ -51,6 +52,144 @@ function mockJobEnvironment(responses: object[]) {
   faux.setResponses(responses.map((response) => fauxAssistantMessage([fauxText(JSON.stringify(response))])));
   return testEnv;
 }
+
+function translationReader(cookie: string, responses: object[]) {
+  const testEnv = mockJobEnvironment(responses);
+  const work: Promise<unknown>[] = [];
+  return {
+    async get(path: string, lang: string) {
+      const headers = { Cookie: cookie, "Accept-Language": lang };
+      const response = await workerFetch(testEnv, new Request(`http://worker.test${path}`, { headers }), (job) =>
+        work.push(job),
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    },
+    finish: () => Promise.all(work),
+  };
+}
+
+it("#791: reading a legacy topic detects its source and translates the requested language once without cron", async () => {
+  const teacher = await login("demo@socrates.tw");
+  const { classroomId } = await createClassroom(teacher, "舊題");
+  const path = `/api/classrooms/${classroomId}/topics`;
+  const id = "zz_translation_test_legacy_read";
+  await insertTopic(id, null);
+  await run(env.DB, "UPDATE topics SET classroom_id = $classroomId WHERE id = $id", { classroomId, id });
+  const spanish = { title: "Tema español", statement: "Un argumento", summary: "Resumen", prompts: ["¿Por qué?"] };
+  const reader = translationReader(teacher, [{ sourceLang: "zh", axesSourceLang: null }, spanish]);
+  const [first] = await Promise.all([reader.get(path, "es"), reader.get(path, "es")]);
+  await reader.finish();
+  expect(first).toMatchObject([{ id, title: "中文標題", statement: "中文陳述", translationStatus: "pending" }]);
+  expect(await reader.get(path, "es")).toMatchObject([{ ...spanish, translationStatus: "ready" }]);
+  expect(await reader.get(path, "zh")).toMatchObject([
+    { title: "中文標題", statement: "中文陳述", translationStatus: "ready" },
+  ]);
+  expect(
+    await all(env.DB, "SELECT target, attempts FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
+      id,
+    }),
+  ).toEqual([
+    { target: "en", attempts: 0 },
+    { target: "es", attempts: 1 },
+    { target: "source", attempts: 1 },
+  ]);
+});
+
+it("#791: a saved AI candidate changes from original text to both translations on the same activity", async () => {
+  const teacher = await login("demo@socrates.tw");
+  const { classroomId } = await createClassroom(teacher, "多語課堂");
+  const post = (path: string, body: object) =>
+    call(path, {
+      method: "POST",
+      headers: { Cookie: teacher, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const generated = await post("/api/topics/generate", { direction: "校園手機" });
+  const draft = TopicCreateInputSchema.parse(rows(await generated.json())[0]);
+  const path = `/api/classrooms/${classroomId}/topics`;
+  const created = await post(path, draft);
+  expect(created.status).toBe(201);
+  const id = str(await created.json(), "id");
+  const { activityId } = await startActivity(teacher, classroomId, id);
+  const check = async (lang: string, expected: { title: string; statement: string }, translationStatus: string) => {
+    const headers = { Cookie: teacher, "Accept-Language": lang };
+    const { title, statement } = expected;
+    expect(await (await call(path, { headers })).json()).toMatchObject([{ id, title, statement, translationStatus }]);
+    const rooms = rows(await (await call("/api/classrooms", { headers })).json());
+    expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
+      current: { activityId, topicTitle: title, topicStatement: statement, translationStatus },
+    });
+  };
+  const english = { title: "Phones", statement: "Ban phones?", summary: null, prompts: ["Why?", "When?"] };
+  const spanish = { title: "Móviles", statement: "¿Prohibirlos?", summary: null, prompts: ["¿Por qué?", "¿Cuándo?"] };
+  const reader = translationReader(teacher, [english, spanish]);
+  const rooms = rows(await reader.get("/api/classrooms", "en"));
+  expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
+    current: { topicTitle: draft.title, topicStatement: draft.statement, translationStatus: "pending" },
+  });
+  await reader.finish();
+  await check("zh-TW", draft, "ready");
+  await check("en", english, "ready");
+  expect(await reader.get(path, "es")).toMatchObject([{ id, translationStatus: "pending" }]);
+  await reader.finish();
+  await check("es", spanish, "ready");
+});
+
+it("#791: a manual topic retries after cooldown and the translated title reaches history and reports", async () => {
+  const teacher = await login("demo@socrates.tw");
+  const { classroomId } = await createClassroom(teacher, "既有活動");
+  const path = `/api/classrooms/${classroomId}`;
+  const created = await call(`${path}/topics`, {
+    method: "POST",
+    headers: { Cookie: teacher, "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "校園手機", statement: "應該禁用手機嗎？", sourceLang: "zh", prompts: [] }),
+  });
+  const id = str(await created.json(), "id");
+  const { activityId } = await startActivity(teacher, classroomId, id);
+  const activity = `/api/activities/${activityId}`;
+  const english = { title: "School phones", statement: "Ban phones?", summary: null, prompts: [] };
+  const spanish = { title: "Móviles", statement: "¿Prohibirlos?", summary: null, prompts: [] };
+  const reader = translationReader(teacher, [english, spanish]);
+  await run(
+    env.DB,
+    "UPDATE topic_translation_jobs SET status = 'failed', attempts = 3, available_at = $retryAt WHERE topic_id = $id AND target = 'en'",
+    {
+      id,
+      retryAt: Date.now() + 60_000,
+    },
+  );
+  expect(await reader.get(activity, "en")).toMatchObject({ topic: { translationStatus: "failed" } });
+  await run(env.DB, "UPDATE topic_translation_jobs SET available_at = NULL WHERE topic_id = $id AND target = 'en'", {
+    id,
+  });
+  expect(await reader.get(`${path}/activities`, "en")).toMatchObject({ items: [{ translationStatus: "pending" }] });
+  await reader.finish();
+  expect(await reader.get(activity, "en")).toMatchObject({
+    topic: { title: english.title, statement: english.statement, translationStatus: "ready" },
+  });
+  await run(
+    env.DB,
+    "INSERT INTO reports (activity_id, status, teacher_report, student_reports, created_at, updated_at) VALUES ($activityId, 'partial', $report, '{}', $at, $at)",
+    {
+      activityId,
+      report: JSON.stringify({ topicTitle: "校園手機", classReport: null }),
+      at: new Date().toISOString(),
+    },
+  );
+  expect(await reader.get(`${activity}/report`, "en")).toMatchObject({
+    report: { topicTitle: english.title, translationStatus: "ready" },
+  });
+  expect(await reader.get(`${activity}/report`, "zh")).toMatchObject({ report: { topicTitle: "校園手機" } });
+  await run(env.DB, "DELETE FROM topic_translation_jobs WHERE topic_id = $id AND target = 'es'", { id });
+  expect(await reader.get(`${activity}/report`, "es")).toMatchObject({
+    report: { topicTitle: "校園手機", translationStatus: "pending" },
+  });
+  await reader.finish();
+  expect(await reader.get(activity, "es")).toMatchObject({
+    topic: { title: spanish.title, statement: spanish.statement, translationStatus: "ready" },
+  });
+});
 
 it("queues a memberacy topic once when the administrator repeats the backfill", async () => {
   await insertTopic("zz_translation_test_legacy", null);

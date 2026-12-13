@@ -55,11 +55,6 @@ export interface ChatSocketsPorts {
   readonly canSubmit?: CanSubmit;
   readonly openBtw?: OpenBtw;
   readonly recentRunFailure?: (session: string) => string | undefined;
-  /**
-   * Every socket the host currently holds, live or hibernated. Revocation
-   * pushes need it: the in-memory map alone misses sockets that outlived an
-   * eviction, so a host that forgets this port cannot answer disconnects.
-   */
   readonly connectionsOf?: () => Iterable<Connection>;
   readonly conclude?: Conclude;
   readonly conclusionOf?: ConclusionOf;
@@ -95,7 +90,6 @@ interface ConnectionState {
   readonly identity: SocketIdentity;
   binding: SessionBinding;
   watch: ActiveWatch | null;
-  /** Highest watch generation requested on this record, tracked at request time because installs race. */
   requestedGeneration: number;
 }
 
@@ -108,15 +102,9 @@ function send(socket: WebSocket, message: ServerMessage): void {
   if (socket.readyState !== OPEN) return;
   try {
     socket.send(JSON.stringify(message));
-  } catch {
-    // The socket closed between the state check and the send.
-  }
+  } catch {}
 }
 
-/**
- * Watches live in memory, so the host calls `reattach()` from its `onStart`
- * for sockets that outlived the isolate.
- */
 export class ChatSockets {
   readonly #harness: PiHarness;
   readonly #registry: RegistryReader;
@@ -207,14 +195,10 @@ export class ChatSockets {
     if (record) await this.#releaseWatch(record);
     try {
       socket.setState(null);
-    } catch {
-      // The socket already went away.
-    }
+    } catch {}
     try {
       socket.close(code, reason);
-    } catch {
-      // Already closed.
-    }
+    } catch {}
   }
 
   #refuse(socket: Connection): void {
@@ -269,9 +253,7 @@ export class ChatSockets {
           notifiedRunFailure: failureId,
         }),
       );
-    } catch {
-      // The socket already went away.
-    }
+    } catch {}
   }
 
   notifySettled(session: string, operationId: string, outcome: WsSettledOutcome): void {
@@ -317,15 +299,10 @@ export class ChatSockets {
     record.requestedGeneration = generation;
     const handle = await this.#harness.session(sessionOf(record.binding)).watch(window);
     if (this.#connections.get(socket) !== record || socket.readyState !== OPEN) {
-      // The socket was torn down while the watch was being created; the record we captured is detached.
       await handle.stop();
       return;
     }
     if (record.requestedGeneration !== generation) {
-      // Two concurrent watch creations resolved out of order: a newer watch was requested on this record —
-      // possibly on a session rebound in the meantime, and possibly already installed and streaming — so this
-      // stale handle stops instead of installing the superseded window. Requested, not installed, generation is
-      // the guard: an older creation resolving while the newer one is still awaiting must not stream either.
       await handle.stop();
       return;
     }
@@ -333,8 +310,6 @@ export class ChatSockets {
     record.watch = { generation, handle };
     void previous?.handle.stop();
     let last = handle.value;
-    // Each watch generation owns a frame sequence: the initial view restarts at 0, every ops batch advances it by
-    // one, and the cursor carries the view's newest entry id so a client can resume with watch { from: cursor + 1 }.
     let seq = 0;
     send(socket, { type: "event", event: "view", seq, cursor: headEntryId(last), view: last });
     const failureId = this.#recentRunFailure?.(sessionOf(record.binding));
@@ -346,8 +321,6 @@ export class ChatSockets {
         return;
       }
       if (record.requestedGeneration !== generation) {
-        // Superseded — a newer watch has been requested on this record, possibly on a session rebound in the
-        // meantime, so this handle must not keep streaming (and will be stopped on its next callback or end).
         void handle.stop();
         return;
       }
@@ -371,10 +344,6 @@ export class ChatSockets {
     if (!record || record.watch?.generation !== generation) return;
     record.watch = null;
     if (record.requestedGeneration !== generation) {
-      // A newer watch was requested on this record while this one was installed — possibly on a session rebound
-      // in the meantime, or with a client-specified window. Re-watching here would create a duplicate that
-      // resumes the CURRENT binding from THIS watch's last view (another conversation's entry ids after a
-      // rebind) and would strip the in-flight request's generation, so leave the newer request to install.
       return;
     }
     if (socket.readyState !== OPEN) return;
@@ -388,9 +357,7 @@ export class ChatSockets {
       console.warn("chat watch lost", error instanceof Error ? error.name : typeof error);
       try {
         socket.close(1011, "Lost the session watch");
-      } catch {
-        // Already closed.
-      }
+      } catch {}
     }
   }
 
@@ -405,9 +372,7 @@ export class ChatSockets {
           ...(notified === undefined ? {} : { notifiedRunFailure: notified }),
         }),
       );
-    } catch {
-      // The socket already went away.
-    }
+    } catch {}
   }
 
   async #onMessage(connection: Connection, raw: WebSocketMessage): Promise<void> {
@@ -460,8 +425,6 @@ export class ChatSockets {
     record: ConnectionState | undefined,
     request: WsRequestFrame,
   ): Promise<WsOkResponse> {
-    // A btw binding whose side session has since been deleted resolves to nothing: every request against it
-    // (submit, abort, entries, watch, and a re-btw) fails instead of silently targeting the root session.
     if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
       throw new UnknownSessionError();
     }
@@ -595,8 +558,6 @@ export class ChatSockets {
     return this.#harness.session(sessionOf(this.#connections.get(socket)?.binding ?? UNBOUND));
   }
 
-  // Teardown (refuse, revoke, disconnect, close) can happen during the awaits above; submits and forks may only
-  // proceed while the record that revalidated is still attached.
   #detached(socket: Connection, record: ConnectionState | undefined): boolean {
     return record !== undefined && this.#connections.get(socket) !== record;
   }

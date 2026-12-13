@@ -7,8 +7,7 @@ import type {
   TeacherReport,
 } from "@socrates/contract";
 
-export interface ReportActivityContext {
-  topicTitle: string;
+export interface ReportActivityContext extends Pick<TeacherReport, "topicTitle" | "translationStatus"> {
   engagementVisibility: EngagementVisibility;
 }
 
@@ -24,6 +23,7 @@ export function toApiTeacherReport(
   return {
     role: "teacher",
     topicTitle: context.topicTitle,
+    translationStatus: context.translationStatus,
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
     students: Object.entries(reports).map(([participantId, own]) =>
@@ -42,6 +42,7 @@ export function toApiStudentReport(
   return {
     role: "student",
     topicTitle: context.topicTitle,
+    translationStatus: context.translationStatus,
     participantName: own.participantName,
     pseudonym: own.pseudonym,
     analysis: own.analysis,
