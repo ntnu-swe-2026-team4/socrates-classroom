@@ -432,7 +432,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         >
           {theme === "dark" ? <Moon className="size-[17px]" /> : <Sun className="size-[17px]" />}
         </button>
-        <FeedbackButton className={RAIL_SQUARE_BTN} />
+        <FeedbackButton iconOnly className={RAIL_SQUARE_BTN} />
       </div>
       {me.data ? (
         <button

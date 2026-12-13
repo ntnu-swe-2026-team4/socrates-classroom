@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ApiError } from "@/api";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { setLocale } from "@/i18n";
 
@@ -11,6 +12,14 @@ const calls = vi.hoisted(() => ({
 vi.mock("@/api", () => ({
   api: {
     submitFeedback: calls.submitFeedback,
+  },
+  ApiError: class MockApiError extends Error {
+    constructor(
+      public readonly code: string,
+      message = code,
+    ) {
+      super(message);
+    }
   },
 }));
 
@@ -90,4 +99,33 @@ test("guests can submit without an email — the field is optional", async () =>
     message: "no email here",
     route: "/",
   });
+});
+
+test("a rejected submit surfaces an error in the dialog instead of staying silent", async () => {
+  calls.submitFeedback.mockRejectedValue(new Error("network down"));
+  renderButton();
+  fireEvent.click(screen.getByText("Feedback"));
+  fireEvent.click(screen.getByRole("button", { name: "Great" }));
+  fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "will fail" } });
+  fireEvent.click(screen.getByText("Send feedback"));
+
+  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect(screen.getByText("Sending failed — please try again later.")).toBeTruthy();
+  expect(screen.queryByText("Got it — thank you!")).toBeNull();
+
+  calls.submitFeedback.mockResolvedValue(undefined);
+  fireEvent.click(screen.getByText("Send feedback"));
+  await waitFor(() => expect(screen.getByText("Got it — thank you!")).toBeTruthy());
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a 429 rate-limit rejection shows the friendly retry copy", async () => {
+  calls.submitFeedback.mockRejectedValue(new ApiError("rate_limited", "rate_limited"));
+  renderButton();
+  fireEvent.click(screen.getByText("Feedback"));
+  fireEvent.click(screen.getByRole("button", { name: "Good" }));
+  fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "too fast" } });
+  fireEvent.click(screen.getByText("Send feedback"));
+
+  await waitFor(() => expect(screen.getByText("Too many attempts — take a breath and try again.")).toBeTruthy());
 });

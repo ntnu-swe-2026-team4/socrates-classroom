@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { MessageSquareHeart } from "lucide-react";
-import { api } from "@/api";
+import { api, ApiError } from "@/api";
 import type { FeedbackRating } from "@socrates/contract";
 import { Button, Backdrop, Field, Input, POPUP_SURFACE, Spinner, Textarea, cn, trapDialogFocus } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -14,7 +14,7 @@ const DIALOG_SURFACE = cn(
   "relative flex w-full max-w-md flex-col gap-4 border border-line bg-paper p-5",
 );
 
-export function FeedbackButton({ className }: { className?: string }) {
+export function FeedbackButton({ className, iconOnly = false }: { className?: string; iconOnly?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState<FeedbackRating | null>(null);
@@ -42,7 +42,13 @@ export function FeedbackButton({ className }: { className?: string }) {
     setMessage("");
     setEmail("");
     setSubmitted(false);
+    submit.reset();
   };
+
+  const errorText =
+    submit.error instanceof ApiError && submit.error.code === "rate_limited"
+      ? t("feedback_error_rate_limited")
+      : t("feedback_error");
 
   const titleId = useId();
   const canSubmit = rating !== null && message.trim().length > 0;
@@ -53,13 +59,15 @@ export function FeedbackButton({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label={iconOnly ? t("feedback_button") : undefined}
+        title={iconOnly ? t("feedback_button") : undefined}
         className={cn(
           "flex cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[13px] text-ink-soft shadow-sm outline-none transition-colors hover:border-ember-deep hover:text-ink focus-visible:ring-2 focus-visible:ring-ember/60",
           className,
         )}
       >
         <MessageSquareHeart className="size-4 shrink-0" aria-hidden />
-        {t("feedback_button")}
+        {!iconOnly && t("feedback_button")}
       </button>
       {open &&
         createPortal(
@@ -150,6 +158,11 @@ export function FeedbackButton({ className }: { className?: string }) {
                       onChange={(event) => setEmail(event.target.value)}
                     />
                   </Field>
+                  {submit.isError && (
+                    <p role="alert" className="text-[13px] leading-relaxed text-flag">
+                      {errorText}
+                    </p>
+                  )}
                   <div className="flex justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={close}>
                       {t("feedback_close")}
