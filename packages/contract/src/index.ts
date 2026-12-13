@@ -352,26 +352,30 @@ const EmailSchema = z.email().brand<"Email">();
 export const PROFILE_NAME_MAX = 80;
 export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
 
+export const PASSWORD_MIN = 15;
+export const PASSWORD_MAX = 128;
+const newPasswordField = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
+
 export const LoginInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
 export const DevLoginInputSchema = z.object({ email: emailField });
 export type DevLoginInput = z.infer<typeof DevLoginInputSchema>;
 export const RegisterInputSchema = z.object({
   code: z.string().min(4).max(32),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: newPasswordField,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
 export const SignupInputSchema = z.object({
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: newPasswordField,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
 export const PasswordForgotInputSchema = z.object({ email: emailField });
 export const PasswordResetInputSchema = z.object({
   token: z.string().max(2048),
-  password: z.string().min(8).max(128),
+  password: newPasswordField,
 });
 export const EmailVerifyInputSchema = z.object({ token: z.string().max(2048) });
 
@@ -409,7 +413,7 @@ export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
   currentPassword: z.string().min(1).max(128),
-  newPassword: z.string().min(8).max(128),
+  newPassword: newPasswordField,
 });
 export type PasswordChangeInput = z.infer<typeof PasswordChangeInputSchema>;
 
@@ -422,7 +426,7 @@ export type OAuthStartInput = z.infer<typeof OAuthStartInputSchema>;
 export const OAuthStartResultSchema = z.object({ url: z.string() });
 export type OAuthStartResult = z.infer<typeof OAuthStartResultSchema>;
 
-export const BindEmailInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
+export const BindEmailInputSchema = z.object({ email: emailField, password: newPasswordField });
 export type BindEmailInput = z.infer<typeof BindEmailInputSchema>;
 export const BindEmailResultSchema = z.object({ email: z.string(), verified: z.boolean() });
 export type BindEmailResult = z.infer<typeof BindEmailResultSchema>;
@@ -569,7 +573,7 @@ export type AdminUser = z.infer<typeof AdminUserSchema>;
 export const AdminUserCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: newPasswordField,
 });
 export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);

@@ -58,6 +58,8 @@ export const ERROR_CODES = [
   "reauth_required",
   "invalid_credentials",
   "password_not_set",
+  "weak_password",
+  "common_password",
   "identity_taken",
   "provider_already_linked",
   "email_already_linked",
