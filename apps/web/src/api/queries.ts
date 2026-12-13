@@ -140,7 +140,10 @@ export function activitySlotsOptions(activityId: string, poll = false) {
   return queryOptions({
     queryKey: ["activity-slots", activityId],
     queryFn: () => client.activity.slots({ id: activityId }),
-    refetchInterval: poll ? 5_000 : false,
+    refetchInterval: ({ state }) => {
+      if (!poll || liveActivityUnavailable(state.error)) return false;
+      return state.error ? 15_000 : 5_000;
+    },
     refetchIntervalInBackground: false,
   });
 }
