@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useId, useState } from "react";
+import { cloneElement, isValidElement, useId, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
@@ -88,13 +88,25 @@ export function Backdrop({ onClick, className }: { onClick: () => void; classNam
   );
 }
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const hintId = useId();
+  const control =
+    isValidElement<{ "aria-describedby"?: string }>(children) && hint !== undefined
+      ? cloneElement(children, { "aria-describedby": hintId })
+      : children;
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: children always contain the form control — the wrapping label is the WCAG-preferred implicit association
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-ink-soft">{label}</span>
-      {children}
-    </label>
+    <span className="flex flex-col gap-1">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: children always contain the form control — the wrapping label is the WCAG-preferred implicit association */}
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-ink-soft">{label}</span>
+        {control}
+      </label>
+      {hint !== undefined && (
+        <span id={hintId} className="text-[11.5px] leading-snug text-ink-faint">
+          {hint}
+        </span>
+      )}
+    </span>
   );
 }
 
