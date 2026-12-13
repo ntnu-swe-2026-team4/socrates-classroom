@@ -708,9 +708,15 @@ export const NotificationInputSchema = z.object({
   body: z.string().trim().min(1).max(2000),
 });
 
+export const QUOTA_WINDOW_KINDS = ["monthly", "weekly", "rolling7d"] as const;
+export type QuotaWindowKind = (typeof QUOTA_WINDOW_KINDS)[number];
+export const QuotaWindowKindSchema = z.enum(QUOTA_WINDOW_KINDS);
+
 export const TeacherKeyModelSchema = z.object({
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
   sortOrder: z.number(),
 });
 export type TeacherKeyModel = z.infer<typeof TeacherKeyModelSchema>;
@@ -720,6 +726,7 @@ export const TeacherKeyStatusSchema = z.object({
   last4: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   sortOrder: z.number(),
@@ -737,6 +744,7 @@ export const AdminTeacherKeyStatusSchema = z.object({
   disabled: z.boolean(),
   disabledAt: z.string().nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   updatedAt: z.string(),
@@ -765,6 +773,7 @@ export const TeacherKeyEchoSchema = z.object({
   last4: z.string().optional(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema.optional(),
 });
 export type TeacherKeyEcho = z.infer<typeof TeacherKeyEchoSchema>;
 
@@ -772,6 +781,8 @@ export const TeacherKeyModelEchoSchema = z.object({
   provider: z.string(),
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
 });
 export type TeacherKeyModelEcho = z.infer<typeof TeacherKeyModelEchoSchema>;
 
@@ -792,6 +803,7 @@ export const AdminKeyStatusSchema = z.strictObject({
   last4: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   sortOrder: z.number(),
@@ -801,6 +813,8 @@ export const AdminKeyStatusSchema = z.strictObject({
     z.object({
       model: z.string(),
       maxConcurrency: z.number().int().min(1).max(100).nullable(),
+      rpmLimit: z.number().int().min(1).max(10000).nullable(),
+      spendCapMonthly: z.number().positive().nullable(),
       sortOrder: z.number(),
     }),
   ),
@@ -812,6 +826,7 @@ export const AdminKeyCreateInputSchema = z.object({
   key: z.string().min(8).max(256),
   maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
   monthlyQuotaUsd: z.number().positive().max(100000).nullable().optional(),
+  quotaWindow: QuotaWindowKindSchema.optional(),
 });
 
 export const AdminKeyUpdateInputSchema = z
@@ -819,11 +834,16 @@ export const AdminKeyUpdateInputSchema = z
     key: z.string().min(8).max(256).optional(),
     maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
     monthlyQuotaUsd: z.number().positive().max(100000).nullable().optional(),
+    quotaWindow: QuotaWindowKindSchema.optional(),
   })
   .refine(
-    (input) => input.key !== undefined || input.maxConcurrency !== undefined || input.monthlyQuotaUsd !== undefined,
+    (input) =>
+      input.key !== undefined ||
+      input.maxConcurrency !== undefined ||
+      input.monthlyQuotaUsd !== undefined ||
+      input.quotaWindow !== undefined,
     {
-      message: "key, maxConcurrency or monthlyQuotaUsd required",
+      message: "key, maxConcurrency, monthlyQuotaUsd or quotaWindow required",
     },
   );
 
@@ -832,12 +852,16 @@ export const AdminKeyModelEchoSchema = z.object({
   provider: z.string(),
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
 });
 export type AdminKeyModelEcho = z.infer<typeof AdminKeyModelEchoSchema>;
 
 export const AdminKeyModelInputSchema = z.object({
   model: z.string().min(1).max(200),
   maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable().optional(),
+  spendCapMonthly: z.number().positive().max(100000).nullable().optional(),
 });
 
 export const AdminKeyModelOrderInputSchema = z.object({ models: z.array(z.string().min(1).max(200)).max(200) });

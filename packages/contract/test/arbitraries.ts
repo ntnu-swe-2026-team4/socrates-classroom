@@ -256,10 +256,13 @@ export const adminKeyStatusArb: fc.Arbitrary<z.infer<typeof AdminKeyStatusSchema
   sortOrder: fc.integer({ min: 0, max: 1000 }),
   updatedAt: isoArb,
   zdr: zdrVerificationArb,
+  quotaWindow: fc.constantFrom("monthly", "weekly", "rolling7d"),
   models: fc.array(
     fc.record({
       model: textArb,
       maxConcurrency: fc.option(fc.integer({ min: 1, max: 100 }), { nil: null }),
+      rpmLimit: fc.option(fc.integer({ min: 1, max: 10000 }), { nil: null }),
+      spendCapMonthly: fc.option(fc.double({ min: 0.01, max: 100000, noNaN: true }), { nil: null }),
       sortOrder: fc.integer({ min: 0, max: 1000 }),
     }),
     { maxLength: 4 },

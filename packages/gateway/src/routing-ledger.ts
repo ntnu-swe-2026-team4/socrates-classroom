@@ -12,7 +12,7 @@ import {
 import type { FailureClass } from "./gateway/failure-class";
 import type { LedgerKey } from "./gateway/gateway-schema";
 
-type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number };
+type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number; reserved: number };
 type SweptTombstone = { kind: "swept"; key: LedgerKey; endedAt: number };
 type LeaseState = ActiveLease | SweptTombstone;
 
@@ -47,11 +47,19 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     const candidate = index < 0 ? undefined : candidates[index];
     if (!candidate) return null;
     const lease = crypto.randomUUID();
+    const reserved = candidate.estimatedCostUsd ?? 0;
     this.#ledger.record(candidate.key);
     this.#ledger.begin(candidate.key);
-    this.#leases.set(lease, { kind: "active", key: candidate.key, expiresAt: Date.now() + ttlMs });
+    this.#ledger.reserveCost(candidate.key, reserved);
+    this.#leases.set(lease, { kind: "active", key: candidate.key, expiresAt: Date.now() + ttlMs, reserved });
     await this.#schedule();
     return { index, lease };
+  }
+
+  async reservesOf(credential: string): Promise<Record<string, number>> {
+    await this.#hydrate();
+    this.#sweep(Date.now());
+    return this.#ledger.reserveReport(credential);
   }
 
   async admit(candidates: LedgerCandidate[]): Promise<boolean[]> {
@@ -91,6 +99,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     if (entry === undefined || entry.kind !== "active") return;
     this.#leases.delete(lease);
     this.#ledger.end(entry.key);
+    this.#ledger.releaseCost(entry.key, entry.reserved);
     await this.#schedule();
   }
 
@@ -106,6 +115,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     }
     this.#leases.delete(lease);
     this.#ledger.settle(entry.key, kind, retryAfterMs);
+    this.#ledger.releaseCost(entry.key, entry.reserved);
     await this.#persistCooldown(entry.key);
     await this.#schedule();
   }
@@ -123,6 +133,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
         if (entry.expiresAt <= now) {
           this.#tombstone(lease, entry.key, now);
           this.#ledger.end(entry.key);
+          this.#ledger.releaseCost(entry.key, entry.reserved);
         }
         continue;
       }

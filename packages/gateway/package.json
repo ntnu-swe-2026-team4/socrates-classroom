@@ -15,6 +15,7 @@
     "./gateway/gateway-schema": "./src/gateway/gateway-schema.ts",
     "./gateway/ledger": "./src/gateway/ledger.ts",
     "./gateway/router": "./src/gateway/router.ts",
+    "./gateway/quota-window": "./src/gateway/quota-window.ts",
     "./gateway/usage": "./src/gateway/usage.ts",
     "./keyable-providers": "./src/keyable-providers.ts",
     "./routing-ledger": "./src/routing-ledger.ts",

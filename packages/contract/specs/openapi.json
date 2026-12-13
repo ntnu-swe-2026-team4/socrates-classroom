@@ -546,9 +546,32 @@
           },
           "provider": {
             "type": "string"
+          },
+          "rpmLimit": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spendCapMonthly": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["id", "provider", "model", "maxConcurrency"],
+        "required": ["id", "provider", "model", "maxConcurrency", "rpmLimit", "spendCapMonthly"],
         "type": "object"
       },
       "AdminKeyStatus": {
@@ -591,11 +614,34 @@
                 "model": {
                   "type": "string"
                 },
+                "rpmLimit": {
+                  "anyOf": [
+                    {
+                      "maximum": 10000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "sortOrder": {
                   "type": "number"
+                },
+                "spendCapMonthly": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
-              "required": ["model", "maxConcurrency", "sortOrder"],
+              "required": ["model", "maxConcurrency", "rpmLimit", "spendCapMonthly", "sortOrder"],
               "type": "object"
             },
             "type": "array"
@@ -620,6 +666,10 @@
           "provider": {
             "type": "string"
           },
+          "quotaWindow": {
+            "enum": ["monthly", "weekly", "rolling7d"],
+            "type": "string"
+          },
           "sortOrder": {
             "type": "number"
           },
@@ -636,6 +686,7 @@
           "last4",
           "maxConcurrency",
           "monthlyQuotaUsd",
+          "quotaWindow",
           "monthCostUsd",
           "monthTokens",
           "sortOrder",
@@ -766,6 +817,10 @@
           "provider": {
             "type": "string"
           },
+          "quotaWindow": {
+            "enum": ["monthly", "weekly", "rolling7d"],
+            "type": "string"
+          },
           "updatedAt": {
             "type": "string"
           },
@@ -788,6 +843,7 @@
           "disabled",
           "disabledAt",
           "monthlyQuotaUsd",
+          "quotaWindow",
           "monthCostUsd",
           "monthTokens",
           "updatedAt",
@@ -4217,6 +4273,10 @@
           },
           "provider": {
             "type": "string"
+          },
+          "quotaWindow": {
+            "enum": ["monthly", "weekly", "rolling7d"],
+            "type": "string"
           }
         },
         "required": ["provider", "maxConcurrency", "monthlyQuotaUsd"],
@@ -4242,9 +4302,32 @@
           },
           "provider": {
             "type": "string"
+          },
+          "rpmLimit": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spendCapMonthly": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["provider", "model", "maxConcurrency"],
+        "required": ["provider", "model", "maxConcurrency", "rpmLimit", "spendCapMonthly"],
         "type": "object"
       },
       "TeacherKeyStatus": {
@@ -4284,11 +4367,34 @@
                 "model": {
                   "type": "string"
                 },
+                "rpmLimit": {
+                  "anyOf": [
+                    {
+                      "maximum": 10000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "sortOrder": {
                   "type": "number"
+                },
+                "spendCapMonthly": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
-              "required": ["model", "maxConcurrency", "sortOrder"],
+              "required": ["model", "maxConcurrency", "rpmLimit", "spendCapMonthly", "sortOrder"],
               "type": "object"
             },
             "type": "array"
@@ -4313,6 +4419,10 @@
           "provider": {
             "type": "string"
           },
+          "quotaWindow": {
+            "enum": ["monthly", "weekly", "rolling7d"],
+            "type": "string"
+          },
           "sortOrder": {
             "type": "number"
           },
@@ -4325,6 +4435,7 @@
           "last4",
           "maxConcurrency",
           "monthlyQuotaUsd",
+          "quotaWindow",
           "monthCostUsd",
           "monthTokens",
           "sortOrder",
@@ -5227,6 +5338,10 @@
                     "maxLength": 100,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "quotaWindow": {
+                    "enum": ["monthly", "weekly", "rolling7d"],
+                    "type": "string"
                   }
                 },
                 "required": ["provider", "key"],
@@ -5503,6 +5618,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "quotaWindow": {
+                    "enum": ["monthly", "weekly", "rolling7d"],
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -5577,6 +5696,30 @@
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "rpmLimit": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spendCapMonthly": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "maximum": 100000,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": ["model"],
@@ -11548,6 +11691,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "quotaWindow": {
+                    "enum": ["monthly", "weekly", "rolling7d"],
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -11622,6 +11769,30 @@
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "rpmLimit": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spendCapMonthly": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "maximum": 100000,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": ["model"],

@@ -80,6 +80,7 @@ describe("admin action audit log (#359)", () => {
       last4: "est1",
       maxConcurrency: null,
       monthlyQuotaUsd: null,
+      quotaWindow: "monthly",
     });
     expect(JSON.stringify(createdRow)).not.toContain("sk-or-");
 
@@ -89,8 +90,20 @@ describe("admin action audit log (#359)", () => {
     expect(rows[0]).toMatchObject({ action: "admin_key.update", target: `admin_key:${key.id}` });
     const before = payload(rows[0]?.before_json);
     const after = payload(rows[0]?.after_json);
-    expect(before).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: null, monthlyQuotaUsd: null });
-    expect(after).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: 3, monthlyQuotaUsd: 5 });
+    expect(before).toEqual({
+      provider: "openrouter",
+      last4: "est1",
+      maxConcurrency: null,
+      monthlyQuotaUsd: null,
+      quotaWindow: "monthly",
+    });
+    expect(after).toEqual({
+      provider: "openrouter",
+      last4: "est1",
+      maxConcurrency: 3,
+      monthlyQuotaUsd: 5,
+      quotaWindow: "monthly",
+    });
     expect(JSON.stringify(rows[0])).not.toContain("sk-or-");
 
     const memberRow = await call(
