@@ -203,6 +203,22 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(screen.getByRole("button", { name: /Topic with axes/ }));
     expect(await screen.findByRole("textbox", { name: "Right end 1" })).toHaveProperty("value", "Results");
   });
+
+  it("lets the teacher remove the last axis and add one back while start stays gated on valid axes", async () => {
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove this axis 1" }));
+    expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Add an axis" }));
+    expect(screen.getByRole("textbox", { name: "What this axis asks 1" })).toBeTruthy();
+    expect(start).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Q" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "L" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "R" } });
+    await waitFor(() => expect(start).toHaveProperty("disabled", false));
+  });
 });
 
 describe("StartActivity when the model sets the axes (report.axes = ai)", () => {
@@ -284,8 +300,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
 });
 
 describe("AddTopic: value axes are configured only when starting an activity", () => {
-  it("adds a custom classroom topic without axes and shows no axes editor, whatever the policy", async () => {
-    config.mockResolvedValue({ reportAxes: "teacher" });
+  it("adds a custom classroom topic without axes and never fetches the axes policy", async () => {
     createClassroomTopic.mockResolvedValue(withAxes);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -313,8 +328,7 @@ describe("AddTopic: value axes are configured only when starting an activity", (
     expect(config).not.toHaveBeenCalled();
   });
 
-  it("adds an AI candidate as-is, with no axes editor even when the policy locks axes to the teacher", async () => {
-    config.mockResolvedValue({ reportAxes: "teacher" });
+  it("adds an AI candidate as-is, with no axes editor", async () => {
     generateTopics.mockResolvedValue([
       {
         id: "gen_1",

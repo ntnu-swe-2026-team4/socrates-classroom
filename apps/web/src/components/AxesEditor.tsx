@@ -74,7 +74,7 @@ export function AxesEditor({
               );
             })}
           </div>
-          {axes.length > 1 && (
+          {axes.length > 0 && (
             <Button
               variant="ghost"
               size="sm"

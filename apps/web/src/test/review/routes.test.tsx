@@ -2259,6 +2259,39 @@ test("#632: an admin can create a system topic with its original content and lan
   }
 });
 
+test("#447: removing the last axis saves a system topic with empty axes", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Fairness",
+        statement: "Is it always fair to apply the same rules?",
+        prompts: ["Who benefits from uniform rules?"],
+        axes: [],
+        sourceLang: "en",
+      });
+      current = { ...systemTopic, axes: [] };
+      return Response.json(current);
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Fairness" }));
+    const editor = within(screen.getByRole("dialog", { name: "Edit system topic" }));
+    fireEvent.click(editor.getByRole("button", { name: "Remove this axis 1" }));
+    expect(editor.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    const save = editor.getByRole("button", { name: "Save topic" });
+    expect(save).toHaveProperty("disabled", false);
+    fireEvent.click(save);
+    expect(await screen.findByRole("heading", { name: "Fairness" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
 test("#632: editing preserves the source prompt and axis language and can clear a summary", async () => {
   let current = systemTopic;
   mockSystemTopics(
