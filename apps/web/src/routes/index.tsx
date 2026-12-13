@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { cn } from "@/components/ui";
+import { cn, Truncate } from "@/components/ui";
 import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
@@ -1838,19 +1838,21 @@ function ComicLanding() {
               <img src={asset("title-logo")} alt={t("brand_name")} className="anim-title block w-full" />
             </h1>
           </div>
-          <div data-hero-cta className="mt-20 flex w-full max-w-[420px] items-stretch gap-3 sm:mt-24">
+          <div data-hero-cta className="mt-20 flex flex-wrap w-full max-w-[420px] items-stretch gap-3 sm:mt-24">
             <Link
               to="/login"
               data-landing="login"
               data-no-click-sound="true"
               onClick={leaveLanding}
               className={cn(
-                "group flex min-h-12 flex-1 items-center gap-3 border-2 border-comic-ink bg-comic-mist px-4 py-2.5 text-[15px] font-bold tracking-[0.12em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
+                "group flex min-h-12 max-w-full flex-1 items-center gap-3 border-2 border-comic-ink bg-comic-mist px-4 py-2.5 text-[15px] font-bold tracking-[0.12em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
                 PLATE_FOCUS,
               )}
             >
               <span aria-hidden className="anim-breathe-gold size-2 shrink-0" />
-              <span className="flex-1 text-center">{t("login_title")}</span>
+              <span className="min-w-0 flex-1 truncate text-center">
+                <Truncate text={t("login_title")} kind="body" />
+              </span>
             </Link>
             <Link
               to="/try"
@@ -1858,12 +1860,16 @@ function ComicLanding() {
               data-no-click-sound="true"
               onClick={leaveLanding}
               className={cn(
-                "flex min-h-12 flex-1 items-center justify-center gap-2 border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] whitespace-nowrap text-comic-paper hover:bg-comic-ink",
+                "flex min-h-12 max-w-full flex-1 items-center justify-center gap-2 border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] whitespace-nowrap text-comic-paper hover:bg-comic-ink",
                 PLATE_FOCUS,
               )}
             >
-              <span>{t("guest_try_cta")}</span>
-              <span aria-hidden>→</span>
+              <span className="min-w-0 truncate">
+                <Truncate text={t("guest_try_cta")} kind="body" />
+              </span>
+              <span aria-hidden className="shrink-0">
+                →
+              </span>
             </Link>
           </div>
         </div>
