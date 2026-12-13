@@ -4,7 +4,6 @@ CREATE TABLE feedback (
   message TEXT NOT NULL,
   email TEXT,
   route TEXT,
-  mode TEXT NOT NULL,
   user_agent TEXT,
   user_id TEXT,
   created_at TEXT NOT NULL

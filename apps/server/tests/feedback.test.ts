@@ -48,7 +48,7 @@ describe("in-product feedback channel (#744)", () => {
 
     const rows = await all<Record<string, string | null>>(
       env.DB,
-      "SELECT rating, message, email, route, mode, user_agent, user_id, created_at FROM feedback",
+      "SELECT rating, message, email, route, user_agent, user_id, created_at FROM feedback",
       {},
     );
     expect(rows).toHaveLength(1);
@@ -57,21 +57,20 @@ describe("in-product feedback channel (#744)", () => {
       message: "註冊好麻煩，但對話體驗很棒",
       email: "visitor@example.com",
       route: "/dialogue",
-      mode: "guest",
       user_id: null,
     });
     expect(String(rows[0]?.user_agent)).toContain("iPhone");
     expect(str(rows[0] ?? {}, "created_at")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
-  test("a logged-in user submits with mode user and their id", async () => {
+  test("a logged-in user submits with their id attached", async () => {
     const cookie = await login("student-a@socrates.tw");
     const res = await submitFeedback({ rating: "ok", message: "報告頁面想能匯出" }, { Cookie: cookie });
     expect(res.status).toBe(204);
 
     const rows = await all<Record<string, string | null>>(
       env.DB,
-      "SELECT mode, user_id, email FROM feedback WHERE mode = 'user'",
+      "SELECT user_id, email FROM feedback WHERE user_id IS NOT NULL",
       {},
     );
     expect(rows).toHaveLength(1);
@@ -94,11 +93,10 @@ describe("in-product feedback channel (#744)", () => {
 
     const rows = await all<Record<string, string | null>>(
       env.DB,
-      "SELECT mode, user_id FROM feedback WHERE message = '收不到驗證信'",
+      "SELECT user_id FROM feedback WHERE message = '收不到驗證信'",
       {},
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.mode).toBe("user");
     expect(rows[0]?.user_id).not.toBeNull();
   });
 
@@ -121,12 +119,12 @@ describe("in-product feedback channel (#744)", () => {
   test("admin inbox lists newest first with total and cursor pagination", async () => {
     await run(
       env.DB,
-      "INSERT INTO feedback (id, rating, message, mode, created_at) VALUES ($id, 'great', 'inbox great', 'guest', '2099-01-01T00:00:02.000Z')",
+      "INSERT INTO feedback (id, rating, message, created_at) VALUES ($id, 'great', 'inbox great', '2099-01-01T00:00:02.000Z')",
       { id: newId() },
     );
     await run(
       env.DB,
-      "INSERT INTO feedback (id, rating, message, mode, created_at) VALUES ($id, 'bad', 'inbox bad', 'guest', '2099-01-01T00:00:01.000Z')",
+      "INSERT INTO feedback (id, rating, message, created_at) VALUES ($id, 'bad', 'inbox bad', '2099-01-01T00:00:01.000Z')",
       { id: newId() },
     );
 
@@ -148,7 +146,7 @@ describe("in-product feedback channel (#744)", () => {
     const secondPage = FeedbackPageSchema.parse(await second.json());
     expect(secondPage.items).toHaveLength(2);
     expect(secondPage.nextCursor).not.toBeNull();
-    expect(secondPage.total).toBe(5);
+    expect(secondPage.total).toBeNull();
 
     const cursor2 = secondPage.nextCursor;
     expect(cursor2).not.toBeNull();
@@ -159,7 +157,7 @@ describe("in-product feedback channel (#744)", () => {
     const thirdPage = FeedbackPageSchema.parse(await third.json());
     expect(thirdPage.items).toHaveLength(1);
     expect(thirdPage.nextCursor).toBeNull();
-    expect(thirdPage.total).toBe(5);
+    expect(thirdPage.total).toBeNull();
 
     const seen = new Set([...firstPage.items, ...secondPage.items, ...thirdPage.items].map((item) => item.message));
     expect(seen.size).toBe(5);

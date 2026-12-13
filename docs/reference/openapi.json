@@ -1412,40 +1412,80 @@
         "type": "object"
       },
       "FeedbackEntry": {
-        "additionalProperties": false,
-        "properties": {
-          "createdAt": {
-            "type": "string"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "id": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "mode": {
+                "const": "guest",
+                "type": "string"
+              },
+              "rating": {
+                "enum": ["bad", "poor", "ok", "good", "great"],
+                "type": "string"
+              },
+              "route": {
+                "type": ["string", "null"]
+              },
+              "userAgent": {
+                "type": ["string", "null"]
+              },
+              "userId": {
+                "type": "null"
+              }
+            },
+            "required": ["id", "rating", "message", "email", "route", "userAgent", "createdAt", "mode", "userId"],
+            "type": "object"
           },
-          "email": {
-            "type": ["string", "null"]
-          },
-          "id": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "mode": {
-            "enum": ["user", "guest"],
-            "type": "string"
-          },
-          "rating": {
-            "enum": ["bad", "poor", "ok", "good", "great"],
-            "type": "string"
-          },
-          "route": {
-            "type": ["string", "null"]
-          },
-          "userAgent": {
-            "type": ["string", "null"]
-          },
-          "userId": {
-            "type": ["string", "null"]
+          {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "email": {
+                "type": ["string", "null"]
+              },
+              "id": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "mode": {
+                "const": "user",
+                "type": "string"
+              },
+              "rating": {
+                "enum": ["bad", "poor", "ok", "good", "great"],
+                "type": "string"
+              },
+              "route": {
+                "type": ["string", "null"]
+              },
+              "userAgent": {
+                "type": ["string", "null"]
+              },
+              "userId": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "rating", "message", "email", "route", "userAgent", "createdAt", "mode", "userId"],
+            "type": "object"
           }
-        },
-        "required": ["id", "rating", "message", "email", "route", "mode", "userAgent", "userId", "createdAt"],
-        "type": "object"
+        ]
       },
       "FinishActivityResult": {
         "oneOf": [
@@ -5169,9 +5209,16 @@
                       "type": ["string", "null"]
                     },
                     "total": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": ["items", "nextCursor", "total"],

@@ -584,17 +584,20 @@ export const FeedbackSubmitInputSchema = z.object({
 });
 export type FeedbackSubmitInput = z.infer<typeof FeedbackSubmitInputSchema>;
 
-export const FeedbackEntrySchema = z.object({
+const FeedbackEntryBase = z.object({
   id: z.string(),
   rating: FeedbackRatingSchema,
   message: z.string(),
   email: z.string().nullable(),
   route: z.string().nullable(),
-  mode: z.enum(["user", "guest"]),
   userAgent: z.string().nullable(),
-  userId: z.string().nullable(),
   createdAt: z.string(),
 });
+
+export const FeedbackEntrySchema = z.discriminatedUnion("mode", [
+  FeedbackEntryBase.extend({ mode: z.literal("guest"), userId: z.null() }),
+  FeedbackEntryBase.extend({ mode: z.literal("user"), userId: z.string() }),
+]);
 export type FeedbackEntry = z.infer<typeof FeedbackEntrySchema>;
 
 export const FeedbackPageQuerySchema = z.object({
@@ -605,7 +608,7 @@ export const FeedbackPageQuerySchema = z.object({
 export const FeedbackPageSchema = z.object({
   items: z.array(FeedbackEntrySchema),
   nextCursor: z.string().nullable(),
-  total: z.number().int(),
+  total: z.number().int().nullable(),
 });
 export type FeedbackPage = z.infer<typeof FeedbackPageSchema>;
 

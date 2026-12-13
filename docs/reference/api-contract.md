@@ -700,14 +700,14 @@ admin panel 直接操作生產鏈的前提：每個 admin 動作與其業務寫�
 
 ### 9.6 產品內回饋（#744）
 
-試用者／使用者從產品內提交的回饋（5 級評分＋自由文字＋選填 email），寫入 D1 `feedback` 表（migration 040）；不可偽造欄位全部 server 端判定，client 只帶 `route`。
+試用者／使用者從產品內提交的回饋（5 級評分＋自由文字＋選填 email），寫入 D1 `feedback` 表（migration 041）；不可偽造欄位全部 server 端判定，client 只帶 `route`。
 
 | Operation                                     | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/feedback` → 204                    | **免登入**（訪客即提交是本管道的目的）；`{rating: bad\|poor\|ok\|good\|great, message: 1–2000 字, email?, route?}`；IP 限流 30 次／分鐘（同 IP 合法尖峰校準，cf. §9.2 NAT 註記——展示日同校園 NAT 後整間教室同時提交的合法尖峰）；server 自行附加 `mode`（`user`/`guest`，由 session 判定）、`user_id`、`User-Agent`（截斷 500 字）與 `created_at`；在 `VERIFICATION_BYPASS` 內（email 未驗證帳號可提交——收不到驗證信正是這個管道該收的摩擦） |
-| `GET /api/admin/feedback?limit&cursor` → page | requireAdmin；`{items: FeedbackEntry[], nextCursor, total}`，`created_at DESC, id DESC` keyset 分頁（`fetchPage` 單一入口，limit 1–100 預設 30）                                                                                                                                                                                                                                                                                             |
+| `POST /api/feedback` → 204                    | **免登入**（訪客即提交是本管道的目的）；`{rating: bad\|poor\|ok\|good\|great, message: 1–2000 字, email?, route?}`；IP 限流 30 次／分鐘（同 IP 合法尖峰校準，cf. §9.2 NAT 註記——展示日同校園 NAT 後整間教室同時提交的合法尖峰）；server 自行附加 `user_id`（由 session 判定；`FeedbackEntry.mode` 由 `user_id` 是否為 null 推導，非法組合在型別層不可表示）、`User-Agent`（截斷 500 字）與 `created_at`；在 `VERIFICATION_BYPASS` 內（email 未驗證帳號可提交——收不到驗證信正是這個管道該收的摩擦） |
+| `GET /api/admin/feedback?limit&cursor` → page | requireAdmin；`{items: FeedbackEntry[], nextCursor, total}`，`created_at DESC, id DESC` keyset 分頁（`fetchPage` 單一入口，limit 1–100 預設 30）；`total` 僅首頁（無 cursor）計算，後續頁為 `null` 以省去每頁 `COUNT(*)`                                                                                                                                                                                                                                                                                             |
 
-- `FeedbackEntry`：`{id, rating, message, email, route, mode, userAgent, userId, createdAt}`
+- `FeedbackEntry` 為 discriminated union：`{…base, mode: "guest", userId: null} | {…base, mode: "user", userId: string}`（base：`id, rating, message, email, route, userAgent, createdAt`）
 
 ## 10. 錯誤碼
 
