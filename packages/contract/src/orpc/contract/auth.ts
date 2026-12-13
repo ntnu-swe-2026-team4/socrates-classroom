@@ -357,6 +357,7 @@ export const authContract = {
         path: "/avatars/{userId}/{version}",
         summary: "Serve an avatar image version",
         tags: ["profile"],
+        successDescription: "Avatar image (image/jpeg)",
       })
       .input(z.object({ userId: z.string().min(1).max(64), version: z.string().min(1).max(32) }))
       .output(z.instanceof(ReadableStream<Uint8Array>)),

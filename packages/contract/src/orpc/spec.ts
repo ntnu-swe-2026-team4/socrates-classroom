@@ -185,9 +185,6 @@ type AnySchemaLike = Parameters<ConditionalSchemaConverter["convert"]>[0];
 type ConvertResult = Awaited<ReturnType<ConditionalSchemaConverter["convert"]>>;
 
 class ZodV4JsonSchemaConverter implements ConditionalSchemaConverter {
-  private root: z.ZodType | undefined;
-  private strategy: "input" | "output" | undefined;
-
   async condition(schema: AnySchemaLike): Promise<boolean> {
     return schema instanceof z.ZodType;
   }
@@ -204,31 +201,24 @@ class ZodV4JsonSchemaConverter implements ConditionalSchemaConverter {
     if (zodDefType(asZod) === "void") {
       return [true, true];
     }
-    this.root = asZod;
-    this.strategy = options.strategy;
-    try {
-      const json = z.toJSONSchema(asZod, {
-        target: "draft-2020-12",
-        io: options.strategy,
-        unrepresentable: "any",
-        override: (ctx) => {
-          const node: unknown = ctx.zodSchema;
-          if (node instanceof z.ZodType && zodDefType(node) === "custom") {
-            if (node.safeParse(FILE_PROBE).success) replaceJsonSchema(ctx.jsonSchema, FILE_JSON);
-            else if (node.safeParse(STREAM_PROBE).success) replaceJsonSchema(ctx.jsonSchema, STREAM_JSON);
-            return;
-          }
-          if (node === this.root) return;
-          if (this.strategy !== "output") return;
-          const name = node instanceof z.ZodType ? NAME_BY_SCHEMA.get(node) : undefined;
-          if (name) replaceJsonSchema(ctx.jsonSchema, { $ref: `#/components/schemas/${name}` });
-        },
-      });
-      return [!asZod.isOptional(), JSON.parse(JSON.stringify(json))];
-    } finally {
-      this.root = undefined;
-      this.strategy = undefined;
-    }
+    const json = z.toJSONSchema(asZod, {
+      target: "draft-2020-12",
+      io: options.strategy,
+      unrepresentable: "any",
+      override: (ctx) => {
+        const node: unknown = ctx.zodSchema;
+        if (node instanceof z.ZodType && zodDefType(node) === "custom") {
+          if (node.safeParse(FILE_PROBE).success) replaceJsonSchema(ctx.jsonSchema, FILE_JSON);
+          else if (node.safeParse(STREAM_PROBE).success) replaceJsonSchema(ctx.jsonSchema, STREAM_JSON);
+          return;
+        }
+        if (node === asZod) return;
+        if (options.strategy !== "output") return;
+        const name = node instanceof z.ZodType ? NAME_BY_SCHEMA.get(node) : undefined;
+        if (name) replaceJsonSchema(ctx.jsonSchema, { $ref: `#/components/schemas/${name}` });
+      },
+    });
+    return [!asZod.isOptional(), JSON.parse(JSON.stringify(json))];
   }
 }
 
@@ -297,10 +287,18 @@ function stripEmptyResponseContent(operation: Record<string, unknown>): void {
   }
 }
 
-export const SHELL_ROUTES: ReadonlyArray<{ method: string; path: string; operation: Record<string, unknown> }> = [
+export interface ShellRouteSpec {
+  readonly method: string;
+  readonly path: string;
+  readonly auth: HttpAuth;
+  readonly operation: Record<string, unknown>;
+}
+
+export const SHELL_ROUTES: readonly ShellRouteSpec[] = [
   {
     method: "get",
     path: "/health",
+    auth: "public",
     operation: {
       operationId: "get__health",
       summary: "Liveness probe",
@@ -316,6 +314,7 @@ export const SHELL_ROUTES: ReadonlyArray<{ method: string; path: string; operati
   {
     method: "post",
     path: "/api/dev/seed",
+    auth: "dev",
     operation: {
       operationId: "post__api_dev_seed",
       summary: "Reset the dev database to the seed fixture (dev only)",
@@ -331,6 +330,7 @@ export const SHELL_ROUTES: ReadonlyArray<{ method: string; path: string; operati
   {
     method: "get",
     path: "/api/auth/oauth/{provider}/start",
+    auth: "public",
     operation: {
       operationId: "get__api_auth_oauth_provider_start",
       summary: "Begin the OAuth authorization-code flow",
@@ -342,6 +342,7 @@ export const SHELL_ROUTES: ReadonlyArray<{ method: string; path: string; operati
   {
     method: "get",
     path: "/api/auth/oauth/{provider}/callback",
+    auth: "public",
     operation: {
       operationId: "get__api_auth_oauth_provider_callback",
       summary: "OAuth callback: exchange the code, create or resume a session",
@@ -353,45 +354,18 @@ export const SHELL_ROUTES: ReadonlyArray<{ method: string; path: string; operati
   {
     method: "get",
     path: "/api/classrooms/{id}/events",
+    auth: "user",
     operation: {
       operationId: "get__api_classrooms_id_events",
       summary: "Classroom event stream (WebSocket upgrade)",
       tags: ["community"],
       parameters: [pathParameter("id")],
       responses: {
-        200: {
-          description: "WebSocket 101 upgrade carries the event stream",
-          content: { "text/event-stream": { schema: { type: "string", format: "binary" } } },
-        },
-      },
-    },
-  },
-  {
-    method: "get",
-    path: "/api/avatars/{userId}/{version}",
-    operation: {
-      operationId: "get__api_avatars_userId_version",
-      summary: "Serve an avatar image version",
-      tags: ["profile"],
-      parameters: [pathParameter("userId"), pathParameter("version")],
-      responses: {
-        200: {
-          description: "Avatar image (image/jpeg)",
-          content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
-        },
+        101: { description: "WebSocket 101 upgrade carries the event stream" },
       },
     },
   },
 ];
-
-const SHELL_AUTH: Readonly<Record<string, HttpAuth>> = {
-  "get /health": "public",
-  "post /api/dev/seed": "dev",
-  "get /api/auth/oauth/{provider}/start": "public",
-  "get /api/auth/oauth/{provider}/callback": "public",
-  "get /api/classrooms/{id}/events": "user",
-  "get /api/avatars/{userId}/{version}": "user",
-};
 
 export async function buildOpenapi(): Promise<Record<string, unknown>> {
   const generator = new OpenAPIGenerator({ schemaConverters: [new ZodV4JsonSchemaConverter()] });
@@ -455,15 +429,17 @@ export async function buildOpenapi(): Promise<Record<string, unknown>> {
   }
 
   for (const route of SHELL_ROUTES) {
+    const shellItem: Record<string, Record<string, unknown>> = taggedPaths[route.path] ?? {};
+    if (shellItem[route.method] !== undefined) {
+      throw new Error(`SHELL_ROUTES shadows an existing route: ${route.method.toUpperCase()} ${route.path}`);
+    }
     const operation: Record<string, unknown> = { ...route.operation };
-    const auth = SHELL_AUTH[`${route.method} ${route.path}`] ?? "public";
-    operation["x-socrates-auth"] = auth;
-    operation.security = auth === "public" ? [] : [{ sessionCookie: [] }];
+    operation["x-socrates-auth"] = route.auth;
+    operation.security = route.auth === "public" ? [] : [{ sessionCookie: [] }];
     const responses = recordOf(operation.responses);
     responses.default = errorResponse();
     operation.responses = responses;
     collectTags(operation.tags, tags);
-    const shellItem: Record<string, Record<string, unknown>> = taggedPaths[route.path] ?? {};
     shellItem[route.method] = operation;
     taggedPaths[route.path] = shellItem;
   }

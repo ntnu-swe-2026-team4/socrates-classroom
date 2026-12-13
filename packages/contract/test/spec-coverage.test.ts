@@ -65,6 +65,14 @@ describe("OpenAPI document coverage", () => {
     expect(phantom).toEqual([]);
   });
 
+  it("contract routes and shell routes are disjoint", () => {
+    const contractKeys = new Set(contractRoutes().map((route) => `${route.method} ${route.path}`));
+    const overlap = SHELL_ROUTES.map((route) => `${route.method.toUpperCase()} ${route.path}`).filter((key) =>
+      contractKeys.has(key),
+    );
+    expect(overlap).toEqual([]);
+  });
+
   it("the document has no duplicate method+path entries", () => {
     const keys = documented.map((route) => `${route.method} ${route.path}`);
     expect(new Set(keys).size).toBe(keys.length);
