@@ -97,3 +97,16 @@ export function providerKind(id: string): ProviderKind {
   if (relays.has(id)) return "relay";
   return "vendor";
 }
+
+export type QuotaLevel = { percent: number; level: number; warn: boolean };
+
+const quotaWarnPercent = 80;
+
+export function quotaLevelOf(cost: number, quota: number): QuotaLevel {
+  const percent = Math.round((cost / quota) * 100);
+  return {
+    percent,
+    level: Math.min(100, Math.max(0, percent)),
+    warn: percent >= quotaWarnPercent,
+  };
+}
