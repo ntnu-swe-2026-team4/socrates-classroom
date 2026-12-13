@@ -36,7 +36,7 @@ export const dialogueContract = {
         .input(SoloThreadUpdateInputSchema.extend({ id: z.string() }))
         .output(SoloThreadSchema),
       remove: userOc
-        .route({ method: "DELETE", path: "/solo/threads/{id}" })
+        .route({ method: "DELETE", path: "/solo/threads/{id}", successStatus: 204 })
         .input(z.object({ id: z.string() }))
         .output(z.void()),
     },

@@ -88,7 +88,7 @@ export const classroomContract = {
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ClassroomInviteMetadataPageSchema),
     revoke: userOc
-      .route({ method: "DELETE", path: "/classrooms/{id}/invites/{inviteId}" })
+      .route({ method: "DELETE", path: "/classrooms/{id}/invites/{inviteId}", successStatus: 204 })
       .input(z.object({ id: z.string(), inviteId: z.string() }))
       .output(z.void()),
     preview: publicOc
@@ -120,7 +120,7 @@ export const classroomContract = {
         ]),
       ),
     deleteTopic: userOc
-      .route({ method: "DELETE", path: "/classrooms/{id}/topics/{topicId}" })
+      .route({ method: "DELETE", path: "/classrooms/{id}/topics/{topicId}", successStatus: 204 })
       .input(z.object({ id: z.string(), topicId: z.string() }))
       .output(z.void()),
     startActivity: userOc
@@ -164,7 +164,7 @@ export const classroomContract = {
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(MembersPageSchema),
     removeMember: userOc
-      .route({ method: "DELETE", path: "/classrooms/{id}/members/{userId}" })
+      .route({ method: "DELETE", path: "/classrooms/{id}/members/{userId}", successStatus: 204 })
       .input(z.object({ id: z.string(), userId: z.string() }))
       .output(z.void()),
     activities: userOc
@@ -181,7 +181,7 @@ export const classroomContract = {
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
       remove: userOc
-        .route({ method: "DELETE", path: "/classrooms/{id}/announcements/{itemId}" })
+        .route({ method: "DELETE", path: "/classrooms/{id}/announcements/{itemId}", successStatus: 204 })
         .input(z.object({ id: z.string(), itemId: z.string() }))
         .output(z.void()),
     },
@@ -195,7 +195,7 @@ export const classroomContract = {
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
       remove: userOc
-        .route({ method: "DELETE", path: "/classrooms/{id}/posts/{postId}" })
+        .route({ method: "DELETE", path: "/classrooms/{id}/posts/{postId}", successStatus: 204 })
         .input(z.object({ id: z.string(), postId: z.string() }))
         .output(z.void()),
       replies: {
@@ -230,7 +230,7 @@ export const classroomContract = {
       .input(CalendarEventUpdateInputSchema.and(z.object({ id: z.string(), eventId: z.string() })))
       .output(CalendarEventSchema),
     remove: userOc
-      .route({ method: "DELETE", path: "/classrooms/{id}/calendar-events/{eventId}" })
+      .route({ method: "DELETE", path: "/classrooms/{id}/calendar-events/{eventId}", successStatus: 204 })
       .input(z.object({ id: z.string(), eventId: z.string() }))
       .output(z.void()),
   },
@@ -287,7 +287,7 @@ export const classroomContract = {
         .input(AdminSystemTopicInputSchema.extend({ id: z.string() }))
         .output(AdminSystemTopicSchema),
       remove: adminOc
-        .route({ method: "DELETE", path: "/admin/topics/{id}" })
+        .route({ method: "DELETE", path: "/admin/topics/{id}", successStatus: 204 })
         .input(z.object({ id: z.string() }))
         .output(z.void()),
       retry: adminOc

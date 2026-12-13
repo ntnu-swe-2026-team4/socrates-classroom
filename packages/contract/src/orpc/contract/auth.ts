@@ -81,23 +81,23 @@ export const authContract = {
     login: publicOc.route({ method: "POST", path: "/auth/login" }).input(LoginInputSchema).output(UserSchema),
     register: publicOc.route({ method: "POST", path: "/auth/register" }).input(RegisterInputSchema).output(UserSchema),
     signup: publicOc.route({ method: "POST", path: "/auth/signup" }).input(SignupInputSchema).output(UserSchema),
-    logout: exemptSessionOc.route({ method: "POST", path: "/auth/logout" }).output(z.void()),
+    logout: exemptSessionOc.route({ method: "POST", path: "/auth/logout", successStatus: 204 }).output(z.void()),
     providers: publicOc.route({ method: "GET", path: "/auth/providers" }).output(OAuthProvidersSchema),
     emailVerify: publicOc
-      .route({ method: "POST", path: "/auth/email/verify" })
+      .route({ method: "POST", path: "/auth/email/verify", successStatus: 204 })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
-    emailVerifyResend: exemptSessionOc.route({ method: "POST", path: "/auth/email/verify/resend" }).output(z.void()),
+    emailVerifyResend: exemptSessionOc.route({ method: "POST", path: "/auth/email/verify/resend", successStatus: 204 }).output(z.void()),
     passwordForgot: publicOc
-      .route({ method: "POST", path: "/auth/password/forgot" })
+      .route({ method: "POST", path: "/auth/password/forgot", successStatus: 204 })
       .input(PasswordForgotInputSchema)
       .output(z.void()),
     passwordReset: publicOc
-      .route({ method: "POST", path: "/auth/password/reset" })
+      .route({ method: "POST", path: "/auth/password/reset", successStatus: 204 })
       .input(PasswordResetInputSchema)
       .output(z.void()),
     emailChangeVerify: publicOc
-      .route({ method: "POST", path: "/auth/email/change/verify" })
+      .route({ method: "POST", path: "/auth/email/change/verify", successStatus: 204 })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
     reauthPassword: userOc
@@ -122,15 +122,15 @@ export const authContract = {
     },
     avatar: {
       upload: userOc.route({ method: "POST", path: "/me/avatar" }).input(z.instanceof(File)).output(ProfileSchema),
-      remove: userOc.route({ method: "DELETE", path: "/me/avatar" }).output(z.void()),
+      remove: userOc.route({ method: "DELETE", path: "/me/avatar", successStatus: 204 }).output(z.void()),
     },
-    password: userOc.route({ method: "POST", path: "/me/password" }).input(PasswordChangeInputSchema).output(z.void()),
+    password: userOc.route({ method: "POST", path: "/me/password", successStatus: 204 }).input(PasswordChangeInputSchema).output(z.void()),
     emailChange: userOc
-      .route({ method: "POST", path: "/me/email/change" })
+      .route({ method: "POST", path: "/me/email/change", successStatus: 204 })
       .input(EmailChangeInputSchema)
       .output(z.void()),
     emailChangeCancel: exemptSessionOc
-      .route({ method: "POST", path: "/me/email/change/cancel" })
+      .route({ method: "POST", path: "/me/email/change/cancel", successStatus: 204 })
       .input(EmailChangeCancelInputSchema)
       .output(z.void()),
     identities: {
@@ -144,7 +144,7 @@ export const authContract = {
         .input(BindEmailInputSchema)
         .output(BindEmailResultSchema),
       unbind: userOc
-        .route({ method: "DELETE", path: "/me/identities/{method}" })
+        .route({ method: "DELETE", path: "/me/identities/{method}", successStatus: 204 })
         .input(z.object({ method: z.string().min(1).max(32) }))
         .output(z.void()),
     },
@@ -157,7 +157,7 @@ export const authContract = {
   },
   notifications: {
     list: exemptSessionOc.route({ method: "GET", path: "/notifications" }).output(NotificationFeedSchema),
-    seen: userOc.route({ method: "POST", path: "/notifications/seen" }).output(z.void()),
+    seen: userOc.route({ method: "POST", path: "/notifications/seen", successStatus: 204 }).output(z.void()),
     adminCreate: adminOc
       .route({ method: "POST", path: "/admin/notifications", successStatus: 201 })
       .input(NotificationInputSchema)
@@ -183,14 +183,14 @@ export const authContract = {
       .input(AdminKeyModelInputSchema.extend({ provider: z.string() }))
       .output(TeacherKeyModelEchoSchema),
     modelRemove: userOc
-      .route({ method: "DELETE", path: "/settings/keys/{provider}/models/{model}" })
+      .route({ method: "DELETE", path: "/settings/keys/{provider}/models/{model}", successStatus: 204 })
       .input(providerParam.extend({ model: z.string() }))
       .output(z.void()),
     upsert: userOc
       .route({ method: "PUT", path: "/settings/keys/{provider}" })
       .input(AdminKeyUpdateInputSchema.and(z.object({ provider: z.string() })))
       .output(TeacherKeyEchoSchema),
-    remove: userOc.route({ method: "DELETE", path: "/settings/keys/{provider}" }).input(providerParam).output(z.void()),
+    remove: userOc.route({ method: "DELETE", path: "/settings/keys/{provider}", successStatus: 204 }).input(providerParam).output(z.void()),
   },
   platform: {
     overview: adminOc.route({ method: "GET", path: "/admin/overview" }).output(AdminOverviewSchema),
@@ -252,7 +252,7 @@ export const authContract = {
         .input(AdminKeyUpdateInputSchema.and(z.object({ id: z.string() })))
         .output(AdminKeyStatusSchema),
       remove: adminOc
-        .route({ method: "DELETE", path: "/admin/keys/{id}" })
+        .route({ method: "DELETE", path: "/admin/keys/{id}", successStatus: 204 })
         .input(z.object({ id: z.string() }))
         .output(z.void()),
       modelsOrder: adminOc
@@ -268,7 +268,7 @@ export const authContract = {
         .input(AdminKeyZdrInputSchema.extend({ id: z.string() }))
         .output(AdminKeyStatusSchema),
       modelRemove: adminOc
-        .route({ method: "DELETE", path: "/admin/keys/{id}/models/{model}" })
+        .route({ method: "DELETE", path: "/admin/keys/{id}/models/{model}", successStatus: 204 })
         .input(z.object({ id: z.string(), model: z.string() }))
         .output(z.void()),
     },
