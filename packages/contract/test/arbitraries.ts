@@ -182,7 +182,7 @@ export const studentReportArb: fc.Arbitrary<z.infer<typeof StudentReportSchema>>
 
 export const reportStatusResponseArb: fc.Arbitrary<z.infer<typeof ReportStatusResponseSchema>> = fc.oneof(
   fc.record({ status: fc.constant("pending") }),
-  fc.record({ status: fc.constant("generating"), startedAt: isoArb }),
+  fc.record({ status: fc.constant("generating"), startedAt: isoArb, progress: fc.integer({ min: 0, max: 100 }) }),
   fc.record({
     status: fc.constant("failed"),
     error: fc.record({ code: fc.constantFrom(...REPORT_FAILURE_CODES) }),
