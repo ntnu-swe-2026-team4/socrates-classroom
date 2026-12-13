@@ -1056,6 +1056,7 @@ export * from "./reports";
 export * from "./conclusion";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
+export * from "./diagram";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,
