@@ -142,8 +142,7 @@ export function adminRoutes(ports: AdminPorts) {
         runningActivities: counts.running,
       } satisfies AdminOverview);
     })
-    .get("/admin/users", async (c) => {
-      requireAdmin(c);
+    .get("/admin/users", guardAdmin(), async (c) => {
       const rows = await all<AdminUserRow>(
         c.env.DB,
         `SELECT ${ADMIN_USER_COLUMNS} FROM users ORDER BY is_admin DESC, created_at, name`,
