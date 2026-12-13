@@ -202,7 +202,7 @@ export function Wordmark({ sub }: { sub?: boolean }) {
   const { t } = useI18n();
   return (
     <span className="font-serif leading-none">
-      <span className="text-lg font-semibold tracking-wide text-ink">{t("app_name")}</span>
+      <span className="text-lg font-semibold tracking-wide text-ink">{t("brand_name")}</span>
       {sub && <span className="ml-2 hidden text-[12.5px] text-ink-faint sm:inline">{t("app_sub")}</span>}
     </span>
   );

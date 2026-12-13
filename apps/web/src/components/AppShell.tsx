@@ -336,7 +336,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     <nav className="flex h-full w-[88px] flex-col items-center overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface py-4 font-comic-sans">
       <Link
         to="/home"
-        aria-label={t("app_name")}
+        aria-label={t("brand_name")}
         className={cn(
           "flex size-11 shrink-0 items-center justify-center bg-ht-solid font-comic-serif text-[21px] font-black text-ht-on-solid",
           RAIL_FOCUS,
