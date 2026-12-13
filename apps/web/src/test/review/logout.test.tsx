@@ -17,6 +17,14 @@ vi.mock("@/api", () => ({
     me: vi.fn().mockResolvedValue({ id: "teacher-1", isAdmin: false, name: "Teacher" }),
     logout: calls.logout,
   },
+  ApiError: class MockApiError extends Error {
+    constructor(
+      public readonly code: string,
+      message = code,
+    ) {
+      super(message);
+    }
+  },
 }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,

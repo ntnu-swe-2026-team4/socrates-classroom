@@ -10,6 +10,7 @@
     "./routes/admin": "./src/routes/admin.ts",
     "./routes/admin-keys": "./src/routes/admin-keys.ts",
     "./routes/auth": "./src/routes/auth.ts",
+    "./routes/feedback": "./src/routes/feedback.ts",
     "./routes/notifications": "./src/routes/notifications.ts",
     "./routes/teacher-keys": "./src/routes/teacher-keys.ts",
     "./routes/usage": "./src/routes/usage.ts"

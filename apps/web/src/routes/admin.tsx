@@ -9,6 +9,7 @@ import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
+import { AdminFeedbackInbox } from "@/components/AdminFeedbackInbox";
 import { NotificationComposer } from "@/components/Notifications";
 import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn } from "@/components/ui";
 import { ADMIN_SECTIONS, type AdminTab } from "@/lib/adminSections";
@@ -62,6 +63,7 @@ function AdminConsolePage() {
         {tab === "topics" && <AdminSystemTopics />}
         {tab === "providers" && <AdminProviderKeys />}
         {tab === "audit" && <AdminAuditLog />}
+        {tab === "feedback" && <AdminFeedbackInbox />}
         {tab === "usage" && <UsageObservation variant="admin" />}
         {tab === "notify" && <NotificationComposer />}
       </div>

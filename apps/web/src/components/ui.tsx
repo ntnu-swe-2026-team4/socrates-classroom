@@ -56,6 +56,18 @@ export function Input({ className, ...props }: React.ComponentProps<"input">) {
   );
 }
 
+export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return (
+    <textarea
+      className={cn(
+        "w-full rounded-lg border border-line-strong bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:opacity-60",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function Backdrop({ onClick, className }: { onClick: () => void; className?: string }) {
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only by design — the keyboard path is the dialog's Escape handling and cancel button
