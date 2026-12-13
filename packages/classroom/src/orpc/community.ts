@@ -1,12 +1,12 @@
 import { fail } from "@socrates/lib";
 import { ClassroomPageQuerySchema } from "@socrates/contract";
-import { all, fetchPage, one, principalRequest, run, type Principal } from "@socrates/lib";
+import { all, fetchPage, one, run } from "@socrates/lib";
 import type { RestContext } from "@socrates/contract/orpc";
 import type { ActivityMode } from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess } from "../services/members";
 import type { ClassroomPorts } from "./ports";
-import { requireUserOf, requireVerifiedOf } from "./ports";
+import { requireUserOf } from "./ports";
 import { z } from "zod";
 
 interface RosterMember {
@@ -48,7 +48,6 @@ interface CommunityImplementer {
     members: { handler(h: (options: { input: unknown }) => unknown): unknown };
     removeMember: { handler(h: (options: { input: unknown }) => unknown): unknown };
     activities: { handler(h: (options: { input: unknown }) => unknown): unknown };
-    events: { handler(h: (options: { input: unknown }) => unknown): unknown };
   };
 }
 
@@ -124,26 +123,9 @@ export function registerCommunity<I extends CommunityImplementer>(
     );
   });
 
-  const events = implementer.community.events.handler(async ({ input }) => {
-    const user = requireVerifiedOf(context);
-    const { id } = z.object({ id: z.string() }).parse(input);
-    const { classroom } = await classroomAccess(ports.db, id, user);
-    if (context.principal.kind !== "ok") fail(401, "unauthorized");
-    const principal: Principal = {
-      kind: "member",
-      userId: user.id,
-      version: context.principal.version,
-      expiresAt: context.principal.expiresAt,
-      grantedFor: classroom.id,
-      maySubmit: false,
-    };
-    return ports.classroomEvents.getByName(classroom.id).fetch(principalRequest(context.request, principal));
-  });
-
   return {
     members: members as ReturnType<I["community"]["members"]["handler"]>,
     removeMember: removeMember as ReturnType<I["community"]["removeMember"]["handler"]>,
     activities: activities as ReturnType<I["community"]["activities"]["handler"]>,
-    events: events as ReturnType<I["community"]["events"]["handler"]>,
   };
 }

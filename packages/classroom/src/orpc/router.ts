@@ -50,7 +50,6 @@ export function classroomRouter(ports: ClassroomPorts, context: RestContext) {
       members: community.members,
       removeMember: community.removeMember,
       activities: community.activities,
-      events: community.events,
       announcements: content.announcements,
       posts: {
         list: content.posts.list,
