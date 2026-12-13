@@ -1277,7 +1277,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     expect(firstPage).toHaveLength(51);
     expect(must(firstPage[1], "second row").textContent).toContain("Student 0999");
     expect(must(firstPage[1], "second row").textContent).toContain("ToneConfused");
-    expect(must(firstPage[2], "third row").textContent).not.toContain("Tone");
+    expect(must(firstPage[2], "third row").textContent).toContain("No tone yet");
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(within(table).queryByText("Student 0999")).toBeNull();
     await user.type(screen.getByRole("searchbox", { name: "Search students" }), "0842");
@@ -1430,6 +1430,24 @@ test("#620: each row shows when the student last spoke, measured against the sna
     expect(row("Idle Ike")).toContain("Spoke at");
     expect(row("Silent Sam")).toContain("No messages yet");
     expect(row("Syncing Sue")).not.toMatch(/Spoke|No messages yet/);
+  } finally {
+    dispose();
+  }
+});
+
+test("#621: tone labels are readable and students without a signal get an explicit empty state", async () => {
+  const { table, dispose } = await mountLiveRoster([
+    { ...liveStudent("a", "Classified Cal", "active", LIVE_ASOF, null), tone: "confused" },
+    liveStudent("b", "Pending Pat", "idle", "2026-11-23T00:55:00.000Z", null),
+    { ...liveStudent("c", "Silent Sam", "not_started", null, null), rounds: 0 },
+    { ...liveStudent("d", "Syncing Sue", "unknown", null, null), rounds: null },
+  ]);
+  try {
+    const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
+    expect(row("Classified Cal")).toContain("ToneConfused");
+    expect(row("Pending Pat")).toContain("No tone yet");
+    expect(row("Silent Sam")).toContain("No tone yet");
+    expect(row("Syncing Sue")).toContain("No tone yet");
   } finally {
     dispose();
   }

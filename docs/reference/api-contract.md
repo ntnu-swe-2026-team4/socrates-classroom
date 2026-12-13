@@ -467,7 +467,7 @@ stateDiagram-v2
 
 ### 6.2 即時面板（#73）
 
-`GET /api/activities/:id/live` → `ActivityLive`（`students[].kind` 為 `"member" | "guest"`，供老師即時辨識訪客身分）。只有該班 owner 的登入 session 可讀取。未登入回 401 `unauthorized`，帳號停用回 403 `account_disabled`，非 owner 回 403 `forbidden`，活動不存在回 404 `not_found`，`test` 活動回 409 `conflict`。回應採用 `Cache-Control: private, no-store`。
+`GET /api/activities/:id/live` → `ActivityLive`（`students[].kind` 為 `"member" | "guest"`，供老師即時辨識訪客身分）。只有該班 owner 的登入 session 可讀取。未登入回 401 `unauthorized`，帳號停用回 403 `account_disabled`，非 owner 回 403 `forbidden`，活動不存在回 404 `not_found`，`test` 活動回 409 `conflict`。回應採用 `Cache-Control: private, no-store`。回應僅含結構化的進度與語氣欄位，不攜帶學生對話原文（#621）。
 
 | 欄位         | 語意                                                                                                                                                              |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -487,7 +487,7 @@ stateDiagram-v2
 | `conclusionProposed`     | 模型是否已提議結束（取自 `conclusion_proposed` 事件）。提議後只進不退：學生沒按、繼續聊也維持 `true`；`concluded` 後也是 `true`。不影響 `status` 與排序，只供前端在非 `concluded` 的列加註。摘要未知為 `false`。                                                                                                                                                                                                                         |
 | `rounds`, `lastActiveAt` | 已 commit 的學生發言數、最後一次學生發言的 ISO 8601 timestamp。未發言時分別為 `0` 與 `null`，摘要未知時兩者為 `null`。                                                                                                                                                                                                                                                                                                                   |
 | `flags`                  | 每種類別保留最新一筆 `{id, type}`。ID 在同一 participant 內穩定。沒有已記錄的標記為 `[]`，摘要未知為 `null`。標記是供老師確認的訊號。                                                                                                                                                                                                                                                                                                    |
-| `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`。                                                                                                                                                                                                                                                                                                 |
+| `tone`                   | 最近一句學生發言的語氣：`engaged`、`neutral`、`confused`、`dismissive`，取自 avatar 的 emotion classifier。尚未分類或摘要未知為 `null`，面板在尚無訊號或未發言時以明確空狀態呈現（#621）。                                                                                                                                                                                                                                               |
 
 老師面板建議前景每 5 秒查詢一次。重新連線時載入完整 snapshot，收到 `status: 'finished'` 後可停止輪詢。實作採用 [D1 projection](../decisions/scale-design-v2.md#6-d13event-layer已落地之-d1-projection)。
 
