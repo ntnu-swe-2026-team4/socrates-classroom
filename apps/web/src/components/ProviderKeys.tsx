@@ -4,7 +4,7 @@ import type { TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "@/api";
-import { Card, cn, ConfirmDialog, POPUP_SURFACE } from "@/components/ui";
+import { Card, cn, ConfirmDialog, POPUP_SURFACE, Truncate } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useT } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
@@ -235,7 +235,7 @@ function ProviderSheet({
               </button>
               <ProviderIcon id={picked} className="h-6 w-6" />
               <h3 className="min-w-0 truncate font-serif text-[15px] text-ink">
-                {providers.find((entry) => entry.id === picked)?.name ?? picked}
+                <Truncate text={providers.find((entry) => entry.id === picked)?.name ?? picked} kind="title" />
               </h3>
             </>
           ) : (
@@ -327,7 +327,7 @@ function ProviderSheet({
                         >
                           <ProviderIcon id={entry.id} className="h-6 w-6 shrink-0" />
                           <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
-                            {entry.name}
+                            <Truncate text={entry.name} kind="title" />
                           </span>
                           {added ? (
                             <span title={t("settings_keys_added")} className="text-[14px] text-moss" aria-hidden>
@@ -568,7 +568,9 @@ function ProviderEditor({
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{modelRow.model}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
+                <Truncate text={modelRow.model} kind="title" />
+              </span>
               {editingLimit === modelRow.model ? (
                 <span className="flex items-center gap-1">
                   <input

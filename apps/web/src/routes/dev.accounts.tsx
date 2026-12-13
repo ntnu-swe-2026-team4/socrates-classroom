@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { api, ApiError, type DevAccount } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { DotField } from "@/components/DotField";
-import { Button, Card, PageHeader, cn } from "@/components/ui";
+import { Button, Card, PageHeader, cn, Truncate } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n";
 
 export const Route = createFileRoute("/dev/accounts")({ component: DevAccountsPage });
@@ -98,7 +98,9 @@ function DevAccountsPage() {
                             {t(ROLE_KEY[account.fixtureRole])}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-ink-faint">{account.email}</p>
+                        <p className="mt-0.5 truncate text-xs text-ink-faint">
+                          <Truncate text={account.email} kind="body" />
+                        </p>
                       </div>
                       <Button size="sm" disabled={login.isPending} onClick={() => login.mutate(account)}>
                         {busy ? t("dev_switching") : t("dev_switch")}

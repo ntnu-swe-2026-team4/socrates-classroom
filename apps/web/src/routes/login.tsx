@@ -10,7 +10,7 @@ import { ArrowLeft, Megaphone, X } from "lucide-react";
 import { api, ApiError, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
-import { cn, Spinner } from "@/components/ui";
+import { cn, Spinner, Truncate } from "@/components/ui";
 import { locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
@@ -189,7 +189,9 @@ function NoticeBar({ open, onToggle }: NoticeToggle) {
         <span className="shrink-0 font-dot">{t("notify_board")} ·</span>
         {latest ? (
           <>
-            <span className="min-w-0 truncate lg:flex-1">{latest.title}</span>
+            <span className="min-w-0 truncate lg:flex-1">
+              <Truncate text={latest.title} kind="title" />
+            </span>
             {items.length > 1 && (
               <button
                 type="button"
@@ -441,7 +443,7 @@ function LoginPage() {
                   <>
                     <i aria-hidden className="size-2 shrink-0 rounded-full bg-current" />
                     <span data-provider-label className="min-w-0 truncate">
-                      {label}
+                      <Truncate text={label} kind="body" />
                     </span>
                   </>
                 );

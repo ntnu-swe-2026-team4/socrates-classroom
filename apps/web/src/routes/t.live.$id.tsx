@@ -23,6 +23,7 @@ import {
   SectionTitle,
   Spinner,
   cn,
+  Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveBoard } from "@/components/LiveBoard";
@@ -213,9 +214,16 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
-                    {slot.concludedAt ? `${t("live_status_concluded")} · ` : ""}
-                    {slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance")}
-                    {slot.lastUtterance ? ` · ${slot.lastUtterance}` : ""}
+                    <Truncate
+                      text={[
+                        slot.concludedAt ? t("live_status_concluded") : null,
+                        slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance"),
+                        slot.lastUtterance,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      kind="body"
+                    />
                   </span>
                 </span>
                 <Link

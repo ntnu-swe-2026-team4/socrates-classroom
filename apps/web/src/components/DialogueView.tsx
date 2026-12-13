@@ -4,7 +4,7 @@ import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
-import { cn } from "@/components/ui";
+import { cn, Truncate } from "@/components/ui";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
@@ -36,7 +36,7 @@ export interface DialogueViewProps {
   userId: string;
   agent?: DialogueAgent;
   title: string;
-  subtitle?: ReactNode;
+  subtitle?: string;
   statement?: string;
   prompts?: string[];
   autoSend?: string;
@@ -251,8 +251,14 @@ export function DialogueView({
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper pr-3 pl-14 md:pl-2">
           <SidebarToggle />
           <div className="min-w-0 flex-1 pl-1">
-            <h1 className="truncate text-[14.5px] font-medium text-ink">{title}</h1>
-            {subtitle && <p className="truncate text-[11.5px] text-ink-soft">{subtitle}</p>}
+            <h1 className="truncate text-[14.5px] font-medium text-ink">
+              <Truncate text={title} kind="title" />
+            </h1>
+            {subtitle && (
+              <p className="truncate text-[11.5px] text-ink-soft">
+                <Truncate text={subtitle} kind="body" />
+              </p>
+            )}
           </div>
           {status && <span className="state-shimmer hidden text-[12px] sm:inline">{status}</span>}
           {busy && (
@@ -383,7 +389,11 @@ export function DialogueView({
             )}
             style={{ left: selection.x, top: selection.y }}
           >
-            {t("term_lookup")}「<span className="inline-block max-w-52 truncate align-middle">{selection.text}</span>」
+            {t("term_lookup")}「
+            <span className="inline-block max-w-52 truncate align-middle">
+              <Truncate text={selection.text} kind="body" />
+            </span>
+            」
           </button>
         )}
 
@@ -408,7 +418,7 @@ export function DialogueView({
                 role="alert"
                 className="truncate rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag"
               >
-                {t(VOICE_ERROR_KEY[voice.error])}
+                <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
               </p>
             )}
             {error && (
@@ -437,7 +447,9 @@ export function DialogueView({
               <Notice text={t("dlg_tts_skipped")} action={{ label: t("dlg_replay"), onClick: replay }} />
             )}
             {text.trimStart().startsWith("/") && !closed && ready && (
-              <p className="truncate px-4 text-[12.5px] text-ink-faint">{t("btw_slash_hint")}</p>
+              <p className="truncate px-4 text-[12.5px] text-ink-faint">
+                <Truncate text={t("btw_slash_hint")} kind="body" />
+              </p>
             )}
             {conclusion === "proposed" && !closed && ready && (
               <Notice

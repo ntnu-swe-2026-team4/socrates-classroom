@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { DotField } from "@/components/DotField";
-import { Button, Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader, Truncate } from "@/components/ui";
 import { apiLangOf, useFormatDate, useI18n, type MessageKey } from "@/i18n";
 
 export const Route = createFileRoute("/home")({
@@ -103,7 +103,7 @@ function HomePage() {
               <span className="block text-sm">{t("home_stat_chats")}</span>
               <b className="mt-1 block font-serif text-4xl font-medium text-ember">{chatList.length}</b>
               <span className="mt-1 block truncate text-xs text-ink-faint">
-                {chatList[0]?.title ?? t("chat_empty")}
+                <Truncate text={chatList[0]?.title ?? t("chat_empty")} kind="title" />
               </span>
               <StatCardHint label={t("home_go_chat")} />
             </Card>
@@ -125,7 +125,9 @@ function HomePage() {
                 params={{ chatId: chat.id }}
                 className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
               >
-                <span className="min-w-0 truncate text-sm">{chat.title}</span>
+                <span className="min-w-0 truncate text-sm">
+                  <Truncate text={chat.title} kind="title" />
+                </span>
                 <span className="shrink-0 text-xs text-ink-faint">{formatDate(chat.updatedAt)}</span>
               </Link>
             ))}
@@ -149,9 +151,11 @@ function HomePage() {
                 className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm">{room.name}</span>
+                  <span className="block truncate text-sm">
+                    <Truncate text={room.name} kind="title" />
+                  </span>
                   <span className="block truncate text-xs text-ink-faint">
-                    {room.current ? room.current.topicTitle : t("classroom_no_topic")}
+                    <Truncate text={room.current ? room.current.topicTitle : t("classroom_no_topic")} kind="title" />
                   </span>
                 </span>
                 {room.current && (

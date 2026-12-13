@@ -167,6 +167,7 @@ flowchart LR
 
 - 起底：shadcn chat primitives（MessageScroller／Message／Bubble）或 assistant-ui primitives；AI Elements 已併入 shadcn（2026-11-04 查證），不基於它新建
 - Motion 預算＝單次 message entrance＋caret＋頭像持續動畫，此外不加；全面 `prefers-reduced-motion`；View Transitions（92.9% 支援）不用於 LCP 敏感路由
+- 單行文字省略一律經 `Truncate`（`components/ui.tsx`，邏輯在 `lib/ellipsis.ts`），呼叫端保留 `truncate` class 負責版面、以 `kind` 區分 `title` 與 `body`。第一優先為 middle ellipsis（保留首尾）；首尾任一側少於 `ELLIPSIS_MIN_SIDE` 個 grapheme 時改用 fallback：`title` 省略後段、`body` 省略前段。CSS `text-overflow` 沒有 middle 值（2026-12-13 查證），寬度以 `ResizeObserver`＋`OffscreenCanvas` `measureText` 量測、以實際 DOM 寬度校正比例；完整原文保留在 DOM（`opacity-0`）供 screen reader、選取與 `title` tooltip 使用。原生 `<select>` 與含 rich content 的片段不適用，維持 CSS 省略
 
 ### 避免
 

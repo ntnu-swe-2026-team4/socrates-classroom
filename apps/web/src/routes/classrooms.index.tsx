@@ -9,7 +9,7 @@ import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { api, ApiError } from "@/api";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
-import { Button, Field, FormDialog, Input, PageHeader, cn } from "@/components/ui";
+import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
 import {
@@ -174,9 +174,11 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       className="group flex flex-col overflow-hidden comic-lift rounded-3xl border border-line bg-card hover:border-ember-deep"
     >
       <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-5 pt-5 pb-4">
-        <h3 className="truncate font-serif text-[19px] leading-snug text-ink">{room.name}</h3>
+        <h3 className="truncate font-serif text-[19px] leading-snug text-ink">
+          <Truncate text={room.name} kind="title" />
+        </h3>
         <p className="mt-0.5 truncate text-[12.5px] text-ink-soft">
-          {room.role === "teacher" ? t("classroom_you_teach") : room.teacherName}
+          <Truncate text={room.role === "teacher" ? t("classroom_you_teach") : room.teacherName} kind="body" />
         </p>
       </div>
       <div className="flex flex-1 flex-col px-5 pt-3 pb-4">

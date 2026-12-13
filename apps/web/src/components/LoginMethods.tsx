@@ -5,7 +5,7 @@ import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
-import { Button, Card, cn, ConfirmDialog, Field, Input } from "@/components/ui";
+import { Button, Card, cn, ConfirmDialog, Field, Input, Truncate } from "@/components/ui";
 import { useFormatDate, useT, type MessageKey, type Translate } from "@/i18n";
 
 const RETURN_TO = "/settings?section=account";
@@ -298,7 +298,7 @@ export function LoginMethods() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[13.5px] font-semibold text-ink">{t("identity_email")}</span>
                 <span className="truncate text-[12.5px] text-ink-soft">
-                  {email ? email.email : t("identity_not_linked")}
+                  <Truncate text={email ? email.email : t("identity_not_linked")} kind="body" />
                 </span>
               </div>
               {email && (
@@ -359,9 +359,14 @@ export function LoginMethods() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[13.5px] font-semibold text-ink">{t(PROVIDER_LABELS[provider])}</span>
                     <span className="truncate text-[12.5px] text-ink-soft">
-                      {identity
-                        ? (identity.email ?? t("identity_linked_at", { date: formatDate(identity.linkedAt) }))
-                        : t("identity_not_linked")}
+                      <Truncate
+                        text={
+                          identity
+                            ? (identity.email ?? t("identity_linked_at", { date: formatDate(identity.linkedAt) }))
+                            : t("identity_not_linked")
+                        }
+                        kind="body"
+                      />
                     </span>
                   </div>
                   {identity ? (
