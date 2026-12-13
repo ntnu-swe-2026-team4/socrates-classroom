@@ -157,6 +157,24 @@ it("restricts classroom announcements and hides test activities from students", 
   );
 });
 
+it("content DELETE routes refuse unauthenticated callers before touching classroom data", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Guarded deletes", topicId);
+  const student = await registerStudent(code, "Delete guard author");
+  const post = idSchema.parse(
+    await (await request(`/classrooms/${classroomId}/posts`, student.cookie, "POST", { body: "stay" })).json(),
+  );
+  const announcement = idSchema.parse(
+    await (await request(`/classrooms/${classroomId}/announcements`, owner, "POST", { body: "stay" })).json(),
+  );
+
+  expect((await request(`/classrooms/${classroomId}/posts/${post.id}`, "", "DELETE")).status).toBe(401);
+  expect((await request(`/classrooms/${classroomId}/announcements/${announcement.id}`, "", "DELETE")).status).toBe(401);
+  expect(await one(env.DB, "SELECT id FROM classroom_posts WHERE id = $id", { id: post.id })).not.toBeNull();
+  expect(
+    await one(env.DB, "SELECT id FROM classroom_announcements WHERE id = $id", { id: announcement.id }),
+  ).not.toBeNull();
+});
+
 it("paginates root posts, deduplicates creates, and cascades replies", async () => {
   const { classroomId, code } = await classroomWithActivity(owner, "Discussion", topicId);
   const student = await registerStudent(code, "Discussion author");

@@ -168,7 +168,7 @@ export function communityContentRoutes() {
     .post("/classrooms/:id/announcements", guardUser(), validateJson(ClassroomContentInputSchema), (c) =>
       createContent(c, c.req.param("id"), "announcements", c.req.valid("json").body),
     )
-    .delete("/classrooms/:id/announcements/:itemId", (c) =>
+    .delete("/classrooms/:id/announcements/:itemId", guardUser(), (c) =>
       deleteContent(c, c.req.param("id"), "announcements", c.req.param("itemId")),
     )
     .get("/classrooms/:id/posts", guardUser(), validateQuery(ClassroomPageQuerySchema), (c) =>
@@ -177,7 +177,9 @@ export function communityContentRoutes() {
     .post("/classrooms/:id/posts", guardUser(), validateJson(ClassroomContentInputSchema), (c) =>
       createContent(c, c.req.param("id"), "posts", c.req.valid("json").body),
     )
-    .delete("/classrooms/:id/posts/:postId", (c) => deleteContent(c, c.req.param("id"), "posts", c.req.param("postId")))
+    .delete("/classrooms/:id/posts/:postId", guardUser(), (c) =>
+      deleteContent(c, c.req.param("id"), "posts", c.req.param("postId")),
+    )
     .get("/classrooms/:id/posts/:postId/replies", guardUser(), validateQuery(ClassroomPageQuerySchema), (c) =>
       listContent(c, c.req.param("id"), "posts", c.req.valid("query"), c.req.param("postId")),
     )
