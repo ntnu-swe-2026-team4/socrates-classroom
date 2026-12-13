@@ -63,7 +63,7 @@
 - **語音模型（2026-11-05 官方目錄查證；TTS 於 2026-11-27 重新查證）**：
   - STT：`@cf/openai/whisper-large-v3-turbo`（ZDR yes、$0.000513/audio-min）；binding 輸入＝base64 字串（schema `audio: string｜{body,contentType}`）
   - TTS：`xai/grok-tts`（[`providers.config.yaml`](../../apps/server/providers.config.yaml) `voice.tts`）。third-party 模型，經 AI Gateway 走 Unified Billing：Cloudflare 代管 xAI 憑證、從 credits 扣款；`env.AI.run` 未指定 gateway 時走 `default`。模型頁標「Zero data retention: Yes」，**$0.000015/字元**，條款為 xAI Terms of Service
-    - binding 輸入（物件直接傳，不包 `input`）：`text`（1 至 15000 字）＋`language`（**必填**，BCP-47 或 `auto`；官方列 20 種語言加 `auto`，含 `zh`、`en`、`es-MX`、`es-ES`，沒有單獨的 `es`；schema 未設 enum）＋`voice_id`（預設 `eve`，內建 eve/ara/rex/sal/leo；[`routes/voice.ts`](../../packages/dialogue/src/routes/voice.ts) 固定用 `rex`）；`output_format` 預設 MP3 24 kHz／128 kbps
+    - binding 輸入（物件直接傳，不包 `input`）：`text`（1 至 15000 字）＋`language`（**必填**，BCP-47 或 `auto`；官方列 20 種語言加 `auto`，含 `zh`、`en`、`es-MX`、`es-ES`，沒有單獨的 `es`；schema 未設 enum）＋`voice_id`（預設 `eve`，內建 eve/ara/rex/sal/leo；[`orpc/voice.ts`](../../packages/dialogue/src/orpc/voice.ts) 固定用 `rex`）；`output_format` 預設 MP3 24 kHz／128 kbps
     - 回傳：`env.AI.run` 回傳值的 `.result.audio`（模型頁範例形狀；output schema 列為 `audio`）＝presigned R2 URL（MIME 依 codec），server 端 fetch 後串流給前端，不再是 base64
     - ZDR 範圍：Unified Billing 文件明文 ZDR 只適用 Cloudflare 代管憑證的請求，不適用 BYOK，也**不控制 AI Gateway logging**；`default` gateway 本身的 ZDR 設定是否開啟**未查證**（見待辦）
   - `@cf/myshell-ai/melotts`（**已下架**，#119 之前的 TTS）：Cloudflare 2026-11-05 changelog 宣布下架，原訂 2026-11-15，延至 **2026-11-20**，之後回 HTTP 410（error 5028），官方建議替代為 `@cf/deepgram/aura-2-en`。#119（2026-11-10，`7dd074d6`）提前改用 grok-tts，commit 另記 melotts 的 zh 輸出是英語口音的亂碼。舊介面留紀錄：參數 `prompt`＋`lang`，回 base64 WAV
@@ -151,7 +151,7 @@
 
 - `dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）已退役：session model 設為 group model，路由在 stream 內
 - `packages/agent/src/agents/profiles.ts` 的 `runProfile` routing 段已退役：configure group model → submit，不碰 gateway
-- `packages/dialogue/src/routes/voice.ts`、`packages/dialogue/src/extensions/avatar` 與 `packages/dialogue/src/extensions/judgment` 均已走 `endpoint.oneShot`（`voice` 以 `sharedEndpoint` per-env 共享）
+- `packages/dialogue/src/orpc/voice.ts`、`packages/dialogue/src/extensions/avatar` 與 `packages/dialogue/src/extensions/judgment` 均已走 `endpoint.oneShot`（`voice` 以 `sharedEndpoint` per-env 共享）
 - 退役檔案：舊 `pi/models.ts`（assembly 進 `packages/gateway/src/endpoint/`）、舊 `usage` extension（記帳進 stream `done` 事件）、`keyedCredentialStore`／`adminCredentialStore`／`workersAuthContext`（ports 與 per-attempt `options.apiKey` 取代）
 
 ## 10. 設定與運維
