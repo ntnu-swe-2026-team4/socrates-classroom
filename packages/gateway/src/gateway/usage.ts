@@ -6,7 +6,8 @@ import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
 import { userProfileOf } from "@socrates/lib/rows";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
-import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./quota-alerts";
+import { claimQuotaThresholds, type QuotaAnnounceOutcome } from "./quota-alerts";
+import { isQuotaWindowKind, quotaWindowOf, type QuotaWindowKind } from "./quota-window";
 
 export interface UsageSample {
   provider: string;
@@ -71,9 +72,9 @@ async function announce(
 
 export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, sample: UsageSample): Promise<void> {
   if (!teacherId) return;
-  const key = await one<{ monthly_quota_usd: number | null }>(
+  const key = await one<{ monthly_quota_usd: number | null; quota_window: string }>(
     env.DB,
-    "SELECT monthly_quota_usd FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+    "SELECT monthly_quota_usd, quota_window FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
     { uid: teacherId, pid: sample.provider },
   );
   if (!key) return;
@@ -97,13 +98,13 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
   );
   const quota = key.monthly_quota_usd;
   if (quota === null || quota <= 0) return;
-  const { start, label } = monthWindow();
+  const window = quotaWindowOf(windowKindOf(key.quota_window));
   const spendRow = await one<{ spend: number }>(
     env.DB,
     `SELECT COALESCE(SUM(cost_usd), 0) AS spend
      FROM teacher_key_usage
      WHERE user_id = $uid AND provider_id = $pid AND created_at >= $start`,
-    { uid: teacherId, pid: sample.provider, start },
+    { uid: teacherId, pid: sample.provider, start: window.start },
   );
   const spend = spendRow?.spend ?? 0;
   await claimQuotaThresholds(
@@ -112,8 +113,13 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
     { user_id: teacherId, provider_id: sample.provider },
     spend,
     quota,
-    async (threshold) => announce(env, teacherId, sample.provider, label, threshold, spend, quota),
+    window.label,
+    async (threshold) => announce(env, teacherId, sample.provider, window.label, threshold, spend, quota),
   );
+}
+
+function windowKindOf(value: string): QuotaWindowKind {
+  return isQuotaWindowKind(value) ? value : "monthly";
 }
 
 async function announceAdmin(
@@ -155,9 +161,9 @@ export async function recordKeyedUsage(
 }
 
 export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: UsageSample): Promise<void> {
-  const key = await one<{ provider_id: string; monthly_quota_usd: number | null }>(
+  const key = await one<{ provider_id: string; monthly_quota_usd: number | null; quota_window: string }>(
     env.DB,
-    "SELECT provider_id, monthly_quota_usd FROM admin_keys WHERE id = $id",
+    "SELECT provider_id, monthly_quota_usd, quota_window FROM admin_keys WHERE id = $id",
     { id: adminKeyId },
   );
   if (!key) return;
@@ -181,16 +187,22 @@ export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: 
   );
   const quota = key.monthly_quota_usd;
   if (quota === null || quota <= 0) return;
-  const { start } = monthWindow();
+  const window = quotaWindowOf(windowKindOf(key.quota_window));
   const spendRow = await one<{ spend: number }>(
     env.DB,
     `SELECT COALESCE(SUM(cost_usd), 0) AS spend
      FROM admin_key_usage
      WHERE admin_key_id = $id AND created_at >= $start`,
-    { id: adminKeyId, start },
+    { id: adminKeyId, start: window.start },
   );
   const spend = spendRow?.spend ?? 0;
-  await claimQuotaThresholds(env.DB, "admin_quota_alerts", { admin_key_id: adminKeyId }, spend, quota, (threshold) =>
-    announceAdmin(env, key.provider_id, threshold, spend, quota),
+  await claimQuotaThresholds(
+    env.DB,
+    "admin_quota_alerts",
+    { admin_key_id: adminKeyId },
+    spend,
+    quota,
+    window.label,
+    (threshold) => announceAdmin(env, key.provider_id, threshold, spend, quota),
   );
 }

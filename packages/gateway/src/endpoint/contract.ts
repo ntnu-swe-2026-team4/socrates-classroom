@@ -29,6 +29,8 @@ export interface LlmKeyedMember extends LlmGroupMember {
   readonly maxConcurrency: number;
   readonly providerMaxConcurrency: number | null;
   readonly priority: number;
+  readonly rpmLimit: number | null;
+  readonly estimatedCostUsd: number;
 }
 
 export interface LlmOneShotModels {
@@ -79,6 +81,8 @@ export interface LlmLedgerCandidate {
   readonly key: LlmGroupMember;
   readonly maxConcurrency: number;
   readonly providerMaxConcurrency: number | null;
+  readonly rpmLimit: number | null;
+  readonly estimatedCostUsd: number;
 }
 
 export interface LlmLedgerCooldown {
@@ -90,6 +94,7 @@ export interface LlmLedgerCooldown {
 export interface LlmLedgerShard {
   reserve(candidates: LlmLedgerCandidate[], leaseTtlMs: number): Promise<{ index: number; lease: string } | null>;
   admit(candidates: LlmLedgerCandidate[]): Promise<boolean[]>;
+  reservesOf(credential: string): Promise<Record<string, number>>;
   release(lease: string): Promise<void>;
   settle(lease: string, verdict: LlmVerdict, retryAfterMs?: number | null): Promise<void>;
   health(teacherId: string | null): Promise<LlmLedgerCooldown[]>;

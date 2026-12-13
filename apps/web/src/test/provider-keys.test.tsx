@@ -18,6 +18,7 @@ const calls = vi.hoisted(() => ({
   putTeacherKeyMonthlyQuota: vi.fn().mockResolvedValue({
     provider: "openrouter",
     monthlyQuotaUsd: null,
+    quotaWindow: "monthly",
   }),
   listTeacherKeys: vi.fn(),
   upsertTeacherKey: vi.fn(),
@@ -62,11 +63,12 @@ const fixture: TeacherKeyStatus = {
   last4: "abcd",
   maxConcurrency: null,
   monthlyQuotaUsd: null,
+  quotaWindow: "monthly",
   monthCostUsd: 0,
   monthTokens: 0,
   sortOrder: 0,
   updatedAt: "2026-11-20T00:00:00.000Z",
-  models: [{ model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 }],
+  models: [{ model: "z-ai/glm-4.7-flash", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 0 }],
 };
 
 const keyOf = (provider: string, sortOrder: number): TeacherKeyStatus => ({
@@ -368,8 +370,8 @@ test("model entries reorder through the same handle semantics", async () => {
     {
       ...fixture,
       models: [
-        { model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 },
-        { model: "z-ai/glm-4.6", maxConcurrency: null, sortOrder: 1 },
+        { model: "z-ai/glm-4.7-flash", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 0 },
+        { model: "z-ai/glm-4.6", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 1 },
       ],
     },
   ]);

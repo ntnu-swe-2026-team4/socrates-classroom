@@ -7,7 +7,11 @@ export interface LedgerCandidate {
   key: LedgerKey;
   maxConcurrency: number;
   providerMaxConcurrency?: number | null;
+  rpmLimit?: number | null;
+  estimatedCostUsd?: number;
 }
+
+export const RPM_WINDOW_MS = 60_000;
 
 export interface LedgerReservation {
   index: number;
@@ -95,6 +99,8 @@ export class GatewayLedger {
   readonly #ledger = new Map<string, LedgerEntry>();
   readonly #inFlight = new Map<string, number>();
   readonly #providerInFlight = new Map<string, number>();
+  readonly #minuteStarts = new Map<string, number[]>();
+  readonly #reserves = new Map<string, Map<string, number>>();
 
   #key(key: LedgerKey): string {
     return ledgerKeyOf(key);
@@ -132,11 +138,14 @@ export class GatewayLedger {
     this.#ledger.set(this.#key(key), entry);
   }
 
-  begin(key: LedgerKey): void {
+  begin(key: LedgerKey, now = Date.now()): void {
     const id = this.#key(key);
     this.#inFlight.set(id, (this.#inFlight.get(id) ?? 0) + 1);
     const pid = this.#providerKey(key);
     this.#providerInFlight.set(pid, (this.#providerInFlight.get(pid) ?? 0) + 1);
+    const starts = (this.#minuteStarts.get(id) ?? []).filter((at) => now - at < RPM_WINDOW_MS);
+    starts.push(now);
+    this.#minuteStarts.set(id, starts);
   }
 
   end(key: LedgerKey): void {
@@ -173,11 +182,44 @@ export class GatewayLedger {
     this.#ledger.set(id, { ...emptyEntry(), cooldown });
   }
 
-  hasRoom(entry: { maxConcurrency: number; providerMaxConcurrency?: number | null }, key: LedgerKey): boolean {
-    if (this.inCooldown(key)) return false;
-    if (this.inFlight(key) >= entry.maxConcurrency) return false;
-    if (entry.providerMaxConcurrency != null && this.inFlightProvider(key) >= entry.providerMaxConcurrency) {
+  reserveCost(key: LedgerKey, estimatedCostUsd: number): void {
+    if (!(estimatedCostUsd > 0)) return;
+    const inner = this.#reserves.get(key.credential) ?? new Map<string, number>();
+    const leg = `${key.provider}|${key.model}`;
+    inner.set(leg, (inner.get(leg) ?? 0) + estimatedCostUsd);
+    this.#reserves.set(key.credential, inner);
+  }
+
+  releaseCost(key: LedgerKey, estimatedCostUsd: number): void {
+    if (!(estimatedCostUsd > 0)) return;
+    const inner = this.#reserves.get(key.credential);
+    if (!inner) return;
+    const leg = `${key.provider}|${key.model}`;
+    const next = Math.max(0, (inner.get(leg) ?? 0) - estimatedCostUsd);
+    if (next === 0) inner.delete(leg);
+    else inner.set(leg, next);
+    if (inner.size === 0) this.#reserves.delete(key.credential);
+  }
+
+  reserveOf(key: LedgerKey): number {
+    return this.#reserves.get(key.credential)?.get(`${key.provider}|${key.model}`) ?? 0;
+  }
+
+  reserveReport(credential: string): Record<string, number> {
+    const inner = this.#reserves.get(credential);
+    return inner ? Object.fromEntries(inner) : {};
+  }
+
+  hasRoom(candidate: LedgerCandidate, key: LedgerKey, now = Date.now()): boolean {
+    if (this.inCooldown(key, now)) return false;
+    if (this.inFlight(key) >= candidate.maxConcurrency) return false;
+    if (candidate.providerMaxConcurrency != null && this.inFlightProvider(key) >= candidate.providerMaxConcurrency) {
       return false;
+    }
+    const rpmLimit = candidate.rpmLimit ?? null;
+    if (rpmLimit !== null) {
+      const starts = (this.#minuteStarts.get(this.#key(key)) ?? []).filter((at) => now - at < RPM_WINDOW_MS);
+      if (starts.length >= rpmLimit) return false;
     }
     return true;
   }
