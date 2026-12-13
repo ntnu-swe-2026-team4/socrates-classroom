@@ -1,4 +1,4 @@
-import { CHAT_PROJECTOR_VERSION, VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { CHAT_PROJECTOR_VERSION, VIOLATION_TYPES, stripDiagramBlocks, type ViolationType } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
 
 export interface StoredMessage {
@@ -33,7 +33,8 @@ export function transcriptOfEventRows(rows: readonly EventRow[]): StoredTranscri
   const violations: StoredViolation[] = [];
   for (const row of rows) {
     if (row.kind === "message" && (row.role === "user" || row.role === "assistant")) {
-      messages.push({ role: row.role, turn: row.turn, text: row.text ?? "" });
+      const text = row.role === "assistant" ? stripDiagramBlocks(row.text ?? "") : (row.text ?? "");
+      messages.push({ role: row.role, turn: row.turn, text });
     } else if (row.kind === "violation") {
       violations.push({
         turn: row.turn,
