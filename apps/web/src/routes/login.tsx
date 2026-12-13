@@ -325,13 +325,14 @@ function LoginPage() {
         <div className="relative flex flex-wrap items-center gap-3 max-lg:has-[[data-notice-center]]:pr-13">
           <Link
             to="/"
+            aria-label={t("brand_name")}
             title={t("login_back_to_story")}
             className={cn(BOX, "inline-flex h-10 items-center bg-comic-paper", FOCUS)}
           >
             <span className="flex h-full w-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
               {t("app_mark")}
             </span>
-            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[375px]:hidden">
+            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[376px]:hidden">
               {t("brand_name")}
             </span>
           </Link>
