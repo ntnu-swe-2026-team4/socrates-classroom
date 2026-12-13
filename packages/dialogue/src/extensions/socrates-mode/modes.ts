@@ -100,19 +100,6 @@ export function modeSkillReply(mode: SocraticMode, lang: Lang): string {
   return [MODE_SKILLS[mode][lang], "", modeMenu(lang, mode)].join("\n");
 }
 
-export function modeAnnotation(mode: SocraticMode, lang: Lang): string {
-  const reload = {
-    zh: `需要完整指示時，用 set_mode 宣告 ${mode} 重新載入。`,
-    en: `To reload the full instructions, declare ${mode} with set_mode.`,
-    es: `Para recargar las instrucciones completas, declara ${mode} con set_mode.`,
-  }[lang];
-  return {
-    zh: `〔當前模式：${MODE_TITLES[mode][lang]}。${reload}〕`,
-    en: `[Current mode: ${MODE_TITLES[mode][lang]}. ${reload}]`,
-    es: `[Modo actual: ${MODE_TITLES[mode][lang]}. ${reload}]`,
-  }[lang];
-}
-
 export function currentModeOf(messages: readonly Message[]): SocraticMode | null {
   for (let at = messages.length - 1; at >= 0; at -= 1) {
     const message = messages[at];
@@ -128,19 +115,42 @@ export function currentModeOf(messages: readonly Message[]): SocraticMode | null
   return null;
 }
 
-type TextContent = { type: "text"; text: string };
+function modeOfCall(messages: readonly Message[], callId: string): SocraticMode | null {
+  for (const message of messages) {
+    if (message?.role !== "assistant") continue;
+    for (const part of message.content) {
+      if (part.type === "toolCall" && part.id === callId && isSocraticMode(part.arguments.mode)) {
+        return part.arguments.mode;
+      }
+    }
+  }
+  return null;
+}
 
-export function withModeNoteOnLastStudentMessage(messages: readonly Message[], lang: Lang): readonly Message[] {
-  const mode = currentModeOf(messages);
-  if (!mode) return messages;
-  const note = modeAnnotation(mode, lang);
-  let index = messages.length - 1;
-  while (index >= 0 && messages[index]?.role !== "user") index -= 1;
-  const last = messages[index];
-  if (last?.role !== "user") return messages;
-  const content =
-    typeof last.content === "string"
-      ? `${last.content}\n\n${note}`
-      : [...last.content, { type: "text" as const, text: note } satisfies TextContent];
-  return messages.map((message, at) => (at === index ? { ...last, content } : message));
+const SKILL_WITHDRAWN_LINES: Record<Lang, (title: string) => string> = {
+  zh: (title) => `〔${title} 的完整指示已抽離；需要時用 set_mode 重新宣告載入〕`,
+  en: (title) =>
+    `[The full instructions of ${title} have been withdrawn; declare it again with set_mode to reload them.]`,
+  es: (title) =>
+    `[Las instrucciones completas de ${title} se han retirado; decláralo de nuevo con set_mode para recargarlas.]`,
+};
+
+export function extractModeSkillHistory(messages: readonly Message[], lang: Lang): readonly Message[] {
+  let keepId: string | null = null;
+  for (let at = messages.length - 1; at >= 0; at -= 1) {
+    const message = messages[at];
+    if (message?.role === "toolResult" && message.toolName === SET_MODE_TOOL_NAME) {
+      keepId = message.toolCallId;
+      break;
+    }
+  }
+  if (!keepId) return messages;
+  return messages.map((message) => {
+    if (message?.role !== "toolResult" || message.toolName !== SET_MODE_TOOL_NAME || message.toolCallId === keepId) {
+      return message;
+    }
+    const mode = modeOfCall(messages, message.toolCallId);
+    const title = mode ? MODE_TITLES[mode][lang] : "?";
+    return { ...message, content: [{ type: "text" as const, text: SKILL_WITHDRAWN_LINES[lang](title) }] };
+  });
 }
