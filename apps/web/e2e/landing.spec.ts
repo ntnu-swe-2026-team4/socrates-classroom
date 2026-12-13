@@ -1,5 +1,5 @@
 import { goto } from "./utils/navigate";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { LANGS, translate, type Locale } from "../src/i18n/index.ts";
 import { LANG_SHORT, locales, uiText, uiTextIn } from "./utils/i18n";
 
@@ -73,6 +73,96 @@ test("hero CTAs stay inside the 390px viewport (#809)", async ({ page }) => {
   if (!box) throw new Error("hero CTA rendered without a bounding box");
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
+const VISIBLE_FOCUS = { style: "solid", width: "2px", transparent: false, inViewport: true };
+const WCAG_NON_TEXT_CONTRAST_MIN = 3;
+
+async function expectVisibleFocus(page: Page, control: Locator): Promise<void> {
+  await expect(control).toBeFocused();
+  await expect(control).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        if (!(el instanceof HTMLElement)) return null;
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return {
+          style: style.outlineStyle,
+          width: style.outlineWidth,
+          transparent: style.outlineColor === "transparent" || style.outlineColor === "rgba(0, 0, 0, 0)",
+          inViewport:
+            rect.width > 0 &&
+            rect.height > 0 &&
+            rect.top < window.innerHeight &&
+            rect.bottom > 0 &&
+            rect.left < window.innerWidth &&
+            rect.right > 0,
+        };
+      }),
+    )
+    .toEqual(VISIBLE_FOCUS);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const rgb = (color: string): [number, number, number] | null => {
+          const match = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,]+\/?[\s,]*([\d.]+%?))?\s*\)/.exec(color);
+          if (!match) return null;
+          const alpha = match[4];
+          if (alpha?.endsWith("%") && Number(alpha.slice(0, -1)) < 100) return null;
+          if (alpha && !alpha.endsWith("%") && Number(alpha) < 1) return null;
+          return [Number(match[1]), Number(match[2]), Number(match[3])];
+        };
+        const luminance = ([r, g, b]: [number, number, number]): number => {
+          const linear = (value: number) => {
+            const srgb = value / 255;
+            return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+        };
+        const el = document.activeElement;
+        if (!(el instanceof HTMLElement)) return null;
+        const ring = rgb(getComputedStyle(el).outlineColor);
+        if (!ring) return null;
+        let node = el.parentElement;
+        let surface: [number, number, number] | null = null;
+        while (node instanceof HTMLElement && !surface) {
+          surface = rgb(getComputedStyle(node).backgroundColor);
+          node = node.parentElement;
+        }
+        if (!surface) return null;
+        const ringLuminance = luminance(ring);
+        const surfaceLuminance = luminance(surface);
+        const [lighter, darker] =
+          ringLuminance >= surfaceLuminance ? [ringLuminance, surfaceLuminance] : [surfaceLuminance, ringLuminance];
+        return (lighter + 0.05) / (darker + 0.05);
+      }),
+    )
+    .toBeGreaterThanOrEqual(WCAG_NON_TEXT_CONTRAST_MIN);
+}
+
+test("keyboard Tab reaches every vermilion CTA control with a visible focus ring (#748)", async ({ page }) => {
+  await goto(page, "/");
+  const ctaTry = page.locator("a[data-landing='cta-try']");
+  const ctaStart = page.locator("button[data-landing='cta-start']");
+  const ctaCode = page.locator("input[data-landing='cta-code']");
+  const ctaGo = page.locator("button[data-landing='cta-go']");
+
+  for (let stops = 0; stops < 100; stops++) {
+    if (await ctaTry.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(ctaTry).toBeFocused();
+
+  await expectVisibleFocus(page, ctaTry);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaStart);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaCode);
+  await ctaCode.fill("demo-phil");
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaGo);
 });
 
 test("every locale keeps the guest trial copy on the landing end panel", async ({ page }) => {
