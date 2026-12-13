@@ -35,7 +35,7 @@
     "changelog:notes": "node scripts/changelog.ts notes"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "biome-plugin-tanstack-query": "^1.1.1",
     "turbo": "2.11.13"
   }

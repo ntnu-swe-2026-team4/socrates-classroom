@@ -13,17 +13,18 @@ import { ApiError, api } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
+import { TopicTranslationNotice } from "./TopicTranslationNotice";
 
-export function useClassroomTopics(classroomId: string | null) {
+export function useClassroomTopics(classroomId: string | null, previewLang?: Lang) {
   const { locale } = useI18n();
-  return useQuery(classroomTopicsOptions(classroomId, apiLangOf(locale)));
+  return useQuery(classroomTopicsOptions(classroomId, previewLang ?? apiLangOf(locale)));
 }
 
 function invalidateTopics(queryClient: ReturnType<typeof useQueryClient>, classroomId: string) {
   return queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
 }
 
-function TopicLanguageSelect({
+export function TopicLanguageSelect({
   label,
   lang,
   onChange,
@@ -32,7 +33,7 @@ function TopicLanguageSelect({
   label: string;
   lang: Lang;
   onChange: (lang: Lang) => void;
-  disabled: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Field label={label}>
@@ -86,6 +87,7 @@ export function TopicPicker({
           >
             {topic.statement}
           </span>
+          {topic.translationStatus && <TopicTranslationNotice status={topic.translationStatus} />}
         </button>
       ))}
     </div>
@@ -305,7 +307,10 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             <div className="flex flex-col gap-1">
               {(system.data ?? []).map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <span className="min-w-0 flex-1 truncate font-serif text-[14px] text-ink">{topic.title}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <TopicTranslationNotice status={topic.translationStatus} />
+                  </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
                     {t("setup_topic_add")}
                   </Button>
@@ -335,7 +340,10 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
               </select>
               {otherTopics.data?.map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <span className="min-w-0 flex-1 truncate font-serif text-[14px] text-ink">{topic.title}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <TopicTranslationNotice status={topic.translationStatus} />
+                  </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
                     {t("setup_topic_add")}
                   </Button>

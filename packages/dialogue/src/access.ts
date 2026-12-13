@@ -1,14 +1,6 @@
 import type { Db } from "@socrates/lib";
 import { all, one } from "@socrates/lib";
 
-/**
- * WebSocket-upgrade authorization for the dialogue DOs, consumed by the edge
- * Worker before a principal is injected. The DOs themselves never re-run these
- * queries: mid-connection revocation is pushed from the revocation sites via
- * `disconnectMember`.
- */
-
-/** A member (or the classroom's teacher) may open the activity chat thread. */
 export async function chatThreadPermits(
   db: Db,
   activityId: string,

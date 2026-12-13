@@ -237,9 +237,6 @@ describe("teacher usage recording and quota alerts", () => {
     expect(await pendingThresholds("u_qa8")).toEqual([60]);
   });
 
-  // A pending (undeliverable) claim is the steady state while the email path stays unconfigured:
-  // the claim check must be read-first, or every keyed turn pays a doomed INSERT OR IGNORE plus
-  // a steal UPDATE per crossed threshold forever (#591 hot loop).
   it("a fresh pending claim costs zero quota-alert writes per request", async () => {
     await seedTeacher("u_qa15", 0.1, "qa15@example.com");
     const { SEND_EMAIL: _omitted, ...withoutBinding } = env;
@@ -321,8 +318,6 @@ describe("teacher usage recording and quota alerts", () => {
     expect(await monthSpend("u_qa12")).toBeCloseTo(0.12, 6);
   });
 
-  // The claim lease can expire while an announce is still in flight (slow send, D1 hiccup);
-  // the stolen claim must stay the winner: a late announcer owns nothing anymore.
   it("a late failed announce cannot delete a claim stolen mid-send; the new owner's sent state survives", async () => {
     await seedTeacher("u_qa13", 0.1, "qa13@example.com");
     let stolen = false;
