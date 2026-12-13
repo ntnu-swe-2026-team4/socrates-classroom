@@ -1,6 +1,5 @@
 import { isContractProcedure } from "@orpc/contract";
 import { describe, expect, it } from "vitest";
-import { HTTP_ROUTES } from "../src/http-manifest";
 import { appContract, isRestMeta } from "../src/orpc/index";
 
 interface CollectedProcedure {
@@ -59,23 +58,6 @@ describe("oRPC appContract invariants", () => {
       if (outType === "unknown" || outType === "any") weak.push(`${proc.path}.output (${outType})`);
     }
     expect(weak).toEqual([]);
-  });
-
-  it("matches HTTP_ROUTES auth level for every procedure", () => {
-    const manifestByKey = new Map(HTTP_ROUTES.map((route) => [`${route.method.toUpperCase()} ${route.path}`, route]));
-    const mismatches: string[] = [];
-    for (const proc of procedures) {
-      const key = `${proc.method} ${proc.routePath}`;
-      const manifest = manifestByKey.get(key);
-      if (!manifest) {
-        mismatches.push(`${proc.path} (${key}) missing from HTTP_ROUTES`);
-        continue;
-      }
-      if (!isRestMeta(proc.meta) || proc.meta.auth !== manifest.auth) {
-        mismatches.push(`${proc.path} (${key}): contract auth != manifest auth (${manifest.auth})`);
-      }
-    }
-    expect(mismatches).toEqual([]);
   });
 
   it("has no duplicate HTTP method + path pairs across procedures", () => {

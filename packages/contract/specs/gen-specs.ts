@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
-import { HTTP_ROUTES, HTTP_TAGS, SPEC_COMPONENT_SCHEMAS, type HttpRoute } from "../src/http-manifest";
+import { buildOpenapi } from "../src/orpc/spec";
 import {
   SOCRATES_WS_PROTOCOL,
   WS_ERROR_CODES,
@@ -22,10 +22,6 @@ const ASYNCAPI_PATH = resolve(REPO_ROOT, "docs/reference/asyncapi.json");
 type JsonSchema = Record<string, unknown>;
 
 const COMPONENT_PREFIX = "#/components/schemas/";
-
-const NAME_BY_SCHEMA = new Map<z.ZodType, string>(
-  Object.entries(SPEC_COMPONENT_SCHEMAS).map(([name, schema]) => [schema as z.ZodType, name]),
-);
 
 const PLACEHOLDER_SCHEMAS = new Map<z.ZodType, JsonSchema>();
 
@@ -86,7 +82,7 @@ PLACEHOLDER_SCHEMAS.set(WsEntriesValueSchema, pageSchema);
 PLACEHOLDER_SCHEMAS.set(WsConversationViewSchema, conversationViewSchema);
 PLACEHOLDER_SCHEMAS.set(WsOpSchema, wsOpSchema);
 
-function toJSONSchema(schema: z.ZodType, isRoot: boolean): JsonSchema {
+function toJSONSchema(schema: z.ZodType, _isRoot: boolean): JsonSchema {
   const replace = (node: JsonSchema, replacement: JsonSchema) => {
     for (const key of Object.keys(node)) delete node[key];
     Object.assign(node, replacement);
@@ -94,14 +90,9 @@ function toJSONSchema(schema: z.ZodType, isRoot: boolean): JsonSchema {
   const out = z.toJSONSchema(schema, {
     io: "output",
     unrepresentable: "any",
-    override: (ctx) => {
-      if (isRoot && ctx.zodSchema === schema) return;
-      const name = NAME_BY_SCHEMA.get(ctx.zodSchema as z.ZodType);
-      if (name) replace(ctx.jsonSchema, { $ref: `${COMPONENT_PREFIX}${name}` });
-      else {
-        const placeholder = PLACEHOLDER_SCHEMAS.get(ctx.zodSchema as z.ZodType);
-        if (placeholder) replace(ctx.jsonSchema, placeholder);
-      }
+    override: (ctx: { zodSchema: z.ZodType; jsonSchema: JsonSchema }) => {
+      const placeholder = PLACEHOLDER_SCHEMAS.get(ctx.zodSchema);
+      if (placeholder) replace(ctx.jsonSchema, placeholder);
     },
   }) as JsonSchema;
   delete out.$defs;
@@ -120,138 +111,6 @@ function stableStringify(value: unknown): string {
     },
     2,
   )}\n`;
-}
-
-function pathParamsOf(path: string): string[] {
-  return [...path.matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1] ?? "");
-}
-
-function operationOf(route: HttpRoute): JsonSchema {
-  const operation: JsonSchema = {
-    operationId: `${route.method}_${route.path.replaceAll("/", "_").replaceAll(":", "")}`,
-    summary: route.summary,
-    tags: [route.tag],
-    security: route.auth === "public" ? [] : [{ sessionCookie: [] }],
-    responses: {} as JsonSchema,
-    "x-socrates-auth": route.auth,
-  };
-  const request = route.request;
-  if (request?.query) {
-    const jsonSchema = toJSONSchema(request.query, false);
-    const properties = (jsonSchema.properties as Record<string, JsonSchema> | undefined) ?? {};
-    const required = new Set((jsonSchema.required as string[] | undefined) ?? []);
-    operation.parameters = Object.entries(properties).map(([name, prop]) => ({
-      name,
-      in: "query",
-      required: required.has(name),
-      schema: prop,
-    }));
-    if (operation.parameters.length === 0) delete operation.parameters;
-  }
-  const params = pathParamsOf(route.path);
-  if (params.length > 0) {
-    operation.parameters = [
-      ...((operation.parameters as JsonSchema[] | undefined) ?? []),
-      ...params.map((name) => ({
-        name,
-        in: "path",
-        required: true,
-        schema: { type: "string", minLength: 1 },
-      })),
-    ];
-  }
-  if (request?.body) {
-    operation.requestBody = {
-      required: true,
-      content: { "application/json": { schema: toJSONSchema(request.body, false) } },
-    };
-  } else if (request?.bodyKind === "multipart") {
-    operation.requestBody = {
-      required: true,
-      content: {
-        "multipart/form-data": {
-          schema: {
-            type: "object",
-            properties: { audio: { type: "string", format: "binary", description: "Audio recording (≤15MB)" } },
-            required: ["audio"],
-          },
-        },
-      },
-    };
-  } else if (request?.bodyKind === "binary") {
-    operation.requestBody = {
-      required: true,
-      content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
-    };
-  }
-  const responses: JsonSchema = {};
-  for (const response of route.responses) {
-    const item: JsonSchema = { description: response.description };
-    if (response.schema) {
-      item.content = { "application/json": { schema: toJSONSchema(response.schema, false) } };
-    } else if (response.contentKind === "binary") {
-      item.content = { "application/octet-stream": { schema: { type: "string", format: "binary" } } };
-    } else if (response.contentKind === "event-stream") {
-      item.content = { "text/event-stream": { schema: { type: "string", format: "binary" } } };
-    }
-    if (response.headers) {
-      item.headers = Object.fromEntries(
-        Object.entries(response.headers).map(([name, schema]) => [name, { schema: toJSONSchema(schema, false) }]),
-      );
-    }
-    responses[String(response.status)] = item;
-  }
-  responses.default = {
-    description: "Error envelope — `message` is localized, `code` is a shared ErrorCode literal",
-    content: { "application/json": { schema: { $ref: `${COMPONENT_PREFIX}ApiErrorEnvelope` } } },
-  };
-  operation.responses = responses;
-  return operation;
-}
-
-function buildOpenapi(): Record<string, unknown> {
-  const paths: Record<string, JsonSchema> = {};
-  const sortedRoutes = [...HTTP_ROUTES].sort((a, b) =>
-    a.path < b.path ? -1 : a.path > b.path ? 1 : a.method.localeCompare(b.method),
-  );
-  for (const route of sortedRoutes) {
-    const openApiPath = route.path.replaceAll(/:([A-Za-z0-9_]+)/g, (_all, name: string) => `{${name}}`);
-    paths[openApiPath] ??= {};
-    const item = paths[openApiPath];
-    item[route.method] = operationOf(route);
-  }
-  const schemas: Record<string, JsonSchema> = {};
-  for (const name of Object.keys(SPEC_COMPONENT_SCHEMAS).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
-    schemas[name] = toJSONSchema(SPEC_COMPONENT_SCHEMAS[name] as z.ZodType, true);
-  }
-  return {
-    openapi: "3.1.0",
-    info: {
-      title: "Socrates Classroom HTTP API",
-      version: "1.0.0",
-      summary: "Auto-generated structural SSOT for every `/api/*` REST endpoint",
-      description:
-        "Generated from the typed route manifest in `packages/contract/src/http-manifest.ts` via Zod 4 `z.toJSONSchema()` (JSON Schema 2020-12). " +
-        "Semantic rules — auth/cookie/CSRF semantics, rate limits, error wording, lifecycle invariants — live in `docs/reference/api-contract.md`. " +
-        "Every route answers failures with the `ApiErrorEnvelope` (`{ message, code }`); per-route error codes are listed there.",
-    },
-    servers: [{ url: "/", description: "Same-origin (single Worker, no CORS)" }],
-    tags: HTTP_TAGS.map((tag) => ({ name: tag })),
-    paths,
-    components: {
-      schemas,
-      securitySchemes: {
-        sessionCookie: {
-          type: "apiKey",
-          in: "cookie",
-          name: "socrates_session",
-          description:
-            "httpOnly HMAC session cookie (`SameSite=Lax`, prod `Secure`); authorization is re-read from DB per request. " +
-            "Activity participants additionally carry `socrates_participant`.",
-        },
-      },
-    },
-  };
 }
 
 const WS_ENTRY_RECORD = "WsEntryRecord";
@@ -443,19 +302,15 @@ function validateRefs(doc: unknown, label: string): void {
     }
   };
   walk(doc);
-  const roundTripped = stableParse(JSON.stringify(doc)) as unknown;
+  const roundTripped = JSON.parse(JSON.stringify(doc)) as unknown;
   if (stableStringify(roundTripped) !== stableStringify(doc)) {
     throw new Error(`${label}: serialization is not stable`);
   }
 }
 
-function stableParse(text: string): unknown {
-  return JSON.parse(text) as unknown;
-}
-
-function main(argv: readonly string[]): void {
+async function main(argv: readonly string[]): Promise<void> {
   const command = argv[2] ?? "check";
-  const openapi = buildOpenapi();
+  const openapi = await buildOpenapi();
   const asyncapi = buildAsyncapi();
   validateRefs(openapi, "openapi.json");
   validateRefs(asyncapi, "asyncapi.json");
@@ -478,7 +333,7 @@ function main(argv: readonly string[]): void {
   ] as const) {
     let actual: string;
     try {
-      actual = stableStringify(stableParse(readFileSync(path, "utf8")));
+      actual = stableStringify(JSON.parse(readFileSync(path, "utf8")) as unknown);
     } catch (error) {
       drift.push(`${path}: unreadable or invalid JSON (${error instanceof Error ? error.message : String(error)})`);
       continue;
@@ -494,4 +349,4 @@ function main(argv: readonly string[]): void {
   console.log("[specs:check] OpenAPI and AsyncAPI documents are in sync with the contract source");
 }
 
-export { buildAsyncapi, buildOpenapi, main, stableStringify, validateRefs };
+export { buildAsyncapi, main, stableStringify, validateRefs };

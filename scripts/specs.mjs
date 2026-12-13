@@ -31,6 +31,19 @@ try {
     stdio: "inherit",
     env: { ...process.env, SOCRATES_REPO_ROOT: REPO_ROOT },
   });
+  if (command === "gen") {
+    execFileSync(
+      process.execPath,
+      [
+        join(REPO_ROOT, "node_modules", "@biomejs", "biome", "bin", "biome"),
+        "check",
+        "--write",
+        join(REPO_ROOT, "docs/reference/openapi.json"),
+        join(REPO_ROOT, "docs/reference/asyncapi.json"),
+      ],
+      { stdio: "inherit", cwd: REPO_ROOT },
+    );
+  }
 } finally {
   rmSync(dirname(outPath), { recursive: true, force: true });
 }

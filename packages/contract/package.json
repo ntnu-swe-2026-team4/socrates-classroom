@@ -5,7 +5,6 @@
   "version": "0.1.0",
   "exports": {
     ".": "./src/index.ts",
-    "./http": "./src/http-manifest.ts",
     "./orpc": "./src/orpc/index.ts"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AdminActionSchema, CalendarEventSchema, TopicSchema } from "./index";
+import { AdminActionSchema, CalendarEventSchema, ERROR_CODES, TopicSchema } from "./index";
 
 function stringCursorPage<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
@@ -125,3 +125,15 @@ export const TopicSourceLanguageInputSchema = z.object({
   sourceLang: z.enum(["zh", "en", "es"]),
   axesLang: z.enum(["zh", "en", "es"]).optional(),
 });
+
+export const ApiErrorEnvelopeSchema = z.object({
+  message: z.string().describe("Localized error message (Accept-Language aware)"),
+  code: z.enum(ERROR_CODES),
+});
+
+export const HealthSchema = z.object({
+  ok: z.literal(true),
+  warnings: z.array(z.string()).optional(),
+});
+
+export const DevSeedResultSchema = z.object({ seeded: z.literal(true) });
