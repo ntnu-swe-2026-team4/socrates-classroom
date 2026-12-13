@@ -42,3 +42,27 @@ export function stripDiagramBlocks(text: string): string {
     .map((segment) => segment.text)
     .join("\n\n");
 }
+
+export function hasOpenDiagramFence(text: string): boolean {
+  return openDiagramFenceAtOf(text) >= 0;
+}
+
+export function stripDiagramBlocksForSpeech(text: string): string {
+  const stripped = stripDiagramBlocks(text);
+  const at = openDiagramFenceAtOf(stripped);
+  return at < 0 ? stripped : stripped.slice(0, at).trim();
+}
+
+function openDiagramFenceAtOf(text: string): number {
+  let open = false;
+  let at = -1;
+  let start = 0;
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (open ? DIAGRAM_FENCE_CLOSE.test(line) : DIAGRAM_FENCE_OPEN.test(line)) {
+      open = !open;
+      if (open) at = start;
+    }
+    start += line.length + 1;
+  }
+  return open ? at : -1;
+}

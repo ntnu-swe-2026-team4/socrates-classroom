@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { diagramSegmentsOf, stripDiagramBlocks } from "@socrates/contract";
+import {
+  diagramSegmentsOf,
+  hasOpenDiagramFence,
+  stripDiagramBlocks,
+  stripDiagramBlocksForSpeech,
+} from "@socrates/contract";
 
 function texts(segments: ReturnType<typeof diagramSegmentsOf>): string[] {
   return segments.map((segment) => (segment.kind === "text" ? segment.text : segment.svg));
@@ -61,18 +66,6 @@ describe("diagram fence grammar (#434)", () => {
     expect(diagramSegmentsOf("```\n<f/>\n```")).toEqual([{ kind: "text", text: "```\n<f/>\n```" }]);
   });
 
-  it("does not treat other languages or stray fences as diagrams", () => {
-    expect(diagramSegmentsOf("```python\nprint(1)\n```")).toEqual([{ kind: "text", text: "```python\nprint(1)\n```" }]);
-    expect(diagramSegmentsOf("```\n<f/>\n```")).toEqual([{ kind: "text", text: "```\n<f/>\n```" }]);
-  });
-
-  it("does not start a diagram behind prose on the same line", () => {
-    expect(diagramSegmentsOf("如這句 ```svg\n<svg/>\n```")).toEqual([
-      { kind: "text", text: "如這句 ```svg\n<svg/>\n```" },
-    ]);
-    expect(hasOpenDiagramFence("如這句 ```svg\n<svg/>")).toBe(false);
-  });
-
   it("does not start a diagram behind prose on the same line", () => {
     expect(diagramSegmentsOf("如這句 ```svg\n<svg/>\n```")).toEqual([
       { kind: "text", text: "如這句 ```svg\n<svg/>\n```" },
@@ -117,5 +110,23 @@ describe("diagram fence grammar (#434)", () => {
     expect(stripDiagramBlocks("```svg\n<g/>\n```")).toBe("");
     expect(stripDiagramBlocks("純文字")).toBe("純文字");
     expect(stripDiagramBlocks("```python\nprint(1)\n```")).toBe("```python\nprint(1)\n```");
+  });
+
+  it("hasOpenDiagramFence reports an svg fence with no closing line", () => {
+    expect(hasOpenDiagramFence("甲\n```svg\n<g/>")).toBe(true);
+    expect(hasOpenDiagramFence("```svg\n<g/>\n```\n乙")).toBe(false);
+    expect(hasOpenDiagramFence("```svg\n<g/>\n```\n```svg\n<h/>")).toBe(true);
+    expect(hasOpenDiagramFence("純文字")).toBe(false);
+    expect(hasOpenDiagramFence("```python\nprint(1)\n```")).toBe(false);
+    expect(hasOpenDiagramFence("\r\n```svg\r\n<g/>\r\n")).toBe(true);
+  });
+
+  it("stripDiagramBlocksForSpeech also drops an unterminated fence, never leaking its source", () => {
+    expect(stripDiagramBlocksForSpeech("先說。\n```svg\n<svg><rect/>")).toBe("先說。");
+    expect(stripDiagramBlocksForSpeech("```svg\n<svg><rect/>")).toBe("");
+    expect(stripDiagramBlocksForSpeech("甲\n```svg\n<g/>\n```\n\n乙")).toBe("甲\n\n乙");
+    expect(stripDiagramBlocksForSpeech("純文字")).toBe("純文字");
+    expect(stripDiagramBlocksForSpeech("話還沒說完\n```svg\n<g/>\n還在畫")).toBe("話還沒說完");
+    expect(stripDiagramBlocksForSpeech("\r\n```svg\r\n<g/>\r\n")).toBe("");
   });
 });

@@ -1,10 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
+import { Diagram } from "@/components/Diagram";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
+import { dialogueSegmentsOf, plainSegmentOf, type DialogueSegment } from "@/lib/diagram";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
@@ -716,9 +718,11 @@ export function ThinkingTurn() {
   );
 }
 
-function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: string; caret?: boolean }) {
+export function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: string; caret?: boolean }) {
   const t = useT();
+  const idPrefix = useId();
   const mine = speaker === "user";
+  const segments: DialogueSegment[] = mine ? plainSegmentOf(text) : dialogueSegmentsOf(text, idPrefix);
   return (
     <div className={cn("anim-rise flex items-start gap-3", mine && "flex-row-reverse")}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">
@@ -726,14 +730,22 @@ function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: s
       </span>
       <div
         className={cn(
-          "min-w-0 whitespace-pre-wrap font-serif text-[14.5px] leading-7 wrap-anywhere text-ink",
+          "min-w-0 font-serif text-[14.5px] leading-7 wrap-anywhere text-ink",
           mine
             ? "max-w-[min(80%,56rem)] rounded-2xl border border-line bg-ember-wash px-4 py-2.5"
             : "max-w-[56rem] flex-1 pt-0.5",
           caret && "caret",
         )}
       >
-        {text}
+        {segments.map((segment) =>
+          segment.kind === "text" ? (
+            <p key={segment.at} className="whitespace-pre-wrap">
+              {segment.text}
+            </p>
+          ) : (
+            <Diagram key={segment.at} diagram={segment.diagram} />
+          ),
+        )}
       </div>
     </div>
   );
