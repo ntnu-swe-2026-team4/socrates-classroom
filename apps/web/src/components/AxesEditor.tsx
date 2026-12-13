@@ -25,21 +25,19 @@ function duplicateNames(drafts: AxisDraft[]): boolean {
   return new Set(names).size !== names.length;
 }
 
-export function axesValid(drafts: AxisDraft[], optional = false): boolean {
-  return (optional || drafts.length > 0) && TopicAxesInputSchema.safeParse(axesOf(drafts)).success;
+export function axesValid(drafts: AxisDraft[]): boolean {
+  return drafts.length > 0 && TopicAxesInputSchema.safeParse(axesOf(drafts)).success;
 }
 
 export function AxesEditor({
   axes,
   onChange,
   disabled = false,
-  optional = false,
   label,
 }: {
   axes: AxisDraft[];
   onChange: (axes: AxisDraft[]) => void;
   disabled?: boolean;
-  optional?: boolean;
   label?: string;
 }) {
   const t = useT();
@@ -76,7 +74,7 @@ export function AxesEditor({
               );
             })}
           </div>
-          {axes.length > (optional ? 0 : 1) && (
+          {axes.length > 1 && (
             <Button
               variant="ghost"
               size="sm"

@@ -188,7 +188,7 @@ function SystemTopicEditor({
             </Button>
           )}
         </fieldset>
-        <AxesEditor axes={axes} onChange={setAxes} disabled={save.isPending} optional label={t("admin_topic_axes")} />
+        <AxesEditor axes={axes} onChange={setAxes} disabled={save.isPending} label={t("admin_topic_axes")} />
         {axes.length > 0 && (
           <SourceLanguageField
             label={t("setup_axes_language")}
