@@ -493,6 +493,26 @@ test("t.live: the classroom owner stays on the live page", async () => {
   expect(path).toBe("/t/live/activity-1");
 });
 
+test("#571: the live page offers a way back to its classroom", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+      };
+      if (!(path in responses)) return new Response(JSON.stringify({ code: "conflict" }), { status: 409 });
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/t/live/activity-1");
+  const link = await screen.findByRole("link", { name: "Back to classroom" });
+  expect(link.getAttribute("href")).toBe("/classrooms/class-1");
+  dispose();
+});
+
 test("t.live: a non-member is redirected to the classroom list", async () => {
   const path = await loadPath(
     "/t/live/activity-1",
@@ -1100,6 +1120,20 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
         if (path === "/api/classrooms/class-1/activities" && init.method === "GET") {
           return json({ items: activities, nextCursor: null });
         }
+        if (path === "/api/activities/activity-b") {
+          return json({
+            id: "activity-b",
+            classroomId: "class-1",
+            classroomName: "Class",
+            participantId: null,
+            participantKind: "member",
+            mode: "live",
+            topic: topicB,
+            status: "active",
+            finishedAt: null,
+          });
+        }
+        if (path === "/api/activities/activity-b/live") return json({ code: "conflict" }, 409);
         if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
           current = {
             activityId: "activity-b",
@@ -1178,9 +1212,11 @@ test("#314: starting a new live activity on the classroom page resets the activi
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
@@ -1217,9 +1253,11 @@ test("#314: an in-flight invite creation for the previous activity does not popu
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));

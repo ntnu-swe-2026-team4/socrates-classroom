@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomActivitiesScopeOptions, classroomsOptions } from "@/api/queries";
+import { classroomActivitiesOptions, classroomsOptions } from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
@@ -503,19 +503,10 @@ function Topics({ room, onSchedule }: TopicsProps) {
 
 function NewActivity({ room }: { room: ClassroomSummary }) {
   const t = useT();
-  const navigate = useNavigate();
-  const client = useQueryClient();
   return (
     <section>
       <SectionTitle>{t("classroom_new_topic")}</SectionTitle>
-      <StartActivity
-        classroomId={room.id}
-        allowTest
-        onStarted={(started) => {
-          void client.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(room.id).queryKey });
-          if (started.mode === "test") void navigate({ to: "/t/live/$id", params: { id: started.activityId } });
-        }}
-      />
+      <StartActivity classroomId={room.id} allowTest />
     </section>
   );
 }

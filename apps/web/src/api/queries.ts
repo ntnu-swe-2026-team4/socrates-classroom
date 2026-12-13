@@ -136,10 +136,12 @@ export function activityLiveOptions(activityId: string) {
   });
 }
 
-export function activitySlotsOptions(activityId: string) {
+export function activitySlotsOptions(activityId: string, poll = false) {
   return queryOptions({
     queryKey: ["activity-slots", activityId],
     queryFn: () => client.activity.slots({ id: activityId }),
+    refetchInterval: poll ? 5_000 : false,
+    refetchIntervalInBackground: false,
   });
 }
 

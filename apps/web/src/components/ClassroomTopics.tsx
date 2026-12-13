@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import {
+  classroomActivitiesScopeOptions,
   classroomTopicsOptions,
   classroomTopicsScopeOptions,
   classroomsOptions,
@@ -8,7 +9,8 @@ import {
   topicsOptions,
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ActivityMode, ActivityStarted, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
+import { useNavigate } from "@tanstack/react-router";
+import type { ActivityMode, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
@@ -131,6 +133,9 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   const [generatedAxesLang, setGeneratedAxesLang] = useState<Lang>();
   const config = useQuery(clientConfigOptions);
   const policy = config.data?.reportAxes;
+  const clearFeedback = () => {
+    if (create.isSuccess) create.reset();
+  };
   const axes = source === "custom" ? customAxes : generatedAxes;
   const setAxes = source === "custom" ? setCustomAxes : setGeneratedAxes;
   const sourceLang = customSourceLang ?? language;
@@ -194,10 +199,24 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
       {source === "custom" ? (
         <div className="flex flex-col gap-3">
           <Field label={t("setup_topic_title")}>
-            <Input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
+            <Input
+              value={title}
+              maxLength={120}
+              onChange={(event) => {
+                clearFeedback();
+                setTitle(event.target.value);
+              }}
+            />
           </Field>
           <Field label={t("setup_topic_statement")}>
-            <Input value={statement} maxLength={2000} onChange={(event) => setStatement(event.target.value)} />
+            <Input
+              value={statement}
+              maxLength={2000}
+              onChange={(event) => {
+                clearFeedback();
+                setStatement(event.target.value);
+              }}
+            />
           </Field>
           <TopicLanguageSelect
             label={t("setup_topic_language")}
@@ -226,6 +245,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               variant="outline"
               disabled={!direction.trim() || generated.isPending || create.isPending}
               onClick={() => {
+                clearFeedback();
                 setCandidateId(null);
                 setGeneratedAxes([]);
                 setGeneratedAxesLang(undefined);
@@ -235,7 +255,11 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               {generated.isPending ? <Spinner /> : t("setup_topic_generate")}
             </Button>
           </div>
-          {generated.isError && <p className="text-[13px] text-flag">{t("common_error")}</p>}
+          {generated.isError && (
+            <p role="alert" className="text-[13px] text-flag">
+              {t("common_error")}
+            </p>
+          )}
           {generated.data && (
             <TopicPicker
               topics={generated.data.map((draft) => ({ ...draft, classroomId: null }))}
@@ -270,7 +294,16 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
           )}
         </div>
       )}
-      {create.isError && <p className="text-[13px] text-flag">{t("common_error")}</p>}
+      {create.isError && (
+        <p role="alert" className="text-[13px] text-flag">
+          {t("common_error")}
+        </p>
+      )}
+      {create.isSuccess && (
+        <p role="status" className="text-[13px] text-moss">
+          {t("setup_topic_added")}
+        </p>
+      )}
       {config.isError && !policy && (
         <Button variant="outline" className="self-start" onClick={() => void config.refetch()}>
           {t("room_retry")}
@@ -357,7 +390,16 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             </>
           )}
         </div>
-        {copy.isError && <p className="text-[13px] text-flag">{t("common_error")}</p>}
+        {copy.isError && (
+          <p role="alert" className="text-[13px] text-flag">
+            {t("common_error")}
+          </p>
+        )}
+        {copy.isSuccess && (
+          <p role="status" className="text-[13px] text-moss">
+            {t("setup_topic_added")}
+          </p>
+        )}
       </div>
     </details>
   );
@@ -369,17 +411,16 @@ function isAxesPolicyError(error: unknown): boolean {
 
 export function StartActivity({
   classroomId,
-  onStarted,
   allowTest,
   scheduled,
 }: {
   classroomId: string;
-  onStarted: (started: ActivityStarted) => void;
   allowTest: boolean;
   scheduled?: { id: string; topicId: string };
 }) {
   const { t, locale } = useI18n();
   const lang = apiLangOf(locale);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const classroomTopics = useClassroomTopics(classroomId);
   const systemTopics = useQuery(topicsOptions(lang));
@@ -420,9 +461,10 @@ export function StartActivity({
       setAxesLang(undefined);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey }),
         invalidateTopics(queryClient, classroomId),
       ]);
-      onStarted(started.body);
+      await navigate({ to: "/t/live/$id", params: { id: started.activityId } });
     },
     onError: async (error) => {
       if (isAxesPolicyError(error)) await config.refetch();
@@ -431,6 +473,7 @@ export function StartActivity({
   const policyChanged = isAxesPolicyError(start.error);
   const needsPolicyRefresh = policyChanged && (config.isError || config.isFetching);
   const classroomBusy = scheduled && start.error instanceof ApiError && start.error.code === "conflict";
+  const axesBlocked = Boolean(pickedTopic && reportAxes && teacherAxes && !start.isPending && !axesValid(axes));
   const pick = (topicId: string) => {
     if (topicId === picked || start.isPending) return;
     setPicked(topicId);
@@ -518,6 +561,10 @@ export function StartActivity({
                 {t("setup_axes_mode")} · {t(policy === "teacher" ? "setup_axes_mode_teacher" : "setup_axes_mode_ai")}
               </span>
             )}
+          </p>
+        ) : axesBlocked ? (
+          <p role="status" className="text-[12.5px] text-ink-soft">
+            {t("setup_axes_needed")}
           </p>
         ) : (
           <span />

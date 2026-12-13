@@ -78,21 +78,32 @@ function LivePage() {
         eyebrow={t("eyebrow_teacher")}
         title={t("live_title")}
         actions={
-          finished ? (
-            <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
-              {t("live_view_report")}
-            </Link>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirming(id)}
-              disabled={finish.isPending || boardUnavailable}
-            >
-              {finish.isPending ? <Spinner /> : null}
-              {t("live_finish")}
-            </Button>
-          )
+          <>
+            {activity.data && (
+              <Link
+                to="/classrooms/$classroomId"
+                params={{ classroomId: activity.data.classroomId }}
+                className={buttonStyles({ variant: "ghost", size: "sm" })}
+              >
+                {t("classroom_back_to_room")}
+              </Link>
+            )}
+            {finished ? (
+              <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                {t("live_view_report")}
+              </Link>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirming(id)}
+                disabled={finish.isPending || boardUnavailable}
+              >
+                {finish.isPending ? <Spinner /> : null}
+                {t("live_finish")}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -188,7 +199,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
   const countHintId = useId();
   const [countInput, setCountInput] = useState("1");
   const [badInput, setBadInput] = useState(false);
-  const slots = useQuery(activitySlotsOptions(activityId));
+  const slots = useQuery(activitySlotsOptions(activityId, !finished));
   const create = useMutation({
     mutationFn: (n: number) => client.activity.createSlots({ id: activityId, count: n }),
     onSuccess: (data) => {

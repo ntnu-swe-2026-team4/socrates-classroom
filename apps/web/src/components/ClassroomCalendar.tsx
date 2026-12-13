@@ -4,11 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { client as orpc } from "@/api";
-import {
-  classroomActivitiesScopeOptions,
-  classroomCalendarOptions,
-  classroomCalendarScopeOptions,
-} from "@/api/queries";
+import { classroomCalendarOptions, classroomCalendarScopeOptions } from "@/api/queries";
 import { EmptyPanel, PanelState } from "@/components/ClassroomCommunity";
 import { StartActivity } from "@/components/ClassroomTopics";
 import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn, Truncate } from "@/components/ui";
@@ -301,11 +297,6 @@ export function ClassroomCalendar({
                           classroomId={id}
                           allowTest={false}
                           scheduled={{ id: event.id, topicId: event.topicId }}
-                          onStarted={() => {
-                            setStarting(null);
-                            void refresh();
-                            void client.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(id).queryKey });
-                          }}
                         />
                         <Button variant="ghost" size="sm" onClick={() => setStarting(null)}>
                           {t("common_cancel")}
