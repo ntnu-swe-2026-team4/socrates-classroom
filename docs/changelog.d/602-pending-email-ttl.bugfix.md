@@ -1,1 +1,0 @@
-- 過期 pending_email 一律對外顯示為無 pending，且換信 promote 端點改以與 claim 共用的 EMAIL_CHANGE_TTL_MINUTES cutoff 擋下過期 promote（#602）

@@ -50,7 +50,7 @@ describe("migration 011: facebook identity (#207)", () => {
 });
 
 describe("migration 010: retire capability (no-mode, #210)", () => {
-  it("drops can_manage_classes and the legacy role column from users", async () => {
+  it("drops can_manage_classes and the memberacy role column from users", async () => {
     const base = legacyMigrations.filter((migration) => !/^(003|008|010)/.test(migration.name));
     const retire = migrations.filter((migration) => migration.name.startsWith("010"));
     expect(retire).toHaveLength(1);
@@ -80,7 +80,7 @@ describe("migration 010: retire capability (no-mode, #210)", () => {
 });
 
 describe("migration 008: teacher key models", () => {
-  it("splits the per-provider model into (provider, model) legs with their own max_concurrency", async () => {
+  it("splits the per-provider model into (provider, model) members with their own max_concurrency", async () => {
     const legacy = legacyMigrations.filter((migration) => !/^(003|008)/.test(migration.name));
     const split = migrations.filter((migration) => migration.name.startsWith("008"));
     expect(split).toHaveLength(1);
@@ -102,14 +102,14 @@ describe("migration 008: teacher key models", () => {
 
     await applyD1Migrations(env.DB, split);
 
-    const legs = await all<{
+    const members = await all<{
       user_id: string;
       provider_id: string;
       model: string;
       max_concurrency: number | null;
       sort_order: number;
     }>(env.DB, "SELECT user_id, provider_id, model, max_concurrency, sort_order FROM teacher_key_models");
-    expect(legs).toEqual([
+    expect(members).toEqual([
       { user_id: "u_t8", provider_id: "openrouter", model: "z-ai/glm-5.3-flash", max_concurrency: null, sort_order: 0 },
     ]);
 
@@ -727,5 +727,16 @@ describe("migration 038: usage ledger cache/reasoning columns and nullable cost 
     expect(await all(env.DB, "SELECT * FROM teacher_key_usage WHERE user_id = 'u_t38'")).toEqual([]);
     await run(env.DB, "DELETE FROM admin_keys WHERE id = 'ak_38'");
     expect(await all(env.DB, "SELECT * FROM admin_key_usage WHERE admin_key_id = 'ak_38'")).toEqual([]);
+  });
+});
+
+describe("migration 040: chat projector version (#704)", () => {
+  it("adds projector_version defaulting existing checkpoints to the previous projector", async () => {
+    await applyD1Migrations(env.DB, migrations);
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('chat_projection_checkpoints') WHERE name = 'projector_version'",
+    );
+    expect(columns).toEqual([{ name: "projector_version", notnull: 1, dflt_value: "1" }]);
   });
 });

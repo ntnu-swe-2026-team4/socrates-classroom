@@ -1,1 +1,0 @@
-- 報告生成遷移至 Cloudflare Workflows（ReportWorkflow，step-level checkpoint 與原生 retry），並改為純 pi-ai structured call——移除 ReportRunner DO 的手刻 alarm 狀態機與 MemoryStorage PiHarness（#531）

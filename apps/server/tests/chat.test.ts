@@ -414,7 +414,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     }
   });
 
-  it("an admin keyed leg carries the turn and its usage lands in the platform pool (#356)", async () => {
+  it("an admin keyed member carries the turn and its usage lands in the platform pool (#356)", async () => {
     const student = await registerStudent(classroomCode, "歸因生");
     const provider = "admin-gateway";
     const now = new Date().toISOString();
@@ -939,7 +939,7 @@ describe("btw side session (#121): a fork of the root that never writes back", (
     side.socket.close();
   }, 20_000);
 
-  it("a btw side-session round on a keyed leg is accounted like the root's (#356)", async () => {
+  it("a btw side-session round on a keyed member is accounted like the root's (#356)", async () => {
     const student = await registerStudent(classroomCode, "副視窗記帳生");
     const provider = "btw-gateway";
     const now = new Date().toISOString();
@@ -1175,7 +1175,6 @@ describe("WS error-frame hygiene + worker entry CORS", () => {
     await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     socket.close();
 
-    // A bare upgrade (no subprotocol) still reaches the DO, which closes it with 4002.
     const bare = await upgrade({ Upgrade: "websocket", Cookie: cookie });
     expect(bare.status).toBe(101);
     expect(bare.headers.get("Sec-WebSocket-Protocol")).toBeNull();

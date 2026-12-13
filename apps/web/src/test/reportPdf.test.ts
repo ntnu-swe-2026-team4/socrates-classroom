@@ -3,8 +3,58 @@ import { createElement } from "react";
 import { cleanup, render } from "@testing-library/react";
 import type { TeacherReport } from "@socrates/contract";
 import { StanceConstellation } from "@/components/StanceConstellation";
-import { reportChartSvg, reportPdfDefinition } from "@/lib/reportPdf";
+import { reportChartSvg as captureChart, reportPdfDefinition as buildPdf } from "@/lib/reportPdf";
+import type { Locale } from "@/i18n";
 import { readFile } from "node:fs/promises";
+import type { TDocumentDefinitions } from "pdfmake/interfaces";
+
+const palette = {
+  ink: "#0b0b0b",
+  muted: "#5e5d58",
+  paper: "#ffffff",
+  surface: "#f3f3f1",
+  accent: "#ceae62",
+  line: "#cfcfcb",
+  clusters: ["#c1302a", "#2f5d8a", "#a57a14", "#5c6b2f", "#7a4a8c"] as const,
+};
+const reportPdfDefinition = (selection: Parameters<typeof buildPdf>[0], locale: Locale) =>
+  buildPdf(selection, locale, palette);
+const reportChartSvg = (container: Element) => captureChart(container, palette);
+
+async function pdfEngine() {
+  const pdfMake = (await import("pdfmake/build/pdfmake")).default;
+  const names = ["NotoSansTC-Regular.woff", "NotoSerifTC-SemiBold.woff"];
+  const files: Record<string, string> = {};
+  for (const name of names) files[name] = (await readFile(`src/assets/${name}`)).toString("base64");
+  pdfMake.addVirtualFileSystem(files);
+  pdfMake.addFonts({ NotoSansTC: { normal: names[0] }, NotoSerifTC: { normal: names[1] } });
+  return pdfMake;
+}
+
+async function readPdfPages(definition: TDocumentDefinitions) {
+  const pdfMake = await pdfEngine();
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const bytes = await pdfMake.createPdf(definition).getBuffer();
+  const task = getDocument({ data: new Uint8Array(bytes), disableFontFace: true, useSystemFonts: true });
+  try {
+    const pdf = await task.promise;
+    const pages = [];
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number);
+      const items = (await page.getTextContent()).items.flatMap((item) => ("str" in item ? [item] : []));
+      const viewport = page.getViewport({ scale: 1 });
+      pages.push({
+        items,
+        text: items.map((item) => item.str).join(""),
+        width: viewport.width,
+        height: viewport.height,
+      });
+    }
+    return pages;
+  } finally {
+    await task.destroy();
+  }
+}
 
 const indicator = { level: 2 as const, turns: [1], evidence: "reason" };
 const report: TeacherReport = {
@@ -81,7 +131,6 @@ test("combined student PDF contains one section per student, includes the thinki
   expect(document).not.toContain("Alice Private [Guest]");
   expect(document).toContain("Student 1");
   expect(document).toContain("<svg");
-  expect(document).toContain("pageBreak");
   expect(document).not.toContain("secret-id");
 });
 
@@ -100,6 +149,179 @@ test("a selected student PDF contains only the selected student and never a part
   expect(guestDoc).toContain("Bob Private [Guest]");
   expect(guestDoc).not.toContain("Alice Private");
 });
+
+test("short multiline topics are normalized to one running-header line", async () => {
+  const pages = await readPdfPages(
+    reportPdfDefinition(
+      { kind: "group", report: { ...report, topicTitle: "短題\n  換行\t 討論" }, chart: null },
+      "zh-TW",
+    ),
+  );
+  for (const page of pages) {
+    const topic = page.items.filter((item) => item.transform[5] > page.height - 55 && /短題|換行|討論/.test(item.str));
+    expect(topic.map((item) => item.str).join("")).toBe("短題 換行 討論");
+    expect(new Set(topic.map((item) => item.transform[5])).size).toBe(1);
+  }
+}, 30_000);
+
+test("combined PDF starts each student on a separate page and identifies the student in every running header", async () => {
+  const [first, second] = report.students;
+  if (!first || !second) throw new Error("Missing test students");
+  const students = [
+    {
+      ...first,
+      indicators: null,
+      engagement: { visibility: "hidden" as const },
+      analysis: {
+        stated: true as const,
+        claim: { text: "First student claim", turns: [1] },
+        reasons: {
+          text: `${"A long explanation for this student's decision.\n".repeat(80)}First student end`,
+          turns: [2],
+        },
+        tension: null,
+      },
+    },
+    second,
+  ];
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "all", report: { ...report, students } }, "en"));
+  const secondStart = pages.findIndex((page) => page.text.includes("Bob Private"));
+  expect(secondStart).toBeGreaterThan(1);
+  expect(pages[secondStart - 1]?.text).toContain("First student end");
+  for (const [index, page] of pages.entries()) {
+    const header = page.items
+      .filter((item) => item.transform[5] > page.height - 55)
+      .map((item) => item.str)
+      .join("");
+    expect(header).toContain(index < secondStart ? "Alice Private" : "Bob Private [Guest]");
+    expect(page.text).not.toContain(index < secondStart ? "Bob Private" : "Alice Private");
+  }
+}, 30_000);
+
+test("chart export replaces dark cluster fills and strokes with the printable cluster palette", () => {
+  const container = document.createElement("div");
+  container.innerHTML = `<svg data-stance-stage="2" viewBox="-320 -240 640 480">
+    <circle class="fill-stance-2" />
+    <path class="stroke-stance-2 fill-none" />
+  </svg>`;
+  const style = document.createElement("style");
+  style.textContent = ".fill-stance-2 { fill: rgb(127, 176, 220); } .stroke-stance-2 { stroke: rgb(127, 176, 220); }";
+  document.head.append(style);
+  try {
+    const exported = reportChartSvg(container);
+    if (!exported) throw new Error("Missing exported chart");
+    const chart = document.createElement("div");
+    chart.innerHTML = exported.svg;
+    expect(chart.querySelector("circle")?.getAttribute("fill")).toBe("#2f5d8a");
+    expect(chart.querySelector("path")?.getAttribute("stroke")).toBe("#2f5d8a");
+    expect(chart.querySelector("path")?.getAttribute("fill")).toBe("none");
+  } finally {
+    style.remove();
+  }
+});
+
+test("long Chinese reports keep readable leading, printable margins, complete text, and page numbers", async () => {
+  const student = report.students[0];
+  if (!student) throw new Error("Missing test student");
+  const text = Array.from({ length: 90 }, (_, i) => `行距測試${i + 1}：這段中文應保留清楚的閱讀間距。`).join("\n");
+  const person = {
+    ...student,
+    positions: [],
+    indicators: null,
+    engagement: { visibility: "hidden" as const },
+    analysis: {
+      stated: true as const,
+      claim: { text: "我會先確認每個人的生命都有相同價值。", turns: [1] },
+      reasons: { text: `${text}\n長文結束標記`, turns: [2, 3] },
+      tension: null,
+    },
+  };
+  const pages = await readPdfPages(
+    reportPdfDefinition({ kind: "person", report: { ...report, topicTitle: "中文跨頁閱讀" }, person }, "zh-TW"),
+  );
+  expect(pages.length).toBeGreaterThan(1);
+  expect(pages.map((page) => page.text).join("")).toContain("長文結束標記");
+  for (const [index, page] of pages.entries()) {
+    const lines = page.items.filter((item) => item.str.includes("行距測試"));
+    for (let i = 1; i < lines.length; i++) {
+      const previous = lines[i - 1];
+      const current = lines[i];
+      if (!previous || !current) throw new Error("Missing text line");
+      const leading = Math.abs(previous.transform[5] - current.transform[5]);
+      const fontSize = Math.hypot(current.transform[0], current.transform[1]);
+      expect(leading).toBeGreaterThanOrEqual(fontSize * 1.5);
+      expect(leading).toBeLessThanOrEqual(fontSize * 2);
+    }
+    for (const item of page.items.filter((item) => item.str.trim())) {
+      expect(item.transform[4]).toBeGreaterThanOrEqual(32);
+      expect(item.transform[4] + item.width).toBeLessThanOrEqual(page.width - 32);
+      expect(item.transform[5]).toBeGreaterThanOrEqual(24);
+      expect(item.transform[5] + item.height).toBeLessThanOrEqual(page.height - 24);
+    }
+    expect(page.text.replaceAll(" ", "")).toContain(`第${index + 1}頁／共${pages.length}頁`);
+  }
+}, 30_000);
+
+test("multipage class engagement tables repeat column headings and retain every pseudonym without private identities", async () => {
+  const student = report.students[0];
+  if (!student) throw new Error("Missing test student");
+  const expanded: TeacherReport = {
+    ...report,
+    engagementVisibility: { classReport: true, student: false },
+    classReport: { overview: ["Overview"], students: [], unstated: [], axes: [] },
+    students: Array.from({ length: 60 }, (_, i) => ({ ...student, pseudonym: `Student ${i + 1}` })),
+  };
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart: null }, "en"));
+  const tablePages = pages.filter((page) => /Student\s*\d/.test(page.text));
+  expect(tablePages.length).toBeGreaterThan(1);
+  const text = pages.map((page) => page.text).join("");
+  expect(text).toContain("Student 60");
+  expect(text).not.toContain("Alice Private");
+  expect(text).not.toContain("secret-id");
+  for (const page of tablePages) {
+    for (const heading of ["Substance", "Uptake", "Focus"])
+      expect(page.items.filter((item) => item.str === heading)).toHaveLength(1);
+  }
+}, 30_000);
+
+test("thinking indicator labels and criteria stay with the start of their evidence across page boundaries", async () => {
+  const student = report.students[0];
+  if (!student?.indicators) throw new Error("Missing test indicators");
+  const split: number[] = [];
+  for (let count = 0; count < 12; count++) {
+    const person = {
+      ...student,
+      positions: Array.from({ length: count }, () => ({
+        axis: "Decision",
+        at: 50,
+        end: "middle" as const,
+        view: "Consider the consequences and the responsibility for each choice.",
+      })),
+      indicators: { ...student.indicators, c1: { ...indicator, evidence: "First indicator evidence" } },
+    };
+    const pages = await readPdfPages(reportPdfDefinition({ kind: "person", report, person }, "en"));
+    const headingPage = pages.find((page) => page.text.includes("(C1)"));
+    if (!headingPage?.text.includes("First indicator evidence")) split.push(count);
+  }
+  expect(split).toEqual([]);
+}, 30_000);
+
+test("class axis headings stay with the first participant position", async () => {
+  const group = report.classReport;
+  const axis = group?.axes[0];
+  if (!group || !axis) throw new Error("Missing test axis");
+  const split: number[] = [];
+  for (let count = 1; count <= 12; count++) {
+    const expanded = {
+      ...report,
+      classReport: { ...group, overview: Array.from({ length: count }, () => "Overview paragraph ".repeat(15)) },
+    };
+    const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart: null }, "en"));
+    const headingPage = pages.find((page) => page.text.includes("Stance distribution"));
+    if (!headingPage?.text.includes("Perhaps")) split.push(count);
+  }
+  expect(split).toEqual([]);
+}, 30_000);
 
 test("the exported single-axis chart excludes empty vertical space without clipping its plotted content", () => {
   const container = document.createElement("div");
@@ -138,18 +360,8 @@ test("chart export preserves the original view when geometry is unavailable or m
 });
 
 test("PDF section headings remain on the same page as the following content", async () => {
-  const pdfMake = (await import("pdfmake/build/pdfmake")).default;
+  const pdfMake = await pdfEngine();
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const font = await readFile("src/assets/NotoSansTC.ttf");
-  pdfMake.addVirtualFileSystem({ "NotoSansTC.ttf": font.toString("base64") });
-  pdfMake.addFonts({
-    NotoSansTC: {
-      normal: "NotoSansTC.ttf",
-      bold: "NotoSansTC.ttf",
-      italics: "NotoSansTC.ttf",
-      bolditalics: "NotoSansTC.ttf",
-    },
-  });
   const axis = report.classReport?.axes[0];
   if (!axis || !report.classReport) throw new Error("Missing fixture axis");
   const orphans: number[] = [];
@@ -190,17 +402,7 @@ test("PDF section headings remain on the same page as the following content", as
 }, 30_000);
 
 test("the generated student report is a PDF with embedded Chinese font and thinking chart", async () => {
-  const pdfMake = (await import("pdfmake/build/pdfmake")).default;
-  const font = await readFile("src/assets/NotoSansTC.ttf");
-  pdfMake.addVirtualFileSystem({ "NotoSansTC.ttf": font.toString("base64") });
-  pdfMake.addFonts({
-    NotoSansTC: {
-      normal: "NotoSansTC.ttf",
-      bold: "NotoSansTC.ttf",
-      italics: "NotoSansTC.ttf",
-      bolditalics: "NotoSansTC.ttf",
-    },
-  });
+  const pdfMake = await pdfEngine();
   const document = reportPdfDefinition({ kind: "all", report: { ...report, topicTitle: "繁體中文測試" } }, "zh-TW");
   const buffer = await pdfMake.createPdf(document).getBuffer();
   expect(Buffer.from(buffer).subarray(0, 5).toString()).toBe("%PDF-");

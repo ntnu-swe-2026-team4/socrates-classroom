@@ -51,7 +51,7 @@ test("S01: successful logout removes private reports from the shared client", as
       positions: [],
     },
   };
-  client.setQueryData(reportOptions("activity-1").queryKey, reportSeed);
+  client.setQueryData(reportOptions("activity-1", "en").queryKey, reportSeed);
   try {
     render(
       <QueryClientProvider client={client}>
@@ -63,7 +63,7 @@ test("S01: successful logout removes private reports from the shared client", as
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(calls.navigate).toHaveBeenCalled());
-    expect(client.getQueryData(reportOptions("activity-1").queryKey)).toBeUndefined();
+    expect(client.getQueryData(reportOptions("activity-1", "en").queryKey)).toBeUndefined();
   } finally {
     cleanup();
     client.clear();

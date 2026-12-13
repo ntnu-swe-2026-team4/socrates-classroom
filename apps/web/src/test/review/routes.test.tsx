@@ -637,6 +637,55 @@ test("#178: the colonnade login page renders provider buttons from the probe and
   }
 });
 
+test("the login megaphone opens a notice center listing every announcement and closes from the same corner", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": {
+          items: [
+            { id: "n2", title: "Newest notice", body: "Details", createdAt: "2026-02-01T00:00:00.000Z" },
+            { id: "n1", title: "Older notice", body: "", createdAt: "2026-01-01T00:00:00.000Z" },
+          ],
+          unread: null,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login");
+  try {
+    const megaphone = await screen.findByRole("button", { name: "System announcements · 2" });
+    expect(megaphone.querySelector("[data-notice-dot]")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    fireEvent.click(megaphone);
+    const center = screen.getByRole("region", { name: "System announcements" });
+    expect(within(center).getByText("Newest notice")).toBeTruthy();
+    expect(within(center).getByText("Older notice")).toBeTruthy();
+    const close = screen.getByRole("button", { name: "Close announcements" });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(close);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+    const reopened = screen.getByRole("button", { name: "System announcements · 2" });
+    expect(reopened.querySelector("[data-notice-dot]")).toBeNull();
+    expect(localStorage.getItem("socrates_notice_seen")).toBe("2026-02-01T00:00:00.000Z");
+    fireEvent.click(reopened);
+    expect(screen.getByRole("region", { name: "System announcements" })).toBeTruthy();
+    const backdrop = document.querySelector<HTMLElement>("[data-notice-backdrop]");
+    if (!backdrop) throw new Error("backdrop missing");
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("region", { name: "System announcements" })).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#178: an unconfigured probe disables the buttons and a failed feed hides the notice bar", async () => {
   stubStoaObservers();
   vi.stubGlobal(
@@ -714,10 +763,12 @@ test("the sign-in form reserves the register-only rows without exposing them", a
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByLabelText("Display name")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Register", pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "I don't have an account" }));
     expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
     expect(screen.getByLabelText("Display name")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I already have an account" }));
+    expect(screen.queryByLabelText("Display name")).toBeNull();
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -2210,7 +2261,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
         ],
         "/api/admin/platform-chain": {
           mode: "static",
-          legs: [
+          members: [
             {
               provider: "workers-ai",
               model: "@cf/zai-org/glm-5.3",
@@ -2251,7 +2302,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     expect(await screen.findByText("ZDR approved")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^cloudflare-workers-ai/ }));
-    expect(await screen.findByText("Add model leg")).toBeTruthy();
+    expect(await screen.findByText("Add model entry")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models…" }), {
       target: { value: "4.7" },
     });
@@ -2310,7 +2361,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2319,16 +2370,16 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const legRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model leg row");
-    fireEvent.click(within(legRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
-    const draft = within(legRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
+    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model entry row");
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const draft = within(modelRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1/models")).toHaveLength(0);
     fireEvent.change(draft, { target: { value: "8" } });
     expect(screen.queryByText("Enter a whole number from 1 to 100, or leave it empty")).toBeNull();
-    fireEvent.click(within(legRow).getByRole("button", { name: "Save concurrency limit" }));
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Save concurrency limit" }));
     await waitFor(() =>
       expect(calls).toContainEqual({
         method: "PUT",
@@ -2337,7 +2388,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
       }),
     );
     await waitFor(() =>
-      expect(within(legRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
+      expect(within(modelRow).queryByRole("spinbutton", { name: "Edit concurrency limit" })).toBeNull(),
     );
   } finally {
     dispose();
@@ -2376,7 +2427,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
         "/api/admin/keys/providers": [],
         "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -2449,7 +2500,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
         ],
         "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
         "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", legs: [] },
+        "/api/admin/platform-chain": { mode: "static", members: [] },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });

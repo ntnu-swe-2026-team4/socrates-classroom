@@ -251,7 +251,7 @@ export interface Api {
   activityInfo(activityId: string, participantId?: string, lang?: Lang): Promise<ActivityInfo>;
   activityLive(activityId: string, signal?: AbortSignal): Promise<ActivityLive>;
   finishActivity(activityId: string): Promise<void>;
-  report(activityId: string): Promise<ReportStatusResponse>;
+  report(activityId: string, lang: Lang): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
   guestSoloSession(): Promise<GuestSoloSession | null>;
   startGuestSolo(input?: GuestSoloStartInput): Promise<GuestSoloSession>;
@@ -317,7 +317,6 @@ async function raiseApiError(res: { statusText: string; json(): Promise<unknown>
 async function unwrap<R extends JsonLike>(res: R): Promise<Awaited<ReturnType<R["json"]>>> {
   if (res.status === 204) return undefined as unknown as Awaited<ReturnType<R["json"]>>;
   if (!res.ok) return raiseApiError(res);
-  // same-origin API — R is the Hono-typed response whose json() the generic carries
   return (await res.json()) as unknown as Awaited<ReturnType<R["json"]>>;
 }
 
@@ -350,7 +349,6 @@ async function playTts(
   const res = await client.tts.$post({ json: input }, { init: { signal } });
   if (!res.ok) return raiseApiError(res);
   const bytes = await res.arrayBuffer();
-  // Safari legacy prefix — same constructor shape under the vendor name
   const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
   const AudioContextCtor =
     window.AudioContext ??
@@ -484,8 +482,8 @@ const classroomApi = {
   async removeMember(id: string, userId: string) {
     await unwrap(await classroom.members[":userId"].$delete({ param: { id, userId } }));
   },
-  async activities(id: string, cursor?: string) {
-    return unwrap(await classroom.activities.$get({ param: { id }, query: { cursor } }));
+  async activities(id: string, lang: Lang, cursor?: string) {
+    return unwrap(await classroom.activities.$get({ param: { id }, query: { cursor } }, languageOptions(lang)));
   },
   async invites(id: string, cursor?: string) {
     return unwrap(await classroom.invites.$get({ param: { id }, query: { cursor } }));
@@ -504,8 +502,8 @@ const classroomApi = {
     if (joined.activityId) persistActivityId(joined.activityId);
     return joined;
   },
-  async myReports(cursor?: string) {
-    return unwrap(await client.me.reports.$get({ query: { cursor } }));
+  async myReports(lang: Lang, cursor?: string) {
+    return unwrap(await client.me.reports.$get({ query: { cursor } }, languageOptions(lang)));
   },
 };
 
@@ -845,9 +843,9 @@ export const httpApi: Api = {
   async finishActivity(activityId) {
     await unwrap(await client.activities[":id"].finish.$post({ param: { id: activityId } }));
   },
-  async report(activityId) {
+  async report(activityId, lang) {
     return ReportStatusResponseSchema.parse(
-      await unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } })),
+      await unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } }, languageOptions(lang))),
     );
   },
   async setEngagementVisibility(activityId, visibility) {

@@ -49,7 +49,6 @@ function isPrivateIp(host: string): boolean {
     return isPrivateIpv4(a, b);
   }
   const groups = expandIpv6(bare);
-  // WHATWG normalization leaves no unparseable IPv6 on this path
   if (!groups) return false;
   const g = (index: number): number => groups[index] ?? 0;
   if (groups.every((group) => group === 0)) return true;

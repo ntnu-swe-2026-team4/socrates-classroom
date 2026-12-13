@@ -1,1 +1,0 @@
-- 教室視角（enrolled/teaching）成為 client-side 導覽偏好：`localStorage` 記住上次明確選擇的視角（per-user 鍵、per-device 不同步），設定頁新增純前端切換項；`beforeLoad` 將無參數的 `/classrooms` 轉址為已解析的 `?view=`，讓 rail 高亮與頁面視角一致（URL 為單一事實來源）。(#213)

@@ -1,1 +1,0 @@
-- 對話結束改由系統記錄：蘇格拉底在收尾的最後一步提議結束，學生按〔結束討論〕才結束，該對話之後唯讀（教室、測試模式、單人共用）。新增 WS `conclude` 指令與 `hello.conclusion` 欄位，結束狀態以 DO kv 為單一來源並先鎖定、再寫 `app.concluded`；結束後的 `submit` 與新 side session 回 `DialogueConcluded`。收尾第 4 步改為學生對留下的問題沒有新補充時才出現按鈕，斷線重連後按鈕仍可使用（#433）

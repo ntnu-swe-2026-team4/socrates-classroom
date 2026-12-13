@@ -313,7 +313,7 @@ describe("admin usage observation (#627, #358)", () => {
     }
   });
 
-  test("source pool filter unions both keyed legs or narrows to one", async () => {
+  test("source pool filter unions both keyed members or narrows to one", async () => {
     const headers = { Cookie: admin };
     const totalsOf = async (source?: string) =>
       UsageTotalsSchema.parse(

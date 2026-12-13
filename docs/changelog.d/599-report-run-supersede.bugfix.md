@@ -1,1 +1,0 @@
-- 報告重跑改以 episode 取代進行中的生成:`reports` 資料表的 `run_episode` 欄位加上完成/失敗寫入的 `status='pending' AND run_episode = $episode` CAS——即使 rerun 已把 status 重置回 pending,過期 episode 的寫入仍被資料庫拒絕;`partial`/`failed` 由顯式轉移表決定而非反推 nullable 欄位。#531 起 episode 只住在 D1(`beginReportRun` 單一原子語句),DO storage 鏡像與 alarm 自癒路徑已隨 ReportWorkflow 遷移移除(#599, #531)

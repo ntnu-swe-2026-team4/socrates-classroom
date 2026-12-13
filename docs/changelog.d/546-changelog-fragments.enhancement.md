@@ -1,1 +1,0 @@
-- 導入 Immich 風格的 PR fragment 機制（`docs/changelog.d/<slug>.<category>.md`）與切版彙整腳本（`scripts/changelog.ts`），日常 PR 不再直接編輯 `docs/changelog.md`，消除並行與 stacked PR 衝突；並將既有 pre-v1.0 變更紀錄整理為一致的 `v0.1.0`／`v0.2.0` 版本格式（#546）

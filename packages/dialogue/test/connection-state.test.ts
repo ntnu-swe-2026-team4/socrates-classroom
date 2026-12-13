@@ -146,9 +146,7 @@ describe("SocketAttachment persistence", () => {
       identity: { kind: "guest", participantId: "p1" },
       binding: UNBOUND,
     });
-    // Legacy flat member attachments (pre-maySubmit) are refused, never guessed.
     expect(parseSocketAttachment({ auth: { userId: "u1", participantId: "p1", version: 4 } })).toBeNull();
-    // A member without a session expiry is likewise refused: expiry is a hard ceiling, never guessed.
     expect(
       parseSocketAttachment({
         auth: { kind: "member", userId: "u1", participantId: "p1", version: 4, maySubmit: true },

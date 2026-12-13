@@ -173,6 +173,7 @@ const ListedActivitySchema = z.object({
   id: z.string(),
   mode: z.enum(["live", "test"]),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   createdAt: z.string(),
   finishedAt: z.string().nullable(),
 });
@@ -225,6 +226,7 @@ const StudentReportSummarySchema = z.object({
   classroomId: z.string(),
   classroomName: z.string(),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   finishedAt: z.string().nullable(),
 });
 const StudentReportListPageSchema = page(StudentReportSummarySchema);
@@ -1191,7 +1193,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     method: "delete",
     path: "/api/settings/keys/:provider/models/:model",
     tag: "teacher-keys",
-    summary: "Remove a model leg",
+    summary: "Remove a model entry",
     auth: "user",
     responses: [empty(204, "Model removed")],
   },
@@ -1309,7 +1311,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     method: "put",
     path: "/api/admin/keys/:id/models",
     tag: "admin-keys",
-    summary: "Add or update a model leg of a platform key",
+    summary: "Add or update a model entry of a platform key",
     auth: "admin",
     request: { body: AdminKeyModelInputSchema },
     responses: [json(AdminKeyModelEchoSchema, 200, "Model echo")],
@@ -1327,7 +1329,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     method: "delete",
     path: "/api/admin/keys/:id/models/:model",
     tag: "admin-keys",
-    summary: "Remove a model leg of a platform key",
+    summary: "Remove a model entry of a platform key",
     auth: "admin",
     responses: [empty(204, "Model removed")],
   },

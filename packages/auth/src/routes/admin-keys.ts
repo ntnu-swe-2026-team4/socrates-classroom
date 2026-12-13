@@ -57,24 +57,12 @@ export type DisableState =
   | { kind: "disabled"; by: string | null; at: string }
   | { kind: "orphan_author"; by: string };
 
-/** Total parser for the managed-disable state. `disabled_at` is the state
- * carrier: a timestamp means the key is disabled, and `disabled_by` is author
- * metadata that `ON DELETE SET NULL` may clear independently when the author
- * account is deleted (the key must stay disabled — migration 028 aborts only
- * the one illegal shape, an author without a timestamp, and the gateway
- * enables a key on `disabled_at IS NULL`). The parser stays total (not a
- * throw) so a legacy orphan-author row degrades fail-closed instead of
- * failing every request that merely lists keys. */
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
   if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };
   if (row.disabled_by !== null) return { kind: "orphan_author", by: row.disabled_by };
   return { kind: "enabled" };
 }
 
-/** Fail-closed projection for the admin console: an orphan-author row renders
- * as disabled (never as enabled), with `warnDisableCorruption` supplying the
- * observability the old throw gave — without letting one bad row take down
- * the whole key list or block healthy-key mutations. */
 function disableFieldsOf(state: DisableState): { disabled: boolean; disabledAt: string | null } {
   if (state.kind === "enabled") return { disabled: false, disabledAt: null };
   return { disabled: true, disabledAt: state.kind === "disabled" ? state.at : null };
@@ -108,7 +96,7 @@ function zdrVerificationOf(row: AdminKeyRow, cutoff: string): ZdrVerification {
 async function adminKeyStatusOf(db: D1Database, row: AdminKeyRow): Promise<AdminKeyStatus> {
   const cutoff = attestationCutoff();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const [usage, legs] = await Promise.all([
+  const [usage, members] = await Promise.all([
     one<{ cost: number; tokens: number }>(
       db,
       "SELECT COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM admin_key_usage WHERE admin_key_id = $id AND created_at >= $start",
@@ -131,10 +119,10 @@ async function adminKeyStatusOf(db: D1Database, row: AdminKeyRow): Promise<Admin
     sortOrder: row.sort_order,
     updatedAt: row.updated_at,
     zdr: zdrVerificationOf(row, cutoff),
-    models: legs.map((leg) => ({
-      model: leg.model,
-      maxConcurrency: leg.max_concurrency,
-      sortOrder: leg.sort_order,
+    models: members.map((modelRow) => ({
+      model: modelRow.model,
+      maxConcurrency: modelRow.max_concurrency,
+      sortOrder: modelRow.sort_order,
     })),
   };
 }
@@ -168,15 +156,15 @@ export function adminKeyRoutes() {
       );
       const usageKey = (userId: string, providerId: string) => `${userId}|${providerId}`;
       const usageMap = new Map(usage.map((row) => [usageKey(row.user_id, row.provider_id), row]));
-      const legs = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
+      const members = await all<{ user_id: string; provider_id: string; model: string; sort_order: number }>(
         c.env.DB,
         "SELECT user_id, provider_id, model, sort_order FROM teacher_key_models ORDER BY sort_order",
       );
       const legMap = new Map<string, Array<{ model: string; sortOrder: number }>>();
-      for (const leg of legs) {
-        const key = usageKey(leg.user_id, leg.provider_id);
+      for (const modelRow of members) {
+        const key = usageKey(modelRow.user_id, modelRow.provider_id);
         const list = legMap.get(key) ?? [];
-        list.push({ model: leg.model, sortOrder: leg.sort_order });
+        list.push({ model: modelRow.model, sortOrder: modelRow.sort_order });
         legMap.set(key, list);
       }
       return c.json(
@@ -220,9 +208,6 @@ export function adminKeyRoutes() {
         if (targetState.kind === "orphan_author") {
           warnDisableCorruption("PATCH /admin/teacher-keys", `${userId}/${provider}`);
         }
-        // Only a row whose parsed state exactly matches the request is a no-op;
-        // an orphan-author row falls through to the paired write below, which
-        // repairs it.
         if (
           (targetState.kind === "disabled" && input.disabled) ||
           (targetState.kind === "enabled" && !input.disabled)
@@ -283,7 +268,7 @@ export function adminKeyRoutes() {
       requireAdmin(c);
       return c.json({
         mode: "static" as const,
-        legs: [...gatewayConfig.defaults.availability]
+        members: [...gatewayConfig.defaults.availability]
           .sort((a, b) => a.priority - b.priority)
           .map((entry) => ({
             provider: entry.provider,
@@ -307,15 +292,15 @@ export function adminKeyRoutes() {
         { start: monthStart },
       );
       const usageById = new Map(usage.map((row) => [row.admin_key_id, row]));
-      const legs = await all<ModelRow>(
+      const members = await all<ModelRow>(
         c.env.DB,
         "SELECT admin_key_id, model, max_concurrency, sort_order FROM admin_key_models ORDER BY sort_order",
       );
       const byKey = new Map<string, ModelRow[]>();
-      for (const leg of legs) {
-        const list = byKey.get(leg.admin_key_id) ?? [];
-        list.push(leg);
-        byKey.set(leg.admin_key_id, list);
+      for (const modelRow of members) {
+        const list = byKey.get(modelRow.admin_key_id) ?? [];
+        list.push(modelRow);
+        byKey.set(modelRow.admin_key_id, list);
       }
       const cutoff = attestationCutoff();
       const statuses: AdminKeyStatus[] = keys.map((row) => ({
@@ -329,10 +314,10 @@ export function adminKeyRoutes() {
         sortOrder: row.sort_order,
         updatedAt: row.updated_at,
         zdr: zdrVerificationOf(row, cutoff),
-        models: (byKey.get(row.id) ?? []).map((leg) => ({
-          model: leg.model,
-          maxConcurrency: leg.max_concurrency,
-          sortOrder: leg.sort_order,
+        models: (byKey.get(row.id) ?? []).map((modelRow) => ({
+          model: modelRow.model,
+          maxConcurrency: modelRow.max_concurrency,
+          sortOrder: modelRow.sort_order,
         })),
       }));
       return c.json(statuses);
@@ -553,7 +538,6 @@ export function adminKeyRoutes() {
         "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
         { id: key.id, model: input.model },
       );
-      // Only new legs are gated: a leg saved before #670 stays editable (and deletable).
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
       const write = existing
@@ -593,13 +577,13 @@ export function adminKeyRoutes() {
         const key = await loadAdminKey(c.env.DB, c.req.param("id"));
         if (!key) fail(404, "not_found");
         const input = c.req.valid("json");
-        const legs = await all<{ model: string }>(
+        const members = await all<{ model: string }>(
           c.env.DB,
           "SELECT model FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
           { id: key.id },
         );
-        if (legs.length === 0) fail(422, "validation");
-        const models = legs.map((leg) => leg.model);
+        if (members.length === 0) fail(422, "validation");
+        const models = members.map((modelRow) => modelRow.model);
         await batchWithAdminAction(
           c.env.DB,
           [

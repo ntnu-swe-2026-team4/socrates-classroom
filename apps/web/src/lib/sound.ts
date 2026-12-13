@@ -64,13 +64,10 @@ export function playSound(name: SoundName, volume = 0.5, opts: { survivesStopAll
   });
 }
 
-// ==========================================
-// 背景音樂（BGM）循環與淡出控制器
-// ==========================================
 let bgmAudio: HTMLAudioElement | null = null;
 let bgmFadeRaf: number | null = null;
 let pendingBgmVolume: number | null = null;
-let desiredBgmVolume: number | null = null; // 新增：記錄目前畫面是否應該播放 BGM
+let desiredBgmVolume: number | null = null;
 
 export function playBgm(volume = 0.25): void {
   desiredBgmVolume = volume;
@@ -138,9 +135,6 @@ export function fadeOutBgm(durationMs = 800, clearDesired = true): void {
   bgmFadeRaf = requestAnimationFrame(step);
 }
 
-// ==========================================
-// 故事旁白（Narration）單聲道控制器
-// ==========================================
 let currentNarration: HTMLAudioElement | null = null;
 let currentAmbience: HTMLAudioElement | null = null;
 let pendingNarration: { name: SoundName; volume: number } | null = null;
@@ -253,7 +247,7 @@ export function stopAllSounds(): void {
     instance.pause();
   }
   activeClones.clear();
-  fadeOutBgm(150, false); // 傳入 false，按靜音時保留 desiredBgmVolume，重新打開才會恢復
+  fadeOutBgm(150, false);
 }
 
 export function resumeDesiredBgm(): void {

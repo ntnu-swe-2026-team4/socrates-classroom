@@ -420,7 +420,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     expect(crossClass.status).toBe(403);
   });
 
-  test("teacher keys CRUD: key per provider, model legs with own maxConcurrency, ordering, last4 only, per-user isolation", async () => {
+  test("teacher keys CRUD: key per provider, model members with own maxConcurrency, ordering, last4 only, per-user isolation", async () => {
     const put = await call("/api/settings/keys/openrouter", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
@@ -524,7 +524,6 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     });
     expect(badModel.status).toBe(422);
 
-    // #670: a Workers AI model that failed the live tool-call test is neither listed nor accepted as a leg
     const cfKey = await call("/api/settings/keys/cloudflare-workers-ai", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
@@ -544,14 +543,12 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       body: JSON.stringify({ model: "@cf/zai-org/glm-5.3" }),
     });
     expect(toolCapable.status).toBe(200);
-    // no tool_choice in its schema, but it returns tool_calls in the live test, so it stays allowed
     const gptOss120b = await call("/api/settings/keys/cloudflare-workers-ai/models", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
       body: JSON.stringify({ model: "@cf/openai/gpt-oss-120b" }),
     });
     expect(gptOss120b.status).toBe(200);
-    // a tool-less leg saved before the gate existed can still have its concurrency edited
     await run(
       env.DB,
       `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
@@ -577,7 +574,6 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       headers: { Cookie: teacher },
     });
     expect(removeCf.status).toBe(204);
-    // AI Gateway's unified API serves the same Workers AI models as `workers-ai/<id>`
     const gatewayKey = await call("/api/settings/keys/cloudflare-ai-gateway", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Cookie: teacher },
@@ -660,7 +656,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       body: JSON.stringify({ models: ["z-ai/glm-4.7-flash", "z-ai/glm-5.3-flash"] }),
     });
     expect(reorder.status).toBe(200);
-    expect(must((await listKeys())[0], "key row").models.map((leg) => leg.model)).toEqual([
+    expect(must((await listKeys())[0], "key row").models.map((member) => member.model)).toEqual([
       "z-ai/glm-4.7-flash",
       "z-ai/glm-5.3-flash",
     ]);
@@ -682,7 +678,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
     const studentList = await call("/api/settings/keys", { headers: { Cookie: studentCookie } });
     const studentProviders = rows(await studentList.json()).map((row) => str(row, "provider"));
     expect(studentProviders).toEqual(["openrouter"]);
-    expect(must((await listKeys())[0], "key row").models.map((leg) => leg.model)).toEqual([
+    expect(must((await listKeys())[0], "key row").models.map((member) => member.model)).toEqual([
       "z-ai/glm-4.7-flash",
       "z-ai/glm-5.3-flash",
     ]);
@@ -692,7 +688,7 @@ describe("R6 REST layer (Hono, real Worker entry)", () => {
       headers: { Cookie: teacher },
     });
     expect(removeLeg.status).toBe(204);
-    expect(must((await listKeys())[0], "key row").models.map((leg) => leg.model)).toEqual(["z-ai/glm-4.7-flash"]);
+    expect(must((await listKeys())[0], "key row").models.map((member) => member.model)).toEqual(["z-ai/glm-4.7-flash"]);
 
     const order = await call("/api/settings/keys/order", {
       method: "PUT",

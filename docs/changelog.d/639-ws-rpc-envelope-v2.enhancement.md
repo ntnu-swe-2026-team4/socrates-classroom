@@ -1,1 +1,0 @@
-- WebSocket 升級至 typed RPC envelope v2：以 socrates.v2 子協定交涉（不匹配以 4002 關閉）、三向 Request/Response/Event 信封、1-request-1-response 不變量與 settled 事件（done/unanswered/aborted），web hooks 全面遷移並新增過期重載提示（#639）

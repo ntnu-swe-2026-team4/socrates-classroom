@@ -1,1 +1,0 @@
-gateway cooldown 失敗分類與分級退避（#473）：分類器解析 pi 的組合錯誤文字分流 rate-limit／quota／credit／general（解析不出誠實歸 general），rest 時長照抄 magpie 瀑布（30/15 分固定、60s 起 double 上限 30/10 分、Retry-After 於上限內照用），分級 rest snapshot 以 write-through persist 進 DO storage（重生 hydrate），rest 中 member 由 router 跳過、期滿自動回場；對外錯誤碼契約不變（一律 `llm_unavailable`，#221）

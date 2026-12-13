@@ -93,11 +93,11 @@ describe("admin action audit log (#359)", () => {
     expect(after).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: 3, monthlyQuotaUsd: 5 });
     expect(JSON.stringify(rows[0])).not.toContain("sk-or-");
 
-    const leg = await call(
+    const memberRow = await call(
       `/api/admin/keys/${key.id}/models`,
       putInit({ model: "z-ai/glm-5.3-flash", maxConcurrency: 2 }, admin),
     );
-    expect(leg.status).toBe(200);
+    expect(memberRow.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({
       action: "admin_key_model.upsert",
@@ -126,8 +126,6 @@ describe("admin action audit log (#359)", () => {
     expect(missing.status).toBe(404);
     expect(await actions()).toEqual(before);
 
-    // The newly audited mutations roll back the same way: a duplicate-email
-    // user create must leave no admin_user.create row behind.
     const dupeUser = await call(
       "/api/admin/users",
       jsonInit({ name: "重複", email: "admin@socrates.tw", password: "demo-demo-demo" }, admin),
@@ -203,16 +201,12 @@ describe("admin action audit log (#359)", () => {
     );
     expect(empty.items).toEqual([]);
 
-    // Second-precision bounds are rejected, not mis-compared: rows store
-    // ms-precision ISO and the feed compares lexicographically, so a bare
-    // "...:00Z" would sort before "...:00.500Z" and cut the boundary second.
     const coarse = await call("/api/admin/actions?since=2026-01-01T00:00:00Z", { headers: { Cookie: admin } });
     expect(coarse.status).toBe(422);
 
     const bad = await call("/api/admin/actions?since=not-a-date", { headers: { Cookie: admin } });
     expect(bad.status).toBe(422);
 
-    // %, _ and \ in the target are matched literally, not as wildcards.
     await run(env.DB, "INSERT INTO admin_actions (actor_id, action, target, created_at) VALUES ($a, $act, $t, $at)", {
       a: "u_fx_admin",
       act: "admin_key.update",
@@ -324,7 +318,7 @@ describe("admin action audit log (#359)", () => {
     }
   });
 
-  test("key and leg ordering write audit rows without key material (#390)", async () => {
+  test("key and member ordering write audit rows without key material (#390)", async () => {
     const key = await createAdminKey(admin, "sk-or-v1-auditorder");
     const legRes = await call(`/api/admin/keys/${key.id}/models`, putInit({ model: "z-ai/glm-5.3-flash" }, admin));
     expect(legRes.status).toBe(200);

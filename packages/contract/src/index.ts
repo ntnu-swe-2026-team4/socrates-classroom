@@ -203,6 +203,8 @@ export const EMOTIONS = ["happy", "angry", "confused", "neutral"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
 export const CHAT_TURN_EVENT_VERSION = 1;
+export const CHAT_PROJECTOR_VERSION = 2;
+export const CHAT_PROJECTION_SCAN_INCOMPLETE = 0;
 export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
 export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
 
@@ -269,6 +271,7 @@ export const TeacherStudentEntrySchema = z.object({
 export const TeacherReportSchema = z.object({
   role: z.literal("teacher"),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   classReport: ClassReportSchema.nullable(),
   engagementVisibility: EngagementVisibilitySchema,
   students: z.array(TeacherStudentEntrySchema),
@@ -277,6 +280,7 @@ export const TeacherReportSchema = z.object({
 export const StudentReportSchema = z.object({
   role: z.literal("student"),
   topicTitle: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
   participantName: z.string(),
   pseudonym: z.string(),
   analysis: StudentAnalysisSchema.nullable(),
@@ -700,6 +704,7 @@ export const ClassroomSummarySchema = z.object({
     topicId: z.string(),
     topicTitle: z.string(),
     topicStatement: z.string(),
+    translationStatus: TopicSchema.shape.translationStatus,
   }).nullable(),
   createdAt: z.string(),
 });
@@ -784,7 +789,7 @@ export type AdminTeacherKeyStatus = z.infer<typeof AdminTeacherKeyStatusSchema>;
 
 export const AdminProviderChainSchema = z.object({
   mode: z.literal("static"),
-  legs: z.array(
+  members: z.array(
     z.object({
       provider: z.string(),
       model: z.string(),
@@ -988,8 +993,6 @@ export type UsageSeries = z.infer<typeof UsageSeriesSchema>;
 
 export const UsageBreakdownItemSchema = z.object({
   key: z.string(),
-  /** Admin `credential` dimension only: the teacher's name, or `provider ····last4` for a platform key (#626).
-   * Absent when the owner no longer exists. */
   ownerName: z.string().optional(),
   requests: z.number().int().nonnegative(),
   inputTokens: z.number().int().nonnegative(),
@@ -1011,7 +1014,6 @@ export const UsageDetailItemSchema = z.object({
   id: z.number().int(),
   createdAt: z.iso.datetime(),
   source: z.enum(["teacher", "admin"]),
-  /** Admin detail only: same owner label as the breakdown's `ownerName` (#626). */
   ownerName: z.string().optional(),
   provider: z.string(),
   model: z.string(),
@@ -1019,12 +1021,9 @@ export const UsageDetailItemSchema = z.object({
   outputTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
   costUsd: z.number(),
-  /** Present on rows written after migration 038; absent on legacy rows. See api-contract §9.5. */
   cacheReadTokens: z.number().int().nonnegative().optional(),
   cacheWriteTokens: z.number().int().nonnegative().optional(),
-  /** Present only when the provider reported a reasoning breakdown. See api-contract §9.5. */
   reasoningTokens: z.number().int().nonnegative().optional(),
-  /** True when `cost_usd` is NULL (no recorded cost): callers must not render the row as $0. */
   unpriced: z.boolean().optional(),
 });
 export type UsageDetailItem = z.infer<typeof UsageDetailItemSchema>;
@@ -1049,11 +1048,6 @@ export type AdminAction = z.infer<typeof AdminActionSchema>;
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
-  // Millisecond precision is required, not stylistic: rows store
-  // strftime('%Y-%m-%dT%H:%M:%fZ') (always .mmmZ) and the feed compares
-  // bounds lexicographically, which is only order-correct when both sides
-  // carry the same fixed precision (a bare "...:00Z" would sort before
-  // "...:00.500Z").
   since: z.iso.datetime({ precision: 3 }).optional(),
   until: z.iso.datetime({ precision: 3 }).optional(),
   target: z.string().trim().min(1).max(200).optional(),

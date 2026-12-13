@@ -2,16 +2,6 @@ import { classroomIdsOf, memberChatThreadsOf } from "@socrates/classroom/service
 import { soloThreadIdsOf } from "@socrates/dialogue/access";
 import type { Env } from "./env";
 
-/**
- * Push-based session revocation: every account-level revocation (disable,
- * password change/reset, unbind, signup takeover) calls this so live sockets
- * close instantly instead of relying on an in-DO identity re-verification,
- * which the DOs no longer perform. The pushes are the last line of defense:
- * they are best-effort (a failed lookup or push is logged, never fails the
- * primary request), and a lost push leaves the socket connected until it
- * reconnects — accepted residual risk, recorded in docs §10.
- */
-/** Best-effort lookup: a failed read skips its pushes instead of failing the revocation. */
 async function lookupOrEmpty<T>(what: string, action: () => Promise<T>, empty: () => T): Promise<T> {
   try {
     return await action();

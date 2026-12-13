@@ -1,1 +1,0 @@
-- 建置遠端 dev server 基礎設施隔離（`--mode dev` 獨立 Worker／D1／R2／Durable Objects、`dev.socrates.g36maid.dev` 與 `ENVIRONMENT="dev"`），並對 dev 環境 API 與靜態資產輸出 `X-Robots-Tag: noindex, nofollow` 防止搜尋引擎收錄（#544）

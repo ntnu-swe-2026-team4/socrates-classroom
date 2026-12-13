@@ -379,12 +379,9 @@ describe("email verification hard gate (#437)", () => {
     const reclaimed = await res.json();
     expect(str(reclaimed, "id")).toBe(squatter.id);
 
-    // the squatter's session is dead (session_version bumped)
     const stale = await me(m, squatter.cookie);
     expect(stale).toBeNull();
 
-    // the reclaimed account is still unverified with a fresh created_at:
-    // the address is claimed again and blocks further signups
     const retry = await m.post("/api/auth/signup", {
       email,
       password: "reclaim-pass-2",

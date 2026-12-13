@@ -1,1 +1,0 @@
-- 登入後首次 paint 即套用帳號介面偏好（SPA shell bootstrap injection，#720）

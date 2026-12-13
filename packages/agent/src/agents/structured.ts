@@ -5,11 +5,23 @@ import {
   type ThinkingLevel,
   type Tool,
 } from "@earendil-works/pi-ai";
-import type { LlmEndpoint, LlmTrafficClass } from "@socrates/gateway/endpoint/contract";
+import {
+  ProviderStallError,
+  type LlmEndpoint,
+  type LlmStreamSettlement,
+  type LlmTrafficClass,
+} from "@socrates/gateway/endpoint/contract";
+
+export type StructuredFailureReason =
+  | "stream_error"
+  | "stream_aborted"
+  | "no_answer"
+  | "no_structured_answer"
+  | "invalid_payload";
 
 export type StructuredResult<T> =
   | { readonly kind: "ok"; readonly value: T }
-  | { readonly kind: "failed"; readonly reason: string };
+  | { readonly kind: "failed"; readonly reason: StructuredFailureReason };
 
 export interface StructuredCallOptions<T> {
   readonly endpoint: LlmEndpoint;
@@ -24,6 +36,7 @@ export interface StructuredCallOptions<T> {
 }
 
 export async function runStructured<T>(options: StructuredCallOptions<T>): Promise<StructuredResult<T>> {
+  options.signal?.throwIfAborted();
   const model = options.endpoint.groupOf(options.teacherId, options.trafficClass ?? "batch");
   const context = normalizeContext({
     systemPrompt: options.systemPrompt,
@@ -33,18 +46,29 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
   const reasoning: ThinkingLevel | undefined =
     options.thinkingLevel === undefined || options.thinkingLevel === "off" ? undefined : options.thinkingLevel;
   let message: AssistantMessage | undefined;
-  for await (const event of options.endpoint.models.streamSimple(model, context, {
+  let failure: StructuredFailureReason | undefined;
+  const stream = options.endpoint.openStream(model, context, {
     reasoning,
     signal: options.signal,
-  })) {
-    if (event.type === "done") {
-      message = event.message;
-      break;
+  });
+  let settlement: LlmStreamSettlement;
+  try {
+    for await (const event of stream.events) {
+      if (event.type === "done") {
+        message = event.message;
+        break;
+      }
+      if (event.type === "error") {
+        failure = event.reason === "aborted" ? "stream_aborted" : "stream_error";
+        break;
+      }
     }
-    if (event.type === "error") {
-      return { kind: "failed", reason: `stream_${event.reason}:${event.error.errorMessage ?? "unknown"}` };
-    }
+  } finally {
+    settlement = await stream.settled;
   }
+  options.signal?.throwIfAborted();
+  if (settlement.kind === "provider_stall") throw new ProviderStallError();
+  if (failure) return { kind: "failed", reason: failure };
   if (message === undefined) return { kind: "failed", reason: "no_answer" };
   const payload = structuredPayloadOf(message, options.tool.name);
   if (payload === undefined) return { kind: "failed", reason: "no_structured_answer" };

@@ -4,8 +4,7 @@ permissions:
   contents: write
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -22,14 +21,7 @@ jobs:
   tag-and-release:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.pull_request.merged == true &&
-        (
-          contains(github.event.pull_request.labels.*.name, 'release') ||
-          startsWith(github.event.pull_request.head.ref, 'release/') ||
-          startsWith(github.event.pull_request.title, 'chore(release):')
-        )
-      )
+      startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -37,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
@@ -46,11 +38,12 @@ jobs:
         id: meta
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
+          COMMIT_SUBJECT="${COMMIT_MSG%%$'\n'*}"
           if [ -n "$INPUT_VERSION" ]; then
             RAW="$INPUT_VERSION"
-          elif [[ "$PR_TITLE" =~ v?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?) ]]; then
+          elif [[ "$COMMIT_SUBJECT" =~ v?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?) ]]; then
             RAW="${BASH_REMATCH[1]}"
           else
             RAW=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("apps/web/package.json", "utf8")).version)')
