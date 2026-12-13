@@ -9,11 +9,10 @@ import {
   SET_MODE_TOOL_NAME,
   SOCRATIC_MODES,
   currentModeOf,
+  extractModeSkillHistory,
   isSocraticMode,
-  modeAnnotation,
   modeMenu,
   modeSkillReply,
-  withModeNoteOnLastStudentMessage,
 } from "../src/extensions/socrates-mode/modes";
 
 const LANGS = ["zh", "en", "es"] as const;
@@ -36,6 +35,17 @@ function assistantWithOtherTool(timestamp: number): Message {
     api: "openai-responses",
     provider: "test",
     model: "test-model",
+    timestamp,
+  } as unknown as Message;
+}
+
+function setModeToolResult(callId: string, text: string, timestamp: number): Message {
+  return {
+    role: "toolResult",
+    toolCallId: callId,
+    toolName: SET_MODE_TOOL_NAME,
+    content: [{ type: "text", text }],
+    isError: false,
     timestamp,
   } as unknown as Message;
 }
@@ -120,25 +130,61 @@ describe("current mode is a fact of the transcript, not a stored machine", () =>
   });
 });
 
-describe("per-turn annotation: a simple narration of the current mode", () => {
-  it("narrates the mode and the reload path", () => {
-    expect(modeAnnotation("probing", "zh")).toContain("當前模式");
-    expect(modeAnnotation("probing", "zh")).toContain("set_mode");
-    expect(modeAnnotation("challenging", "en")).toContain("Current mode: challenging");
-    expect(modeAnnotation("lookup", "es")).toContain("Modo actual");
+describe("skill extraction: injected before the reply, withdrawn after (#717)", () => {
+  const FULL = "# Mode: challenging\n...full instructions...";
+  const turn = (mode: string, at: number): Message[] => [
+    assistantWithSetMode(mode, at),
+    setModeToolResult(`call-${at}`, FULL, at + 1),
+  ];
+  const traceOf = (messages: readonly Message[], callId: string): string =>
+    JSON.stringify(messages.find((m) => (m as { toolCallId?: string }).toolCallId === callId));
+
+  it("keeps the latest set_mode result intact and withdraws the earlier one", () => {
+    const messages = [student("hi"), ...turn("probing", 1), student("因為五個人比一個人多"), ...turn("challenging", 3)];
+    const extracted = extractModeSkillHistory(messages, "zh");
+    expect(traceOf(extracted, "call-1")).toContain("已抽離");
+    expect(traceOf(extracted, "call-3")).toContain("full instructions");
   });
 
-  it("appends the note to the last student message once a mode is set", () => {
-    const messages = [student("五個人比一個人多"), assistantWithSetMode("challenging", 1), student("可是公平很重要")];
-    const [last] = [...withModeNoteOnLastStudentMessage(messages, "zh")].reverse();
-    const note = last?.role === "user" && typeof last.content === "string" ? last.content : "";
-    expect(note).toContain("〔當前模式：");
-    expect(note.endsWith("〕")).toBe(true);
+  it("withdraws every earlier set_mode result into a one-line trace naming the mode", () => {
+    const messages = [
+      student("hi"),
+      ...turn("probing", 1),
+      student("answer"),
+      ...turn("challenging", 3),
+      student("answer again"),
+      ...turn("summarizing", 5),
+    ];
+    const extracted = extractModeSkillHistory(messages, "zh");
+    const trace1 = traceOf(extracted, "call-1");
+    expect(trace1).toContain("已抽離");
+    expect(trace1).toContain("probing");
+    expect(trace1).not.toContain("full instructions");
+    expect(traceOf(extracted, "call-3")).toContain("challenging");
+    expect(traceOf(extracted, "call-5")).toContain("full instructions");
   });
 
-  it("adds nothing before any set_mode call", () => {
-    const messages = [student("hi")];
-    expect(withModeNoteOnLastStudentMessage(messages, "zh")).toEqual(messages);
+  it("withdraws in the reader's language too", () => {
+    const messages = [student("hi"), ...turn("probing", 1), ...turn("challenging", 3)];
+    expect(traceOf(extractModeSkillHistory(messages, "en"), "call-1")).toContain("have been withdrawn");
+    expect(traceOf(extractModeSkillHistory(messages, "es"), "call-1")).toContain("se han retirado");
+  });
+
+  it("leaves the transcript untouched before any set_mode call", () => {
+    const messages = [student("hi"), assistantWithOtherTool(1)];
+    expect(extractModeSkillHistory(messages, "zh")).toEqual(messages);
+  });
+
+  it("trace still reads as withdrawn when the recorded arguments were invalid", () => {
+    const messages = [
+      student("hi"),
+      assistantWithSetMode("vibes", 1),
+      setModeToolResult("call-1", FULL, 2),
+      ...turn("challenging", 3),
+    ];
+    const trace = traceOf(extractModeSkillHistory(messages, "zh"), "call-1");
+    expect(trace).toContain("已抽離");
+    expect(trace).not.toContain("full instructions");
   });
 });
 
