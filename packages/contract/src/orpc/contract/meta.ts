@@ -3,7 +3,7 @@ import { publicOc } from "../base";
 
 export const metaContract = {
   config: {
-    get: publicOc.route({ method: "GET", path: "/config" }).output(ClientConfigSchema),
+    get: publicOc.route({ method: "GET", path: "/config", summary: "Client feature configuration (report axes policy)", tags: ["meta"] }).output(ClientConfigSchema),
   },
 } as const;
 
