@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import "@fontsource-variable/noto-sans-tc";
 import "@fontsource-variable/noto-serif-tc";
 import "./index.css";
+import { installViewportRecovery } from "./lib/viewportRecovery";
 import { routeTree } from "./routeTree.gen";
 
 const queryClient = new QueryClient({
@@ -30,6 +31,8 @@ declare module "@tanstack/react-router" {
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("#root is missing — index.html does not contain the app mount point");
+
+installViewportRecovery();
 
 createRoot(root).render(
   <StrictMode>
