@@ -710,12 +710,13 @@ export async function enrollDefaultClassroom(
 ): Promise<string | null> {
   const classroom = await one<DefaultClassroomRow>(db, DEFAULT_CLASSROOM_SQL);
   if (!classroom?.activityId) return null;
-  let name = user.name;
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  let enrolledName: string | null = null;
+  let insertedByUs = false;
+  for (let attempt = 0; attempt < 8 && enrolledName === null; attempt += 1) {
     const roster = await all<{ name: string }>(db, "SELECT name FROM members WHERE classroom_id = $cid", {
       cid: classroom.id,
     });
-    name = nextRosterName(new Set(roster.map((row) => row.name)), user.name);
+    const name = nextRosterName(new Set(roster.map((row) => row.name)), user.name);
     const inserted = await run(
       db,
       `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
@@ -728,22 +729,31 @@ export async function enrollDefaultClassroom(
       throw error;
     });
     if (inserted === null) continue;
-    if (!inserted.meta.changes) {
-      const member = await one<{ name: string }>(
-        db,
-        "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
-        { cid: classroom.id, uid: user.id },
-      );
-      if (!member) continue;
-      name = member.name;
+    if (inserted.meta.changes) {
+      enrolledName = name;
+      insertedByUs = true;
+      continue;
     }
-    try {
-      await ensureParticipant(db, classroom.activityId, { id: user.id, name }, now);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "activity_finished") return classroom.id;
-      throw error;
+    const member = await one<{ name: string }>(
+      db,
+      "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroom.id, uid: user.id },
+    );
+    if (member) enrolledName = member.name;
+  }
+  if (enrolledName === null) return null;
+  try {
+    await ensureParticipant(db, classroom.activityId, { id: user.id, name: enrolledName }, now);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "activity_finished") return classroom.id;
+    if (insertedByUs) {
+      await run(db, "DELETE FROM members WHERE classroom_id = $cid AND user_id = $uid", {
+        cid: classroom.id,
+        uid: user.id,
+      }).catch(() => null);
     }
-    return classroom.id;
+    console.warn("default classroom enrollment failed", error);
+    return null;
   }
   return classroom.id;
 }

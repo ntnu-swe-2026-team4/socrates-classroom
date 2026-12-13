@@ -164,6 +164,16 @@ async function googleLogin(sub: string, extra: Record<string, unknown> = {}): Pr
   return res;
 }
 
+async function enrollmentCounts(userId: string): Promise<{ members: number; participants: number }> {
+  const row = await one<{ members: number; participants: number }>(
+    env.DB,
+    `SELECT (SELECT COUNT(*) FROM members WHERE user_id = $uid) AS members,
+      (SELECT COUNT(*) FROM activity_participants WHERE user_id = $uid) AS participants`,
+    { uid: userId },
+  );
+  return must(row, "enrollment counts");
+}
+
 async function me(cookie: string): Promise<{ id: string; name: string; isAdmin: boolean } | null> {
   const res = await call("/api/me", { headers: { Cookie: cookie } });
   const body: unknown = await res.json();
@@ -298,11 +308,14 @@ describe("Google OAuth", () => {
     const user = await me(session);
     expect(user?.isAdmin).toBe(false);
     expect(user?.name).toBe("Google g-100");
+    const userId = must(user, "signed-in user").id;
+    const enrollment = await enrollmentCounts(userId);
 
     const second = await googleLogin("g-100");
     const again = await me(must(cookieNamed(second, "socrates_session"), "socrates_session cookie"));
     expect(again?.id).toBe(user?.id);
     expect(second.headers.get("Location")).toBe("/home");
+    expect(await enrollmentCounts(userId)).toEqual(enrollment);
   });
 
   test("first login enrolls the new account into the default classroom", async () => {
@@ -515,10 +528,14 @@ describe("Facebook OAuth (#207)", () => {
     const session = must(cookieNamed(first, "socrates_session"), "socrates_session cookie");
     const user = await me(session);
     expect(user?.name).toBe("林書豪");
+    const userId = must(user, "signed-in user").id;
+    const enrollment = await enrollmentCounts(userId);
 
     const second = await fbLogin({ id: "fb-100", name: "林書豪", email: "fb100@example.com" });
     const again = await me(must(cookieNamed(second, "socrates_session"), "socrates_session cookie"));
     expect(again?.id).toBe(user?.id);
+    expect(second.headers.get("Location")).toBe("/home");
+    expect(await enrollmentCounts(userId)).toEqual(enrollment);
   });
 
   test("profile without email still signs in; identity row keeps email NULL", async () => {
