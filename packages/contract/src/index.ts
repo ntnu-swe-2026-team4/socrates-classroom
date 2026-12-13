@@ -456,12 +456,17 @@ export const TermQuerySchema = z.object({
 });
 export type TermQuery = z.infer<typeof TermQuerySchema>;
 const TermQueryWriteSchema = TermQuerySchema.strict();
+export const VOICE_STYLES = ["elder", "natural"] as const;
+export type VoiceStyle = (typeof VOICE_STYLES)[number];
+export const VoiceStyleSchema = z.enum(VOICE_STYLES);
+export const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
   companionVisible: z.boolean(),
   companionMuted: z.boolean(),
   voiceVolume: z.number().min(0).max(1),
-  voiceStyle: z.enum(["elder", "natural"]),
+  voiceStyle: VoiceStyleSchema,
   uxSound: z.boolean(),
   chatSidebarOpen: z.boolean(),
   companionPanelOpen: z.boolean(),
@@ -651,6 +656,7 @@ export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
   text: z.string().min(1).max(TTS_MAX_CHARS),
   lang: z.enum(["zh", "en", "es"]),
+  voiceStyle: VoiceStyleSchema.default(DEFAULT_VOICE_STYLE),
 });
 export const ClassroomSummarySchema = z.object({
   id: z.string(),
