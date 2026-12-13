@@ -1,6 +1,6 @@
 # API 契約
 
-> 更新日期：2026-12-08
+> 更新日期：2026-12-12
 > 型別單一真相：`packages/contract`（Zod schema + TypeScript）；本文件描述形狀，`packages/contract` 是可編譯的同一份。
 > 2026-11-06 重構變更：對話通道 SSE → WebSocket（R7，`docs/architecture/pi-durable.md`）；報告形狀改 agent 分析（#74，PR #109）；新增 teacher keys（#82）；lookup 為獨立功能（#76）。
 > 結構化規格由程式生成：`docs/reference/openapi.json`（OpenAPI 3.1，HTTP）與 `docs/reference/asyncapi.json`（AsyncAPI 3.0，`socrates.v2` WS）由 `pnpm specs:gen` 從 `packages/contract` 產生，`pnpm specs:check` 於 CI 強制零漂移；本文件僅保留語義說明（auth／cookie／限流／錯誤語意），欄位形狀以生成規格為準。
@@ -234,7 +234,9 @@ interface User {
 
 `sourceLang` 與 `axesSourceLang` 使用 `zh`、`en`、`es`。舊題語言尚待判定時可為 `null`。建題 MAY 傳 `sourceLang` 與 `axesLang`，其中 `axesLang` 省略時繼承 `sourceLang`。複製與開活動時，`axesLang` 指定覆寫軸的語言，省略時沿用原軸語言。編輯與 dedup 比較使用 `sourceAxes`。AI 候選的 `sourceLang` 對應生成語言，mock 題為 `zh`。
 
-題庫、複製、活動、進場與邀請預覽的 `Topic` 依 `Accept-Language` 讀取五個內容欄位。未完成的內容使用原文。`translationStatus` 為請求語言的 `pending`、`ready` 或 `failed`，來源語言的內容已完整時亦為 `ready`。舊題未排入翻譯且缺少譯文時省略此欄位。手動建立題目端點回原文。新題與缺少的語言工作一起提交，copy 或 snapshot 沿用現有譯文，覆寫 `axes` 時補翻軸。
+題庫、複製、活動、進場與邀請預覽的 `Topic` 依 `Accept-Language` 讀取五個內容欄位。未完成的內容使用原文。`translationStatus` 為請求語言的 `pending`、`ready` 或 `failed`，來源語言的內容已完整時亦為 `ready`。手動建立題目端點回原文。新題與缺少的語言工作一起提交，copy 或 snapshot 沿用現有譯文，覆寫 `axes` 時補翻軸。
+
+讀取時若缺譯文，API 會為回傳的題目補排工作並在背景優先處理要求的語言。舊題沒有來源語言時先執行辨識。已有工作時沿用原工作與 backoff。連續三次失敗後回傳 `failed`，一小時後再次讀取即可重新排程。詳見[題目翻譯](../architecture/overview.md#題目翻譯)。
 
 正式站與開發環境在套用 D1 data migration 後即提供三道預設系統題（#631）。每題的 `title`、`statement`、`prompts` 與 `axes` 均提供 `zh-TW`、`en`、`es` 版本，第一次讀取時即為 `ready`。三語版本共用固定的 `topics.id`，migration 重跑沿用既有題目與活動引用，也會補齊內容仍與原題相同的班級副本。
 
@@ -261,7 +263,7 @@ interface User {
 
 **`current` 語意（#135）**：`classrooms.current_activity_id` 是「最近一次 `mode = 'live'` 的活動」指標——`test` 永不寫入，所以一班最多一個 `current`；開新 `live` 活動即取代指標（舊活動留在 `activities` 歷史）。活動結束**不清除**指標，`current` 的顯式 `{status, finishedAt}` union（§6.3）區分進行中／已結束（結業報告入口與 `POST /join` 的 `activity_finished` 判定都靠它）。空班級的 `current` 為 `null`，其邀請碼在開活動前一律 404 `join_code_invalid`（§3）。
 
-`GET /api/classrooms` 的 `current.topicTitle`、`current.topicStatement` 與 `GET /api/classrooms/:id/activities` 的 `topicTitle` 依 `Accept-Language` 回傳。缺少譯文的欄位使用原文。教室名稱保留建立時填入的內容。
+`GET /api/classrooms` 的 `current.topicTitle`、`current.topicStatement` 與 `GET /api/classrooms/:id/activities` 的 `topicTitle` 依 `Accept-Language` 回傳。缺少譯文的欄位使用原文。兩者分別在 `current` 與每筆活動提供 `translationStatus`，僅反映題目文字，不受 `axes` 翻譯進度影響。原文符合請求語言或已有譯文時為 `ready`，等待或執行來源語言偵測與翻譯時為 `pending`，重試耗盡後為 `failed`。教室名稱保留建立時填入的內容。
 
 `POST /api/admin/topics/backfill?after=<topicId>&retryFailed=true` 由管理員分批補排，回 `202 {scanned, queued, retried, nextCursor}`。`after` 與 `retryFailed` 皆可省略，`nextCursor` 為 `null` 代表掃描完畢。重跑沿用同一工作，`retryFailed=true` 才重排失敗項目。仍被歷史活動引用的 soft-deleted topic 也在範圍內。
 
@@ -295,7 +297,7 @@ interface User {
 | `DELETE C/announcements/:announcementId`、`DELETE C/posts/:postId` | 公告由 owner 刪除，貼文與回覆由作者或 owner 刪除。刪除根貼文 CASCADE 回覆（#158）。成功回 204。                                                                                                                       |
 | `GET C/members`                                                    | `{teacher: {id, name}, items: {id, name, joinedAt}[], nextCursor}`。班級成員可讀。                                                                                                                                    |
 | `DELETE C/members/:userId`                                         | owner 可移除成員，成員可自行離開。移除 owner 回 403。成功回 204。資料與授權語義見 [帳號與權限模型](../architecture/accounts.md#2-詞彙與實體模型)。                                                                    |
-| `GET C/activities`                                                 | `{id, mode, topicTitle, createdAt, finishedAt}` 的分頁。owner 可讀 live 與 test，成員只可讀 live。                                                                                                                    |
+| `GET C/activities`                                                 | `{id, mode, topicTitle, translationStatus?, createdAt, finishedAt}` 的分頁。owner 可讀 live 與 test，成員只可讀 live。                                                                                                |
 | `POST C/invites`                                                   | owner 專屬。接收 `{scope: "classroom"}` 或 `{scope: "activity_guest" \| "classroom_activity", activityId}`。回 201 與邀請 metadata、token、`url`。邀請預設七天到期。活動 MUST 屬於該班且是進行中的 live 活動。        |
 | `GET C/invites`、`DELETE C/invites/:inviteId`                      | owner 專屬。列表 item 為 `{id, classroomId, activityId, scope, createdAt, expiresAt, revokedAt}`。撤銷回 204，阻止之後接受此邀請。                                                                                    |
 | `GET /api/classroom-invites/:token`                                | 公開預覽 `{classroomId, classroomName, activityId, scope, expiresAt, finishedAt, topic}`。班級邀請的活動欄位為 `null`。無效 404，撤銷或到期 410。                                                                     |
@@ -540,6 +542,7 @@ interface ReportPosition {                       // 單人落點：從 classRepo
 // API 回應（組合層）
 interface TeacherReport {
   topicTitle: string;
+  translationStatus?: "pending" | "ready" | "failed";
   classReport: ClassReport | null;               // null＝partial（群體生成失敗，個別報告仍可用）
   engagementVisibility: EngagementVisibility;    // 老師的勾選狀態；classReport＝true 時群體報告頁以 pseudonym 列出全班認真度
   students: Array<{                              // array 保序（joined_at）；只列真的有對話的參與者
@@ -555,6 +558,7 @@ interface TeacherReport {
 }
 interface StudentReport {
   topicTitle: string;
+  translationStatus?: "pending" | "ready" | "failed";
   participantName: string;                       // 本人名稱（學生看不到別人的）
   pseudonym: string;                             // 自己在 classReport 中的定位線索（老師版可對照）
   analysis: StudentAnalysis | null;              // 自己的
@@ -584,7 +588,7 @@ interface ViolationSlice {
 - 立場星圖（#79）不新增契約欄位：前端直接從 `classReport.axes[].positions` 映射——座標＝`at`（0–100 線性對到軸的兩端），每條軸一個維度，學生沒談到的軸沒有 position（前端放在該軸中間、標為空心、不納入分群）；報告依老師的軸與軸數產生時，每位學生在每條軸上都有 position，沒談到的是 `end: "middle"`、`at: 50`。分群在前端做（階層式 Ward，#58），不落儲存
 - hexagon（#78 六角圖）直接由 `indicators` 映射（`C1–A2`，四級 0–3：未觀察到／初步／部分／達成，右側附上依據與行號；`indicators` 為 `null` 時不顯示）
 
-`GET /api/me/reports` 列出登入帳號已有個人報告的 live 活動，含已離開的班級。列表形狀見 §4.1，item 為 `{activityId, classroomId, classroomName, topicTitle, finishedAt}`。排序依 report 建立時間及活動 ID，由新到舊。
+`GET /api/me/reports` 列出登入帳號已有個人報告的 live 活動，含已離開的班級。列表形狀見 §4.1，item 為 `{activityId, classroomId, classroomName, topicTitle, translationStatus?, finishedAt}`。排序依 report 建立時間及活動 ID，由新到舊。列表及報告的 `topicTitle` 和 `translationStatus` 依 `Accept-Language` 回傳，報告內文維持原樣。
 
 ## 8. 語音（#69）
 

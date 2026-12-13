@@ -14,6 +14,7 @@ import { all, batch, one, run } from "@socrates/lib";
 import { PARTICIPANT_COOKIE, lookupParticipant, type ParticipantIdentity } from "@socrates/lib";
 import { fail, newId, nowIso, sessionUserOf } from "@socrates/lib";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
+import { topicTranslationsFor, type TopicTranslationRequest } from "./topic-translation-jobs";
 import type { Ctx } from "../env";
 import { topicVisibleTo } from "./topic-visibility";
 
@@ -52,17 +53,23 @@ export interface TopicRow {
   deleted_at: string | null;
 }
 
-interface LocalizedTopicRow extends TopicRow {
+interface TranslationJobRow {
+  job_status: string | null;
+  job_at: number;
+}
+
+const TRANSLATION_JOB_COLUMNS = "j.status AS job_status, COALESCE(j.available_at, j.lease_until, 0) AS job_at";
+
+interface LocalizedTopicRow extends TopicRow, TranslationJobRow {
   localized_title: string | null;
   localized_statement: string | null;
   localized_summary: string | null;
   localized_prompts: string | null;
   localized_axes: string | null;
-  job_status: string | null;
 }
 
 const LOCALIZED_TOPIC = `SELECT topics.*, v.title AS localized_title, v.statement AS localized_statement,
-  v.summary AS localized_summary, v.prompts AS localized_prompts, v.axes AS localized_axes, j.status AS job_status
+  v.summary AS localized_summary, v.prompts AS localized_prompts, v.axes AS localized_axes, ${TRANSLATION_JOB_COLUMNS}
   FROM topics
   LEFT JOIN topic_translations v ON v.topic_id = topics.id AND v.lang = $lang
   LEFT JOIN topic_translation_jobs j ON j.topic_id = topics.id
@@ -137,6 +144,12 @@ function readAxes(raw: string): Axis[] {
   return AxisSchema.array().catch([]).parse(JSON.parse(raw));
 }
 
+function translationStatus(ready: boolean, jobStatus: string | null): Topic["translationStatus"] {
+  if (ready) return "ready";
+  if (jobStatus === "failed") return "failed";
+  if (jobStatus === "pending" || jobStatus === "running") return "pending";
+}
+
 export function topicTranslationStatus(
   topic: Topic,
   lang: Lang,
@@ -145,12 +158,47 @@ export function topicTranslationStatus(
   jobStatus: string | null,
 ): Topic["translationStatus"] {
   const needsAxes = topic.axes.length > 0 && (topic.axesSourceLang ?? topic.sourceLang) !== lang;
-  if ((topic.sourceLang === lang || hasText) && (!needsAxes || hasAxes)) return "ready";
-  if (jobStatus === "failed") return "failed";
-  if (jobStatus === "pending" || jobStatus === "running") return "pending";
+  return translationStatus((topic.sourceLang === lang || hasText) && (!needsAxes || hasAxes), jobStatus);
 }
 
-function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
+export interface ActivityTopicRow extends TranslationJobRow {
+  topic_title: string | null;
+  text_ready: 0 | 1;
+}
+
+export const ACTIVITY_TOPIC_COLUMNS = `COALESCE(v.title, t.title) AS topic_title,
+  (t.source_lang IS $lang OR v.title IS NOT NULL) AS text_ready, ${TRANSLATION_JOB_COLUMNS}`;
+
+export const ACTIVITY_TOPIC_JOINS = `LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
+  LEFT JOIN topic_translation_jobs j ON j.topic_id = t.id
+    AND j.target = CASE WHEN t.source_lang IS NULL THEN 'source' ELSE $lang END`;
+
+export function activityTopicFields(row: ActivityTopicRow, topicId: string, translations: TopicTranslationRequest) {
+  return {
+    topicTitle: row.topic_title ?? "",
+    translationStatus: translations.request(
+      topicId,
+      translationStatus(row.text_ready === 1, row.job_status),
+      row.job_at,
+    ),
+  };
+}
+
+export async function activityTopicTitle(c: Ctx, topicId: string) {
+  const translations = topicTranslationsFor(c);
+  const row = await one<ActivityTopicRow>(
+    c.env.DB,
+    `SELECT ${ACTIVITY_TOPIC_COLUMNS} FROM topics t ${ACTIVITY_TOPIC_JOINS} WHERE t.id = $id`,
+    { id: topicId, lang: translations.lang },
+  );
+  if (!row) fail(404, "not_found");
+  const fields = activityTopicFields(row, topicId, translations);
+  await translations.start();
+  return fields;
+}
+
+function localizedTopic(row: LocalizedTopicRow, translations: TopicTranslationRequest): Topic {
+  const { lang } = translations;
   const original = parsePrompts(row);
   const hasText = row.localized_title !== null;
   const needsAxes = original.axes.length > 0 && original.axesSourceLang !== lang;
@@ -161,16 +209,23 @@ function localizedTopic(row: LocalizedTopicRow, lang: Lang): Topic {
     summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
     prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
     axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
-    translationStatus: topicTranslationStatus(original, lang, hasText, row.localized_axes !== null, row.job_status),
+    translationStatus: translations.request(
+      row.id,
+      topicTranslationStatus(original, lang, hasText, row.localized_axes !== null, row.job_status),
+      row.job_at,
+    ),
   };
 }
 
-export async function listTopics(db: Db, pool: SqlEntry, lang: Lang): Promise<Topic[]> {
-  const rows = await all<LocalizedTopicRow>(db, `${LOCALIZED_TOPIC} WHERE ${pool.sql} ORDER BY created_at, id`, {
+export async function listTopics(c: Ctx, pool: SqlEntry): Promise<Topic[]> {
+  const translations = topicTranslationsFor(c);
+  const rows = await all<LocalizedTopicRow>(c.env.DB, `${LOCALIZED_TOPIC} WHERE ${pool.sql} ORDER BY created_at, id`, {
     ...pool.params,
-    lang,
+    lang: translations.lang,
   });
-  return rows.map((row) => localizedTopic(row, lang));
+  const topics = rows.map((row) => localizedTopic(row, translations));
+  await translations.start();
+  return topics;
 }
 
 export function serializeAxes(axes: Axis[]): string {
@@ -312,12 +367,13 @@ export async function activityOf(
   return { activity, classroom };
 }
 
-export async function topicOf(db: Db, topicId: string, lang?: Lang): Promise<Topic> {
-  if (lang !== undefined) {
-    const row = await one<LocalizedTopicRow>(db, `${LOCALIZED_TOPIC} WHERE topics.id = $id`, { id: topicId, lang });
-    if (!row) fail(404, "not_found");
-    return localizedTopic(row, lang);
-  }
+export async function localizedTopicOf(c: Ctx, topicId: string): Promise<Topic> {
+  const [topic] = await listTopics(c, { sql: "topics.id = $id", params: { id: topicId } });
+  if (!topic) fail(404, "not_found");
+  return topic;
+}
+
+export async function topicOf(db: Db, topicId: string): Promise<Topic> {
   const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
   if (!row) fail(404, "not_found");
   return parsePrompts(row);

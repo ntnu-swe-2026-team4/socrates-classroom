@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/join/a/$token")({
@@ -93,6 +94,7 @@ function InvitePage() {
                 <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
                   {topic.summary ?? topic.statement}
                 </p>
+                <TopicTranslationNotice status={topic.translationStatus} />
               </div>
               {failed && (
                 <p role="alert" className="text-[13px] text-flag">

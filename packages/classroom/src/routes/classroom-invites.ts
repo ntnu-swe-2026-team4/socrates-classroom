@@ -14,7 +14,6 @@ import { publishClassroom } from "../classroom-events";
 import {
   fail,
   guardUser,
-  langOf,
   newId,
   nowIso,
   rateLimit,
@@ -25,7 +24,7 @@ import {
   validateQuery,
 } from "@socrates/lib";
 import type { AppEnv, Ctx } from "../env";
-import { classroomAccess, memberOfClassroomSql, topicOf } from "../services/members";
+import { classroomAccess, memberOfClassroomSql, localizedTopicOf } from "../services/members";
 import { fetchPage } from "@socrates/lib";
 
 interface InviteRow {
@@ -281,7 +280,7 @@ export function classroomInviteRoutes() {
         scope: invitation.scope,
         expiresAt: invitation.expires_at,
         finishedAt: invitation.finished_at,
-        topic: invitation.topic_id ? await topicOf(c.env.DB, invitation.topic_id, langOf(c)) : null,
+        topic: invitation.topic_id ? await localizedTopicOf(c, invitation.topic_id) : null,
       });
     })
     .post("/classroom-invites/:token/join", rateLimit("invite-join", 30), validateJson(InviteJoinInputSchema), (c) =>
