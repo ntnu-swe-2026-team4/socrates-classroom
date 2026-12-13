@@ -136,6 +136,31 @@ it("keeps signed-in visitors outside the classroom", async () => {
   expect((await request(`/activities/${activityId}`, visitor.cookie)).status).toBe(200);
 });
 
+it("creates an anonymous guest participant when a signed-out visitor redeems an activity invite", async () => {
+  const { classroomId, activityId } = await classroomWithActivity(owner, "Anonymous visitor", topicId);
+  const { token } = await invite(classroomId, "activity_guest", activityId);
+  const joined = await request(`/classroom-invites/${token}/join`, "", "POST", {
+    name: "匿名訪客",
+    tosAccepted: true,
+  });
+  expect(joined.status).toBe(200);
+  const body = joinedSchema.parse(await joined.json());
+  expect(body.activityId).toBe(activityId);
+  expect(body.classroomId).toBe(classroomId);
+  const participantId = must(body.participantId, "guest participantId");
+  const row = await one<{ user_id: string | null; kind: string; display_name: string }>(
+    env.DB,
+    "SELECT user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid AND id = $pid",
+    { aid: activityId, pid: participantId },
+  );
+  expect(row).toMatchObject({ user_id: null, kind: "guest", display_name: "匿名訪客" });
+  expect(
+    await one(env.DB, "SELECT user_id FROM members WHERE classroom_id = $cid AND user_id IS NULL", {
+      cid: classroomId,
+    }),
+  ).toBeNull();
+});
+
 it("restricts classroom announcements and hides test activities from students", async () => {
   const { classroomId, activityId, code } = await classroomWithActivity(owner, "Class content", topicId);
   const student = await registerStudent(code, "Announcement reader");
