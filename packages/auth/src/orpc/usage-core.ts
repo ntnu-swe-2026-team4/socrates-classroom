@@ -201,7 +201,6 @@ export async function usageBreakdown(
     "SELECT " +
       dimExpr(dimension) +
       " AS key, " +
-      // Owner labels only matter for the credential ranking; other dimensions skip the per-row lookups.
       (dimension === "credential" ? "MAX(owner_name)" : "NULL") +
       " AS owner_name, " +
       AGG_COLUMNS +

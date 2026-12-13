@@ -138,19 +138,17 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (activity.mode !== "live") fail(409, "conflict");
     const snapshot = await activityLiveSnapshot(ports.db, activity.id);
     if (!snapshot) fail(404, "not_found");
-    if (snapshot.status === "active" && context.waitUntil) {
-      const selected = backfillTargets(
-        snapshot.students,
-        Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
-        LIVE_BACKFILL_PER_POLL,
+    const selected = backfillTargets(
+      snapshot.reproject,
+      Math.floor(Date.now() / LIVE_BACKFILL_BUCKET_MS),
+      LIVE_BACKFILL_PER_POLL,
+    );
+    if (selected.length && context.waitUntil) {
+      context.waitUntil(
+        Promise.allSettled(selected.map((id) => ports.chat.getByName(`${activity.id}:${id}`).projectAll())),
       );
-      if (selected.length) {
-        context.waitUntil(
-          Promise.allSettled(selected.map(({ id }) => ports.chat.getByName(`${activity.id}:${id}`).projectAll())),
-        );
-      }
     }
-    return snapshot;
+    return snapshot.live;
   });
 
   const slots = implementer.activity.slots.handler(async ({ input, context }) => {
@@ -161,7 +159,6 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (activity.mode !== "test") fail(409, "conflict");
     return slotsPayload(context, activity.id);
   });
-
   const createSlots = implementer.activity.createSlots.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
