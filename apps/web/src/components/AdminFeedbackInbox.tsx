@@ -32,8 +32,17 @@ function EntryCard({ entry }: { entry: FeedbackEntry }) {
         <span className="ml-auto text-[11.5px] text-ink-faint">{formatDate(entry.createdAt)}</span>
       </div>
       <p className="mt-3 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">{entry.message}</p>
-      {(entry.email || entry.userAgent) && (
-        <p className="mt-2 truncate text-[11.5px] text-ink-faint">
+      {(entry.email || entry.userAgent || entry.userId) && (
+        <p
+          className="mt-2 truncate text-[11.5px] text-ink-faint"
+          title={[entry.userId, entry.email, entry.userAgent].filter(Boolean).join(" · ")}
+        >
+          {entry.userId && (
+            <>
+              <code className="font-mono">{entry.userId}</code>
+              {" · "}
+            </>
+          )}
           {entry.email ?? "—"}
           {entry.userAgent ? ` · ${entry.userAgent}` : ""}
         </p>

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { FeedbackPage } from "@socrates/contract";
+import type { FeedbackEntry, FeedbackPage } from "@socrates/contract";
 import { AdminFeedbackInbox } from "@/components/AdminFeedbackInbox";
 import { setLocale } from "@/i18n";
 
@@ -15,26 +15,31 @@ vi.mock("@/api", () => ({
   },
 }));
 
-function pageOf(
-  entries: Partial<FeedbackPage["items"][number]>[],
-  nextCursor: string | null,
-  total: number,
-): FeedbackPage {
+type EntryPatch = Partial<Omit<FeedbackEntry, "mode" | "userId">> & {
+  mode?: "guest" | "user";
+  userId?: string;
+};
+
+function pageOf(entries: EntryPatch[], nextCursor: string | null, total: number | null): FeedbackPage {
   return {
     total,
     nextCursor,
-    items: entries.map((entry, index) => ({
-      id: `fb_${index}`,
-      rating: "ok",
-      message: "hello",
-      email: null,
-      route: null,
-      mode: "guest",
-      userAgent: null,
-      userId: null,
-      createdAt: "2026-12-10T08:00:00.000Z",
-      ...entry,
-    })),
+    items: entries.map((entry, index): FeedbackPage["items"][number] => {
+      const { mode = "guest", ...rest } = entry;
+      const base: Omit<FeedbackEntry, "mode" | "userId"> = {
+        id: `fb_${index}`,
+        rating: "ok",
+        message: "hello",
+        email: null,
+        route: null,
+        userAgent: null,
+        createdAt: "2026-12-10T08:00:00.000Z",
+        ...rest,
+      };
+      return mode === "user"
+        ? { ...base, mode, userId: entry.userId ?? "usr_student-a" }
+        : { ...base, mode, userId: null };
+    }),
   };
 }
 
