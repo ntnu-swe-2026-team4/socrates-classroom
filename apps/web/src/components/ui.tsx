@@ -208,7 +208,10 @@ export function Switch({
           playSound("toggleOn", 0.5, { survivesStopAll: true });
         }
       }}
-      className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
+        checked ? "bg-ember" : "bg-paper-shade",
+      )}
     >
       <span
         aria-hidden

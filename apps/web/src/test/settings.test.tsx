@@ -189,6 +189,12 @@ test("the general panel wires the sound toggle and volume to the preference stor
     expect(soundSwitch().getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("slider", { name: "Volume" }).hasAttribute("disabled")).toBe(false);
 
+    expect(soundSwitch().className).toContain("bg-ember");
+    expect(soundSwitch().className).not.toContain("bg-paper-shade");
+    fireEvent.click(soundSwitch());
+    expect(soundSwitch().className).toContain("bg-paper-shade");
+    expect(soundSwitch().className).not.toContain("bg-ember");
+
     fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "35" } });
     expect(localStorage.getItem("socrates:ux-sound-volume")).toBe("0.35");
   } finally {
