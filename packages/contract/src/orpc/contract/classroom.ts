@@ -53,28 +53,28 @@ import { adminOc, publicOc, sessionOc, userOc } from "../base";
 export const classroomContract = {
   join: {
     info: publicOc
-      .route({ method: "GET", path: "/join/{code}", summary: "Join preview for a classroom code", tags: ["join"] })
+      .route({ method: "GET", path: "/join/{code}", summary: "Join preview for a classroom code", tags: ["join"], successDescription: "Classroom and current topic" })
       .input(z.object({ code: z.string() }))
       .output(JoinInfoSchema),
-    join: publicOc.route({ method: "POST", path: "/join", summary: "Join the current activity (member, guest, or classroom-only)", tags: ["join"] }).input(JoinInputSchema).output(JoinResultSchema),
+    join: publicOc.route({ method: "POST", path: "/join", summary: "Join the current activity (member, guest, or classroom-only)", tags: ["join"], successDescription: "Joined now or idempotently re-joined" }).input(JoinInputSchema).output(JoinResultSchema),
   },
   invites: {
     create: userOc
-      .route({ method: "POST", path: "/activities/{id}/invites", summary: "Get or create the activity invite link (classroom owner)", tags: ["join"] })
+      .route({ method: "POST", path: "/activities/{id}/invites", summary: "Get or create the activity invite link (classroom owner)", tags: ["join"], successDescription: "Active invite" })
       .input(z.object({ id: z.string() }))
       .output(ActivityInviteSchema),
     preview: publicOc
-      .route({ method: "GET", path: "/invites/{token}", summary: "Activity invite preview", tags: ["join"] })
+      .route({ method: "GET", path: "/invites/{token}", summary: "Activity invite preview", tags: ["join"], successDescription: "Invite, activity, and topic" })
       .input(z.object({ token: z.string() }))
       .output(InviteInfoSchema),
     join: publicOc
-      .route({ method: "POST", path: "/invites/{token}/join", summary: "Join the activity via an invite link", tags: ["join"] })
+      .route({ method: "POST", path: "/invites/{token}/join", summary: "Join the activity via an invite link", tags: ["join"], successDescription: "Participant session started" })
       .input(InviteJoinInputSchema.extend({ token: z.string() }))
       .output(InviteJoinedSchema),
   },
   classroomInvites: {
     create: userOc
-      .route({ method: "POST", path: "/classrooms/{id}/invites", successStatus: 201, summary: "Create a classroom or activity invite (classroom owner)", tags: ["classroom-invites"] })
+      .route({ method: "POST", path: "/classrooms/{id}/invites", successStatus: 201, summary: "Create a classroom or activity invite (classroom owner)", tags: ["classroom-invites"], successDescription: "Invite created" })
       .input(
         z.discriminatedUnion("scope", [
           ClassroomInviteCreateSchema.options[0].extend({ id: z.string() }),
@@ -84,7 +84,7 @@ export const classroomContract = {
       )
       .output(ClassroomInviteCreatedSchema),
     list: userOc
-      .route({ method: "GET", path: "/classrooms/{id}/invites", summary: "List classroom invites (paginated)", tags: ["classroom-invites"] })
+      .route({ method: "GET", path: "/classrooms/{id}/invites", summary: "List classroom invites (paginated)", tags: ["classroom-invites"], successDescription: "Invite page" })
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ClassroomInviteMetadataPageSchema),
     revoke: userOc
@@ -92,18 +92,18 @@ export const classroomContract = {
       .input(z.object({ id: z.string(), inviteId: z.string() }))
       .output(z.void()),
     preview: publicOc
-      .route({ method: "GET", path: "/classroom-invites/{token}", summary: "Classroom invite preview", tags: ["classroom-invites"] })
+      .route({ method: "GET", path: "/classroom-invites/{token}", summary: "Classroom invite preview", tags: ["classroom-invites"], successDescription: "Invite preview" })
       .input(z.object({ token: z.string() }))
       .output(ClassroomInvitePreviewSchema),
     join: publicOc
-      .route({ method: "POST", path: "/classroom-invites/{token}/join", summary: "Redeem a classroom invite (join classroom and/or activity)", tags: ["classroom-invites"] })
+      .route({ method: "POST", path: "/classroom-invites/{token}/join", summary: "Redeem a classroom invite (join classroom and/or activity)", tags: ["classroom-invites"], successDescription: "Redemption result" })
       .input(InviteJoinInputSchema.extend({ token: z.string() }))
       .output(ClassroomInviteRedeemedSchema),
   },
   classrooms: {
     list: userOc.route({ method: "GET", path: "/classrooms", summary: "Classrooms where the user teaches or studies", tags: ["classroom"] }).output(z.array(ClassroomSummarySchema)),
     create: userOc
-      .route({ method: "POST", path: "/classrooms", successStatus: 201, summary: "Create a classroom (creator becomes its teacher)", tags: ["classroom"] })
+      .route({ method: "POST", path: "/classrooms", successStatus: 201, summary: "Create a classroom (creator becomes its teacher)", tags: ["classroom"], successDescription: "Classroom created" })
       .input(ClassroomCreateInputSchema)
       .output(ClassroomCreatedSchema),
     topics: userOc
@@ -115,8 +115,8 @@ export const classroomContract = {
       .input(TopicCreateInputSchema.extend({ id: z.string() }))
       .output(
         z.union([
-          z.object({ status: z.literal(201), body: TopicSchema }),
-          z.object({ status: z.literal(200), body: TopicSchema }),
+          z.object({ status: z.literal(201).describe("Topic created"), body: TopicSchema }),
+          z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
     deleteTopic: userOc
@@ -128,8 +128,8 @@ export const classroomContract = {
       .input(ActivityStartInputSchema.extend({ id: z.string() }))
       .output(
         z.union([
-          z.object({ status: z.literal(200), body: ActivityStartedSchema }),
-          z.object({ status: z.literal(201), body: ActivityStartedSchema }),
+          z.object({ status: z.literal(200).describe("Activity already running for the calendar event"), body: ActivityStartedSchema }),
+          z.object({ status: z.literal(201).describe("Activity started"), body: ActivityStartedSchema }),
         ]),
       ),
   },
@@ -140,8 +140,8 @@ export const classroomContract = {
       .input(TopicCopyInputSchema.extend({ id: z.string() }))
       .output(
         z.union([
-          z.object({ status: z.literal(201), body: TopicSchema }),
-          z.object({ status: z.literal(200), body: TopicSchema }),
+          z.object({ status: z.literal(201).describe("Topic created"), body: TopicSchema }),
+          z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
     create: userOc
@@ -149,8 +149,8 @@ export const classroomContract = {
       .input(TopicCreateInputSchema)
       .output(
         z.union([
-          z.object({ status: z.literal(201), body: TopicSchema }),
-          z.object({ status: z.literal(200), body: TopicSchema }),
+          z.object({ status: z.literal(201).describe("Topic created"), body: TopicSchema }),
+          z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
     generate: userOc
@@ -160,7 +160,7 @@ export const classroomContract = {
   },
   community: {
     members: userOc
-      .route({ method: "GET", path: "/classrooms/{id}/members", summary: "Classroom roster (paginated)", tags: ["community"] })
+      .route({ method: "GET", path: "/classrooms/{id}/members", summary: "Classroom roster (paginated)", tags: ["community"], successDescription: "Roster page" })
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(MembersPageSchema),
     removeMember: userOc
@@ -168,16 +168,16 @@ export const classroomContract = {
       .input(z.object({ id: z.string(), userId: z.string() }))
       .output(z.void()),
     activities: userOc
-      .route({ method: "GET", path: "/classrooms/{id}/activities", summary: "Classroom activity history (paginated)", tags: ["community"] })
+      .route({ method: "GET", path: "/classrooms/{id}/activities", summary: "Classroom activity history (paginated)", tags: ["community"], successDescription: "Activity page" })
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ListedActivityPageSchema),
     announcements: {
       list: userOc
-        .route({ method: "GET", path: "/classrooms/{id}/announcements", summary: "Announcements (paginated)", tags: ["community"] })
+        .route({ method: "GET", path: "/classrooms/{id}/announcements", summary: "Announcements (paginated)", tags: ["community"], successDescription: "Announcement page" })
         .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
         .output(ContentPageSchema),
       create: userOc
-        .route({ method: "POST", path: "/classrooms/{id}/announcements", successStatus: 201, summary: "Post an announcement", tags: ["community"] })
+        .route({ method: "POST", path: "/classrooms/{id}/announcements", successStatus: 201, summary: "Post an announcement", tags: ["community"], successDescription: "Announcement created" })
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
       remove: userOc
@@ -187,11 +187,11 @@ export const classroomContract = {
     },
     posts: {
       list: userOc
-        .route({ method: "GET", path: "/classrooms/{id}/posts", summary: "Discussion posts (paginated)", tags: ["community"] })
+        .route({ method: "GET", path: "/classrooms/{id}/posts", summary: "Discussion posts (paginated)", tags: ["community"], successDescription: "Post page" })
         .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
         .output(ContentPageSchema),
       create: userOc
-        .route({ method: "POST", path: "/classrooms/{id}/posts", successStatus: 201, summary: "Create a discussion post", tags: ["community"] })
+        .route({ method: "POST", path: "/classrooms/{id}/posts", successStatus: 201, summary: "Create a discussion post", tags: ["community"], successDescription: "Post created" })
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
       remove: userOc
@@ -200,11 +200,11 @@ export const classroomContract = {
         .output(z.void()),
       replies: {
         list: userOc
-          .route({ method: "GET", path: "/classrooms/{id}/posts/{postId}/replies", summary: "Replies to a post (paginated)", tags: ["community"] })
+          .route({ method: "GET", path: "/classrooms/{id}/posts/{postId}/replies", summary: "Replies to a post (paginated)", tags: ["community"], successDescription: "Reply page" })
           .input(ClassroomPageQuerySchema.extend({ id: z.string(), postId: z.string() }))
           .output(ContentPageSchema),
         create: userOc
-          .route({ method: "POST", path: "/classrooms/{id}/posts/{postId}/replies", successStatus: 201, summary: "Reply to a post", tags: ["community"] })
+          .route({ method: "POST", path: "/classrooms/{id}/posts/{postId}/replies", successStatus: 201, summary: "Reply to a post", tags: ["community"], successDescription: "Reply created" })
           .input(
             ClassroomContentInputSchema.extend({
               id: z.string(),
@@ -218,15 +218,15 @@ export const classroomContract = {
   },
   calendar: {
     list: userOc
-      .route({ method: "GET", path: "/classrooms/{id}/calendar-events", summary: "Calendar events in a time range (paginated)", tags: ["calendar"] })
+      .route({ method: "GET", path: "/classrooms/{id}/calendar-events", summary: "Calendar events in a time range (paginated)", tags: ["calendar"], successDescription: "Calendar event page" })
       .input(CalendarEventPageQuerySchema.and(z.object({ id: z.string() })))
       .output(CalendarEventPageSchema),
     create: userOc
-      .route({ method: "POST", path: "/classrooms/{id}/calendar-events", successStatus: 201, summary: "Create a scheduled class event", tags: ["calendar"] })
+      .route({ method: "POST", path: "/classrooms/{id}/calendar-events", successStatus: 201, summary: "Create a scheduled class event", tags: ["calendar"], successDescription: "Event created" })
       .input(CalendarEventCreateInputSchema.and(z.object({ id: z.string() })))
       .output(CalendarEventSchema),
     update: userOc
-      .route({ method: "PATCH", path: "/classrooms/{id}/calendar-events/{eventId}", summary: "Update a scheduled class event", tags: ["calendar"] })
+      .route({ method: "PATCH", path: "/classrooms/{id}/calendar-events/{eventId}", summary: "Update a scheduled class event", tags: ["calendar"], successDescription: "Event updated" })
       .input(CalendarEventUpdateInputSchema.and(z.object({ id: z.string(), eventId: z.string() })))
       .output(CalendarEventSchema),
     remove: userOc
@@ -236,19 +236,19 @@ export const classroomContract = {
   },
   activity: {
     info: sessionOc
-      .route({ method: "GET", path: "/activities/{id}", summary: "Activity info (auto-joins logged-in members while active)", tags: ["activity"] })
+      .route({ method: "GET", path: "/activities/{id}", summary: "Activity info (auto-joins logged-in members while active)", tags: ["activity"], successDescription: "Activity info with lifecycle status" })
       .input(z.object({ id: z.string(), participantId: z.string().optional() }))
       .output(ActivityInfoSchema),
     live: userOc
-      .route({ method: "GET", path: "/activities/{id}/live", summary: "Live engagement snapshot (live mode, classroom owner)", tags: ["activity"] })
+      .route({ method: "GET", path: "/activities/{id}/live", summary: "Live engagement snapshot (live mode, classroom owner)", tags: ["activity"], successDescription: "Live snapshot" })
       .input(z.object({ id: z.string() }))
       .output(ActivityLiveSchema),
     slots: userOc
-      .route({ method: "GET", path: "/activities/{id}/slots", summary: "Test-mode slots (classroom owner)", tags: ["activity"] })
+      .route({ method: "GET", path: "/activities/{id}/slots", summary: "Test-mode slots (classroom owner)", tags: ["activity"], successDescription: "Slots with per-slot stats" })
       .input(z.object({ id: z.string() }))
       .output(ActivitySlotsSchema),
     createSlots: userOc
-      .route({ method: "POST", path: "/activities/{id}/slots", successStatus: 201, summary: "Create additional test-mode slots (classroom owner)", tags: ["activity"] })
+      .route({ method: "POST", path: "/activities/{id}/slots", successStatus: 201, summary: "Create additional test-mode slots (classroom owner)", tags: ["activity"], successDescription: "Slots created" })
       .input(ActivitySlotCreateInputSchema.extend({ id: z.string() }))
       .output(ActivitySlotsSchema),
     finish: userOc
@@ -256,22 +256,22 @@ export const classroomContract = {
       .input(z.object({ id: z.string() }))
       .output(
         z.object({
-          status: z.literal(202),
+          status: z.literal(202).describe("Report generation accepted"),
           body: z.object({ status: z.string() }),
         }),
       ),
     setEngagementVisibility: userOc
-      .route({ method: "PUT", path: "/activities/{id}/engagement-visibility", summary: "Toggle engagement disclosure visibility (classroom owner)", tags: ["activity"] })
+      .route({ method: "PUT", path: "/activities/{id}/engagement-visibility", summary: "Toggle engagement disclosure visibility (classroom owner)", tags: ["activity"], successDescription: "Updated visibility" })
       .input(EngagementVisibilitySchema.extend({ id: z.string() }))
       .output(EngagementVisibilitySchema),
     report: sessionOc
-      .route({ method: "GET", path: "/activities/{id}/report", summary: "Report status: 5-state discriminated union (async generation)", tags: ["report"] })
+      .route({ method: "GET", path: "/activities/{id}/report", summary: "Report status: 5-state discriminated union (async generation)", tags: ["report"], successDescription: "pending | generating | failed | ready | partial" })
       .input(z.object({ id: z.string() }))
       .output(ReportStatusResponseSchema),
   },
   reports: {
     mine: userOc
-      .route({ method: "GET", path: "/me/reports", summary: "Finished live activities with a published personal report (paginated)", tags: ["report"] })
+      .route({ method: "GET", path: "/me/reports", summary: "Finished live activities with a published personal report (paginated)", tags: ["report"], successDescription: "Report list page" })
       .input(ClassroomPageQuerySchema)
       .output(StudentReportListPageSchema),
   },
@@ -279,11 +279,11 @@ export const classroomContract = {
     topics: {
       list: adminOc.route({ method: "GET", path: "/admin/topics", summary: "List system topics", tags: ["admin"] }).output(z.array(AdminSystemTopicSchema)),
       create: adminOc
-        .route({ method: "POST", path: "/admin/topics", successStatus: 201, summary: "Create a system topic", tags: ["admin"] })
+        .route({ method: "POST", path: "/admin/topics", successStatus: 201, summary: "Create a system topic", tags: ["admin"], successDescription: "System topic created" })
         .input(AdminSystemTopicInputSchema)
         .output(AdminSystemTopicSchema),
       update: adminOc
-        .route({ method: "PATCH", path: "/admin/topics/{id}", summary: "Update a system topic", tags: ["admin"] })
+        .route({ method: "PATCH", path: "/admin/topics/{id}", summary: "Update a system topic", tags: ["admin"], successDescription: "System topic updated" })
         .input(AdminSystemTopicInputSchema.extend({ id: z.string() }))
         .output(AdminSystemTopicSchema),
       remove: adminOc
@@ -291,11 +291,11 @@ export const classroomContract = {
         .input(z.object({ id: z.string() }))
         .output(z.void()),
       retry: adminOc
-        .route({ method: "POST", path: "/admin/topics/{id}/retry", successStatus: 202, summary: "Retry failed topic translations", tags: ["admin"] })
+        .route({ method: "POST", path: "/admin/topics/{id}/retry", successStatus: 202, summary: "Retry failed topic translations", tags: ["admin"], successDescription: "Translation jobs queued" })
         .input(z.object({ id: z.string() }))
         .output(TopicTranslationQueuedSchema),
       backfill: adminOc
-        .route({ method: "POST", path: "/admin/topics/backfill", successStatus: 202, summary: "Backfill topic translations (bounded page per call)", tags: ["admin"] })
+        .route({ method: "POST", path: "/admin/topics/backfill", successStatus: 202, summary: "Backfill topic translations (bounded page per call)", tags: ["admin"], successDescription: "Backfill page accepted" })
         .input(
           z
             .object({
@@ -306,7 +306,7 @@ export const classroomContract = {
         )
         .output(TopicTranslationBackfillResultSchema),
       setSourceLanguage: adminOc
-        .route({ method: "POST", path: "/admin/topics/{id}/source-language", successStatus: 202, summary: "Set a topic's source language and queue translations", tags: ["admin"] })
+        .route({ method: "POST", path: "/admin/topics/{id}/source-language", successStatus: 202, summary: "Set a topic's source language and queue translations", tags: ["admin"], successDescription: "Translation jobs queued" })
         .input(TopicSourceLanguageInputSchema.extend({ id: z.string() }))
         .output(TopicTranslationQueuedSchema),
     },
