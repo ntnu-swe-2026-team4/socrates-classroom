@@ -57,6 +57,7 @@ function LivePage() {
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
   const finished = board.data?.status === "finished" || activity.data?.status === "finished";
   const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
+  const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => api.finishActivity(id),
@@ -112,12 +113,7 @@ function LivePage() {
         {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
           <Card className="p-5">
             <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
-            <ProgressBar
-              value={report.data.status === "generating" ? report.data.progress : 0}
-              label={t("report_progress", {
-                n: report.data.status === "generating" ? report.data.progress : 0,
-              })}
-            />
+            <ProgressBar value={reportProgress} label={t("report_progress", { n: reportProgress })} />
           </Card>
         )}
         {finish.isError && (
