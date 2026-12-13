@@ -8,6 +8,21 @@ const MAX_RECORDING_MS = 60_000;
 export const SEGMENTER_START_TIMEOUT_MS = 3_000;
 export const SEGMENTER_LATE_MS = 300;
 
+export const MIC_AUDIO_CONSTRAINTS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+} as const;
+
+export const RECORDER_MIME_PREFERENCE = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"] as const;
+
+export function preferredRecorderMimeType(isTypeSupported: (mimeType: string) => boolean): string | null {
+  for (const mimeType of RECORDER_MIME_PREFERENCE) {
+    if (isTypeSupported(mimeType)) return mimeType;
+  }
+  return null;
+}
+
 export interface MediaStreamLike {
   getTracks(): Array<{ stop(): void }>;
 }
@@ -25,6 +40,7 @@ export interface AudioContextLike {
 }
 
 export interface MediaRecorderLike {
+  readonly mimeType: string;
   state: string;
   ondataavailable: ((event: { data: Blob }) => void) | null;
   onstop: (() => void) | null;
@@ -87,12 +103,19 @@ function loadVadSegmenter(): SpeechSegmenter | null {
 
 export const defaultVoiceEnv: VoiceEnv = {
   getUserMedia: () =>
-    navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null,
+    navigator.mediaDevices?.getUserMedia
+      ? navigator.mediaDevices.getUserMedia({ audio: { ...MIC_AUDIO_CONSTRAINTS } })
+      : null,
   createAudioContext: () => new AudioContext() as unknown as AudioContextLike,
-  createRecorder: (stream) =>
-    typeof MediaRecorder === "undefined"
-      ? null
-      : (new MediaRecorder(stream as unknown as MediaStream) as unknown as MediaRecorderLike),
+  createRecorder: (stream) => {
+    if (typeof MediaRecorder === "undefined") return null;
+    const mimeType =
+      typeof MediaRecorder.isTypeSupported === "function"
+        ? preferredRecorderMimeType((type) => MediaRecorder.isTypeSupported(type))
+        : null;
+    const recorder = new MediaRecorder(stream as unknown as MediaStream, mimeType ? { mimeType } : undefined);
+    return recorder as unknown as MediaRecorderLike;
+  },
   loadSegmenter: loadVadSegmenter,
   now: () => performance.now(),
   raf: (callback) => requestAnimationFrame(callback),
@@ -137,6 +160,10 @@ export function joinTranscripts(texts: readonly string[]): string {
     .map((text) => text.trim())
     .filter(Boolean)
     .join(" ");
+}
+
+function recordingType(recorder: MediaRecorderLike, chunks: readonly Blob[]): string {
+  return recorder.mimeType || chunks[0]?.type || "";
 }
 
 function previewOf(settled: ReadonlyArray<SegmentResult | undefined>): string {
@@ -191,7 +218,7 @@ export class VoiceInputController {
     this.transcribing = true;
     this.cb.onState("processing");
     try {
-      const text = (await this.transcribe(segments, chunks)).trim();
+      const text = (await this.transcribe(segments, chunks, recordingType(s.recorder, chunks))).trim();
       if (text) this.cb.onFinal(text);
     } catch {
       this.emitError("failed");
@@ -251,13 +278,13 @@ export class VoiceInputController {
     return track.halted;
   }
 
-  private async transcribe(segments: SegmentTrack | null, chunks: Blob[]): Promise<string> {
+  private async transcribe(segments: SegmentTrack | null, chunks: Blob[], type: string): Promise<string> {
     if (segments) {
       const results = await Promise.all(segments.results);
       const texts = results.flatMap((result) => (result.ok ? [result.text] : []));
       if (texts.length === results.length) return joinTranscripts(texts);
     }
-    return this.env.stt(new Blob(chunks, { type: chunks[0]?.type }));
+    return this.env.stt(new Blob(chunks, { type }));
   }
 
   private addSegment(track: SegmentTrack, audio: Blob): void {

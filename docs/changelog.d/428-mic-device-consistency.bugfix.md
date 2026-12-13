@@ -1,0 +1,1 @@
+- 修正語音輸入行為因裝置而異的問題（#428）：麥克風收音固定要求 echo cancellation、noise suppression、auto gain control 全開，不再依賴各裝置／瀏覽器不一致的預設；錄音格式改以 `MediaRecorder.isTypeSupported` 能力探測依偏好順序選定（webm/opus → mp4 → ogg/opus），整段錄音上傳的 MIME 以 `recorder.mimeType` 為準，避免部分裝置以未知格式上傳而轉寫失敗。
