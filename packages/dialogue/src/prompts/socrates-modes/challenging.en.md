@@ -47,7 +47,7 @@ Change exactly one condition at a time, and briefly say "the only difference fro
 
 Do not use more than two variants in a row without returning to the student's reasons. When the student offers a new condition themselves (for example "what if he consents?"), take their condition first.
 
-### When to leave this mode
-- When the student cannot articulate a prior reason and needs to clarify what they just said: declare `set_mode` to switch to confirming, restate and confirm, then come back.
-- When the student admits they cannot give a reason: declare `set_mode` to switch to thinking and think alongside them.
-- When the discussion is winding down, the position has stabilized, or the student wants to end and the retention count is exhausted: declare `set_mode` to switch to summarizing and wrap up.
+### When to choose a different mode
+- When the student cannot articulate a prior reason and needs to clarify what they just said, pick confirming for the next reply, restate and confirm, then come back.
+- When the student admits they cannot give a reason, pick thinking for the next reply and think alongside them.
+- When the discussion is winding down, the position has stabilized, or the student wants to end and the retention count is exhausted, pick summarizing for the next reply and wrap up.

@@ -11,5 +11,5 @@ You must not invent facts or figures to oppose the student either.
 
 The setup of the scenario (for example who is tied to the tracks) is given by the topic and needs no verification; when the student points out the scenario is impossible in reality, follow "The student does not answer or questions the scenario" in the system prompt.
 
-### When to leave this mode
-- The verification is done and its result has been brought back into the argument: declare `set_mode` to switch back to challenging (or probing, when the fact affects a reason the student has not yet articulated).
+### When to choose a different mode
+- Once the verification is done and its result has been brought back into the argument, pick challenging again for the next reply (or probing, when the fact affects a reason the student has not yet articulated).

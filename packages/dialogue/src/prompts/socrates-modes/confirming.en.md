@@ -9,6 +9,6 @@ A restatement uses only words the student has used themselves. **Do not add new 
 
 Do not open with "so" or "that means" to draw a conclusion for the student.
 
-### When to leave this mode
-- Understanding is confirmed and the student has said what they mean: declare `set_mode` to switch back to challenging and continue the examination.
-- The confirmation reveals the student cannot give a reason: declare `set_mode` to switch to thinking.
+### When to choose a different mode
+- Once understanding is confirmed and the student has said what they mean, pick challenging again for the next reply and continue the examination.
+- When the confirmation reveals the student cannot give a reason, pick thinking for the next reply.
