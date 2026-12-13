@@ -167,14 +167,11 @@ describe("account token verify-and-read (#587)", () => {
       const before = resolverCalls;
       const token = await sealAccountToken(envCtx, "email_verify", "u_victim", "binding");
       const [payload = "", sig = ""] = token.split(".");
-      // non-canonical base64url: padding in the payload, `+` in the signature
       expect(await openAccountToken(envCtx, "email_verify", `${payload}=.${sig}`, countingResolver)).toBeNull();
       expect(
         await openAccountToken(envCtx, "email_verify", `${payload}.${sig.slice(0, -1)}+`, countingResolver),
       ).toBeNull();
-      // three segments
       expect(await openAccountToken(envCtx, "email_verify", `${token}.junk`, countingResolver)).toBeNull();
-      // uid beyond the bounded-id ceiling
       expect(
         await openAccountToken(
           envCtx,
@@ -183,7 +180,6 @@ describe("account token verify-and-read (#587)", () => {
           countingResolver,
         ),
       ).toBeNull();
-      // exp beyond the TTL ceiling even with a perfect signature
       expect(
         await openAccountToken(
           envCtx,

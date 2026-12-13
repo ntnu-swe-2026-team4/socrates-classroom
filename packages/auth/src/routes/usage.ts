@@ -155,8 +155,6 @@ function teacherUsageFrom(scope: UsageScope): string {
   );
 }
 
-/** Owner labels for the admin view (#626): the teacher's name, or `provider ····last4` for a platform key.
- * NULL once the owner row is gone; callers fall back to the raw credential. */
 const TEACHER_OWNER_NAME = "(SELECT users.name FROM users WHERE users.id = teacher_key_usage.user_id) AS owner_name";
 const PLATFORM_OWNER_NAME =
   "(SELECT admin_keys.provider_id || ' ····' || admin_keys.last4 FROM admin_keys WHERE admin_keys.id = admin_key_usage.admin_key_id) AS owner_name";
@@ -221,7 +219,6 @@ async function usageBreakdown(
     "SELECT " +
       dimExpr(dimension) +
       " AS key, " +
-      // Owner labels only matter for the credential ranking; other dimensions skip the per-row lookups.
       (dimension === "credential" ? "MAX(owner_name)" : "NULL") +
       " AS owner_name, " +
       AGG_COLUMNS +

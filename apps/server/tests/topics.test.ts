@@ -324,7 +324,7 @@ describe("topic lifecycle (#383)", () => {
   it("concurrent identical creates still produce a single row", async () => {
     const body = { title: "併發題", statement: "同時建立", prompts: ["問"] };
     const responses = await Promise.all([1, 2, 3].map(() => postTopic(lifecycleId, teacher, body)));
-    expect(responses.map((res) => res.status).sort()).toEqual([200, 200, 201]);
+    expect(responses.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 200, 201]);
     const ids = new Set(await Promise.all(responses.map(topicIdOf)));
     expect(ids.size).toBe(1);
     expect(await countTopics(lifecycleId, "併發題")).toBe(1);

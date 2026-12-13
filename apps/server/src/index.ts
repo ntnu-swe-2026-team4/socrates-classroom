@@ -40,8 +40,6 @@ export default {
         onBeforeRequest: principalStripHook(),
       });
       if (response === null) return new Response("Not found", { status: 404 });
-      // RFC 6455 subprotocol negotiation: the browser fails any handshake whose requested subprotocols go
-      // unacknowledged, so the 101 MUST echo socrates.v2 back when the client offered it.
       if (response.status === 101 && response.webSocket && requestedProtocols(request).has(SOCRATES_WS_PROTOCOL)) {
         return new Response(null, {
           status: 101,

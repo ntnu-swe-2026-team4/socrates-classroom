@@ -22,8 +22,6 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpointPorts } from "@socrates/gateway/endpoint/contract";
 import { BTW_THINKING_LEVEL, DIALOGUE_PROFILES, SOCRATES_THINKING_LEVEL } from "../src/profiles";
 
-// Fake ports stand in for portsOf(env): the faux endpoint needs no runtime env
-// at all — mock mode routes everything to the faux provider (#583).
 function fakePortsOf(): LlmEndpointPorts {
   return {
     mode: "mock",
@@ -40,9 +38,6 @@ function buildFauxEndpoint() {
   return createEndpoint(fakePortsOf());
 }
 
-// Registry fixture for the payload path: pi-durable needs the submit tool
-// registered, with the same terminate-on-submit control the production
-// report-submit tools return (the real registry lives in classroom).
 const SUBMIT_TOOL = "submit_class_report";
 function submitStubRegistry(): Registry {
   const registry = createRegistry();
@@ -65,8 +60,6 @@ function submitStubRegistry(): Registry {
   return registry;
 }
 
-// Runtime-guard probes deliberately bypass the typestate profile handles via a
-// cast — the whole point is that the guard still fails loud (#593).
 function forgedAs<T>(value: unknown): T {
   return value as T;
 }
@@ -174,7 +167,6 @@ describe("runProfile via the gateway faux endpoint (lookup profile)", () => {
     const configured = await created.configure({ provider: group.provider, modelId: group.id }, BACKGROUND_CONTEXT);
     expectTypeOf(configured).toMatchTypeOf<ConfiguredConversation>();
     expectTypeOf(configured).not.toMatchTypeOf<CreatedConversation>();
-    // Runtime defense-in-depth: double-configure on a configured handle fails loud.
     await expect(
       forgedAs<CreatedConversation>(configured).configure(
         { provider: group.provider, modelId: group.id },

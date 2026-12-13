@@ -32,12 +32,10 @@ function viewOf(entries: Array<{ id: number }>, before?: number, conversationId?
 const resetOps = (view: ConversationView, from: number) =>
   [["r", { ...view, appliedAt: from }]] as unknown as Parameters<WsOpsApplier>[1];
 
-/** Scripted server: the model the FSM is checked against. */
 class Model {
   state: WsClientState = initialWsClientState;
   commands: WsClientCommand[] = [];
   violations = 0;
-  /** from-values of every ops batch the applier actually saw. */
   appliedFrom: number[] = [];
 
   dispatch(event: WsClientEvent): void {
@@ -353,7 +351,6 @@ describe("ws client FSM", () => {
               expect(model.state.kind).toBe("resyncing");
               expect(model.commands.at(-1)).toEqual({ kind: "watch", from: before.lastCursor + 1 });
             } else if (model.state.kind === "connecting") {
-              // A fresh connection drops the previous session's view tracking.
               lastView = null;
             }
             break;
@@ -397,8 +394,6 @@ describe("ws client FSM", () => {
     const property = fc.property(fc.array(fc.nat(20), { minLength: 1, maxLength: 12 }), fc.nat(10), (ids, gapSize) => {
       const unique = [...new Set(ids as number[])].sort((a, b) => a - b).map((id) => id + 1);
       const head = unique.at(-1) ?? 0;
-      // The server fallback case drops nothing here: the incremental window starts after the
-      // retained window's start, from a gap the client missed.
       const from = Math.max(unique[0] ?? 1, head - gapSize);
       const freshIds = unique.filter((id) => id >= from);
       const retained = viewOf(unique.map((id) => ({ id })));

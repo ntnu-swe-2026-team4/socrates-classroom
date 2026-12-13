@@ -941,7 +941,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
                     delta: "dangling",
                     partial: assistantResult("test-abandon", "m-1", "dangling"),
                   };
-                  // the provider keeps "generating" until the caller's abort unwinds it
                   await new Promise<void>((resolve) => {
                     options?.signal?.addEventListener("abort", () => resolve(), { once: true });
                   });
@@ -1021,7 +1020,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     const iterator = stream[Symbol.asyncIterator]();
     const first = await iterator.next();
     expect(first.value?.type).toBe("text_delta");
-    // the consumer never calls iterator.return(): the AbortSignal is the abandonment channel
     controller.abort();
     const aborted = await iterator.next();
     expect(aborted.value?.type).toBe("error");
@@ -1031,15 +1029,10 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     expect(recorded).toEqual([]);
   }, 20_000);
 
-  // Characterization: pi's lazyStream/forwardStream pump drains groupStream eagerly, so the
-  // generator's finally runs even when the consumer stops after the terminal event — a shared
-  // (long-lived) caller AbortSignal is never pinned by an abandoned stream.
   it("a consumer that never resumes after done does not leak the caller-abort listener", async () => {
     const settleCalls: Array<{ lease: string; verdict: string }> = [];
     const attached: unknown[] = [];
     const detached: unknown[] = [];
-    // A real signal wrapped to record (de)registrations: groupStream only reads `aborted` and
-    // (de)registers the abort listener, so this observes both without private listener APIs.
     const controller = new AbortController();
     const fakeSignal: AbortSignal = new Proxy(controller.signal, {
       get(target, prop) {
@@ -1155,10 +1148,6 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     await iterator.next();
     const terminal = await iterator.next();
     expect(terminal.value?.type).toBe("done");
-    // the consumer never resumes the generator again and never calls iterator.return():
-    // the groupStream finally never runs, yet its listener must already be gone (detached at settle).
-    // pi's own auth path registers a transient listener on the same signal, so assert on the
-    // groupStream listener specifically (the last one attached).
     const groupListener = attached.at(-1);
     expect(groupListener).toBeDefined();
     expect(detached).toContain(groupListener);
@@ -1393,7 +1382,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           stream: (model: Model<"openai-completions">) =>
             lazyStream(model, async () =>
               (async function* (): AsyncGenerator<AssistantMessageEvent> {
-                await sleep(150); // silent TTFT far beyond any aggressive short guard
+                await sleep(150);
                 yield {
                   type: "done",
                   reason: "stop",
