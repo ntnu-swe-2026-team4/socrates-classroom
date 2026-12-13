@@ -124,7 +124,7 @@ export const dialogueContract = {
       })
       .input(z.object({ audio: z.instanceof(File) }))
       .output(SttResultSchema),
-    tts: sessionOc(perIp("tts", 30))
+    tts: sessionOc(perIp("tts", 120))
       .route({ method: "POST", path: "/tts", summary: "Text-to-speech (binary audio response)", tags: ["voice"] })
       .input(TtsInputSchema)
       .output(z.instanceof(ReadableStream<Uint8Array>)),
