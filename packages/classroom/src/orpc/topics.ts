@@ -79,7 +79,7 @@ export function registerTopics<I extends TopicsImplementer>(
     const original = parsePrompts(source);
     const axes = rest.axes ?? original.axes;
     const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
-    const { row } = await createOrGetTopic(ports.db, {
+    const { row, created } = await createOrGetTopic(ports.db, {
       id: newId("t_"),
       ownerId: user.id,
       classroomId: classroom.id,
@@ -93,13 +93,13 @@ export function registerTopics<I extends TopicsImplementer>(
       axesLang: (inheritAxes ? undefined : rest.axesLang) ?? source.axes_source_lang,
       inheritAxes,
     });
-    return topicOf(ports.db, row.id, context.lang);
+    return { status: created ? 201 : 200, body: await topicOf(ports.db, row.id, context.lang) };
   });
 
   const create = implementer.topics.create.handler(async ({ input }) => {
     const user = requireUserOf(context);
     const parsed = TopicCreateInputSchema.parse(input);
-    const { row } = await createOrGetTopic(ports.db, {
+    const { row, created } = await createOrGetTopic(ports.db, {
       id: newId("t_"),
       ownerId: user.id,
       classroomId: null,
@@ -111,7 +111,7 @@ export function registerTopics<I extends TopicsImplementer>(
       sourceLang: parsed.sourceLang,
       axesLang: parsed.axesLang,
     });
-    return parsePrompts(row);
+    return { status: created ? 201 : 200, body: parsePrompts(row) };
   });
 
   const generate = implementer.topics.generate.handler(async ({ input }) => {

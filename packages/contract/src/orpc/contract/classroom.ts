@@ -123,10 +123,15 @@ export const classroomContract = {
       .input(z.object({ id: z.string() }))
       .output(z.array(TopicSchema)),
     createTopic: oc
-      .route({ method: "POST", path: "/classrooms/{id}/topics" })
+      .route({ method: "POST", path: "/classrooms/{id}/topics", outputStructure: "detailed" })
       .meta(userAuth)
       .input(TopicCreateInputSchema.extend({ id: z.string() }))
-      .output(TopicSchema),
+      .output(
+        z.union([
+          z.object({ status: z.literal(201), body: TopicSchema }),
+          z.object({ status: z.literal(200), body: TopicSchema }),
+        ]),
+      ),
     deleteTopic: oc
       .route({ method: "DELETE", path: "/classrooms/{id}/topics/{topicId}" })
       .meta(userAuth)
@@ -141,15 +146,25 @@ export const classroomContract = {
   topics: {
     list: oc.route({ method: "GET", path: "/topics" }).meta(userAuth).output(z.array(TopicSchema)),
     copy: oc
-      .route({ method: "POST", path: "/topics/{id}/copy" })
+      .route({ method: "POST", path: "/topics/{id}/copy", outputStructure: "detailed" })
       .meta(userAuth)
       .input(TopicCopyInputSchema.extend({ id: z.string() }))
-      .output(TopicSchema),
+      .output(
+        z.union([
+          z.object({ status: z.literal(201), body: TopicSchema }),
+          z.object({ status: z.literal(200), body: TopicSchema }),
+        ]),
+      ),
     create: oc
-      .route({ method: "POST", path: "/topics" })
+      .route({ method: "POST", path: "/topics", outputStructure: "detailed" })
       .meta(userAuth)
       .input(TopicCreateInputSchema)
-      .output(TopicSchema),
+      .output(
+        z.union([
+          z.object({ status: z.literal(201), body: TopicSchema }),
+          z.object({ status: z.literal(200), body: TopicSchema }),
+        ]),
+      ),
     generate: oc
       .route({ method: "POST", path: "/topics/generate" })
       .meta(userAuth)
@@ -274,10 +289,15 @@ export const classroomContract = {
       .input(ActivitySlotCreateInputSchema.extend({ id: z.string() }))
       .output(ActivitySlotsSchema),
     finish: oc
-      .route({ method: "POST", path: "/activities/{id}/finish" })
+      .route({ method: "POST", path: "/activities/{id}/finish", outputStructure: "detailed" })
       .meta(userAuth)
       .input(z.object({ id: z.string() }))
-      .output(z.object({ status: z.string() })),
+      .output(
+        z.object({
+          status: z.literal(202),
+          body: z.object({ status: z.string() }),
+        }),
+      ),
     setEngagementVisibility: oc
       .route({ method: "PUT", path: "/activities/{id}/engagement-visibility" })
       .meta(userAuth)

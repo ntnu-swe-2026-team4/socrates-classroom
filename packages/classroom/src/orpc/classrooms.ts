@@ -264,7 +264,7 @@ export function registerClassrooms<I extends ClassroomsImplementer>(
       axesLang: rest.axesLang,
     });
     const topic = await topicOf(ports.db, row.id, context.lang);
-    return created ? topic : topic;
+    return { status: created ? 201 : 200, body: topic };
   });
 
   const deleteTopic = implementer.classrooms.deleteTopic.handler(async ({ input }) => {

@@ -269,7 +269,7 @@ export function registerActivity<I extends ActivityImplementer>(
       context.resHeaders?.set("Location", `/api/activities/${activity.id}/report`);
       context.resHeaders?.set("Retry-After", REPORT_RETRY_AFTER_SECONDS);
     }
-    return { status: result };
+    return { status: 202, body: { status: result } };
   });
 
   const setEngagementVisibility = implementer.activity.setEngagementVisibility.handler(
