@@ -63,7 +63,6 @@ export function createApp(): RpcApp {
     if (!url.pathname.startsWith("/api/")) return notFoundResponse(lang, dev);
 
     if (request.method === "POST" && url.pathname === "/api/dev/seed") {
-      if (!dev) return notFoundResponse(lang, dev);
       const token = request.headers.get("x-seed-token") ?? "";
       const allowed = !!env.SEED_TOKEN && timingSafeEqual(token, env.SEED_TOKEN);
       if (!allowed) return notFoundResponse(lang, dev);
