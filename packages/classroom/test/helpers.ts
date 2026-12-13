@@ -34,10 +34,11 @@ export interface CannedDbOptions {
   firstRow?: unknown;
   allFailure?: Error;
   runFailure?: Error;
+  runChanges?: number;
 }
 
 export function cannedDbOf(options: CannedDbOptions = {}): CannedDb {
-  const { firstRow = null, allFailure, runFailure } = options;
+  const { firstRow = null, allFailure, runFailure, runChanges = 1 } = options;
   const prepared: string[] = [];
   const bound: Array<{ sql: string; values: unknown[] }> = [];
   const statementOf = (sql: string): D1PreparedStatement => {
@@ -49,7 +50,7 @@ export function cannedDbOf(options: CannedDbOptions = {}): CannedDb {
       first: async () => firstRow,
       run: async () => {
         if (runFailure) throw runFailure;
-        return { results: [], meta: d1Meta(), success: true };
+        return { results: [], meta: d1Meta(runChanges), success: true };
       },
       all: async () => {
         if (allFailure) throw allFailure;

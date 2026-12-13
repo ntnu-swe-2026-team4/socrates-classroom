@@ -34,6 +34,7 @@ import {
 } from "@socrates/classroom/report-pipeline";
 import { REPORT_PROFILES } from "@socrates/classroom/profiles";
 import { startReport } from "@socrates/classroom/report-launch";
+import type { ClassroomEnv, ReportWorkflowStarter } from "@socrates/classroom/env";
 import {
   advanceReportProgress,
   beginReportRun,
@@ -1139,5 +1140,50 @@ describe("report retry (#672)", () => {
     const outcome = ReportStatusResponseSchema.parse(body);
     expect(outcome.status).toBe("ready");
     expect(startedRes.headers.get("Retry-After")).toBe("4");
+  }, 90_000);
+});
+
+describe("startReport crash safety (#737)", () => {
+  it("a workflow creation failure rolls the reserved run back to a failed row, leaves no orphan pending, and re-finish recovers to ready", async () => {
+    const created = await classroomWithActivity(teacherCookie, "孤兒列班");
+    const broken: ReportWorkflowStarter = {
+      create: async () => {
+        throw new Error("workflow_create_down");
+      },
+      get: (id) => env.REPORT_WORKFLOW.get(id),
+    };
+    const brokenEnv: ClassroomEnv = { ...env, REPORT_WORKFLOW: broken };
+    await expect(startReport(brokenEnv, { activityId: created.activityId })).rejects.toThrow("report_launch_failed");
+
+    const rolledBack = await one<{ status: string; run_episode: number }>(
+      env.DB,
+      "SELECT status, run_episode FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    expect(rolledBack).toMatchObject({ status: "failed", run_episode: 1 });
+
+    const status = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
+    expect(status.status).toBe(200);
+    expect(ReportStatusResponseSchema.parse(await status.json())).toEqual({
+      status: "failed",
+      error: { code: "generation_failed" },
+    });
+
+    const refinish = await call(`/api/activities/${created.activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.23" },
+    });
+    expect(refinish.status).toBe(202);
+
+    const teacherReport = await waitForReport(created.activityId, teacherCookie);
+    expect(teacherReport.students).toHaveLength(0);
+    expect(teacherReport.classReport).toMatchObject({ students: [], overview: expect.any(Array) });
+
+    const recovered = await one<{ run_episode: number; status: string }>(
+      env.DB,
+      "SELECT run_episode, status FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    expect(recovered).toMatchObject({ run_episode: 2, status: "ready" });
   }, 90_000);
 });
