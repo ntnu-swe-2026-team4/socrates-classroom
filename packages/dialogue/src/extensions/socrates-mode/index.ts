@@ -5,9 +5,9 @@ import {
   SET_MODE_TOOL_NAME,
   SOCRATIC_MODES,
   MODE_ROOTS,
+  extractModeSkillHistory,
   modeMenu,
   modeSkillReply,
-  withModeNoteOnLastStudentMessage,
 } from "./modes";
 
 export * from "./modes";
@@ -26,12 +26,12 @@ export function createSetModeTool(langOf: LangSource) {
   });
 }
 
-export function modeNoteHook(langOf: LangSource): HookRegistration {
+export function modeSkillExtractionHook(langOf: LangSource): HookRegistration {
   return {
     task: "pi.generation",
     handlers: {
       beforeRequest: async ({ messages }) => ({
-        messages: withModeNoteOnLastStudentMessage(messages, await langOf()),
+        messages: extractModeSkillHistory(messages, await langOf()),
       }),
     } satisfies Partial<GenerationHooks>,
   };
@@ -49,7 +49,7 @@ export function socratesModeExtension(
       topicSection(topicOf),
     ],
     tools: [createSetModeTool(langOf)],
-    hooks: [replyLanguageHook(langOf), modeNoteHook(langOf)],
+    hooks: [replyLanguageHook(langOf), modeSkillExtractionHook(langOf)],
   };
 }
 
