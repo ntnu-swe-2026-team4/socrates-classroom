@@ -305,7 +305,7 @@ flowchart LR
 # ci.yml（PR / push main / deploy.yml workflow_call 共用）：並行閘門
 # static: pnpm lint（biome 含 noImportCycles）→ yamllint（鎖 yamllint==1.38.0、pip cache）→ gen-config 漂移 → changelog:check → docs:check → turbo typecheck
 # packages-unit: turbo test:unit（7 包純 Node Vitest，不啟動 workerd）
-# web: turbo build:types --filter=@socrates/server → apps/web vitest → cf build（prod + dev）→ check-secret-drift → cf deploy --dry-run
+# web: apps/web vitest → cf build（prod + dev）→ check-secret-drift → cf deploy --dry-run
 # server-integration: vitest --shard=N/3（workerd + 本地 D1 + 真 DO），僅 PR 且全數變更為 apps/web/docs/README 時跳過
 
 # ci.yml（PR + push main）：驗證 production 與 dev 兩套 mode 的 secret-drift + dry-run（免 secrets）
