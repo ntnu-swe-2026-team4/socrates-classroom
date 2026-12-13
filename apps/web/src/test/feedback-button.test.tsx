@@ -129,3 +129,37 @@ test("a 429 rate-limit rejection shows the friendly retry copy", async () => {
 
   await waitFor(() => expect(screen.getByText("Too many attempts — take a breath and try again.")).toBeTruthy());
 });
+
+test("a client-side validation rejection shows the invalid-input copy", async () => {
+  calls.submitFeedback.mockRejectedValue(new ApiError("validation", "invalid feedback input"));
+  renderButton();
+  fireEvent.click(screen.getByText("Feedback"));
+  fireEvent.click(screen.getByRole("button", { name: "Great" }));
+  fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "bad email" } });
+  fireEvent.click(screen.getByText("Send feedback"));
+
+  await waitFor(() =>
+    expect(screen.getByText("Something looks off — please check the email format and try again.")).toBeTruthy(),
+  );
+});
+
+test("Escape closes the dialog from inside the form, even before submitting", () => {
+  renderButton();
+  fireEvent.click(screen.getByText("Feedback"));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Escape closes the thank-you state too", async () => {
+  renderButton();
+  fireEvent.click(screen.getByText("Feedback"));
+  fireEvent.click(screen.getByRole("button", { name: "Great" }));
+  fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "done" } });
+  fireEvent.click(screen.getByText("Send feedback"));
+  await waitFor(() => expect(screen.getByText("Got it — thank you!")).toBeTruthy());
+
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

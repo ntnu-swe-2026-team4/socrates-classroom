@@ -512,7 +512,9 @@ export const httpApi: Api = {
     return unwrap(await client.config.$get());
   },
   async submitFeedback(input) {
-    await unwrap(await client.feedback.$post({ json: FeedbackSubmitInputSchema.parse(input) }));
+    const parsed = FeedbackSubmitInputSchema.safeParse(input);
+    if (!parsed.success) throw new ApiError("validation", "invalid feedback input");
+    await unwrap(await client.feedback.$post({ json: parsed.data }));
   },
   async adminFeedback(cursor) {
     const query: { cursor?: string } = {};
