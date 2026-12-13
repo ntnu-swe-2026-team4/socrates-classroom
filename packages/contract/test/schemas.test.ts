@@ -129,6 +129,7 @@ describe("AdminKeyStatusSchema.zdr", () => {
     last4: "abcd",
     maxConcurrency: null,
     monthlyQuotaUsd: null,
+    quotaWindow: "monthly",
     monthCostUsd: 0,
     monthTokens: 0,
     sortOrder: 0,

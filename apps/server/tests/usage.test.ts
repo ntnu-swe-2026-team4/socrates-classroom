@@ -582,3 +582,83 @@ describe("admin usage recording and quota alerts (#354)", () => {
     expect(await monthSpend("u_qa17")).toBe(0);
   });
 });
+
+describe("#476 quota alerts follow the configured window", () => {
+  async function seedWindowedAdminKey(id: string, provider: string, quota: number, window: string): Promise<void> {
+    await run(
+      env.DB,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, quota_window)
+       VALUES ($id, $provider, 'enc', 'zzzz', 0, '2026-11-21T00:00:00.000Z', $quota, $win)`,
+      { id, provider, quota, win: window },
+    );
+  }
+
+  async function alertedWindows(id: string): Promise<Array<{ window: string; threshold: number }>> {
+    const rows = await all<{ window: string; threshold: number }>(
+      env.DB,
+      "SELECT window, threshold FROM admin_quota_alerts WHERE admin_key_id = $id ORDER BY window, threshold",
+      { id },
+    );
+    return rows;
+  }
+
+  it("a rolling 7d meter only sums the last 7 days and claims under the rolling label", async () => {
+    await seedWindowedAdminKey("ak_476_roll", "prov-476r", 0.15, "rolling7d");
+    const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES ('ak_476_roll', 'prov-476r', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
+      { at: old },
+    );
+
+    const sent: SentEmail[] = [];
+    await recordAdminUsage(mailEnv(sent), "ak_476_roll", sample("prov-476r", 0.11));
+
+    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
+    const label = quotaWindowOf("rolling7d").label;
+    expect(await alertedWindows("ak_476_roll")).toEqual([{ threshold: 60, window: label }]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("a weekly meter only sums the current ISO week and claims under the week label", async () => {
+    await seedWindowedAdminKey("ak_476_week", "prov-476w", 0.15, "weekly");
+    const lastWeek = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES ('ak_476_week', 'prov-476w', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
+      { at: lastWeek },
+    );
+
+    const sent: SentEmail[] = [];
+    await recordAdminUsage(mailEnv(sent), "ak_476_week", sample("prov-476w", 0.11));
+
+    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
+    const label = quotaWindowOf("weekly").label;
+    expect(await alertedWindows("ak_476_week")).toEqual([{ threshold: 60, window: label }]);
+  });
+
+  it("teacher alerts follow the teacher key's window too", async () => {
+    await seedTeacher("u_476w", 0.15, null);
+    await run(env.DB, "UPDATE teacher_keys SET quota_window = 'rolling7d' WHERE user_id = 'u_476w'");
+    const old = new Date(Date.now() - 9 * 86_400_000).toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES ('u_476w', 'openrouter', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
+      { at: old },
+    );
+
+    const sent: SentEmail[] = [];
+    await recordTeacherUsage(mailEnv(sent), "u_476w", sample("openrouter", 0.11));
+
+    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
+    const label = quotaWindowOf("rolling7d").label;
+    const rows = await all<{ window: string; threshold: number }>(
+      env.DB,
+      "SELECT window, threshold FROM teacher_quota_alerts WHERE user_id = 'u_476w'",
+    );
+    expect(rows).toEqual([{ threshold: 60, window: label }]);
+  });
+});

@@ -39,6 +39,8 @@ export const AvailabilityEntrySchema = z
     maxConcurrency: z.number().int().min(0),
     priority: z.number().int(),
     providerMaxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
+    rpmLimit: z.number().int().min(1).max(10000).nullable().optional(),
+    estimatedCostUsd: z.number().min(0).optional(),
   })
   .strict();
 

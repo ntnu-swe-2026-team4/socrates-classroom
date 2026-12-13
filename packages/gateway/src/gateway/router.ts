@@ -271,6 +271,8 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   key: candidate.key,
   maxConcurrency: candidate.entry.maxConcurrency,
   providerMaxConcurrency: candidate.entry.providerMaxConcurrency ?? null,
+  rpmLimit: candidate.entry.rpmLimit ?? null,
+  estimatedCostUsd: candidate.entry.estimatedCostUsd ?? 0,
 });
 
 function shardGroups(candidates: Candidate[]): Candidate[][] {
