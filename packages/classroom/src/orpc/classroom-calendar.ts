@@ -120,7 +120,8 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
   });
 
   const create = implementer.calendar.create.handler(async ({ input }) => {
-    const { id, ...rest } = CalendarEventCreateInputSchema.extend({ id: z.string() }).parse(input);
+    const { id } = z.object({ id: z.string() }).parse(input);
+    const rest = CalendarEventCreateInputSchema.parse(input);
     await requireTeacher(ports.db, id, requireUserOf(context));
     if (rest.topicId) await topicForActivity(ports.db, rest.topicId, id, requireUserOf(context).id);
     const at = nowIso();
@@ -157,10 +158,8 @@ export function registerClassroomCalendar<I extends CalendarImplementer>(
   });
 
   const update = implementer.calendar.update.handler(async ({ input }) => {
-    const { id, eventId, ...rest } = CalendarEventUpdateInputSchema.extend({
-      id: z.string(),
-      eventId: z.string(),
-    }).parse(input);
+    const { id, eventId } = z.object({ id: z.string(), eventId: z.string() }).parse(input);
+    const rest = CalendarEventUpdateInputSchema.parse(input);
     await requireTeacher(ports.db, id, requireUserOf(context));
     const row = await one<CalendarEventRow>(
       ports.db,
