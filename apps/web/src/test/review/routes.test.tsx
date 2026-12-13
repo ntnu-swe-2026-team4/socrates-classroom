@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
@@ -1435,6 +1435,113 @@ test("#620: each row shows when the student last spoke, measured against the sna
   }
 });
 
+function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished" }) {
+  const liveCalls = { count: 0 };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/activities/activity-1/live") {
+        liveCalls.count++;
+        if (state.status !== 200) {
+          const code = state.status === 403 ? "forbidden" : "internal_error";
+          return Response.json({ code }, { status: state.status });
+        }
+        return Response.json({
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          status: state.lifecycle,
+          finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
+          students: [liveStudent("a", "Active Al", "active", LIVE_ASOF, null)],
+        });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  return liveCalls;
+}
+
+test("#623: a failed background update keeps the roster, says so, and recovers with Retry", async () => {
+  const user = userEvent.setup();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const state = { status: 200, lifecycle: "active" as const };
+  stubLiveBoard(state);
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    state.status = 500;
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Updates unavailable/);
+    expect(screen.getByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    state.status = 200;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByText(/Updated at/)).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#623: going offline is told apart from a failed update", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    act(() => onlineManager.setOnline(false));
+    void client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/You’re offline/);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  } finally {
+    act(() => onlineManager.setOnline(true));
+    dispose();
+  }
+});
+
+test("#623: a roster the teacher can no longer view offers a way back to the classrooms", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const state = { status: 200, lifecycle: "active" as const };
+  stubLiveBoard(state);
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    state.status = 403;
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("link", { name: "Back to classrooms" }).getAttribute("href")).toBe("/classrooms");
+    expect(within(alert).queryByRole("link", { name: "Sign in" })).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
+test("#623: an ended activity is labelled, links to the report and stops refetching", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const calls = stubLiveBoard({ status: 200, lifecycle: "finished" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByText("Activity ended")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/activity-1");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    act(() => onlineManager.setOnline(true));
+    expect(calls.count).toBe(1);
+  } finally {
+    focusManager.setFocused(undefined);
+    dispose();
+  }
+});
+
 test("#182: announces only new flags and hides the roster after permission is revoked", async () => {
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
@@ -1495,14 +1602,18 @@ test("#182: announces only new flags and hides the roster after permission is re
     expect(screen.getByRole("rowheader", { name: "Student" })).toBeTruthy();
     responseStatus = 401;
     await act(() => client.refetchQueries({ queryKey: options.queryKey }));
-    const expiredAlert = await screen.findByRole("alert");
-    expect(expiredAlert.textContent).toContain("Your session has expired");
+    const expiredAlert = must(
+      (await screen.findByText(/Your session has expired/)).closest<HTMLElement>("[role=alert]"),
+      "expired alert",
+    );
     expect(within(expiredAlert).getByRole("link", { name: "Sign in" })).toBeTruthy();
     expect(screen.queryByRole("rowheader", { name: "Student" })).toBeNull();
     responseStatus = 403;
     await act(() => client.refetchQueries({ queryKey: options.queryKey }));
-    const forbiddenAlert = await screen.findByRole("alert");
-    expect(forbiddenAlert.textContent).toContain("You can’t view the roster for this activity.");
+    const forbiddenAlert = must(
+      (await screen.findByText("You can’t view the roster for this activity.")).closest<HTMLElement>("[role=alert]"),
+      "forbidden alert",
+    );
     expect(within(forbiddenAlert).queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("rowheader", { name: "Student" })).toBeNull();
   } finally {
