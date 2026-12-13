@@ -508,7 +508,7 @@ export function activityMuteOptions(id: string, userId: string | null) {
     refetchInterval: ({ state }) => {
       const expiry = state.data?.expiresAt;
       const remaining = expiry ? Date.parse(expiry) - Date.now() : 0;
-      return remaining > 0 ? Math.min(remaining, 5_000) : 5_000;
+      return remaining > 0 ? Math.min(remaining, 5_000) : false;
     },
   });
 }
