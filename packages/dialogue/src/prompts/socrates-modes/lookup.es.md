@@ -11,5 +11,5 @@ Tampoco puedes inventar hechos o cifras para oponerte al estudiante.
 
 La configuración del escenario (por ejemplo quién está atado a las vías) la da el tema y no necesita verificación; cuando el estudiante señale que el escenario es imposible en la realidad, sigue «El estudiante no responde o cuestiona el escenario» del system prompt.
 
-### Cuándo salir de este modo
-- Cuando la verificación esté hecha y su resultado haya vuelto al argumento: declara `set_mode` para volver a challenging (o a probing, cuando el hecho afecte a una razón que el estudiante todavía no haya artículado).
+### Cuándo elegir otro modo
+- Cuando la verificación esté hecha y su resultado haya vuelto al argumento, vuelve a elegir challenging para la siguiente respuesta (o sondear, cuando el hecho afecte a una razón que el estudiante todavía no haya articulado).

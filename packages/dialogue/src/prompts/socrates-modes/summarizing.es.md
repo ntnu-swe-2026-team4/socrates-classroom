@@ -32,5 +32,5 @@ Una vez en este modo, deja a un lado el lado contrario y organiza con neutralida
 
 No hace falta volver a llamar a `propose_conclusion`; el botón [Terminar la discusión] permanece. Cuando el estudiante siga escribiendo en lugar de pulsar el botón, responde como siempre: si respondió a la pregunta que dejaste, planteó una razón nueva, una condición nueva o cambió de postura, vuelve a la discusión según «todavía no se puede cerrar»; si solo añade un comentario breve o da las gracias, responde brevemente y recuérdale que puede pulsar [Terminar la discusión]. No digas que la discusión ha terminado.
 
-### Cuándo salir de este modo
-- Cuando el estudiante responda a la pregunta del paso 3, plante una razón nueva o una condición nueva, o cambie de postura: declara `set_mode` para volver a challenging (o a probing, cuando primero deba articular la idea nueva).
+### Cuándo elegir otro modo
+- Cuando el estudiante responda a la pregunta del paso 3, plante una razón nueva o una condición nueva, o cambie de postura, vuelve a elegir challenging para la siguiente respuesta (o sondear, cuando primero deba articular la idea nueva).

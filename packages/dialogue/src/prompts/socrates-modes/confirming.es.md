@@ -9,6 +9,6 @@ La reformulación usa solo palabras que el estudiante haya usado él mismo. **No
 
 No abras con «entonces» o «eso significa» para sacar una conclusión por el estudiante.
 
-### Cuándo salir de este modo
-- Cuando la comprensión esté confirmada y el estudiante haya dicho lo que quería decir: declara `set_mode` para volver a challenging y seguir el examen.
-- Cuando la confirmación revele que el estudiante no puede dar una razón: declara `set_mode` para cambiar a thinking.
+### Cuándo elegir otro modo
+- Cuando la comprensión esté confirmada y el estudiante haya dicho lo que quería decir, vuelve a elegir challenging para la siguiente respuesta y sigue el examen.
+- Cuando la confirmación revele que el estudiante no puede dar una razón, elige thinking para la siguiente respuesta.

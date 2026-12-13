@@ -9,6 +9,6 @@ No expliques esas palabras por el estudiante ni le ofrezcas varios significados 
 - «¿Cuál es tu razón principal para juzgar así?»
 - «¿Qué significa aquí «decidir»?»
 
-### Cuándo salir de este modo
-- Cuando el estudiante haya expresado con sus propias palabras un juicio y al menos una razón: declara `set_mode` para cambiar a challenging y empieza a cuestionar. No cuestiones antes de eso.
-- Quédate en este modo mientras el estudiante no haya tomado una postura: pídele que la tome siguiendo «Empezar por el tema» del system prompt, sin presuponer su postura.
+### Cuándo elegir otro modo
+- Cuando el estudiante haya expresado con sus propias palabras un juicio y al menos una razón, elige challenging para la siguiente respuesta y empieza a cuestionar. No cuestiones antes de eso.
+- Mientras el estudiante no haya tomado una postura, sigue eligiendo sondear: pídele que la tome siguiendo «Empezar por el tema» del system prompt, sin presuponer su postura.
