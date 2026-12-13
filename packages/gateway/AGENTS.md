@@ -4,7 +4,7 @@ De-businessified model gateway: `createEndpoint` single exit, YAML provider conf
 
 ## Boundaries
 
-- **De-businessified**: zero Hono imports and zero classroom/activity SQL. Callers pass `(teacherId, trafficClass)` — never `classroomId`.
+- **De-businessified**: zero HTTP/oRPC handler imports and zero classroom/activity SQL. Callers pass `(teacherId, trafficClass)` — never `classroomId`.
 - **Single exit (`src/endpoint/contract.ts`)**: call sites obtain a group model synchronously via `groupOf(teacherId, trafficClass)`, probe concurrency via `capacityOf`, or invoke `oneShot` / `faux`. Never leak routing or fallback logic up to callers.
 - **Gateway vs. Pi responsibility**: gateway decides _which_ members, _whose_ credential, and _whose_ ledger admission; Pi natively owns member trial-and-error (`streamWithFallback`) and retry backoff. Never re-implement either side.
 - **Provider policy & credentials**: provider routing, ZDR chain selection, admin BYOK `zdr_status` gating, and AI Gateway behavior are specified in `docs/reference/providers.md` (SSOT). Never log or return plaintext API keys (`last4` only).

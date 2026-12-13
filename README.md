@@ -29,13 +29,13 @@
 
 ## 架構摘要
 
-整個系統打包為**單一 Cloudflare Worker**（Hono REST API + React SPA Static Assets + Durable Objects）：應用資料存於 **D1**（SQLite）與 **R2**（頭像），每條對話執行緒各自跑在獨立的 **Durable Object** 上，由 **Pi Durable（`PiHarness`）** 託管 transcript、重試與崩潰恢復，並透過 WebSocket（view + chord ops）同步前端；報告生成由 `ReportRunner` Durable Object 以 alarm 非同步驅動，模型請求經 `providers.config.yaml` 定義的 ZDR gateway 路由。完整設計見 [`docs/architecture/overview.md`](docs/architecture/overview.md)。
+整個系統打包為**單一 Cloudflare Worker**（oRPC REST API + React SPA Static Assets + Durable Objects）：應用資料存於 **D1**（SQLite）與 **R2**（頭像），每條對話執行緒各自跑在獨立的 **Durable Object** 上，由 **Pi Durable（`PiHarness`）** 託管 transcript、重試與崩潰恢復，並透過 WebSocket（view + chord ops）同步前端；報告生成由 `ReportRunner` Durable Object 以 alarm 非同步驅動，模型請求經 `providers.config.yaml` 定義的 ZDR gateway 路由。完整設計見 [`docs/architecture/overview.md`](docs/architecture/overview.md)。
 
 ## 技術棧
 
 - **Runtime & Storage**：Cloudflare Workers、D1、R2、Durable Objects、Workers AI、`cf` CLI
 - **Dialogue Engine**：Pi Durable (`@earendil-works/pi-durable`)、Cloudflare Agents SDK (`agents`)、Chord
-- **Backend**：Hono（typed RPC）、Zod、TypeScript
+- **Backend**：oRPC（contract-first OpenAPI）、Zod、TypeScript
 - **Frontend**：React 19（React Compiler）、Vite 8、TanStack Router、TanStack Query、Tailwind CSS 4、three.js
 - **Tooling & Testing**：pnpm workspaces、Vitest（`@cloudflare/vitest-plugin`）、Biome
 
