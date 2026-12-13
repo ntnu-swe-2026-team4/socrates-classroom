@@ -474,9 +474,9 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const register = implementer.auth.register.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
-    const classroom = await one<{ id: string; current_activity_id: string | null }>(
+    const classroom = await one<{ id: string; teacher_id: string; current_activity_id: string | null }>(
       ports.db,
-      "SELECT id, current_activity_id FROM classrooms WHERE join_code = $code",
+      "SELECT id, teacher_id, current_activity_id FROM classrooms WHERE join_code = $code",
       { code: input.code },
     );
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
@@ -501,10 +501,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     );
     if (clash) fail(409, "name_taken");
     if (emailTaken && !reclaiming) fail(409, "conflict");
+    const teacherAccount =
+      reclaiming && emailTaken !== null && emailTaken.id === classroom.teacher_id ? emailTaken : null;
+    if (teacherAccount) fail(409, "conflict");
     const taken = reclaiming
       ? await takeoverStaleUnverified(ports.db, input.email, { name: input.name, hash, lang: context.lang })
       : null;
     if (reclaiming && !taken) fail(409, "conflict");
+    if (taken !== null && taken === classroom.teacher_id) fail(409, "conflict");
     if (taken) await ports.revokeUserSessions(taken);
     const id = taken ?? newId("u_");
     const at = nowIso();

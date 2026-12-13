@@ -75,10 +75,13 @@ export function registerInvites(implementer: ClassroomImplementer) {
     const sink = headersCookieSink(context.resHeaders);
     const { token, ...parsed } = input;
     if (parsed.tosAccepted !== true) fail(422, "tos_required");
-    const { activity } = await resolveInvite(ports.db, token);
+    const { activity, classroom } = await resolveInvite(ports.db, token);
     if (activity.finished_at) fail(409, "activity_finished");
 
     const user = userOf(context);
+    if (user && classroom.teacher_id === user.id) {
+      return { kind: "teacher" as const, activityId: activity.id, classroomId: classroom.id };
+    }
     const held = await heldParticipantOf(context);
     if (held?.activityId === activity.id) {
       const existing = await participantOf(ports.db, activity.id, held.participantId);

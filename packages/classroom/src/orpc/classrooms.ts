@@ -144,7 +144,7 @@ interface SummaryRow extends ActivityTopicRow {
 }
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
-  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
+  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count,
   a.id AS activity_id, a.finished_at, t.id AS topic_id,
   ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
   FROM classrooms c

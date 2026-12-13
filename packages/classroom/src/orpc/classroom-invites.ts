@@ -48,7 +48,7 @@ interface Redemption {
   activity_id: string | null;
   participant_id: string | null;
   display_name: string | null;
-  kind: "guest" | "member" | null;
+  kind: "guest" | "member" | "teacher" | null;
 }
 
 const RedemptionSchema = z.object({
@@ -56,7 +56,7 @@ const RedemptionSchema = z.object({
   activity_id: z.string().nullable(),
   participant_id: z.string().nullable(),
   display_name: z.string().nullable(),
-  kind: z.enum(["guest", "member"]).nullable(),
+  kind: z.enum(["guest", "member", "teacher"]).nullable(),
 });
 
 const REDEEM_STEPS = ["join_classroom", "join_activity", "upgrade_participant_kind", "read_redemption"] as const;
@@ -111,7 +111,7 @@ async function redeem(
   activityId: string | null;
   participantId: string | null;
   displayName: string | null;
-  kind: "guest" | "member" | null;
+  kind: "guest" | "member" | "teacher" | null;
 }> {
   if (!input.tosAccepted) fail(422, "tos_required");
   const ports = context.classroomPorts;
@@ -146,7 +146,7 @@ async function redeem(
             SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND p.display_name = $name
           ) THEN $name || ' · ' || substr($pid, 3) ELSE $name END, $at, $at
         FROM eligible e
-        WHERE e.activity_id IS NOT NULL AND $name IS NOT NULL AND NOT EXISTS (
+        WHERE e.activity_id IS NOT NULL AND e.teacher_id <> $uid AND $name IS NOT NULL AND NOT EXISTS (
           SELECT 1 FROM activity_participants p WHERE p.activity_id = e.activity_id AND ${participantMatches}
         )`,
       params,
@@ -157,13 +157,15 @@ async function redeem(
         UPDATE activity_participants AS p
         SET kind = (SELECT ${participantKindCase} FROM eligible e)
         WHERE p.user_id = $uid AND p.kind IN ('guest', 'member')
+          AND p.user_id <> (SELECT teacher_id FROM eligible)
           AND p.activity_id IN (SELECT activity_id FROM eligible)`,
       params,
     },
     {
       name: "read_redemption",
       sql: `${eligible}
-        SELECT e.classroom_id, e.activity_id, p.id AS participant_id, p.display_name, p.kind
+        SELECT e.classroom_id, e.activity_id, p.id AS participant_id, p.display_name,
+          CASE WHEN e.teacher_id = $uid THEN 'teacher' ELSE p.kind END AS kind
         FROM eligible e LEFT JOIN activity_participants p ON p.activity_id = e.activity_id AND p.id = (
           SELECT p.id FROM activity_participants p
           WHERE p.activity_id = e.activity_id AND ${participantMatches}
@@ -202,8 +204,8 @@ async function redeem(
     fail(409, "conflict");
   }
   if (result.activity_id) {
-    if (!result.participant_id) fail(422, "validation");
-    if (!user) {
+    if (result.kind !== "teacher" && !result.participant_id) fail(422, "validation");
+    if (!user && result.participant_id) {
       await startParticipantSession(
         { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
         headersCookieSink(context.resHeaders),
