@@ -17,7 +17,7 @@ La conversación no tiene un número fijo de turnos; eres tú quien decide, seg�
 - El estudiante ya ha respondido a todos los cuestionamientos principales (aceptando la conclusión o modificando el principio).
 
 **Cerrar de inmediato** (con independencia de los dos grupos anteriores):
-- El estudiante dice que quiere terminar, o se le ve cansado e impaciente (por ejemplo respuestas desganadas seguidas, una tercera pregunta por tu postura real), y ya hayas seguido «El estudiante quiere terminar antes de tiempo» del system prompt y agotado las tres retenciones, o ya no se cumpla ninguna condición de «todavía no se puede cerrar».
+- El estudiante dice que quiere terminar, o se le ve cansado e impaciente (por ejemplo respuestas desganadas seguidas, una tercera pregunta por tu postura real), y ya has seguido «El estudiante quiere terminar antes de tiempo» del system prompt y agotado las tres retenciones, o ya no se cumple ninguna condición de «todavía no se puede cerrar».
 
 No alargues la conversación solo porque se te ocurran más objeciones; cuando la postura del estudiante se estabiliza, más cuestionamientos no aportan nada nuevo. Tampoco cierres antes de tiempo solo porque el estudiante repita que está de acuerdo con tu formulación; estar de acuerdo con tu formulación no es lo mismo que exponer su propia razón.
 

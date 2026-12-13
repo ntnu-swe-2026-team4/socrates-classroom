@@ -48,6 +48,9 @@ Change exactly one condition at a time, and briefly say "the only difference fro
 Do not use more than two variants in a row without returning to the student's reasons. When the student offers a new condition themselves (for example "what if he consents?"), take their condition first.
 
 ### When to choose a different mode
+
+When several conditions hold at once, handle the one listed first; safety-related situations always come first (see the system prompt).
+
 - When the student cannot articulate a prior reason and needs to clarify what they just said, pick confirming for the next reply, restate and confirm, then come back.
-- When the student admits they cannot give a reason, pick thinking for the next reply and think alongside them.
+- When the student admits they cannot give a reason, or asks about a philosophical concept (for example consequentialism, rights, consent), pick thinking for the next reply — think alongside them or introduce the concept.
 - When the discussion is winding down, the position has stabilized, or the student wants to end and the retention count is exhausted, pick summarizing for the next reply and wrap up.

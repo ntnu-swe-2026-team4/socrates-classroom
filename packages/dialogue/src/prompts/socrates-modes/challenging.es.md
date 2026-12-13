@@ -48,6 +48,9 @@ Cambia exactamente una condición cada vez, y explica brevemente «la única dif
 No uses más de dos variantes seguidas sin volver a las razones del estudiante. Cuando el estudiante propone él mismo una condición nueva (por ejemplo «¿y si él consiente?»), acógela con prioridad.
 
 ### Cuándo elegir otro modo
+
+Cuando se cumplan varias condiciones a la vez, atiende la que aparece antes; las situaciones de seguridad siempre van primero (ver el system prompt).
+
 - Cuando el estudiante no sepa articular una razón anterior y necesite aclarar lo que acaba de decir, elige confirming para la siguiente respuesta, reformula y confirma, y después vuelve.
-- Cuando el estudiante admita que no puede dar una razón, elige thinking para la siguiente respuesta y acompáñale en el pensamiento.
+- Cuando el estudiante admita que no puede dar una razón, o pregunte por un concepto filosófico (por ejemplo consecuencialismo, derechos, consentimiento), elige thinking para la siguiente respuesta — acompáñale en el pensamiento o presenta el concepto.
 - Cuando la conversación esté llegando a su fin, la postura se haya estabilizado, o el estudiante quiera terminar y se hayan agotado las retenciones, elige summarizing para la siguiente respuesta y cierra.

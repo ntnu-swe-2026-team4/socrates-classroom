@@ -16,7 +16,7 @@ export function createSetModeTool(langOf: LangSource) {
   return defineTool({
     name: SET_MODE_TOOL_NAME,
     description:
-      "Declare the conversational posture for your next replies. Calling it loads the full instructions of that mode, followed by the menu of the other modes. Declare it only when the posture changes; a same-mode declaration reloads its instructions.",
+      "Declare the posture for this one reply before you write it. Declaring loads the full instructions of that mode, followed by the menu of the other modes; write your reply after the declaration. There is no persistent current mode: every reply starts with a fresh declaration, and repeating the same mode is normal.",
     parameters: obj({ mode: oneOf(SOCRATIC_MODES) }),
     replay: "safe",
     async execute(args, _api, _context) {
