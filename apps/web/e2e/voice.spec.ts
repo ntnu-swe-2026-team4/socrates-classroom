@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { fauxReplyOf } from "./utils/dialogue";
 import { uiText } from "./utils/i18n";
+import { uniqueName } from "./utils/isolation";
 import { goto } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
@@ -21,6 +22,39 @@ function spyMicAudioConstraints(): void {
     return original(constraints);
   };
 }
+
+test("the settings voice style drives the TTS request voice (#484)", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=dialogue", {
+    preferences: { voiceStyle: "elder" },
+  });
+  const styleTabs = student.page.getByRole("tablist", { name: uiText("settings_voice_style") });
+  await expect(styleTabs.getByRole("tab", { name: uiText("settings_voice_elder") })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const synced = student.page.waitForResponse(
+    (res) => res.url().includes("/api/me/preferences") && res.request().method() === "PATCH",
+  );
+  await styleTabs.getByRole("tab", { name: uiText("settings_voice_natural") }).click();
+  await expect(styleTabs.getByRole("tab", { name: uiText("settings_voice_natural") })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect((await synced).status()).toBe(200);
+  await student.page.reload();
+  await expect(styleTabs.getByRole("tab", { name: uiText("settings_voice_natural") })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await goto(student.page, "/chat");
+  const question = `朗讀聲線要跟著設定走嗎？${uniqueName("tts")}`;
+  await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
+  const ttsRequest = student.page.waitForRequest("**/api/tts", { timeout: 30_000 });
+  await student.page.getByRole("button", { name: uiText("common_send") }).click();
+  await expect(student.page.getByText(fauxReplyOf(question))).toBeVisible({ timeout: 30_000 });
+  expect((await ttsRequest).postDataJSON()).toMatchObject({ voiceStyle: "natural" });
+  await closeSession(student);
+});
 
 async function holdToTalk(page: import("@playwright/test").Page): Promise<void> {
   const hold = page.getByRole("button", { name: uiText("dlg_hold_to_talk") });
