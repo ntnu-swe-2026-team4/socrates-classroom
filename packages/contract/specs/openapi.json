@@ -1160,7 +1160,7 @@
           "kind": {
             "anyOf": [
               {
-                "enum": ["guest", "member"],
+                "enum": ["guest", "member", "teacher"],
                 "type": "string"
               },
               {
@@ -1621,24 +1621,45 @@
         ]
       },
       "InviteJoined": {
-        "additionalProperties": false,
-        "properties": {
-          "activityId": {
-            "type": "string"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": ["guest", "member"],
+                "type": "string"
+              },
+              "participantId": {
+                "type": "string"
+              }
+            },
+            "required": ["kind", "activityId", "participantId", "displayName"],
+            "type": "object"
           },
-          "displayName": {
-            "type": "string"
-          },
-          "kind": {
-            "enum": ["guest", "member"],
-            "type": "string"
-          },
-          "participantId": {
-            "type": "string"
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "classroomId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "teacher",
+                "type": "string"
+              }
+            },
+            "required": ["kind", "activityId", "classroomId"],
+            "type": "object"
           }
-        },
-        "required": ["activityId", "participantId", "displayName", "kind"],
-        "type": "object"
+        ]
       },
       "JoinInfo": {
         "additionalProperties": false,
@@ -1710,6 +1731,26 @@
               }
             },
             "required": ["kind", "user", "activityId"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "classroomId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "teacher",
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "required": ["kind", "user", "activityId", "classroomId"],
             "type": "object"
           }
         ]

@@ -127,12 +127,19 @@ export const InviteJoinInputSchema = z.object({
 });
 export type InviteJoinInput = z.infer<typeof InviteJoinInputSchema>;
 
-export const InviteJoinedSchema = z.object({
-  activityId: z.string(),
-  participantId: z.string(),
-  displayName: z.string(),
-  kind: z.enum(["guest", "member"]),
-});
+export const InviteJoinedSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.enum(["guest", "member"]),
+    activityId: z.string(),
+    participantId: z.string(),
+    displayName: z.string(),
+  }),
+  z.object({
+    kind: z.literal("teacher"),
+    activityId: z.string(),
+    classroomId: z.string(),
+  }),
+]);
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
 export const PARTICIPANT_KINDS = ["member", "guest", "teacher"] as const;
@@ -554,6 +561,12 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     kind: z.literal("classroom_only"),
     user: UserSchema,
     activityId: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("teacher"),
+    user: UserSchema,
+    activityId: z.string(),
+    classroomId: z.string(),
   }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;

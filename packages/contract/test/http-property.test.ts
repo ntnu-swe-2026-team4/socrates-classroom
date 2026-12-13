@@ -74,7 +74,7 @@ describe("HTTP contract union properties", () => {
     ).toBe(false);
   });
 
-  it("JoinResultSchema: all three kinds round-trip and strictObject rejects extra keys", () => {
+  it("JoinResultSchema: all kinds round-trip and strictObject rejects extra keys", () => {
     fc.assert(
       fc.property(joinResultArb, (result) => {
         expectJsonRoundTrip(JoinResultSchema.parse, result);
@@ -86,6 +86,15 @@ describe("HTTP contract union properties", () => {
     ).toBe(false);
     expect(JoinResultSchema.safeParse({ kind: "guest", activityId: "a" }).success).toBe(false);
     expect(JoinResultSchema.safeParse({ kind: "classroom_only", user: {}, participantId: "p" }).success).toBe(false);
+    expect(
+      JoinResultSchema.safeParse({
+        kind: "teacher",
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        activityId: "a",
+        classroomId: "c",
+        participantId: "p",
+      }).success,
+    ).toBe(false);
   });
 
   it("IdentitySummarySchema: valid identities round-trip; the pendingEmail/email refine holds", () => {

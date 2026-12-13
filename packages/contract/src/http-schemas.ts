@@ -52,7 +52,7 @@ export const ClassroomInviteRedeemedSchema = z.object({
   activityId: z.string().nullable(),
   participantId: z.string().nullable(),
   displayName: z.string().nullable(),
-  kind: z.enum(["guest", "member"]).nullable(),
+  kind: z.enum(["guest", "member", "teacher"]).nullable(),
 });
 
 export const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
