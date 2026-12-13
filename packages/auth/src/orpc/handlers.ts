@@ -45,6 +45,7 @@ import {
   identityPresence,
 } from "../identity-state";
 import { isOAuthProvider, oauthProviders } from "../oauth";
+import { enforcePasswordPolicy } from "../password-policy";
 import type { AuthImplementer, AuthPorts } from "./ports";
 import {
   AVATAR_CACHE_CONTROL,
@@ -86,6 +87,7 @@ import {
 
 interface ResetAccountRow {
   id: string;
+  name: string;
   email: string | null;
   password_hash: string | null;
   lang: Lang;
@@ -298,14 +300,15 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const mePassword = implementer.me.password.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ password_hash: string | null }>(
+    const row = await one<{ name: string; email: string | null; password_hash: string | null }>(
       ports.db,
-      "SELECT password_hash FROM users WHERE id = $id",
+      "SELECT name, email, password_hash FROM users WHERE id = $id",
       { id: user.id },
     );
     if (!row) fail(404, "not_found");
     if (!row.password_hash) fail(409, "password_not_set");
     if (!(await verifyPassword(input.currentPassword, row.password_hash))) fail(401, "invalid_credentials");
+    await enforcePasswordPolicy({ password: input.newPassword, email: row.email, name: row.name });
     const updated = await run(
       ports.db,
       "UPDATE users SET password_hash = $next, session_version = session_version + 1 WHERE id = $id AND password_hash = $current",
@@ -474,6 +477,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const register = implementer.auth.register.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
+    await enforcePasswordPolicy(input);
     const classroom = await one<{ id: string; current_activity_id: string | null }>(
       ports.db,
       "SELECT id, current_activity_id FROM classrooms WHERE join_code = $code",
@@ -549,6 +553,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const signup = implementer.auth.signup.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
+    await enforcePasswordPolicy(input);
     if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     const hash = await hashPassword(input.password);
     let id = newId("u_");
@@ -736,6 +741,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     if (!row) fail(404, "not_found");
     if (row.email !== null || row.password_hash !== null) fail(409, "email_already_linked");
     if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
+    await enforcePasswordPolicy({ password: input.password, email: input.email, name: user.name });
     const hash = await hashPassword(input.password);
     const updated = await run(
       ports.db,
@@ -793,7 +799,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     const row = await one<ResetAccountRow>(
       ports.db,
-      "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE email = $email",
+      "SELECT id, name, email, password_hash, lang, disabled_at FROM users WHERE email = $email",
       { email: input.email },
     );
     const account = row?.password_hash && row.email && row.disabled_at === null ? row : null;
@@ -834,13 +840,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const claims = await openAccountToken({ env: ports.llm }, "password_reset", input.token, async (uid) => {
       const row = await one<ResetAccountRow>(
         ports.db,
-        "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
+        "SELECT id, name, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
         { id: uid },
       );
       return [row?.password_hash && row.email ? passwordResetBinding(row.password_hash, row.email) : null, row];
     });
     const row = claims?.context;
     if (!claims || !row?.password_hash || !row.email || row.disabled_at !== null) fail(400, "reset_token_invalid");
+    await enforcePasswordPolicy({ password: input.password, email: row.email, name: row.name });
     const result = await run(
       ports.db,
       `UPDATE users SET password_hash = $next, session_version = session_version + 1

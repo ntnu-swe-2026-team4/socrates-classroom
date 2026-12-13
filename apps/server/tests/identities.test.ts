@@ -654,7 +654,7 @@ describe("unbind (#138 D5/D7)", () => {
       call("/api/me/identities/email", {
         method: "POST",
         headers: { ...json, Cookie: cookies, "CF-Connecting-IP": ip },
-        body: JSON.stringify({ email, password: "bound-pass-1" }),
+        body: JSON.stringify({ email, password: "Tt8wmRc4Yhn!Zp6f" }),
       });
     const unbindFrom = (cookies: string, method: string): Promise<Response> =>
       call(`/api/me/identities/${method}`, { method: "DELETE", headers: { Cookie: cookies, "CF-Connecting-IP": ip } });
@@ -682,7 +682,7 @@ describe("unbind (#138 D5/D7)", () => {
       expect(str(await res.json(), "code")).toBe("identity_not_found");
     }
     expect((await unbindFrom(holderCookies, "google")).status).toBe(429);
-    expect((await unbindFrom(await reauthed(binder.session, "bound-pass-1"), "google")).status).toBe(204);
+    expect((await unbindFrom(await reauthed(binder.session, "Tt8wmRc4Yhn!Zp6f"), "google")).status).toBe(204);
   });
 
   test("removing Google keeps the email method usable and revokes other devices", async () => {
