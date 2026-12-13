@@ -6,21 +6,14 @@ import { fail, httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
 import { lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { getCookie } from "hono/cookie";
-import { voiceRoutes } from "@socrates/dialogue/routes/voice";
-import { lookupRoutes } from "@socrates/dialogue/routes/lookup";
 import { handleOrpc, restContextOf } from "./orpc";
 import type { RestPrincipal } from "@socrates/contract/orpc";
-import { soloRoutes } from "@socrates/dialogue/routes/solo";
 import { devRoutes, isDev } from "./routes/dev";
 import { FAIL_FAST_SECRETS, type AppEnv } from "./env";
 import { timingSafeEqual } from "@socrates/lib/crypto";
 
 export function createApi() {
-  return new Hono<AppEnv>()
-    .route("/", voiceRoutes())
-    .route("/", lookupRoutes())
-    .route("/", soloRoutes())
-    .route("/", devRoutes());
+  return new Hono<AppEnv>().route("/", devRoutes());
 }
 export type RpcApi = ReturnType<typeof createApi>;
 
