@@ -35,7 +35,6 @@
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
     "agents": "catalog:",
-    "hono": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

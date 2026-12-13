@@ -31,8 +31,16 @@ export async function fetchInit(
     const json = contentType.includes("application/json") && text ? JSON.parse(text) : undefined;
     return { method: input.method, body: text, json };
   }
-  const body = typeof init?.body === "string" ? init.body : "";
-  return { method: init?.method ?? "GET", body, json: body ? JSON.parse(body) : undefined };
+  const raw = init?.body;
+  const text =
+    typeof raw === "string"
+      ? raw
+      : raw instanceof ArrayBuffer
+        ? new TextDecoder().decode(raw)
+        : raw instanceof Uint8Array
+          ? new TextDecoder().decode(raw)
+          : "";
+  return { method: init?.method ?? "GET", body: text, json: text ? JSON.parse(text) : undefined };
 }
 export function fetchMockOf(
   respond: (url: URL, init: RequestInit) => Response | Promise<Response>,

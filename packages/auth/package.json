@@ -22,7 +22,6 @@
     "@socrates/contract": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "hono": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

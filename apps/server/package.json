@@ -20,8 +20,7 @@
     "@socrates/dialogue": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "agents": "catalog:",
-    "hono": "catalog:"
+    "agents": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-beta.v.9",
@@ -31,7 +30,6 @@
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
     "@earendil-works/pi-schema": "catalog:",
-    "@hono/zod-validator": "catalog:",
     "@socrates/agent": "workspace:*",
     "cf": "1.0.0-beta.26",
     "typescript": "catalog:",

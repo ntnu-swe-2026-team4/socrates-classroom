@@ -204,18 +204,12 @@ catalogs:
     '@earendil-works/pi-schema':
       specifier: ~1.6.1
       version: 1.6.1
-    '@hono/zod-validator':
-      specifier: ^0.9.1
-      version: 0.9.1
     '@orpc/server':
       specifier: ^1.17.3
       version: 1.17.3
     agents:
       specifier: ^0.34.1
       version: 0.34.1
-    hono:
-      specifier: ^4.11.2
-      version: 4.13.16
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -284,9 +278,6 @@ importers:
       agents:
         specifier: 'catalog:'
         version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 2.0.0-beta.v.9
@@ -309,9 +300,6 @@ importers:
       '@earendil-works/pi-schema':
         specifier: 'catalog:'
         version: 1.6.1
-      '@hono/zod-validator':
-        specifier: 'catalog:'
-        version: 0.9.1(hono@4.13.16)(zod@4.6.6)
       '@socrates/agent':
         specifier: workspace:*
         version: link:../../packages/agent
@@ -384,9 +372,6 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
       lucide-react:
         specifier: ^1.66.0
         version: 1.66.0(@types/react@19.3.0)(react@19.3.1)
@@ -524,9 +509,6 @@ importers:
       '@socrates/lib':
         specifier: workspace:*
         version: link:../lib
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -567,9 +549,6 @@ importers:
       '@socrates/lib':
         specifier: workspace:*
         version: link:../lib
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -644,9 +623,6 @@ importers:
       agents:
         specifier: 'catalog:'
         version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -691,15 +667,9 @@ importers:
 
   packages/lib:
     dependencies:
-      '@hono/zod-validator':
-        specifier: 'catalog:'
-        version: 0.9.1(hono@4.13.16)(zod@4.6.6)
       '@socrates/contract':
         specifier: workspace:*
         version: link:../contract
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.16
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -1433,12 +1403,6 @@ packages:
     peerDependenciesMeta:
       '@modelcontextprotocol/sdk':
         optional: true
-
-  '@hono/zod-validator@0.9.1':
-    resolution: {integrity: sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw==}
-    peerDependencies:
-      hono: '>=4.11.2'
-      zod: ^3.25.0 || ^4.0.0
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2976,10 +2940,6 @@ packages:
 
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
-
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
-    engines: {node: '>=16.9.0'}
 
   html-encoding-sniffer@7.0.0:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
@@ -5089,11 +5049,6 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@hono/zod-validator@0.9.1(hono@4.13.16)(zod@4.6.6)':
-    dependencies:
-      hono: 4.13.16
-      zod: 4.6.6
-
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
@@ -6377,8 +6332,6 @@ snapshots:
   hast-util-whitespace@3.0.0:
     dependencies:
       '@types/hast': 3.0.5
-
-  hono@4.13.16: {}
 
   html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
     dependencies:

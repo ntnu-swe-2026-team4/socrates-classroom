@@ -1,4 +1,10 @@
-import { classroomContract, dialogueContract, metaContract, type RestClient } from "@socrates/contract/orpc";
+import {
+  authContract,
+  classroomContract,
+  dialogueContract,
+  metaContract,
+  type RestClient,
+} from "@socrates/contract/orpc";
 import type {
   ActivityInfo,
   ActivityInvite,
@@ -278,7 +284,10 @@ export interface Api {
   updateAdminUser(id: string, input: { disabled?: boolean }): Promise<AdminUser>;
 }
 
-export type OrpcContract = typeof classroomContract & typeof dialogueContract & typeof metaContract;
+export type OrpcContract = typeof authContract &
+  typeof classroomContract &
+  typeof dialogueContract &
+  typeof metaContract;
 
 interface OrpcCallContext {
   lang?: Lang;
@@ -286,6 +295,7 @@ interface OrpcCallContext {
 
 const orpcLink = new OpenAPILink<OrpcCallContext>(
   {
+    ...authContract,
     ...classroomContract,
     ...dialogueContract,
     ...metaContract,
@@ -317,38 +327,6 @@ function langHeaders(): Record<string, string> {
   const tag = document.documentElement.lang || "zh-TW";
   const value = tag.startsWith("en") ? "en" : tag.startsWith("es") ? "es" : "zh";
   return { "Accept-Language": value };
-}
-
-function languageOptions(lang?: Lang) {
-  return lang ? { headers: { "Accept-Language": lang } } : undefined;
-}
-
-async function raiseApiError(res: { statusText: string; json(): Promise<unknown> }): Promise<never> {
-  const parsed: unknown = await res.json().catch(() => null);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new ApiError("internal_error", res.statusText);
-  }
-  const code = Reflect.get(parsed, "code");
-  const message = Reflect.get(parsed, "message");
-  throw new ApiError(
-    toErrorCode(typeof code === "string" ? code : undefined),
-    typeof message === "string" ? message : res.statusText,
-  );
-}
-
-async function hono<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    credentials: "include",
-    headers: { ...langHeaders(), ...init?.headers },
-  });
-  if (res.status === 204) return undefined as T;
-  if (!res.ok) return raiseApiError(res);
-  return (await res.json()) as T;
-}
-
-function honoVoid(path: string, init?: RequestInit): Promise<void> {
-  return hono<void>(path, init);
 }
 
 function unwrap<T>(call: Promise<T>): Promise<T> {
@@ -392,8 +370,14 @@ async function playTts(
   const input = TtsInputSchema.parse({ text, lang: langHeaders()["Accept-Language"] });
   const stream = await client.voice.tts(input, { signal });
   const bytes = await new Response(stream).arrayBuffer();
-  const stream = await client.voice.tts(input, { signal });
-  const bytes = await new Response(stream).arrayBuffer();
+  const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
+  const AudioContextCtor =
+    window.AudioContext ??
+    (typeof legacyCtor === "function" ? (legacyCtor as unknown as typeof AudioContext) : undefined);
+  const context = new AudioContextCtor();
+  const source = context.createBufferSource();
+  const aborted = abortRace(signal);
+  let raf = 0;
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
   let started = false;
   try {
@@ -533,328 +517,221 @@ export const httpApi: Api = {
   },
   classroom: classroomApi,
   async me() {
-    return hono<User>("/me");
+    return (await unwrap(client.me.get())) as User | null;
   },
   async login(email, password) {
-    const user = await hono<User>("/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(LoginInputSchema.parse({ email, password })),
-    });
+    const user = (await unwrap(client.auth.login(LoginInputSchema.parse({ email, password })))) as User;
     announceSession();
     return user;
   },
   async signup(input) {
-    const user = await hono<User>("/auth/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(SignupInputSchema.parse(input)),
-    });
+    const user = (await unwrap(client.auth.signup(SignupInputSchema.parse(input)))) as User;
     announceSession();
     return user;
   },
   async logout() {
     await disconnectPreferences();
-    await honoNoContent("/auth/logout", { method: "POST" });
+    await unwrap(client.auth.logout());
     clearLocalUserState();
     announceSession();
   },
   async requestPasswordReset(email) {
-    await honoNoContent("/auth/password/forgot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(PasswordForgotInputSchema.parse({ email })),
-    });
+    await unwrap(client.auth.passwordForgot(PasswordForgotInputSchema.parse({ email })));
   },
   async resetPassword(token, password) {
-    await honoNoContent("/auth/password/reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(PasswordResetInputSchema.parse({ token, password })),
-    });
+    await unwrap(client.auth.passwordReset(PasswordResetInputSchema.parse({ token, password })));
   },
   async verifyEmail(token) {
-    await honoNoContent("/auth/email/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(EmailVerifyInputSchema.parse({ token })),
-    });
+    await unwrap(client.auth.emailVerify(EmailVerifyInputSchema.parse({ token })));
   },
   async resendEmailVerification() {
-    await honoNoContent("/auth/email/verify/resend", { method: "POST" });
+    await unwrap(client.auth.emailVerifyResend());
   },
   async authProviders() {
-    return hono<OAuthProviders>("/auth/providers");
+    return unwrap(client.auth.providers());
   },
   async identities() {
-    return hono<IdentitySummary>("/me/identities");
+    return unwrap(client.me.identities.get());
   },
   async meProfile() {
-    return ProfileSchema.parse(await hono<Profile>("/me/profile"));
+    return ProfileSchema.parse(await unwrap(client.me.profile()));
   },
   async preferences() {
-    const { preferences } = sanitizePreferences(await hono<Preferences>("/me/preferences"));
+    const { preferences } = sanitizePreferences(await unwrap(client.me.preferences.get()));
     return preferences;
   },
   async updatePreferences(patch) {
     const { preferences } = sanitizePreferences(
-      await hono<Preferences>("/me/preferences", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", keepalive: "true" } as HeadersInit,
-        body: JSON.stringify(PreferencesPatchSchema.parse(patch)),
-      }),
+      await unwrap(client.me.preferences.update(PreferencesPatchSchema.parse(patch))),
     );
     return preferences;
   },
   async updateMe(input) {
-    return ProfileSchema.parse(
-      await hono<Profile>("/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ProfileUpdateInputSchema.parse(input)),
+    return ProfileSchema.parse(await unwrap(client.me.update(ProfileUpdateInputSchema.parse(input))));
+  },
+  async uploadAvatar(bytes) {
+    return unwrap(client.me.avatar.upload(new File([bytes], "avatar.jpg", { type: "image/jpeg" })));
+  },
+  async deleteAvatar() {
+    await unwrap(client.me.avatar.remove());
+  },
+  async changePassword(input) {
+    await unwrap(client.me.password(PasswordChangeInputSchema.parse(input)));
+  },
+  async requestEmailChange(input) {
+    await unwrap(client.me.emailChange(EmailChangeInputSchema.parse(input)));
+  },
+  async cancelEmailChange(input) {
+    await unwrap(client.me.emailChangeCancel(EmailChangeCancelInputSchema.parse(input)));
+  },
+  async verifyEmailChange(token) {
+    await unwrap(client.auth.emailChangeVerify(EmailVerifyInputSchema.parse({ token })));
+  },
+  async reauthWithPassword(password) {
+    return unwrap(client.auth.reauthPassword(ReauthPasswordInputSchema.parse({ password })));
+  },
+  async startOAuthReauth(provider, returnTo) {
+    const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
+    return (await unwrap(
+      client.auth.reauthOauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }),
+    )) as OAuthStartResult;
+  },
+  async startIdentityBind(provider, returnTo) {
+    const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
+    return (await unwrap(
+      client.me.identities.oauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }),
+    )) as OAuthStartResult;
+  },
+  async bindEmail(input) {
+    return unwrap(client.me.identities.bindEmail(BindEmailInputSchema.parse(input)));
+  },
+  async unbindIdentity(method) {
+    await unwrap(client.me.identities.unbind({ method }));
+  },
+  async notifications() {
+    return unwrap(client.notifications.list());
+  },
+  async markNotificationsSeen() {
+    await unwrap(client.notifications.seen());
+  },
+  async adminOverview() {
+    return unwrap(client.platform.overview());
+  },
+  async adminActions(filters, cursor) {
+    return unwrap(
+      client.platform.actions({
+        cursor,
+        since: filters?.since,
+        until: filters?.until,
+        target: filters?.target,
       }),
     );
   },
-  async uploadAvatar(bytes) {
-    return hono<Profile>("/me/avatar", {
-      method: "POST",
-      headers: { "Content-Type": "image/jpeg" },
-      body: bytes,
-    });
-  },
-  async deleteAvatar() {
-    await honoNoContent("/me/avatar", { method: "DELETE" });
-  },
-  async changePassword(input) {
-    await honoNoContent("/me/password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(PasswordChangeInputSchema.parse(input)),
-    });
-  },
-  async requestEmailChange(input) {
-    await honoNoContent("/me/email/change", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(EmailChangeInputSchema.parse(input)),
-    });
-  },
-  async cancelEmailChange(input) {
-    await honoNoContent("/me/email/change/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(EmailChangeCancelInputSchema.parse(input)),
-    });
-  },
-  async verifyEmailChange(token) {
-    await honoNoContent("/auth/email/change/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(EmailVerifyInputSchema.parse({ token })),
-    });
-  },
-  async reauthWithPassword(password) {
-    return hono<ReauthResult>("/auth/reauth/password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(ReauthPasswordInputSchema.parse({ password })),
-    });
-  },
-  async startOAuthReauth(provider, returnTo) {
-    return hono<OAuthStartResult>(`/auth/reauth/oauth/${provider}/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo })),
-    });
-  },
-  async startIdentityBind(provider, returnTo) {
-    return hono<OAuthStartResult>(`/me/identities/oauth/${provider}/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo })),
-    });
-  },
-  async bindEmail(input) {
-    return hono<BindEmailResult>("/me/identities/email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(BindEmailInputSchema.parse(input)),
-    });
-  },
-  async unbindIdentity(method) {
-    await honoNoContent(`/me/identities/${method}`, { method: "DELETE" });
-  },
-  async notifications() {
-    return hono<NotificationFeed>("/notifications");
-  },
-  async markNotificationsSeen() {
-    await honoNoContent("/notifications/seen", { method: "POST" });
-  },
-  async adminOverview() {
-    return hono<AdminOverview>("/admin/overview");
-  },
-  async adminActions(filters, cursor) {
-    const query: { cursor?: string; since?: string; until?: string; target?: string } = {};
-    if (cursor !== undefined) query.cursor = String(cursor);
-    if (filters?.since !== undefined) query.since = filters.since;
-    if (filters?.until !== undefined) query.until = filters.until;
-    if (filters?.target !== undefined) query.target = filters.target;
-    const params = new URLSearchParams(query);
-    const qs = params.toString();
-    return hono<{ items: AdminAction[]; nextCursor: number | null }>(`/admin/actions${qs ? `?${qs}` : ""}`);
-  },
   async listAdminSystemTopics() {
-    return hono<AdminSystemTopic[]>("/admin/topics");
+    return unwrap(client.admin.topics.list());
   },
   async createAdminSystemTopic(input) {
-    return hono<AdminSystemTopic>("/admin/topics", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminSystemTopicInputSchema.parse(input)),
-    });
+    return unwrap(client.admin.topics.create(AdminSystemTopicInputSchema.parse(input)));
   },
   async updateAdminSystemTopic(id, input) {
-    return hono<AdminSystemTopic>(`/admin/topics/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminSystemTopicInputSchema.parse(input)),
-    });
+    return unwrap(client.admin.topics.update({ id, ...AdminSystemTopicInputSchema.parse(input) }));
   },
   async deleteAdminSystemTopic(id) {
-    await honoNoContent(`/admin/topics/${id}`, { method: "DELETE" });
+    await unwrap(client.admin.topics.remove({ id }));
   },
   async retryAdminSystemTopic(id) {
-    return hono<{ queued: number }>(`/admin/topics/${id}/retry`, { method: "POST" });
+    return unwrap(client.admin.topics.retry({ id }));
   },
   async listAdminKeys() {
-    return hono<AdminKeyStatus[]>("/admin/keys");
+    return unwrap(client.platform.keys.list());
   },
   async createAdminKey(input) {
-    return hono<AdminKeyStatus>("/admin/keys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminKeyCreateInputSchema.parse(input)),
-    });
+    return unwrap(client.platform.keys.create(AdminKeyCreateInputSchema.parse(input)));
   },
   async updateAdminKey(id, input) {
-    return hono<AdminKeyStatus>(`/admin/keys/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminKeyUpdateInputSchema.parse(input)),
-    });
+    return unwrap(client.platform.keys.update({ id, ...AdminKeyUpdateInputSchema.parse(input) }));
   },
   async deleteAdminKey(id) {
-    await honoNoContent(`/admin/keys/${id}`, { method: "DELETE" });
+    await unwrap(client.platform.keys.remove({ id }));
   },
   async orderAdminKeys(keys) {
-    await honoNoContent("/admin/keys/order", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ keys }),
-    });
+    await unwrap(client.platform.keys.order({ keys }));
   },
   async orderAdminKeyModels(id, models) {
-    await honoNoContent(`/admin/keys/${id}/models/order`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ models }),
-    });
+    await unwrap(client.platform.keys.modelsOrder({ id, models }));
   },
   async adminKeyProviderModels(provider) {
-    return hono<KeyModelInfo[]>(`/admin/keys/providers/${provider}/models`);
+    return unwrap(client.platform.keys.providerModels({ provider }));
   },
   async putAdminKeyModel(id, model, maxConcurrency) {
-    return hono<AdminKeyModelEcho>(`/admin/keys/${id}/models`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(maxConcurrency === undefined ? { model } : { model, maxConcurrency }),
-    });
+    return unwrap(
+      client.platform.keys.modelUpsert({
+        id,
+        model,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
+      }),
+    );
   },
   async deleteAdminKeyModel(id, model) {
-    await honoNoContent(`/admin/keys/${id}/models/${encodeURIComponent(model)}`, { method: "DELETE" });
+    await unwrap(client.platform.keys.modelRemove({ id, model }));
   },
   async approveAdminKeyZdr(id, input) {
-    return hono<AdminKeyStatus>(`/admin/keys/${id}/zdr`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
+    return unwrap(client.platform.keys.zdr({ id, ...input }));
   },
   async adminTeacherKeys() {
-    return hono<AdminTeacherKeyStatus[]>("/admin/teacher-keys");
+    return unwrap(client.platform.teacherKeys.list());
   },
   async setAdminTeacherKeyDisabled(userId, provider, disabled) {
-    await honoNoContent(`/admin/teacher-keys/${userId}/${provider}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disabled }),
-    });
+    await unwrap(client.platform.teacherKeys.setDisabled({ userId, provider, disabled }));
   },
   async adminPlatformChain() {
-    return hono<AdminProviderChain>("/admin/platform-chain");
+    return unwrap(client.platform.teacherKeys.platformChain());
   },
   async usageSeries(query) {
-    return hono<UsageSeries>(`/settings/usage/series?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.settings.usage.series(query));
   },
   async usageBreakdown(query) {
-    return hono<UsageBreakdown>(`/settings/usage/breakdown?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.settings.usage.breakdown(query));
   },
   async usageTotals(query) {
-    return hono<UsageTotals>(`/settings/usage/totals?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.settings.usage.totals(query));
   },
   async usageDetail(query) {
-    const { limit, ...rest } = query;
-    const params = new URLSearchParams(rest as Record<string, string>);
-    if (limit !== undefined) params.set("limit", String(limit));
-    return hono<UsageDetailPage>(`/settings/usage/detail?${params}`);
+    return unwrap(client.settings.usage.detail(query));
   },
   async adminUsageSeries(query) {
-    return hono<UsageSeries>(`/admin/usage/series?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.platform.usage.series(query));
   },
   async adminUsageBreakdown(query) {
-    return hono<UsageBreakdown>(`/admin/usage/breakdown?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.platform.usage.breakdown(query));
   },
   async adminUsageTotals(query) {
-    return hono<UsageTotals>(`/admin/usage/totals?${new URLSearchParams(query as Record<string, string>)}`);
+    return unwrap(client.platform.usage.totals(query));
   },
   async adminUsageDetail(query) {
-    const { limit, ...rest } = query;
-    const params = new URLSearchParams(rest as Record<string, string>);
-    if (limit !== undefined) params.set("limit", String(limit));
-    return hono<UsageDetailPage>(`/admin/usage/detail?${params}`);
+    return unwrap(client.platform.usage.detail(query));
   },
   async postAdminNotification(input) {
-    return hono<Notification>("/admin/notifications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(NotificationInputSchema.parse(input)),
-    });
+    return unwrap(client.notifications.adminCreate(NotificationInputSchema.parse(input)));
   },
   async joinByCode(code, lang) {
-    const params = new URLSearchParams({ code });
-    return hono<JoinInfo>(`/join/${code}${lang ? `?${params}` : ""}`, languageOptions(lang) as RequestInit);
+    return unwrap(client.join.info({ code }, { context: { lang } }));
   },
   async joinAsGuest(code, input) {
-    const data = await hono<JoinResult>("/join", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(JoinInputSchema.parse({ code, name: input.name, tosAccepted: input.tosAccepted })),
-    });
+    const data = await unwrap(
+      client.join.join(JoinInputSchema.parse({ code, name: input.name, tosAccepted: input.tosAccepted })),
+    );
     persistActivityId(data.activityId);
     return data;
   },
   async createActivityInvite(activityId) {
-    return hono<ActivityInvite>(`/activities/${activityId}/invites`, { method: "POST" });
+    return unwrap(client.invites.create({ id: activityId }));
   },
   async inviteInfo(token, lang) {
-    return hono<InviteInfo>(`/invites/${token}`, languageOptions(lang) as RequestInit);
+    return unwrap(client.invites.preview({ token }, { context: { lang } }));
   },
   async joinByInvite(token, input) {
-    const data = await hono<InviteJoined>(`/invites/${token}/join`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
+    const data = await unwrap(client.invites.join({ token, ...input }));
     persistActivityId(data.activityId);
     return data;
   },
@@ -951,89 +828,65 @@ export const httpApi: Api = {
     return data;
   },
   async listTeacherKeys() {
-    return hono<TeacherKeyStatus[]>("/settings/keys");
+    return unwrap(client.teacherKeys.list());
   },
   async listKeyProviders() {
-    return hono<KeyProviderInfo[]>("/settings/keys/providers");
+    return unwrap(client.teacherKeys.providers());
   },
   async listKeyProviderModels(provider) {
-    return hono<KeyModelInfo[]>(`/settings/keys/providers/${provider}/models`);
+    return unwrap(client.teacherKeys.providerModels({ provider }));
   },
   async putTeacherKey(provider, key, maxConcurrency) {
-    return hono<TeacherKeyEcho>(`/settings/keys/${provider}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(maxConcurrency === undefined ? { key } : { key, maxConcurrency }),
-    });
+    return unwrap(
+      client.teacherKeys.upsert({
+        provider,
+        key,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
+      }),
+    );
   },
   async putTeacherKeyProviderLimit(provider, maxConcurrency) {
-    return hono<TeacherKeyEcho>(`/settings/keys/${provider}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ maxConcurrency }),
-    });
+    return unwrap(client.teacherKeys.upsert({ provider, maxConcurrency }));
   },
   async putTeacherKeyMonthlyQuota(provider, monthlyQuotaUsd) {
-    return hono<TeacherKeyEcho>(`/settings/keys/${provider}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ monthlyQuotaUsd }),
-    });
+    return unwrap(client.teacherKeys.upsert({ provider, monthlyQuotaUsd }));
   },
   async putTeacherKeyModel(provider, model, maxConcurrency) {
-    return hono<TeacherKeyModelEcho>(`/settings/keys/${provider}/models`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(maxConcurrency === undefined ? { model } : { model, maxConcurrency }),
-    });
+    return unwrap(
+      client.teacherKeys.modelUpsert({
+        provider,
+        model,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
+      }),
+    );
   },
   async deleteTeacherKeyModel(provider, model) {
-    await honoNoContent(`/settings/keys/${provider}/models/${encodeURIComponent(model)}`, { method: "DELETE" });
+    await unwrap(client.teacherKeys.modelRemove({ provider, model }));
   },
   async orderTeacherKeyModels(provider, models) {
-    await honoNoContent(`/settings/keys/${provider}/models/order`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ models }),
-    });
+    await unwrap(client.teacherKeys.providerModelsOrder({ provider, models }));
   },
   async deleteTeacherKey(provider) {
-    await honoNoContent(`/settings/keys/${provider}`, { method: "DELETE" });
+    await unwrap(client.teacherKeys.remove({ provider }));
   },
   async orderTeacherKeys(providers) {
-    await honoNoContent("/settings/keys/order", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ providers }),
-    });
+    await unwrap(client.teacherKeys.order({ providers }));
   },
   async devAccounts() {
-    return hono<DevAccounts>("/dev/accounts");
+    return unwrap(client.dev.accounts());
   },
   async devLogin(email) {
-    const user = await hono<User>("/dev/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(DevLoginInputSchema.parse({ email })),
-    });
+    const user = (await unwrap(client.dev.login(DevLoginInputSchema.parse({ email })))) as User;
     announceSession();
     return user;
   },
   async listAdminUsers() {
-    return hono<AdminUser[]>("/admin/users");
+    return unwrap(client.platform.users.list());
   },
   async createAdminUser(input) {
-    return hono<AdminUser>("/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminUserCreateInputSchema.parse(input)),
-    });
+    return unwrap(client.platform.users.create(AdminUserCreateInputSchema.parse(input)));
   },
   async updateAdminUser(id, input) {
-    return hono<AdminUser>(`/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(AdminUserUpdateInputSchema.parse(input)),
-    });
+    return unwrap(client.platform.users.update({ id, ...AdminUserUpdateInputSchema.parse(input) }));
   },
 };

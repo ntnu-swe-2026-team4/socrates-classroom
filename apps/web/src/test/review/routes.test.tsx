@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
+import { fetchInit, fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -510,6 +510,7 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       if (path === "/api/me") {
         return new Response("null", { headers: { "Content-Type": "application/json" } });
       }
@@ -518,7 +519,7 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
           status: 409,
           headers: { "Content-Type": "application/json" },
@@ -816,7 +817,8 @@ test("#178: register mode gates the account form on name, email, password, and c
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
-      if (init?.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
@@ -825,7 +827,7 @@ test("#178: register mode gates the account form on name, email, password, and c
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
-        status: init?.method === "POST" ? 201 : 200,
+        status: req.method === "POST" ? 201 : 200,
         headers: { "Content-Type": "application/json" },
       });
     }),
@@ -893,6 +895,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const me = { id: "student-1", name: "Student", isAdmin: false };
       if (path === "/api/me") {
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
@@ -902,7 +905,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
           status: 409,
           headers: { "Content-Type": "application/json" },
@@ -930,6 +933,7 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       if (path === "/api/me") {
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
       }
@@ -938,7 +942,7 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(
           JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
           { headers: { "Content-Type": "application/json" } },
@@ -988,6 +992,7 @@ test("F01c: a signed-in join posts without a name", async () => {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const me = { id: "student-1", name: "Student", isAdmin: false };
       const responses: Record<string, unknown> = {
         "/api/me": me,
@@ -1003,9 +1008,11 @@ test("F01c: a signed-in join posts without a name", async () => {
           finishedAt: null,
         },
       };
-      if (path === "/api/join" && init?.method === "POST") {
-        const parsed = JSON.parse(String(init.body));
-        if (typeof parsed === "object" && parsed !== null) joinBody = parsed;
+      if (path === "/api/join" && req.method === "POST") {
+        const parsed: unknown = req.json;
+        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+          joinBody = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, value]));
+        }
         return new Response(
           JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
           { headers: { "Content-Type": "application/json" } },
@@ -2057,7 +2064,7 @@ function mockSystemTopics(
   write: (path: string, init: RequestInit) => Response = () => {
     throw new Error("Unexpected system topic write");
   },
-  read: () => object[] = () => [systemTopic],
+  read: () => unknown[] = () => [systemTopic],
 ) {
   vi.stubGlobal(
     "fetch",
@@ -2240,20 +2247,21 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
-      if (init?.method === "POST" || init?.method === "PATCH") {
-        calls.push({ path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      if (req.method === "POST" || req.method === "PATCH") {
+        calls.push({ path, body: req.json ?? {} });
       }
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/admin/users": [adminUserFixture],
       };
-      if (init?.method === "POST" && path === "/api/admin/users") {
+      if (req.method === "POST" && path === "/api/admin/users") {
         return new Response(
           JSON.stringify({ ...adminUserFixture, id: "u-new", name: "New User", email: "new@socrates.tw" }),
           { status: 201, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (init?.method === "PATCH" && path === "/api/admin/users/u-a") {
+      if (req.method === "PATCH" && path === "/api/admin/users/u-a") {
         return new Response(JSON.stringify({ ...adminUserFixture, disabled: true }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -2295,7 +2303,8 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
-      if (init?.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
+      const req = await fetchInit(input, init);
+      if (req.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
         zdrApproved = true;
         return new Response(
           JSON.stringify({
@@ -2319,8 +2328,8 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
           { headers: { "Content-Type": "application/json" } },
         );
       }
-      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ path, body: JSON.parse(String(init.body)) });
+      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2461,10 +2470,11 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
       const path = fetchPath(input);
-      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2527,10 +2537,11 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
       const path = fetchPath(input);
-      if (init?.method === "PUT" && path === "/api/admin/keys/ak_1") {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "PUT" && path === "/api/admin/keys/ak_1") {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2586,10 +2597,11 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
       const path = fetchPath(input);
-      if (init?.method === "POST" && path === "/api/admin/keys") {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "POST" && path === "/api/admin/keys") {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(
           JSON.stringify({
             id: "ak_2",
@@ -2668,12 +2680,13 @@ test("#360: the notify tab posts an announcement to the feed", async () => {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
-      if (init?.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+      const req = await fetchInit(input, init);
+      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/notifications": { items: [], unread: 0 },
       };
-      if (init?.method === "POST" && path === "/api/admin/notifications") {
+      if (req.method === "POST" && path === "/api/admin/notifications") {
         return new Response(
           JSON.stringify({ id: "n_1", title: "Maintenance", body: "Tonight", createdAt: "2026-01-01T00:00:00.000Z" }),
           { status: 201, headers: { "Content-Type": "application/json" } },
@@ -2711,8 +2724,9 @@ test("#318: signing in with a return address lands back on that page", async () 
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const user = { id: "u1", name: "Teacher", isAdmin: false };
-      if (path === "/api/auth/login" && init?.method === "POST") signedIn = true;
+      if (path === "/api/auth/login" && req.method === "POST") signedIn = true;
       const responses: Record<string, unknown> = {
         "/api/me": signedIn ? user : null,
         "/api/auth/login": user,

@@ -1,4 +1,4 @@
-import { fetchPath } from "./helpers";
+import { fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -357,8 +357,12 @@ test("#677: choosing a language in settings saves it to the account", async () =
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchPath(input);
-      if (path === "/api/me" && init?.method === "PATCH") {
-        const body: { lang: string } = JSON.parse(String(init.body));
+      const resolved = await fetchInit(input, init);
+      if (path === "/api/me" && resolved.method === "PATCH") {
+        const body: { lang: string } = { lang: "" };
+        if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
+          body.lang = String(Reflect.get(resolved.json, "lang"));
+        }
         patches.push(body);
         return json({ name: "Teacher", email: "teacher@example.com", lang: body.lang, avatar: null });
       }
