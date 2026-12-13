@@ -840,9 +840,11 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     method: "get",
     path: "/api/classrooms/:id/events",
     tag: "community",
-    summary: "Server-sent classroom change events (SSE)",
+    summary: "Classroom event stream (WebSocket upgrade)",
     auth: "user",
-    responses: [{ status: 200, description: "text/event-stream", contentKind: "event-stream" }],
+    responses: [
+      { status: 200, description: "WebSocket 101 upgrade carries the event stream", contentKind: "event-stream" },
+    ],
   },
   {
     method: "get",

@@ -35,6 +35,7 @@ import {
   NotificationInputSchema,
   NotificationSchema,
   OAuthProvidersSchema,
+  OAuthStartInputSchema,
   PasswordChangeInputSchema,
   PasswordForgotInputSchema,
   PasswordResetInputSchema,
@@ -127,7 +128,7 @@ export const authContract = {
     reauthOauthStart: oc
       .route({ method: "POST", path: "/auth/reauth/oauth/{provider}/start" })
       .meta(userAuth)
-      .input(providerParam)
+      .input(providerParam.extend(OAuthStartInputSchema.shape))
       .output(z.unknown()),
   },
   me: {
@@ -174,7 +175,7 @@ export const authContract = {
       oauthStart: oc
         .route({ method: "POST", path: "/me/identities/oauth/{provider}/start" })
         .meta(userAuth)
-        .input(providerParam)
+        .input(providerParam.extend(OAuthStartInputSchema.shape))
         .output(z.unknown()),
       bindEmail: oc
         .route({ method: "POST", path: "/me/identities/email" })

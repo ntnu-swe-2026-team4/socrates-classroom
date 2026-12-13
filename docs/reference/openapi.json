@@ -1058,7 +1058,7 @@
             "type": "string"
           },
           "expiresAt": {
-            "type": ["string", "null"]
+            "type": "string"
           },
           "id": {
             "type": "string"
@@ -1093,7 +1093,7 @@
             "type": "string"
           },
           "expiresAt": {
-            "type": ["string", "null"]
+            "type": "string"
           },
           "id": {
             "type": "string"
@@ -1149,20 +1149,27 @@
         "additionalProperties": false,
         "properties": {
           "activityId": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "classroomId": {
             "type": "string"
           },
           "displayName": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "kind": {
-            "enum": ["guest", "member"],
-            "type": "string"
+            "anyOf": [
+              {
+                "enum": ["guest", "member"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "participantId": {
-            "type": "string"
+            "type": ["string", "null"]
           }
         },
         "required": ["classroomId", "activityId", "participantId", "displayName", "kind"],
@@ -9197,7 +9204,7 @@
                 }
               }
             },
-            "description": "text/event-stream"
+            "description": "WebSocket 101 upgrade carries the event stream"
           },
           "default": {
             "content": {
@@ -9215,7 +9222,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Server-sent classroom change events (SSE)",
+        "summary": "Classroom event stream (WebSocket upgrade)",
         "tags": ["community"],
         "x-socrates-auth": "user"
       }

@@ -187,11 +187,6 @@ export const classroomContract = {
       .meta(userAuth)
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ListedActivityPageSchema),
-    events: oc
-      .route({ method: "GET", path: "/classrooms/{id}/events" })
-      .meta(userAuth)
-      .input(z.object({ id: z.string() }))
-      .output(z.instanceof(ReadableStream<Uint8Array>)),
     announcements: {
       list: oc
         .route({ method: "GET", path: "/classrooms/{id}/announcements" })
@@ -348,18 +343,20 @@ export const classroomContract = {
         .input(z.object({ id: z.string() }))
         .output(z.void()),
       retry: oc
-        .route({ method: "POST", path: "/admin/topics/{id}/retry" })
+        .route({ method: "POST", path: "/admin/topics/{id}/retry", successStatus: 202 })
         .meta(adminAuth)
         .input(z.object({ id: z.string() }))
         .output(z.object({ queued: z.number().int().nonnegative() })),
       backfill: oc
-        .route({ method: "POST", path: "/admin/topics/backfill" })
+        .route({ method: "POST", path: "/admin/topics/backfill", successStatus: 202 })
         .meta(adminAuth)
         .input(
-          z.object({
-            after: z.string().min(1).max(200).optional(),
-            retryFailed: z.enum(["true", "false"]).optional(),
-          }),
+          z
+            .object({
+              after: z.string().min(1).max(200).optional(),
+              retryFailed: z.enum(["true", "false"]).optional(),
+            })
+            .optional(),
         )
         .output(
           z.object({
@@ -370,7 +367,7 @@ export const classroomContract = {
           }),
         ),
       setSourceLanguage: oc
-        .route({ method: "POST", path: "/admin/topics/{id}/source-language" })
+        .route({ method: "POST", path: "/admin/topics/{id}/source-language", successStatus: 202 })
         .meta(adminAuth)
         .input(
           z
