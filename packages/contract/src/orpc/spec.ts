@@ -56,7 +56,10 @@ import {
   NotificationFeedSchema,
   NotificationSchema,
   OAuthProvidersSchema,
+  NewPasswordFieldSchema,
   OAuthStartResultSchema,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
   PreferencesPatchSchema,
   PreferencesSchema,
   ProfileSchema,
@@ -152,6 +155,10 @@ const NAME_BY_SCHEMA = new Map<z.ZodType, string>(
   Object.entries(SPEC_COMPONENT_SCHEMAS).map(([name, schema]) => [schema, name]),
 );
 
+const PINNED_JSON_SCHEMAS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
+  [NewPasswordFieldSchema, { type: "string", minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX }],
+]);
+
 const FILE_JSON: Record<string, unknown> = {
   type: "string",
   format: "binary",
@@ -211,6 +218,13 @@ class ZodV4JsonSchemaConverter implements ConditionalSchemaConverter {
       unrepresentable: "any",
       override: (ctx) => {
         const node: unknown = ctx.zodSchema;
+        if (node instanceof z.ZodType) {
+          const pinned = PINNED_JSON_SCHEMAS.get(node);
+          if (pinned) {
+            replaceJsonSchema(ctx.jsonSchema, pinned);
+            return;
+          }
+        }
         if (node instanceof z.ZodType && zodDefType(node) === "custom") {
           if (node.safeParse(FILE_PROBE).success) replaceJsonSchema(ctx.jsonSchema, FILE_JSON);
           else if (node.safeParse(STREAM_PROBE).success) replaceJsonSchema(ctx.jsonSchema, STREAM_JSON);

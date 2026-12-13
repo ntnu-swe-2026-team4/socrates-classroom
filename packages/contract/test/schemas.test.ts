@@ -5,6 +5,7 @@ import {
   ActivityLiveSchema,
   AdminKeyStatusSchema,
   AdminUserCreateInputSchema,
+  ApiError,
   BindEmailInputSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
@@ -14,6 +15,7 @@ import {
   InviteInfoSchema,
   JoinResultSchema,
   LoginInputSchema,
+  NewPasswordFieldSchema,
   PASSWORD_MAX,
   PASSWORD_MIN,
   ParticipantKindSchema,
@@ -25,6 +27,7 @@ import {
   RegisterInputSchema,
   ReportStatusResponseSchema,
   sanitizePreferences,
+  schemaApiErrorOf,
   SignupInputSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
@@ -755,6 +758,50 @@ describe("password length policy (#617)", () => {
     expect(Schema.safeParse({ ...base, [key]: "a".repeat(129) }).success).toBe(false);
   });
 
+  it.each(SET_PASSWORD_SCHEMAS)(
+    "%s tags out-of-bound password issues with the rule error and vars",
+    (_name, Schema) => {
+      const { key, base } = inputs[_name];
+      for (const [length, error] of [
+        [PASSWORD_MIN - 1, "password_too_short"],
+        [PASSWORD_MAX + 1, "password_too_long"],
+      ] as const) {
+        const result = Schema.safeParse({ ...base, [key]: "a".repeat(length) });
+        expect(result.success).toBe(false);
+        if (result.success) throw new Error("expected a parse failure");
+        expect(result.error.issues).toHaveLength(1);
+        const [issue] = result.error.issues;
+        expect(issue).toMatchObject({
+          code: "custom",
+          path: [key],
+          params: { error, vars: { min: PASSWORD_MIN, max: PASSWORD_MAX } },
+        });
+      }
+    },
+  );
+
+  it("keeps LoginInputSchema issues untagged so login errors stay generic validation", () => {
+    for (const password of ["a".repeat(7), "a".repeat(PASSWORD_MAX + 1)]) {
+      const result = LoginInputSchema.safeParse({ email: "u@socrates.tw", password });
+      expect(result.success).toBe(false);
+      if (result.success) throw new Error("expected a parse failure");
+      expect(result.error.issues.some((issue) => issue.code === "custom")).toBe(false);
+    }
+  });
+
+  it("leaves malformed password types untagged", () => {
+    const result = SignupInputSchema.safeParse({
+      email: "u@socrates.tw",
+      name: "小明",
+      tosAccepted: true,
+      password: 42,
+    });
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error("expected a parse failure");
+    expect(result.error.issues.some((issue) => issue.code === "custom")).toBe(false);
+    expect(result.error.issues[0]?.code).toBe("invalid_type");
+  });
+
   it("keeps LoginInputSchema at min 8 so legacy short passwords still sign in", () => {
     expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(8) }).success).toBe(true);
     expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(7) }).success).toBe(false);
@@ -767,5 +814,84 @@ describe("password length policy (#617)", () => {
     expect(PASSWORD_MAX).toBe(128);
     expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(1) }).success).toBe(true);
     expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(15) }).success).toBe(true);
+  });
+});
+
+describe("schemaApiErrorOf (#684)", () => {
+  const tagged = (error: string, vars?: unknown): z.core.$ZodIssue => ({
+    code: "custom",
+    path: [],
+    message: "declared",
+    params: vars === undefined ? { error } : { error, vars },
+  });
+
+  const issueOf = (schema: z.ZodType, input: unknown): z.core.$ZodIssue => {
+    const result = schema.safeParse(input);
+    if (result.success) throw new Error("expected a parse failure");
+    const [issue] = result.error.issues;
+    if (issue === undefined) throw new Error("expected an issue");
+    return issue;
+  };
+
+  it("projects a single tagged issue into its declared 422 ApiError with vars", () => {
+    const short = NewPasswordFieldSchema.safeParse("a".repeat(PASSWORD_MIN - 1));
+    expect(short.success).toBe(false);
+    const error = schemaApiErrorOf(short.success ? [] : short.error.issues);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error?.status).toBe(422);
+    expect(error?.code).toBe("password_too_short");
+    expect(error?.vars).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+
+    const long = NewPasswordFieldSchema.safeParse("a".repeat(PASSWORD_MAX + 1));
+    expect(long.success).toBe(false);
+    const longError = schemaApiErrorOf(long.success ? [] : long.error.issues);
+    expect(longError?.code).toBe("password_too_long");
+    expect(longError?.vars).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+  });
+
+  it("returns null when any issue is untagged", () => {
+    const both = SignupInputSchema.safeParse({
+      email: "nope",
+      name: "小明",
+      tosAccepted: true,
+      password: "a".repeat(PASSWORD_MIN - 1),
+    });
+    expect(both.success).toBe(false);
+    expect(schemaApiErrorOf(both.success ? [] : both.error.issues)).toBeNull();
+    expect(schemaApiErrorOf([issueOf(z.string().min(2), "a")])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short"), issueOf(z.string().min(2), "a")])).toBeNull();
+  });
+
+  it("returns null when tagged issues disagree on the declared error or vars", () => {
+    expect(schemaApiErrorOf([tagged("password_too_short"), tagged("password_too_long")])).toBeNull();
+    expect(
+      schemaApiErrorOf([tagged("password_too_short", { min: 15 }), tagged("password_too_short", { min: 16 })]),
+    ).toBeNull();
+  });
+
+  it("agrees on repeated identical declarations", () => {
+    const error = schemaApiErrorOf([tagged("weak_password"), tagged("weak_password")]);
+    expect(error?.code).toBe("weak_password");
+    expect(error?.vars).toEqual({});
+  });
+
+  it("returns null for the empty set", () => {
+    expect(schemaApiErrorOf([])).toBeNull();
+  });
+
+  it("treats malformed declarations as untagged", () => {
+    expect(schemaApiErrorOf([tagged("not_a_real_code")])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short", { min: true })])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short", "bad")])).toBeNull();
+    expect(
+      schemaApiErrorOf([
+        issueOf(
+          z.string().check((ctx) => {
+            ctx.issues.push({ code: "custom", input: ctx.value, message: "bare" });
+          }),
+          1,
+        ),
+      ]),
+    ).toBeNull();
   });
 });

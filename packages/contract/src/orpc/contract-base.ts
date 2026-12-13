@@ -60,6 +60,8 @@ export const ERROR_CODES = [
   "password_not_set",
   "weak_password",
   "common_password",
+  "password_too_short",
+  "password_too_long",
   "identity_taken",
   "provider_already_linked",
   "email_already_linked",
