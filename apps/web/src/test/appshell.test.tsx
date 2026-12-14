@@ -12,8 +12,22 @@ import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { startTour } from "@/lib/tour";
 import { viewpointKey } from "@/lib/viewpoint";
 import { resetAccountLocaleAdoption } from "@/lib/profile";
+import { UX_SOUND_STORAGE_KEY } from "@/lib/sound";
 import { setLocale } from "@/i18n";
 import type { User } from "@socrates/contract";
+
+const soundCalls = vi.hoisted(() => ({
+  playSound: vi.fn(),
+  resumeDesiredBgm: vi.fn(),
+  stopAllSounds: vi.fn(),
+}));
+
+vi.mock("@/lib/sound", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sound")>()),
+  playSound: soundCalls.playSound,
+  resumeDesiredBgm: soundCalls.resumeDesiredBgm,
+  stopAllSounds: soundCalls.stopAllSounds,
+}));
 
 const calls = vi.hoisted(() => ({
   me: vi.fn(),
@@ -86,6 +100,9 @@ beforeEach(() => {
   resetAccountLocaleAdoption();
   setLocale("en");
   localStorage.clear();
+  soundCalls.playSound.mockClear();
+  soundCalls.resumeDesiredBgm.mockClear();
+  soundCalls.stopAllSounds.mockClear();
   for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
     Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
@@ -340,6 +357,80 @@ test("the landing and login routes render bare without the rail", () => {
     expect(document.querySelector("main")).toBeNull();
   } finally {
     client.clear();
+  }
+});
+
+test("#747: the landing starts muted with a one-click sound toggle", () => {
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/");
+  try {
+    const toggle = screen.getByRole("button", { name: "Unmute interface sounds" });
+    expect(toggle.getAttribute("title")).toBe("Unmute interface sounds");
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBeNull();
+    expect(soundCalls.playSound).not.toHaveBeenCalled();
+    expect(soundCalls.resumeDesiredBgm).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: enabling the landing toggle persists the preference and resumes desired bgm", async () => {
+  calls.me.mockResolvedValue(null);
+  const user = userEvent.setup();
+  const client = mountShell(null, "/");
+  try {
+    await user.click(screen.getByRole("button", { name: "Unmute interface sounds" }));
+
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBe("1");
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+    expect(soundCalls.playSound).toHaveBeenCalledWith("toggleOn");
+    expect(soundCalls.resumeDesiredBgm).toHaveBeenCalledTimes(1);
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: disabling the toggle stops every sound and persists the muted preference", async () => {
+  localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+  calls.me.mockResolvedValue(null);
+  const user = userEvent.setup();
+  const client = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+    expect(soundCalls.stopAllSounds).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Mute interface sounds" }));
+
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBe("0");
+    expect(screen.getByRole("button", { name: "Unmute interface sounds" })).toBeTruthy();
+    expect(soundCalls.playSound).toHaveBeenCalledWith("toggleOff", 0.5, { survivesStopAll: true });
+    expect(soundCalls.stopAllSounds).toHaveBeenCalledTimes(1);
+    expect(soundCalls.resumeDesiredBgm).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: the sound preference survives a fresh session", async () => {
+  localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+  } finally {
+    client.clear();
+    cleanup();
+  }
+
+  vi.resetModules();
+  const sound = await import("../lib/sound");
+  expect(sound.isUxSoundEnabled()).toBe(true);
+
+  const remounted = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+  } finally {
+    remounted.clear();
   }
 });
 
