@@ -6,13 +6,13 @@ This root file holds workspace routing, global commands, and repo-wide workflow 
 
 ## Workspace routing map
 
-| Path              | Role                                                                                                           | Local instructions      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                        | `apps/web/AGENTS.md`    |
-| `apps/server`     | Thin Worker composition root, DO + Workflow exports, D1 migrations, `providers.config.yaml`, integration tests | `apps/server/AGENTS.md` |
-| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)              | `packages/AGENTS.md`    |
-| `docs/`           | Single-source-of-truth (SSOT) documentation tree and changelog fragments (`docs/changelog.d/`)                 | `docs/AGENTS.md`        |
-| `.agents/skills/` | Agent Skills: third-party skills (`skills-lock.json`) and repo-local workflow skills                           | —                       |
+| Path              | Role                                                                                                                   | Local instructions      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                | `apps/web/AGENTS.md`    |
+| `apps/server`     | Thin Worker composition root, DO + Workflow exports, D1 migrations, `providers.config.yaml`, integration tests         | `apps/server/AGENTS.md` |
+| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                      | `packages/AGENTS.md`    |
+| `docs/`           | Changelog pipeline only: `docs/changelog.md` + fragments in `docs/changelog.d/` (released by `pnpm changelog:release`) | —                       |
+| `.agents/skills/` | Agent Skills: third-party skills (`skills-lock.json`) and repo-local workflow skills                                   | —                       |
 
 ## Global commands
 
@@ -34,7 +34,7 @@ pnpm docs:check                     # SSOT map, internal links/anchors, retired-
 ## Language & style
 
 - **All `AGENTS.md` files are English-only** (agent-facing).
-- **Docs (`docs/*.md`)**: Traditional Chinese (zh-TW) prose for product concepts and rationale, **English for all technical terms** (identifiers, mechanisms, config keys, RFC 2119 ALL CAPS keywords). Full policy: `docs/AGENTS.md`.
+- **Mechanism knowledge lives in skills, not docs**: operational/external-world knowledge goes into `.agents/skills/<name>/` (English, decision-dense SKILL.md + `references/*.md` archives); structural truth lives in code, nested `AGENTS.md`, and generated specs. `pnpm docs:check` enforces this layout.
 - **Commit messages**: English Conventional Commits (`type(scope): imperative summary`). Use zh-TW in subject or body only when content is inherently zh-TW; never mix languages on one line.
 - **UI copy**: typed i18n dictionary (`apps/web/src/i18n/index.ts`, zh-TW / en / es); every new user-facing string needs all three.
 - **Comments are not allowed** anywhere: application code, CI, config files — MUST NOT contain comments. Record rationale in docs, PRs, or issues.

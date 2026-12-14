@@ -1,7 +1,7 @@
 # Scale Design v2（D9–D13）：10k 併發擴展參考設計
 
 > 建立日期：2026-11-04 ｜ 性質：長期擴展參考設計（作為 code quality bar，非現行流量預期）
-> 現行系統架構見 [`architecture/overview.md`](../architecture/overview.md)。
+> 現行系統架構見 [`packages/AGENTS.md`](../../../../packages/AGENTS.md)。
 
 設計容量目標為 **10,000 條 concurrent 對話 thread**：horizontal scaling 是 Cloudflare 的責任，避免自建 structural bottleneck 是本專案的責任。任何 hot path MUST 屬於三型之一：(a) **stateless-horizontal**（任何 isolate 皆可執行）、(b) **DO-sharded**（狀態鎖進單執行緒單元）、(c) **queue-buffered**（寫入以 batch 吸收）。平台事實（D1 single-writer throughput、Queues limits、DO streaming 無時限）於 2026-11-04 對 Cloudflare 官方文件查證。
 
@@ -57,10 +57,10 @@
 
 ## 6. D13：Event Layer（已落地之 D1 Projection）
 
-對話採用 `Chat` DO 的 WebSocket hibernation（見 [`architecture/overview.md`](../architecture/overview.md#4-durable-objects)）；教師即時面板採用 D1 read projection，`Chat` DO 的 root transcript 保持 source of truth：
+對話採用 `Chat` DO 的 WebSocket hibernation（見 [`apps/server/AGENTS.md`](../../../../apps/server/AGENTS.md)）；教師即時面板採用 D1 read projection，`Chat` DO 的 root transcript 保持 source of truth：
 
 - `Chat` DO 在接受 live root input 前排定 durable Lifecycle job，以歷史 entry ID 分頁讀取已 commit 的 `pi.user`、`app.violation` 及 `app.emotion`，只在摘要變更時 upsert D1，D1 成功後才推進 checkpoint（較舊 entry ID 不可覆蓋較新 projection）。
-- `activity_live_progress` 以 `(activity_id, participant_id)` 為 key，透過 indexed join 讀取活動名單與 projection；前端採前景 5 秒 HTTP snapshot polling（契約見 [`reference/api-contract.md`](../reference/api-contract.md)）。
+- `activity_live_progress` 以 `(activity_id, participant_id)` 為 key，透過 indexed join 讀取活動名單與 projection；前端採前景 5 秒 HTTP snapshot polling（契約見 [`openapi.json`](../../../../packages/contract/specs/openapi.json)）。
 
 ## 7. Honest Limits（架構不假裝解決的邊界）
 

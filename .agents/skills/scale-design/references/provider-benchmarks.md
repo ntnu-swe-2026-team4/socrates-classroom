@@ -1,11 +1,11 @@
 # Provider 評測與查證報告
 
 > 紀錄日期：2026-11-08（Judgment 延遲）、2026-11-16（Reasoning effort 盲測）、2026-11-27（Search providers 評測）
-> 本文件保存歷史實測數據與選型證據；現行供應商配置與 ZDR 政策見 [`reference/providers.md`](../reference/providers.md)。
+> 本文件保存歷史實測數據與選型證據；現行供應商配置與 ZDR 政策見 [`provider-specs.md`](../../providers/references/provider-specs.md)。
 
 ## 1. Judgment 模型延遲實測（2026-11-08）
 
-自本機經 REST 依序呼叫，每組 20 次，單題 `choice`（五選項，同 violation 分類）；輸入分短句（15 字）與長文（2,000 字，即 [`classify.ts`](../../packages/dialogue/src/extensions/judgment/classify.ts) 的截斷上限）。單位 ms；「暖機」為不計入統計的第 1 次請求；120 次請求全數回 200。
+自本機經 REST 依序呼叫，每組 20 次，單題 `choice`（五選項，同 violation 分類）；輸入分短句（15 字）與長文（2,000 字，即 [`classify.ts`](../../../../packages/dialogue/src/extensions/judgment/classify.ts) 的截斷上限）。單位 ms；「暖機」為不計入統計的第 1 次請求；120 次請求全數回 200。
 
 | 模型                                | 輸入 | n   | min | p50 | p95   | max   | 暖機  |
 | ----------------------------------- | ---- | --- | --- | --- | ----- | ----- | ----- |
