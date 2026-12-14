@@ -70,6 +70,25 @@ Rows marked "pending" name the open issue tracking their gate; until it lands th
 - **Commit messages**: English Conventional Commits (`type(scope): imperative summary`). Use zh-TW in subject or body only when content is inherently zh-TW; never mix languages on one line.
 - **Formatting & linting**: Biome (`pnpm lint` / `pnpm format`) and `yamllint` (`.yamllint.yaml`) must pass before any PR.
 
+## Rule → Enforcer table
+
+Every repo-wide rule below is enforced by CI or a typed boundary; prose alone never carries a rule. Keep this table current: when a rule lands, land its enforcer in the same change.
+
+| Rule                                                                                                                    | Enforcer                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| No comments in code, tests, config, CI, or SQL — record rationale in docs, PRs, or issues                               | Biome `plugins/no-comments.ts` + `lint-suppressions.test.ts`                    |
+| Cross-package imports only via `@socrates/*` package exports                                                            | Biome `noRestrictedImports` + `noImportCycles`                                  |
+| All D1 access through `@socrates/lib/d1` (`one`/`all`/`run`/`batch`)                                                    | `pnpm d1:check`                                                                 |
+| SQL never compares a nullable bind with `<>`/`!=` — use `IS NOT` or an `IS NULL` guard                                  | `pnpm d1:check`                                                                 |
+| Migrations: strict monotonic 3-digit numbering, `NNN_snake_case.sql`, zero SQL comments                                 | `pnpm migrations:check`                                                         |
+| Every oRPC procedure declares `rateLimit` via a `RestMeta` builder; application goes through the single generic applier | `RestMeta` builder signatures + `rate-limit-coverage.test.ts`                   |
+| UI copy ships in all three locales via the typed i18n dictionary                                                        | `i18n.test.ts` key-set parity                                                   |
+| API errors render through `API_ERROR_KEYS`, never raw server `message`                                                  | `API_ERROR_KEYS satisfies Record<ErrorCode, MessageKey>` + `api-errors.test.ts` |
+| Prompt assets are `.md`/`.en.md`/`.es.md` triplets wherever any locale variant exists                                   | `prompt-parity.test.ts`                                                         |
+| Model IDs only via `providers.config.yaml`                                                                              | `gen-config` drift gate + `specs:check`                                         |
+| Secrets never under `apps/web` or `VITE_*`                                                                              | `secret-drift.test.ts`                                                          |
+| Changelog fragments for user- or ops-visible changes; never edit `docs/changelog.md` directly                           | `pnpm changelog:check`                                                          |
+
 ## Engineering workflow
 
 - **Root-cause fixes & illegal-state elimination**: solve problems at their root rather than patching symptoms or hacking around tests. Prefer structural and type-level guarantees — make illegal states unrepresentable (discriminated unions, parse-don't-validate at boundaries, single source of truth) — so an entire bug class cannot recur by construction. Refactor the owning module cleanly when the design is the flaw; if the true fix crosses unrelated boundaries outside the task scope, surface the root cause and propose a scoped refactor rather than silently landing a band-aid patch.
