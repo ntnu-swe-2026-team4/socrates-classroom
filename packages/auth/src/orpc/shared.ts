@@ -9,7 +9,7 @@ import {
   type Profile,
   type User,
 } from "@socrates/contract";
-import type { RestContext } from "@socrates/contract/orpc";
+import { perIp, type RestContext } from "@socrates/contract/orpc";
 import {
   REAUTH_COOKIE,
   batch,
@@ -37,7 +37,7 @@ import {
   type CookieScope,
   type CookieSink,
 } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
+import { enforceRestRateLimit } from "@socrates/lib/http";
 import { identityPresence, unbindDecision } from "../identity-state";
 import {
   OAuthError,
@@ -314,8 +314,10 @@ function providerRuntime(ports: AuthPorts, context: RestContext, provider: OAuth
   };
 }
 
+const OAUTH_LIMIT = perIp("oauth", 30);
+
 export async function oauthStartRedirect(ports: AuthPorts, context: RestContext, provider: string): Promise<Response> {
-  await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "oauth", 30);
+  await enforceRestRateLimit(ports.rateLimiter, context.principal, context.connectingIp, OAUTH_LIMIT);
   if (!isOAuthProvider(provider)) fail(404, "not_found");
   const url = await beginOAuth(ports, context, provider, { provider, intent: "login" });
   if (!url) return oauthFailureRedirect("oauth_unavailable");
@@ -328,7 +330,7 @@ export async function oauthCallbackResponse(
   provider: string,
   query: URLSearchParams,
 ): Promise<Response> {
-  await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "oauth", 30);
+  await enforceRestRateLimit(ports.rateLimiter, context.principal, context.connectingIp, OAUTH_LIMIT);
   if (!isOAuthProvider(provider)) fail(404, "not_found");
   const pending = readOAuthPending(
     await openPayload({ env: ports.llm }, cookieValue(context.cookieHeader, OAUTH_COOKIE)),
