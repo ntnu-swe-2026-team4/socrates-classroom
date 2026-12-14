@@ -1,12 +1,16 @@
 import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronUp, MessageCircle, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { client as orpc } from "@/api";
+import { ApiError, client as orpc } from "@/api";
 import { classroomAnnouncementsOptions, classroomPostsOptions, classroomRepliesOptions } from "@/api/queries";
 import { Button, ConfirmDialog, Spinner, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 
 type Message = Awaited<ReturnType<typeof orpc.community.posts.list>>["items"][number];
+
+function writeErrorKey(error: unknown) {
+  return error instanceof ApiError && error.code === "classroom_banned" ? "classroom_banned" : "common_error";
+}
 
 export function LoadMore({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   const t = useT();
@@ -132,7 +136,7 @@ export function ClassroomFeed({
       {feed.hasNextPage && <LoadMore pending={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()} />}
       {remove.isError && (
         <p role="alert" className="text-sm text-flag">
-          {t("common_error")}
+          {t(writeErrorKey(remove.error))}
         </p>
       )}
       {deleting && (
@@ -471,7 +475,7 @@ function Composer({
       </div>
       {mutation.isError && (
         <p role="alert" className="text-sm text-flag">
-          {t("common_error")}
+          {t(writeErrorKey(mutation.error))}
         </p>
       )}
     </form>

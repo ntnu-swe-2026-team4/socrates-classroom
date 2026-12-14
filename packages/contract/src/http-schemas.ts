@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { AdminActionSchema, CalendarEventSchema, ClassroomMuteSchema, ERROR_CODES, TopicSchema } from "./index";
+import {
+  AdminActionSchema,
+  CalendarEventSchema,
+  ClassroomBanSchema,
+  ClassroomMuteSchema,
+  ERROR_CODES,
+  TopicSchema,
+} from "./index";
 
 function stringCursorPage<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
@@ -61,6 +68,7 @@ export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend
 export const ClassroomInviteMetadataPageSchema = stringCursorPage(ClassroomInviteMetadataSchema);
 
 export const ClassroomMutePageSchema = stringCursorPage(ClassroomMuteSchema);
+export const ClassroomBanPageSchema = stringCursorPage(ClassroomBanSchema);
 
 export const ClassroomInvitePreviewSchema = z.object({
   classroomId: z.string(),

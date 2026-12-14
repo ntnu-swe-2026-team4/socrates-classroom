@@ -1,5 +1,6 @@
+import { classroomBanHistory, createClassroomBan, revokeClassroomBan } from "../services/classroom-bans";
 import {
-  activityMuteExpiry,
+  activityRestriction,
   classroomMuteHistory,
   classroomMuteTargets,
   createClassroomMute,
@@ -34,10 +35,33 @@ export function registerClassroomMutes(implementer: ClassroomImplementer) {
     return await revokeClassroomMute(context.classroomPorts.db, input.id, input.muteId, user.id);
   });
 
-  const selfMute = implementer.activity.selfMute.handler(async ({ input, context }) => {
+  const listBans = implementer.bans.list.handler(async ({ input, context }) => {
     const user = requireUserOf(context);
-    return { expiresAt: await activityMuteExpiry(context.classroomPorts.db, input.id, user.id) };
+    await requireMuteManager(context.classroomPorts.db, input.id, user);
+    return await classroomBanHistory(context.classroomPorts.db, input.id, input.before);
   });
 
-  return { mutes: { list, targets, create, revoke }, selfMute };
+  const createBan = implementer.bans.create.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    const { id, userId, reason } = input;
+    await requireMuteManager(context.classroomPorts.db, id, user);
+    return await createClassroomBan(context.classroomPorts.db, id, user.id, { userId, reason });
+  });
+
+  const revokeBan = implementer.bans.revoke.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    await requireMuteManager(context.classroomPorts.db, input.id, user);
+    return await revokeClassroomBan(context.classroomPorts.db, input.id, input.banId, user.id);
+  });
+
+  const selfMute = implementer.activity.selfMute.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    return await activityRestriction(context.classroomPorts.db, input.id, user.id);
+  });
+
+  return {
+    bans: { list: listBans, create: createBan, revoke: revokeBan },
+    mutes: { list, targets, create, revoke },
+    selfMute,
+  };
 }

@@ -891,6 +891,31 @@ test("#243 review: a signed-out /dialogue without an activity redirects straight
   expect(path).toBe("/login");
 });
 
+test("#572 explains a classroom ban when a student tries to rejoin by code", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
+      if (path === "/api/join/abcdef") return Response.json({ code: "abcdef", classroomName: "Class", topic });
+      if (path === "/api/join" && (await fetchInit(input, init)).method === "POST") {
+        return Response.json({ code: "classroom_banned", message: "classroom_banned" }, { status: 403 });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const dispose = await mountRoute("/join/abcdef");
+  try {
+    expect(await screen.findByText(/You'll join as/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Start the dialogue" }));
+    expect(await screen.findByText(/you can still read your past conversations and reports/i)).toBeTruthy();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#243 review: a signed-in join hitting name_taken shows account guidance, not the pick-another-name hint", async () => {
   vi.stubGlobal(
     "fetch",

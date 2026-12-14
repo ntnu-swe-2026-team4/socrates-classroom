@@ -1,6 +1,7 @@
 import { all, batch, fail, fetchPage, newId, nowIso, one, run, sha256Hex } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { publishClassroom } from "../classroom-events";
+import { classroomInteractionAllowedSql, requireClassroomInteraction } from "../services/classroom-bans";
 import { classroomAccess } from "../services/members";
 import { requireUserOf, type ClassroomContext, type ClassroomImplementer } from "./ports";
 
@@ -12,7 +13,7 @@ const mayWrite = `EXISTS (
   SELECT 1 FROM classrooms c WHERE c.id = $cid AND (
     c.teacher_id = $uid OR ($canMember AND EXISTS (
       SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid
-    ))
+    ) AND ${classroomInteractionAllowedSql("$cid", "$uid")})
   )
 )`;
 const parentExists = `($parent IS NULL OR EXISTS (
@@ -81,6 +82,15 @@ async function listContent(
   );
 }
 
+async function requireWriter(db: Db, cid: string, resource: Content, user: { id: string }) {
+  const access = await classroomAccess(db, cid, user);
+  if (!access.isTeacher) {
+    if (resource === "announcements") fail(403, "forbidden");
+    await requireClassroomInteraction(db, cid, user.id);
+  }
+  return access;
+}
+
 async function createContent(
   context: ClassroomContext,
   cid: string,
@@ -92,8 +102,7 @@ async function createContent(
   const ports = context.classroomPorts;
   const db = ports.db;
   const user = requireUserOf(context);
-  const { isTeacher } = await classroomAccess(db, cid, user);
-  if (resource === "announcements" && !isTeacher) fail(403, "forbidden");
+  await requireWriter(db, cid, resource, user);
   const dedupeKey = key ?? context.idempotencyKey;
   if (dedupeKey !== undefined && !/^[\x21-\x7e]{1,128}$/.test(dedupeKey)) fail(422, "validation");
   const id = newId(resource === "announcements" ? "an_" : "po_");
@@ -139,7 +148,7 @@ async function createContent(
     { cid, id: contentId },
   );
   if (!row) {
-    await classroomAccess(db, cid, user);
+    await requireWriter(db, cid, resource, user);
     fail(404, "not_found");
   }
   if (contentId === id) await publishClassroom({ ClassroomEvents: ports.classroomEvents }, cid, resource);
@@ -150,8 +159,7 @@ async function deleteContent(context: ClassroomContext, cid: string, resource: C
   const ports = context.classroomPorts;
   const db = ports.db;
   const user = requireUserOf(context);
-  const { isTeacher } = await classroomAccess(db, cid, user);
-  if (resource === "announcements" && !isTeacher) fail(403, "forbidden");
+  const { isTeacher } = await requireWriter(db, cid, resource, user);
   const row = await one<{ author_id: string | null }>(
     db,
     `SELECT author_id FROM ${tables[resource]} WHERE classroom_id = $cid AND id = $id`,
@@ -165,7 +173,11 @@ async function deleteContent(context: ClassroomContext, cid: string, resource: C
       AND (author_id = $uid OR EXISTS (SELECT 1 FROM classrooms WHERE id = $cid AND teacher_id = $uid))`,
     { cid, id, uid: user.id, canMember: resource === "posts" ? 1 : 0 },
   );
-  if (deleted.meta.changes) await publishClassroom({ ClassroomEvents: ports.classroomEvents }, cid, resource);
+  if (!deleted.meta.changes) {
+    await requireWriter(db, cid, resource, user);
+    return;
+  }
+  await publishClassroom({ ClassroomEvents: ports.classroomEvents }, cid, resource);
 }
 
 export function registerCommunityContent(implementer: ClassroomImplementer) {

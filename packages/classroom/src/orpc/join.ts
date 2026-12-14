@@ -2,6 +2,7 @@ import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
+import { classroomInteractionAllowedSql, requireClassroomInteraction } from "../services/classroom-bans";
 import {
   createGuestParticipant,
   ensureParticipant,
@@ -47,6 +48,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const user = userOf(context);
 
     if (user) {
+      await requireClassroomInteraction(ports.db, classroom.id, user.id);
       const existing = await one<MemberRow>(
         ports.db,
         "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid",
@@ -61,11 +63,13 @@ export function registerJoin(implementer: ClassroomImplementer) {
         );
         if (clash) fail(409, "name_taken");
         try {
-          await run(
+          const added = await run(
             ports.db,
-            "INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at) VALUES ($cid, $uid, $name, $at, $at)",
+            `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+             SELECT $cid, $uid, $name, $at, $at WHERE ${classroomInteractionAllowedSql("$cid", "$uid")}`,
             { cid: classroom.id, uid: user.id, name: user.name, at: nowIso() },
           );
+          if (!added.meta.changes) fail(403, "classroom_banned");
         } catch (error) {
           const taken = uniqueViolationColumns(error).some(
             ([table, column]) => table === "members" && column === "name",

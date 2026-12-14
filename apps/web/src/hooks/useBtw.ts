@@ -25,9 +25,11 @@ import {
   dialogueName,
   intermediateAssistant,
   liveTextOf,
+  notifyRestriction,
   textOf,
   type DialogueAgent,
   type DialogueMessage,
+  type RestrictionHandler,
 } from "@/hooks/useDialogue";
 
 export type BtwPhase = "idle" | "thinking" | "streaming";
@@ -67,7 +69,7 @@ export function useBtw(
   userId: string,
   enabled: boolean,
   agent: DialogueAgent = "chat",
-  onMuted?: (expiresAt: string) => void,
+  onRestricted?: RestrictionHandler,
 ) {
   const { locale } = useI18n();
   const name = dialogueName(agent, threadId, userId);
@@ -135,7 +137,7 @@ export function useBtw(
           bind(false);
           return;
         }
-        if (error.code === "ClassroomMuted") onMuted?.(error.message);
+        if (notifyRestriction(error, onRestricted)) queuedRef.current = null;
         setError({ code: error.code });
       });
   }
@@ -261,7 +263,7 @@ export function useBtw(
     setPhase("thinking");
     void pendingCalls.call("submit", { input: trimmed, operationId: opId }, transmit).catch((error: unknown) => {
       if (socket.readyState !== WebSocket.OPEN || pendingRef.current !== opId) return;
-      if (error instanceof WsCallError && error.code === "ClassroomMuted") onMuted?.(error.message);
+      notifyRestriction(error, onRestricted);
       finishPending(error instanceof WsCallError ? error.code : "llm_unavailable");
     });
     return true;

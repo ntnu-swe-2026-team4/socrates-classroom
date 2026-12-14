@@ -17,6 +17,7 @@ import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
+import { classroomInteractionAllowedSql, requireClassroomInteraction } from "../services/classroom-bans";
 import { classroomAccess, localizedTopicOf, memberOfClassroomSql } from "../services/members";
 import {
   heldParticipantOf,
@@ -71,6 +72,7 @@ const eligible = `WITH eligible AS (
   LEFT JOIN activities a ON a.id = i.activity_id
   WHERE i.id = $invite AND i.revoked_at IS NULL AND i.expires_at > $at
     AND (i.activity_id IS NULL OR (a.mode = 'live' AND a.finished_at IS NULL))
+    AND ${classroomInteractionAllowedSql("i.classroom_id", "$uid")}
 )`;
 const participantKindCase = `CASE WHEN ${memberOfClassroomSql("e.classroom_id", "$uid")} THEN 'member' ELSE 'guest' END`;
 const participantMatches =
@@ -199,6 +201,7 @@ async function redeem(
   }
   if (!result) {
     const latest = await resolve(db, token);
+    if (user) await requireClassroomInteraction(db, latest.classroom_id, user.id);
     if (latest.finished_at) fail(409, "activity_finished");
     fail(409, "conflict");
   }

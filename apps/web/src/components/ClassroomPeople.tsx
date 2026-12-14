@@ -1,4 +1,6 @@
 import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
+import { ClassroomBanAction } from "@/components/ClassroomBanAction";
+import { MuteHistory } from "@/components/MuteHistory";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
@@ -49,6 +51,8 @@ export function ClassroomPeople({
   const muteTargetsById = new Map(muteTargets.data?.items.map((target) => [target.id, target]));
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const members = roster.data?.pages.flatMap((page) => page.items) ?? [];
+  const visibleMemberIds = new Set(members.map((member) => member.id));
+  const otherBans = muteTargets.data?.items.filter((item) => item.ban && !visibleMemberIds.has(item.id)) ?? [];
   const owner = roster.data?.pages[0]?.teacher;
   const leaving = target?.id === viewerId;
   const remove = useMutation({
@@ -70,6 +74,7 @@ export function ClassroomPeople({
     <div className="space-y-6">
       {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
       {teacher && <ClassroomInvites id={id} />}
+      {teacher && <MuteHistory key={id} kind="classroom" classroomId={id} targets={muteTargetsById} />}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
@@ -82,9 +87,9 @@ export function ClassroomPeople({
               {members.map((member) => {
                 const muteTarget = muteTargetsById.get(member.id);
                 return (
-                  <li key={member.id} className="flex min-w-0 items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="break-words text-sm text-ink">
+                  <li key={member.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="wrap-anywhere text-sm text-ink">
                         {member.name}
                         {member.id === viewerId && (
                           <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
@@ -125,6 +130,24 @@ export function ClassroomPeople({
       )}
       {roster.hasNextPage && (
         <LoadMore pending={roster.isFetchingNextPage} onClick={() => void roster.fetchNextPage()} />
+      )}
+      {teacher && roster.isSuccess && otherBans.length > 0 && (
+        <section className="rounded-xl border border-line bg-paper p-4">
+          <h3 className="text-sm font-medium text-ink">{t("ban_other_accounts")}</h3>
+          <ul className="mt-2 divide-y divide-line">
+            {otherBans.map((account) => (
+              <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span className="min-w-0 wrap-anywhere text-sm text-ink">{account.name}</span>
+                <ClassroomBanAction
+                  classroomId={id}
+                  classroomName={classroomName}
+                  name={account.name}
+                  target={account}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {!teacher && (
         <Button variant="outline" disabled={remove.isPending} onClick={() => setTarget({ id: viewerId, name: "" })}>

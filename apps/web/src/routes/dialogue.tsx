@@ -1,14 +1,15 @@
+import type { ActivityRestriction } from "@socrates/contract";
+import { ApiError } from "@/api";
 import { activityMuteOptions, activityOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { meQueryOptions } from "@/api/me";
-import { meOf } from "@/api/me";
+import { meOf, meQueryOptions } from "@/api/me";
 import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Card, buttonStyles } from "@/components/ui";
+import { Button, Card, buttonStyles } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/dialogue")({
@@ -42,19 +43,39 @@ function DialoguePage() {
   const activityRefetch = () => void activityQuery.refetch();
   const topic = activityQuery.data?.topic;
   const userId = me.data?.id ?? null;
-  const mute = useQuery(activityMuteOptions(activityId, userId));
-  const expiresAt = mute.data?.expiresAt;
-  const mutedNotice = expiresAt ? t("mute_notice", { time: new Date(expiresAt).toLocaleString(locale) }) : undefined;
-  function onMuted(expiry: string) {
-    if (userId && Date.parse(expiry) > Date.now()) {
-      queryClient.setQueryData(activityMuteOptions(activityId, userId).queryKey, { expiresAt: expiry });
+  const restriction = useQuery(activityMuteOptions(activityId, userId));
+  const expiresAt = restriction.data?.expiresAt;
+  const restrictionNotice = restriction.data?.banned
+    ? t("classroom_banned")
+    : expiresAt
+      ? t("mute_notice", { time: new Date(expiresAt).toLocaleString(locale) })
+      : undefined;
+  function onRestricted(value: ActivityRestriction) {
+    if (userId && (value.banned || (value.expiresAt && Date.parse(value.expiresAt) > Date.now()))) {
+      queryClient.setQueryData(activityMuteOptions(activityId, userId).queryKey, value);
     }
-    void mute.refetch();
+    void restriction.refetch();
   }
 
   if (me.isPending) return <div className="h-dvh" aria-busy="true" />;
   if (activityQuery.isPending) return <div className="h-dvh" aria-busy="true" />;
   const activity = activityQuery.data;
+  if (!activity && activityQuery.error instanceof ApiError && activityQuery.error.code === "classroom_banned") {
+    return (
+      <ChatLayout>
+        <div className="flex min-h-dvh items-center justify-center p-6">
+          <Card className="flex w-full max-w-md flex-col items-start gap-4 p-6">
+            <p role="status" className="text-sm leading-relaxed text-ink">
+              {t("classroom_banned")}
+            </p>
+            <Button variant="outline" disabled={activityQuery.isFetching} onClick={activityRefetch}>
+              {t("dlg_retry")}
+            </Button>
+          </Card>
+        </div>
+      </ChatLayout>
+    );
+  }
   if (activity?.status === "finished" && activity.participantId === null) {
     return (
       <ChatLayout>
@@ -115,8 +136,8 @@ function DialoguePage() {
         }
         autoSend={q}
         onActivityFinished={activityRefetch}
-        mutedNotice={mutedNotice}
-        onMuted={onMuted}
+        restrictionNotice={restrictionNotice}
+        onRestricted={onRestricted}
         onAutoSent={() =>
           void navigate({ to: "/dialogue", search: (prev) => ({ ...prev, q: undefined }), replace: true })
         }

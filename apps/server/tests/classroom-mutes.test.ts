@@ -39,6 +39,82 @@ beforeAll(async () => {
   admin = cookieOf(adminLogin);
 });
 
+it("#572 keeps bans scoped to one classroom with one active decision and a private, reversible history", async () => {
+  const topic = await systemTopicId(owner);
+  const room = await classroomWithActivity(owner, "Moderated classroom", topic);
+  const other = await classroomWithActivity(owner, "Other classroom", topic);
+  const student = await registerStudent(room.code, "Classroom reader");
+  const path = `/classrooms/${room.classroomId}/bans`;
+  const otherPath = `/classrooms/${other.classroomId}/bans`;
+  const self = `/activities/${room.activityId}/self-mute`;
+  const input = { userId: student.userId, reason: "Repeated disruption" };
+  expect((await request(path, student.cookie)).status).toBe(403);
+  expect((await request(path, student.cookie, "POST", input)).status).toBe(403);
+  expect((await request(path, owner, "POST", { ...input, reason: "  " })).status).toBe(422);
+  expect((await request(path, admin, "POST", { ...input, userId: ownerId })).status).toBe(404);
+  expect((await request(otherPath, owner, "POST", input)).status).toBe(404);
+  const attempts = await Promise.all([request(path, owner, "POST", input), request(path, owner, "POST", input)]);
+  expect(attempts.map((response) => response.status).sort((a, b) => a - b)).toEqual([201, 409]);
+  const created = attempts.find((response) => response.status === 201);
+  if (!created) throw new Error("Expected one classroom ban");
+  const record = await created.json();
+  expect(record).toMatchObject({
+    ...input,
+    classroomId: room.classroomId,
+    createdBy: ownerId,
+    createdAt: expect.any(String),
+    status: "active",
+    revokedAt: null,
+    revokedBy: null,
+  });
+  const id = str(record, "id");
+  const targets = `/classrooms/${room.classroomId}/mute-targets`;
+  expect(await (await request(targets, owner)).json()).toMatchObject({
+    items: [{ id: student.userId, ban: { id, reason: input.reason } }],
+  });
+  expect(await (await request(self, student.cookie)).json()).toEqual({ expiresAt: null, banned: true });
+  expect(await (await request(`/activities/${other.activityId}/self-mute`, student.cookie)).json()).toEqual({
+    expiresAt: null,
+  });
+  expect((await request(`${otherPath}/${id}/revoke`, admin, "POST")).status).toBe(404);
+  expect((await request(`${otherPath}?before=${id}`, admin)).status).toBe(422);
+  const revoke = `${path}/${id}/revoke`;
+  expect((await request(revoke, student.cookie, "POST")).status).toBe(403);
+  const revoked = await (await request(revoke, admin, "POST")).json();
+  expect(revoked).toMatchObject({
+    id,
+    status: "revoked",
+    revokedAt: expect.any(String),
+    revokedBy: expect.any(String),
+  });
+  expect(await (await request(revoke, owner, "POST")).json()).toEqual(revoked);
+  expect(await (await request(self, student.cookie)).json()).toEqual({ expiresAt: null });
+  const next = await request(path, admin, "POST", input);
+  expect(next.status).toBe(201);
+  const current = await next.json();
+  expect(await (await request(path, owner)).json()).toEqual({ items: [current, revoked], nextCursor: null });
+  expect(await (await request(`${path}?before=${str(current, "id")}`, owner)).json()).toEqual({
+    items: [revoked],
+    nextCursor: null,
+  });
+});
+
+it("#572 resumes an unexpired mute after a classroom ban is lifted", async () => {
+  const room = await classroomWithActivity(owner, "Overlapping restrictions", await systemTopicId(owner));
+  const student = await registerStudent(room.code, "Restricted member");
+  const input = { userId: student.userId, reason: "Repeated interruptions" };
+  const expiresAt = new Date(Date.now() + 600_000).toISOString();
+  const base = `/classrooms/${room.classroomId}`;
+  const self = `/activities/${room.activityId}/self-mute`;
+  expect((await request(`${base}/mutes`, owner, "POST", { ...input, expiresAt })).status).toBe(201);
+  const ban = await request(`${base}/bans`, owner, "POST", input);
+  expect(ban.status).toBe(201);
+  expect(await (await request(self, student.cookie)).json()).toEqual({ expiresAt: null, banned: true });
+  const id = str(await ban.json(), "id");
+  expect((await request(`${base}/bans/${id}/revoke`, owner, "POST")).status).toBe(200);
+  expect(await (await request(self, student.cookie)).json()).toEqual({ expiresAt });
+});
+
 it("reserves mute management for the teacher and preserves revoked history", async () => {
   const { classroomId, code } = await classroomWithActivity(owner, "Mute management", await systemTopicId(owner));
   const student = await registerStudent(code, "Mute target");

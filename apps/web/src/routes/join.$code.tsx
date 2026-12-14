@@ -77,6 +77,10 @@ function JoinPage() {
       );
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
+      if (code === "classroom_banned") {
+        setFailed(t("classroom_banned"));
+        return;
+      }
       setFailed(
         code === "name_taken"
           ? signedIn
