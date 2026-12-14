@@ -177,7 +177,7 @@ export function reportOptions(id: string, lang: Lang) {
     queryKey: [...reportScopeOptions(id).queryKey, lang],
     queryFn: () =>
       client.activity.report({ id }, { context: { lang } }).then((data) => ReportStatusResponseSchema.parse(data)),
-    staleTime: polling.staleTime,
+    staleTime: (query) => (query.state.data?.status === "failed" ? 0 : polling.staleTime(query)),
     refetchInterval: (query) =>
       query.state.data?.status === "pending" || query.state.data?.status === "generating"
         ? 4000
