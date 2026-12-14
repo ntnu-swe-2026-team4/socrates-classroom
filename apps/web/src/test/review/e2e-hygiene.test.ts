@@ -7,26 +7,13 @@ const NAVIGATE_HELPER = join(E2E_ROOT, "utils/navigate.ts");
 
 const PATTERNS: [RegExp, string][] = [
   [
-    /waitForTimeout\s*\(/,
-    "waitForTimeout — use web-first assertions instead: expect(locator).toBeVisible/toContainText(timeout) or expect.poll",
-  ],
-  [
     /(?<![\w.])setTimeout\s*\(/,
     "raw setTimeout — wait on state instead: expect(locator).toBeVisible/toBeEnabled(timeout), page.waitForURL, or expect.poll",
-  ],
-  [
-    /waitForLoadState\s*\(\s*["']networkidle["']\s*\)/,
-    "waitForLoadState('networkidle') — wait on the element the step depends on instead: expect(locator).toBeVisible/toContainText after the action",
-  ],
-  [
-    /["']networkidle["']/,
-    "networkidle — wait on the element the step depends on instead: expect(locator).toBeVisible/toContainText after the action",
   ],
   [
     /\bpage\.goto\s*\(/,
     "raw page.goto — navigate through goto() from e2e/utils/navigate.ts so superseded navigations retry identically on every engine",
   ],
-  [/\.pause\s*\(/, "page.pause — debug with npx playwright test --debug or a trace instead"],
   [
     /\.locator\s*\(\s*["'][.#][\w-]/,
     "CSS class/id selector — select by role/name/text instead: getByRole(role, { name }), getByLabelText, getByText",
@@ -47,7 +34,7 @@ function walk(dir: string): string[] {
   return entries;
 }
 
-test("e2e specs wait on behavior, never on clocks or CSS internals", () => {
+test("e2e specs beyond Biome playwright rules: no raw setTimeout, no raw page.goto, no CSS internals", () => {
   const violations: string[] = [];
   for (const path of walk(E2E_ROOT)) {
     if (path === NAVIGATE_HELPER) continue;
