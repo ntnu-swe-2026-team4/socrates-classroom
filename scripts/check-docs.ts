@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -199,7 +199,7 @@ function main(): void {
     );
   }
 
-  const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}/`));
+  const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}${sep}`));
   for (const filePath of textFiles) {
     if (statSync(filePath).isFile() === false) continue;
     const content = readFileSync(filePath, "utf8");
