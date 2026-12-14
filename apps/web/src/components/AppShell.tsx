@@ -215,6 +215,12 @@ function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string
   );
 }
 
+function RouteProgress() {
+  const pending = useRouterState({ select: (state) => state.status === "pending" });
+  if (!pending) return null;
+  return <div aria-hidden data-route-progress="true" className="route-progress" />;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useSessionSync();
@@ -232,6 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
+        <RouteProgress />
         <div className="fixed right-4 bottom-4 z-50">
           <SoundToggleButton />
         </div>
@@ -536,7 +543,12 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           )}
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <main className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", halftone && "ht-theme")}>
+            <RouteProgress />
+            <main
+              key={pathname.split("/")[1] ?? ""}
+              data-route-content
+              className={cn("anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto", halftone && "ht-theme")}
+            >
               {children}
             </main>
           </div>

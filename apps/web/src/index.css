@@ -279,6 +279,53 @@ body {
   }
 }
 
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes route-progress-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+.route-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.route-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 34%;
+  background: var(--color-ember);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-route {
+    animation: route-in 220ms ease-out;
+  }
+  .route-progress::before {
+    animation: route-progress-slide 0.9s ease-in-out infinite;
+  }
+}
+
 .stream-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
