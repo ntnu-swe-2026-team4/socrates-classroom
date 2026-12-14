@@ -17,6 +17,7 @@ export const REPLY_LANGUAGE_LINES: Record<Lang, string> = {
   zh: "〔回覆語言：台灣繁體中文與台灣日常用語〕",
   en: "[Reply language: English]",
   es: "[Idioma de respuesta: español]",
+  ja: "〔回答言語：日本語（日本の日常語）〕",
 };
 
 export function withReplyLanguage(said: string, lang: Lang): string {

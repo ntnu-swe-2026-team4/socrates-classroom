@@ -99,6 +99,7 @@ import {
   TtsInputSchema,
   UserSchema,
   ZdrVerificationSchema,
+  LangSchema,
   withLifecycle,
 } from "./index";
 import {
@@ -262,8 +263,8 @@ const TopicTranslationBackfillQuerySchema = z.object({
   retryFailed: z.string().optional(),
 });
 const TopicSourceLanguageInputSchema = z.object({
-  sourceLang: z.enum(["zh", "en", "es"]),
-  axesLang: z.enum(["zh", "en", "es"]).optional(),
+  sourceLang: LangSchema,
+  axesLang: LangSchema.optional(),
 });
 
 export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {

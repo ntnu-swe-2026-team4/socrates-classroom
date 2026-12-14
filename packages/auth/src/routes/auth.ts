@@ -23,6 +23,7 @@ import {
   SignupInputSchema,
   sanitizePreferences,
   type BindEmailResult,
+  coerceLang,
   type ErrorCode,
   type Lang,
   type OAuthStartResult,
@@ -156,7 +157,7 @@ interface ResetAccountRow {
   id: string;
   email: string | null;
   password_hash: string | null;
-  lang: Lang;
+  lang: unknown;
   disabled_at: string | null;
 }
 
@@ -174,13 +175,13 @@ interface UserRow {
 interface VerifyAccount {
   id: string;
   email: string;
-  lang: Lang;
+  lang: unknown;
 }
 
 interface ProfileRow {
   name: string;
   email: string | null;
-  lang: Lang;
+  lang: unknown;
   avatar: string | null;
 }
 
@@ -188,7 +189,7 @@ function profileOf(row: ProfileRow): Profile {
   return {
     name: row.name,
     email: row.email,
-    lang: row.lang,
+    lang: coerceLang(row.lang),
     avatar: AvatarTokenSchema.safeParse(row.avatar).success ? row.avatar : null,
   };
 }
@@ -272,7 +273,7 @@ async function sendVerificationMail(c: Context<AppEnv>, account: VerifyAccount):
   const token = await sealAccountToken({ env: c.env }, "email_verify", account.id, emailVerifyBinding(account.email));
   await sendEmailVerificationEmail(c.env, {
     to: account.email,
-    lang: account.lang,
+    lang: coerceLang(account.lang),
     link: `${publicBase(c)}/verify-email#token=${token}`,
     hours: EMAIL_VERIFY_TTL_HOURS,
   });
@@ -535,7 +536,7 @@ export function authRoutes(ports: IdentityPorts) {
     .post("/me/email/change", rateLimit("email-change", 10), validateJson(EmailChangeInputSchema), async (c) => {
       const user = requireUser(c);
       const input = c.req.valid("json");
-      const row = await one<{ name: string; email: string | null; lang: Lang }>(
+      const row = await one<{ name: string; email: string | null; lang: unknown }>(
         c.env.DB,
         "SELECT name, email, lang FROM users WHERE id = $id",
         { id: user.id },
@@ -578,14 +579,14 @@ export function authRoutes(ports: IdentityPorts) {
         Promise.all([
           sendEmailChangeVerifyEmail(c.env, {
             to: input.email,
-            lang: row.lang,
+            lang: coerceLang(row.lang),
             name: row.name,
             link: `${base}/verify-email#change=${token}`,
             minutes: EMAIL_CHANGE_TTL_MINUTES,
           }),
           sendEmailChangeNoticeEmail(c.env, {
             to: row.email,
-            lang: row.lang,
+            lang: coerceLang(row.lang),
             newEmail: input.email,
             cancelLink: `${base}/verify-email#cancel=${cancelToken}`,
           }),
@@ -820,14 +821,14 @@ export function authRoutes(ports: IdentityPorts) {
     })
     .post("/auth/email/verify/resend", rateLimit("email-verify-resend", 5), async (c) => {
       const user = requireUser(c);
-      const row = await one<{ email: string | null; lang: Lang; email_verified_at: string | null }>(
+      const row = await one<{ email: string | null; lang: unknown; email_verified_at: string | null }>(
         c.env.DB,
         "SELECT email, lang, email_verified_at FROM users WHERE id = $id",
         { id: user.id },
       );
       if (!row?.email) fail(409, "email_not_set");
       if (row.email_verified_at === null) {
-        queueVerificationMail(c, { id: user.id, email: row.email, lang: row.lang });
+        queueVerificationMail(c, { id: user.id, email: row.email, lang: coerceLang(row.lang) });
       }
       return c.body(null, 204);
     })
@@ -1011,7 +1012,7 @@ export function authRoutes(ports: IdentityPorts) {
       const user = requireUser(c);
       await requireReauth(c);
       const input = c.req.valid("json");
-      const row = await one<{ email: string | null; password_hash: string | null; lang: Lang }>(
+      const row = await one<{ email: string | null; password_hash: string | null; lang: unknown }>(
         c.env.DB,
         "SELECT email, password_hash, lang FROM users WHERE id = $id",
         { id: user.id },
@@ -1032,7 +1033,7 @@ export function authRoutes(ports: IdentityPorts) {
         throw error;
       });
       if (!updated.meta.changes) fail(409, "email_already_linked");
-      queueVerificationMail(c, { id: user.id, email: input.email, lang: row.lang });
+      queueVerificationMail(c, { id: user.id, email: input.email, lang: coerceLang(row.lang) });
       return c.json({ email: input.email, verified: false } satisfies BindEmailResult);
     })
     .delete("/me/identities/:method", rateLimit("identity-unbind", 10), async (c) => {
@@ -1092,7 +1093,7 @@ export function authRoutes(ports: IdentityPorts) {
           if (allowed) {
             const mail = {
               to: account.email,
-              lang: account.lang,
+              lang: coerceLang(account.lang),
               link: `${publicBase(c)}/reset-password#token=${token}`,
             };
             c.executionCtx.waitUntil(

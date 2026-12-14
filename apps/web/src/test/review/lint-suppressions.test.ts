@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../../../");
 const WALK_ROOTS = ["apps", "packages"];
-const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public", "paraglide"]);
 const LINTABLE_EXTENSIONS = /\.(ts|tsx|js|jsx|css|json|jsonc|yml|yaml)$/;
 const NON_MODULE_EXTENSIONS = /\.(d\.ts|css|json|jsonc|yml|yaml|sql)$/;
 

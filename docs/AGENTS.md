@@ -14,6 +14,7 @@ Every fact lives in **one** document. `docs/` follows an open-source **Diataxis 
 | Product overview, quickstart & entry portal                       | `../README.md`           | when product positioning, top-level stack, or entry links change   |
 | Contribution workflow (issue-first, PR, docs sync & release flow) | `../CONTRIBUTING.md`     | when the contribution or release workflow changes                  |
 | UI review checklist (critical paths, RWD, i18n, a11y, perf)       | `guides/ui-checklist.md` | when UI quality gates, route paths, or tooling expectations change |
+| Adding a UI language (catalog, contract list, Paraglide, codegen) | `guides/add-language.md` | when the i18n architecture, catalog layout, or tooling changes     |
 
 ### 2. Architecture (`docs/architecture/`) — understanding-oriented
 

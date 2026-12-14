@@ -25,7 +25,7 @@ Agent 輔助：下列各節對應 repo 內的 agent skills（`.agents/skills/`�
 
 ## 3. i18n（多語系）
 
-- 新增或修改的使用者可見字串與 `aria-label` MUST 全部經過 typed i18n dictionary（`apps/web/src/i18n/index.ts`）的 `t()`，zh-TW / en / es 三語補齊（`tsc` 會強制檢查完備性）。
+- 新增或修改的使用者可見字串與 `aria-label` MUST 全部經過 `apps/web/src/i18n/index.ts` 的 `t()`，catalog 為 `apps/web/messages/{locale}.json`，每種語言的 key 集合 MUST 完全一致（`tsc` 與 `apps/web/src/test/i18n.test.ts` 強制檢查完備性）。新增語言的流程見 [`add-language.md`](./add-language.md)。
 - `<html lang>` 與當前 locale 同步。
 
 ## 4. A11y 與 dark mode（無障礙與深色模式）

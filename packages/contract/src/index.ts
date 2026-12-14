@@ -17,13 +17,34 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export const LangSchema = z.enum(["zh", "en", "es"]);
-export type Lang = z.infer<typeof LangSchema>;
-export const LANG_NAMES: Record<Lang, string> = {
-  zh: "Traditional Chinese (繁體中文)",
-  en: "English",
-  es: "Spanish (Español)",
-};
+export const LANGUAGES = [
+  { lang: "zh", locale: "zh-TW", label: "繁體中文", short: "中", promptName: "Traditional Chinese (繁體中文)" },
+  { lang: "en", locale: "en", label: "English", short: "EN", promptName: "English" },
+  { lang: "es", locale: "es", label: "Español", short: "ES", promptName: "Spanish (Español)" },
+  { lang: "ja", locale: "ja", label: "日本語", short: "JA", promptName: "Japanese (日本語)" },
+] as const;
+
+export type Lang = (typeof LANGUAGES)[number]["lang"];
+export type Locale = (typeof LANGUAGES)[number]["locale"];
+export const LANG_CODES = LANGUAGES.map((language) => language.lang);
+export const LangSchema = z.enum(LANG_CODES);
+export const LANG_NAMES = Object.fromEntries(LANGUAGES.map(({ lang, promptName }) => [lang, promptName])) as Record<
+  Lang,
+  string
+>;
+export function coerceLang(value: unknown): Lang {
+  const parsed = LangSchema.safeParse(value);
+  return parsed.success ? parsed.data : LANGUAGES[0].lang;
+}
+export const LOCALES = LANGUAGES.map((language) => language.locale);
+export const LANG_OF_LOCALE = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [locale, lang])) as Record<
+  Locale,
+  Lang
+>;
+export const LOCALE_OF_LANG = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [lang, locale])) as Record<
+  Lang,
+  Locale
+>;
 
 export const UserSchema = z.object({
   id: z.string(),
@@ -72,9 +93,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const TRANSLATION_STATUSES = ["unqueued", "pending", "ready", "failed"] as const;
+export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
+export const TranslationStatusSchema = z.enum(TRANSLATION_STATUSES);
 export const AdminSystemTopicSchema = TopicSchema.extend({
   classroomId: z.null(),
-  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+  translationStatuses: z.record(LangSchema, TranslationStatusSchema),
 });
 export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
 
@@ -438,14 +462,14 @@ export type AvatarChoice = z.infer<typeof AvatarChoiceSchema>;
 export const ProfileSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
   avatar: AvatarTokenSchema.nullable(),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export const ProfileUpdateInputSchema = z
   .object({
     name: DisplayNameSchema.optional(),
-    lang: z.enum(["zh", "en", "es"]).optional(),
+    lang: LangSchema.optional(),
     avatar: AvatarChoiceSchema.optional(),
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
@@ -651,7 +675,7 @@ export const LookupInputSchema = z.object({ term: z.string().trim().min(1).max(3
 export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
   text: z.string().min(1).max(TTS_MAX_CHARS),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
 });
 export const ClassroomSummarySchema = z.object({
   id: z.string(),

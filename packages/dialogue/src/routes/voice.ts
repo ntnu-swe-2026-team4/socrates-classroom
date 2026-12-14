@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { Lang } from "@socrates/contract";
 import { TtsInputSchema } from "@socrates/contract";
 import { enforceIpLimit, fail, langOf, rateLimit, validateJson } from "@socrates/lib";
 import type { AppEnv } from "../env";
@@ -71,7 +72,7 @@ function cleanSpeechText(text: string): string {
   return /[\p{L}\p{N}]/u.test(cleaned) ? cleaned : "";
 }
 
-function bindingTtsInput(model: string, text: string, lang: "zh" | "en" | "es"): Record<string, unknown> {
+function bindingTtsInput(model: string, text: string, lang: Lang): Record<string, unknown> {
   if (model.startsWith("@cf/")) return { prompt: text, lang };
   return { text, language: lang, voice_id: "rex" };
 }

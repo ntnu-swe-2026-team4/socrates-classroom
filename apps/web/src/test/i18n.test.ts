@@ -1,31 +1,58 @@
 import { readFileSync } from "node:fs";
+import { byCodeUnit, LANGUAGES } from "@socrates/contract";
+import { locales as paraglideLocales } from "@/paraglide/runtime";
 import { describe, expect, it } from "vitest";
-import { byCodeUnit } from "@socrates/contract";
-import { dictionaries, documentTitle, locales, setLocale, translate } from "@/i18n";
+import { documentTitle, localeOfLang, setLocale, translate, locales, apiLangOf, type Locale } from "@/i18n";
+
+const catalogOf = (locale: Locale) =>
+  JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) as Record<string, string>;
 
 describe("i18n", () => {
-  it("every locale exposes the identical key set", async () => {
-    const keys = Object.keys(dictionaries["zh-TW"]).sort(byCodeUnit);
-    expect(keys.length).toBeGreaterThan(100);
-    for (const locale of ["en", "es"] as const) {
-      expect(Object.keys(dictionaries[locale]).sort(byCodeUnit)).toEqual(keys);
+  it("keeps the contract language list, the inlang project, and the compiled runtime in parity", async () => {
+    const settings = JSON.parse(readFileSync("project.inlang/settings.json", "utf8")) as { locales: string[] };
+    expect([...paraglideLocales].sort(byCodeUnit)).toEqual([...locales].sort(byCodeUnit));
+    expect([...settings.locales].sort(byCodeUnit)).toEqual([...locales].sort(byCodeUnit));
+    for (const language of LANGUAGES) {
+      const catalog = catalogOf(language.locale);
+      expect(Object.keys(catalog).length).toBeGreaterThan(1000);
+    }
+  });
+
+  it("every locale exposes the identical key set", () => {
+    const keys = Object.keys(catalogOf("zh-TW")).sort(byCodeUnit);
+    expect(keys.length).toBeGreaterThan(1000);
+    for (const locale of locales) {
+      if (locale === "zh-TW") continue;
+      expect(Object.keys(catalogOf(locale)).sort(byCodeUnit)).toEqual(keys);
+    }
+  });
+
+  it("maps locales and API langs in both directions", () => {
+    for (const language of LANGUAGES) {
+      expect(apiLangOf(language.locale)).toBe(language.lang);
+      expect(localeOfLang(language.lang)).toBe(language.locale);
     }
   });
 
   it("substitutes {n} style placeholders", () => {
     expect(translate("zh-TW", "report_turn_ref", { turns: 3 })).toContain("3");
+    expect(translate("ja", "live_page", { page: 2, total: 5 })).toBe("5 ページ中 2 ページ");
   });
 
-  it("returns zh-TW text for the zh-TW locale", () => {
+  it("renders an explicit locale without touching the active one", () => {
+    setLocale("zh-TW");
+    expect(translate("en", "common_send")).toBe("Send");
+    expect(translate("es", "common_send")).toBe("Enviar");
+    expect(translate("ja", "common_send")).toBe("送信");
     expect(translate("zh-TW", "common_send")).toBe("送出");
   });
 
   it("syncs the document title and lang with the locale", () => {
-    expect(document.title).toBe(documentTitle(locales.find((l) => l === document.documentElement.lang) ?? "zh-TW"));
     expect(locales.map(documentTitle)).toEqual([
       "Enji · 蘇格拉底式對話教室",
       "Enji · Socratic Dialogue Classroom",
       "Enji · Aula de diálogo socrático",
+      "Enji · ソクラテス式問答教室",
     ]);
     for (const locale of locales) {
       setLocale(locale);

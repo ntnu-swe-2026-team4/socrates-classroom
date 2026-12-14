@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ActivityInfo, ActivitySlot, EngagementVisibility, ParticipantKindValue } from "@socrates/contract";
+import type { ActivityInfo, ActivitySlot, EngagementVisibility, Lang, ParticipantKindValue } from "@socrates/contract";
 import {
   ACTIVITY_SLOT_MAX,
   ActivitySlotCreateInputSchema,
@@ -53,7 +53,7 @@ import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
 
-const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
+const SLOT_NAME: Record<Lang, string> = { zh: "測試", en: "Test", es: "Prueba", ja: "テスト" };
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
 const REPORT_RETRY_AFTER_SECONDS = "4";

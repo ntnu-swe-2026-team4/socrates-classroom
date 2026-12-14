@@ -12,6 +12,7 @@
 | [`guides/deployment.md`](./guides/deployment.md)     | Cloudflare `cf` CLI、多環境資源對照（`development` / `dev` / `production`）、secrets、CI/CD 與 Cloudflare for SaaS |
 | [`guides/sso.md`](./guides/sso.md)                   | Google 與 Facebook OAuth 2.0／OIDC 設定與金鑰輪替                                                                  |
 | [`guides/ui-checklist.md`](./guides/ui-checklist.md) | UI 審查清單：關鍵路徑、RWD、i18n、a11y、互動邊界、效能與跨瀏覽器品質關卡（含對應 agent skills）                    |
+| [`guides/add-language.md`](./guides/add-language.md) | 新增介面語言的操作流程：contract 語言清單、messages catalog、Paraglide 編譯與後端 codegen                          |
 
 ## Architecture（系統架構與設計）
 

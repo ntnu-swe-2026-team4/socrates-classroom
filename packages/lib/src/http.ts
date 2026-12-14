@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
-import { ApiError, type ErrorCode, type Lang, type User } from "@socrates/contract";
+import { ApiError, LANGUAGES, type ErrorCode, type Lang, type User } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
 import type { SessionLookup } from "./session-types";
 
@@ -53,11 +53,15 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
+const LANG_BY_PREFIX = [...LANGUAGES]
+  .sort((a, b) => b.locale.length - a.locale.length)
+  .map(({ lang, locale }) => [locale.toLowerCase(), lang] as const);
+
 export function normalizeLang(header: string | undefined): Lang {
   const first = (header ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
-  if (first.startsWith("zh")) return "zh";
-  if (first.startsWith("en")) return "en";
-  if (first.startsWith("es")) return "es";
+  for (const [prefix, lang] of LANG_BY_PREFIX) {
+    if (first.startsWith(prefix)) return lang;
+  }
   return "zh";
 }
 

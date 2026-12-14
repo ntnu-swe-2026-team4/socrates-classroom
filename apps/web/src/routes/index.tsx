@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
-import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { createFrameLoop } from "@/lib/frameLoop";
@@ -70,7 +70,6 @@ const EYE_SOCKETS = [
 const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
-const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
@@ -1641,7 +1640,7 @@ function LanguageMenu() {
           expanded && "bg-comic-ink text-comic-paper",
         )}
       >
-        {LANG_SHORT[locale]}
+        {LANGS.find((lang) => lang.code === locale)?.short}
         <ChevronDown aria-hidden className="size-3" strokeWidth={2.5} />
       </button>
       <div
@@ -1676,7 +1675,7 @@ function LanguageMenu() {
                   : "bg-comic-paper hover:bg-comic-ground",
               )}
             >
-              {LANG_SHORT[lang.code]}
+              {lang.short}
             </button>
           ))}
         </fieldset>

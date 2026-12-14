@@ -2,7 +2,8 @@ import type { ThinkingIndicators } from "@socrates/contract";
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
-import { dictionaries, setLocale } from "@/i18n";
+import { readFileSync } from "node:fs";
+import { setLocale, type MessageKey } from "@/i18n";
 import {
   THINKING_CODES,
   type ThinkingGoal,
@@ -13,7 +14,8 @@ import {
   spoke,
 } from "@/lib/thinking";
 
-const zh = dictionaries["zh-TW"];
+const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) as { [K in MessageKey]: string };
+const zh = (key: MessageKey) => catalog[key];
 const goalRow = (code: string) => {
   const row = document.querySelector(`[data-thinking-goal="${code}"]`);
   if (!(row instanceof HTMLElement)) throw new Error(`thinking goal row ${code} not found`);
@@ -87,11 +89,11 @@ describe("ThinkingHexagon", () => {
     render(<ThinkingHexagon goals={goals} />);
     expect(document.querySelector("[data-thinking-chart]")?.getAttribute("data-thinking-chart")).toBe("6");
     expect(document.querySelector("[data-thinking-shape]")?.getAttribute("points")?.split(" ")).toHaveLength(6);
-    expect(within(goalRow("C1")).getByText(zh.thinking_level_0)).toBeTruthy();
-    expect(within(goalRow("C2")).getByText(zh.thinking_level_1)).toBeTruthy();
-    expect(within(goalRow("S1")).getByText(zh.thinking_level_2)).toBeTruthy();
-    expect(within(goalRow("S2")).getByText(zh.thinking_level_3)).toBeTruthy();
-    expect(within(goalRow("S1")).getByText(zh.thinking_s1_criterion)).toBeTruthy();
+    expect(within(goalRow("C1")).getByText(zh("thinking_level_0"))).toBeTruthy();
+    expect(within(goalRow("C2")).getByText(zh("thinking_level_1"))).toBeTruthy();
+    expect(within(goalRow("S1")).getByText(zh("thinking_level_2"))).toBeTruthy();
+    expect(within(goalRow("S2")).getByText(zh("thinking_level_3"))).toBeTruthy();
+    expect(within(goalRow("S1")).getByText(zh("thinking_s1_criterion"))).toBeTruthy();
     expect(within(goalRow("S1")).getByText("提出可套用到同類情境的規則。")).toBeTruthy();
     expect(within(goalRow("S1")).getByText(/4、6/)).toBeTruthy();
     expect(within(goalRow("C1")).queryByText(/第/)).toBeNull();
