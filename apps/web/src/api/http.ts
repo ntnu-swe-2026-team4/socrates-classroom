@@ -51,6 +51,7 @@ import type {
   OAuthStartResult,
   ReauthResult,
   ReportStatusResponse,
+  ReportRetryResult,
   ReportAxes,
   SoloThread,
   SoloThreadCreateInput,
@@ -107,6 +108,7 @@ import {
   SoloThreadCreateInputSchema,
   SoloThreadUpdateInputSchema,
   ReportStatusResponseSchema,
+  ReportRetryResultSchema,
   SttResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
@@ -246,6 +248,7 @@ export interface Api {
   activityInfo(activityId: string, participantId?: string, lang?: Lang): Promise<ActivityInfo>;
   activityLive(activityId: string, signal?: AbortSignal): Promise<ActivityLive>;
   finishActivity(activityId: string): Promise<void>;
+  retryReport(activityId: string): Promise<ReportRetryResult>;
   report(activityId: string, lang: Lang): Promise<ReportStatusResponse>;
   setEngagementVisibility(activityId: string, visibility: EngagementVisibility): Promise<EngagementVisibility>;
   guestSoloSession(): Promise<GuestSoloSession | null>;
@@ -829,6 +832,11 @@ export const httpApi: Api = {
   },
   async finishActivity(activityId) {
     await unwrap(await client.activities[":id"].finish.$post({ param: { id: activityId } }));
+  },
+  async retryReport(activityId) {
+    return ReportRetryResultSchema.parse(
+      await unwrap(await client.activities[":id"].report.retry.$post({ param: { id: activityId } })),
+    );
   },
   async report(activityId, lang) {
     return ReportStatusResponseSchema.parse(

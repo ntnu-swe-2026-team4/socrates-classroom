@@ -358,14 +358,22 @@
             "type": "array"
           }
         },
-        "required": ["id", "conversationId", "kind"],
+        "required": [
+          "id",
+          "conversationId",
+          "kind"
+        ],
         "type": "object"
       },
       "ws.event.hello": {
         "additionalProperties": false,
         "properties": {
           "conclusion": {
-            "enum": ["open", "proposed", "concluded"],
+            "enum": [
+              "open",
+              "proposed",
+              "concluded"
+            ],
             "type": "string"
           },
           "event": {
@@ -387,7 +395,10 @@
                   "type": "string"
                 }
               },
-              "required": ["name", "description"],
+              "required": [
+                "name",
+                "description"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -397,7 +408,13 @@
             "type": "string"
           }
         },
-        "required": ["type", "event", "protocol", "tools", "conclusion"],
+        "required": [
+          "type",
+          "event",
+          "protocol",
+          "tools",
+          "conclusion"
+        ],
         "type": "object"
       },
       "ws.event.ops": {
@@ -425,7 +442,15 @@
               "prefixItems": [
                 {
                   "description": "Chord delta op code",
-                  "enum": ["r", "s", "d", "a", "t", "p", "m"],
+                  "enum": [
+                    "r",
+                    "s",
+                    "d",
+                    "a",
+                    "t",
+                    "p",
+                    "m"
+                  ],
                   "type": "string"
                 }
               ],
@@ -443,7 +468,14 @@
             "type": "string"
           }
         },
-        "required": ["type", "event", "from", "to", "cursor", "ops"],
+        "required": [
+          "type",
+          "event",
+          "from",
+          "to",
+          "cursor",
+          "ops"
+        ],
         "type": "object"
       },
       "ws.event.protocol_error": {
@@ -461,7 +493,11 @@
             "type": "string"
           }
         },
-        "required": ["type", "event", "message"],
+        "required": [
+          "type",
+          "event",
+          "message"
+        ],
         "type": "object"
       },
       "ws.event.run_failed": {
@@ -480,7 +516,11 @@
             "type": "string"
           }
         },
-        "required": ["type", "event", "code"],
+        "required": [
+          "type",
+          "event",
+          "code"
+        ],
         "type": "object"
       },
       "ws.event.settled": {
@@ -506,7 +546,10 @@
                     "type": "string"
                   }
                 },
-                "required": ["status", "text"],
+                "required": [
+                  "status",
+                  "text"
+                ],
                 "type": "object"
               },
               {
@@ -520,7 +563,10 @@
                     "type": "string"
                   }
                 },
-                "required": ["status", "reason"],
+                "required": [
+                  "status",
+                  "reason"
+                ],
                 "type": "object"
               },
               {
@@ -531,7 +577,9 @@
                     "type": "string"
                   }
                 },
-                "required": ["status"],
+                "required": [
+                  "status"
+                ],
                 "type": "object"
               }
             ]
@@ -544,7 +592,13 @@
             "type": "string"
           }
         },
-        "required": ["type", "event", "operationId", "session", "outcome"],
+        "required": [
+          "type",
+          "event",
+          "operationId",
+          "session",
+          "outcome"
+        ],
         "type": "object"
       },
       "ws.event.view": {
@@ -587,11 +641,20 @@
                 "type": "array"
               }
             },
-            "required": ["conversation", "entries"],
+            "required": [
+              "conversation",
+              "entries"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "event", "seq", "cursor", "view"],
+        "required": [
+          "type",
+          "event",
+          "seq",
+          "cursor",
+          "view"
+        ],
         "type": "object"
       },
       "ws.reply.abort": {
@@ -619,11 +682,19 @@
                 "type": "boolean"
               }
             },
-            "required": ["aborted"],
+            "required": [
+              "aborted"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.reply.btw": {
@@ -651,11 +722,19 @@
                 "type": "string"
               }
             },
-            "required": ["session"],
+            "required": [
+              "session"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.reply.conclude": {
@@ -683,11 +762,19 @@
                 "type": "boolean"
               }
             },
-            "required": ["concluded"],
+            "required": [
+              "concluded"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.reply.entries": {
@@ -723,11 +810,19 @@
                 "type": "object"
               }
             },
-            "required": ["items"],
+            "required": [
+              "items"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.reply.error": {
@@ -757,7 +852,10 @@
                 "type": "string"
               }
             },
-            "required": ["code", "message"],
+            "required": [
+              "code",
+              "message"
+            ],
             "type": "object"
           },
           "id": {
@@ -772,7 +870,12 @@
             "type": "string"
           }
         },
-        "required": ["type", "id", "ok", "error"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "error"
+        ],
         "type": "object"
       },
       "ws.reply.submit": {
@@ -803,11 +906,20 @@
                 "type": "string"
               }
             },
-            "required": ["operationId", "session"],
+            "required": [
+              "operationId",
+              "session"
+            ],
             "type": "object"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.reply.watch": {
@@ -832,7 +944,13 @@
             "type": "null"
           }
         },
-        "required": ["type", "id", "ok", "method", "value"],
+        "required": [
+          "type",
+          "id",
+          "ok",
+          "method",
+          "value"
+        ],
         "type": "object"
       },
       "ws.request.abort": {
@@ -852,7 +970,11 @@
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       },
       "ws.request.btw": {
@@ -877,7 +999,11 @@
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       },
       "ws.request.conclude": {
@@ -897,7 +1023,11 @@
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       },
       "ws.request.entries": {
@@ -933,18 +1063,28 @@
                     "type": "integer"
                   },
                   "order": {
-                    "enum": ["ascending", "descending"],
+                    "enum": [
+                      "ascending",
+                      "descending"
+                    ],
                     "type": "string"
                   }
                 },
                 "type": "object"
               }
             },
-            "required": ["query", "limit"],
+            "required": [
+              "query",
+              "limit"
+            ],
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       },
       "ws.request.submit": {
@@ -971,11 +1111,17 @@
                 "type": "string"
               }
             },
-            "required": ["input"],
+            "required": [
+              "input"
+            ],
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       },
       "ws.request.watch": {
@@ -1001,7 +1147,11 @@
             "type": "object"
           }
         },
-        "required": ["id", "method", "params"],
+        "required": [
+          "id",
+          "method",
+          "params"
+        ],
         "type": "object"
       }
     }

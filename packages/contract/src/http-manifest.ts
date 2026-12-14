@@ -83,6 +83,7 @@ import {
   ReauthResultSchema,
   RegisterInputSchema,
   ReportStatusResponseSchema,
+  ReportRetryResultSchema,
   SignupInputSchema,
   SoloThreadCreateInputSchema,
   SoloThreadSchema,
@@ -319,6 +320,7 @@ export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ProviderRef: ProviderRefSchema,
   ReauthResult: ReauthResultSchema,
   ReportStatusResponse: ReportStatusResponseSchema,
+  ReportRetryResult: ReportRetryResultSchema,
   RosterMember: RosterMemberSchema,
   SoloThread: SoloThreadSchema,
   StudentReportListPage: StudentReportListPageSchema,
@@ -1022,6 +1024,24 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     auth: "user",
     request: { query: ClassroomPageQuerySchema },
     responses: [json(StudentReportListPageSchema, 200, "Report list page")],
+  },
+  {
+    method: "post",
+    path: "/api/activities/:id/report/retry",
+    tag: "report",
+    summary: "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+    auth: "user",
+    responses: [
+      json(ReportRetryResultSchema, 202, "Report regeneration accepted", {
+        Location: z.string().describe("`/api/activities/{id}/report` when status is `started`"),
+        "Retry-After": z.string().describe("Seconds to wait before polling the report endpoint"),
+      }),
+      json(
+        ReportRetryResultSchema,
+        200,
+        "Nothing to retry: the report is already settled (ready | partial) or a run is in flight (generating)",
+      ),
+    ],
   },
   {
     method: "get",

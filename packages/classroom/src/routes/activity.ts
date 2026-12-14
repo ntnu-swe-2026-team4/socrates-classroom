@@ -43,7 +43,7 @@ import {
 } from "../services/members";
 import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import { publishClassroom } from "../classroom-events";
-import { startReport } from "../report-launch";
+import { startReport, retryReport } from "../report-launch";
 import { fetchPage } from "@socrates/lib";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { insertSlots, slotNames } from "../services/activity-slots";
@@ -261,6 +261,28 @@ export function activityRoutes() {
           : {},
       );
     })
+    .post("/activities/:id/report/retry", async (c) => {
+      await enforceIpLimit(c, "report-retry", 6);
+      const user = requireUser(c);
+      const { activity, classroom } = await activityAccess(c.env.DB, c.req.param("id"), {
+        user,
+        participant: null,
+      });
+      if (classroom.teacher_id !== user.id) fail(403, "forbidden");
+      if (!activity.finished_at) fail(409, "conflict");
+      const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(c.env.DB, activity.topic_id)).axes : null;
+      const result = await retryReport(c.env, {
+        activityId: activity.id,
+        ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
+      });
+      return c.json(
+        { status: result },
+        result === "started" ? 202 : 200,
+        result === "started"
+          ? { Location: `/api/activities/${activity.id}/report`, "Retry-After": REPORT_RETRY_AFTER_SECONDS }
+          : {},
+      );
+    })
     .put("/activities/:id/engagement-visibility", guardUser(), validateJson(EngagementVisibilitySchema), async (c) => {
       const user = requireUser(c);
       const visibility = c.req.valid("json");
@@ -348,11 +370,14 @@ export function activityRoutes() {
       const row = await one<{
         status: string;
         started_at: string | null;
+        failure_code: string | null;
         teacher_report: string | null;
         student_reports: string | null;
-      }>(c.env.DB, "SELECT status, started_at, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
-        id: activity.id,
-      });
+      }>(
+        c.env.DB,
+        "SELECT status, started_at, failure_code, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+        { id: activity.id },
+      );
       if (!row || row.status === "pending") return c.json({ status: "pending" });
       if (row.status === "generating") {
         return row.started_at
@@ -360,7 +385,10 @@ export function activityRoutes() {
           : c.json({ status: "pending" });
       }
       if (row.status === "failed") {
-        return c.json({ status: "failed", error: { code: "generation_failed" } });
+        return c.json({
+          status: "failed",
+          error: { code: row.failure_code === "generation_timeout" ? "generation_timeout" : "generation_failed" },
+        });
       }
       const context = async () => ({
         ...(await activityTopicTitle(c, activity.topic_id)),

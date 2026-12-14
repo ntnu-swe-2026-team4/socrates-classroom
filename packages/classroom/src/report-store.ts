@@ -1,5 +1,6 @@
 import {
   type ClassReport,
+  type ReportFailureCode,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   type StoredStudentReports,
@@ -14,6 +15,10 @@ export type ReportStatusOrNone = ReportStatus | "none";
 export type ReportOutcome = { kind: "ready"; classReport: ClassReport } | { kind: "partial" };
 
 export type ReportRunBegin = { status: "reset"; episode: number } | { status: "already_ready" };
+
+export type ReportRetryBegin =
+  | { status: "reset"; episode: number }
+  | { status: "unchanged"; current: ReportStatusOrNone };
 
 const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus[]> = {
   none: ["pending"],
@@ -52,7 +57,7 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
     `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
      VALUES ($id, 'pending', 1, $at, $at)
      ON CONFLICT(activity_id) DO UPDATE SET
-       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, updated_at = $at
+       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, failure_code = NULL, updated_at = $at
      WHERE reports.status <> 'ready'
      RETURNING run_episode`,
     { id: activityId, at },
@@ -61,12 +66,34 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
   return { status: "already_ready" };
 }
 
-export async function failPendingReport(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {
+export async function beginReportRetry(db: Db, activityId: string, at: string): Promise<ReportRetryBegin> {
+  const row = await one<{ run_episode: number }>(
+    db,
+    `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
+       teacher_report = NULL, student_reports = NULL, failure_code = NULL, updated_at = $at
+     WHERE activity_id = $id AND status = 'failed'
+     RETURNING run_episode`,
+    { id: activityId, at },
+  );
+  if (row) return { status: "reset", episode: row.run_episode };
+  const current = await one<{ status: ReportStatus }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
+    id: activityId,
+  });
+  return { status: "unchanged", current: current?.status ?? "none" };
+}
+
+export async function failPendingReport(
+  db: Db,
+  activityId: string,
+  episode: number,
+  failureCode: Exclude<ReportFailureCode, "corrupted_report">,
+  at: string,
+): Promise<boolean> {
   const written = await run(
     db,
-    `UPDATE reports SET status = 'failed', teacher_report = NULL, student_reports = NULL, updated_at = $at
+    `UPDATE reports SET status = 'failed', failure_code = $code, teacher_report = NULL, student_reports = NULL, updated_at = $at
      WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
-    { id: activityId, episode, at },
+    { id: activityId, episode, code: failureCode, at },
   );
   return (written.meta.changes ?? 0) > 0;
 }
