@@ -6,6 +6,7 @@ import { batch, one, run } from "@socrates/lib/d1";
 import { nowIso } from "@socrates/lib";
 import { ApiError, type StudentLive } from "@socrates/contract";
 import {
+  beginReportRetry,
   beginReportRun,
   completeReport,
   failPendingReport,
@@ -14,8 +15,7 @@ import {
   markReportGenerating,
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
-import { startReport } from "@socrates/classroom/report-launch";
-import { beginReportRetry } from "@socrates/classroom/report-store";
+import { retryReport, startReport } from "@socrates/classroom/report-launch";
 import type { ReportWorkflowParams } from "@socrates/classroom/env";
 import { reportStepConfig } from "@socrates/classroom/report-workflow";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
@@ -333,6 +333,81 @@ describe("report store conditional writes", () => {
       await completeReport(env.DB, created.activityId, 2, stale, { topicTitle: "t", students: CAS_STUDENTS }, nowIso()),
     ).toBe(true);
     expect(await reportRow(created.activityId)).toMatchObject({ status: "ready", run_episode: 2 });
+  });
+});
+
+describe("report retry recovery (#672)", () => {
+  async function finishedActivity(name: string) {
+    const { activityId } = await classroomWithActivity(teacherCookie, name);
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", { id: activityId, at: nowIso() });
+    return activityId;
+  }
+
+  it("allows another retry after Workflow creation fails on both initial launch and retry", async () => {
+    const activityId = await finishedActivity("啟動失敗");
+    const starts: number[] = [];
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          starts.push(params.episode);
+          if (starts.length < 3) throw new Error("simulated rejection");
+        },
+      },
+    };
+    await expect(startReport(deps, { activityId })).rejects.toThrow();
+    expect(await reportRow(activityId)).toMatchObject({
+      status: "failed",
+      failure_code: "generation_failed",
+      run_episode: 1,
+    });
+    await expect(retryReport(deps, { activityId })).rejects.toThrow();
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", run_episode: 2 });
+    expect(await retryReport(deps, { activityId })).toBe("started");
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: 3, failure_code: null });
+    expect(starts).toEqual([1, 2, 3]);
+  });
+
+  it("stops a delayed Workflow for an episode already marked failed", async () => {
+    const activityId = await finishedActivity("延遲啟動");
+    await beginReportRun(env.DB, activityId, nowIso());
+    await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+    const id = `${activityId}-1`;
+    await using late = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await env.REPORT_WORKFLOW.create({ id, params: { activityId, episode: 1 } });
+    await late.waitForStatus("errored");
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", run_episode: 1, started_at: null });
+  }, 30_000);
+
+  it("preserves a running Workflow when its create acknowledgement is lost", async () => {
+    const activityId = await finishedActivity("啟動回應遺失");
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          await markReportGenerating(env.DB, activityId, params.episode, nowIso());
+          throw new Error("ack lost");
+        },
+      },
+    };
+    expect(await startReport(deps, { activityId })).toBe("started");
+    expect(await reportRow(activityId)).toMatchObject({ status: "generating", run_episode: 1 });
+    expect(await retryReport(deps, { activityId })).toBe("generating");
+  });
+
+  it("does not fail a newer pending episode when an earlier launch rejects", async () => {
+    const activityId = await finishedActivity("舊的啟動失敗");
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async () => {
+          await beginReportRun(env.DB, activityId, nowIso());
+          throw new Error("superseded launch");
+        },
+      },
+    };
+    await startReport(deps, { activityId });
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: 2, failure_code: null });
   });
 });
 

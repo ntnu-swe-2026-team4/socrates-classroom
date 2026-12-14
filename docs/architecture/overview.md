@@ -227,6 +227,8 @@ Generation deadline MUST NOT 阻擋已完成結果的保存。`persist` 與 `mar
 
 **Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；啟動新 episode 時 `startReport` 會 best-effort terminate 前一個 episode 的 instance，且每個付費 generation step 開始前皆重查 `run_episode`，避免被取代的舊 run 繼續發起模型呼叫。完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕時，`persist`／`mark-failed` 以 `report_run_superseded` 結束而非靜默成功。`ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。缺少 `deadlineAt` 的舊 params 以 Workflow event timestamp 加 run 預算作為 fallback，不從 replay 當下重新計時。
 
+`REPORT_WORKFLOW.create()` 拋錯時，`launchEpisode` 以 D1 CAS 將同一個 `run_episode` 仍為 `pending` 的報告標記為 `failed`，讓老師可以再次重試。若 Workflow 已進入 `generating`，則保留進度。Workflow 在啟動與每次付費呼叫前都會檢查 episode 和 status，避免延遲啟動的 instance 在報告已失敗後繼續生成。
+
 ### RateLimiter（`packages/auth/src/rate-limiter.ts`）——限流 key 級
 
 單一 DO 承載三種模式，皆只存 DO 記憶體、不落 storage（DO 只在 idle 時 evict，而 idle 期間窗口本來就會過期，同時避免 IP 或 email 持久化）；DO 不可用時 caller MUST fail-open（放行 + `console.warn`）——限流是保護性上限而非硬安全邊界（同 #196 RoutingLedger 的取捨）：
