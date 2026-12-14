@@ -27,15 +27,25 @@ export type SocraticMode = (typeof SOCRATIC_MODES)[number];
 
 export const SET_MODE_TOOL_NAME = "set_mode";
 
-export const MODE_ROOTS: Record<Lang, string> = { zh: ROOT.trim(), en: ROOT_EN.trim(), es: ROOT_ES.trim() };
+export const MODE_ROOTS: Record<Lang, string> = {
+  zh: ROOT.trim(),
+  en: ROOT_EN.trim(),
+  es: ROOT_ES.trim(),
+  ja: ROOT_EN.trim(),
+};
 
 export const MODE_TITLES: Record<SocraticMode, Record<Lang, string>> = {
-  probing: { zh: "追問（probing）", en: "probing", es: "sondear (probing)" },
-  challenging: { zh: "懷疑（challenging）", en: "challenging", es: "dudar (challenging)" },
-  confirming: { zh: "確認（confirming）", en: "confirming", es: "confirmar (confirming)" },
-  thinking: { zh: "陪想（thinking）", en: "thinking", es: "pensar (thinking)" },
-  summarizing: { zh: "總結（summarizing）", en: "summarizing", es: "resumir (summarizing)" },
-  lookup: { zh: "查證（lookup）", en: "lookup", es: "verificar (lookup)" },
+  probing: { zh: "追問（probing）", en: "probing", es: "sondear (probing)", ja: "問い重ね（probing）" },
+  challenging: { zh: "懷疑（challenging）", en: "challenging", es: "dudar (challenging)", ja: "反論（challenging）" },
+  confirming: { zh: "確認（confirming）", en: "confirming", es: "confirmar (confirming)", ja: "確認（confirming）" },
+  thinking: { zh: "陪想（thinking）", en: "thinking", es: "pensar (thinking)", ja: "一緒に考える（thinking）" },
+  summarizing: {
+    zh: "總結（summarizing）",
+    en: "summarizing",
+    es: "resumir (summarizing)",
+    ja: "まとめ（summarizing）",
+  },
+  lookup: { zh: "查證（lookup）", en: "lookup", es: "verificar (lookup)", ja: "事実確認（lookup）" },
 };
 
 export const MODE_DESCRIPTIONS: Record<SocraticMode, Record<Lang, string>> = {
@@ -43,44 +53,60 @@ export const MODE_DESCRIPTIONS: Record<SocraticMode, Record<Lang, string>> = {
     zh: "在開始反對之前，取得學生的判斷與理由，釐清關鍵詞的意思。",
     en: "Before challenging starts, get the student's judgment and reasons and clarify what their key words mean.",
     es: "Antes de empezar a cuestionar, consigue el juicio y las razones del estudiante y aclara el significado de sus palabras clave.",
+    ja: "反論を始める前に、学生の判断と理由を聞き出し、キーワードの意味を明確にします。",
   },
   challenging: {
     zh: "站在相反的一邊，用論證檢驗學生的立場（本場對話的主體）。",
     en: "Hold the opposite side and examine the student's position with arguments (the main body of this conversation).",
     es: "Mantén el lado contrario y examina la postura del estudiante con argumentos (el cuerpo principal de esta conversación).",
+    ja: "反対側に立って、論証でもって学生の立場を検証します（この対話の中心）。",
   },
   confirming: {
     zh: "只重述學生用過的詞，確認你對他已說出的話的理解。",
     en: "Restate only the student's own words to confirm your understanding of what they already said.",
     es: "Reformula solo con las palabras del estudiante para confirmar tu comprensión de lo que ya dijo.",
+    ja: "学生が既に言った言葉だけを言い換えて、理解を確認します。",
   },
   thinking: {
     zh: "學生說不出理由時陪他重建想法，提供台階與材料。",
     en: "When the student cannot produce a reason, rebuild the idea together with them, providing steps and material.",
     es: "Cuando el estudiante no pueda dar una razón, reconstruye la idea junto a él, ofreciendo escalones y material.",
+    ja: "理由が出せないときは、一緒にアイデアを再構築し、足場と材料を提供します。",
   },
   summarizing: {
     zh: "放下相反立場，中立整理，把未解的問題留給他。",
     en: "Put the opposite side down, organize neutrally, and leave the unresolved question with them.",
     es: "Deja a un lado el lado contrario, organiza con neutralidad y deja con él la pregunta sin resolver.",
+    ja: "反対立場をいったん下に置き、中立的に整理して、解けない問題は学生に残します。",
   },
   lookup: {
     zh: "查證學生提出的、會影響論證的現實世界事實。",
     en: "Verify real-world facts the student raises that affect the argument.",
     es: "Verifica hechos del mundo real planteados por el estudiante que afecten al argumento.",
+    ja: "学生が挙げた、論証に影響する現実世界の事実を確認します。",
   },
 };
 
 export const MODE_SKILLS: Record<SocraticMode, Record<Lang, string>> = {
-  probing: { zh: PROBING.trim(), en: PROBING_EN.trim(), es: PROBING_ES.trim() },
-  challenging: { zh: CHALLENGING.trim(), en: CHALLENGING_EN.trim(), es: CHALLENGING_ES.trim() },
-  confirming: { zh: CONFIRMING.trim(), en: CONFIRMING_EN.trim(), es: CONFIRMING_ES.trim() },
-  thinking: { zh: THINKING.trim(), en: THINKING_EN.trim(), es: THINKING_ES.trim() },
-  summarizing: { zh: SUMMARIZING.trim(), en: SUMMARIZING_EN.trim(), es: SUMMARIZING_ES.trim() },
-  lookup: { zh: LOOKUP.trim(), en: LOOKUP_EN.trim(), es: LOOKUP_ES.trim() },
+  probing: { zh: PROBING.trim(), en: PROBING_EN.trim(), es: PROBING_ES.trim(), ja: PROBING_EN.trim() },
+  challenging: {
+    zh: CHALLENGING.trim(),
+    en: CHALLENGING_EN.trim(),
+    es: CHALLENGING_ES.trim(),
+    ja: CHALLENGING_EN.trim(),
+  },
+  confirming: { zh: CONFIRMING.trim(), en: CONFIRMING_EN.trim(), es: CONFIRMING_ES.trim(), ja: CONFIRMING_EN.trim() },
+  thinking: { zh: THINKING.trim(), en: THINKING_EN.trim(), es: THINKING_ES.trim(), ja: THINKING_EN.trim() },
+  summarizing: {
+    zh: SUMMARIZING.trim(),
+    en: SUMMARIZING_EN.trim(),
+    es: SUMMARIZING_ES.trim(),
+    ja: SUMMARIZING_EN.trim(),
+  },
+  lookup: { zh: LOOKUP.trim(), en: LOOKUP_EN.trim(), es: LOOKUP_ES.trim(), ja: LOOKUP_EN.trim() },
 };
 
-export const SOCRATES_MODE_NAMES: Record<Lang, string> = { zh: "模式", en: "Modes", es: "Modos" };
+export const SOCRATES_MODE_NAMES: Record<Lang, string> = { zh: "模式", en: "Modes", es: "Modos", ja: "モード" };
 
 export function isSocraticMode(value: unknown): value is SocraticMode {
   if (typeof value !== "string") return false;
@@ -88,7 +114,7 @@ export function isSocraticMode(value: unknown): value is SocraticMode {
 }
 
 export function modeMenu(lang: Lang, excluding?: SocraticMode): string {
-  const colon = { zh: "：", en: ": ", es: ": " }[lang];
+  const colon = { zh: "：", en: ": ", es: ": ", ja: "：" }[lang];
   const lines = SOCRATIC_MODES.filter((mode) => mode !== excluding).map(
     (mode) => `- ${MODE_TITLES[mode][lang]}${colon}${MODE_DESCRIPTIONS[mode][lang]}`,
   );
@@ -133,6 +159,8 @@ const SKILL_WITHDRAWN_LINES: Record<Lang, (title: string) => string> = {
     `[The full instructions of ${title} have been withdrawn; declare it again with set_mode to reload them.]`,
   es: (title) =>
     `[Las instrucciones completas de ${title} se han retirado; decláralo de nuevo con set_mode para recargarlas.]`,
+  ja: (title) =>
+    `〔${title} の完全な指示は取り下げられました。必要になったら set_mode で再度宣言して読み込んでください〕`,
 };
 
 export function extractModeSkillHistory(messages: readonly Message[], lang: Lang): readonly Message[] {

@@ -25,30 +25,33 @@ interface QuotaWindowCopy {
 
 const QUOTA_WINDOW_COPY: Record<QuotaWindowKind, QuotaWindowCopy> = {
   monthly: {
-    quotaAdj: { zh: "每月", en: "monthly", es: "mensual" },
-    usage: { zh: "本月累計用量", en: "this month", es: "este mes" },
+    quotaAdj: { zh: "每月", en: "monthly", es: "mensual", ja: "月次" },
+    usage: { zh: "本月累計用量", en: "this month", es: "este mes", ja: "今月の累計使用量" },
     once: {
       zh: "同一水位本月只會提醒一次，下個月自動重置。",
       en: "Each threshold is announced once per month and resets next month.",
       es: "Cada nivel se avisa una sola vez al mes y se reinicia el mes que viene.",
+      ja: "同じ水位の通知は月に1回だけ送られ、来月自動的にリセットされます。",
     },
   },
   weekly: {
-    quotaAdj: { zh: "每週", en: "weekly", es: "semanal" },
-    usage: { zh: "本週累計用量", en: "this week", es: "esta semana" },
+    quotaAdj: { zh: "每週", en: "weekly", es: "semanal", ja: "週次" },
+    usage: { zh: "本週累計用量", en: "this week", es: "esta semana", ja: "今週の累計使用量" },
     once: {
       zh: "同一水位每週只會提醒一次，下週自動重置。",
       en: "Each threshold is announced once per week and resets next week.",
       es: "Cada nivel se avisa una sola vez a la semana y se reinicia la semana que viene.",
+      ja: "同じ水位の通知は週に1回だけ送られ、来週自動的にリセットされます。",
     },
   },
   rolling7d: {
-    quotaAdj: { zh: "7 天滾動", en: "rolling 7-day", es: "móvil de 7 días" },
-    usage: { zh: "近 7 天累計用量", en: "over the rolling 7 days", es: "en los últimos 7 días" },
+    quotaAdj: { zh: "7 天滾動", en: "rolling 7-day", es: "móvil de 7 días", ja: "7日間ローリング" },
+    usage: { zh: "近 7 天累計用量", en: "over the rolling 7 days", es: "en los últimos 7 días", ja: "直近7日間の累計使用量" },
     once: {
       zh: "同一水位每天只會提醒一次，隔日自動重置。",
       en: "Each threshold is announced once per day and resets the next day.",
       es: "Cada nivel se avisa una sola vez al día y se reinicia al día siguiente.",
+      ja: "同じ水位の通知は1日1回だけ送られ、翌日に自動的にリセットされます。",
     },
   },
 };
@@ -61,6 +64,8 @@ const SUBJECT: Record<Lang, (provider: string, threshold: number, window: QuotaW
     `[Socrates Classroom] ${provider} usage at ${threshold}% of the ${QUOTA_WINDOW_COPY[window].quotaAdj.en} quota`,
   es: (provider, threshold, window) =>
     `[Aula de Sócrates] ${provider} al ${threshold}% de la cuota ${QUOTA_WINDOW_COPY[window].quotaAdj.es}`,
+  ja: (provider, threshold, window) =>
+    `【ソクラテス教室】${provider} の使用量が${QUOTA_WINDOW_COPY[window].quotaAdj.ja}クォータの ${threshold}% に達しました`,
 };
 
 const BODY: Record<Lang, (alert: Omit<QuotaAlertEmail, "to" | "lang">) => string> = {
@@ -89,6 +94,15 @@ const BODY: Record<Lang, (alert: Omit<QuotaAlertEmail, "to" | "lang">) => string
       `Tu cuenta de ${alert.provider} en el Aula de Sócrates ha usado unos ${money(alert.spend)} de su cuota ${copy.quotaAdj.es} de ${money(alert.quota)} (${alert.threshold}%).\n` +
       `${copy.once.es}\n` +
       `Ajusta la cuota en la tarjeta Teacher keys de Ajustes.\n`
+    );
+  },
+  ja: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `${alert.teacherName} 先生\n\n` +
+      `ソクラテス教室の ${alert.provider} アカウントの${copy.usage.ja}は約 ${money(alert.spend)}／クォータ ${money(alert.quota)}（${alert.threshold}%）です。\n` +
+      `${copy.once.ja}\n` +
+      `クォータの変更は設定ページの Teacher keys カードから行えます。\n`
     );
   },
 };
@@ -290,6 +304,8 @@ const ADMIN_SUBJECT: Record<Lang, (provider: string, threshold: number, window: 
     `[Socrates Classroom] platform pool ${provider} usage at ${threshold}% of the ${QUOTA_WINDOW_COPY[window].quotaAdj.en} quota`,
   es: (provider, threshold, window) =>
     `[Aula de Sócrates] ${provider} (pool de plataforma) al ${threshold}% de la cuota ${QUOTA_WINDOW_COPY[window].quotaAdj.es}`,
+  ja: (provider, threshold, window) =>
+    `【ソクラテス教室】プラットフォームプール ${provider} の使用量が${QUOTA_WINDOW_COPY[window].quotaAdj.ja}クォータの ${threshold}% に達しました`,
 };
 
 const ADMIN_BODY: Record<Lang, (alert: Omit<AdminQuotaAlertEmail, "to">) => string> = {
@@ -318,6 +334,15 @@ const ADMIN_BODY: Record<Lang, (alert: Omit<AdminQuotaAlertEmail, "to">) => stri
       `La admin key de ${alert.provider} del pool de plataforma ha usado unos ${money(alert.spend)} de su cuota ${copy.quotaAdj.es} de ${money(alert.quota)} (${alert.threshold}%).\n` +
       `${copy.once.es}\n` +
       `Ajusta la cuota en la gestión de proveedores de la consola de administración.\n`
+    );
+  },
+  ja: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `管理者様\n\n` +
+      `プラットフォームプールの ${alert.provider} 管理者キーの${copy.usage.ja}は約 ${money(alert.spend)}／クォータ ${money(alert.quota)}（${alert.threshold}%）です。\n` +
+      `${copy.once.ja}\n` +
+      `クォータの変更は管理コンソールのプロバイダー管理から行えます。\n`
     );
   },
 };

@@ -1,10 +1,13 @@
 import {
+  coerceLang,
   LOCAL_DEV_SECURITY_HEADERS,
   SECURITY_HEADERS,
   sanitizePreferences,
   type BootstrapPayload,
 } from "@socrates/contract";
 import { one } from "@socrates/lib/d1";
+import { normalizeLang } from "@socrates/lib/http";
+import { shellFailureHtml } from "@socrates/lib/messages";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { TtlCache } from "@socrates/lib/ttl-cache";
 import type { Env } from "./env";
@@ -14,66 +17,6 @@ const THEME_SCRIPT_MARKER =
   /<script\b[^>]*\bid\s*=\s*(?:"theme-bootstrap"|'theme-bootstrap'|theme-bootstrap(?=[\s/>]))[^>]*>/i;
 const PREFS_CACHE_TTL_MS = 10_000;
 const PREFS_CACHE_MAX_ENTRIES = 10_000;
-
-type ShellLocale = "zh-Hant" | "en" | "es";
-
-const SHELL_FAILURE_COPY: Record<ShellLocale, { title: string; body: string }> = {
-  "zh-Hant": { title: "載入失敗", body: "頁面載入失敗，請重新整理。" },
-  en: { title: "Failed to load", body: "The page failed to load. Please refresh and try again." },
-  es: { title: "Error al cargar", body: "No se pudo cargar la página. Actualiza e inténtalo de nuevo." },
-};
-
-const SUPPORTED_LOCALES: ShellLocale[] = ["zh-Hant", "en", "es"];
-const QVALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
-const LANGUAGE_RANGE = /^[a-z*]+(-[a-z0-9]+)*$/;
-
-interface LanguageRange {
-  tag: string;
-  q: number;
-}
-
-function parseAcceptLanguage(header: string): LanguageRange[] {
-  return header.split(",").flatMap((range): LanguageRange[] => {
-    const [rawTag, ...params] = range.split(";");
-    const tag = (rawTag ?? "").trim().toLowerCase();
-    if (!tag || !LANGUAGE_RANGE.test(tag)) return [];
-    const weight = params
-      .map((param) => param.trim().toLowerCase())
-      .find((param) => param.startsWith("q="))
-      ?.slice(2);
-    const q = weight === undefined ? 1 : QVALUE.test(weight) ? Number.parseFloat(weight) : 0;
-    return [{ tag, q }];
-  });
-}
-
-function localeOfTag(tag: string): ShellLocale | null {
-  if (tag === "*") return "zh-Hant";
-  return (
-    SUPPORTED_LOCALES.find((locale) => {
-      const base = locale.split("-")[0] ?? locale;
-      return tag === base || tag.startsWith(`${base}-`);
-    }) ?? null
-  );
-}
-
-function shellFailureLocale(header: string | null): ShellLocale {
-  if (!header) return "zh-Hant";
-  let locale: ShellLocale | null = null;
-  let bestQ = 0;
-  for (const range of parseAcceptLanguage(header)) {
-    const candidate = localeOfTag(range.tag);
-    if (candidate === null || range.q <= bestQ) continue;
-    locale = candidate;
-    bestQ = range.q;
-  }
-  return locale ?? "zh-Hant";
-}
-
-function shellFailureHtml(acceptLanguage: string | null): string {
-  const locale = shellFailureLocale(acceptLanguage);
-  const copy = SHELL_FAILURE_COPY[locale];
-  return `<!doctype html><html lang="${locale}"><head><meta charset="UTF-8"><title>${copy.title}</title></head><body><p>${copy.body}</p></body></html>`;
-}
 
 function escapeJsonForScript(json: string): string {
   return json
@@ -180,7 +123,7 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
   } catch (error) {
     console.error("shell bootstrap failed", error);
     return withSecurityHeaders(
-      new Response(shellFailureHtml(request.headers.get("Accept-Language")), {
+      new Response(shellFailureHtml(coerceLang(normalizeLang(request.headers.get("Accept-Language") ?? undefined))), {
         status: 503,
         headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5", Vary: "Accept-Language" },
       }),

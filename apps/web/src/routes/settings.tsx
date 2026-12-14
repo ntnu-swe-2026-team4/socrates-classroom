@@ -12,7 +12,7 @@ import { ProviderKeys } from "@/components/ProviderKeys";
 import { RoutingGroups } from "@/components/RoutingGroups";
 import { MonthlyUsageCard } from "@/components/usage/MonthlyUsageCard";
 import { UsageObservation } from "@/components/usage/UsageObservation";
-import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { apiLangOf, LANGS, useI18n, useT, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { companion, useCompanion } from "@/lib/companion";
 import { usePreferenceFlag, usePreferenceNumber } from "@/lib/preferences";
@@ -198,17 +198,17 @@ function SettingsPage() {
             <Card className="flex flex-col gap-3 p-5">
               <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
               <div className="inline-flex gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5">
-                {locales.map((l: Locale) => (
+                {LANGS.map(({ code, label }) => (
                   <button
                     type="button"
-                    key={l}
-                    onClick={() => chooseLocale(l)}
+                    key={code}
+                    onClick={() => chooseLocale(code)}
                     className={cn(
                       "cursor-pointer rounded-lg px-4 py-1.5 text-[13px] transition-colors",
-                      l === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
+                      code === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
                     )}
                   >
-                    {l === "zh-TW" ? "繁體中文" : l === "en" ? "English" : "Español"}
+                    {label}
                   </button>
                 ))}
               </div>
