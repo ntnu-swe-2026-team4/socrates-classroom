@@ -10,10 +10,11 @@ pnpm build                       # tsc + vite build (emits .cloudflare/output wi
 pnpm exec cf deploy --prebuilt   # deploy the recorded build (or root `pnpm deploy`)
 pnpm typecheck
 pnpm test                        # vitest (jsdom + ratchet tests)
+pnpm test:e2e                    # Playwright e2e: boots pnpm dev with zero Cloudflare credentials, guards every feature & past bug fix on main (see e2e/)
 ```
 
 - Run all `cf` commands (`cf dev`, `cf build`, `cf deploy`, `cf d1 ...`) from `apps/web` so Vite resolves `cloudflare.config.ts` and `.cloudflare/` output from this root.
-- Local dev bindings/secrets live in `apps/web/.env.local` (gitignored; template in `.env.example`). If `apps/web/.dev.vars` exists, it takes full precedence over `.env.local` (`dev-deploy` skill). `CF_REMOTE_AI` is read from the shell environment.
+- Local dev bindings/secrets live in `apps/web/.env.local` (gitignored; template in `.env.example`). If `apps/web/.dev.vars` exists, it takes full precedence over `.env.local` (`dev-deploy` skill). `CF_REMOTE_AI` is read from the shell environment. `aiBindingFor` in `cloudflare.config.ts` omits the unsimulatable `AI` binding in offline local dev, so `pnpm dev` and the CI e2e shard run with zero Cloudflare credentials (`src/test/cloudflare-config.test.ts` pins the truth table).
 
 ## Contract & architecture boundaries
 
@@ -21,6 +22,7 @@ pnpm test                        # vitest (jsdom + ratchet tests)
 - **No `useEffect`** anywhere in `src/` (Biome-enforced `style/noRestrictedImports` + ratchet test `use-effect.test.ts`). Use effect-free helpers in `src/hooks/useSubscription.ts`; share animation rAF loops via `src/lib/frameLoop.ts` (`createFrameLoop`), except `useVoiceInput`'s meter which owns a per-recording rAF.
 - **Query key factories**: always reference `queryOptions` factories in `src/api/queries.ts` or `src/api/me.ts` and their `.queryKey` (enforced by `biome-plugin-tanstack-query` + ratchet test `query-keys.test.ts`).
 - **API layer**: all HTTP calls go through `src/api/` — `client.ts` builds the typed oRPC client (`OpenAPILink` + `createORPCClient` over `@socrates/contract/orpc`; its `customErrorResponseBodyDecoder` throws `ApiError` natively), `session.ts` owns the login/signup/logout side effects, `voice.ts` owns STT/TTS; components call `client.<domain>.<procedure>` directly with no facade or `unwrap`. Offline dev uses server-side `LLM_PROVIDER=mock`; there is no client-side mock mode.
+- **E2E harness (`e2e/`)**: one shared policy per concern — `utils/axe.ts` (serious/critical gate shared with the jsdom `jest-axe` tests, `axe-core` pinned by the workspace override), `utils/api.ts` (typed REST facade, every response parsed with `@socrates/contract` schemas), `utils/fixtures.ts` (logged-in `teacherApi`/`adminApi` request fixtures), `utils/server.ts` (seed, fixture accounts, sessions with normalized account language + tour opt-out). Specs wait on behavior only — `src/test/review/e2e-hygiene.test.ts` bans `waitForTimeout`, raw `setTimeout`, `networkidle`, `page.pause`, and CSS class/id selectors; each spec owns its resources via `utils/isolation.ts` so `fullyParallel` stays on.
 - **WebSocket dialogue transport**: `/agents/chat/:name` and `/agents/solo-chat/:name`; message types and `parseServerMessage` live in `packages/contract/src/ws.ts`, server protocol in `packages/dialogue/src/ws/protocol.ts`, mechanics in the `pi-durable` skill (`.agents/skills/pi-durable/`). Always apply chord ops with `applyImmutable` — never hand-roll a delta applier.
 - **Styling**: Tailwind v4 utilities with CSS variables (`@theme` in `src/index.css`) — never hardcode color values.
 - **Secrets**: NEVER put any key in `VITE_*` variables.

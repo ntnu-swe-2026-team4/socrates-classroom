@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+import { closeSession, fixtureAccount, fixturePassword, openSessionAs } from "./utils/server";
+import { uiText } from "./utils/i18n";
+
+test("fixture teacher signs in through the real form and lands on home", async ({ page, request }) => {
+  const teacher = await fixtureAccount(request, "teacher");
+  const password = await fixturePassword(request);
+  await page.goto("/login");
+  await page.getByLabel(uiText("login_email")).fill(teacher.email);
+  await page.getByLabel(uiText("login_password")).fill(password);
+  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { name: uiText("nav_home") })).toBeVisible();
+});
+
+test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {
+  const teacher = await fixtureAccount(request, "teacher");
+  await page.goto("/login");
+  await page.getByLabel(uiText("login_email")).fill(teacher.email);
+  await page.getByLabel(uiText("login_password")).fill("wrong-password-8");
+  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(uiText("login_err_credentials"));
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("register requires name, consent, and a password of at least 8 characters", async ({ page }) => {
+  await page.goto("/login?mode=register");
+  const submit = page.getByRole("button", { name: uiText("register_submit") });
+  await page.getByLabel(uiText("login_email")).fill("prospective@socrates.tw");
+  await page.getByLabel(uiText("login_password")).fill("short");
+  await expect(submit).toBeDisabled();
+  await page.getByLabel(uiText("login_password")).fill("long-enough-pass");
+  await expect(submit).toBeDisabled();
+  await page.getByLabel(uiText("register_name")).fill("試用者");
+  await expect(submit).toBeDisabled();
+  await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
+  await expect(submit).toBeEnabled();
+});
+
+test("registered but unverified account hits the verification gate on protected pages (#453)", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/login?mode=register");
+  await page.getByLabel(uiText("register_name")).fill("驗證生");
+  await page.getByLabel(uiText("login_email")).fill(`gate-${Date.now()}@socrates.tw`);
+  await page.getByLabel(uiText("login_password")).fill("gate-check-pass");
+  await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
+  await page.getByRole("button", { name: uiText("register_submit") }).click();
+  await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: uiText("verify_gate_resend") })).toBeEnabled();
+  await page.goto("/classrooms");
+  await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible();
+  await context.close();
+});
+
+test("role boundaries: student cannot open /admin, guests are bounced from /home", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/admin");
+  await expect(student.page).toHaveURL(/\/classrooms/);
+  await closeSession(student);
+
+  const guest = await browser.newContext();
+  const guestPage = await guest.newPage();
+  await guestPage.goto("/home");
+  await expect(guestPage).toHaveURL(/\/login/);
+  await guest.close();
+});
+
+test("unauthenticated /settings redirects to login and keeps the next path", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText(uiText("login_hint"))).toBeVisible();
+});
+
+test("logout from the account menu clears the session", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/home");
+  await student.page.getByRole("button", { name: student.account.name }).click();
+  await student.page.getByRole("button", { name: uiText("account_logout") }).click();
+  await expect(student.page).not.toHaveURL(/\/(home|classrooms|chat|settings|admin)/);
+  await student.page.goto("/home");
+  await expect(student.page).toHaveURL(/\/login/);
+  await closeSession(student);
+});

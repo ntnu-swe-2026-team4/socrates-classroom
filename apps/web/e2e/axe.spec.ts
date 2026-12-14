@@ -1,0 +1,79 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { failingViolations, violationReport } from "./utils/axe";
+import { locales } from "../src/i18n/index.ts";
+import { uiTextIn } from "./utils/i18n";
+
+function reportFor(page: Page): Promise<string[]> {
+  return new AxeBuilder({ page }).analyze().then((results) => violationReport(failingViolations(results)));
+}
+
+test("landing page has no serious or critical axe violations in every locale", async ({ browser }) => {
+  for (const locale of locales) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: uiTextIn(locale, "guest_try_cta") }).first()).toBeVisible();
+    const violations = await reportFor(page);
+    expect(violations, `locale ${locale}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test("guest trial dialogue has no serious or critical axe violations in every locale", async ({ browser }) => {
+  for (const locale of locales) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await page.goto("/try");
+    await expect(page.getByRole("textbox")).toBeEnabled();
+    const violations = await reportFor(page);
+    expect(violations, `locale ${locale}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test("login page has no serious or critical axe violations in every locale", async ({ browser }) => {
+  for (const locale of locales) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await expect(page.getByRole("textbox").first()).toBeVisible();
+    const violations = await reportFor(page);
+    expect(violations, `locale ${locale}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test("authenticated home has no serious or critical axe violations", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  await context.request.post("/api/dev/login", { data: { email: "student-a@socrates.tw" } });
+  const page = await context.newPage();
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_home") })).toBeVisible();
+  const violations = await reportFor(page);
+  expect(violations, "home").toEqual([]);
+  await context.close();
+});
+
+test("classroom detail and live board have no serious or critical axe violations", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  await context.request.post("/api/dev/login", { data: { email: "demo@socrates.tw" } });
+  const page = await context.newPage();
+  await page.goto("/classrooms");
+  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_classrooms") }).first()).toBeVisible();
+  await expect(await reportFor(page), "classrooms").toEqual([]);
+  await page.goto("/classrooms/c_fx_philosophy");
+  await expect(page.getByRole("heading", { name: "高二哲學選修 A" })).toBeVisible();
+  await expect(await reportFor(page), "classroom detail").toEqual([]);
+  await context.close();
+});
+
+test("settings has no serious or critical axe violations", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  await context.request.post("/api/dev/login", { data: { email: "demo@socrates.tw" } });
+  const page = await context.newPage();
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "settings_title") })).toBeVisible();
+  await expect(await reportFor(page), "settings").toEqual([]);
+  await context.close();
+});

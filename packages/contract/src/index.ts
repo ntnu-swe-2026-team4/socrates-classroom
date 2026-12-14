@@ -1002,6 +1002,11 @@ export const AdminActionSchema = z.object({
 });
 export type AdminAction = z.infer<typeof AdminActionSchema>;
 
+export const AdminActionPageSchema = z.object({
+  items: z.array(AdminActionSchema),
+  nextCursor: z.number().int().nullable(),
+});
+
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
@@ -1095,4 +1100,12 @@ export {
   type CalendarEvent,
   type CalendarEventCreateInput,
   type CalendarEventUpdateInput,
+} from "./community";
+export {
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  MembersPageSchema,
+  RosterMemberSchema,
+  stringCursorPage,
 } from "./community";

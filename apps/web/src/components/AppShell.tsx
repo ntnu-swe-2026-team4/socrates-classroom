@@ -450,7 +450,6 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           }}
           aria-haspopup="dialog"
           aria-expanded={account.open}
-          aria-label={t("account_title")}
           data-tour="account"
           className={cn(
             "flex w-full shrink-0 cursor-pointer flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
@@ -458,9 +457,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           )}
         >
           {profile.image ? (
-            <ProfileAvatar profile={profile} className="size-8 rounded-none" />
+            <ProfileAvatar profile={profile} className="size-8 rounded-none" aria-hidden />
           ) : (
             <Initial
+              aria-hidden
               name={profile.name}
               className={cn(
                 "size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid",
