@@ -292,6 +292,19 @@ test("usage observation dashboard renders for admins (#686, #626)", async ({ bro
   await closeSession(admin);
 });
 
+test("admin system health panel renders readable ledger and storage status (#753)", async ({ browser, request }) => {
+  const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+  await expect(admin.page.getByText(uiText("health_panel_title"))).toBeVisible({ timeout: 15_000 });
+  await expect(admin.page.getByText(uiText("health_ledger_title"))).toBeVisible();
+  await expect(admin.page.getByText(uiText("health_storage_title"))).toBeVisible();
+  await expect(admin.page.getByText(/10\.00 GB/).first()).toBeVisible();
+  const panel = admin.page.getByTestId("admin-system-health");
+  await expect(panel).toBeVisible();
+  const panelText = await panel.textContent();
+  expect(panelText).not.toMatch(/\brate_limit\b|\bquota\b|\binternal_error\b/);
+  await closeSession(admin);
+});
+
 test("admin console renders overview, users, audit, topics, and providers; students are redirected (#800, #359)", async ({
   browser,
   request,

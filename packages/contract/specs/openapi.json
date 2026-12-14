@@ -5781,6 +5781,145 @@
         "x-socrates-auth": "admin"
       }
     },
+    "/api/admin/health": {
+      "get": {
+        "operationId": "platform.systemHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ledger": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "credentials": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "cooldown": {
+                                "type": "boolean"
+                              },
+                              "credential": {
+                                "type": "string"
+                              },
+                              "failureClass": {
+                                "anyOf": [
+                                  {
+                                    "enum": ["rate_limit", "quota", "credit", "general"],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "failures": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "inFlight": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "inFlightProvider": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "leases": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "tombstones": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "provider",
+                              "model",
+                              "credential",
+                              "inFlight",
+                              "inFlightProvider",
+                              "cooldown",
+                              "failureClass",
+                              "failures",
+                              "leases",
+                              "tombstones"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "degraded": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["degraded", "credentials"],
+                      "type": "object"
+                    },
+                    "storage": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bytes": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "limitBytes": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        "state": {
+                          "enum": ["ok", "warning", "critical", "unknown"],
+                          "type": "string"
+                        }
+                      },
+                      "required": ["bytes", "limitBytes", "state"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["ledger", "storage"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "System health"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "AI dependency health and D1 storage usage",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
     "/api/admin/keys": {
       "get": {
         "operationId": "platform.keys.list",

@@ -627,6 +627,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             release: async () => {},
             health: async () => [],
             settle,
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -720,6 +721,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
               settleOrder.push("settle");
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -814,6 +816,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -900,6 +903,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push(`${lease}:${verdict}`);
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1017,6 +1021,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1150,6 +1155,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1258,6 +1264,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1363,6 +1370,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1457,6 +1465,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [

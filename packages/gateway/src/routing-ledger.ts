@@ -1,3 +1,4 @@
+import type { LedgerHealthEntry } from "@socrates/contract";
 import { DurableObject } from "cloudflare:workers";
 import type { LlmEnv } from "./env";
 import {
@@ -94,6 +95,36 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
       leases,
       tombstones,
     };
+  }
+
+  async snapshot(): Promise<LedgerHealthEntry[]> {
+    await this.#hydrate();
+    this.#sweep(Date.now());
+    const leaseCounts = new Map<string, { leases: number; tombstones: number }>();
+    for (const entry of this.#leases.values()) {
+      const counts = leaseCounts.get(ledgerKeyOf(entry.key)) ?? { leases: 0, tombstones: 0 };
+      if (entry.kind === "active") counts.leases += 1;
+      else counts.tombstones += 1;
+      leaseCounts.set(ledgerKeyOf(entry.key), counts);
+    }
+    const entries: LedgerHealthEntry[] = [];
+    for (const key of this.#ledger.knownKeys()) {
+      const counts = leaseCounts.get(ledgerKeyOf(key)) ?? { leases: 0, tombstones: 0 };
+      const state = this.#ledger.status(key);
+      entries.push({
+        provider: key.provider,
+        model: key.model,
+        credential: key.credential,
+        inFlight: this.#ledger.inFlight(key),
+        inFlightProvider: this.#ledger.inFlightProvider(key),
+        cooldown: state.cooldown,
+        failureClass: state.failureClass,
+        failures: state.failures,
+        leases: counts.leases,
+        tombstones: counts.tombstones,
+      });
+    }
+    return entries;
   }
 
   async release(lease: string): Promise<void> {
