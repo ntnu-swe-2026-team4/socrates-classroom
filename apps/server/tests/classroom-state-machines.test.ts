@@ -343,6 +343,29 @@ describe("report retry recovery (#672)", () => {
     return activityId;
   }
 
+  it.each(["missing", "failed"])("launches one Workflow for concurrent retries with a %s report", async (state) => {
+    const activityId = await finishedActivity(`併發重試 ${state}`);
+    if (state === "failed") {
+      await beginReportRun(env.DB, activityId, nowIso());
+      await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+    }
+    const starts: number[] = [];
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          starts.push(params.episode);
+        },
+      },
+    };
+    const results = await Promise.all([retryReport(deps, { activityId }), retryReport(deps, { activityId })]);
+    const episode = state === "missing" ? 1 : 2;
+    expect(starts).toEqual([episode]);
+    expect(results).toContain("started");
+    expect(results).toContain("generating");
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: episode, failure_code: null });
+  });
+
   it("allows another retry after Workflow creation fails on both initial launch and retry", async () => {
     const activityId = await finishedActivity("啟動失敗");
     const starts: number[] = [];
