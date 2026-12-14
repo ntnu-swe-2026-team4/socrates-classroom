@@ -13,13 +13,20 @@ export interface EvalTarget {
 
 const KNOWN_EFFORTS: readonly ThinkingLevel[] = ["low", "medium", "high", "max"];
 
-function effortListOf(raw: string | undefined): ThinkingLevel[] {
+const DEFAULT_EFFORTS: readonly ThinkingLevel[] = ["low", "high"];
+const JUDGE_EFFORT_DEFAULT: ThinkingLevel = "high";
+
+function effortListOf(raw: string | undefined, fallback: readonly ThinkingLevel[]): ThinkingLevel[] {
   const known = new Set<string>(KNOWN_EFFORTS);
-  const efforts = (raw ?? "low,high")
+  const efforts = (raw ?? fallback.join(","))
     .split(",")
     .map((effort) => effort.trim())
     .filter((effort): effort is ThinkingLevel => known.has(effort));
-  return efforts.length > 0 ? efforts : ["low", "high"];
+  return efforts.length > 0 ? efforts : [...fallback];
+}
+
+function judgeEffortOf(raw: string | undefined): ThinkingLevel {
+  return effortListOf(raw, [JUDGE_EFFORT_DEFAULT]).at(0) ?? JUDGE_EFFORT_DEFAULT;
 }
 
 function integerOf(raw: string | undefined, fallback: number): number {
@@ -41,10 +48,10 @@ export function targetFromEnv(env: Record<string, string | undefined> = process.
     providerId,
     modelId,
     apiKey: apiKey.trim(),
-    efforts: effortListOf(env.EVAL_EFFORTS),
+    efforts: effortListOf(env.EVAL_EFFORTS, DEFAULT_EFFORTS),
     repeats: integerOf(env.EVAL_REPEATS, 3),
     suites: (env.EVAL_SUITES?.trim() || "report,socrates").split(",").map((suite) => suite.trim()),
-    judgeEffort: effortListOf(env.EVAL_JUDGE_EFFORT)[0] ?? "high",
+    judgeEffort: judgeEffortOf(env.EVAL_JUDGE_EFFORT),
   };
 }
 
