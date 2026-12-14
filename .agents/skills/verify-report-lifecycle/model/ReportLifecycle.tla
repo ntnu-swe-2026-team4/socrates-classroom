@@ -2,12 +2,15 @@
 (***************************************************************************)
 (* Model of the ReportWorkflow episode-CAS lifecycle for one activity.     *)
 (*                                                                         *)
-(* Modeled from origin/main @ 4a3a2e20a:                                   *)
+(* Modeled from feat/correct-repo-ratchets @ 7e5353dd (fix landed at        *)
+(* 8935acf8e):                                                             *)
 (*   packages/classroom/src/report-launch.ts     startReport               *)
 (*     - beginReportRun: atomic upsert, status='pending', episode+1,       *)
 (*       guarded by WHERE reports.status <> 'ready'                        *)
 (*     - previous.terminate() awaited, errors swallowed (catch {})         *)
-(*     - REPORT_WORKFLOW.create(): may throw; NO compensation if it does   *)
+(*     - REPORT_WORKFLOW.create() inside try: on throw, failPendingReport  *)
+(*       compensates (CAS write status='failed' at the new episode) and    *)
+(*       the error rethrows                                                *)
 (*   packages/classroom/src/report-workflow.ts   ReportWorkflow.run        *)
 (*     - verify-current: assertCurrentRun throws report_run_superseded     *)
 (*       when row.run_episode > episode                                    *)
@@ -59,17 +62,18 @@ TypeOK ==
 (* beginReportRun upsert: only when status <> 'ready' (WHERE clause);      *)
 (* sets 'pending' and bumps run_episode atomically.                        *)
 (* previous.terminate() may succeed or fail with a swallowed error.        *)
-(* REPORT_WORKFLOW.create() may succeed or throw; nothing compensates a    *)
-(* failure, so the row stays 'pending' with no workflow.                   *)
+(* REPORT_WORKFLOW.create() may succeed or throw; a throw is compensated   *)
+(* by failPendingReport (terminal 'failed' write at the new episode) and   *)
+(* rethrown, so the row never stays 'pending' without a workflow.          *)
 (***************************************************************************)
 TeacherFinish(killOk, createOk) ==
   /\ status # "ready"
   /\ episode < MaxEpisodes
   /\ episode' = episode + 1
-  /\ status' = "pending"
+  /\ status' = IF createOk THEN "pending" ELSE "failed"
   /\ writerEp' = episode + 1
   /\ readyEp' = readyEp
-  /\ termWrites' = termWrites
+  /\ termWrites' = termWrites + (IF createOk THEN 0 ELSE 1)
   /\ wfAlive' =
        ((IF killOk THEN wfAlive ELSE wfAlive \ {episode}) \ {episode + 1})
          \cup (IF createOk THEN {episode + 1} ELSE {})
@@ -118,9 +122,10 @@ WfSuperseded(e) ==
   /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites>>
 
 (***************************************************************************)
-(* End-state no-op so a completed lifecycle is not reported as deadlock.   *)
-(* NoRetry is the honest stuck state: the row is pending, no workflow is   *)
-(* alive, and nothing in the product retries or compensates.               *)
+(* End-state no-ops so completed lifecycles are not reported as deadlock.  *)
+(* NoRetry is unreachable since the create-failure compensation landed     *)
+(* (8935acf8e): a 'pending' row always has a live workflow. It stays as a  *)
+(* guard for future model edits.                                           *)
 (***************************************************************************)
 Done ==
   /\ status \in Terminal

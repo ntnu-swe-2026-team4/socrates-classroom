@@ -12,7 +12,7 @@ const LABELS = {
 const wfPhase = (v) => (v.wfAlive.includes(v.episode) ? "Current run live" : "No live run");
 
 export const state = (v) => ({
-  Report: v.status === "pending" && v.episode >= 3 ? "Report queued, no retries left" : (LABELS[v.status] ?? v.status),
+  Report: LABELS[v.status] ?? v.status,
   Workflow: wfPhase(v),
 });
 
