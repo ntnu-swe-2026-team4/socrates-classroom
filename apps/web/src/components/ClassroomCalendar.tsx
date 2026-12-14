@@ -194,7 +194,7 @@ export function ClassroomCalendar({
                 </span>
               ))}
             </div>
-            <div className="-mr-px -mb-px grid grid-cols-7">
+            <div className="-mr-0.25 -mb-0.25 grid grid-cols-7">
               {visibleDays.map((day) => {
                 const key = dayKey(day);
                 if (!weekly && day.getMonth() !== month) {

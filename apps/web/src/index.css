@@ -22,7 +22,16 @@
   --font-serif:
     "Iowan Old Style", "Songti TC", "Noto Serif TC Variable", "Noto Serif TC", Georgia, "Times New Roman", serif;
 
-  --spacing-topbar: 6rem;
+  --spacing: 0.25rem;
+  --spacing-scene-walk: clamp(120px, 22vh, 260px);
+  --spacing-scene-feet: clamp(190px, 30vh, 340px);
+  --spacing-scene-agora: clamp(170px, 28vh, 340px);
+  --spacing-scene-ink: clamp(44px, 12vw, 150px);
+  --spacing-scene-ink-overlap: clamp(84px, 19vw, 230px);
+  --spacing-scene-ink-after: clamp(170px, 30vw, 420px);
+  --spacing-scene-crowd: clamp(110px, 18vh, 220px);
+  --spacing-scene-hold: clamp(220px, 40vh, 460px);
+  --spacing-scene-end: clamp(140px, 24vh, 280px);
 
   --color-paper: #ffffff;
   --color-card: #faf9f6;
@@ -253,7 +262,7 @@ body {
   display: inline-block;
   width: 0.45em;
   height: 1.05em;
-  margin-left: 2px;
+  margin-left: calc(var(--spacing) * 0.5);
   vertical-align: -0.18em;
   background: var(--color-ember);
 }

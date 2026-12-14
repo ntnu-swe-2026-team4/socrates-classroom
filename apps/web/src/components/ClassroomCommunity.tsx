@@ -277,7 +277,7 @@ function Post({
       <div
         id={repliesId}
         hidden={!open}
-        className="ml-[17.5px] min-w-0 border-l border-line-strong pl-[18px] sm:pl-[30px]"
+        className="ml-[calc(var(--spacing)*4.375)] min-w-0 border-l border-line-strong pl-4.5 sm:pl-7.5"
       >
         {open && (
           <Replies

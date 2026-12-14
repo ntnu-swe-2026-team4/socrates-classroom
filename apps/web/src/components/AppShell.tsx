@@ -108,7 +108,7 @@ const VERIFICATION_EXEMPT = /^\/(verify-email|forgot-password|reset-password)\/?
 
 const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const NAV_BTN = cn(
-  "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-[9px] text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
+  "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-2.25 text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
 const NAV_ACTIVE =
@@ -466,7 +466,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           aria-expanded={account.open}
           data-tour="account"
           className={cn(
-            "flex w-full shrink-0 cursor-pointer flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
+            "flex w-full shrink-0 cursor-pointer flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
             RAIL_FOCUS,
           )}
         >
@@ -492,7 +492,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             to="/login"
             data-rail="login"
             className={cn(
-              "flex w-full shrink-0 flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-2 text-ht-ink transition-colors hover:bg-ht-hover",
+              "flex w-full shrink-0 flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-2 text-ht-ink transition-colors hover:bg-ht-hover",
               RAIL_FOCUS,
             )}
           >
