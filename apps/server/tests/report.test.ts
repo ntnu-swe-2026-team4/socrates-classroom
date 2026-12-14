@@ -994,7 +994,7 @@ describe("report retry (#672)", () => {
         headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
       }),
     ]);
-    expect([first.status, second.status].toSorted((a, b) => a - b)).toEqual([200, 202]);
+    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 202]);
     const startedRes = first.status === 202 ? first : second;
     expect(await startedRes.json()).toEqual({ status: "started" });
     expect(startedRes.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
