@@ -36,7 +36,7 @@ openssl rand -base64 32     # 貼進 .env.local 的 AUTH_SECRET=
 | `pnpm dev`        | 單一全端 dev server（SPA HMR + Worker + 本地 D1，`:5173`）                                               |
 | `pnpm test:unit`  | 7 個 packages 的純 Node 單測（turbo，秒級、不啟動 workerd；單包用 `pnpm --filter @socrates/<pkg> test`） |
 | `pnpm test`       | 全測試圖經 Turborepo（packages 單測 + server 真 workerd/D1/DO + web jsdom；mock provider）               |
-| `pnpm typecheck`  | 全 workspace TypeScript 檢查（turbo，含 server build:types）                                             |
+| `pnpm typecheck`  | 全 workspace TypeScript 檢查（turbo）                                                                    |
 | `pnpm lint`       | Biome 檢查（`pnpm format` 自動修）                                                                       |
 | `pnpm docs:check` | 文件樹一致性檢核（SSOT map、內部連結／anchor、舊路徑禁令、`AGENTS.md` 純英文）                           |
 | `pnpm migrate`    | 套用本地 D1 migrations                                                                                   |
@@ -85,7 +85,7 @@ pnpm seed
 
 ### `ENVIRONMENT` binding
 
-`/dev/accounts` 與 `/api/dev/*` **只在 `ENVIRONMENT=dev` 時存在**，其餘環境一律 404（`apps/server/src/routes/dev.ts` 的 `isDev` 逐一閘門）。`cloudflare.config.ts` 的預設：`pnpm dev` = `dev`、build/deploy = `production`；`.env.local` 可覆寫（空值視同未設）。因此 production dry-run（`cf build`）可用來確認 dev 端點不存在。
+`/dev/accounts` 與 `/api/dev/*` **只在 `ENVIRONMENT=dev` 時存在**，其餘環境一律 404（dev 契約 handler 的 `isDev` 逐一閘門）。`cloudflare.config.ts` 的預設：`pnpm dev` = `dev`、build/deploy = `production`；`.env.local` 可覆寫（空值視同未設）。因此 production dry-run（`cf build`）可用來確認 dev 端點不存在。
 
 ## 對話功能（LLM）在本地
 
@@ -102,7 +102,7 @@ pnpm seed
 
 ### 語音功能（TTS/STT）在本地
 
-- **mock（預設）**：TTS 回本地合成音檔、STT 回固定 transcript（`packages/dialogue/src/routes/voice.ts`）——離線可測 UI 接線，非真語音
+- **mock（預設）**：TTS 回本地合成音檔、STT 回固定 transcript（`packages/dialogue/src/orpc/voice.ts`）——離線可測 UI 接線，非真語音
 - **真語音（`CF_REMOTE_AI=true`＋非 mock `LLM_PROVIDER`）**：TTS／STT 都從 unified billing credits 扣款（模型與費率見 providers.md §4）——帳號缺 Workers Paid 或 credits 為零時固定 502（前端「語音播放失敗」／「語音輸入失敗」）；`CF_REMOTE_AI=true` 只保證免費對話成員，不涵蓋語音
 
 ## 常見問題

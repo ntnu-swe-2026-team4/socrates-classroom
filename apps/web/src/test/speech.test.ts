@@ -3,10 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const tts = vi.hoisted(() =>
   vi.fn<(text: string, onAmplitude: (value: number) => void, signal?: AbortSignal) => Promise<void>>(),
 );
-vi.mock("@/api", () => ({
-  api: {
-    tts: (text: string, onAmplitude: (value: number) => void, signal?: AbortSignal) => tts(text, onAmplitude, signal),
-  },
+vi.mock("@/api/voice", () => ({
+  tts: (text: string, onAmplitude: (value: number) => void, signal?: AbortSignal) => tts(text, onAmplitude, signal),
+  stt: vi.fn(async () => ({ text: "" })),
 }));
 
 import { TTS_MAX_CHARS } from "@socrates/contract";

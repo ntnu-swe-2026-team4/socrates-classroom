@@ -12,11 +12,25 @@ const calls = vi.hoisted(() => ({
   logout: vi.fn().mockResolvedValue(undefined),
   navigate: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("@/api", () => ({
-  api: {
-    me: vi.fn().mockResolvedValue({ id: "teacher-1", isAdmin: false, name: "Teacher" }),
-    logout: calls.logout,
-  },
+vi.mock("@/api/client", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/api/client")>();
+  const meProxy = new Proxy(real.client.me, {
+    get(target, prop) {
+      if (prop === "get") return vi.fn().mockResolvedValue({ id: "teacher-1", isAdmin: false, name: "Teacher" });
+      return Reflect.get(target, prop);
+    },
+  });
+  const clientProxy = new Proxy(real.client, {
+    get(target, prop) {
+      if (prop === "me") return meProxy;
+      return Reflect.get(target, prop);
+    },
+  });
+  return { ...real, client: clientProxy };
+});
+vi.mock("@/api/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/session")>()),
+  logout: calls.logout,
 }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,

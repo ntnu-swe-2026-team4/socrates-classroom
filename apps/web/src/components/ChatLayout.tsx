@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { flushSync } from "react-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DotField } from "@/components/DotField";
-import { cn, trapDialogFocus } from "@/components/ui";
+import { cn, trapDialogFocus, Truncate } from "@/components/ui";
 import { usePreferenceFlag } from "@/lib/preferences";
 import { useMediaQuery } from "@/hooks/useSubscription";
 import { useT } from "@/i18n";
@@ -138,13 +138,15 @@ export function SidebarHeader({
   actions,
   className,
 }: {
-  title: ReactNode;
+  title: string;
   actions?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("flex h-14 shrink-0 items-center gap-1 border-b border-line pr-2 pl-3", className)}>
-      <h2 className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{title}</h2>
+      <h2 className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">
+        <Truncate text={title} kind="title" />
+      </h2>
       {actions}
       <SidebarToggle placement="sidebar" />
     </div>
@@ -158,8 +160,8 @@ export function SidebarItem({
   children,
 }: {
   active?: boolean;
-  title: ReactNode;
-  meta?: ReactNode;
+  title: string;
+  meta?: string;
   children?: ReactNode;
 }) {
   return (
@@ -170,8 +172,14 @@ export function SidebarItem({
       )}
     >
       <div className="min-w-0 flex-1 py-2 pl-2.5">
-        <div className="truncate text-[13.5px]">{title}</div>
-        {meta && <div className="truncate text-[11.5px] text-ink-faint">{meta}</div>}
+        <div className="truncate text-[13.5px]">
+          <Truncate text={title} kind="title" />
+        </div>
+        {meta && (
+          <div className="truncate text-[11.5px] text-ink-faint">
+            <Truncate text={meta} kind="body" />
+          </div>
+        )}
       </div>
       {children}
     </div>

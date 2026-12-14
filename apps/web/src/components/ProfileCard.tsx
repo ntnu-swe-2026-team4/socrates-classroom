@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ImageUp, Trash2 } from "lucide-react";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
-import { api } from "@/api";
+import { client } from "@/api";
 import { Button, Card, Field, Initial, Input, cn } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n";
 import {
@@ -129,11 +129,11 @@ export function ProfileCard() {
     setError(false);
     try {
       if (chosen?.blob) {
-        await api.uploadAvatar(chosen.blob);
+        await client.me.avatar.upload(new File([chosen.blob], "avatar.jpg", { type: "image/jpeg" }));
       } else if (!chosen && profile.image) {
-        await api.deleteAvatar();
+        await client.me.avatar.remove();
       }
-      await api.updateMe({ name: trimmed, avatar: chosen ? undefined : `color:${avatar}` });
+      await client.me.update({ name: trimmed, avatar: chosen ? undefined : `color:${avatar}` });
       await queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey });
       await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
       setName(trimmed);

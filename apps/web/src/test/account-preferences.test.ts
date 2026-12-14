@@ -5,7 +5,10 @@ const calls = vi.hoisted(() => ({
   update: vi.fn(async (_patch: PreferencesPatch) => ({})),
 }));
 
-vi.mock("@/api", () => ({ api: { updatePreferences: calls.update } }));
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  client: { me: { preferences: { update: calls.update } } },
+}));
 
 async function load() {
   vi.resetModules();

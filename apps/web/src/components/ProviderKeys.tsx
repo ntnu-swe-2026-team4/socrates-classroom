@@ -3,8 +3,8 @@ import { keyProviderModelsOptions, keyProvidersOptions, teacherKeysOptions } fro
 import type { TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { api } from "@/api";
-import { Card, cn, ConfirmDialog, POPUP_SURFACE } from "@/components/ui";
+import { client } from "@/api";
+import { Card, cn, ConfirmDialog, POPUP_SURFACE, Truncate } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useT } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
@@ -54,7 +54,7 @@ export function ProviderKeys() {
   const sort = useSortableOrder({
     ids: list.map((entry) => entry.provider),
     save: async (providers) => {
-      await api.orderTeacherKeys(providers);
+      await client.teacherKeys.order({ providers });
       await refresh();
     },
     onError: setError,
@@ -183,7 +183,7 @@ function ProviderSheet({
     setBusy(true);
     setError(null);
     try {
-      await api.putTeacherKey(picked, key);
+      await client.teacherKeys.upsert({ provider: picked, key });
       onSaved(picked);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -235,7 +235,7 @@ function ProviderSheet({
               </button>
               <ProviderIcon id={picked} className="h-6 w-6" />
               <h3 className="min-w-0 truncate font-serif text-[15px] text-ink">
-                {providers.find((entry) => entry.id === picked)?.name ?? picked}
+                <Truncate text={providers.find((entry) => entry.id === picked)?.name ?? picked} kind="title" />
               </h3>
             </>
           ) : (
@@ -327,7 +327,7 @@ function ProviderSheet({
                         >
                           <ProviderIcon id={entry.id} className="h-6 w-6 shrink-0" />
                           <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
-                            {entry.name}
+                            <Truncate text={entry.name} kind="title" />
                           </span>
                           {added ? (
                             <span title={t("settings_keys_added")} className="text-[14px] text-moss" aria-hidden>
@@ -438,7 +438,7 @@ function ProviderEditor({
   const sort = useSortableOrder({
     ids: entry.models.map((modelRow) => modelRow.model),
     save: async (models) => {
-      await api.orderTeacherKeyModels(entry.provider, models);
+      await client.teacherKeys.providerModelsOrder({ provider: entry.provider, models });
       await refresh();
     },
     onError,
@@ -470,7 +470,7 @@ function ProviderEditor({
 
   const addModel = (model: string) =>
     run(async () => {
-      await api.putTeacherKeyModel(entry.provider, model);
+      await client.teacherKeys.modelUpsert({ provider: entry.provider, model });
       setSearch("");
     });
 
@@ -483,9 +483,9 @@ function ProviderEditor({
           setLimitError(true);
           return;
         }
-        await api.putTeacherKeyModel(entry.provider, model, maxConcurrency);
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency });
       } else {
-        await api.putTeacherKeyModel(entry.provider, model, null);
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency: null });
       }
       setLimitError(false);
       setEditingLimit(null);
@@ -501,9 +501,9 @@ function ProviderEditor({
           setProviderLimitError(true);
           return;
         }
-        await api.putTeacherKeyProviderLimit(entry.provider, maxConcurrency);
+        await client.teacherKeys.upsert({ provider: entry.provider, maxConcurrency });
       } else {
-        await api.putTeacherKeyProviderLimit(entry.provider, null);
+        await client.teacherKeys.upsert({ provider: entry.provider, maxConcurrency: null });
       }
       setProviderLimitError(false);
       setEditingProviderLimit(false);
@@ -519,9 +519,9 @@ function ProviderEditor({
           setQuotaError(true);
           return;
         }
-        await api.putTeacherKeyMonthlyQuota(entry.provider, monthlyQuotaUsd);
+        await client.teacherKeys.upsert({ provider: entry.provider, monthlyQuotaUsd });
       } else {
-        await api.putTeacherKeyMonthlyQuota(entry.provider, null);
+        await client.teacherKeys.upsert({ provider: entry.provider, monthlyQuotaUsd: null });
       }
       setQuotaError(false);
       setEditingQuota(false);
@@ -531,7 +531,7 @@ function ProviderEditor({
   const replaceKey = () =>
     run(async () => {
       if (!keyDraft) return;
-      await api.putTeacherKey(entry.provider, keyDraft);
+      await client.teacherKeys.upsert({ provider: entry.provider, key: keyDraft });
       setKeyDraft("");
     });
 
@@ -543,8 +543,9 @@ function ProviderEditor({
     run(async () => {
       const target = confirmTarget;
       setConfirmTarget(null);
-      if (target?.kind === "provider") await api.deleteTeacherKey(entry.provider);
-      else if (target?.kind === "model") await api.deleteTeacherKeyModel(entry.provider, target.model);
+      if (target?.kind === "provider") await client.teacherKeys.remove({ provider: entry.provider });
+      else if (target?.kind === "model")
+        await client.teacherKeys.modelRemove({ provider: entry.provider, model: target.model });
     });
 
   return (
@@ -568,7 +569,9 @@ function ProviderEditor({
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">{modelRow.model}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
+                <Truncate text={modelRow.model} kind="title" />
+              </span>
               {editingLimit === modelRow.model ? (
                 <span className="flex items-center gap-1">
                   <input

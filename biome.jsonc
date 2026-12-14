@@ -21,8 +21,8 @@
       "!.agents",
       "!.claude",
       "!.playwright-cli",
-      "!packages/classroom/src/prompts/*.md",
-      "!packages/dialogue/src/prompts/*.md"
+      "!packages/classroom/src/prompts/**/*.md",
+      "!packages/dialogue/src/prompts/**/*.md"
     ]
   },
   "formatter": {
@@ -126,7 +126,7 @@
                       "**/packages/classroom/**",
                       "**/packages/dialogue/**"
                     ],
-                    "message": "the frontend contract channel is @socrates/contract and @server/* (dist/types) only — never import backend packages or server source (R6)"
+                    "message": "the frontend contract channel is @socrates/contract only — never import backend packages or server source (R6)"
                   }
                 ]
               }
@@ -210,7 +210,6 @@
         "packages/dialogue/test/**",
         "packages/agent/test/profiles.test.ts",
         "packages/gateway/test/ai-run.test.ts",
-        "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
         "apps/server/tests/helpers.ts",

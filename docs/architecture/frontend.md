@@ -96,13 +96,13 @@ Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5
 | Server state | **TanStack Query**                                                             | 5.104.5（2026-10-19）                                        | route loader + `ensureQueryData` 沿用現有模式                         |
 | Components   | 手寫 primitives（`components/ui.tsx`，cva＋tailwind-merge）                    | —                                                            | 無第三方元件庫依賴；shadcn 目錄已隨 v3 退役                           |
 | Styling      | Tailwind CSS 4                                                                 | 既有                                                         | `@tailwindcss/vite` 已在用                                            |
-| API client   | **Hono RPC `hc<RpcApi>`**                                                      | hono 4.13.16                                                 | client ~2KB＝typed fetch；見 §4                                       |
+| API client   | **oRPC client（`@orpc/openapi-client`）**                                      | 1.17.3                                                       | client 由 contract 推導（typed fetch）；見 §4                         |
 | i18n         | 手寫 typed dictionary（`Record<MessageKey,string>`＋`useT()`）                 | —                                                            | in-place 語言切換（不換頁、保留 React state）已實測；三語編譯期完整性 |
 | 動畫         | three.js（頭像）、sprite sheet `<canvas>` 播放器（rAF 共用 `createFrameLoop`） | 既有                                                         | #83 明訂不從頭重做動畫；lottie-web 已隨故事頁 sprite 化移除           |
 
 資產管線：頭像模型以 gltfpack 壓縮——`npx gltfpack -i src/lib/socrates/socrates.glb -o out.glb -cc -kn -vp 16 -vn 16 -vt 16 -vc 16`（7.9MB → 1.8MB，2026-11-05）；`scene.ts` 掛 `MeshoptDecoder` 解壓。每次更新模型後重跑，並驗證 `targetNames`（41 個 viseme／blink／brow morphs）與嘴型動畫存活。landing 故事頁（`src/routes/index.tsx`）以預渲染 WebP sprite sheets（`public/story/`）於 `<canvas>` 播放，更換素材時須同步 bump `ASSET_VERSION`。
 
-不採用：tRPC（非 REST、client ~12KB）；oRPC（typed SSE／OpenAPI 為優勢，待對外 API 需求再評）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA＋Hono 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
+不採用：tRPC（非 REST、client ~12KB）；Hono RPC `hc`（server shell 已於 #730 全數改為 oRPC contract-first，單留一個 client 通道反而分叉）；Elysia（Bun-locked，Workers 不可用）；TanStack Start（1.0 於 2026-10-13，SPA 對 single-Worker 部署更合）；Paraglide JS 3（官方明文 in-place locale transition preserving React state 屬「評估 runtime 替代品」的形狀——本產品核心互動為對話中切語言，2026-11-05 查證 paraglidejs.com/react）。
 
 PDF export 使用 dynamic import 載入 pdfmake，字型僅在匯出時下載，以 [Vite asset URL import](https://vite.dev/guide/assets.html#importing-asset-as-url) 產生含 content hash 的 `/assets/` URL，沿用 `_headers` 的一年 `immutable` cache。正文、姓名、議題、軸名稱與 SVG labels 一律使用 Noto Sans TC Regular 400；固定的多語標題與標籤使用 Noto Serif TC SemiBold 600，呼應頁面的 serif 標題。兩份都是保留 upstream 完整 cmap 的 static WOFF，不以 UI 字串 subset 裁掉使用者文字所需的字元，也不以同一份 variable font 假冒不同字重。
 
@@ -124,18 +124,18 @@ PDF 採 A4、獨立於螢幕主題的淺色列印配色，從 `index.css` 的 co
 ```mermaid
 flowchart LR
     CONTRACT["packages/contract（Zod schema + 報告型別 + WS 協定）"]
-    SERVER["apps/server/src/rpc.ts（export type RpcApi）"]
-    WEB["apps/web/src/api（hc&lt;RpcApi&gt; + WS client）"]
-    CONTRACT --> SERVER
+    ORPC["packages/contract/src/orpc（oRPC contract + RestContext）"]
+    WEB["apps/web/src/api（oRPC client + WS client）"]
+    CONTRACT --> ORPC
     CONTRACT --> WEB
-    SERVER -. "dist/types（import type）" .-> WEB
+    ORPC --> WEB
 ```
 
 7-package 垂直邊界（#498 修訂，#527 拍板）：`contract ← lib（kernel 原語）← gateway（模型閘道）← { auth, agent（pi runtime）← { classroom, dialogue } }`，`apps/server` 為唯一 composition root。
 
-- 單一 transport 通道（#264）：所有 method 走 `hc<RpcApi>`＋`unwrap`——param 路由的 request 驗證在 server 端為 `zValidator`（envelope 同 `fail(422, "validation")`），手寫 `raw()` fetch 已移除
-- RPC：web 只 `import type`（零 runtime 依賴），契約變更於編譯期反映
-- `.d.ts` precompile：server 先編型別宣告供 web 消費（Hono 官方 monorepo 建議，控制 tsc／IDE 推導成本）
+- 單一 transport 通道（#264，#730 修訂）：所有 method 走 oRPC client（`OpenAPILink` 指向同源 `/api`）＋`unwrap`——request 驗證由 oRPC contract schema 在 server 端執行（envelope 同 `fail(422, "validation")`），手寫 `raw()` fetch 已移除
+- RPC：web 只 `import type` contract 物件（零 runtime 依賴於 server 套件），契約變更於編譯期反映；client 於 runtime 由 contract 推導
+- 語言覆寫：per-call `context.lang` 經 link 的 `headers` callback 轉成 `Accept-Language`（取代舊 query string `lang` 參數）
 - **對話不走 RPC**：WebSocket `/agents/chat/:name`（R7）；訊息型別由 `packages/contract/src/ws.ts` 定義、transport parser 與 mechanics 見 `packages/dialogue/src/ws/protocol.ts` 和 [`pi-durable.md`](./pi-durable.md)；客戶端以 `applyImmutable` 套用 chord ops
 - Auth：cookie `credentials: "include"`；`Accept-Language`
 - Mock：server 端 `LLM_PROVIDER=mock`（faux provider）；web 端無 client-side mock 模式
@@ -171,6 +171,7 @@ flowchart LR
 
 - 起底：shadcn chat primitives（MessageScroller／Message／Bubble）或 assistant-ui primitives；AI Elements 已併入 shadcn（2026-11-04 查證），不基於它新建
 - Motion 預算＝單次 message entrance＋caret＋頭像持續動畫，此外不加；全面 `prefers-reduced-motion`；View Transitions（92.9% 支援）不用於 LCP 敏感路由
+- 單行文字省略一律經 `Truncate`（`components/ui.tsx`，邏輯在 `lib/ellipsis.ts`），呼叫端保留 `truncate` class 負責版面、以 `kind` 區分 `title` 與 `body`。第一優先為 middle ellipsis（保留首尾）；首尾任一側少於 `ELLIPSIS_MIN_SIDE` 個 grapheme 時改用 fallback：`title` 省略後段、`body` 省略前段；`body` 的最後一個詞（以 `Intl.Segmenter` word granularity 判定）也放不下時，改為對該詞省略後段。CSS `text-overflow` 沒有 middle 值（2026-12-13 查證），寬度以 `ResizeObserver`＋`OffscreenCanvas` `measureText` 量測、以實際 DOM 寬度校正比例；完整原文保留在 DOM（`opacity-0`）供 screen reader、選取與 `title` tooltip 使用。原生 `<select>` 與含 rich content 的片段不適用，維持 CSS 省略
 
 ### 避免
 

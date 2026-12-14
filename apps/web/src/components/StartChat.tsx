@@ -2,10 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Keyboard, Mic } from "lucide-react";
-import { api } from "@/api";
+import { client } from "@/api";
 import { soloThreadOptions, soloThreadsOptions } from "@/api/queries";
 import { HoldToTalkButton, VOICE_ERROR_KEY, VOICE_HINT_KEY, VoicePreview } from "@/components/DialogueView";
-import { Spinner } from "@/components/ui";
+import { Spinner, Truncate } from "@/components/ui";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useT, type MessageKey } from "@/i18n";
 import type { SoloThread } from "@socrates/contract";
@@ -23,7 +23,7 @@ export function StartChat({ userId }: { userId: string }) {
   const [voiceMode, setVoiceMode] = useState(false);
   const start = useMutation({
     mutationFn: ({ question }: { question: string; voiceMode: boolean }) =>
-      api.createSoloThread({ title: question.replace(/\s+/g, " ").slice(0, 120) }),
+      client.solo.threads.create({ title: question.replace(/\s+/g, " ").slice(0, 120) }),
     onSuccess: async (chat, { question, voiceMode }) => {
       const list = soloThreadsOptions(userId);
       await queryClient.cancelQueries({ queryKey: list.queryKey, exact: true });
@@ -111,7 +111,9 @@ export function StartChat({ userId }: { userId: string }) {
               className="block w-full resize-none bg-transparent px-3 pt-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-soft"
             />
             <div className="flex items-center justify-between gap-2 px-2 pb-2">
-              <span className="truncate pl-1 text-[11.5px] text-ink-soft">{t("chat_start_hint")}</span>
+              <span className="truncate pl-1 text-[11.5px] text-ink-soft">
+                <Truncate text={t("chat_start_hint")} kind="body" />
+              </span>
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
@@ -143,7 +145,7 @@ export function StartChat({ userId }: { userId: string }) {
       <VoicePreview text={voice.preview} />
       {voice.error && (
         <p role="alert" className="truncate rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag">
-          {t(VOICE_ERROR_KEY[voice.error])}
+          <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
         </p>
       )}
       {start.isError && (

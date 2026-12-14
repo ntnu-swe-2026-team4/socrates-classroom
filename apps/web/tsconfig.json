@@ -16,8 +16,7 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client"],
     "paths": {
-      "@/*": ["./src/*"],
-      "@server/*": ["../server/dist/types/apps/server/src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src", "dev", "vite.config.ts"]

@@ -25,7 +25,7 @@ import {
   usageSeriesOptions,
   usageTotalsOptions,
 } from "@/api/queries";
-import { Card, Segmented, cn } from "@/components/ui";
+import { Card, Segmented, cn, Truncate } from "@/components/ui";
 import { type Translate, useI18n, useT } from "@/i18n";
 
 const BUCKET_MS: Record<UsageBucket, number> = {
@@ -373,7 +373,9 @@ export function UsageObservation({ variant }: UsageObservationProps) {
                     })}
                   </span>
                   <span className="font-medium text-ink">{item.provider}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink-soft">{item.model}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink-soft">
+                    <Truncate text={item.model} kind="title" />
+                  </span>
                   {admin && (
                     <span className="rounded-sm bg-paper-deep px-1.5 py-0.5 text-[11px] text-ink-faint">
                       {detailOwnerLabel(item, t)}
@@ -429,7 +431,10 @@ export function UsageObservation({ variant }: UsageObservationProps) {
                 <li key={item.key} className="text-[12px]">
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0 truncate font-medium text-ink">
-                      {activeDimension === "credential" ? credentialLabel(item, t) : item.key}
+                      <Truncate
+                        text={activeDimension === "credential" ? credentialLabel(item, t) : item.key}
+                        kind="title"
+                      />
                     </span>
                     <span className="shrink-0 font-mono text-ink-faint">
                       {item.totalTokens.toLocaleString()} tok · {item.requests} req · {formatUsd(item.costUsd)} ·{" "}

@@ -3,14 +3,14 @@ import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOverview, AdminUser } from "@socrates/contract";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
 import { NotificationComposer } from "@/components/Notifications";
-import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn, Truncate } from "@/components/ui";
 import { ADMIN_SECTIONS, type AdminTab } from "@/lib/adminSections";
 import { useFormatDate, useT } from "@/i18n";
 
@@ -117,7 +117,7 @@ function Users() {
   };
 
   const create = useMutation({
-    mutationFn: () => api.createAdminUser({ name: name.trim(), email: email.trim(), password }),
+    mutationFn: () => client.platform.users.create({ name: name.trim(), email: email.trim(), password }),
     onSuccess: async (user) => {
       setCreated(user.name);
       setName("");
@@ -128,7 +128,8 @@ function Users() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { disabled?: boolean } }) => api.updateAdminUser(id, input),
+    mutationFn: ({ id, input }: { id: string; input: { disabled: boolean } }) =>
+      client.platform.users.update({ id, ...input }),
     onSuccess: async () => {
       setDisabling(null);
       await invalidate();
@@ -250,7 +251,9 @@ function UserRow({
             {user.isAdmin && <Badge tone="ember">{t("admin_badge_admin")}</Badge>}
             {user.disabled && <Badge tone="flag">{t("admin_badge_disabled")}</Badge>}
           </div>
-          <p className="mt-0.5 truncate text-xs text-ink-faint">{user.email ?? "—"}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-faint">
+            <Truncate text={user.email ?? "—"} kind="body" />
+          </p>
           <p className="text-[11.5px] text-ink-faint">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
         </div>
         <div className="flex flex-wrap gap-2">

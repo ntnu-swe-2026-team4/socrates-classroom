@@ -7,10 +7,10 @@ import { flushSync } from "react-dom";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, X } from "lucide-react";
-import { api, ApiError, type User } from "@/api";
+import { ApiError, login, signup, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
-import { cn, Spinner } from "@/components/ui";
+import { cn, Spinner, Truncate } from "@/components/ui";
 import { locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
@@ -104,7 +104,6 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
   };
   return (
     <>
-      <span aria-hidden className="size-10 shrink-0 lg:hidden" />
       <button
         type="button"
         aria-hidden
@@ -156,7 +155,7 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
             className="flex h-full flex-col transition-opacity delay-200 duration-200 ease-[cubic-bezier(0.45,0,0.55,1)] starting:opacity-0 motion-reduce:transition-none"
           >
             <h2 className="flex h-[37px] shrink-0 items-center border-b-2 border-dotted border-comic-ink px-3.5 pr-12 font-dot text-[13px]">
-              {label}
+              <Truncate text={label} kind="title" className="min-w-0" />
             </h2>
             {items.length ? (
               <ul className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2 text-[13px]">
@@ -186,10 +185,15 @@ function NoticeBar({ open, onToggle }: NoticeToggle) {
   return (
     <div className={cn(BOX, "flex min-h-0 flex-col bg-comic-paper text-[12.5px]", !latest && "max-lg:hidden")}>
       <div className="flex shrink-0 items-center gap-2.5 px-3.5 py-2.5 max-lg:justify-center">
-        <span className="shrink-0 font-dot">{t("notify_board")} ·</span>
+        <span className={cn("flex shrink-0 font-dot", latest && "max-w-1/3")}>
+          <Truncate text={t("notify_board")} kind="title" className="min-w-0" />
+          <span className="shrink-0 whitespace-pre"> ·</span>
+        </span>
         {latest ? (
           <>
-            <span className="min-w-0 truncate lg:flex-1">{latest.title}</span>
+            <span className="min-w-0 truncate lg:flex-1">
+              <Truncate text={latest.title} kind="title" />
+            </span>
             {items.length > 1 && (
               <button
                 type="button"
@@ -318,16 +322,19 @@ function LoginPage() {
       <StoaField reserve={RIGHT_COLUMN_PX} className="opacity-35 max-lg:hidden" />
 
       <section className="relative flex flex-col gap-6 px-4 pt-6 sm:px-8 lg:gap-10 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
-        <div className="relative flex flex-wrap items-center gap-3">
+        <div className="relative flex flex-wrap items-center gap-3 max-lg:has-[[data-notice-center]]:pr-13">
           <Link
             to="/"
+            aria-label={t("brand_name")}
             title={t("login_back_to_story")}
-            className={cn(BOX, "inline-flex items-center gap-3 bg-comic-paper pr-3.5", FOCUS)}
+            className={cn(BOX, "inline-flex h-10 items-center bg-comic-paper", FOCUS)}
           >
-            <span className="flex size-10 items-center justify-center bg-comic-ink text-[20px] font-bold text-comic-paper">
+            <span className="flex h-full w-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
               {t("app_mark")}
             </span>
-            <span className="text-[13px] font-bold tracking-[0.3em] uppercase">{t("brand_name")}</span>
+            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[376px]:hidden">
+              {t("brand_name")}
+            </span>
           </Link>
           <fieldset className={cn(BOX, "m-0 flex h-10 p-0")}>
             <legend className="sr-only">{t("settings_lang")}</legend>
@@ -339,7 +346,7 @@ function LoginPage() {
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(
-                  "cursor-pointer px-3 text-[12.5px] not-first:border-l-[1.5px] not-first:border-comic-ink",
+                  "cursor-pointer px-3 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
                   locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",
                   FOCUS,
                 )}
@@ -381,8 +388,13 @@ function LoginPage() {
       </section>
 
       <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-5 px-4 py-8 sm:px-8 lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:gap-3 lg:short:py-3 lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
-        <div className={cn(BOX, "flex items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5")}>
-          <div className="min-w-0">
+        <div
+          className={cn(
+            BOX,
+            "flex flex-wrap items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5",
+          )}
+        >
+          <div className="min-w-0 flex-[1_1_7rem]">
             <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
             <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
           </div>
@@ -390,7 +402,7 @@ function LoginPage() {
             to="/try"
             className={cn(
               BOX,
-              "comic-sink shrink-0 bg-vermilion px-4 py-2 text-[13px] font-bold whitespace-nowrap text-comic-paper",
+              "comic-sink min-w-0 bg-vermilion px-4 py-2 text-center text-[13px] font-bold text-comic-paper wrap-anywhere",
               FOCUS,
             )}
           >
@@ -400,8 +412,8 @@ function LoginPage() {
 
         <div className="[perspective:1600px]">
           <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-5 sm:p-7 lg:short:p-5")}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="grid font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="grid min-w-0 font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
                 {(["login", "register"] as const).map((value) => (
                   <span
                     key={value}
@@ -419,7 +431,7 @@ function LoginPage() {
                 onClick={flipMode}
                 className={cn(
                   BOX,
-                  "shrink-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-[13px] whitespace-nowrap hover:bg-ht-accent",
+                  "min-w-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-center text-[13px] wrap-anywhere hover:bg-ht-accent",
                   FOCUS,
                 )}
               >
@@ -436,7 +448,7 @@ function LoginPage() {
                   <>
                     <i aria-hidden className="size-2 shrink-0 rounded-full bg-current" />
                     <span data-provider-label className="min-w-0 truncate">
-                      {label}
+                      <Truncate text={label} kind="body" />
                     </span>
                   </>
                 );
@@ -482,8 +494,8 @@ function LoginPage() {
                 if (!formReady) return;
                 void run(() =>
                   mode === "login"
-                    ? api.login(email.trim(), password)
-                    : api.signup({ name: name.trim(), email: email.trim(), password, tosAccepted: tos }),
+                    ? login(email.trim(), password)
+                    : signup({ name: name.trim(), email: email.trim(), password, tosAccepted: tos }),
                 );
               }}
             >
