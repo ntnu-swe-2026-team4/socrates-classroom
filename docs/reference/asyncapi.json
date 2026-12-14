@@ -744,6 +744,7 @@
                   "internal_error",
                   "ConversationBusy",
                   "ActivityFinished",
+                  "ClassroomMuted",
                   "SubmitForbidden",
                   "no_available_model",
                   "DialogueConcluded",
@@ -1007,7 +1008,7 @@
     }
   },
   "info": {
-    "description": "Generated from the Zod schemas in `packages/contract/src/ws.ts` via Zod 4 `z.toJSONSchema()`. The client connects with subprotocol `socrates.v2`; a mismatch closes the socket with code 4002 (reason `protocol_version_mismatch`). Error codes: ActivityFinished, ConversationBusy, DialogueConcluded, NoConclusionProposal, NothingToFork, SubmitForbidden, UnknownSession, internal_error, invalid_params, no_available_model, protocol_error, unknown_method. FSM, resync, and lifecycle invariants live in `docs/reference/api-contract.md` §6.",
+    "description": "Generated from the Zod schemas in `packages/contract/src/ws.ts` via Zod 4 `z.toJSONSchema()`. The client connects with subprotocol `socrates.v2`; a mismatch closes the socket with code 4002 (reason `protocol_version_mismatch`). Error codes: ActivityFinished, ClassroomMuted, ConversationBusy, DialogueConcluded, NoConclusionProposal, NothingToFork, SubmitForbidden, UnknownSession, internal_error, invalid_params, no_available_model, protocol_error, unknown_method. FSM, resync, and lifecycle invariants live in `docs/reference/api-contract.md` §6.",
     "summary": "Auto-generated structural SSOT for the `socrates.v2` WebSocket dialogue protocol",
     "title": "Socrates Classroom WebSocket Protocol",
     "version": "2.0.0"

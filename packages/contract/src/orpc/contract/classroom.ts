@@ -34,11 +34,19 @@ import {
   TopicSchema,
 } from "../../index";
 import {
+  ActivitySelfMuteSchema,
+  ClassroomMuteCreateInputSchema,
+  ClassroomMuteHistoryQuerySchema,
+  ClassroomMuteSchema,
+  ClassroomMuteTargetsSchema,
+} from "../../index";
+import {
   CalendarEventPageSchema,
   ClassroomInviteCreatedSchema,
   ClassroomInviteMetadataPageSchema,
   ClassroomInvitePreviewSchema,
   ClassroomInviteRedeemedSchema,
+  ClassroomMutePageSchema,
   ContentItemSchema,
   ContentPageSchema,
   ListedActivityPageSchema,
@@ -528,6 +536,59 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ReportStatusResponseSchema),
+    selfMute: userOc
+      .route({
+        method: "GET",
+        path: "/activities/{id}/self-mute",
+        summary: "Read the signed-in account's current mute expiry in the activity's classroom",
+        tags: ["classroom-mutes"],
+        successDescription: "Current mute expiration",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(ActivitySelfMuteSchema),
+  },
+  mutes: {
+    list: userOc
+      .route({
+        method: "GET",
+        path: "/classrooms/{id}/mutes",
+        summary: "List historical and active classroom mutes (classroom owner or admin)",
+        tags: ["classroom-mutes"],
+        successDescription: "Classroom mute history",
+      })
+      .input(ClassroomMuteHistoryQuerySchema.extend({ id: z.string() }))
+      .output(ClassroomMutePageSchema),
+    targets: userOc
+      .route({
+        method: "GET",
+        path: "/classrooms/{id}/mute-targets",
+        summary: "List mute targets and their current restrictions (classroom owner or admin)",
+        tags: ["classroom-mutes"],
+        successDescription: "Classroom mute targets",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(ClassroomMuteTargetsSchema),
+    create: userOc
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/mutes",
+        successStatus: 201,
+        summary: "Temporarily mute an account in one classroom (classroom owner or admin)",
+        tags: ["classroom-mutes"],
+        successDescription: "Classroom mute created",
+      })
+      .input(ClassroomMuteCreateInputSchema.extend({ id: z.string() }))
+      .output(ClassroomMuteSchema),
+    revoke: userOc
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/mutes/{muteId}/revoke",
+        summary: "Lift a classroom mute (classroom owner or admin)",
+        tags: ["classroom-mutes"],
+        successDescription: "Current classroom mute record",
+      })
+      .input(z.object({ id: z.string(), muteId: z.string() }))
+      .output(ClassroomMuteSchema),
   },
   reports: {
     mine: userOc

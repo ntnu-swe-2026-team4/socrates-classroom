@@ -491,3 +491,24 @@ export function adminUsageDetailOptions(query: AdminUsageDetailQuery) {
     getNextPageParam: (last) => last.nextCursor,
   });
 }
+
+export function classroomMuteTargetsOptions(id: string) {
+  return queryOptions({
+    queryKey: ["classroom", id, "mute-targets"],
+    queryFn: () => client.mutes.targets({ id }),
+    refetchInterval: 5_000,
+  });
+}
+
+export function activityMuteOptions(id: string, userId: string | null) {
+  return queryOptions({
+    queryKey: ["activity", id, "self-mute", userId],
+    queryFn: ({ signal }) => client.activity.selfMute({ id }, { signal }),
+    enabled: Boolean(id && userId),
+    refetchInterval: ({ state }) => {
+      const expiry = state.data?.expiresAt;
+      const remaining = expiry ? Date.parse(expiry) - Date.now() : 0;
+      return remaining > 0 ? Math.min(remaining, 5_000) : false;
+    },
+  });
+}

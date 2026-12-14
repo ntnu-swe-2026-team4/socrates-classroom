@@ -51,6 +51,9 @@ function LivePage() {
   const navigate = useNavigate();
   const { id } = Route.useParams();
   const activity = useQuery(teacherActivityOptions(id, apiLangOf(locale)));
+  const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: false, staleTime: Infinity });
+  const teacher =
+    rooms.data?.some((room) => room.id === activity.data?.classroomId && room.role === "teacher") ?? false;
   const board = useQuery({ ...activityLiveOptions(id), enabled: activity.data?.mode === "live" });
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
@@ -154,6 +157,9 @@ function LivePage() {
               sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
               retrying={board.isFetching}
               onRetry={() => void board.refetch()}
+              classroomId={activity.data.classroomId}
+              classroomName={activity.data.classroomName}
+              teacher={teacher}
             />
           ) : (
             <Card className="p-5 text-sm text-ink-soft">

@@ -53,6 +53,7 @@ export interface ChatSocketsPorts {
   readonly authorize?: Authorize;
   readonly submitRoute?: SubmitRoute;
   readonly canSubmit?: CanSubmit;
+  readonly assertSendAllowed?: (identity: SocketIdentity) => Promise<void>;
   readonly openBtw?: OpenBtw;
   readonly recentRunFailure?: (session: string) => string | undefined;
   readonly connectionsOf?: () => Iterable<Connection>;
@@ -111,6 +112,7 @@ export class ChatSockets {
   readonly #authorize?: Authorize;
   readonly #submitRoute?: SubmitRoute;
   readonly #canSubmit?: CanSubmit;
+  readonly #assertSendAllowed: ChatSocketsPorts["assertSendAllowed"];
   readonly #openBtw?: OpenBtw;
   readonly #conclude?: Conclude;
   readonly #conclusionOf?: ConclusionOf;
@@ -126,6 +128,7 @@ export class ChatSockets {
     this.#authorize = ports.authorize;
     this.#submitRoute = ports.submitRoute;
     this.#canSubmit = ports.canSubmit;
+    this.#assertSendAllowed = ports.assertSendAllowed;
     this.#openBtw = ports.openBtw;
     this.#recentRunFailure = ports.recentRunFailure;
     this.#connectionsOf = ports.connectionsOf;
@@ -486,6 +489,8 @@ export class ChatSockets {
     const canSubmit = this.#canSubmit;
     if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
     if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+    await this.#assertSendAllowed?.(identity);
+    if (this.#detached(socket, record)) throw new SubmitForbiddenError();
     const submitRoute = this.#submitRoute;
     const options: PiSubmitOptions = {
       ...(params.operationId === undefined ? {} : { operationId: params.operationId }),
@@ -523,6 +528,8 @@ export class ChatSockets {
       if (!openBtw) throw new SubmitForbiddenError();
       const canSubmit = this.#canSubmit;
       if (canSubmit && !(await canSubmit(record.identity))) throw new SubmitForbiddenError();
+      if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+      await this.#assertSendAllowed?.(record.identity);
       if (this.#detached(socket, record)) throw new SubmitForbiddenError();
       session = await openBtw();
     } else {
