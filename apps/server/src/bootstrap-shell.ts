@@ -1,13 +1,12 @@
-import { sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
+import { coerceLang, sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
 import { one } from "@socrates/lib/d1";
+import { normalizeLang } from "@socrates/lib/http";
+import { shellFailureHtml } from "@socrates/lib/messages";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import type { Env } from "./env";
 
 const PREFS_GLOBAL = "window.__PREFS__";
 const THEME_SCRIPT_SELECTOR = "script#theme-bootstrap";
-
-const SHELL_FAILURE_HTML =
-  '<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>載入失敗</title></head><body><p>頁面載入失敗，請重新整理。</p></body></html>';
 
 function escapeJsonForScript(json: string): string {
   return json
@@ -68,9 +67,12 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
     return injected;
   } catch (error) {
     console.error("shell bootstrap failed", error);
-    return new Response(SHELL_FAILURE_HTML, {
-      status: 503,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5" },
-    });
+    return new Response(
+      shellFailureHtml(coerceLang(normalizeLang(request.headers.get("Accept-Language") ?? undefined))),
+      {
+        status: 503,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "5" },
+      },
+    );
   }
 }

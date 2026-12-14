@@ -8,7 +8,7 @@ import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { readTranscript } from "@socrates/dialogue/chat";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
 import { conversationIdOf } from "@socrates/dialogue/ws/protocol";
-import { SOCRATES_WS_PROTOCOL, WS_PROTOCOL_MISMATCH_CLOSE } from "@socrates/contract";
+import { LANGUAGES, SOCRATES_WS_PROTOCOL, WS_PROTOCOL_MISMATCH_CLOSE } from "@socrates/contract";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
@@ -123,14 +123,14 @@ beforeAll(async () => {
 
 describe("chat core (real DO + real WebSocket + faux model)", () => {
   it("Socrates' prompt is the one written in the student's language", async () => {
-    for (const lang of ["zh", "en", "es"] as const) {
+    for (const lang of LANGUAGES.map(({ lang }) => lang)) {
       const extension = socratesExtension(() => lang);
       const section = must(extension.sections?.[0], "socrates section");
       expect(section.key).toBe("preamble");
       const prompt: unknown = await section.render(promptInputOf(), BACKGROUND_CONTEXT);
       expect(prompt).toBe(SOCRATES_PROMPTS[lang]);
     }
-    expect(new Set(Object.values(SOCRATES_PROMPTS)).size).toBe(3);
+    expect(new Set(Object.values(SOCRATES_PROMPTS)).size).toBe(LANGUAGES.length);
   });
 
   it("the topic section renders the activity's topic block, and nothing without a topic", async () => {

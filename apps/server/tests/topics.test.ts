@@ -435,7 +435,7 @@ describe("topic lifecycle (#383)", () => {
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id: snapshots[0]?.id,
       }),
-    ).toEqual([{ target: "en" }, { target: "es" }]);
+    ).toEqual([{ target: "en" }, { target: "es" }, { target: "ja" }]);
   });
 
   it("delete needs the classroom owner and a topic of that classroom", async () => {
@@ -469,7 +469,7 @@ describe("topic translation (#630)", () => {
     const id = await topicIdOf(response);
     expect(
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", { id }),
-    ).toEqual([{ target: "en" }, { target: "es" }]);
+    ).toEqual([{ target: "en" }, { target: "es" }, { target: "ja" }]);
   });
 
   it("lets an admin assign an undetermined topic language once", async () => {
@@ -491,7 +491,7 @@ describe("topic translation (#630)", () => {
     const admin = await login("admin@socrates.tw");
     const response = await call(path, jsonInit({ sourceLang: "en" }, admin));
     expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ queued: 2 });
+    expect(await response.json()).toEqual({ queued: 3 });
     expect((await call(path, jsonInit({ sourceLang: "es" }, admin))).status).toBe(409);
     expect(
       await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
@@ -499,6 +499,7 @@ describe("topic translation (#630)", () => {
       }),
     ).toEqual([
       { target: "es", status: "pending" },
+      { target: "ja", status: "pending" },
       { target: "source", status: "ready" },
       { target: "zh", status: "pending" },
     ]);
@@ -522,6 +523,7 @@ describe("topic translation (#630)", () => {
     ).toEqual([
       { target: "en", status: "pending" },
       { target: "es", status: "pending" },
+      { target: "ja", status: "pending" },
     ]);
     expect((await localizedTopics(path, "es")).find((row) => str(row, "id") === id)).toMatchObject({
       title: input.title,
@@ -615,6 +617,6 @@ describe("topic translation (#630)", () => {
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id: copyId,
       }),
-    ).toEqual([{ target: "es" }, { target: "zh" }]);
+    ).toEqual([{ target: "es" }, { target: "ja" }, { target: "zh" }]);
   });
 });

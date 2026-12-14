@@ -1,0 +1,389 @@
+import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_types.js";
+/**
+* | output |
+* | --- |
+* | "quota {quota} tokens" |
+*
+*/
+export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform key" |
+*
+*/
+export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "LLM usage" |
+*
+*/
+export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{percent}% used" |
+*
+*/
+export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number of at least 1,000 tokens." |
+*
+*/
+export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly quota (tokens)" |
+*
+*/
+export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove quota" |
+*
+*/
+export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "{from} to {to}" |
+*
+*/
+export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
+/**
+* | output |
+* | --- |
+* | "Resets {date}" |
+*
+*/
+export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Source pool" |
+*
+*/
+export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys" |
+*
+*/
+export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher keys" |
+*
+*/
+export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
+*
+*/
+export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
+/**
+* | output |
+* | --- |
+* | "Email sent" |
+*
+*/
+export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Reached, email pending" |
+*
+*/
+export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
+/**
+* | output |
+* | --- |
+* | "Not reached" |
+*
+*/
+export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage" |
+*
+*/
+export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{tokens} tokens · {requests} turns" |
+*
+*/
+export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "Verifying this link…" |
+*
+*/
+export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+/**
+* | output |
+* | --- |
+* | "The email change has been cancelled." |
+*
+*/
+export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link cancels the requested email change." |
+*
+*/
+export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel the change" |
+*
+*/
+export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel the email change" |
+*
+*/
+export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The sign-in email has been updated." |
+*
+*/
+export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link switches the account sign-in email to this address." |
+*
+*/
+export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Complete the change" |
+*
+*/
+export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm the email change" |
+*
+*/
+export const verify_change_title: __ParaglideOptionalMessage<Verify_Change_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to the classroom" |
+*
+*/
+export const verify_continue: __ParaglideOptionalMessage<Verify_ContinueInputs>;
+/**
+* | output |
+* | --- |
+* | "Your email is verified. Password resets and notices will go to this address." |
+*
+*/
+export const verify_done: __ParaglideOptionalMessage<Verify_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Resend failed. Please try again later." |
+*
+*/
+export const verify_gate_failed: __ParaglideOptionalMessage<Verify_Gate_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "We sent a verification link to your inbox. Open it to finish verifying, then continue. Didn't get it? Resend below." |
+*
+*/
+export const verify_gate_hint: __ParaglideOptionalMessage<Verify_Gate_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Log out" |
+*
+*/
+export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutInputs>;
+/**
+* | output |
+* | --- |
+* | "Resend verification email" |
+*
+*/
+export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
+/**
+* | output |
+* | --- |
+* | "Resent" |
+*
+*/
+export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email first" |
+*
+*/
+export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Use the button below to finish verifying this address." |
+*
+*/
+export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "This verification link is invalid or has expired." |
+*
+*/
+export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify this address" |
+*
+*/
+export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "This address is already used by another account, so the change could not be completed." |
+*
+*/
+export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email" |
+*
+*/
+export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Microphone permission denied — allow it in your browser settings." |
+*
+*/
+export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input failed. Please try again." |
+*
+*/
+export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input is not supported in this browser." |
+*
+*/
+export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
+/**
+* | output |
+* | --- |
+* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+*
+*/
+declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
+export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+/**
+* | output |
+* | --- |
+* | "Next scene" |
+*
+*/
+declare const ___: __ParaglideOptionalMessage<___Inputs>;
+export { ___ as "下一幕" };
+/**
+* | output |
+* | --- |
+* | "He never gives the answer outright." |
+*
+*/
+declare const _________: __ParaglideOptionalMessage<_________Inputs>;
+export { _________ as "他從不直接給答案。" };
+export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
+export type Usage_Owner_PlatformInputs = {};
+export type Usage_Panel_TitleInputs = {};
+export type Usage_PercentInputs = { percent: NonNullable<unknown> };
+export type Usage_Quota_InvalidInputs = {};
+export type Usage_Quota_LabelInputs = {};
+export type Usage_Quota_RemoveInputs = {};
+export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
+export type Usage_ResetsInputs = { date: NonNullable<unknown> };
+export type Usage_RetryInputs = {};
+export type Usage_Source_AllInputs = {};
+export type Usage_Source_LabelInputs = {};
+export type Usage_Source_PlatformInputs = {};
+export type Usage_Source_TeacherInputs = {};
+export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
+export type Usage_Threshold_EmailedInputs = {};
+export type Usage_Threshold_PendingInputs = {};
+export type Usage_Threshold_WaitingInputs = {};
+export type Usage_TitleInputs = {};
+export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
+export type Verify_BusyInputs = {};
+export type Verify_Cancel_DoneInputs = {};
+export type Verify_Cancel_HintInputs = {};
+export type Verify_Cancel_SubmitInputs = {};
+export type Verify_Cancel_TitleInputs = {};
+export type Verify_Change_DoneInputs = {};
+export type Verify_Change_HintInputs = {};
+export type Verify_Change_SubmitInputs = {};
+export type Verify_Change_TitleInputs = {};
+export type Verify_ContinueInputs = {};
+export type Verify_DoneInputs = {};
+export type Verify_Gate_FailedInputs = {};
+export type Verify_Gate_HintInputs = {};
+export type Verify_Gate_LogoutInputs = {};
+export type Verify_Gate_ResendInputs = {};
+export type Verify_Gate_SentInputs = {};
+export type Verify_Gate_TitleInputs = {};
+export type Verify_HintInputs = {};
+export type Verify_InvalidInputs = {};
+export type Verify_SubmitInputs = {};
+export type Verify_TakenInputs = {};
+export type Verify_TitleInputs = {};
+export type Voice_DeniedInputs = {};
+export type Voice_FailedInputs = {};
+export type Voice_UnsupportedInputs = {};
+export type __________________________________Inputs = {};
+export type ___Inputs = {};
+export type _________Inputs = {};

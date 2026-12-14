@@ -64,3 +64,4 @@ pnpm-debug.log*
 ._*
 [Tt]humbs.db
 [Dd]esktop.ini
+apps/web/project.inlang/cache/

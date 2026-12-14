@@ -7,6 +7,7 @@ import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 function mockMarkdown(term: string, lang: string): string {
   if (lang === "en") return `**${term}** — a working definition for our dialogue, then back to the argument.`;
   if (lang === "es") return `**${term}** — definición provisional para el diálogo; volvamos al argumento.`;
+  if (lang === "ja") return `**${term}**——対話の中で使う仮の定義（サンプル）。確認したら、論証そのものに戻ります。`;
   return `**${term}**——在對話中使用的定義（示例）。理解之後，我們回到論證本身。`;
 }
 
