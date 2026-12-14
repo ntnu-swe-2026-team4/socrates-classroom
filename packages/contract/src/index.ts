@@ -758,6 +758,45 @@ export const AdminProviderChainSchema = z.object({
 });
 export type AdminProviderChain = z.infer<typeof AdminProviderChainSchema>;
 
+export const LLM_FAILURE_CLASSES = ["rate_limit", "quota", "credit", "general"] as const;
+export type LlmFailureClass = (typeof LLM_FAILURE_CLASSES)[number];
+
+export const LedgerHealthEntrySchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  credential: z.string(),
+  inFlight: z.number().int().min(0),
+  inFlightProvider: z.number().int().min(0),
+  cooldown: z.boolean(),
+  failureClass: z.enum(LLM_FAILURE_CLASSES).nullable(),
+  failures: z.number().int().min(0),
+  leases: z.number().int().min(0),
+  tombstones: z.number().int().min(0),
+});
+export type LedgerHealthEntry = z.infer<typeof LedgerHealthEntrySchema>;
+
+export const LedgerHealthSchema = z.object({
+  degraded: z.boolean(),
+  credentials: z.array(LedgerHealthEntrySchema),
+});
+export type LedgerHealth = z.infer<typeof LedgerHealthSchema>;
+
+export const STORAGE_HEALTH_STATES = ["ok", "warning", "critical", "unknown"] as const;
+export type StorageHealthState = (typeof STORAGE_HEALTH_STATES)[number];
+
+export const StorageHealthSchema = z.object({
+  bytes: z.number().int().min(0),
+  limitBytes: z.number().int().positive(),
+  state: z.enum(STORAGE_HEALTH_STATES),
+});
+export type StorageHealth = z.infer<typeof StorageHealthSchema>;
+
+export const AdminHealthSchema = z.object({
+  ledger: LedgerHealthSchema,
+  storage: StorageHealthSchema,
+});
+export type AdminHealth = z.infer<typeof AdminHealthSchema>;
+
 export const AdminTeacherKeyDisableInputSchema = z.object({ disabled: z.boolean() });
 
 export const TeacherKeyEchoSchema = z.object({

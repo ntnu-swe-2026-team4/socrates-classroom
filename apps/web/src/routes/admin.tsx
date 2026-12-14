@@ -7,6 +7,7 @@ import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
+import { AdminSystemHealth } from "@/components/AdminSystemHealth";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
 import { NotificationComposer } from "@/components/Notifications";
@@ -60,7 +61,12 @@ function AdminConsolePage() {
         {tab === "overview" && <Overview />}
         {tab === "users" && <Users />}
         {tab === "topics" && <AdminSystemTopics />}
-        {tab === "providers" && <AdminProviderKeys />}
+        {tab === "providers" && (
+          <div className="space-y-6">
+            <AdminSystemHealth />
+            <AdminProviderKeys />
+          </div>
+        )}
         {tab === "audit" && <AdminAuditLog />}
         {tab === "usage" && <UsageObservation variant="admin" />}
         {tab === "notify" && <NotificationComposer />}

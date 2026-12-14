@@ -1,4 +1,5 @@
 import type { Ai } from "@cloudflare/workers-types";
+import type { LedgerHealth, LedgerHealthEntry } from "@socrates/contract";
 import type { LlmEnv } from "../env";
 import type { LlmLedgerCandidate, LlmLedgerNamespace, LlmLedgerShard } from "../endpoint/contract";
 import { providerModelOf, type ProviderSchema, type AvailabilityEntry, type LedgerKey } from "./gateway-schema";
@@ -163,6 +164,22 @@ export class Router {
       else await this.settle(decision, "general");
       throw error;
     }
+  }
+
+  async health(credentials: readonly string[]): Promise<LedgerHealth> {
+    const namespace = this.#deps.ledger;
+    if (!namespace) return { degraded: true, credentials: [] };
+    const entries: LedgerHealthEntry[] = [];
+    let degraded = false;
+    for (const credential of credentials) {
+      const outcome = await this.#call(credential, "status", (stub) => stub.snapshot());
+      if (outcome.kind === "failed") {
+        degraded = true;
+        continue;
+      }
+      entries.push(...outcome.value);
+    }
+    return { degraded, credentials: entries };
   }
 
   async #call<T>(
