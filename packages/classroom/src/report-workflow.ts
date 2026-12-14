@@ -8,7 +8,7 @@ import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
-import { ReportExecution, ReportTimeoutError, reportTimeoutCode } from "./report-execution";
+import { ReportExecution, ReportTimeoutError, reportFailureCode, reportTimeoutCode } from "./report-execution";
 import {
   type PersistedJudgments,
   type RawTranscript,
@@ -198,7 +198,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         code: stopped.kind === "cleanup_timeout" ? "report_cleanup_timeout" : (code ?? "generation_failed"),
       });
       await this.tracedStep(step, "mark-failed", reportStepConfig("finalize"), async () => {
-        const written = await failPendingReport(this.deps.db, activityId, episode, nowIso());
+        const written = await failPendingReport(this.deps.db, activityId, episode, reportFailureCode(error), nowIso());
         if (!written) await assertCurrentRun(this.deps, activityId, episode);
       });
       throw error;
