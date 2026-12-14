@@ -21,12 +21,8 @@ Authoritative runbook for managing issues and the organization kanban board for 
 - **Organization**: `ntnu-swe-2026-team4`
 - **Repository**: `ntnu-swe-2026-team4/socrates-classroom`
 - **Project**: `ntnu-swe-team4-kanban` — Number `2`, URL `https://github.com/orgs/ntnu-swe-2026-team4/projects/2`
-- **Enabled built-in workflows**:
-  - `Auto-add sub-issues to project`
-  - `Item added to project`
-  - `Pull request linked to issue` (does **not** reliably transition items to `In review` — ready-for-review PRs frequently remain in `In progress`, and issues whose PR merged without closing them stay stuck in `In review`; explicitly sync `In review` / `Ready` when opening or merging PRs)
-  - `Pull request merged` / `Item closed` / `Auto-close issue` → moves item to `Done` (requires closing keyword such as `Closes #NN` in PR body, not just the PR title)
-- **Saved views**: `Backlog` (#1, board), `Priority board` (#2, board), `Team items` (#3, table), `Roadmap` (#4, roadmap), `My items` (#5, table `assignee:@me`), `Types` (#7, board), `Overview` (#8, table `-Status:Done`), `View 10` (#10, table `-Status:Done`).
+- **Automation caveats** (the two behaviors the built-in workflows get wrong): a linked PR does **not** reliably transition the item to `In review` — sync it explicitly when opening or merging; `Done` via merge/close requires a closing keyword (`Closes #NN`) in the PR body, not just the title.
+- **Saved views**: `Backlog` (#1, board), `Priority board` (#2, board), `Team items` (#3, table), `Roadmap` (#4, roadmap), `My items` (#5, table `assignee:@me`), `Types` (#7, board), `Overview` (#8, table `-Status:Done`), `By Catagories` (#10, table — the typo is the live view's real name).
 - **Enforcement reality**: GitHub issue fields have no native `required` flag, and CI (`ci.yml`) does not enforce board fields. Run `board.ts audit` during triage to catch drift.
 
 ## 2. Issue Types (Org-Level)

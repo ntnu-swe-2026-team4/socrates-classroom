@@ -55,12 +55,13 @@
 
 成長逃生口：D1 per-shard sharding。寫入 tiering 後 10k 併發僅需 <50 writes/s 進 D1。
 
-## 6. D13：Event Layer（已落地之 D1 Projection）
+## 6. D13：Event Layer（已落地：D1 Read Model 投影，#534/#704）
 
-對話採用 `Chat` DO 的 WebSocket hibernation（見 [`apps/server/AGENTS.md`](../../../../apps/server/AGENTS.md)）；教師即時面板採用 D1 read projection，`Chat` DO 的 root transcript 保持 source of truth：
+對話採用 `Chat` DO 的 WebSocket hibernation；教師即時面板與報告輸入改讀 **D1 Read Model（`chat_turn_events`）**，`Chat` DO 的 pi entry log 保持 source of truth：
 
-- `Chat` DO 在接受 live root input 前排定 durable Lifecycle job，以歷史 entry ID 分頁讀取已 commit 的 `pi.user`、`app.violation` 及 `app.emotion`，只在摘要變更時 upsert D1，D1 成功後才推進 checkpoint（較舊 entry ID 不可覆蓋較新 projection）。
-- `activity_live_progress` 以 `(activity_id, participant_id)` 為 key，透過 indexed join 讀取活動名單與 projection；前端採前景 5 秒 HTTP snapshot polling（契約見 [`openapi.json`](../../../../packages/contract/specs/openapi.json)）。
+- `TurnProjection`（`packages/dialogue/src/turn-projection.ts`）以 cursor watermark 把 root conversation 的 entry log drain 成 `chat_turn_events`（versioned turn／role／text／emotion／violation 與 `conclusion_proposed`／`concluded` 事件，一 entry 一 row）；events insert 與 checkpoint 推進在同一個 D1 `batch()`，重放靠 PK 冪等收斂。
+- 觸發點完備：submit 受理、run settlement、panel backfill、report／slots 讀取前 `projectAll()`；lifecycle job durable（alarm 驅動）。掃描吃完整 entry log 而非 active context，compaction 截斷不影響投影。
+- 機制細節（projector version、兩段式確認、退役物）見 `packages/dialogue/src/turn-projection.ts` 與 `pi-durable` skill 的 internals reference。
 
 ## 7. Honest Limits（架構不假裝解決的邊界）
 

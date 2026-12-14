@@ -30,7 +30,7 @@ Command SSOTs: root `AGENTS.md` (global commands), `apps/web/AGENTS.md` (web com
 
 ## Deploy flow (cf CLI)
 
-All `cf` commands run inside `apps/web` (where `cloudflare.config.ts` lives). cf is beta, Node ≥ 26.12 only (`cloudflare.config.ts` does not load on Bun), credentials independent of `wrangler login`; CI uses `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
+All `cf` commands run inside `apps/web` (where `cloudflare.config.ts` lives). The repo pins `cf@1.0.0-beta.26` in `apps/web/package.json`; upstream `cf` 1.0 went GA 2026-12-08 (1.1.0 on 2026-12-10) and declares engines `^22.23.0 || ^24.22.0 || ^26.12.0` — Bun is unsupported either way. Credentials are independent of `wrangler login`; CI uses `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
 
 ```bash
 cf auth login
@@ -44,19 +44,20 @@ cf deploy --prebuilt --mode production --secrets-file .env.production.local
 - Dry-run needs no credentials (`cf deploy --prebuilt --mode production --dry-run`) — fork-PR safe.
 - Retiring a DO class (#531): `exports` is declarative reconciliation — a provisioned namespace without an `exports` entry fails deploy with `orphaned_provisioned_namespace`; a `state: "deleted"` tombstone deletes the namespace **permanently** (storage destroyed, irreversible, no rollback across lifecycle changes). Remove the tombstone once reconciliation marks it stale.
 
-## CI/CD topology (authoritative files: `.github/workflows/`)
+## CI/CD topology (authoritative files: `.github/workflows/{ci,deploy,release}.yml` — read them, don't rely on paraphrase)
 
-- `ci.yml` (reusable, `workflow_call`): parallel gates — `static` (lint, yamllint, gen-config drift, changelog:check, docs:check, turbo typecheck), `packages-unit`, `web` (vitest → secret-drift + dry-run for production AND dev modes, credential-free), `server-integration` (workerd sharding; skipped only when every changed file is apps/web/docs/README).
-- `deploy.yml` (`workflow_run` on CI success, branch main) → GitHub Environment `dev` → `cf build --mode dev` → D1 migrations from the build artifact's `worker.config.json` (prevents cross-environment migration mistakes) → `cf deploy --prebuilt --mode dev --tag dev-<shortsha>`. Push-to-main CI runs with `TURBO_FORCE=true` (no cache).
-- `release.yml`: a Release PR titled `chore(release): vX.Y.Z` merged to main (or `workflow_dispatch`) → annotated SemVer tag + GitHub Release → `workflow_call` into `deploy.yml` production (GitHub Environment `production`, Required Reviewers approval). Existing tags can redeploy via `deploy.yml` `workflow_dispatch`; pushing a `v*` tag is the hotfix path.
-- Secrets live in the `dev` and `production` GitHub Environments (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AUTH_SECRET`, `BYOK_ENC_KEY`, `SEED_TOKEN`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_APP_SECRET`; dev uses independent values). PR CI only checks bindings the built output actually declares — conditional secrets enabled only in remote environments are caught by deploy preflight (`::error` on missing values).
+Non-obvious judgments the workflow files cannot state inline:
+
+- **D1 migration IDs are read from the build artifact** (`worker.config.json` under the Build Output), never from env — this is what prevents cross-environment migration mistakes. The Build Output path is version-locked: `v0/` on the pinned `cf@1.0.0-beta.26`, `v1/` from cf ≥ 1.0.0 — bumping `cf` in `apps/web/package.json` requires updating the `deploy.yml` path in the same change.
+- **Conditional secrets surface only at deploy preflight**: PR CI checks bindings the built output actually declares, so a secret enabled only in a remote environment passes PR CI and fails at deploy (`::error` on missing values). Secrets live in the `dev`/`production` GitHub Environments; dev uses independent values.
+- Release flow: Release PR titled `chore(release): vX.Y.Z` merged to main → `release.yml` tags + GitHub Release → `deploy.yml` production (Required Reviewers). Pushing a `v*` tag is the hotfix path.
 
 ## Dev server protection (Cloudflare Access)
 
 The remote dev server keeps `ENVIRONMENT="dev"` (team `/dev` console + `SEED_TOKEN`-gated `/api/dev/seed`), so it MUST sit behind Cloudflare Zero Trust Access and send `X-Robots-Tag: noindex, nofollow`:
 
 1. GitHub OAuth App (org `ntnu-swe-2026-team4` → Developer settings): Homepage `https://g36maid.cloudflareaccess.com`; callback `https://g36maid.cloudflareaccess.com/cdn-cgi/access/callback`.
-2. Register GitHub as a Zero Trust IdP (Zero Trust → Integrations → Identity providers; Free plan includes 50 seats, verified 2026-12-01).
+2. Register GitHub as a Zero Trust IdP (Zero Trust → Integrations → Identity providers; Free plan includes 50 seats, re-verified 2026-12-15).
 3. Self-hosted Access application for `dev.socrates.g36maid.dev`: Policy 1 Allow → GitHub Organization `ntnu-swe-2026-team4`; Policy 2 Service Auth → `cf zero-trust access service-tokens create`, send `CF-Access-Client-Id`/`CF-Access-Client-Secret` headers for automation (`/health`, `/api/dev/seed`).
 4. If someone logged in before joining the org, Cloudflare cached the rejection: revoke the Cloudflare OAuth app in their GitHub Settings → Applications, then sign in again.
 
@@ -93,7 +94,7 @@ cf rulesets create --zone g36maid.dev --body '{"name":"Redirects","kind":"zone",
 | `More than one account available …` | set `CLOUDFLARE_ACCOUNT_ID` or config `accountId` |
 | No AI response after deploy | secrets not uploaded, or the whole pool 429ing |
 | Safari 401 on localhost login | re-login via `/dev/accounts` or `/login` after confirming the dev server; Safari lacks the HTTP-localhost `Secure`-cookie exception (bugs.webkit.org #232088) |
-| `Port 5173 is already in use` | 5173 is a fixed contract (Google OAuth redirect URIs match it verbatim; `strictPort` fails fast instead of silently shifting and breaking OAuth) — kill the stale process |
+| `Port 5173 is already in use` | kill the stale process — 5173 is a fixed contract (Google OAuth redirect URIs match it verbatim) |
 | `pnpm dev` asks for Cloudflare auth | someone set `CF_REMOTE_AI=true` or shell env residue — unset it |
 | Local report partially-successful becomes failed | legacy local DB with old CHECK constraints (cf tracks by filename; merged `001_init.sql` is skipped) — delete `apps/web/.cloudflare/state/` |
 

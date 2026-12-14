@@ -6,7 +6,7 @@ External-world facts that cannot be derived from code. Policy and runbooks: [`..
 
 | Role | Provider | Model | ZDR |
 | --- | --- | --- | --- |
-| Dev-only | GLM Coding Plan Global (`zai`) | GLM-5.3 / GLM-5.3-Flash | ✗ (and terms forbid product backends) |
+| Dev-only | GLM Coding Plan Global (`zai`) | GLM-5.3 / GLM-5.4 (plan-gated); YAML `glm` provider serves glm-4.6 / glm-4.7 / glm-5.3 / glm-4.5-air | ✗ (and terms forbid product backends) |
 | Production head (priority 1) | CF Workers AI (`AI` binding) | `@cf/zai-org/glm-5.3` | ✓ (official Zero retention + No training) |
 | Relay (priority 2, #708, added 2026-12-06) | CF Workers AI | `@cf/deepseek-ai/deepseek-v4.1-flash-1017` | ✓; 1,048,576 window so overflow-prone turns don't fall to the 131k member; $0.30/$1.20 per 1M |
 | Last resort (priority 3) | CF Workers AI | `@cf/zai-org/glm-4.7-flash` | ✓; free neurons, 300 rpm, 131,072 window |
@@ -23,7 +23,7 @@ Student (production-chain) traffic is all-ZDR; the Coding Plan never touches stu
 
 ### Voice models
 
-- STT: `@cf/openai/whisper-large-v3-turbo` (ZDR yes, $0.000513/audio-min); binding input is a base64 string (`audio: string | {body, contentType}`).
+- STT: `@cf/openai/whisper-large-v3-turbo` (ZDR yes, $0.0005/audio-min ≈ 46.63 neurons); binding input is a base64 string (`audio: string | {body, contentType}`).
 - TTS: `xai/grok-tts` (YAML `voice.tts`), third-party via AI Gateway Unified Billing (Cloudflare-managed xAI credentials, credits-funded), model page marks Zero data retention: Yes, **$0.000015/char**, xAI Terms of Service. Binding input (pass the object directly, no `input` wrapper): `text` (1–15000 chars) + `language` (**required**, BCP-47 or `auto`; 20 languages + `auto` incl. `zh`, `en`, `es-MX`, `es-ES` — no plain `es`) + `voice_id` (default `eve`; built-ins eve/ara/rex/sal/leo; voice.ts pins `rex`); output MP3 24 kHz/128 kbps by default. `env.AI.run` returns `.result.audio` = presigned URL; the server fetches and streams it. Unified Billing ZDR covers Cloudflare-managed credentials only, not BYOK, and does not control gateway logging.
 - `@cf/myshell-ai/melotts` was deprecated (HTTP 410, error 5028, from 2026-11-20); replaced by grok-tts in #119 (2026-11-10). Its zh output had English-accented gibberish.
 
@@ -32,21 +32,21 @@ Student (production-chain) traffic is all-ZDR; the Coding Plan never touches stu
 - pi builtin `opencode-go` (env `OPENCODE_API_KEY`); endpoint `https://opencode.ai/inference/go/…`.
 - Quotas (per-model request estimates): Go $10/mo: GLM-5.3-Flash 6,320 req/5h · 15,790/wk · 31,580/mo, GLM-5.3 220/5h; Go Plus $40/mo: Flash 18,960/5h, GLM-5.3 1,760/5h; Go Teams $20/person/mo (≈ Go +5% each).
 - Concurrency: unpublished; multi-session by design — requires self-reported user-agent + a fixed `x-opencode-session` per thread (prompt-cache node affinity). Client requirements: `User-Agent: socrates-classroom/1.0` (never a generic SDK name).
-- ZDR (official per-model privacy table): GLM-5.3-Flash/5.3/5.2, Kimi, Qwen, MiniMax, MiMo = training: Not used + retention **0 days** ✅. ⚠️ Grok / GPT Luna / Claude Haiku = 30 days; Muse Spark / Iceman **train on data** (never in fallback); DeepSeek = 0 days but the agreement renews monthly (current through 2026-11-30).
+- ZDR (official per-model privacy table): GLM-5.3-Flash/5.3/5.2, Kimi, Qwen, MiniMax, MiMo = training: Not used + retention **0 days** ✅. ⚠️ Grok / GPT Luna / Claude Haiku = 30 days; Muse Spark / Iceman **train on data** (never in fallback); DeepSeek = 0 days per the same table, but the agreement's monthly renewal window lapsed 2026-11-30 — treat DeepSeek ZDR as expired/unverified until re-verified against the live table.
 - Terms: no hard "in-product only" clause ("designed for OpenCode and other coding agents…"); third-party clients have official Harness docs. Being a non-coding agent is a gray area — **email them before production use**.
 
 ## GLM Coding Plan Global (dev-only)
 
-- pi builtin `zai` (env `ZAI_API_KEY`); OpenAI-compatible endpoint `https://api.z.ai/api/coding/paas/v4` (also Anthropic `/api/anthropic`, Responses `/api/v1`). Models limited to GLM-5.3 / GLM-5.3-Flash (coding-plan gated).
+- pi builtin `zai` (env `ZAI_API_KEY`); OpenAI-compatible endpoint `https://api.z.ai/api/coding/paas/v4` (also Anthropic `/api/anthropic`, Responses `/api/v1`). Plan-gated models now include GLM-5.3 and GLM-5.4; the repo's YAML `glm` provider (dev traffic) serves glm-4.6 / glm-4.7 / glm-5.3 / glm-4.5-air — reconcile with `apps/server/providers.config.yaml` before adding a plan model.
 - Usage: 5-hour + weekly dual windows, credits: Lite 2,000/5h · 10,000/wk; Pro 12,000 · 60,000; Max 28,000 · 140,000; off-peak half price, peak (Mon–Fri 14:00–18:00 UTC+8) Flash 0.4× / 5.3 1.2× / 3×.
 - Concurrency: officially unpublished (Max > Pro > Lite, dynamic); community measurements Lite/Pro ≈ 1, Max dynamic ≈ 30, with a 5→2→1 tightening precedent (zai-org/GLM-4 #802).
 - Terms: ⚠️ "officially supported tools and product environments only" (ZCode/Claude Code/Cline/Roo Code/Kilo/Goose/OpenCode…) + "no account sharing / multi-user" → **never a classroom product backend**; dev and teacher personal assistant only.
-- Error codes (cooldown classification in `packages/gateway/src/gateway/ledger.ts`): 1302/1305 rate-limit overload; 1308/1310/1316/1317 window exhausted; 1313 fair-use throttle; 1309 subscription expired.
+- Error codes (body-shape classification: `classifyFailure` in `packages/gateway/src/gateway/failure-class.ts`; rest ladders live in `ledger.ts`): 1302/1305 rate-limit overload; 1308/1310/1316/1317 window exhausted; 1313 fair-use throttle; 1309 subscription expired.
 
 ## OpenRouter (aggregator / BYOK routing)
 
 - pi builtin `openrouter` (env `OPENROUTER_API_KEY`); also on Cloudflare AI Gateway's provider-native list.
-- GLM pricing: `z-ai/glm-5.3-flash` $0.0285/M in · $0.0923/M out (1M ctx — less than half the Workers AI glm-4.7-flash price); `z-ai/glm-5.3` $0.0699/$1.40; `GLM Flash Latest` auto-follows; batch cheaper ($0.05/$0.18). 35+ providers auto-failover.
+- GLM pricing (2026-12-15 spot check — prices vary per upstream provider, verify live before relying): `z-ai/glm-5.3-flash` ≈ $0.0356/M in · $0.0815/M out via Relace, $0.0375/$0.125 via Fireworks Spot (1M ctx, cheaper than the Workers AI glm-4.7-flash rate); `z-ai/glm-5.3` ~$0.07/$1.40; `GLM Flash Latest` auto-follows; batch cheaper. 35+ providers auto-failover.
 - Rates: no fixed account RPM for paid models (global capacity scheduling, per model); free `:free` models 20 RPM · 50–1000 req/day.
 - ZDR: account/guardrail/per-request `zdr: true` routes only to 0-day endpoints, failing closed. OpenRouter stores no prompts/responses unless you opt into logging or trade data use for a 1% discount — **keep both off**. Training opt-out is account-level (paid/free separate).
 - BYOK: 60+ providers; free-tier allowance measured in list-price inference value (PAYG $25k/mo, Enterprise $200k), 5% beyond; optional failover back to OpenRouter routing when a key's quota is spent.
@@ -67,12 +67,15 @@ Both use `@cf/cloudflare/clef-flash` via the injected `ClassifierRun` port (`pac
 | --- | --- | --- | --- | --- | --- |
 | Clef-flash | CF Workers AI (`AI` binding) | `@cf/cloudflare/clef-flash` (9B) | ✓ (official) | $0.038/M · 3,455 neurons/M | primary (YAML `classifiers`) |
 | Clef | CF Workers AI | `@cf/cloudflare/clef` (27B) | ✓ (official) | $0.240/M · 21,818 neurons/M | backup (unset) |
+| Clef-2 / Clef-Omni / Clairic / Clairic-flash | CF Workers AI | `@cf/cloudflare/{clef-2, clef-omni, clairic, clairic-flash}` | ✓ (official) | see model pages | newer variants, unevaluated — re-test before adopting |
+
+Account-level rate limit: the Clef family shares **System One — 500 rpm** (verify current value on the Workers AI limits page before load planning).
 | Jev (direct) | TypeSafe (`api.typesafe.ai`) | `jev-latest` | ✗ (no ZDR for normal accounts) | $0.042/M | rejected |
 | Jev (via OpenCode / Workers AI) | OpenCode Zen / CF | `jev-1.13*` / `typesafe/jev*` | ⚠️ unverified | $0.042/M | rejected |
 
 Clef specs & constraints (verified 2026-11-08):
 
-- Context window: `clef` 65,536 tokens, `clef-flash` 24,576; output is unbilled; both share the account-level 10,000 Neurons/day free allowance.
+- Context window: `clef` 65,536 tokens, `clef-flash` 24,576; output is unbilled; both share the account-level 10,000 Neurons/day free allowance. Newer variants (clef-2, clef-omni, clairic, clairic-flash) have their own windows — check the model pages.
 - Question type is `choice`: violation options = `ViolationType` (`packages/contract/src/index.ts`), fed only the student's latest sentence truncated to 2,000 chars (no history); emotion options `happy`/`angry`/`confused`/`neutral` (assistant reply text).
 - ZDR constraints: MUST NOT route through AI Gateway; report batch scoring MUST NOT use Workers AI async/batch; MUST NOT add Jev to YAML.
 
