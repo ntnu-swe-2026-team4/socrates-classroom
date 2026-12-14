@@ -11,7 +11,7 @@ import { ApiError, login, signup, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner, Truncate } from "@/components/ui";
-import { LANGS, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
@@ -343,7 +343,7 @@ function LoginPage() {
                 key={code}
                 type="button"
                 lang={code}
-                aria-label={`${LANGS.find((lang) => lang.code === code)?.label} · ${code === "zh-TW" ? "中" : code === "en" ? "EN" : "ES"}`}
+                aria-label={`${LANGS.find((lang) => lang.code === code)?.label} · ${LANG_SHORT[code]}`}
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(

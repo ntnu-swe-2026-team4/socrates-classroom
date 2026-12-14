@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { failingViolations, violationReport } from "./utils/axe";
 import { locales } from "../src/i18n/index.ts";
 import { uiTextIn } from "./utils/i18n";
+import { fixtureAccount, loginAsFixture } from "./utils/server";
 
 function reportFor(page: Page): Promise<string[]> {
   return new AxeBuilder({ page }).analyze().then((results) => violationReport(failingViolations(results)));
@@ -44,9 +45,10 @@ test("login page has no serious or critical axe violations in every locale", asy
   }
 });
 
-test("authenticated home has no serious or critical axe violations", async ({ browser }) => {
+test("authenticated home has no serious or critical axe violations", async ({ browser, request }) => {
+  const student = await fixtureAccount(request, "student");
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await context.request.post("/api/dev/login", { data: { email: "student-a@socrates.tw" } });
+  await loginAsFixture(context.request, student.email);
   const page = await context.newPage();
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_home") })).toBeVisible();
@@ -55,9 +57,10 @@ test("authenticated home has no serious or critical axe violations", async ({ br
   await context.close();
 });
 
-test("classroom detail and live board have no serious or critical axe violations", async ({ browser }) => {
+test("classroom detail and live board have no serious or critical axe violations", async ({ browser, request }) => {
+  const teacher = await fixtureAccount(request, "teacher");
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await context.request.post("/api/dev/login", { data: { email: "demo@socrates.tw" } });
+  await loginAsFixture(context.request, teacher.email);
   const page = await context.newPage();
   await page.goto("/classrooms");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_classrooms") }).first()).toBeVisible();
@@ -68,9 +71,10 @@ test("classroom detail and live board have no serious or critical axe violations
   await context.close();
 });
 
-test("settings has no serious or critical axe violations", async ({ browser }) => {
+test("settings has no serious or critical axe violations", async ({ browser, request }) => {
+  const teacher = await fixtureAccount(request, "teacher");
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await context.request.post("/api/dev/login", { data: { email: "demo@socrates.tw" } });
+  await loginAsFixture(context.request, teacher.email);
   const page = await context.newPage();
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "settings_title") })).toBeVisible();

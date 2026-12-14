@@ -1,14 +1,13 @@
 import { expect, type Page, type WebSocket } from "@playwright/test";
-import type { Locale } from "../../src/i18n/index.ts";
 import { uiTextIn } from "./i18n";
 
-export function fauxReplyOf(message: string, locale: Locale = "zh-TW"): string {
+export function fauxReplyOf(message: string, locale: "zh-TW" | "en" = "zh-TW"): string {
   return locale === "en"
     ? `You said "${message}". What is your first judgment, and why?`
     : `你提到「${message}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`;
 }
 
-export async function sendAndAwaitReply(page: Page, message: string, locale: Locale = "zh-TW"): Promise<void> {
+export async function sendAndAwaitReply(page: Page, message: string, locale: "zh-TW" | "en" = "zh-TW"): Promise<void> {
   const composer = page.getByRole("textbox", { name: uiTextIn(locale, "dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
   await composer.fill(message);
