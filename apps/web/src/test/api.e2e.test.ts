@@ -204,9 +204,12 @@ describe("oRPC client contract (browser-side actual code)", () => {
     });
   });
 
-  test("finish: POST 204 with no body", async () => {
-    handler.mockReturnValue(new Response(null, { status: 204 }));
-    await expect(client.activity.finish({ id: "a_1" })).resolves.toMatchObject({ status: 204 });
+  test("finish: POST 202 with detailed status envelope", async () => {
+    handler.mockReturnValue(json({ status: "started" }, 202));
+    await expect(client.activity.finish({ id: "a_1" })).resolves.toMatchObject({
+      status: 202,
+      body: { status: "started" },
+    });
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/finish");
     expect(init.method).toBe("POST");

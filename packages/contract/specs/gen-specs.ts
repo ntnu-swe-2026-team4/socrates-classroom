@@ -302,6 +302,21 @@ function validateRefs(doc: unknown, label: string): void {
     }
   };
   walk(doc);
+  if (doc !== null && typeof doc === "object") {
+    const components = Reflect.get(doc, "components");
+    const schemas = components !== null && typeof components === "object" ? Reflect.get(components, "schemas") : null;
+    if (schemas !== null && typeof schemas === "object") {
+      for (const [name, schema] of Object.entries(schemas)) {
+        if (
+          schema !== null &&
+          typeof schema === "object" &&
+          Reflect.get(schema, "$ref") === `${COMPONENT_PREFIX}${name}`
+        ) {
+          throw new Error(`${label}: component schema ${name} is an empty self-reference`);
+        }
+      }
+    }
+  }
   const roundTripped = JSON.parse(JSON.stringify(doc)) as unknown;
   if (stableStringify(roundTripped) !== stableStringify(doc)) {
     throw new Error(`${label}: serialization is not stable`);

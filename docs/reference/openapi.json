@@ -2,205 +2,4609 @@
   "components": {
     "schemas": {
       "ActivityInfo": {
-        "$ref": "#/components/schemas/ActivityInfo"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "classroomId": {
+                "type": "string"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "type": "null"
+              },
+              "id": {
+                "type": "string"
+              },
+              "mode": {
+                "enum": ["live", "test"],
+                "type": "string"
+              },
+              "participantId": {
+                "type": ["string", "null"]
+              },
+              "participantKind": {
+                "anyOf": [
+                  {
+                    "enum": ["member", "guest", "teacher"],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "const": "active",
+                "type": "string"
+              },
+              "topic": {
+                "$ref": "#/components/schemas/Topic"
+              }
+            },
+            "required": [
+              "id",
+              "classroomId",
+              "classroomName",
+              "participantId",
+              "participantKind",
+              "mode",
+              "topic",
+              "status",
+              "finishedAt"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "classroomId": {
+                "type": "string"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "mode": {
+                "enum": ["live", "test"],
+                "type": "string"
+              },
+              "participantId": {
+                "type": ["string", "null"]
+              },
+              "participantKind": {
+                "anyOf": [
+                  {
+                    "enum": ["member", "guest", "teacher"],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "const": "finished",
+                "type": "string"
+              },
+              "topic": {
+                "$ref": "#/components/schemas/Topic"
+              }
+            },
+            "required": [
+              "id",
+              "classroomId",
+              "classroomName",
+              "participantId",
+              "participantKind",
+              "mode",
+              "topic",
+              "status",
+              "finishedAt"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "ActivityInvite": {
-        "$ref": "#/components/schemas/ActivityInvite"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": ["string", "null"]
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["token", "activityId", "url", "createdAt", "expiresAt"],
+        "type": "object"
       },
       "ActivityLive": {
-        "$ref": "#/components/schemas/ActivityLive"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "asOf": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "finishedAt": {
+                "type": "null"
+              },
+              "status": {
+                "const": "active",
+                "type": "string"
+              },
+              "students": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "concludedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "conclusionProposed": {
+                      "type": "boolean"
+                    },
+                    "flags": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "enum": ["math", "coding", "injection", "other"],
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": ["member", "guest"],
+                      "type": "string"
+                    },
+                    "lastActiveAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rounds": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": ["not_started", "active", "idle", "concluded", "unknown"],
+                      "type": "string"
+                    },
+                    "tone": {
+                      "anyOf": [
+                        {
+                          "enum": ["engaged", "neutral", "confused", "dismissive"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "status",
+                    "rounds",
+                    "lastActiveAt",
+                    "concludedAt",
+                    "conclusionProposed",
+                    "flags",
+                    "tone"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["activityId", "asOf", "students", "status", "finishedAt"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "asOf": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "finishedAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "status": {
+                "const": "finished",
+                "type": "string"
+              },
+              "students": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "concludedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "conclusionProposed": {
+                      "type": "boolean"
+                    },
+                    "flags": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "enum": ["math", "coding", "injection", "other"],
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "type"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": ["member", "guest"],
+                      "type": "string"
+                    },
+                    "lastActiveAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rounds": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": ["not_started", "active", "idle", "concluded", "unknown"],
+                      "type": "string"
+                    },
+                    "tone": {
+                      "anyOf": [
+                        {
+                          "enum": ["engaged", "neutral", "confused", "dismissive"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "status",
+                    "rounds",
+                    "lastActiveAt",
+                    "concludedAt",
+                    "conclusionProposed",
+                    "flags",
+                    "tone"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["activityId", "asOf", "students", "status", "finishedAt"],
+            "type": "object"
+          }
+        ]
       },
       "ActivitySlots": {
-        "$ref": "#/components/schemas/ActivitySlots"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "maxSlots": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "mode": {
+            "enum": ["live", "test"],
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "concludedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lastUtterance": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "rounds": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": ["id", "name", "rounds", "lastUtterance", "concludedAt"],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["activityId", "mode", "maxSlots", "slots"],
+        "type": "object"
       },
       "ActivityStarted": {
-        "$ref": "#/components/schemas/ActivityStarted"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["live", "test"],
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["classroomId", "code", "url", "activityId", "mode"],
+        "type": "object"
       },
       "AdminAction": {
-        "$ref": "#/components/schemas/AdminAction"
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": ["string", "null"]
+          },
+          "after": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "actorId", "action", "target", "before", "after", "createdAt"],
+        "type": "object"
       },
       "AdminKeyModelEcho": {
-        "$ref": "#/components/schemas/AdminKeyModelEcho"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "maxConcurrency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "provider", "model", "maxConcurrency"],
+        "type": "object"
       },
       "AdminKeyStatus": {
-        "$ref": "#/components/schemas/AdminKeyStatus"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "last4": {
+            "type": "string"
+          },
+          "maxConcurrency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "maxConcurrency": {
+                  "anyOf": [
+                    {
+                      "maximum": 100,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": ["model", "maxConcurrency", "sortOrder"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "monthCostUsd": {
+            "type": "number"
+          },
+          "monthTokens": {
+            "type": "number"
+          },
+          "monthlyQuotaUsd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "zdr": {
+            "$ref": "#/components/schemas/ZdrVerification"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "last4",
+          "maxConcurrency",
+          "monthlyQuotaUsd",
+          "monthCostUsd",
+          "monthTokens",
+          "sortOrder",
+          "updatedAt",
+          "zdr",
+          "models"
+        ],
+        "type": "object"
       },
       "AdminOverview": {
-        "$ref": "#/components/schemas/AdminOverview"
+        "additionalProperties": false,
+        "properties": {
+          "classrooms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "runningActivities": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "users": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": ["users", "classrooms", "runningActivities"],
+        "type": "object"
       },
       "AdminProviderChain": {
-        "$ref": "#/components/schemas/AdminProviderChain"
+        "additionalProperties": false,
+        "properties": {
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "credential": {
+                  "type": "string"
+                },
+                "maxConcurrency": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "priority": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "provider": {
+                  "type": "string"
+                }
+              },
+              "required": ["provider", "model", "credential", "maxConcurrency", "priority"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "const": "static",
+            "type": "string"
+          }
+        },
+        "required": ["mode", "members"],
+        "type": "object"
       },
       "AdminSettings": {
-        "$ref": "#/components/schemas/AdminSettings"
+        "additionalProperties": false,
+        "properties": {
+          "reportAxes": {
+            "enum": ["teacher", "ai", "both"],
+            "type": "string"
+          }
+        },
+        "required": ["reportAxes"],
+        "type": "object"
       },
       "AdminTeacherKeyStatus": {
-        "$ref": "#/components/schemas/AdminTeacherKeyStatus"
+        "additionalProperties": false,
+        "properties": {
+          "disabled": {
+            "type": "boolean"
+          },
+          "disabledAt": {
+            "type": ["string", "null"]
+          },
+          "last4": {
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": ["model", "sortOrder"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "monthCostUsd": {
+            "type": "number"
+          },
+          "monthTokens": {
+            "type": "number"
+          },
+          "monthlyQuotaUsd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "userEmail": {
+            "type": ["string", "null"]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "userName",
+          "userEmail",
+          "provider",
+          "last4",
+          "disabled",
+          "disabledAt",
+          "monthlyQuotaUsd",
+          "monthCostUsd",
+          "monthTokens",
+          "updatedAt",
+          "models"
+        ],
+        "type": "object"
       },
       "AdminTeacherKeyToggle": {
-        "$ref": "#/components/schemas/AdminTeacherKeyToggle"
+        "additionalProperties": false,
+        "properties": {
+          "disabled": {
+            "type": "boolean"
+          },
+          "disabledAt": {
+            "type": ["string", "null"]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": ["userId", "provider", "disabled", "disabledAt"],
+        "type": "object"
       },
       "AdminUser": {
-        "$ref": "#/components/schemas/AdminUser"
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "email", "isAdmin", "disabled", "createdAt"],
+        "type": "object"
       },
       "ApiErrorEnvelope": {
-        "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "unauthorized",
+              "forbidden",
+              "not_found",
+              "conflict",
+              "validation",
+              "rate_limited",
+              "internal_error",
+              "join_code_invalid",
+              "invite_invalid",
+              "invite_revoked",
+              "invite_expired",
+              "tos_required",
+              "name_taken",
+              "account_disabled",
+              "activity_finished",
+              "llm_unavailable",
+              "byok_provider_invalid",
+              "byok_model_no_tools",
+              "oauth_unavailable",
+              "oauth_state_invalid",
+              "oauth_email_unverified",
+              "oauth_failed",
+              "email_taken",
+              "email_unverified",
+              "reset_token_invalid",
+              "verify_token_invalid",
+              "email_not_set",
+              "topic_axes_required",
+              "report_axes_not_allowed",
+              "reauth_required",
+              "invalid_credentials",
+              "password_not_set",
+              "identity_taken",
+              "provider_already_linked",
+              "email_already_linked",
+              "identity_not_found",
+              "last_login_method",
+              "last_verified_method",
+              "reauth_identity_mismatch",
+              "cancel_token_invalid"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "Localized error message (Accept-Language aware)",
+            "type": "string"
+          }
+        },
+        "required": ["message", "code"],
+        "type": "object"
       },
       "AvatarChoice": {
-        "$ref": "#/components/schemas/AvatarChoice"
+        "anyOf": [
+          {
+            "pattern": "^color:(?:ink|ochre|moss|vermilion|graphite)$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "BindEmailResult": {
-        "$ref": "#/components/schemas/BindEmailResult"
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": ["email", "verified"],
+        "type": "object"
       },
       "CalendarEvent": {
-        "$ref": "#/components/schemas/CalendarEvent"
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "finishedAt": {
+                        "type": "null"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "const": "active",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["id", "status", "finishedAt"],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "finishedAt": {
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "const": "finished",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["id", "status", "finishedAt"],
+                    "type": "object"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "topicId": {
+            "type": ["string", "null"]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "startsAt",
+          "endsAt",
+          "note",
+          "id",
+          "classroomId",
+          "topicId",
+          "activity",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
       },
       "ClassroomCreated": {
-        "$ref": "#/components/schemas/ClassroomCreated"
+        "additionalProperties": false,
+        "properties": {
+          "classroomId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["classroomId", "code", "url"],
+        "type": "object"
       },
       "ClassroomInviteCreated": {
-        "$ref": "#/components/schemas/ClassroomInviteCreated"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": ["string", "null"]
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "enum": ["classroom", "activity_guest", "classroom_activity"],
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "classroomId", "activityId", "scope", "createdAt", "expiresAt", "revokedAt", "token", "url"],
+        "type": "object"
       },
       "ClassroomInviteMetadata": {
-        "$ref": "#/components/schemas/ClassroomInviteMetadata"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": ["string", "null"]
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "enum": ["classroom", "activity_guest", "classroom_activity"],
+            "type": "string"
+          }
+        },
+        "required": ["id", "classroomId", "activityId", "scope", "createdAt", "expiresAt", "revokedAt"],
+        "type": "object"
       },
       "ClassroomInvitePreview": {
-        "$ref": "#/components/schemas/ClassroomInvitePreview"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": ["string", "null"]
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "classroomName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": ["string", "null"]
+          },
+          "finishedAt": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "enum": ["classroom", "activity_guest", "classroom_activity"],
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Topic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["classroomId", "classroomName", "activityId", "scope", "expiresAt", "finishedAt", "topic"],
+        "type": "object"
       },
       "ClassroomInviteRedeemed": {
-        "$ref": "#/components/schemas/ClassroomInviteRedeemed"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": ["string", "null"]
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": ["string", "null"]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": ["guest", "member"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participantId": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["classroomId", "activityId", "participantId", "displayName", "kind"],
+        "type": "object"
       },
       "ClassroomSummary": {
-        "$ref": "#/components/schemas/ClassroomSummary"
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "activityId": {
+                        "type": "string"
+                      },
+                      "finishedAt": {
+                        "type": "null"
+                      },
+                      "status": {
+                        "const": "active",
+                        "type": "string"
+                      },
+                      "topicId": {
+                        "type": "string"
+                      },
+                      "topicStatement": {
+                        "type": "string"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["activityId", "topicId", "topicTitle", "topicStatement", "status", "finishedAt"],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "activityId": {
+                        "type": "string"
+                      },
+                      "finishedAt": {
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "type": "string"
+                      },
+                      "status": {
+                        "const": "finished",
+                        "type": "string"
+                      },
+                      "topicId": {
+                        "type": "string"
+                      },
+                      "topicStatement": {
+                        "type": "string"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["activityId", "topicId", "topicTitle", "topicStatement", "status", "finishedAt"],
+                    "type": "object"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": ["teacher", "student"],
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "url": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["id", "name", "role", "teacherName", "memberCount", "code", "url", "current", "createdAt"],
+        "type": "object"
       },
       "ClientConfig": {
-        "$ref": "#/components/schemas/ClientConfig"
+        "additionalProperties": false,
+        "properties": {
+          "reportAxes": {
+            "enum": ["teacher", "ai", "both"],
+            "type": "string"
+          }
+        },
+        "required": ["reportAxes"],
+        "type": "object"
       },
       "ContentItem": {
-        "$ref": "#/components/schemas/ContentItem"
+        "additionalProperties": false,
+        "properties": {
+          "authorId": {
+            "type": ["string", "null"]
+          },
+          "authorName": {
+            "type": ["string", "null"]
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "body", "authorId", "authorName", "createdAt"],
+        "type": "object"
       },
       "ContentPage": {
-        "$ref": "#/components/schemas/ContentPage"
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentItem"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "nextCursor"],
+        "type": "object"
       },
       "DevAccounts": {
-        "$ref": "#/components/schemas/DevAccounts"
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "classrooms": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "activityId": {
+                        "type": ["string", "null"]
+                      },
+                      "code": {
+                        "type": ["string", "null"]
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "enum": ["teacher", "student"],
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": ["string", "null"]
+                      }
+                    },
+                    "required": ["id", "name", "role", "code", "url", "activityId"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "fixtureRole": {
+                  "enum": ["admin", "teacher", "student"],
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "isAdmin": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "name", "email", "isAdmin", "fixtureRole", "classrooms"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": ["password", "accounts"],
+        "type": "object"
       },
       "DevSeedResult": {
-        "$ref": "#/components/schemas/DevSeedResult"
+        "additionalProperties": false,
+        "properties": {
+          "seeded": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": ["seeded"],
+        "type": "object"
       },
       "EngagementVisibility": {
-        "$ref": "#/components/schemas/EngagementVisibility"
+        "additionalProperties": false,
+        "properties": {
+          "classReport": {
+            "type": "boolean"
+          },
+          "student": {
+            "type": "boolean"
+          }
+        },
+        "required": ["classReport", "student"],
+        "type": "object"
       },
       "FinishActivityResult": {
-        "$ref": "#/components/schemas/FinishActivityResult"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "started",
+                "type": "string"
+              }
+            },
+            "required": ["status"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "ready",
+                "type": "string"
+              }
+            },
+            "required": ["status"],
+            "type": "object"
+          }
+        ]
       },
       "GuestSoloSession": {
-        "$ref": "#/components/schemas/GuestSoloSession"
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "guestId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "threadId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": ["guestId", "threadId", "expiresAt"],
+        "type": "object"
       },
       "Health": {
-        "$ref": "#/components/schemas/Health"
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "const": true,
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["ok"],
+        "type": "object"
       },
       "IdentitySummary": {
-        "$ref": "#/components/schemas/IdentitySummary"
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "type": "string"
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["email", "verified"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methods": {
+            "items": {
+              "enum": ["email", "google", "facebook"],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "oauth": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "email": {
+                  "type": ["string", "null"]
+                },
+                "linkedAt": {
+                  "type": "string"
+                }
+              },
+              "required": ["email", "linkedAt"],
+              "type": "object"
+            },
+            "propertyNames": {
+              "enum": ["google", "facebook"],
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "pendingEmail": {
+            "anyOf": [
+              {
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reauthExpiresAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["email", "pendingEmail", "oauth", "methods", "reauthExpiresAt"],
+        "type": "object"
       },
       "InviteInfo": {
-        "$ref": "#/components/schemas/InviteInfo"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "type": "null"
+              },
+              "status": {
+                "const": "active",
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "topic": {
+                "$ref": "#/components/schemas/Topic"
+              }
+            },
+            "required": ["token", "activityId", "classroomName", "topic", "status", "finishedAt"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "status": {
+                "const": "finished",
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "topic": {
+                "$ref": "#/components/schemas/Topic"
+              }
+            },
+            "required": ["token", "activityId", "classroomName", "topic", "status", "finishedAt"],
+            "type": "object"
+          }
+        ]
       },
       "InviteJoined": {
-        "$ref": "#/components/schemas/InviteJoined"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["guest", "member"],
+            "type": "string"
+          },
+          "participantId": {
+            "type": "string"
+          }
+        },
+        "required": ["activityId", "participantId", "displayName", "kind"],
+        "type": "object"
       },
       "JoinInfo": {
-        "$ref": "#/components/schemas/JoinInfo"
+        "additionalProperties": false,
+        "properties": {
+          "classroomName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          }
+        },
+        "required": ["code", "classroomName", "topic"],
+        "type": "object"
       },
       "JoinResult": {
-        "$ref": "#/components/schemas/JoinResult"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "member",
+                "type": "string"
+              },
+              "participantId": {
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "required": ["kind", "user", "activityId", "participantId"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "guest",
+                "type": "string"
+              },
+              "participantId": {
+                "type": "string"
+              }
+            },
+            "required": ["kind", "activityId", "participantId"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "classroom_only",
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "required": ["kind", "user", "activityId"],
+            "type": "object"
+          }
+        ]
       },
       "ListedActivity": {
-        "$ref": "#/components/schemas/ListedActivity"
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["live", "test"],
+            "type": "string"
+          },
+          "topicTitle": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
+            "type": "string"
+          }
+        },
+        "required": ["id", "mode", "topicTitle", "createdAt", "finishedAt"],
+        "type": "object"
       },
       "ListedActivityPage": {
-        "$ref": "#/components/schemas/ListedActivityPage"
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListedActivity"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "nextCursor"],
+        "type": "object"
       },
       "MembersPage": {
-        "$ref": "#/components/schemas/MembersPage"
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RosterMember"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          },
+          "teacher": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "type": "object"
+          }
+        },
+        "required": ["teacher", "items", "nextCursor"],
+        "type": "object"
       },
       "ModelRef": {
-        "$ref": "#/components/schemas/ModelRef"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "type": "object"
       },
       "Notification": {
-        "$ref": "#/components/schemas/Notification"
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "body", "createdAt"],
+        "type": "object"
       },
       "NotificationFeed": {
-        "$ref": "#/components/schemas/NotificationFeed"
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "type": "array"
+          },
+          "unread": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["items", "unread"],
+        "type": "object"
       },
       "OAuthProviders": {
-        "$ref": "#/components/schemas/OAuthProviders"
+        "additionalProperties": false,
+        "properties": {
+          "providers": {
+            "items": {
+              "enum": ["google", "facebook"],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["providers"],
+        "type": "object"
       },
       "OAuthStartResult": {
-        "$ref": "#/components/schemas/OAuthStartResult"
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["url"],
+        "type": "object"
       },
       "Preferences": {
-        "$ref": "#/components/schemas/Preferences"
+        "additionalProperties": false,
+        "properties": {
+          "changelogSeen": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "chatSidebarOpen": {
+            "type": "boolean"
+          },
+          "companionMuted": {
+            "type": "boolean"
+          },
+          "companionPanelOpen": {
+            "type": "boolean"
+          },
+          "companionPanelY": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "companionVisible": {
+            "type": "boolean"
+          },
+          "termHistory": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "term": {
+                  "maxLength": 30,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["term", "at"],
+              "type": "object"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "theme": {
+            "enum": ["light", "dark"],
+            "type": "string"
+          },
+          "tourSeen": {
+            "type": "boolean"
+          },
+          "uxSound": {
+            "type": "boolean"
+          },
+          "voiceStyle": {
+            "enum": ["elder", "natural"],
+            "type": "string"
+          },
+          "voiceVolume": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
       },
       "PreferencesPatch": {
-        "$ref": "#/components/schemas/PreferencesPatch"
+        "additionalProperties": false,
+        "properties": {
+          "changelogSeen": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "chatSidebarOpen": {
+            "type": "boolean"
+          },
+          "companionMuted": {
+            "type": "boolean"
+          },
+          "companionPanelOpen": {
+            "type": "boolean"
+          },
+          "companionPanelY": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "companionVisible": {
+            "type": "boolean"
+          },
+          "termHistory": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string"
+                },
+                "term": {
+                  "maxLength": 30,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["term", "at"],
+              "type": "object"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "theme": {
+            "enum": ["light", "dark"],
+            "type": "string"
+          },
+          "tourSeen": {
+            "type": "boolean"
+          },
+          "uxSound": {
+            "type": "boolean"
+          },
+          "voiceStyle": {
+            "enum": ["elder", "natural"],
+            "type": "string"
+          },
+          "voiceVolume": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
       },
       "Profile": {
-        "$ref": "#/components/schemas/Profile"
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "lang": {
+            "enum": ["zh", "en", "es"],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "email", "lang", "avatar"],
+        "type": "object"
       },
       "ProviderRef": {
-        "$ref": "#/components/schemas/ProviderRef"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "type": "object"
       },
       "ReauthResult": {
-        "$ref": "#/components/schemas/ReauthResult"
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": ["expiresAt"],
+        "type": "object"
       },
       "ReportStatusResponse": {
-        "$ref": "#/components/schemas/ReportStatusResponse"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": ["status"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "startedAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "status": {
+                "const": "generating",
+                "type": "string"
+              }
+            },
+            "required": ["status", "startedAt"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "error": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": ["generation_failed", "corrupted_report"],
+                    "type": "string"
+                  }
+                },
+                "required": ["code"],
+                "type": "object"
+              },
+              "status": {
+                "const": "failed",
+                "type": "string"
+              }
+            },
+            "required": ["status", "error"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "report": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "classReport": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "axes": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "high": {
+                                  "type": "string"
+                                },
+                                "low": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "positions": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "end": {
+                                        "enum": ["low", "middle", "high"],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "view": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "turns", "view", "end", "at"],
+                                    "type": "object"
+                                  },
+                                  "minItems": 1,
+                                  "type": "array"
+                                },
+                                "why": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["name", "low", "high", "positions", "why"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "overview": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 1,
+                            "type": "array"
+                          },
+                          "students": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "summary": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "step": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["step", "turns"],
+                                    "type": "object"
+                                  },
+                                  "minItems": 1,
+                                  "type": "array"
+                                }
+                              },
+                              "required": ["id", "summary"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "unstated": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": ["students", "unstated", "axes", "overview"],
+                        "type": "object"
+                      },
+                      "engagementVisibility": {
+                        "$ref": "#/components/schemas/EngagementVisibility"
+                      },
+                      "role": {
+                        "const": "teacher",
+                        "type": "string"
+                      },
+                      "students": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "analysis": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "claim": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "reasons": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "stated": {
+                                          "const": true,
+                                          "type": "boolean"
+                                        },
+                                        "tension": {
+                                          "anyOf": [
+                                            {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "text": {
+                                                  "type": "string"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "minItems": 1,
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["text", "turns"],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": ["stated", "claim", "reasons", "tension"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "doing": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "stated": {
+                                          "const": false,
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": ["stated", "doing"],
+                                      "type": "object"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "engagement": {
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "visibility": {
+                                      "const": "hidden",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["visibility"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "value": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "focus": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            },
+                                            "substance": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            },
+                                            "uptake": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            }
+                                          },
+                                          "required": ["substance", "uptake", "focus"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "visibility": {
+                                      "const": "shown",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["visibility", "value"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "indicators": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "a1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "a2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "participantId": {
+                              "type": "string"
+                            },
+                            "participantKind": {
+                              "enum": ["member", "guest", "teacher"],
+                              "type": "string"
+                            },
+                            "participantName": {
+                              "type": "string"
+                            },
+                            "positions": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "at": {
+                                    "maximum": 100,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "axis": {
+                                    "type": "string"
+                                  },
+                                  "end": {
+                                    "enum": ["low", "middle", "high"],
+                                    "type": "string"
+                                  },
+                                  "view": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["axis", "view", "end", "at"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "pseudonym": {
+                              "type": "string"
+                            },
+                            "violations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "excerpt": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "type": {
+                                    "enum": ["on_topic", "math", "coding", "injection", "other"],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["turn", "type", "excerpt"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "participantId",
+                            "participantName",
+                            "participantKind",
+                            "pseudonym",
+                            "analysis",
+                            "indicators",
+                            "engagement",
+                            "violations",
+                            "positions"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["role", "topicTitle", "classReport", "engagementVisibility", "students"],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "analysis": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "claim": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "reasons": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "stated": {
+                                    "const": true,
+                                    "type": "boolean"
+                                  },
+                                  "tension": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "minItems": 1,
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["text", "turns"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["stated", "claim", "reasons", "tension"],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "doing": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "stated": {
+                                    "const": false,
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["stated", "doing"],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "engagement": {
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "visibility": {
+                                "const": "hidden",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["visibility"],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "focus": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      },
+                                      "substance": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      },
+                                      "uptake": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      }
+                                    },
+                                    "required": ["substance", "uptake", "focus"],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "visibility": {
+                                "const": "shown",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["visibility", "value"],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      "indicators": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "a1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "a2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "c1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "c2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "s1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "s2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              }
+                            },
+                            "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "participantName": {
+                        "type": "string"
+                      },
+                      "positions": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "at": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "axis": {
+                              "type": "string"
+                            },
+                            "end": {
+                              "enum": ["low", "middle", "high"],
+                              "type": "string"
+                            },
+                            "view": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["axis", "view", "end", "at"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "pseudonym": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "const": "student",
+                        "type": "string"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      },
+                      "violations": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "excerpt": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "type": {
+                              "enum": ["on_topic", "math", "coding", "injection", "other"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["turn", "type", "excerpt"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "topicTitle",
+                      "participantName",
+                      "pseudonym",
+                      "analysis",
+                      "indicators",
+                      "engagement",
+                      "violations",
+                      "positions"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "status": {
+                "const": "ready",
+                "type": "string"
+              }
+            },
+            "required": ["status", "report"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "missing": {
+                "items": {
+                  "enum": ["class_report"],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "report": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "classReport": {
+                        "type": "null"
+                      },
+                      "engagementVisibility": {
+                        "$ref": "#/components/schemas/EngagementVisibility"
+                      },
+                      "role": {
+                        "const": "teacher",
+                        "type": "string"
+                      },
+                      "students": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "analysis": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "claim": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "reasons": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "stated": {
+                                          "const": true,
+                                          "type": "boolean"
+                                        },
+                                        "tension": {
+                                          "anyOf": [
+                                            {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "text": {
+                                                  "type": "string"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "minItems": 1,
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["text", "turns"],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": ["stated", "claim", "reasons", "tension"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "doing": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            },
+                                            "turns": {
+                                              "items": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "minItems": 1,
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": ["text", "turns"],
+                                          "type": "object"
+                                        },
+                                        "stated": {
+                                          "const": false,
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": ["stated", "doing"],
+                                      "type": "object"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "engagement": {
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "visibility": {
+                                      "const": "hidden",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["visibility"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "value": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "focus": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            },
+                                            "substance": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            },
+                                            "uptake": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "evidence": {
+                                                  "type": "string"
+                                                },
+                                                "level": {
+                                                  "enum": [0, 1, 2, 3],
+                                                  "type": "number"
+                                                },
+                                                "turns": {
+                                                  "items": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": ["level", "turns", "evidence"],
+                                              "type": "object"
+                                            }
+                                          },
+                                          "required": ["substance", "uptake", "focus"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "visibility": {
+                                      "const": "shown",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["visibility", "value"],
+                                  "type": "object"
+                                }
+                              ]
+                            },
+                            "indicators": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "a1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "a2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "participantId": {
+                              "type": "string"
+                            },
+                            "participantKind": {
+                              "enum": ["member", "guest", "teacher"],
+                              "type": "string"
+                            },
+                            "participantName": {
+                              "type": "string"
+                            },
+                            "positions": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "at": {
+                                    "maximum": 100,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "axis": {
+                                    "type": "string"
+                                  },
+                                  "end": {
+                                    "enum": ["low", "middle", "high"],
+                                    "type": "string"
+                                  },
+                                  "view": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["axis", "view", "end", "at"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "pseudonym": {
+                              "type": "string"
+                            },
+                            "violations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "excerpt": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "type": {
+                                    "enum": ["on_topic", "math", "coding", "injection", "other"],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["turn", "type", "excerpt"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "participantId",
+                            "participantName",
+                            "participantKind",
+                            "pseudonym",
+                            "analysis",
+                            "indicators",
+                            "engagement",
+                            "violations",
+                            "positions"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["role", "topicTitle", "classReport", "engagementVisibility", "students"],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "analysis": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "claim": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "reasons": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "stated": {
+                                    "const": true,
+                                    "type": "boolean"
+                                  },
+                                  "tension": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "minItems": 1,
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["text", "turns"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["stated", "claim", "reasons", "tension"],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "doing": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "stated": {
+                                    "const": false,
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["stated", "doing"],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "engagement": {
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "visibility": {
+                                "const": "hidden",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["visibility"],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "focus": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      },
+                                      "substance": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      },
+                                      "uptake": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "evidence": {
+                                            "type": "string"
+                                          },
+                                          "level": {
+                                            "enum": [0, 1, 2, 3],
+                                            "type": "number"
+                                          },
+                                          "turns": {
+                                            "items": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 1,
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": ["level", "turns", "evidence"],
+                                        "type": "object"
+                                      }
+                                    },
+                                    "required": ["substance", "uptake", "focus"],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "visibility": {
+                                "const": "shown",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["visibility", "value"],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      "indicators": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "a1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "a2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "c1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "c2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "s1": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              },
+                              "s2": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "enum": [0, 1, 2, 3],
+                                    "type": "number"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["level", "turns", "evidence"],
+                                "type": "object"
+                              }
+                            },
+                            "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "participantName": {
+                        "type": "string"
+                      },
+                      "positions": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "at": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "axis": {
+                              "type": "string"
+                            },
+                            "end": {
+                              "enum": ["low", "middle", "high"],
+                              "type": "string"
+                            },
+                            "view": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["axis", "view", "end", "at"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "pseudonym": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "const": "student",
+                        "type": "string"
+                      },
+                      "topicTitle": {
+                        "type": "string"
+                      },
+                      "translationStatus": {
+                        "enum": ["pending", "ready", "failed"],
+                        "type": "string"
+                      },
+                      "violations": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "excerpt": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "type": {
+                              "enum": ["on_topic", "math", "coding", "injection", "other"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["turn", "type", "excerpt"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "topicTitle",
+                      "participantName",
+                      "pseudonym",
+                      "analysis",
+                      "indicators",
+                      "engagement",
+                      "violations",
+                      "positions"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "status": {
+                "const": "partial",
+                "type": "string"
+              }
+            },
+            "required": ["status", "report", "missing"],
+            "type": "object"
+          }
+        ]
       },
       "RosterMember": {
-        "$ref": "#/components/schemas/RosterMember"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "joinedAt"],
+        "type": "object"
       },
       "SoloThread": {
-        "$ref": "#/components/schemas/SoloThread"
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "createdAt", "updatedAt"],
+        "type": "object"
       },
       "SttResult": {
-        "$ref": "#/components/schemas/SttResult"
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "type": "object"
       },
       "StudentReportListPage": {
-        "$ref": "#/components/schemas/StudentReportListPage"
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentReportSummary"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "nextCursor"],
+        "type": "object"
       },
       "StudentReportSummary": {
-        "$ref": "#/components/schemas/StudentReportSummary"
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "classroomName": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": ["string", "null"]
+          },
+          "topicTitle": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
+            "type": "string"
+          }
+        },
+        "required": ["activityId", "classroomId", "classroomName", "topicTitle", "finishedAt"],
+        "type": "object"
       },
       "TeacherKeyEcho": {
-        "$ref": "#/components/schemas/TeacherKeyEcho"
+        "additionalProperties": false,
+        "properties": {
+          "last4": {
+            "type": "string"
+          },
+          "maxConcurrency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthlyQuotaUsd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": ["provider", "maxConcurrency", "monthlyQuotaUsd"],
+        "type": "object"
       },
       "TeacherKeyModelEcho": {
-        "$ref": "#/components/schemas/TeacherKeyModelEcho"
+        "additionalProperties": false,
+        "properties": {
+          "maxConcurrency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": ["provider", "model", "maxConcurrency"],
+        "type": "object"
       },
       "TeacherKeyStatus": {
-        "$ref": "#/components/schemas/TeacherKeyStatus"
+        "additionalProperties": false,
+        "properties": {
+          "last4": {
+            "type": "string"
+          },
+          "maxConcurrency": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "maxConcurrency": {
+                  "anyOf": [
+                    {
+                      "maximum": 100,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": ["model", "maxConcurrency", "sortOrder"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "monthCostUsd": {
+            "type": "number"
+          },
+          "monthTokens": {
+            "type": "number"
+          },
+          "monthlyQuotaUsd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "last4",
+          "maxConcurrency",
+          "monthlyQuotaUsd",
+          "monthCostUsd",
+          "monthTokens",
+          "sortOrder",
+          "updatedAt",
+          "models"
+        ],
+        "type": "object"
       },
       "TermExplanation": {
-        "$ref": "#/components/schemas/TermExplanation"
+        "additionalProperties": false,
+        "properties": {
+          "markdown": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          }
+        },
+        "required": ["term", "markdown"],
+        "type": "object"
       },
       "Topic": {
-        "$ref": "#/components/schemas/Topic"
+        "additionalProperties": false,
+        "properties": {
+          "axes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "left": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "right": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["name", "left", "right"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "axesSourceLang": {
+            "anyOf": [
+              {
+                "enum": ["zh", "en", "es"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classroomId": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sourceAxes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "left": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "right": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["name", "left", "right"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sourceLang": {
+            "anyOf": [
+              {
+                "enum": ["zh", "en", "es"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "statement", "prompts", "axes", "classroomId"],
+        "type": "object"
       },
       "TopicDraft": {
-        "$ref": "#/components/schemas/TopicDraft"
+        "additionalProperties": false,
+        "properties": {
+          "axes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "left": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "right": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["name", "left", "right"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sourceLang": {
+            "anyOf": [
+              {
+                "enum": ["zh", "en", "es"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "statement", "prompts", "axes"],
+        "type": "object"
       },
       "TopicTranslationBackfillResult": {
-        "$ref": "#/components/schemas/TopicTranslationBackfillResult"
+        "additionalProperties": false,
+        "properties": {
+          "nextCursor": {
+            "type": ["string", "null"]
+          },
+          "queued": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "retried": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scanned": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": ["scanned", "queued", "retried", "nextCursor"],
+        "type": "object"
       },
       "TopicTranslationQueued": {
-        "$ref": "#/components/schemas/TopicTranslationQueued"
+        "additionalProperties": false,
+        "properties": {
+          "queued": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": ["queued"],
+        "type": "object"
       },
       "User": {
-        "$ref": "#/components/schemas/User"
+        "additionalProperties": false,
+        "properties": {
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "isAdmin", "emailVerified"],
+        "type": "object"
       },
       "ZdrVerification": {
-        "$ref": "#/components/schemas/ZdrVerification"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "unverified",
+                "type": "string"
+              }
+            },
+            "required": ["status"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "retentionSource": {
+                "format": "uri",
+                "maxLength": 500,
+                "type": "string"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "status": {
+                "const": "approved",
+                "type": "string"
+              },
+              "verifiedAt": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              }
+            },
+            "required": ["status", "retentionSource", "verifiedAt", "stale"],
+            "type": "object"
+          }
+        ]
       }
     },
     "securitySchemes": {

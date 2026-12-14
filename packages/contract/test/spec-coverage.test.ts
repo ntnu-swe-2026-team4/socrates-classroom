@@ -97,4 +97,15 @@ describe("OpenAPI document coverage", () => {
     }
     expect(invalid).toEqual([]);
   });
+
+  it("no component schema is a direct self-reference", () => {
+    const raw = readFileSync(resolve(import.meta.dirname, "../../../docs/reference/openapi.json"), "utf8");
+    const doc: { components?: { schemas?: Record<string, Record<string, unknown>> } } = JSON.parse(raw);
+    const schemas = doc.components?.schemas ?? {};
+    expect(Object.keys(schemas).length).toBeGreaterThan(0);
+    const selfRefs = Object.entries(schemas)
+      .filter(([name, schema]) => schema.$ref === `#/components/schemas/${name}`)
+      .map(([name]) => name);
+    expect(selfRefs).toEqual([]);
+  });
 });

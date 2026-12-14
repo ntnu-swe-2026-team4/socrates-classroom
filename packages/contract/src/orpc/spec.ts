@@ -192,11 +192,13 @@ class ZodV4JsonSchemaConverter implements ConditionalSchemaConverter {
   async convert(schema: AnySchemaLike, options: SchemaConvertOptions): Promise<ConvertResult> {
     if (!(schema instanceof z.ZodType)) return [false, {}];
     const asZod = schema;
-    const component = options.components?.find(
-      (candidate) => candidate.schema === schema && candidate.allowedStrategies.includes(options.strategy),
-    );
-    if (component) {
-      return [component.required, { $ref: component.ref }];
+    if ((options.minStructureDepthForRef ?? 0) === 0) {
+      const component = options.components?.find(
+        (candidate) => candidate.schema === schema && candidate.allowedStrategies.includes(options.strategy),
+      );
+      if (component) {
+        return [component.required, { $ref: component.ref }];
+      }
     }
     if (zodDefType(asZod) === "void") {
       return [true, true];
