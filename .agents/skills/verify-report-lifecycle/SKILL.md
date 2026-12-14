@@ -11,18 +11,18 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `4a3a2e20a`)
+## What is covered (sync commit `7e5353dd`)
 
 Last confirmed that the verification describes the code at commit
-`4a3a2e20a` (origin/main). Diff these files against the sync commit before
-trusting a result; see "When the code changes" below.
+`7e5353dd` (origin/feat/correct-repo-ratchets). Diff these files against the
+sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
 | `finish` handler: no report-path guard on a finished activity, so a retry re-enters `startReport` | `packages/classroom/src/orpc/activity.ts` (`finish`) |
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
 | CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`) |
-| `startReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` with **no compensation on failure** | `packages/classroom/src/report-launch.ts` (`startReport`) |
+| `startReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failPendingReport` compensates (terminal `failed` write at the new episode) and the error rethrows | `packages/classroom/src/report-launch.ts` (`startReport`) |
 | Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
 Each atomic model step is one indivisible D1 effect in the code: the
@@ -46,20 +46,19 @@ nothing else in the model can change `status` or `run_episode`).
   `ready`, `partial`, or `failed` instead of being stuck queued or generating.
   Harm: the teacher polls a 202 + `Retry-After` report that never arrives.
 
-## Known finding on record (do not weaken the model to hide it)
+## Fixed on record (was a finding at `4a3a2e20a`)
 
-**EventuallyTerminal is violated at the sync commit.** In `startReport`
-(`packages/classroom/src/report-launch.ts`), `beginReportRun` commits
-`status='pending'` + `run_episode+1` to D1 **before**
-`REPORT_WORKFLOW.create(...)`; if `create()` throws there is no compensation —
-the handler errors out, the row stays `pending`, and no workflow instance
-exists to ever write a terminal status. The only escape is the teacher calling
-`finish` again (the handler has no `finished_at` guard on the report path, so a
-retry re-enters `startReport`). Shortest counterexample: teacher finishes the
-activity → row queued → workflow fails to launch → teacher retries → workflow
-fails to launch again → retries are exhausted and the row is queued forever.
-If this is ever fixed (e.g. a compensating `failPendingReport` when `create()`
-throws), the model should pass without any edit — that is the regression test.
+**EventuallyTerminal used to be violated**: `startReport` committed
+`status='pending'` + `run_episode+1` before `REPORT_WORKFLOW.create(...)`, so a
+`create()` throw left the row `pending` forever with no workflow and no
+compensation — the teacher's only escape was calling `finish` again. The
+shortest counterexample was: finish → workflow fails to launch → retry →
+fails to launch → retries exhausted, queued forever. Commit `8935acf8e` fixed
+it by rolling the row back with `failPendingReport` when `create()` throws;
+the model's `TeacherFinish` mirrors that compensation and the property now
+passes untouched. This is the regression test: if the compensation is ever
+removed, the property breaks again with the same path (see the first recipe
+below).
 
 ## Bounds and assumptions
 
@@ -71,8 +70,10 @@ throws), the model should pass without any edit — that is the regression test.
   model does not interleave *inside* a step's D1 statement.
 - Weak fairness `WF_vars(Next)`: the environment eventually takes some enabled
   step. This rules out "nothing happens forever" as a spurious liveness
-  counterexample — the stuck-pending finding appears as the retry-and-fail
-  loop and the exhausted-retries path, not as pure stuttering.
+  counterexample without assuming fairness for any specific action.
+- The `create()`-failure compensation is modeled as one atomic step with the
+  failed launch: `failPendingReport`'s CAS always succeeds there because
+  nothing else in the model can act between the upsert and `create`.
 - D1 is not modeled failing mid-write; the model covers ordering and CAS
   logic, not storage unavailability.
 - Generation AI calls, retries/backoff timing, deadlines (`ReportExecution`),
@@ -92,8 +93,9 @@ throws), the model should pass without any edit — that is the regression test.
      on it, replay the path against the real code one step per action, in the
      code's terms. If the bug does not occur in the code, the model is wrong —
      fix the model, not the code.
-   - `EventuallyTerminal` breaking is the **known finding above**, not a new
-     regression, as long as the path goes through a failed workflow launch.
+   - `EventuallyTerminal` passing is expected at the sync commit. If it
+     breaks, check the path: a failed workflow launch reaching a stuck
+     `pending` row means the compensation was lost — a real regression.
 4. `chart.mmd` is the lifecycle chart (report row × whether a run is live);
    include it in the hand-off as a `mermaid` code block.
 
@@ -102,6 +104,11 @@ throws), the model should pass without any edit — that is the regression test.
 Copy the model to scratch folders and break it; TLC must catch each break with
 a short path. Restore the untouched model afterwards.
 
+- *Remove the create-failure compensation*: in `TeacherFinish`, change
+  `status'` back to plain `"pending"` (models dropping the
+  `failPendingReport` catch from `startReport`). Expect
+  `EventuallyTerminal` violated: failed launches stack until retries are
+  exhausted, then the row stutters in `pending` forever.
 - *Remove the CAS guard*: delete the `e = episode /\` conjunct from
   `WfSucceed` (models dropping `AND run_episode = $episode` from
   `completeReport`). Expect `NoStaleWrite` violated in 3 steps: two finishes,
@@ -115,10 +122,6 @@ a short path. Restore the untouched model afterwards.
   retried persist whose WHERE clause was lost). Expect `OneTerminalWrite`
   violated with two terminal writes in episode 1 (drop `NoStaleWrite` from a
   scratch cfg copy if it fires first).
-- *Fix the known finding in the model only*: in `TeacherFinish`, make
-  `status'` `IF createOk THEN "pending" ELSE "failed"` (models a compensating
-  mark-failed). Expect `EventuallyTerminal` to pass — proving the property
-  discriminates the bug from correct behavior.
 
 ## When the code changes
 
