@@ -86,9 +86,9 @@ describe("oRPC client contract (browser-side actual code)", () => {
   test("join: POST /api/join contract shape + activity id persisted", async () => {
     handler.mockReturnValue(json({ kind: "guest", activityId: "a_1", participantId: "p_1" }));
     const payload = await client.join.join({ code: "socrat", name: "小明", tosAccepted: true });
+    if (payload.kind !== "guest") throw new Error("expected guest join result");
     persistActivityId(payload.activityId);
     expect(payload.activityId).toBe("a_1");
-    if (payload.kind !== "guest") throw new Error("expected guest join result");
     expect(payload.participantId).toBe("p_1");
     const [path, init] = lastCall();
     expect(path).toBe("/api/join");

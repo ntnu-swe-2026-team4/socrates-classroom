@@ -75,7 +75,7 @@ export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
 export const JoinInfoSchema = z.object({
   code: z.string(),
   classroomName: z.string(),
-  topic: TopicSchema,
+  topic: TopicSchema.nullable(),
 });
 export type JoinInfo = z.infer<typeof JoinInfoSchema>;
 
@@ -523,7 +523,7 @@ export const JoinInputSchema = z.object({
   name: z.string().trim().max(80).optional(),
   tosAccepted: z.boolean(),
 });
-export const JoinResultSchema = z.discriminatedUnion("kind", [
+const ActivityJoinResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("member"),
     user: UserSchema,
@@ -539,6 +539,15 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     kind: z.literal("classroom_only"),
     user: UserSchema,
     activityId: z.string(),
+  }),
+]);
+export const JoinResultSchema = z.union([
+  ActivityJoinResultSchema,
+  z.strictObject({
+    kind: z.literal("classroom_only"),
+    user: UserSchema,
+    classroomId: z.string(),
+    activityId: z.null(),
   }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;

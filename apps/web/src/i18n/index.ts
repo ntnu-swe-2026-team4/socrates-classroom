@@ -156,6 +156,7 @@ const messages = {
     join_name_placeholder: "課堂中顯示給老師看",
     join_tos: "我同意以哲學思辨為目的使用本教室，不用它寫作業、寫程式或測試系統。",
     join_start: "開始對話",
+    join_no_activity: "本班尚無進行中活動。你可以先用帳號加入班級。",
     join_invalid: "邀請碼無效或已過期",
     login_title: "登入",
     login_email: "Email",
@@ -1182,6 +1183,7 @@ const messages = {
     join_tos:
       "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system.",
     join_start: "Start the dialogue",
+    join_no_activity: "There is no activity in progress. You can join the classroom with your account.",
     join_invalid: "Invalid or expired join code",
     login_title: "Sign in",
     login_email: "Email",
@@ -2274,6 +2276,7 @@ const messages = {
     join_tos:
       "Acepto usar este aula para el razonamiento filosófico — no para tareas, programación ni probar el sistema.",
     join_start: "Comenzar el diálogo",
+    join_no_activity: "No hay ninguna actividad en curso. Puedes unirte a la clase con tu cuenta.",
     join_invalid: "Código inválido o caducado",
     login_title: "Iniciar sesión",
     login_email: "Email",

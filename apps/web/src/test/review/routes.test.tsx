@@ -215,6 +215,96 @@ test("F01b: a signed-in user joins under their account name without retyping it"
   }
 });
 
+test("#569: a visitor to an empty classroom gets a login link that preserves the invite and draft", async () => {
+  vi.stubGlobal(
+    "fetch",
+    fetchMockOf(({ pathname }) => {
+      if (pathname === "/api/me") return Response.json(null);
+      if (pathname === "/api/join/abcdef")
+        return Response.json({ code: "abcdef", classroomName: "Class", topic: null });
+      throw new Error(`Unexpected request: ${pathname}`);
+    }),
+  );
+  const dispose = await mountRoute("/join/abcdef?draft=why%20so");
+  try {
+    await screen.findByText(/no activity in progress/i);
+    const login = await screen.findByRole("link", { name: /sign in/i });
+    const next = new URL(login.getAttribute("href") ?? "", "http://localhost");
+    expect(next.pathname).toBe("/login");
+    expect(next.searchParams.get("next")).toBe("/join/abcdef?draft=why%20so");
+    expect(screen.queryByRole("button", { name: /join as a guest/i })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
+test("#569: consent enrolls the signed-in student without starting a dialogue or replacing their activity", async () => {
+  const user = { id: "student-1", name: "Student", isAdmin: false, emailVerified: true };
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    fetchMockOf(({ pathname }, init) => {
+      requests.push(pathname);
+      if (pathname === "/api/me") return Response.json(user);
+      if (pathname === "/api/join/abcdef")
+        return Response.json({ code: "abcdef", classroomName: "Class", topic: null });
+      if (pathname === "/api/join" && init.method === "POST") {
+        return Response.json({ kind: "classroom_only", user, classroomId: "class-1", activityId: null });
+      }
+      if (pathname === "/api/classrooms") return Response.json([roomSummary("student")]);
+      if (pathname === "/api/classrooms/class-1/activities") return Response.json({ items: [], nextCursor: null });
+      throw new Error(`Unexpected request: ${pathname}`);
+    }),
+  );
+  localStorage.setItem("socrates_activity", "previous");
+  const dispose = await mountRoute("/join/abcdef?draft=why%20so");
+  try {
+    const enroll = await screen.findByRole("button", { name: "Join classroom" });
+    expect(enroll).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(enroll);
+    await screen.findByText("No topic in progress.");
+    expect(requests.filter((path) => path.startsWith("/api/activities/"))).toEqual([]);
+    expect(localStorage.getItem("socrates_activity")).toBe("previous");
+  } finally {
+    dispose();
+  }
+});
+
+test("#569: if sign-in expires before enrollment, the classroom invite offers login again", async () => {
+  let expired = false;
+  vi.stubGlobal(
+    "fetch",
+    fetchMockOf(({ pathname }) => {
+      if (pathname === "/api/me") {
+        return Response.json(
+          expired ? null : { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+        );
+      }
+      if (pathname === "/api/join/abcdef") {
+        return Response.json({ code: "abcdef", classroomName: "Class", topic: null });
+      }
+      if (pathname === "/api/join") {
+        expired = true;
+        return Response.json({ code: "unauthorized", message: "Sign in" }, { status: 401 });
+      }
+      throw new Error(`Unexpected request: ${pathname}`);
+    }),
+  );
+  const dispose = await mountRoute("/join/abcdef");
+  try {
+    const enroll = await screen.findByRole("button", { name: "Join classroom" });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(enroll);
+    expect(await screen.findByRole("link", { name: /sign in/i })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
 test("F03: real dialogue route restores the user bubble rather than an assistant bubble", async () => {
   const dispose = await mountRoute("/dialogue?activityId=activity-1");
   try {

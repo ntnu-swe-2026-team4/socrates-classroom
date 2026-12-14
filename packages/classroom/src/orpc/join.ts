@@ -1,4 +1,4 @@
-import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns } from "@socrates/lib";
+import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns, type Db } from "@socrates/lib";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
@@ -12,19 +12,30 @@ import {
 } from "../services/members";
 import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
+async function classroomForJoin(db: Db, code: string) {
+  const room = await one<ClassroomRow & { topic_id: string | null; finished_at: string | null }>(
+    db,
+    `SELECT c.id, c.name, c.teacher_id, c.join_code, c.current_activity_id, a.topic_id, a.finished_at
+       FROM classrooms c
+       LEFT JOIN activities a ON a.id = c.current_activity_id AND a.classroom_id = c.id AND a.mode = 'live'
+       WHERE c.join_code = $code`,
+    { code },
+  );
+  if (!room) fail(404, "join_code_invalid");
+  if (room.current_activity_id === null) return { classroom: room, activity: null };
+  if (room.topic_id === null) fail(404, "join_code_invalid");
+  return {
+    classroom: room,
+    activity: { id: room.current_activity_id, topicId: room.topic_id, finished: room.finished_at !== null },
+  };
+}
+
 export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join-code", 60);
-    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
-      code: input.code,
-    });
-    if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
-    const activity = await one<{ topic_id: string }>(ports.db, "SELECT topic_id FROM activities WHERE id = $id", {
-      id: classroom.current_activity_id,
-    });
-    if (!activity) fail(404, "join_code_invalid");
-    const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
+    const { classroom, activity } = await classroomForJoin(ports.db, input.code);
+    const topic = activity ? await localizedTopicOf(translationContextOf(context), activity.topicId) : null;
     return { code: classroom.join_code, classroomName: classroom.name, topic };
   });
 
@@ -33,17 +44,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const sink = headersCookieSink(context.resHeaders);
     if (input.tosAccepted !== true) fail(422, "tos_required");
     await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join", 30);
-    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
-      code: input.code,
-    });
-    if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
-    const activityId = classroom.current_activity_id;
-    const activity = await one<{ finished_at: string | null }>(
-      ports.db,
-      "SELECT finished_at FROM activities WHERE id = $id",
-      { id: activityId },
-    );
-    const finished = Boolean(activity?.finished_at);
+    const { classroom, activity } = await classroomForJoin(ports.db, input.code);
     const user = userOf(context);
 
     if (user) {
@@ -53,19 +54,17 @@ export function registerJoin(implementer: ClassroomImplementer) {
         { cid: classroom.id, uid: user.id },
       );
       if (!existing) {
-        if (finished) fail(409, "activity_finished");
-        const clash = await one<{ user_id: string }>(
-          ports.db,
-          "SELECT user_id FROM members WHERE classroom_id = $cid AND name = $name",
-          { cid: classroom.id, name: user.name },
-        );
-        if (clash) fail(409, "name_taken");
+        if (activity?.finished) fail(409, "activity_finished");
         try {
-          await run(
+          const inserted = await run(
             ports.db,
-            "INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at) VALUES ($cid, $uid, $name, $at, $at)",
+            `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+             VALUES ($cid, $uid, $name, $at, $at) ON CONFLICT (classroom_id, user_id) DO NOTHING`,
             { cid: classroom.id, uid: user.id, name: user.name, at: nowIso() },
           );
+          if (inserted.meta.changes > 0) {
+            await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "members");
+          }
         } catch (error) {
           const taken = uniqueViolationColumns(error).some(
             ([table, column]) => table === "members" && column === "name",
@@ -73,14 +72,15 @@ export function registerJoin(implementer: ClassroomImplementer) {
           if (taken) fail(409, "name_taken");
           throw error;
         }
-        await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "members");
       }
-      const participant = finished ? null : await ensureParticipant(ports.db, activityId, user, nowIso());
-      return participant === null
-        ? { kind: "classroom_only" as const, user, activityId }
-        : { kind: "member" as const, user, activityId, participantId: participant.id };
+      if (!activity) return { kind: "classroom_only" as const, user, classroomId: classroom.id, activityId: null };
+      if (activity.finished) return { kind: "classroom_only" as const, user, activityId: activity.id };
+      const participant = await ensureParticipant(ports.db, activity.id, user, nowIso());
+      return { kind: "member" as const, user, activityId: activity.id, participantId: participant.id };
     }
 
+    if (!activity) fail(401, "unauthorized");
+    const activityId = activity.id;
     const held = await heldParticipantOf(context);
     if (held?.activityId === activityId) {
       const participant = await participantOf(ports.db, activityId, held.participantId);
@@ -95,7 +95,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       }
     }
 
-    if (finished) fail(409, "activity_finished");
+    if (activity.finished) fail(409, "activity_finished");
     const name = input.name?.trim();
     if (!name) fail(422, "validation");
     const participant = await createGuestParticipant(ports.db, activityId, name, nowIso());
