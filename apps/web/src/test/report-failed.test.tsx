@@ -53,8 +53,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountReport(url: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+async function mountReport(url: string, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [url] }),
@@ -207,4 +206,50 @@ test("students keep the notify-the-teacher copy with no retry control", async ()
   await mountReport("/report/activity-1");
   expect(await screen.findByText("Report generation failed — ask your teacher to run it again.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Regenerate report" })).toBeNull();
+});
+
+test("students reopening a failed report see the teacher's new result and keep it cached", async () => {
+  let report: unknown = failedReport("generation_failed");
+  let reads = 0;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const path = new URL(String(input), "http://localhost").pathname;
+    if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
+    if (path === "/api/activities/activity-1") return Response.json(activity);
+    if (path === "/api/classrooms") return Response.json([roomSummary("student")]);
+    if (path === "/api/activities/activity-1/report") {
+      reads++;
+      return Response.json(report);
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  setLocale("en");
+  const url = "/report/activity-1";
+  const client = await mountReport(url);
+  expect(await screen.findByText(/ask your teacher/)).toBeTruthy();
+  expect(reads).toBe(1);
+  cleanup();
+
+  report = {
+    status: "ready",
+    report: {
+      role: "student",
+      topicTitle: topic.title,
+      participantName: "Student",
+      pseudonym: "Student",
+      analysis: null,
+      indicators: null,
+      engagement: { visibility: "hidden" },
+      violations: [],
+      positions: [],
+    },
+  };
+  await mountReport(url, client);
+  expect(await screen.findByText(topic.title)).toBeTruthy();
+  expect(reads).toBe(2);
+  cleanup();
+
+  await mountReport(url, client);
+  expect(await screen.findByText(topic.title)).toBeTruthy();
+  expect(reads).toBe(2);
+  client.clear();
 });
