@@ -32,6 +32,7 @@ import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { btwExtension } from "./extensions/btw";
+import { parseGuardSettings, withLanguageGuard } from "./language-guard";
 import { socratesExtension, type LangSource, type TopicSource } from "./extensions/socrates";
 import { socratesModeExtension } from "./extensions/socrates-mode";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
@@ -145,6 +146,14 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const registry = createRegistry();
   const endpoint = createEndpoint(portsOf(env));
   const btw = btwExtension(config.getTopic, config.getLang);
+  const guardSettings = parseGuardSettings(env);
+  if (config.getLang !== undefined && guardSettings === null) {
+    console.warn("[language-guard] disabled: invalid LANGUAGE_GUARD_* configuration");
+  }
+  const models =
+    config.getLang !== undefined && guardSettings !== null
+      ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
+      : endpoint.models;
 
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
@@ -170,7 +179,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
       return Harness.open(
         storage,
         {
-          models: endpoint.models,
+          models,
           registry,
           onWake,
           settings: dialogueHarnessSettings(registry, btwName),

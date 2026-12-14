@@ -463,7 +463,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告逾時班");
     const guest = await joinGuest(created.code, "逾時學生");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     const id = `${created.activityId}-1`;
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
     await workflow.modify(async (modifier) => {
@@ -491,7 +491,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("a class-report timeout is terminal failed rather than a partial report", async () => {
     const created = await classroomWithActivity(teacherCookie, "班級報告逾時班");
     const guest = await joinGuest(created.code, "報告學生");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${created.activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.forceStepTimeout({ name: "class-report" }, 1);
@@ -894,7 +894,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("the axes plan ships with the run: the regenerated report uses the teacher's axes first", async () => {
     const created = await classroomWithActivity(teacherCookie, "axesPlanClass");
     const guest = await joinGuest(created.code, "axesGuest");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     expect(
       await startReport(env, {
         activityId: created.activityId,
