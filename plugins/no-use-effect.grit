@@ -1,0 +1,36 @@
+language js
+
+predicate correct_use_effect_report($span) {
+  register_diagnostic(
+    span = $span,
+    message = "useEffect is banned: effects belong in src/hooks/useSubscription.ts or the shared rAF loop in src/lib/frameLoop.ts.",
+    severity = "error"
+  ),
+  false
+}
+
+pattern no_use_effect() {
+  or {
+    JsIdentifierExpression(name = $name) as $ref where {
+      $name <: `useEffect`,
+      correct_use_effect_report($ref)
+    },
+    JsShorthandNamedImportSpecifier(local_name = $local) as $spec where {
+      $local <: `useEffect`,
+      correct_use_effect_report($spec)
+    },
+    JsNamedImportSpecifier(local_name = $local) as $spec where {
+      $local <: `useEffect`,
+      correct_use_effect_report($spec)
+    },
+    JsNamespaceImportSpecifier(local_name = $local) as $spec where {
+      $local <: `useEffect`,
+      correct_use_effect_report($spec)
+    }
+  }
+}
+
+and {
+  or { JsIdentifierExpression(), JsShorthandNamedImportSpecifier(), JsNamedImportSpecifier(), JsNamespaceImportSpecifier() },
+  no_use_effect()
+}
