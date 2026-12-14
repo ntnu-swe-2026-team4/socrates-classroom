@@ -9,8 +9,11 @@ import {
 } from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
+import { classroomById, fail, memberOfClassroom, newId, nowIso, topicById } from "@socrates/lib";
 import type { ParticipantIdentity } from "@socrates/lib";
-import { fail, newId, nowIso } from "@socrates/lib";
+import type { ClassroomRow, MemberRow, TopicRow } from "@socrates/lib";
+
+export type { ClassroomRow, MemberRow, TopicRow };
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import {
   topicTranslationsFor,
@@ -18,14 +21,6 @@ import {
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
 import { topicVisibleTo } from "./topic-visibility";
-
-export interface ClassroomRow {
-  id: string;
-  name: string;
-  teacher_id: string;
-  join_code: string;
-  current_activity_id: string | null;
-}
 
 export interface ActivityRow {
   id: string;
@@ -37,21 +32,6 @@ export interface ActivityRow {
   engagement_to_student: 0 | 1;
   created_at: string;
   finished_at: string | null;
-}
-
-export interface TopicRow {
-  id: string;
-  owner_id: string | null;
-  classroom_id: string | null;
-  copied_from: string | null;
-  title: string;
-  statement: string;
-  summary: string | null;
-  prompts: string;
-  axes: string;
-  source_lang: Lang | null;
-  axes_source_lang: Lang | null;
-  deleted_at: string | null;
 }
 
 interface TranslationJobRow {
@@ -75,14 +55,6 @@ const LOCALIZED_TOPIC = `SELECT topics.*, v.title AS localized_title, v.statemen
   LEFT JOIN topic_translations v ON v.topic_id = topics.id AND v.lang = $lang
   LEFT JOIN topic_translation_jobs j ON j.topic_id = topics.id
     AND j.target = CASE WHEN topics.source_lang IS NULL THEN 'source' ELSE $lang END`;
-
-export interface MemberRow {
-  classroom_id: string;
-  user_id: string;
-  name: string;
-  tos_accepted_at: string;
-  joined_at: string;
-}
 
 export interface ParticipantRow {
   activity_id: string;
@@ -365,9 +337,7 @@ export async function activityOf(
 ): Promise<{ activity: ActivityRow; classroom: ClassroomRow }> {
   const activity = await one<ActivityRow>(db, "SELECT * FROM activities WHERE id = $id", { id: activityId });
   if (!activity) fail(404, "not_found");
-  const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $cid", {
-    cid: activity.classroom_id,
-  });
+  const classroom = await classroomById(db, activity.classroom_id);
   if (!classroom) fail(404, "not_found");
   return { activity, classroom };
 }
@@ -379,7 +349,7 @@ export async function localizedTopicOf(ctx: TopicTranslationContext, topicId: st
 }
 
 export async function topicOf(db: Db, topicId: string): Promise<Topic> {
-  const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  const row = await topicById(db, topicId);
   if (!row) fail(404, "not_found");
   return parsePrompts(row);
 }
@@ -431,13 +401,10 @@ export async function memberChatThreadsOf(
 }
 
 export async function classroomAccess(db: Db, classroomId: string, user: Pick<User, "id">): Promise<ClassroomAccess> {
-  const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $id", { id: classroomId });
+  const classroom = await classroomById(db, classroomId);
   if (!classroom) fail(404, "not_found");
   if (classroom.teacher_id === user.id) return { classroom, isTeacher: true };
-  const member = await one<MemberRow>(db, "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid", {
-    cid: classroom.id,
-    uid: user.id,
-  });
+  const member = await memberOfClassroom(db, classroom.id, user.id);
   if (!member) fail(403, "forbidden");
   return { classroom, isTeacher: false };
 }
@@ -448,7 +415,7 @@ export async function topicForActivity(
   classroomId: string,
   userId: string,
 ): Promise<TopicRow> {
-  const topic = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  const topic = await topicById(db, topicId);
   if (!topic) fail(404, "not_found");
   if (!topicVisibleTo(topic, { userId, classroomId })) fail(404, "not_found");
   return topic;
@@ -591,10 +558,7 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
     if (classroom.teacher_id === accessor.user.id) {
       return { activity, classroom, participant: null, member: null, isTeacher: true, user: accessor.user };
     }
-    const member = await one<MemberRow>(db, "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid", {
-      cid: classroom.id,
-      uid: accessor.user.id,
-    });
+    const member = await memberOfClassroom(db, classroom.id, accessor.user.id);
     const participant = await participantOfUser(db, activityId, accessor.user.id);
     if (!member && participant?.kind !== "guest") fail(403, "forbidden");
     return {
