@@ -158,7 +158,7 @@ flowchart LR
 - mute 而非 pause（Doubao 數據：56% 採用、次日留存 +2.23%）；打斷需明示（tap to interrupt）
 - 收音中顯示「聆聽中…」與振幅，每段講完即在輸入區顯示已轉好的文字（#758）；放開後若仍有段落在轉寫則顯示「轉成文字中…」，全部完成後直接送出為訊息
 - streaming 紀律：不逐 token 動畫；caret hard blink（`steps(2)`）；shimmer 僅限狀態行；`aria-busy`＋句批次 `aria-live`；上捲釋放 auto-scroll
-- 空狀態：開場題大字置中＋prompt 按鈕（非純文字，NN/g 2026）
+- 空狀態：蘇格拉底開場引導訊息＋帶標籤的討論命題引文區塊＋prompt 按鈕（非純文字，NN/g 2026；命題以引文呈現、不扮演對話訊息，#804）
 - CJK 排版：行高 ≥1.7；中英混排微調拉丁字比例（Typotheque）
 
 ### 教師面板
