@@ -386,6 +386,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
 
   const keysUpdate = implementer.platform.keys.update.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
     const ports = context.authPorts;
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-update-key", 30);
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
@@ -538,6 +539,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
 
   const keysZdr = implementer.platform.keys.zdr.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
     const ports = context.authPorts;
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-zdr-approve", 30);
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");

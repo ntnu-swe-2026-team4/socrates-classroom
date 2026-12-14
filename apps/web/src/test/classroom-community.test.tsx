@@ -84,8 +84,8 @@ afterEach(() => {
 });
 
 test("#791: activity history caches each requested language separately", async () => {
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const lang = new Headers(init.headers).get("Accept-Language");
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const lang = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language");
     return Response.json(page([{ id: "past", topicTitle: lang === "es" ? "Justicia" : "Justice" }]));
   });
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -97,8 +97,8 @@ test("#791: activity history caches each requested language separately", async (
 
 test("#791: switching back to a pending language immediately checks for a completed title and statement", async () => {
   let ready = false;
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const es = new Headers(init.headers).get("Accept-Language") === "es";
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const es = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language") === "es";
     const topic = es
       ? { title: "Justicia", statement: "¿Es justo?", translationStatus: "ready" }
       : ready

@@ -1,19 +1,20 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { ApiError, TopicGenSchema, type Lang } from "@socrates/contract";
 import { fail, newId } from "@socrates/lib";
+import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { topicGenInput } from "../prompts/inputs";
 import {
   classroomAccess,
   createOrGetTopic,
   listTopics,
+  localizedTopicOf,
   parsePrompts,
   serializeAxes,
-  topicOf,
   type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
-import { requireUserOf, type ClassroomImplementer } from "./ports";
+import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
 
 function mockTopics(direction: string) {
   return {
@@ -39,10 +40,9 @@ function withGeneratedTopicIds(
 
 export function registerTopics(implementer: ClassroomImplementer) {
   const list = implementer.topics.list.handler(async ({ context }) => {
-    const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const pool = topicPoolSql(["system", "personal"], { userId: user.id });
-    return listTopics(ports.db, pool, context.lang);
+    return listTopics(translationContextOf(context), pool);
   });
 
   const copy = implementer.topics.copy.handler(async ({ input, context }) => {
@@ -69,7 +69,7 @@ export function registerTopics(implementer: ClassroomImplementer) {
       axesLang: (inheritAxes ? undefined : rest.axesLang) ?? source.axes_source_lang,
       inheritAxes,
     });
-    const topic = await topicOf(ports.db, row.id, context.lang);
+    const topic = await localizedTopicOf(translationContextOf(context), row.id);
     return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
@@ -94,6 +94,7 @@ export function registerTopics(implementer: ClassroomImplementer) {
 
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
+    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "topics-generate", 10);
     const user = requireUserOf(context);
     if (ports.llm.LLM_PROVIDER === "mock") {
       context.resHeaders.set("X-Socrates-Fallback", "mock");

@@ -17,10 +17,11 @@ import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
-import { classroomAccess, memberOfClassroomSql, topicOf } from "../services/members";
+import { classroomAccess, localizedTopicOf, memberOfClassroomSql } from "../services/members";
 import {
   heldParticipantOf,
   requireUserOf,
+  translationContextOf,
   userOf,
   type ClassroomContext,
   type ClassroomImplementer,
@@ -118,6 +119,7 @@ async function redeem(
   const db = ports.db;
   const invite = await resolve(db, token);
   if (invite.finished_at) fail(409, "activity_finished");
+  if (context.principal.kind === "disabled") fail(403, "account_disabled");
   const guest = invite.scope === "activity_guest";
   const user = guest ? userOf(context) : requireUserOf(context);
   const held = user ? null : await heldParticipantOf(context);
@@ -302,7 +304,7 @@ export function registerClassroomInvites(implementer: ClassroomImplementer) {
       scope: invitation.scope,
       expiresAt: invitation.expires_at,
       finishedAt: invitation.finished_at,
-      topic: invitation.topic_id ? await topicOf(ports.db, invitation.topic_id, context.lang) : null,
+      topic: invitation.topic_id ? await localizedTopicOf(translationContextOf(context), invitation.topic_id) : null,
     };
   });
 

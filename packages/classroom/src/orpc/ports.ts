@@ -6,6 +6,7 @@ import type { Db } from "@socrates/lib/d1";
 import type { RateLimiterBindings } from "@socrates/lib/http";
 import type { ChatNamespace, ClassroomEnv, ClassroomEventsNamespace } from "../env";
 import { activityAccess, type ActivityAccess } from "../services/members";
+import type { TopicTranslationContext } from "../services/topic-translation-jobs";
 
 export interface ClassroomPorts {
   readonly db: Db;
@@ -54,6 +55,10 @@ export function requireAdminOf(context: RestContext): { id: string } {
   const user = requireUserOf(context);
   if (!user.isAdmin) fail(403, "forbidden");
   return user;
+}
+
+export function translationContextOf(context: ClassroomContext): TopicTranslationContext {
+  return { env: context.classroomPorts.llm, lang: context.lang, waitUntil: context.waitUntil };
 }
 
 export function heldParticipantOf(context: ClassroomContext) {

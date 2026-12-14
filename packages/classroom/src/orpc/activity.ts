@@ -16,17 +16,25 @@ import { activityLiveSnapshot, backfillTargets } from "../services/activity-live
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
   activityAccess,
   activityOf,
+  activityTopicFields,
+  activityTopicTitle,
   classroomAccess,
   ensureParticipant,
+  localizedTopicOf,
   participantOf,
   topicOf,
   type ActivityRow,
+  type ActivityTopicRow,
 } from "../services/members";
+import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import {
   activityAccessOfContext,
   requireUserOf,
+  translationContextOf,
   userOf,
   type ClassroomContext,
   type ClassroomImplementer,
@@ -115,7 +123,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");
       self = slot;
     }
-    const topic = await topicOf(ports.db, activity.topic_id, context.lang);
+    const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
     const base = {
       id: activity.id,
       classroomId: classroom.id,
@@ -248,22 +256,26 @@ export function registerActivity(implementer: ClassroomImplementer) {
   const mine = implementer.reports.mine.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    return fetchPage(
+    const translations = topicTranslationsFor(translationContextOf(context));
+    const page = await fetchPage(
       (limit, at, after) =>
-        all<{
-          id: string;
-          classroom_id: string;
-          classroom_name: string;
-          topic_title: string;
-          finished_at: string | null;
-          report_created_at: string;
-        }>(
+        all<
+          ActivityTopicRow & {
+            id: string;
+            classroom_id: string;
+            classroom_name: string;
+            topic_id: string;
+            finished_at: string | null;
+            report_created_at: string;
+          }
+        >(
           ports.db,
-          `SELECT a.id, a.classroom_id, c.name AS classroom_name, t.title AS topic_title, a.finished_at, r.created_at AS report_created_at
+          `SELECT a.id, a.classroom_id, c.name AS classroom_name, a.topic_id, ${ACTIVITY_TOPIC_COLUMNS}, a.finished_at, r.created_at AS report_created_at
            FROM activity_participants p
            JOIN activities a ON a.id = p.activity_id
            JOIN classrooms c ON c.id = a.classroom_id
            JOIN topics t ON t.id = a.topic_id
+           ${ACTIVITY_TOPIC_JOINS}
            JOIN reports r ON r.activity_id = a.id
            WHERE p.user_id = $uid AND a.mode = 'live' AND r.status IN ('partial', 'ready')
              AND ($at IS NULL OR (r.created_at, a.id) < ($at, $after))
@@ -276,7 +288,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
                       END)
                          WHERE key = p.id)
            GROUP BY a.id ORDER BY r.created_at DESC, a.id DESC LIMIT $limit`,
-          { uid: user.id, at, after, limit },
+          { uid: user.id, lang: translations.lang, at, after, limit },
         ),
       input,
       (row) => [row.report_created_at, row.id],
@@ -284,10 +296,12 @@ export function registerActivity(implementer: ClassroomImplementer) {
         activityId: row.id,
         classroomId: row.classroom_id,
         classroomName: row.classroom_name,
-        topicTitle: row.topic_title,
+        ...activityTopicFields(row, row.topic_id, translations),
         finishedAt: row.finished_at,
       }),
     );
+    await translations.start();
+    return page;
   });
 
   const report = implementer.activity.report.handler(async ({ input, context }) => {
@@ -325,8 +339,8 @@ export function registerActivity(implementer: ClassroomImplementer) {
         : { status: "pending" as const };
     }
     if (row.status === "failed") return { status: "failed" as const, error: { code: "generation_failed" as const } };
-    const topic = await topicOf(ports.db, activity.topic_id);
-    const reportContext = { topicTitle: topic.title, engagementVisibility: engagementVisibilityOf(activity) };
+    const topic = await activityTopicTitle(translationContextOf(context), activity.topic_id);
+    const reportContext = { ...topic, engagementVisibility: engagementVisibilityOf(activity) };
     const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
     const students = storedReport(row.student_reports, StoredStudentReportsCodec);
     if (isTeacher) {

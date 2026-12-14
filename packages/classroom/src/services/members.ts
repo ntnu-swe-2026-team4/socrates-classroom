@@ -12,8 +12,11 @@ import { all, batch, one, run } from "@socrates/lib";
 import type { ParticipantIdentity } from "@socrates/lib";
 import { fail, newId, nowIso } from "@socrates/lib";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
-import { topicTranslationsFor, type TopicTranslationRequest } from "./topic-translation-jobs";
-import type { Ctx } from "../env";
+import {
+  topicTranslationsFor,
+  type TopicTranslationContext,
+  type TopicTranslationRequest,
+} from "./topic-translation-jobs";
 import { topicVisibleTo } from "./topic-visibility";
 
 export interface ClassroomRow {
@@ -182,10 +185,10 @@ export function activityTopicFields(row: ActivityTopicRow, topicId: string, tran
   };
 }
 
-export async function activityTopicTitle(c: Ctx, topicId: string) {
-  const translations = topicTranslationsFor(c);
+export async function activityTopicTitle(ctx: TopicTranslationContext, topicId: string) {
+  const translations = topicTranslationsFor(ctx);
   const row = await one<ActivityTopicRow>(
-    c.env.DB,
+    ctx.env.DB,
     `SELECT ${ACTIVITY_TOPIC_COLUMNS} FROM topics t ${ACTIVITY_TOPIC_JOINS} WHERE t.id = $id`,
     { id: topicId, lang: translations.lang },
   );
@@ -215,12 +218,16 @@ function localizedTopic(row: LocalizedTopicRow, translations: TopicTranslationRe
   };
 }
 
-export async function listTopics(c: Ctx, pool: SqlEntry): Promise<Topic[]> {
-  const translations = topicTranslationsFor(c);
-  const rows = await all<LocalizedTopicRow>(c.env.DB, `${LOCALIZED_TOPIC} WHERE ${pool.sql} ORDER BY created_at, id`, {
-    ...pool.params,
-    lang: translations.lang,
-  });
+export async function listTopics(ctx: TopicTranslationContext, pool: SqlEntry): Promise<Topic[]> {
+  const translations = topicTranslationsFor(ctx);
+  const rows = await all<LocalizedTopicRow>(
+    ctx.env.DB,
+    `${LOCALIZED_TOPIC} WHERE ${pool.sql} ORDER BY created_at, id`,
+    {
+      ...pool.params,
+      lang: translations.lang,
+    },
+  );
   const topics = rows.map((row) => localizedTopic(row, translations));
   await translations.start();
   return topics;
@@ -365,8 +372,8 @@ export async function activityOf(
   return { activity, classroom };
 }
 
-export async function localizedTopicOf(c: Ctx, topicId: string): Promise<Topic> {
-  const [topic] = await listTopics(c, { sql: "topics.id = $id", params: { id: topicId } });
+export async function localizedTopicOf(ctx: TopicTranslationContext, topicId: string): Promise<Topic> {
+  const [topic] = await listTopics(ctx, { sql: "topics.id = $id", params: { id: topicId } });
   if (!topic) fail(404, "not_found");
   return topic;
 }

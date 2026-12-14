@@ -7,13 +7,13 @@ import {
   createGuestParticipant,
   displayKindOf,
   ensureParticipant,
+  localizedTopicOf,
   participantOf,
   resolveInvite,
-  topicOf,
   type InviteRow,
   type MemberRow,
 } from "../services/members";
-import { heldParticipantOf, requireUserOf, userOf, type ClassroomImplementer } from "./ports";
+import { heldParticipantOf, requireUserOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
 async function activeInvite(db: Db, activityId: string): Promise<InviteRow | null> {
   return await one<InviteRow>(
@@ -65,7 +65,7 @@ export function registerInvites(implementer: ClassroomImplementer) {
       token: invite.token,
       activityId: activity.id,
       classroomName: classroom.name,
-      topic: await topicOf(ports.db, activity.topic_id, context.lang),
+      topic: await localizedTopicOf(translationContextOf(context), activity.topic_id),
     };
     return activity.finished_at === null
       ? { ...base, status: "active" as const, finishedAt: null }

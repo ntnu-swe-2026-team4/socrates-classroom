@@ -1,8 +1,15 @@
 import type { ActivityMode } from "@socrates/contract";
 import { all, fail, fetchPage, one, run } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
-import { classroomAccess } from "../services/members";
-import { requireUserOf, type ClassroomImplementer, type ClassroomPorts } from "./ports";
+import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
+  activityTopicFields,
+  classroomAccess,
+  type ActivityTopicRow,
+} from "../services/members";
+import { topicTranslationsFor } from "../services/topic-translation-jobs";
+import { requireUserOf, translationContextOf, type ClassroomImplementer, type ClassroomPorts } from "./ports";
 
 interface RosterMember {
   id: string;
@@ -10,10 +17,10 @@ interface RosterMember {
   joined_at: string;
 }
 
-interface ListedActivity {
+interface ListedActivity extends ActivityTopicRow {
   id: string;
   mode: ActivityMode;
-  topic_title: string;
+  topic_id: string;
   created_at: string;
   finished_at: string | null;
 }
@@ -84,28 +91,31 @@ export function registerCommunity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const { id, ...query } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, requireUserOf(context));
-    return fetchPage(
+    const translations = topicTranslationsFor(translationContextOf(context));
+    const page = await fetchPage(
       (limit, at, after) =>
         all<ListedActivity>(
           ports.db,
-          `SELECT a.id, a.mode, a.created_at, a.finished_at, COALESCE(v.title, t.title) AS topic_title
+          `SELECT a.id, a.mode, a.topic_id, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS}
            FROM activities a JOIN topics t ON t.id = a.topic_id
-           LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
+           ${ACTIVITY_TOPIC_JOINS}
            WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
              AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
            ORDER BY a.created_at DESC, a.id DESC LIMIT $limit`,
-          { cid: classroom.id, teacher: isTeacher ? 1 : 0, lang: context.lang, at, after, limit },
+          { cid: classroom.id, teacher: isTeacher ? 1 : 0, lang: translations.lang, at, after, limit },
         ),
       query,
       (row) => [row.created_at, row.id],
       (row) => ({
         id: row.id,
         mode: row.mode,
-        topicTitle: row.topic_title,
+        ...activityTopicFields(row, row.topic_id, translations),
         createdAt: row.created_at,
         finishedAt: row.finished_at,
       }),
     );
+    await translations.start();
+    return page;
   });
 
   return { members, removeMember, activities };

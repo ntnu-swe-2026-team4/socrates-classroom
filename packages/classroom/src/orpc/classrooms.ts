@@ -1,22 +1,28 @@
 import type { ActivityMode, ClassroomSummary, ReportAxes, User } from "@socrates/contract";
 import { all, fail, namedBatch, newId, nowIso, one, run, type NamedSqlEntry, type SqlEntry } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
+import { publishClassroom } from "../classroom-events";
 import {
+  ACTIVITY_TOPIC_COLUMNS,
+  ACTIVITY_TOPIC_JOINS,
+  activityTopicFields,
   classroomAccess,
   createOrGetTopic,
   deleteClassroomTopic,
   findClassroomTopicByContent,
   listTopics,
+  localizedTopicOf,
   parsePrompts,
   serializeAxes,
   topicCopyInsert,
   topicForActivity,
-  topicOf,
+  type ActivityTopicRow,
   type TopicRow,
 } from "../services/members";
 import { reportAxesFor } from "../services/settings";
+import { topicTranslationsFor, type TopicTranslationRequest } from "../services/topic-translation-jobs";
 import { topicPoolSql } from "../services/topic-visibility";
-import { requireUserOf, type ClassroomImplementer } from "./ports";
+import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
 
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_MAX = 256 - (256 % CODE_ALPHABET.length);
@@ -123,7 +129,7 @@ async function scheduledEvent(db: Db, classroomId: string, id: string, topicId: 
   return event;
 }
 
-interface SummaryRow {
+interface SummaryRow extends ActivityTopicRow {
   id: string;
   name: string;
   teacher_id: string;
@@ -134,28 +140,27 @@ interface SummaryRow {
   activity_id: string | null;
   finished_at: string | null;
   topic_id: string | null;
-  topic_title: string | null;
   topic_statement: string | null;
 }
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
   a.id AS activity_id, a.finished_at, t.id AS topic_id,
-  COALESCE(v.title, t.title) AS topic_title, COALESCE(v.statement, t.statement) AS topic_statement
+  ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id
   LEFT JOIN activities a ON a.id = c.current_activity_id
   LEFT JOIN topics t ON t.id = a.topic_id
-  LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang`;
+  ${ACTIVITY_TOPIC_JOINS}`;
 
-function toSummary(row: SummaryRow, user: User, base: string): ClassroomSummary {
+function toSummary(row: SummaryRow, user: User, base: string, translations: TopicTranslationRequest): ClassroomSummary {
   const owner = row.teacher_id === user.id;
   const currentBase =
     row.activity_id && row.topic_id
       ? {
           activityId: row.activity_id,
           topicId: row.topic_id,
-          topicTitle: row.topic_title ?? "",
+          ...activityTopicFields(row, row.topic_id, translations),
           topicStatement: row.topic_statement ?? "",
         }
       : null;
@@ -183,14 +188,17 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
+    const translations = topicTranslationsFor(translationContextOf(context));
     const rows = await all<SummaryRow>(
       ports.db,
       `${SUMMARY_SQL} WHERE c.teacher_id = $uid
          OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
        ORDER BY c.created_at DESC`,
-      { uid: user.id, lang: context.lang },
+      { uid: user.id, lang: translations.lang },
     );
-    return rows.map((row) => toSummary(row, user, baseUrl));
+    const summaries = rows.map((row) => toSummary(row, user, baseUrl, translations));
+    await translations.start();
+    return summaries;
   });
 
   const create = implementer.classrooms.create.handler(async ({ input, context }) => {
@@ -224,7 +232,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const user = requireUserOf(context);
     const { classroom } = await classroomAccess(ports.db, input.id, user);
     const pool = topicPoolSql(["classroom"], { userId: user.id, classroomId: classroom.id });
-    return listTopics(ports.db, pool, context.lang);
+    return listTopics(translationContextOf(context), pool);
   });
 
   const createTopic = implementer.classrooms.createTopic.handler(async ({ input, context }) => {
@@ -245,7 +253,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       sourceLang: rest.sourceLang,
       axesLang: rest.axesLang,
     });
-    const topic = await topicOf(ports.db, row.id, context.lang);
+    const topic = await localizedTopicOf(translationContextOf(context), row.id);
     return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
@@ -344,6 +352,9 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       }
       await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
       fail(409, "conflict");
+    }
+    if (rest.mode === "live") {
+      await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
     }
     return started(201, activityId);
   });

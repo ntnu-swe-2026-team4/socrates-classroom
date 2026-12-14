@@ -172,7 +172,7 @@ export const authContract = {
       .output(z.array(ModelRefSchema)),
     order: userOc
       .route({ method: "PUT", path: "/settings/keys/order" })
-      .input(z.object({ providers: z.array(z.string()) }))
+      .input(z.object({ providers: z.array(z.string()).max(50) }))
       .output(KeyOrderEchoSchema),
     providerModelsOrder: userOc
       .route({ method: "PUT", path: "/settings/keys/{provider}/models/order" })

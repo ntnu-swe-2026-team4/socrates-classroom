@@ -1455,7 +1455,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname;
       if (path === "/api/activities/activity-1/live") {
         liveCalls.count++;
         if (state.status !== 200) {

@@ -60,8 +60,8 @@ function setAudioHeaders(context: RestContext, contentType: string): void {
   context.resHeaders.set("Cache-Control", "no-store");
 }
 
-function ttsBytesOf(result: unknown): Uint8Array | null {
-  if (result instanceof ReadableStream) return null;
+async function ttsBytesOf(result: unknown): Promise<Uint8Array | null> {
+  if (result instanceof ReadableStream) return new Uint8Array(await new Response(result).arrayBuffer());
   if (result instanceof ArrayBuffer) return new Uint8Array(result);
   if (result instanceof Uint8Array) return result;
   if (typeof result === "string" && /^[A-Za-z0-9+/=]+$/.test(result.slice(0, 8))) {
@@ -154,7 +154,7 @@ export function registerDialogueVoice(implementer: DialogueImplementer) {
               }
             }
           }
-          const bytes = ttsBytesOf(result);
+          const bytes = await ttsBytesOf(result);
           if (bytes && bytes.length > 0) {
             const isWav = bytes[0] === 0x52 && bytes[1] === 0x49;
             const isMp3 = bytes[0] === 0x49 || bytes[0] === 0xff;

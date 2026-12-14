@@ -5,12 +5,12 @@ import { publishClassroom } from "../classroom-events";
 import {
   createGuestParticipant,
   ensureParticipant,
+  localizedTopicOf,
   participantOf,
-  topicOf,
   type ClassroomRow,
   type MemberRow,
 } from "../services/members";
-import { heldParticipantOf, userOf, type ClassroomImplementer } from "./ports";
+import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
 export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
@@ -24,7 +24,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       id: classroom.current_activity_id,
     });
     if (!activity) fail(404, "join_code_invalid");
-    const topic = await topicOf(ports.db, activity.topic_id, context.lang);
+    const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
     return { code: classroom.join_code, classroomName: classroom.name, topic };
   });
 

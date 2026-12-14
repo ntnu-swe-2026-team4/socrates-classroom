@@ -370,4 +370,87 @@ describe("per-identifier lockout (#393)", () => {
       expect((await stub.gate(key, 1, 60_000)).kind).toBe("allowed");
     });
   });
+
+  it("rate-limits POST /api/topics/generate per IP at 10 requests per window", async () => {
+    const { id, email } = await seedAccount("valid-pass-1");
+    await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", { id, at: new Date().toISOString() });
+    const login = await call("/api/auth/login", loginRequest(email, "valid-pass-1", "198.51.100.150"));
+    expect(login.status).toBe(200);
+    const cookie = must(login.headers.get("set-cookie"), "session cookie").split(";")[0] ?? "";
+    const ip = "198.51.100.151";
+    for (let i = 0; i < 10; i += 1) {
+      const res = await call("/api/topics/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ direction: "ethics" }),
+      });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await call("/api/topics/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip },
+      body: JSON.stringify({ direction: "ethics" }),
+    });
+    expect(blocked.status).toBe(429);
+    expect(str(await blocked.json(), "code")).toBe("rate_limited");
+  });
+
+  it("rejects disabled accounts redeeming an activity_guest classroom invite", async () => {
+    const teacher = await seedAccount("valid-pass-1");
+    await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", {
+      id: teacher.id,
+      at: new Date().toISOString(),
+    });
+    const teacherLogin = await call("/api/auth/login", loginRequest(teacher.email, "valid-pass-1", "198.51.100.160"));
+    const teacherCookie = must(teacherLogin.headers.get("set-cookie"), "teacher cookie").split(";")[0] ?? "";
+    const roomRes = await call("/api/classrooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ name: "Disabled Guest Gate" }),
+    });
+    expect(roomRes.status).toBe(201);
+    const classroomId = str(await roomRes.json(), "classroomId");
+    const topicRes = await call(`/api/classrooms/${classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "T",
+        statement: "S",
+        prompts: ["P?"],
+        axes: [],
+      }),
+    });
+    expect(topicRes.status).toBe(201);
+    const topicId = str(await topicRes.json(), "id");
+    const actRes = await call(`/api/classrooms/${classroomId}/activities`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ topicId, mode: "live", reportAxes: "ai" }),
+    });
+    expect(actRes.status).toBe(201);
+    const activityId = str(await actRes.json(), "activityId");
+    const inviteRes = await call(`/api/classrooms/${classroomId}/invites`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ scope: "activity_guest", activityId }),
+    });
+    expect(inviteRes.status).toBe(201);
+    const token = str(await inviteRes.json(), "token");
+
+    const disabled = await seedAccount("valid-pass-1");
+    const disabledLogin = await call("/api/auth/login", loginRequest(disabled.email, "valid-pass-1", "198.51.100.161"));
+    const disabledCookie = must(disabledLogin.headers.get("set-cookie"), "disabled cookie").split(";")[0] ?? "";
+    await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
+      id: disabled.id,
+      at: new Date().toISOString(),
+    });
+
+    const redeem = await call(`/api/classroom-invites/${token}/join`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: disabledCookie, "CF-Connecting-IP": "198.51.100.162" },
+      body: JSON.stringify({ name: "Blocked Guest", tosAccepted: true }),
+    });
+    expect(redeem.status).toBe(403);
+    expect(str(await redeem.json(), "code")).toBe("account_disabled");
+  });
 });
