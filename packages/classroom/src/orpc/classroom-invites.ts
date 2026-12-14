@@ -133,7 +133,7 @@ async function redeem(
       sql: `${eligible}
         INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
         SELECT e.classroom_id, $uid, $name, $at, $at FROM eligible e
-        WHERE e.scope <> 'activity_guest' AND e.teacher_id <> $uid
+        WHERE e.scope <> 'activity_guest' AND $uid IS NOT NULL AND e.teacher_id <> $uid
         ON CONFLICT (classroom_id, user_id) DO NOTHING`,
       params,
     },

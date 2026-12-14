@@ -332,7 +332,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     if (input.email === row.email) return undefined;
     const claimed = await one<{ id: string }>(
       ports.db,
-      "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id != $id",
+      "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id IS NOT $id",
       { email: input.email, cutoff: pendingEmailCutoff(), id: user.id },
     );
     if (claimed) fail(409, "email_taken");
