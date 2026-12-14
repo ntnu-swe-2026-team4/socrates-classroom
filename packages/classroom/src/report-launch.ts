@@ -1,7 +1,7 @@
 import { nowIso } from "@socrates/lib";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { ReportAxesPlanSchema } from "./report-submit";
-import { beginReportRun } from "./report-store";
+import { beginReportRun, failPendingReport } from "./report-store";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 
 export function reportInstanceId(activityId: string, episode: number): string {
@@ -27,6 +27,11 @@ export async function startReport(
     deadlineAt: Date.now() + gatewayConfig.report.runTimeoutMs,
     ...(axes ? { axes } : {}),
   };
-  await env.REPORT_WORKFLOW.create({ id: reportInstanceId(input.activityId, begun.episode), params });
+  try {
+    await env.REPORT_WORKFLOW.create({ id: reportInstanceId(input.activityId, begun.episode), params });
+  } catch (error) {
+    await failPendingReport(env.DB, input.activityId, begun.episode, nowIso());
+    throw error;
+  }
   return "started";
 }
