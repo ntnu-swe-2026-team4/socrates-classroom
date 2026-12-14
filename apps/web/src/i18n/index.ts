@@ -279,6 +279,9 @@ const messages = {
     home_open_classroom: "開新的教室",
     home_enter_classroom: "進入教室",
     dlg_topic_eyebrow: "課堂對話",
+    dlg_intro_guidance:
+      "先讀完下面的討論命題，然後直接說出你的第一個判斷和理由。這裡沒有標準答案，也不會打分數——蘇格拉底會用追問陪你把想法想得更清楚。",
+    dlg_intro_statement_label: "討論命題",
     report_overview: "全班整理",
     report_position: "落點 {at}",
     report_positions: "我的立場落點",
@@ -1350,6 +1353,9 @@ const messages = {
     home_open_classroom: "Open a new classroom",
     home_enter_classroom: "Enter the classroom",
     dlg_topic_eyebrow: "Classroom dialogue",
+    dlg_intro_guidance:
+      "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep asking questions to help you think it through.",
+    dlg_intro_statement_label: "The question",
     report_overview: "Class overview",
     report_position: "Position {at}",
     report_positions: "My positions",
@@ -2489,6 +2495,9 @@ const messages = {
     home_open_classroom: "Abrir una nueva clase",
     home_enter_classroom: "Entrar a la clase",
     dlg_topic_eyebrow: "Diálogo de clase",
+    dlg_intro_guidance:
+      "Lee la pregunta de abajo y luego di tu primer juicio y el motivo que lo respalda. Aquí no hay respuestas correctas ni calificaciones: Sócrates seguirá preguntando para ayudarte a pensarlo mejor.",
+    dlg_intro_statement_label: "La pregunta",
     report_overview: "Resumen general",
     report_position: "Postura {at}",
     report_positions: "Mis posturas",
