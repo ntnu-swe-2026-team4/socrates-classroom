@@ -152,6 +152,7 @@
 - `dialogue-core.ts` 的 `submitViaRouter`（~60 行 routing 舞蹈）已退役：session model 設為 group model，路由在 stream 內
 - `packages/agent/src/agents/profiles.ts` 的 `runProfile` routing 段已退役：configure group model → submit，不碰 gateway
 - `packages/dialogue/src/orpc/voice.ts`、`packages/dialogue/src/extensions/avatar` 與 `packages/dialogue/src/extensions/judgment` 均已走 `endpoint.oneShot`（`voice` 以 `sharedEndpoint` per-env 共享）
+- `classifiers.violation` 由 `providers.config.yaml` 指定模型。`judgment` 以 `@socrates/contract` 的 `ViolationChoiceSchema` 解析選項與分數。選項與報告共用 `VIOLATION_TYPES`，未列出的選項不產生標記。模型未回傳有效分數時沿用 `clefScoreOf` 的 0 分預設值。
 - 退役檔案：舊 `pi/models.ts`（assembly 進 `packages/gateway/src/endpoint/`）、舊 `usage` extension（記帳進 stream `done` 事件）、`keyedCredentialStore`／`adminCredentialStore`／`workersAuthContext`（ports 與 per-attempt `options.apiKey` 取代）
 
 ## 10. 設定與運維
