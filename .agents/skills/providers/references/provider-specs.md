@@ -26,6 +26,46 @@ Student (production-chain) traffic is all-ZDR; the Coding Plan never touches stu
 - STT: `@cf/openai/whisper-large-v3-turbo` (ZDR yes, $0.0005/audio-min ≈ 46.63 neurons); binding input is a base64 string (`audio: string | {body, contentType}`).
 - TTS: `xai/grok-tts` (YAML `voice.tts`), third-party via AI Gateway Unified Billing (Cloudflare-managed xAI credentials, credits-funded), model page marks Zero data retention: Yes, **$0.000015/char**, xAI Terms of Service. Binding input (pass the object directly, no `input` wrapper): `text` (1–15000 chars) + `language` (**required**, BCP-47 or `auto`; 20 languages + `auto` incl. `zh`, `en`, `es-MX`, `es-ES` — no plain `es`) + `voice_id` (default `eve`; built-ins eve/ara/rex/sal/leo; voice.ts pins `rex`); output MP3 24 kHz/128 kbps by default. `env.AI.run` returns `.result.audio` = presigned URL; the server fetches and streams it. Unified Billing ZDR covers Cloudflare-managed credentials only, not BYOK, and does not control gateway logging.
 - `@cf/myshell-ai/melotts` was deprecated (HTTP 410, error 5028, from 2026-11-20); replaced by grok-tts in #119 (2026-11-10). Its zh output had English-accented gibberish.
+- Upgrade path, trigger conditions, and candidate-model inventory (flux / smart-turn-v2 / grok-voice / Azure Neural TTS etc., #752): [Voice pipeline upgrade path](#voice-pipeline-upgrade-path-752-verified-2026-12-07--2026-12-14) below.
+
+## Voice pipeline upgrade path (#752, verified 2026-12-07 / 2026-12-14)
+
+Observation record and upgrade path, **not scheduled work**: the current voice pipeline (`POST /voice/stt` push-to-talk ≤ 15 MB → `@cf/openai/whisper-large-v3-turbo`; `POST /voice/tts` → `xai/grok-tts`, specs above) stays unchanged; MUST NOT migrate before an observed failure. Prices and terms are whatever each vendor's page says on the day.
+
+### Trigger conditions and scope boundaries
+
+- **Upgrade trigger**: grok-tts zh-TW quality (`voice_id: "rex"`) is unmeasured; test it once before a public demo or real classroom use, and only start a TTS replacement (candidates below) on an observed quality failure (misread characters, wrong accent). No pre-migration. STT stays as long as the current model works.
+- **No full-duplex realtime voice**: push-to-talk is deliberate classroom-order design (40 simultaneous full-duplex voices is a noise disaster); speech-to-speech models stay inventoried only, never on the product line.
+- **No self-hosted GPU node pool**: the T3-style self-hosted full-duplex pipeline (Silero VAD + Smart Turn ONNX + self-hosted ASR/TTS GPU node pool) has been commoditized by the CF catalog (mapping below — only the VAD/segmentation/barge-in design semantics keep reference value); self-hosted stays out of production (the DGX Spark head left the product line, see the platform-pool section; #49's old DGX leg is gone).
+
+### T3 self-hosted → CF hosted mapping
+
+| T3 self-hosted | CF counterpart | Price | ZDR |
+| --- | --- | --- | --- |
+| Self-hosted ASR node pool | [`@cf/deepgram/flux`](https://developers.cloudflare.com/workers-ai/models/flux/) (WS streaming conversational ASR for voice agents, `EagerEndOfTurn`/`TurnResumed` turn events; official docs demo opening the upstream socket from a Durable Object) | $0.0077/audio-min (websocket) | ✓ (official) |
+| Silero VAD + Smart Turn | [`@cf/pipecat-ai/smart-turn-v2`](https://developers.cloudflare.com/workers-ai/models/smart-turn-v2/) (native audio turn detection, returns `is_complete`/probability) | $0.000338/audio-min | ✓ (official) |
+| In-house Realtime-compatible WS | [`xai/grok-voice`](https://developers.cloudflare.com/ai/models/xai/grok-voice/) (full-duplex speech-to-speech, WS `input_audio_buffer.append` events) | $0.05/audio-min + $0.004/text message | ✓ (third-party, xAI Terms of Service) |
+
+### Candidate models
+
+- **STT (zh-capable)**:
+  - Current: `@cf/openai/whisper-large-v3-turbo` (specs in Voice models above).
+  - Streaming upgrade first choice: `@cf/deepgram/flux`; general realtime ASR: [`@cf/deepgram/nova-3`](https://developers.cloudflare.com/workers-ai/models/nova-3/).
+  - Keyed-leg immediate fit (OpenAI-compatible): [Groq](https://console.groq.com/docs/speech-to-text) `whisper-large-v3` ($0.111/hr) and `whisper-large-v3-turbo` ($0.04/hr); OpenAI [`gpt-realtime-whisper`](https://developers.openai.com/api/docs/models/gpt-realtime-whisper) (streaming STT, $0.017/audio-min, billed by audio duration).
+- **Turn detection**: `@cf/pipecat-ai/smart-turn-v2` (table above).
+- **TTS (zh-TW quality ranking)**:
+  1. **Azure Neural TTS** — quality ceiling: native Taiwan-accent trio (`zh-TW-HsiaoChenNeural` / `zh-TW-HsiaoYuNeural` / `zh-TW-YunJheNeural`, [voice list](https://learn.microsoft.com/azure/ai-services/speech-service/language-support)); F0 tier 500k chars/month free, $15 per 1M chars. Wiring = a new gateway provider kind (Azure Speech is SSML/REST, not OpenAI-compatible) + keyed leg, ledger as usual.
+  2. [Gemini TTS](https://ai.google.dev/gemini-api/docs/speech-generation) (Taiwan accent setting, natural-language style control); Google Cloud TTS `cmn-TW` ([6 voices](https://cloud.google.com/text-to-speech/docs/voices), accent acceptable, no Chirp3-HD expressive tier).
+  3. Current `xai/grok-tts` (specs in Voice models above; zh-TW quality unmeasured = the trigger condition).
+  4. MiniMax `speech-2.8-hd` / `speech-2.8-turbo` (zh strength: [`language_boost: "Chinese"`](https://platform.minimax.io/docs/api-reference/speech-t2a-http), pinyin/IPA pronunciation overrides inside half-width brackets, `<#x#>` pause control — misread polyphonic characters can be pinned directly); own API, needs a provider kind.
+  5. [ElevenLabs](https://elevenlabs.io/docs) (most expressive; zh still leans China-accented).
+  - The CF catalog has no other zh TTS: only grok-tts (`@cf/myshell-ai/melotts` deprecated, see Voice models above); `@cf/deepgram/aura-2-en` / `aura-2-es` have **no Chinese**.
+- **Full-duplex speech-to-speech (out of scope, inventory only)**: `xai/grok-voice` (table above); OpenAI [`gpt-realtime-2.1`](https://developers.openai.com/api/docs/models/gpt-realtime-2.1) (audio $32/1M input, cached $0.4, $64/1M output, 128K context, adjustable reasoning effort).
+
+### Wiring notes
+
+- CF's official voice-agent reference loop: `Flux (STT) → LLM → Aura (TTS)` with the relay layer pointing straight at a Durable Object — same shape as this repo's DO architecture (semantics reference only; actual wiring stays gated by the trigger condition).
+- Groq/OpenAI STT are OpenAI-compatible: the keyed leg (`openai-completions` kind) plugs in directly; Azure Speech and MiniMax are proprietary APIs — both wire as a new gateway provider kind (Azure also has an AI Gateway path to investigate).
 
 ## OpenCode Go (first overflow option)
 
@@ -127,3 +167,6 @@ Base 60 s matches #99's platform cooldown map; the 5-consecutive-failure thresho
 - TypeSafe: https://typesafe.ai/ · Jev models/prices: https://docs.typesafe.ai/models.md · legal/ZDR-enterprise-only: https://docs.typesafe.ai/legal.md · privacy: https://typesafe.ai/legal/privacy · DPA: https://typesafe.ai/legal/data-processing · trust center: https://trust.typesafe.ai/subprocessors
 - OpenCode Zen (Jev): https://opencode.ai/docs/zen/
 - pi-ai builtin classifier models (#55 comment, 2026-11-07): https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues/55#issuecomment-6709993905
+- Voice upgrade path CF pages (#752): flux https://developers.cloudflare.com/workers-ai/models/flux/ · smart-turn-v2 https://developers.cloudflare.com/workers-ai/models/smart-turn-v2/ · grok-voice https://developers.cloudflare.com/ai/models/xai/grok-voice/ · nova-3 https://developers.cloudflare.com/workers-ai/models/nova-3/
+- Voice upgrade path keyed-leg STT (#752): Groq speech to text https://console.groq.com/docs/speech-to-text · OpenAI gpt-realtime-whisper https://developers.openai.com/api/docs/models/gpt-realtime-whisper · gpt-realtime-2.1 https://developers.openai.com/api/docs/models/gpt-realtime-2.1
+- Voice upgrade path TTS vendors (#752): Azure language support https://learn.microsoft.com/azure/ai-services/speech-service/language-support · Azure Speech pricing https://azure.microsoft.com/en-us/pricing/details/speech/ · Google Cloud TTS voices https://cloud.google.com/text-to-speech/docs/voices · Gemini speech generation https://ai.google.dev/gemini-api/docs/speech-generation · MiniMax T2A https://platform.minimax.io/docs/api-reference/speech-t2a-http · ElevenLabs https://elevenlabs.io/docs
