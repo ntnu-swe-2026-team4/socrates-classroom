@@ -56,7 +56,7 @@ guardedIt("judgeEntry degrades a failed judge call into an unavailable verdict",
 guardedIt(
   "runs the configured suites against the real provider, blind-judges and writes results",
   async () => {
-    if (!target) throw new Error("EVAL_API_KEY is required; see docs/guides/evals.md");
+    if (!target) throw new Error("EVAL_API_KEY is required; see .agents/skills/llm-evals");
     const cases = [...REPORT_CASES, ...SOCRATES_CASES].filter((testCase) =>
       target.suites.includes(testCase.kind === "dialogue" ? "socrates" : "report"),
     );

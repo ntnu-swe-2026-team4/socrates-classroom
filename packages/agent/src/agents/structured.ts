@@ -5,6 +5,8 @@ import {
   type ModelThinkingLevel,
   type ThinkingLevel,
   type Tool,
+  type ToolCall,
+  type ToolResultMessage,
   type UserMessage,
 } from "@earendil-works/pi-ai";
 import {
@@ -82,21 +84,43 @@ export function issuePathLabel(path: string): string {
   return path === "" ? "(payload)" : path;
 }
 
-function repairTurnOf(toolName: string, issues: readonly SchemaIssue[]): UserMessage {
+export function issueLinesOf(toolName: string, issues: readonly SchemaIssue[]): string {
   const lines = issues.map(({ path, message }) => `- ${issuePathLabel(path)}: ${message}`);
+  return [
+    `The submitted arguments were rejected by validation. Call the ${toolName} tool again with the full corrected arguments; fix exactly these fields and keep the rest valid:`,
+    ...lines,
+  ].join("\n");
+}
+
+function repairTurnOf(toolCall: ToolCall, issues: readonly SchemaIssue[]): Array<UserMessage | ToolResultMessage> {
+  return [
+    {
+      role: "toolResult",
+      toolCallId: toolCall.id,
+      toolName: toolCall.name,
+      content: [{ type: "text", text: issueLinesOf(toolCall.name, issues) }],
+      isError: true,
+      timestamp: Date.now(),
+    },
+    {
+      role: "user",
+      content: `Fix the rejected arguments and call the ${toolCall.name} tool again.`,
+      timestamp: Date.now(),
+    },
+  ];
+}
+
+function userRepairTurnOf(toolName: string, issues: readonly SchemaIssue[]): UserMessage {
   return {
     role: "user",
-    content: [
-      `The submitted arguments were rejected by validation. Call the ${toolName} tool again with the full corrected arguments; fix exactly these fields and keep the rest valid:`,
-      ...lines,
-    ].join("\n"),
+    content: issueLinesOf(toolName, issues),
     timestamp: Date.now(),
   };
 }
 
 export async function runStructured<T>(options: StructuredCallOptions<T>): Promise<StructuredResult<T>> {
   options.signal?.throwIfAborted();
-  const repairRounds = Math.max(options.repairRounds ?? 1, 0);
+  const repairRounds = options.repairRounds ?? 1;
   const model = options.endpoint.groupOf(options.teacherId, options.trafficClass ?? "batch");
   const reasoning: ThinkingLevel | undefined =
     options.thinkingLevel === undefined || options.thinkingLevel === "off" ? undefined : options.thinkingLevel;
@@ -140,7 +164,14 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
     } catch (error) {
       const issues = schemaIssuesOf(error);
       if (round >= repairRounds) return { kind: "failed", reason: "invalid_payload", issues };
-      messages = [...messages, message, repairTurnOf(options.tool.name, issues)];
+      const toolCall = message.content.find(
+        (part): part is ToolCall => part.type === "toolCall" && part.name === options.tool.name,
+      );
+      messages = [
+        ...messages,
+        message,
+        ...(toolCall ? repairTurnOf(toolCall, issues) : [userRepairTurnOf(options.tool.name, issues)]),
+      ];
     }
   }
 }

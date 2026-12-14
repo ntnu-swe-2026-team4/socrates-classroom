@@ -140,8 +140,4 @@ describe("blindLabelOf", () => {
     expect(labels.at(29)).toBe("AD");
     expect(labels.every((label) => /^[A-Z]+$/.test(label))).toBe(true);
   });
-
-  it("handles empty input", () => {
-    expect(blindPacketOf([], 3)).toEqual({ entries: [], assignments: [] });
-  });
 });

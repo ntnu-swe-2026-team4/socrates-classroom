@@ -20,10 +20,17 @@ function fauxPortsOf(): LlmEndpointPorts {
 const ACTIVITY = { title: "契約的界線", statement: "契約的界線在哪？" };
 const TRANSCRIPT = "學生（1）：我覺得契約應該被遵守。";
 
-function userTextsOf(context: TranscriptContext): string[] {
+function repairTextsOf(context: TranscriptContext): string[] {
   return context.messages
-    .filter((message) => message.role === "user")
-    .map((message) => (typeof message.content === "string" ? message.content : ""));
+    .filter((message) => message.role === "user" || message.role === "toolResult")
+    .map((message) =>
+      typeof message.content === "string"
+        ? message.content
+        : message.content
+            .flatMap((part) => (part.type === "text" && typeof part.text === "string" ? [part.text] : []))
+            .join(""),
+    )
+    .filter((text) => text.trim() !== "");
 }
 
 function analysisResponse(claimTurns: number[]) {
@@ -80,13 +87,13 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     const turns: string[][] = [];
     endpoint.faux?.setResponses([
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return fauxAssistantMessage([fauxToolCall(SUBMIT_STUDENT_ANALYSIS, { report: { stated: true } })], {
           stopReason: "toolUse",
         });
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return analysisResponse([1]);
       },
     ]);
@@ -97,13 +104,13 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     if (!original) throw new Error("original input missing");
     expect(original).toContain(`## Topic: ${ACTIVITY.title}`);
     expect(original).toContain(TRANSCRIPT);
-    const repair = turns.at(1)?.at(-1);
+    const repair = turns.at(1)?.join("\n");
     if (!repair) throw new Error("repair turn missing");
     expect(repair).toContain("rejected by validation");
     expect(repair).toContain(`Call the ${SUBMIT_STUDENT_ANALYSIS} tool again`);
     expect(repair).toContain("- (payload):");
     expect(turns.at(1)?.at(0)).toBe(turns.at(0)?.at(0));
-    expect(turns.at(1)).toHaveLength(2);
+    expect(turns.at(1)).toHaveLength(3);
   });
 
   it("a business-rule parse failure (citing an unspoken turn) is repaired with the root cause", async () => {
@@ -111,18 +118,18 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     const turns: string[][] = [];
     endpoint.faux?.setResponses([
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return analysisResponse([99]);
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return analysisResponse([1]);
       },
     ]);
     const analysis = await loggedStudentAnalysisOf(endpoint);
     expect(analysis?.stated).toBe(true);
     expect(turns).toHaveLength(2);
-    const repair = turns.at(1)?.at(-1);
+    const repair = turns.at(1)?.join("\n");
     if (!repair) throw new Error("repair turn missing");
     expect(repair).toContain("- (payload): report_turn_not_spoken");
   });
@@ -132,11 +139,11 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     const turns: string[][] = [];
     endpoint.faux?.setResponses([
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return fauxAssistantMessage([], { stopReason: "stop" });
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return analysisResponse([1]);
       },
     ]);
@@ -152,11 +159,11 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     const turns: string[][] = [];
     endpoint.faux?.setResponses([
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return axesResponse(invalidAxesPayload());
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return axesResponse(validAxesPayload());
       },
     ]);
@@ -176,7 +183,7 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     }
     expect(turns).toHaveLength(2);
     expect(turns.at(0)).toHaveLength(1);
-    const repair = turns.at(1)?.at(-1);
+    const repair = turns.at(1)?.join("\n");
     if (!repair) throw new Error("repair turn missing");
     expect(repair).toContain("- overview:");
     expect(turns.at(1)?.at(0)).toContain("class input");
@@ -191,19 +198,19 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
       });
     endpoint.faux?.setResponses([
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return invalid();
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return invalid();
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return invalid();
       },
       (context) => {
-        turns.push(userTextsOf(context));
+        turns.push(repairTextsOf(context));
         return invalid();
       },
     ]);
@@ -218,7 +225,7 @@ describe("re-ask with field paths (#754: schema failures tell the model what to 
     expect(turns).toHaveLength(4);
     expect(turns.at(0)).toHaveLength(1);
     for (const index of [1, 3]) {
-      const repair = turns.at(index)?.at(-1);
+      const repair = turns.at(index)?.join("\n");
       if (!repair) throw new Error(`repair turn missing at ${index}`);
       expect(repair).toContain("rejected by validation");
       expect(repair).toContain("- students:");

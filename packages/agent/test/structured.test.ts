@@ -1,10 +1,14 @@
 import type {
+  Api,
   AssistantMessage,
+  AssistantMessageEvent,
   JsonObject,
   Model,
   SimpleStreamOptions,
   TranscriptContext,
+  UserMessage,
 } from "@earendil-works/pi-ai";
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { LlmEndpoint, LlmStream, LlmStreamSettlement } from "@socrates/gateway/endpoint/contract";
 import { z } from "zod";
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -16,22 +20,9 @@ import {
   type StructuredResult,
 } from "../src/agents/structured";
 
-function forgedAs<T>(value: unknown): T {
-  return value as T;
-}
-
-const MODEL = forgedAs<Model<never>>({
-  id: "eval-model",
-  name: "eval-model",
-  api: "openai-completions",
-  provider: "eval",
-  baseUrl: "https://eval.invalid/v1",
-  input: ["text"],
-  reasoning: true,
-  contextWindow: 8_000,
-  maxTokens: 1_000,
-  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-});
+const BUILTIN_MODEL = builtinModels().getModel("deepseek", "deepseek-flash");
+if (!BUILTIN_MODEL) throw new Error("no builtin deepseek model");
+const MODEL: Model<Api> = BUILTIN_MODEL;
 
 const TOOL = {
   name: "submit_thing",
@@ -63,12 +54,16 @@ function assistantOf(
   };
 }
 
-function toolCallOf(args: unknown) {
+function forgedArgumentsOf(json: string): JsonObject {
+  return JSON.parse(json);
+}
+
+function toolCallOf(args: JsonObject) {
   return {
     type: "toolCall" as const,
     id: "call_1",
     name: TOOL.name,
-    arguments: forgedAs<JsonObject>(args),
+    arguments: args,
   };
 }
 
@@ -77,27 +72,30 @@ function textOf(text: string) {
 }
 
 interface StubStep {
-  readonly events: readonly unknown[];
+  readonly events: readonly AssistantMessageEvent[];
   readonly settled?: LlmStreamSettlement;
 }
 
 function endpointOf(steps: readonly StubStep[], contexts: TranscriptContext[] = []): LlmEndpoint {
   let at = 0;
   return {
-    models: forgedAs<LlmEndpoint["models"]>({ getModel: () => MODEL }),
+    models: builtinModels(),
     default: MODEL,
     faux: null,
     oneShot: null,
     groupOf: () => MODEL,
     capacityOf: async () => 1,
-    openStream(_model: Model<never>, _context: TranscriptContext, _options?: SimpleStreamOptions): LlmStream {
-      contexts.push(_context);
+    openStream(_model: Model<Api>, context: TranscriptContext, _options?: SimpleStreamOptions): LlmStream {
+      contexts.push(context);
       const index = at;
       const step = steps[index];
       at += 1;
       if (!step) throw new Error(`no scripted step for call ${index + 1}`);
+      const events = step.events;
       return {
-        events: forgedAs<AsyncIterable<never>>(step.events),
+        events: (async function* () {
+          yield* events;
+        })(),
         settled: Promise.resolve(step.settled ?? { kind: "settled" }),
       };
     },
@@ -105,7 +103,15 @@ function endpointOf(steps: readonly StubStep[], contexts: TranscriptContext[] = 
 }
 
 function doneStep(message: AssistantMessage): StubStep {
-  return { events: [{ type: "done", reason: message.stopReason, message }] };
+  return {
+    events: [
+      {
+        type: "done",
+        reason: message.content.some((part) => part.type === "toolCall") ? "toolUse" : "stop",
+        message,
+      },
+    ],
+  };
 }
 
 function errorStep(): StubStep {
@@ -222,17 +228,29 @@ describe("runStructured failure diagnostics (#754: re-ask carries field paths)",
   });
 
   it("reports no_structured_answer for unparseable string tool arguments", async () => {
-    const endpoint = endpointOf([doneStep(assistantOf([toolCallOf("{broken json")]))]);
+    const endpoint = endpointOf([doneStep(assistantOf([toolCallOf(forgedArgumentsOf('"{broken json"'))]))]);
     const result = await resultOf(endpoint);
     expect(result).toEqual({ kind: "failed", reason: "no_structured_answer" });
   });
 });
 
 describe("runStructured repair turn (#754: re-ask with field paths)", () => {
-  function userTextsOf(context: TranscriptContext): string[] {
-    return context.messages
-      .filter((message) => message.role === "user")
-      .map((message) => (typeof message.content === "string" ? message.content : ""));
+  function nonSystemRolesOf(context: TranscriptContext | undefined): string[] {
+    return (context?.messages ?? []).filter((message) => message.role !== "system").map((message) => message.role);
+  }
+
+  function userTextsOf(context: TranscriptContext | UserMessage): string[] {
+    const messages: UserMessage[] =
+      "messages" in context
+        ? context.messages.filter((message): message is UserMessage => message.role === "user")
+        : [context];
+    return messages.map((message) =>
+      typeof message.content === "string"
+        ? message.content
+        : message.content
+            .flatMap((part) => (part.type === "text" && typeof part.text === "string" ? [part.text] : []))
+            .join(""),
+    );
   }
 
   it("re-asks with the failing field paths and accepts the corrected payload", async () => {
@@ -245,14 +263,45 @@ describe("runStructured repair turn (#754: re-ask with field paths)", () => {
     const result = await resultOf(endpoint, (payload) => schema.parse(payload));
     expect(result).toEqual({ kind: "ok", value: { value: "fixed" } });
     expect(contexts).toHaveLength(2);
-    const firstTurns = userTextsOf(contexts[0] ?? ({} as never));
-    expect(firstTurns).toEqual(["input"]);
-    const repair = userTextsOf(contexts.at(1) ?? ({} as never));
-    expect(repair).toHaveLength(2);
-    expect(repair.at(0)).toBe("input");
-    expect(repair.at(1)).toContain("rejected by validation");
-    expect(repair.at(1)).toContain(`Call the ${TOOL.name} tool again`);
-    expect(repair.at(1)).toContain("- value: Invalid input: expected string, received number");
+    expect(nonSystemRolesOf(contexts[0])).toEqual(["user"]);
+    const sequence = contexts.at(1)?.messages.map((message) =>
+      message.role === "toolResult"
+        ? {
+            role: message.role,
+            toolCallId: message.toolCallId,
+            toolName: message.toolName,
+            isError: message.isError,
+            text: message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join(""),
+          }
+        : { role: message.role, toolCallId: undefined, toolName: undefined, isError: undefined, text: undefined },
+    );
+    expect(sequence?.map((entry) => entry.role)).toEqual(["system", "user", "assistant", "toolResult", "user"]);
+    expect(sequence?.at(3)).toMatchObject({
+      toolCallId: "call_1",
+      toolName: TOOL.name,
+      isError: true,
+    });
+    const repairText = sequence?.at(3)?.text ?? "";
+    expect(repairText).toContain("rejected by validation");
+    expect(repairText).toContain(`Call the ${TOOL.name} tool again`);
+    expect(repairText).toContain("- value: Invalid input: expected string, received number");
+  });
+
+  it("re-asks as a user turn only when the rejected answer carried no submit tool call", async () => {
+    const contexts: TranscriptContext[] = [];
+    const endpoint = endpointOf(
+      [doneStep(assistantOf([textOf('{"value":42}')])), doneStep(assistantOf([toolCallOf({ value: "fixed" })]))],
+      contexts,
+    );
+    const schema = z.object({ value: z.string() });
+    const result = await resultOf(endpoint, (payload) => schema.parse(payload));
+    expect(result).toEqual({ kind: "ok", value: { value: "fixed" } });
+    expect(nonSystemRolesOf(contexts.at(1))).toEqual(["user", "assistant", "user"]);
+    const last = contexts.at(1)?.messages.at(-1);
+    if (last?.role !== "user") throw new Error("repair user turn missing");
+    const lastUser = userTextsOf(last).at(0) ?? "";
+    expect(lastUser).toContain("rejected by validation");
+    expect(lastUser).toContain("- value:");
   });
 
   it("keeps the assistant's rejected answer in the repair context", async () => {
@@ -282,6 +331,15 @@ describe("runStructured repair turn (#754: re-ask with field paths)", () => {
     if (result.kind !== "failed" || result.reason !== "invalid_payload") throw new Error("expected invalid_payload");
     expect(result.issues.map((issue) => issue.path)).toEqual(["value"]);
     expect(contexts).toHaveLength(2);
+  });
+
+  it("a negative repairRounds behaves like 0 without clamping", async () => {
+    const contexts: TranscriptContext[] = [];
+    const endpoint = endpointOf([doneStep(assistantOf([toolCallOf({ value: 1 })]))], contexts);
+    const schema = z.object({ value: z.string() });
+    const result = await resultOf(endpoint, (payload) => schema.parse(payload), -1);
+    expect(result.kind).toBe("failed");
+    expect(contexts).toHaveLength(1);
   });
 
   it("repairRounds: 0 restores the single-shot behavior", async () => {
