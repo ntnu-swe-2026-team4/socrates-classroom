@@ -93,6 +93,8 @@ jobs:
         run: pnpm docs:check
       - name: Migration numbering and integrity check
         run: pnpm migrations:check
+      - name: D1 guard checks (null-safe SQL, single-exit access boundary)
+        run: pnpm d1:check
       - name: Pi single-instance check (pi graph resolves to one instance)
         run: pnpm pi:check
       - uses: actions/cache@v6

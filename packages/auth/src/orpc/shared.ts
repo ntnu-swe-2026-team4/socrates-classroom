@@ -117,7 +117,7 @@ export function pendingEmailCutoff(now = Date.now()): string {
 export async function emailPendingClaimed(db: AuthPorts["db"], email: string, excludeId = ""): Promise<boolean> {
   const row = await one<{ id: string }>(
     db,
-    "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id != $id",
+    "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id IS NOT $id",
     { email, cutoff: pendingEmailCutoff(), id: excludeId },
   );
   return row !== null;

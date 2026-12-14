@@ -58,7 +58,7 @@ export function registerCommunity(implementer: ClassroomImplementer) {
         all<RosterMember>(
           ports.db,
           `SELECT user_id AS id, name, joined_at FROM members
-           WHERE classroom_id = $cid AND user_id <> $teacher AND ($at IS NULL OR (joined_at, user_id) > ($at, $after))
+           WHERE classroom_id = $cid AND user_id IS NOT $teacher AND ($at IS NULL OR (joined_at, user_id) > ($at, $after))
            ORDER BY joined_at, user_id LIMIT $limit`,
           { cid: classroom.id, teacher: teacher.id, at, after, limit },
         ),
