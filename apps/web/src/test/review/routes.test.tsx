@@ -9,6 +9,7 @@ import { routeTree } from "@/routeTree.gen";
 import { activityLiveOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 import { onExpression } from "@/lib/companion";
+import { rememberClassroomInvite, takeClassroomInvite } from "@/lib/classroomInvite";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 
@@ -70,6 +71,7 @@ const history = [
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setLocale("en");
   greeted = false;
   agent.options = null;
@@ -238,6 +240,48 @@ test("#569: a visitor to an empty classroom gets a login link that preserves the
   } finally {
     dispose();
   }
+});
+
+test("#569: a provider login returns to the classroom once with the original draft", async () => {
+  const draft = "Why & how? 今天";
+  rememberClassroomInvite(`/join/abc123?draft=${encodeURIComponent(draft)}`);
+  const location = await loadLocation("/home", {
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+    "/api/join/abc123": { code: "abc123", classroomName: "Class", topic: null },
+  });
+  expect(location.pathname).toBe("/join/abc123");
+  expect(location.search).toMatchObject({ draft });
+  expect(takeClassroomInvite()).toBeUndefined();
+});
+
+test.each(["/join/abcdef", "/join/i/0123456789abcdef0123456789abcdef"])(
+  "#569: %s survives a provider login but expires after fifteen minutes",
+  (next) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(0);
+    try {
+      rememberClassroomInvite(next);
+      expect(takeClassroomInvite()).toBe(next);
+      rememberClassroomInvite(next);
+      now.mockReturnValue(900_000);
+      expect(takeClassroomInvite()).toBeUndefined();
+    } finally {
+      now.mockRestore();
+    }
+  },
+);
+
+test.each([
+  "/join/abcde",
+  "/join/abcdefg",
+  "/join/abc123?draft=%FF",
+  "/join/abc123?draft=one&draft=two",
+  "/join/abc123?next=/home",
+  "/join/abc123#other",
+  "//example.org/join/abc123",
+])("#569: a different return destination clears the pending classroom invite (%s)", (next) => {
+  rememberClassroomInvite("/join/abcdef");
+  rememberClassroomInvite(next);
+  expect(takeClassroomInvite()).toBeUndefined();
 });
 
 test("#569: consent enrolls the signed-in student without starting a dialogue or replacing their activity", async () => {

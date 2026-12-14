@@ -82,7 +82,7 @@ flowchart LR
 
 單人對話的 `StartChat` 建立 thread 後以 history state 傳遞首問與 `operationId`。`DialogueView` 收到 WebSocket view 後送出首問，收到 `accepted: true` 的 submission receipt 後清除 history state；若被拒絕則保留 state 供重試。若在 receipt 前斷線，重連後沿用相同 `operationId`。REST 和 WebSocket 契約見 [API contract](../reference/api-contract.md)。
 
-教室使用 `?tab=` 保存站內分頁，桌面以左側導覽顯示，窄螢幕改成上方導覽。各分頁以 infinite query 讀取 cursor pagination。教室事件在 `ready` 或資源變更時 invalidate 對應 queries，重連後再讀 REST。發文送出失敗時保留 draft 與 idempotency key。邀請依 server 回傳的 scope 顯示接受流程，OAuth 登入後回到原邀請頁。REST 與事件契約見 [API contract](../reference/api-contract.md)。
+教室使用 `?tab=` 保存站內分頁，桌面以左側導覽顯示，窄螢幕改成上方導覽。各分頁以 infinite query 讀取 cursor pagination。教室事件在 `ready` 或資源變更時 invalidate 對應 queries，重連後再讀 REST。發文送出失敗時保留 draft 與 idempotency key。邀請依 server 回傳的 scope 顯示接受流程。OAuth 登入前將六碼邀請（含編碼後的 draft）或 `/join/i/:token` 路徑暫存於同一分頁的 sessionStorage。登入後首次進入 `/home` 時取回並清除，逾 15 分鐘失效。REST 與事件契約見 [API contract](../reference/api-contract.md)。
 
 Journey：學生 `1→2→5→7`；老師 `1→3→4→6→7`；回訪 `9/10→5 或 7`（關掉瀏覽器後可從教室列表回到進行中活動）。
 
