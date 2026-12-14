@@ -564,6 +564,8 @@ const messages = {
     admin_create_desc: "直接幫對方建立一個可以登入的帳號，初始密碼至少 8 個字元，請自行轉交。",
     admin_create_failed: "建立失敗：這個 Email 可能已經被使用。",
     admin_disable_title: "停用「{name}」的帳號？",
+    admin_disable_reason: "停用原因",
+    admin_disable_account_management: "一般帳號管理",
     admin_disable_body: "對方會立刻被登出，而且無法再登入；資料會保留，之後可以恢復。",
     live_test_badge: "測試模式",
     live_test_body: "只有你看得到這個活動。每一條測試對話都是獨立、互不干擾的完整對話；結束活動時照常產生報告。",
@@ -1670,6 +1672,8 @@ const messages = {
       "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself.",
     admin_create_failed: "Could not create the account: this email may already be in use.",
     admin_disable_title: "Disable the account of “{name}”?",
+    admin_disable_reason: "Reason for disabling",
+    admin_disable_account_management: "General account management",
     admin_disable_body:
       "They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later.",
     live_test_badge: "Test mode",
@@ -2811,6 +2815,8 @@ const messages = {
       "Crea una cuenta para otra persona. La contraseña inicial necesita al menos 8 caracteres; entrégasela tú.",
     admin_create_failed: "No se pudo crear la cuenta: puede que este correo ya esté en uso.",
     admin_disable_title: "¿Desactivar la cuenta de «{name}»?",
+    admin_disable_reason: "Motivo de la desactivación",
+    admin_disable_account_management: "Gestión general de cuentas",
     admin_disable_body:
       "Se cerrará su sesión de inmediato y no podrá volver a entrar. Sus datos se conservan y la cuenta se puede restaurar.",
     live_test_badge: "Modo de prueba",

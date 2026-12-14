@@ -4,6 +4,7 @@ import {
   ActivityInfoSchema,
   ActivityLiveSchema,
   AdminKeyStatusSchema,
+  AdminUserUpdateInputSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
@@ -24,6 +25,19 @@ import {
   TeacherStudentEntrySchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
+
+it("#572 accepts only coded reasons for disabling an account and keeps previous requests valid", () => {
+  const schema = AdminUserUpdateInputSchema;
+  for (const reason of ["account_management", "math", "coding", "injection", "other"]) {
+    expect(schema.parse({ disabled: true, reason })).toEqual({ disabled: true, reason });
+  }
+  for (const reason of ["on_topic", "raw message text", ""]) {
+    expect(schema.safeParse({ disabled: true, reason }).success).toBe(false);
+  }
+  expect(schema.safeParse({ disabled: false, reason: "math" }).success).toBe(false);
+  expect(schema.parse({ disabled: false })).toEqual({ disabled: false });
+  expect(schema.parse({ disabled: true })).toEqual({ disabled: true });
+});
 
 describe("withLifecycle", () => {
   const Schema = withLifecycle({ id: z.string() });

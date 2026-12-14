@@ -557,7 +557,11 @@ export const AdminUserCreateInputSchema = z.object({
   email: emailField,
   password: z.string().min(8).max(128),
 });
-export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
+export const AdminDisableReasonSchema = z.enum(["account_management", ...LiveFlagSchema.shape.type.options]);
+export type AdminDisableReason = z.infer<typeof AdminDisableReasonSchema>;
+export const AdminUserUpdateInputSchema = z
+  .object({ disabled: z.boolean(), reason: AdminDisableReasonSchema.optional() })
+  .refine(({ disabled, reason }) => disabled || reason === undefined);
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
 export type ReportAxes = z.infer<typeof ReportAxesSchema>;
 export const ReportAxesPolicySchema = z.enum(["teacher", "ai", "both"]);

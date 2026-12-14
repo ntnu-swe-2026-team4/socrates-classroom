@@ -526,7 +526,7 @@ export const authContract = {
           tags: ["admin"],
           successDescription: "User updated",
         })
-        .input(AdminUserUpdateInputSchema.extend({ id: z.string() }))
+        .input(AdminUserUpdateInputSchema.safeExtend({ id: z.string() }))
         .output(AdminUserSchema),
     },
     settings: {

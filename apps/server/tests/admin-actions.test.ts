@@ -248,13 +248,13 @@ describe("admin action audit log (#359)", () => {
     const disabled = await call(`/api/admin/users/${userId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Cookie: admin },
-      body: JSON.stringify({ disabled: true }),
+      body: JSON.stringify({ disabled: true, reason: "math" }),
     });
     expect(disabled.status).toBe(200);
     rows = await actions();
     expect(rows[0]).toMatchObject({ actor_id: "u_fx_admin", action: "admin_user.disable", target: `user:${userId}` });
     expect(payload(rows[0]?.before_json)).toEqual({ disabled: false });
-    expect(payload(rows[0]?.after_json)).toEqual({ disabled: true });
+    expect(payload(rows[0]?.after_json)).toEqual({ disabled: true, reason: "math" });
 
     const settings = await call("/api/admin/settings", putInit({ reportAxes: "teacher" }, admin));
     expect(settings.status).toBe(200);

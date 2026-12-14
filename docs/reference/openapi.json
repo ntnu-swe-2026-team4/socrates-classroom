@@ -7700,6 +7700,10 @@
                 "properties": {
                   "disabled": {
                     "type": "boolean"
+                  },
+                  "reason": {
+                    "enum": ["account_management", "math", "coding", "injection", "other"],
+                    "type": "string"
                   }
                 },
                 "required": ["disabled"],

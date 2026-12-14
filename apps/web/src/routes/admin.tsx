@@ -2,7 +2,12 @@ import { useState } from "react";
 import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminOverview, AdminUser } from "@socrates/contract";
+import {
+  type AdminDisableReason,
+  AdminDisableReasonSchema,
+  type AdminOverview,
+  type AdminUser,
+} from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
@@ -110,7 +115,7 @@ function Users() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [created, setCreated] = useState<string | null>(null);
-  const [disabling, setDisabling] = useState<AdminUser | null>(null);
+  const [disabling, setDisabling] = useState<{ user: AdminUser; reason: AdminDisableReason } | null>(null);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: adminUsersOptions.queryKey });
@@ -128,8 +133,13 @@ function Users() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { disabled: boolean } }) =>
-      client.platform.users.update({ id, ...input }),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: { disabled: true; reason: AdminDisableReason } | { disabled: false };
+    }) => client.platform.users.update({ id, ...input }),
     onSuccess: async () => {
       setDisabling(null);
       await invalidate();
@@ -205,7 +215,7 @@ function Users() {
                 key={user.id}
                 user={user}
                 busy={update.isPending && update.variables?.id === user.id}
-                onDisable={setDisabling}
+                onDisable={(user) => setDisabling({ user, reason: "account_management" })}
                 onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
               />
             ))}
@@ -216,12 +226,37 @@ function Users() {
       <ConfirmDialog
         open={disabling !== null}
         danger
-        title={disabling ? t("admin_disable_title", { name: disabling.name }) : ""}
-        body={t("admin_disable_body")}
+        busy={update.isPending}
+        title={disabling ? t("admin_disable_title", { name: disabling.user.name }) : ""}
+        body={
+          disabling && (
+            <div className="space-y-3">
+              <p>{t("admin_disable_body")}</p>
+              <Field label={t("admin_disable_reason")}>
+                <select
+                  className="min-h-11 rounded-md border border-line bg-paper px-3 text-base text-ink"
+                  value={disabling.reason}
+                  disabled={update.isPending}
+                  onChange={(event) =>
+                    setDisabling({ ...disabling, reason: AdminDisableReasonSchema.parse(event.currentTarget.value) })
+                  }
+                >
+                  {AdminDisableReasonSchema.options.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {reason === "account_management"
+                        ? t("admin_disable_account_management")
+                        : t(`live_flag_${reason}`)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )
+        }
         confirmLabel={t("admin_disable")}
         cancelLabel={t("common_cancel")}
         onConfirm={() => {
-          if (disabling) update.mutate({ id: disabling.id, input: { disabled: true } });
+          if (disabling) update.mutate({ id: disabling.user.id, input: { disabled: true, reason: disabling.reason } });
         }}
         onCancel={() => setDisabling(null)}
       />

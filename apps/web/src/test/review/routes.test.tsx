@@ -2306,7 +2306,15 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    const first = await screen.findByRole("alertdialog");
+    const selectReason = (dialog: HTMLElement) =>
+      within(dialog).getByRole("combobox", { name: "Reason for disabling" });
+    fireEvent.change(selectReason(first), { target: { value: "other" } });
+    fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     const dialog = await screen.findByRole("alertdialog");
+    expect(selectReason(dialog)).toHaveProperty("value", "account_management");
+    fireEvent.change(selectReason(dialog), { target: { value: "math" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(calls.length).toBe(2));
 
@@ -2316,7 +2324,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
       email: "new@socrates.tw",
       password: "abcdefgh",
     });
-    expect(must(calls[1], "disable call").body).toEqual({ disabled: true });
+    expect(must(calls[1], "disable call").body).toEqual({ disabled: true, reason: "math" });
   } finally {
     dispose();
     vi.unstubAllGlobals();
