@@ -8,6 +8,7 @@ const migrations = inject("d1Migrations");
 const trolleyId = "t_fx_trolley";
 const philosophyClassroomId = "c_fx_philosophy";
 const catalog = [
+  ["t_fx_ai_homework", "作業與考試的 AI 使用", "AI Use in Homework and Exams", "El uso de la IA en tareas y exámenes"],
   ["t_fx_ai_rights", "AI 應該有權利嗎？", "Should AI Have Rights?", "¿Debería la IA tener derechos?"],
   ["t_fx_surrogate", "代理孕母的承諾", "The Surrogate's Promise", "El compromiso de la gestante subrogada"],
   [
@@ -18,6 +19,10 @@ const catalog = [
   ],
 ] as const;
 const locales = ["zh-TW", "en", "es"] as const;
+const trolleyEntry = must(
+  catalog.find((entry) => entry[0] === trolleyId),
+  "trolley catalog entry",
+);
 
 beforeEach(reset);
 
@@ -129,8 +134,8 @@ it("replaying the catalog migration preserves legacy topics, translations, and a
     .bind(trolleyId)
     .all();
   expect(translations.results).toEqual([
-    { lang: "en", title: catalog[2][2], axes: englishAxes },
-    { lang: "es", title: catalog[2][3], axes: expect.any(String) },
+    { lang: "en", title: trolleyEntry[2], axes: englishAxes },
+    { lang: "es", title: trolleyEntry[3], axes: expect.any(String) },
   ]);
   const previousCopy = await env.DB.prepare(
     "SELECT id, copied_from, source_lang, axes_source_lang FROM topics WHERE id = 't_legacy_copy'",
@@ -150,6 +155,36 @@ it("replaying the catalog migration preserves legacy topics, translations, and a
   ).toBeNull();
   expect(await env.DB.prepare("SELECT COUNT(*) AS count FROM topics").first()).toEqual({ count: 5 });
   expect(await env.DB.prepare("SELECT COUNT(*) AS count FROM topic_translations").first()).toEqual({ count: 8 });
+});
+
+it("replaying the AI homework seed migration repairs gaps without clobbering content", async () => {
+  await applyD1Migrations(env.DB, migrations);
+  const snapshot = async () => ({
+    topic: await env.DB.prepare(
+      "SELECT id, title, statement, prompts, axes, source_lang, axes_source_lang FROM topics WHERE id = 't_fx_ai_homework'",
+    ).first(),
+    translations: (
+      await env.DB.prepare("SELECT * FROM topic_translations WHERE topic_id = 't_fx_ai_homework' ORDER BY lang").all()
+    ).results,
+  });
+  const before = await snapshot();
+  expect(before.topic).toMatchObject({
+    title: "作業與考試的 AI 使用",
+    statement: "當今業界已逐漸整合 AI 共同協作。是否應該允許學生運用 AI 工具來完成作業與考試？",
+    source_lang: "zh",
+    axes_source_lang: "zh",
+  });
+
+  await env.DB.prepare(
+    "UPDATE topic_translations SET axes = NULL WHERE topic_id = 't_fx_ai_homework' AND lang = 'es'",
+  ).run();
+  const seedMigration = must(
+    migrations.find(({ name }) => name === "042_seed_topic_ai_homework.sql"),
+    "AI homework seed migration",
+  );
+  await env.DB.batch(seedMigration.queries.map((query) => env.DB.prepare(query)));
+
+  expect(await snapshot()).toEqual(before);
 });
 
 describe("deployed system topics", () => {
@@ -276,7 +311,7 @@ describe("deployed system topics", () => {
       });
       expect(response.status).toBe(200);
       const activity = rows(field(await response.json(), "items")).find((row) => str(row, "id") === "a_fx_philosophy");
-      expect(activity).toMatchObject({ topicTitle: catalog[2][index + 1] });
+      expect(activity).toMatchObject({ topicTitle: trolleyEntry[index + 1] });
     }
   });
 });
