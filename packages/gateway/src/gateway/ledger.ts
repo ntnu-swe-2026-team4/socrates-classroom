@@ -100,13 +100,16 @@ const emptyEntry = (): LedgerEntry => ({ requests: 0, lastKind: null, lastAt: 0,
 
 export class GatewayLedger {
   readonly #ledger = new Map<string, LedgerEntry>();
+  readonly #keys = new Map<string, LedgerKey>();
   readonly #inFlight = new Map<string, number>();
   readonly #providerInFlight = new Map<string, number>();
   readonly #minuteStarts = new Map<string, number[]>();
   readonly #reserves = new Map<string, Map<string, number>>();
 
   #key(key: LedgerKey): string {
-    return ledgerKeyOf(key);
+    const id = ledgerKeyOf(key);
+    this.#keys.set(id, key);
+    return id;
   }
 
   #providerKey(key: LedgerKey): string {
@@ -177,6 +180,10 @@ export class GatewayLedger {
 
   cooldownState(key: LedgerKey): CooldownState {
     return this.#peek(key).cooldown;
+  }
+
+  knownKeys(): LedgerKey[] {
+    return [...this.#keys.values()];
   }
 
   restoreCooldown(key: LedgerKey, cooldown: CooldownState): void {

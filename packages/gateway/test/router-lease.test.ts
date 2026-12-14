@@ -28,6 +28,7 @@ describe("Router.pick lease hygiene", () => {
       },
       settle: async () => {},
       health: async () => [],
+      snapshot: async () => [],
     };
     const router = routerOf(shard);
     const decision = await router.pick("interactive", undefined, [keyedMember]);
@@ -46,6 +47,7 @@ describe("Router.pick lease hygiene", () => {
       },
       settle: async () => {},
       health: async () => [],
+      snapshot: async () => [],
     };
     const router = routerOf(shard);
     const decision = await router.pick("interactive", undefined, [keyedMember]);

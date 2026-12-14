@@ -16,6 +16,7 @@
     "./pagination": "./src/pagination.ts",
     "./rows": "./src/rows.ts",
     "./session": "./src/session.ts",
+    "./storage-health": "./src/storage-health.ts",
     "./ttl-cache": "./src/ttl-cache.ts"
   },
   "dependencies": {

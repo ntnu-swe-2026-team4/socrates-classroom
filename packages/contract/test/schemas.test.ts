@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ActivityInfoSchema,
   ActivityLiveSchema,
+  AdminHealthSchema,
   AdminKeyStatusSchema,
   ADMIN_USER_BULK_MAX,
   AdminUserBulkCreateInputSchema,
@@ -768,6 +769,75 @@ describe("TtsInputSchema", () => {
     expect(TtsInputSchema.safeParse({ text: "", lang: "zh" }).success).toBe(false);
     expect(TtsInputSchema.safeParse({ text: "hi", lang: "fr" }).success).toBe(false);
     expect(TtsInputSchema.safeParse({ text: "x".repeat(4001), lang: "zh" }).success).toBe(false);
+  });
+});
+
+describe("AdminHealthSchema", () => {
+  const entry = {
+    provider: "openrouter",
+    model: "z-ai/glm-5.3-flash",
+    credential: "platform",
+    inFlight: 1,
+    inFlightProvider: 1,
+    cooldown: true,
+    failureClass: "rate_limit",
+    failures: 5,
+    leases: 1,
+    tombstones: 0,
+  };
+
+  it("accepts a health report with an idle storage probe", () => {
+    expect(
+      AdminHealthSchema.parse({
+        ledger: { degraded: false, credentials: [entry] },
+        storage: { bytes: 0, limitBytes: 10_000_000_000, state: "ok" },
+      }),
+    ).toEqual({
+      ledger: { degraded: false, credentials: [{ ...entry }] },
+      storage: { bytes: 0, limitBytes: 10_000_000_000, state: "ok" },
+    });
+  });
+
+  it("accepts every storage state and a null failure class on a cooling-free entry", () => {
+    for (const state of ["ok", "warning", "critical", "unknown"]) {
+      expect(
+        AdminHealthSchema.parse({
+          ledger: { degraded: true, credentials: [] },
+          storage: { bytes: 9, limitBytes: 10, state },
+        }).storage.state,
+      ).toBe(state);
+    }
+    expect(
+      AdminHealthSchema.parse({
+        ledger: { degraded: false, credentials: [{ ...entry, cooldown: false, failureClass: null }] },
+        storage: { bytes: 9, limitBytes: 10, state: "ok" },
+      }).ledger.credentials[0]?.failureClass,
+    ).toBeNull();
+  });
+
+  it("rejects unknown failure classes, negative counters, and unknown storage states", () => {
+    const report = {
+      ledger: { degraded: false, credentials: [entry] },
+      storage: { bytes: 9, limitBytes: 10, state: "ok" },
+    };
+    expect(
+      AdminHealthSchema.safeParse({
+        ...report,
+        ledger: { degraded: false, credentials: [{ ...entry, failureClass: "timeout" }] },
+      }).success,
+    ).toBe(false);
+    expect(
+      AdminHealthSchema.safeParse({
+        ...report,
+        ledger: { degraded: false, credentials: [{ ...entry, inFlight: -1 }] },
+      }).success,
+    ).toBe(false);
+    expect(AdminHealthSchema.safeParse({ ...report, storage: { ...report.storage, state: "full" } }).success).toBe(
+      false,
+    );
+    expect(AdminHealthSchema.safeParse({ ...report, storage: { ...report.storage, limitBytes: 0 } }).success).toBe(
+      false,
+    );
   });
 });
 

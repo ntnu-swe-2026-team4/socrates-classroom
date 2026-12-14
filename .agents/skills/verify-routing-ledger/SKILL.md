@@ -20,6 +20,13 @@ Last confirmed that the verification describes the code at commit
 Diff these files against the sync commit before trusting a result; see "When
 the code changes" below.
 
+The #879 observability layer (`RoutingLedger.snapshot()`,
+`GatewayLedger.knownKeys()`, `Router.ledgerHealth()`) adds no new protocol
+transitions: the reserve/release/settle/sweep/tombstone/cooldown transition
+bodies are unchanged, `GatewayLedger.#key` now also records seen keys for
+`knownKeys()`, and `snapshot()` reuses the existing sweep on read. The model
+was re-run unchanged and passes.
+
 | Modeled behavior | Code |
 | --- | --- |
 | `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window + optional candidate key/leg USD headroom compared against the live reserve), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`, `releaseCost`) |

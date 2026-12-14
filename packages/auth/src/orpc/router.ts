@@ -35,6 +35,7 @@ export function createAuthRouter(dev: AuthDevHandlers) {
     teacherKeys,
     platform: {
       overview: admin.overview,
+      systemHealth: admin.systemHealth,
       actions: admin.actions,
       users: admin.users,
       settings: admin.settings,
