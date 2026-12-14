@@ -48,10 +48,21 @@ test("registered but unverified account hits the verification gate on protected 
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(uiText("verify_gate_email_to"))).toBeVisible();
+  await expect(page.getByText(/gate-\d+@socrates\.tw/)).toBeVisible();
+  await expect(page.getByText(uiText("verify_gate_wrong_email"))).toBeVisible();
   await expect(page.getByRole("button", { name: uiText("verify_gate_resend") })).toBeEnabled();
   await goto(page, "/classrooms");
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible();
   await context.close();
+});
+
+test("/verify-email without a token shows the invalid state on the standalone auth layout", async ({ page }) => {
+  await goto(page, "/verify-email");
+  await expect(page.getByRole("heading", { name: uiText("verify_title") })).toBeVisible();
+  await expect(page.getByText(uiText("verify_invalid"))).toBeVisible();
+  await expect(page.getByRole("link", { name: uiText("verify_continue") })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
 test("role boundaries: student cannot open /admin, guests are bounced from /home", async ({ browser, request }) => {
