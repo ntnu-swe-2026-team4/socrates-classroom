@@ -118,10 +118,17 @@ function assistantEntry(id: number, text: string): EntryRecord {
 }
 
 function mountView(props: { statement?: string; prompts?: string[] }) {
+  const { statement, ...rest } = props;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <DialogueView threadId="activity-1" userId="u_1" title="Justice" {...props} />
+      <DialogueView
+        threadId="activity-1"
+        userId="u_1"
+        title="Justice"
+        intro={statement ? { kind: "topic", statement } : undefined}
+        {...rest}
+      />
     </QueryClientProvider>,
   );
 }

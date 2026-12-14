@@ -206,6 +206,44 @@ test("test-mode slot list marks a concluded slot on its own, without a manual re
   await closeSessions([teacher]);
 });
 
+test("classroom dialogue opens with student-facing guidance and quoted topic material (#804)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("intro"));
+  const statement = "一輛失控電車即將撞上五個人；你會拉桿嗎？";
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "開場引導題",
+    statement,
+    prompts: ["你的直覺是拉還是不拉？"],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+
+  await expect(student.page.getByText(uiText("dlg_intro_guidance"))).toBeVisible();
+  const quote = student.page.locator("[data-intro-statement]");
+  await expect(quote).toHaveCount(1);
+  await expect(quote).toHaveText(statement);
+  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
+  await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toBeVisible();
+
+  await sendAndAwaitReply(student.page, "我會拉桿，因為五條命多於一條命。");
+  await expect(quote).toHaveCount(0);
+  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeHidden();
+
+  await closeSessions([student]);
+});
+
 test("teacher can finish a live activity and read the async class report (#674, #638)", async ({
   browser,
   request,

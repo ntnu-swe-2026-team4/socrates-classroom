@@ -37,7 +37,7 @@ export interface DialogueViewProps {
   agent?: DialogueAgent;
   title: string;
   subtitle?: string;
-  statement?: string;
+  intro?: DialogueIntro;
   prompts?: string[];
   autoSend?: string;
   autoSendOperationId?: string;
@@ -52,13 +52,17 @@ export interface DialogueViewProps {
   initialVoiceMode?: boolean;
 }
 
+export type DialogueIntro =
+  | { readonly kind: "socrates"; readonly text: string }
+  | { readonly kind: "topic"; readonly statement: string };
+
 export function DialogueView({
   threadId,
   userId,
   agent,
   title,
   subtitle,
-  statement,
+  intro,
   prompts = [],
   autoSend,
   autoSendOperationId,
@@ -247,7 +251,9 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
-  const showPrompts = !hasEntries && !draft;
+  const showIntro = !hasEntries && !draft;
+  const showPrompts = showIntro;
+  const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -321,7 +327,28 @@ export function DialogueView({
             aria-busy={busy}
           >
             <div className="flex w-full flex-col gap-4 py-5">
-              {statement && <Turn speaker="assistant" text={statement} />}
+              {showIntro && intro?.kind === "socrates" && <Turn speaker="assistant" text={intro.text} />}
+              {showIntro && topicStatement && (
+                <>
+                  <Turn speaker="assistant" text={t("dlg_intro_guidance")} />
+                  <div className="pl-11">
+                    <p className="text-[11px] tracking-wider text-ink-faint">{t("dlg_intro_statement_label")}</p>
+                    <p
+                      data-intro-statement=""
+                      className="mt-1 max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft"
+                    >
+                      {topicStatement}
+                    </p>
+                  </div>
+                </>
+              )}
+              {!showIntro && topicStatement && (
+                <div className="pl-11">
+                  <p className="max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft">
+                    {topicStatement}
+                  </p>
+                </div>
+              )}
               {showPrompts && prompts.length > 0 && (
                 <div className="flex flex-wrap gap-2 pl-11">
                   {prompts.map((prompt) => (
