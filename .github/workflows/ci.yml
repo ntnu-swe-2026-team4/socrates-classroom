@@ -87,6 +87,8 @@ jobs:
         run: pnpm docs:check
       - name: Check pi single instance
         run: pnpm pi:check
+      - name: Migration check
+        run: pnpm migrations:check
       - uses: actions/cache@v6
         with:
           path: .turbo
