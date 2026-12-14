@@ -7,9 +7,9 @@ const SELF = join(import.meta.dirname, "spacing.test.ts");
 
 const ABSOLUTE_LENGTH = /(?:^|[^a-z])\d*\.?\d+(?:px|pt|pc)\b/;
 const SPACING_UTILITY =
-  /(?:^|(?<=[\s"'`:]))-?(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-\[([^\]]+)\]/g;
+  /(?:^|(?<=[\s"'`:]))-?(?:ms|me|ps|pe|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-\[([^\]]+)\]/g;
 const PX_UNIT_UTILITY =
-  /(?:^|(?<=[\s"'`:]))-?(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-px\b/g;
+  /(?:^|(?<=[\s"'`:]))-?(?:ms|me|ps|pe|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-px\b/g;
 const ARBITRARY_PROPERTY = /\[(?:padding|margin|gap)[a-z-]*:([^\]]+)\]/g;
 const INLINE_STYLE_STRING = /(?:padding|margin|gap)[a-zA-Z]*\s*:\s*["'`]([^"'`]+)["'`]/g;
 const INLINE_STYLE_NUMBER = /(?:padding|margin|gap)[A-Z][a-zA-Z]*\s*:\s*[\d.]/g;
@@ -61,13 +61,21 @@ function walk(dir: string): string[] {
 
 describe("spacing scanner", () => {
   test("flags arbitrary absolute-length spacing utilities, variants and negatives", () => {
-    expect(spacingViolations('cn("p-[8px] md:mt-[4px] -ml-[2px] gap-[5px] sm:space-y-[10px] mt-px")')).toEqual([
+    expect(
+      spacingViolations(
+        'cn("p-[8px] md:mt-[4px] -ml-[2px] gap-[5px] sm:space-y-[10px] mt-px ms-[9px] me-px ps-[3px] pe-px")',
+      ),
+    ).toEqual([
       "p-[8px]",
       "mt-[4px]",
       "-ml-[2px]",
       "gap-[5px]",
       "space-y-[10px]",
+      "ms-[9px]",
+      "ps-[3px]",
       "mt-px",
+      "me-px",
+      "pe-px",
     ]);
   });
 
@@ -82,7 +90,7 @@ describe("spacing scanner", () => {
   test("accepts token-grid utilities, named tokens, percentages and non-spacing px", () => {
     expect(
       spacingViolations(
-        'cn("p-3 gap-2.5 py-2.25 -mt-0.25 pt-scene-walk ml-[calc(var(--spacing)*4.375)] p-[3.5%] p-[var(--joint)] w-[76px] text-[11.5px] top-[5px] rounded-[20px] border-2 shadow-[0_1px_2px_rgba(0,0,0,0.1)]")',
+        'cn("p-3 gap-2.5 py-2.25 -mt-0.25 pt-scene-walk ml-[calc(var(--spacing)*4.375)] ms-2.25 me-1.25 ps-2.5 pe-0.75 p-[3.5%] p-[var(--joint)] w-[76px] text-[11.5px] top-[5px] rounded-[20px] border-2 shadow-[0_1px_2px_rgba(0,0,0,0.1)]")',
       ),
     ).toEqual([]);
   });
