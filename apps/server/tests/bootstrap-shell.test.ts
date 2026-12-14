@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { beforeAll, describe, expect, inject, test } from "vitest";
+import { beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { run } from "@socrates/lib/d1";
 import { call, cookieOf, scopedEnv, str, workerFetch } from "./helpers";
 
@@ -36,11 +36,11 @@ beforeAll(async () => {
 async function signup(
   email: string,
   stored?: string,
-  opts: { verify?: boolean } = {},
+  opts: { verify?: boolean; ip?: string } = {},
 ): Promise<{ id: string; session: string }> {
   const res = await call("/api/auth/signup", {
     method: "POST",
-    headers: { ...json, "CF-Connecting-IP": "198.51.100.7" },
+    headers: { ...json, "CF-Connecting-IP": opts.ip ?? "198.51.100.7" },
     body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
   });
   expect(res.status).toBe(200);
@@ -176,5 +176,81 @@ describe("SPA shell bootstrap injection", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("Content-Type")).toContain("text/html");
     expect(await res.text()).toContain("重新整理");
+  });
+
+  test("the shell failure retry page follows Accept-Language across the three product locales", async () => {
+    const broken = {
+      fetch: async (): Promise<Response> => {
+        throw new Error("assets down");
+      },
+    };
+    const { session } = await signup("bootstrap-fail-i18n@socrates.tw", undefined, { ip: "198.51.100.10" });
+    const failWith = (acceptLanguage?: string) =>
+      workerFetch(
+        scopedEnv({ ASSETS: broken }),
+        new Request("http://worker.test/classroom", {
+          headers: { Cookie: session, ...(acceptLanguage ? { "Accept-Language": acceptLanguage } : {}) },
+        }),
+      );
+    const expectHtml = async (acceptLanguage: string | undefined, snippet: string, lang: string) => {
+      const res = await failWith(acceptLanguage);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Content-Type")).toContain("text/html");
+      expect(res.headers.get("Vary")).toBe("Accept-Language");
+      const html = await res.text();
+      expect(html).toContain(snippet);
+      expect(html).toContain(`lang="${lang}"`);
+    };
+    await expectHtml(undefined, "重新整理", "zh-Hant");
+    await expectHtml("zh-TW,zh;q=0.9", "重新整理", "zh-Hant");
+    await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
+    await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
+    await expectHtml("es-419,es;q=0.8", "Actualiza", "es");
+    await expectHtml("*", "重新整理", "zh-Hant");
+    await expectHtml("de-DE,de;q=1", "重新整理", "zh-Hant");
+    await expectHtml("en;q=0", "重新整理", "zh-Hant");
+  });
+
+  test("a shell missing the theme-bootstrap marker passes through with an observability warning", async () => {
+    const markerless = {
+      fetch: async (): Promise<Response> =>
+        new Response(
+          '<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8" /><script id="theme-bootstrap-legacy">var __theme = "light";</script></head><body><div id="root"></div></body></html>',
+          { headers: { "Content-Type": "text/html; charset=utf-8" } },
+        ),
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { session } = await signup("bootstrap-markerless@socrates.tw", JSON.stringify({ theme: "dark" }), {
+        ip: "198.51.100.8",
+      });
+      const res = await workerFetch(
+        scopedEnv({ ASSETS: markerless }),
+        new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+      );
+      const html = await res.text();
+      expect(html).not.toContain("__PREFS__");
+      expect(res.headers.get("Cache-Control")).toBeNull();
+      expect(warn).toHaveBeenCalled();
+      expect(String(warn.mock.calls.at(-1)?.[0])).toContain("theme-bootstrap");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("repeat navigations within the short-TTL window reuse the cached preferences read", async () => {
+    const { id, session } = await signup("bootstrap-cache@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.9",
+    });
+    const payloadOf = async (res: Response): Promise<unknown> => {
+      const html = await res.text();
+      return JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    };
+    expect(await payloadOf(await navigate(session))).toEqual({ userId: id, preferences: { theme: "dark" } });
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id,
+      p: JSON.stringify({ theme: "light" }),
+    });
+    expect(await payloadOf(await navigate(session))).toEqual({ userId: id, preferences: { theme: "dark" } });
   });
 });

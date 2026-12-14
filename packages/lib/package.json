@@ -13,7 +13,8 @@
     "./mail-types": "./src/mail-types.ts",
     "./messages": "./src/messages.ts",
     "./pagination": "./src/pagination.ts",
-    "./session": "./src/session.ts"
+    "./session": "./src/session.ts",
+    "./ttl-cache": "./src/ttl-cache.ts"
   },
   "dependencies": {
     "@hono/zod-validator": "catalog:",

@@ -1,0 +1,1 @@
+- SPA shell: short-TTL preferences cache amortizes the per-navigation D1 read, a missing theme-bootstrap marker now warns instead of silently no-oping (CI smoke-checks the real built shell), and the 503 retry page follows Accept-Language (zh-Hant/en/es).

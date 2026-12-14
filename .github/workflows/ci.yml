@@ -159,6 +159,9 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
+      - name: Built shell smoke check (theme-bootstrap marker survives the build)
+        run: pnpm exec node dev/check-built-shell.ts
+        working-directory: apps/web
       - name: cf deploy dry-run and required secret warning for production
         run: |
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
