@@ -21,8 +21,8 @@
       "!.agents",
       "!.claude",
       "!.playwright-cli",
-      "!packages/classroom/src/prompts/*.md",
-      "!packages/dialogue/src/prompts/*.md"
+      "!packages/classroom/src/prompts/**/*.md",
+      "!packages/dialogue/src/prompts/**/*.md"
     ]
   },
   "formatter": {
