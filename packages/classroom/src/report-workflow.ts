@@ -201,9 +201,6 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         await this.persist(step, activityId, episode, ctx, roster, judgments, pseudonyms, rendered, null);
         return;
       }
-      await this.runSetupStep(step, "progress:class-report", execution, () =>
-        advanceReportProgress(this.deps.db, activityId, episode, totalUnits, totalUnits),
-      );
       await this.persist(step, activityId, episode, ctx, roster, judgments, pseudonyms, rendered, classReport);
     } catch (error) {
       const code = reportTimeoutCode(error);

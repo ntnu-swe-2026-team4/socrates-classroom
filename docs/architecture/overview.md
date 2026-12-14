@@ -188,14 +188,16 @@ flowchart LR
     SR --> SI["student-indicators steps"]
     SI --> SE["student-engagement steps"]
     SE --> CR["class-report / class-report-axes step"]
-    CR --> PG["progress step：D1 寫入 reports.progress（0–100，#435）"]
-    PG --> PERSIST["persist step：D1 CAS（pending/generating + run_episode）"]
+    SR -.-> PG["progress step（#435）"]
+    SI -.-> PG
+    SE -.-> PG
+    CR --> PERSIST["persist step：D1 CAS（pending/generating + run_episode）"]
     CR -.class report 非 timeout 失敗.-> PARTIAL["persist partial（terminal）"]
     PEND -.generation step 失敗或逾時.-> FAILED["mark-failed step（D1 CAS）"]
 ```
 
 - **per-student 三階段**：`studentReport`（格式／內容驗證最多呼叫 2 次；語言＝老師的 `users.lang`；引用 turns MUST 為學生說過的行號，否則重試）→ `studentIndicators`（六項思辨力指標，#255；另查 level 0 不附 turns、1–3 至少附一個；格式／內容驗證耗盡則該生 `indicators = null`）→ `studentEngagement`（認真度三維度，#267；共用同套行號查核與重試；格式／內容驗證耗盡則該生 `engagement = null`）
-- **progress**：每個 judgment batch 與 class-report step 完成後寫入 `reports.progress`（`done / total` 四捨五入的 0–100 整數，總單位＝roster × 3 種判斷＋class-report；#435）。寫入帶 `status = 'generating'` 與 `run_episode` guard，`mark-generating` 重置為 0，`persist`／`mark-failed` 一併歸零，非生成中狀態恆為 0；`GET /activities/:id/report` 的 `generating` 讀取端直接回傳該欄位
+- 每個 judgment batch 完成後，Workflow 以獨立的 `progress:*` step 更新 `reports.progress`（#435）。總單位為 roster 人數 × 3 加上 class-report。完成比例四捨五入為整數。D1 只更新同一 `run_episode` 且處於 `generating` 的報告。`mark-generating`、`persist` 或 `mark-failed` 時歸零。class-report 完成後直接進入 `persist`，避免在保存前因額外的進度寫入失去已完成的結果。
 - **`classReport`**：立場軸／落點／分群（落點由模型給 `side`＋`strength`，server 換算 `end`/`at`：`left→low`、`right→high`，`at = 50 ∓ 10 × strength`，`middle = 50`）；`startReport` 帶 `axes`（`{ count: 1–3, teacher }`）時改用 `class-report-axes`，老師軸在前並由 server 填入名稱與兩端、模型補軸在後（總數 ≤ `count`），任何名單不符全班各一次皆視同格式錯誤（見 [`reference/api-contract.md`](../reference/api-contract.md)）
 - **persist**：寫入 D1 `reports`（`teacher_report = classReport`、`student_reports = analysis + indicators + engagement + violations-from-transcript`）；所有非 null JSON 欄位（`reports.teacher_report`／`student_reports`、`admin_actions.before_json`／`after_json`）以 versioned `{ "v": 1, "data": <payload> }` envelope 儲存（#637）：寫入經 `packages/contract/src/stored.ts` 的 `Stored*Codec` 驗證並封裝最新版，讀取按版本 upcast、未知版本 fail-loud（報告欄位讀取失敗以 #638 status union 的 `corrupted_report` 呈現），migration 035 冪等回填既有裸 JSON 列，legacy 學生報告條目同時 upcast 至嚴格 v1 形狀（`participantName` 回落 pseudonym、缺判斷為 `null`、缺 `positions` 為 `[]`）
 

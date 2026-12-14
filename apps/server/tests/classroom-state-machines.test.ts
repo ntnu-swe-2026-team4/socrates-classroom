@@ -453,7 +453,6 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
         { name: "class-report" },
         { students: [], unstated: [], axes: [], overview: ["completed report"] },
       );
-      await modifier.mockStepResult({ name: "progress:class-report" }, true);
       await modifier.mockStepError({ name: "persist" }, new Error("temporary_write_failure"), 1);
       await modifier.disableRetryDelays();
     });
