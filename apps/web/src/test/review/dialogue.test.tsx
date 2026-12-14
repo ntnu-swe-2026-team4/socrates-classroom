@@ -44,7 +44,10 @@ vi.mock("agents/react", () => ({
 }));
 
 const calls = vi.hoisted(() => ({ tts: vi.fn() }));
-vi.mock("@/api", () => ({ api: { tts: (...args: unknown[]) => calls.tts(...args) } }));
+vi.mock("@/api/voice", () => ({
+  tts: (...args: unknown[]) => calls.tts(...args),
+  stt: vi.fn(async () => ({ text: "" })),
+}));
 
 let greeted = false;
 

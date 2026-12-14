@@ -1,4 +1,4 @@
-import { api } from "@/api";
+import { stt } from "@/api";
 import { stopSpeech } from "@/lib/speech";
 
 export type VoiceState = "idle" | "listening" | "processing";
@@ -97,7 +97,7 @@ export const defaultVoiceEnv: VoiceEnv = {
   now: () => performance.now(),
   raf: (callback) => requestAnimationFrame(callback),
   cancelRaf: (id) => cancelAnimationFrame(id),
-  stt: (audio) => api.stt(audio),
+  stt: (audio) => stt(audio),
   yieldSpeechChannel: () => stopSpeech(),
 };
 

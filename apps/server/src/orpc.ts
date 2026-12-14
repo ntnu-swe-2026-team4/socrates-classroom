@@ -127,15 +127,6 @@ const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
       }
     },
   ],
-  rootInterceptors: [
-    async ({ next }) => {
-      const result = await next();
-      if (result.matched && result.response.status === 200 && result.response.body === undefined) {
-        return { ...result, response: { ...result.response, status: 204 } };
-      }
-      return result;
-    },
-  ],
 });
 
 export type OrpcHandler = typeof openApiHandler;

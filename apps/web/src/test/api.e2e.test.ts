@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { httpApi } from "@/api/http";
+import { client, persistActivityId } from "@/api";
+import { login, logout, signup } from "@/api/session";
+import { stt } from "@/api/voice";
 import { meOf } from "@/api/me";
 import { must } from "./helpers";
 import { ApiError } from "@/api";
@@ -60,11 +62,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("httpApi contract (browser-side actual code)", () => {
+describe("oRPC client contract (browser-side actual code)", () => {
   test("me: GET /api/me with cookie and Accept-Language", async () => {
     handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false }));
     document.documentElement.lang = "zh-TW";
-    const user = await httpApi.me();
+    const user = await client.me.get();
     expect(user?.name).toBe("小明");
     const [path, init] = lastCall();
     expect(path).toBe("/api/me");
@@ -75,15 +77,16 @@ describe("httpApi contract (browser-side actual code)", () => {
   test("topic language selection follows the query language even when the document uses a different locale", async () => {
     handler.mockReturnValue(json([]));
     document.documentElement.lang = "zh-TW";
-    await httpApi.listClassroomTopics("c1", "es");
+    await client.classrooms.topics({ id: "c1" }, { context: { lang: "es" } });
     const [path, init] = lastCall();
     expect(path).toBe("/api/classrooms/c1/topics");
     expect(new Headers(init.headers).get("Accept-Language")).toBe("es");
   });
 
-  test("joinAsGuest: POST /api/join contract shape + activity id persisted", async () => {
+  test("join: POST /api/join contract shape + activity id persisted", async () => {
     handler.mockReturnValue(json({ kind: "guest", activityId: "a_1", participantId: "p_1" }));
-    const payload = await httpApi.joinAsGuest("socrat", { name: "小明", tosAccepted: true });
+    const payload = await client.join.join({ code: "socrat", name: "小明", tosAccepted: true });
+    persistActivityId(payload.activityId);
     expect(payload.activityId).toBe("a_1");
     if (payload.kind !== "guest") throw new Error("expected guest join result");
     expect(payload.participantId).toBe("p_1");
@@ -106,14 +109,15 @@ describe("httpApi contract (browser-side actual code)", () => {
         finishedAt: null,
       });
     });
-    await httpApi.createActivityInvite("a_1");
+    await client.invites.create({ id: "a_1" });
     expect(lastCallN(0)[0]).toBe("/api/activities/a_1/invites");
     expect(lastCallN(0)[1].method).toBe("POST");
 
-    await httpApi.inviteInfo("t1");
+    await client.invites.preview({ token: "t1" });
     expect(lastCallN(1)[0]).toBe("/api/invites/t1");
 
-    const joined = await httpApi.joinByInvite("t1", { name: "訪客", tosAccepted: true });
+    const joined = await client.invites.join({ token: "t1", name: "訪客", tosAccepted: true });
+    persistActivityId(joined.activityId);
     expect(joined.participantId).toBe("p_2");
     const [path, init] = lastCallN(2);
     expect(path).toBe("/api/invites/t1/join");
@@ -122,12 +126,12 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("error mapping: 422 tos_required → ApiError.code", async () => {
     handler.mockImplementation(() => json({ message: "需要同意使用條款才能進入。", code: "tos_required" }, 422));
-    await expect(httpApi.joinAsGuest("socrat", { name: "小明", tosAccepted: true })).rejects.toMatchObject({
+    await expect(client.join.join({ code: "socrat", name: "小明", tosAccepted: true })).rejects.toMatchObject({
       code: "tos_required",
       message: "需要同意使用條款才能進入。",
     });
     try {
-      await httpApi.joinAsGuest("socrat", { name: "小明", tosAccepted: false });
+      await client.join.join({ code: "socrat", name: "小明", tosAccepted: false });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       expect(error.code).toBe("tos_required");
@@ -139,7 +143,7 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("stt: multipart upload, returns {text}", async () => {
     handler.mockReturnValue(json({ text: "我認為應該拉桿" }));
-    const text = await httpApi.stt(new Blob([new Uint8Array([1])], { type: "audio/webm" }));
+    const text = await stt(new Blob([new Uint8Array([1])], { type: "audio/webm" }));
     expect(text).toBe("我認為應該拉桿");
     const [path] = lastCallN(0);
     expect(path).toBe("/api/stt");
@@ -161,30 +165,36 @@ describe("httpApi contract (browser-side actual code)", () => {
       return json([]);
     });
 
-    const classroom = await httpApi.createClassroom("班");
+    const classroom = await client.classrooms.create({ name: "班" });
     expect(lastCallN(0)[0]).toBe("/api/classrooms");
     expect(JSON.parse(String(lastCallN(0)[1].body))).toEqual({ name: "班" });
     expect(classroom.classroomId).toBe("c_1");
 
-    await httpApi.listClassroomTopics("c_1");
+    await client.classrooms.topics({ id: "c_1" });
     expect(lastCallN(1)[0]).toBe("/api/classrooms/c_1/topics");
 
-    const topic = await httpApi.createClassroomTopic("c_1", { title: "題", statement: "述", prompts: [] });
+    const topic = (await client.classrooms.createTopic({ id: "c_1", title: "題", statement: "述", prompts: [] })).body;
     expect(topic.classroomId).toBe("c_1");
     expect(lastCallN(2)[0]).toBe("/api/classrooms/c_1/topics");
     expect(lastCallN(2)[1].method).toBe("POST");
 
-    const copy = await httpApi.copyTopic("t_1", "c_2");
+    const copy = (await client.topics.copy({ id: "t_1", classroomId: "c_2" })).body;
     expect(copy.id).toBe("t_2");
     expect(lastCallN(3)[0]).toBe("/api/topics/t_1/copy");
     expect(JSON.parse(String(lastCallN(3)[1].body))).toEqual({ classroomId: "c_2" });
 
-    const started = await httpApi.startActivity("c_1", "t_1");
+    const started = (await client.classrooms.startActivity({ id: "c_1", topicId: "t_1", mode: "live" })).body;
     expect(started.activityId).toBe("a_1");
     expect(lastCallN(4)[0]).toBe("/api/classrooms/c_1/activities");
     expect(JSON.parse(String(lastCallN(4)[1].body))).toEqual({ topicId: "t_1", mode: "live" });
     const topicAxes = [{ name: "Justice", left: "Rules", right: "Outcomes" }];
-    await httpApi.startActivity("c_1", "t_1", "live", "teacher", topicAxes);
+    await client.classrooms.startActivity({
+      id: "c_1",
+      topicId: "t_1",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes,
+    });
     expect(lastCallN(5)[0]).toBe("/api/classrooms/c_1/activities");
     expect(JSON.parse(String(lastCallN(5)[1].body))).toEqual({
       topicId: "t_1",
@@ -194,9 +204,12 @@ describe("httpApi contract (browser-side actual code)", () => {
     });
   });
 
-  test("finishActivity: POST 204 with no body", async () => {
-    handler.mockReturnValue(new Response(null, { status: 204 }));
-    await expect(httpApi.finishActivity("a_1")).resolves.toBeUndefined();
+  test("finish: POST 202 with detailed status envelope", async () => {
+    handler.mockReturnValue(json({ status: "started" }, 202));
+    await expect(client.activity.finish({ id: "a_1" })).resolves.toMatchObject({
+      status: 202,
+      body: { status: "started" },
+    });
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/finish");
     expect(init.method).toBe("POST");
@@ -204,7 +217,9 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("setEngagementVisibility: PUT both flags and read back the saved visibility", async () => {
     handler.mockReturnValue(json({ classReport: true, student: false }));
-    await expect(httpApi.setEngagementVisibility("a_1", { classReport: true, student: false })).resolves.toEqual({
+    await expect(
+      client.activity.setEngagementVisibility({ id: "a_1", classReport: true, student: false }),
+    ).resolves.toEqual({
       classReport: true,
       student: false,
     });
@@ -220,10 +235,10 @@ describe("httpApi contract (browser-side actual code)", () => {
       return new Response(null, { status: 204 });
     });
     localStorage.removeItem("socrates_session_changed");
-    await httpApi.login("a@b.co", "password123");
+    await login("a@b.co", "password123");
     expect(localStorage.getItem("socrates_session_changed")).not.toBeNull();
     localStorage.removeItem("socrates_session_changed");
-    await httpApi.logout();
+    await logout();
     expect(localStorage.getItem("socrates_session_changed")).not.toBeNull();
   });
 
@@ -231,7 +246,7 @@ describe("httpApi contract (browser-side actual code)", () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
     localStorage.setItem("socrates_terms", JSON.stringify([{ term: "正義", at: "2026-11-21T00:00:00.000Z" }]));
     localStorage.setItem("socrates_activity", "a_1");
-    await httpApi.logout();
+    await logout();
     expect(localStorage.getItem("socrates_terms")).toBeNull();
     expect(localStorage.getItem("socrates_activity")).toBeNull();
   });
@@ -242,13 +257,13 @@ describe("httpApi contract (browser-side actual code)", () => {
     expect(await meOf(failing)).toBeNull();
 
     handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false }));
-    const client = new QueryClient();
-    expect((await meOf(client))?.id).toBe("u1");
+    const caching = new QueryClient();
+    expect((await meOf(caching))?.id).toBe("u1");
     handler.mockClear();
-    await meOf(client);
+    await meOf(caching);
     expect(handler).toHaveBeenCalledTimes(0);
     failing.clear();
-    client.clear();
+    caching.clear();
   });
 
   test("authProviders and notifications hit their read endpoints", async () => {
@@ -259,11 +274,11 @@ describe("httpApi contract (browser-side actual code)", () => {
         unread: null,
       });
     });
-    const providers = await httpApi.authProviders();
+    const providers = await client.auth.providers();
     expect(providers.providers).toEqual(["google"]);
     expect(lastCallN(0)[0]).toBe("/api/auth/providers");
 
-    const feed = await httpApi.notifications();
+    const feed = await client.notifications.list();
     expect(must(feed.items[0], "notification item").title).toBe("維護公告");
     expect(feed.unread).toBeNull();
     expect(lastCallN(1)[0]).toBe("/api/notifications");
@@ -272,7 +287,7 @@ describe("httpApi contract (browser-side actual code)", () => {
   test("signup posts the consented account and announces the session", async () => {
     handler.mockReturnValue(json({ id: "u2", name: "小明", isAdmin: false }, 201));
     localStorage.removeItem("socrates_session_changed");
-    const user = await httpApi.signup({
+    const user = await signup({
       name: "小明",
       email: "new@example.com",
       password: "password123",
@@ -294,13 +309,13 @@ describe("httpApi contract (browser-side actual code)", () => {
   test("signup surfaces email_taken as an ApiError", async () => {
     handler.mockReturnValue(json({ message: "這個 Email 已經註冊過。", code: "email_taken" }, 409));
     await expect(
-      httpApi.signup({ name: "小明", email: "dup@example.com", password: "password123", tosAccepted: true }),
+      signup({ name: "小明", email: "dup@example.com", password: "password123", tosAccepted: true }),
     ).rejects.toMatchObject({ code: "email_taken" });
   });
 
   test("teacher key model delete resolves on a 204 with an empty body", async () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
-    await expect(httpApi.deleteTeacherKeyModel("openai", "gpt-4o")).resolves.toBeUndefined();
+    await expect(client.teacherKeys.modelRemove({ provider: "openai", model: "gpt-4o" })).resolves.toBeUndefined();
     const [path, init] = lastCall();
     expect(path).toBe("/api/settings/keys/openai/models/gpt-4o");
     expect(init.method).toBe("DELETE");
@@ -308,7 +323,7 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("teacher key model delete encodes a model id that contains a slash", async () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
-    await httpApi.deleteTeacherKeyModel("openrouter", "anthropic/claude-haiku-4.5");
+    await client.teacherKeys.modelRemove({ provider: "openrouter", model: "anthropic/claude-haiku-4.5" });
     expect(lastCallN(0)[0]).toBe("/api/settings/keys/openrouter/models/anthropic%2Fclaude-haiku-4.5");
   });
 
@@ -324,15 +339,15 @@ describe("httpApi contract (browser-side actual code)", () => {
         finishedAt: null,
       }),
     );
-    await httpApi.activityInfo("a_1");
+    await client.activity.info({ id: "a_1", participantId: undefined });
     expect(lastCallN(0)[0]).toBe("/api/activities/a_1");
-    await httpApi.activityInfo("a_1", "p_9");
+    await client.activity.info({ id: "a_1", participantId: "p_9" });
     expect(lastCallN(1)[0]).toBe("/api/activities/a_1?participantId=p_9");
   });
 
   test("createActivitySlots passes the count through unclamped (the server owns the 1-6 bounds)", async () => {
     handler.mockImplementation(() => json({ activityId: "a_1", mode: "test", maxSlots: 6, slots: [] }));
-    await httpApi.createActivitySlots("a_1", 9);
+    await client.activity.createSlots({ id: "a_1", count: 9 });
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/slots");
     expect(init.method).toBe("POST");
@@ -341,21 +356,21 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("adminActions serializes filter params into the query string and omits empty ones", async () => {
     handler.mockImplementation(() => json({ items: [], nextCursor: null }));
-    await httpApi.adminActions({ since: "2026-12-01T00:00:00.000Z", target: "admin_key" }, 42);
+    await client.platform.actions({ cursor: 42, since: "2026-12-01T00:00:00.000Z", target: "admin_key" });
     expect(lastCallN(0)[0]).toBe("/api/admin/actions?cursor=42&since=2026-12-01T00%3A00%3A00.000Z&target=admin_key");
-    await httpApi.adminActions();
+    await client.platform.actions({});
     expect(lastCallN(1)[0]).toBe("/api/admin/actions");
   });
 
   test("identities: GET /api/me/identities", async () => {
     handler.mockReturnValue(json({ email: null, oauth: [], reauthExpiresAt: null }));
-    await httpApi.identities();
+    await client.me.identities.get();
     expect(lastCall()[0]).toBe("/api/me/identities");
   });
 
   test("reauthWithPassword: POST /api/auth/reauth/password", async () => {
     handler.mockReturnValue(json({ expiresAt: "2026-11-22T10:10:00.000Z" }));
-    const result = await httpApi.reauthWithPassword("secret-pass");
+    const result = await client.auth.reauthPassword({ password: "secret-pass" });
     expect(result.expiresAt).toBe("2026-11-22T10:10:00.000Z");
     const [path, init] = lastCall();
     expect(path).toBe("/api/auth/reauth/password");
@@ -365,7 +380,7 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("startOAuthReauth: POST reauth start returns the authorize url with returnTo", async () => {
     handler.mockReturnValue(json({ url: "https://accounts.google.com/x" }));
-    const started = await httpApi.startOAuthReauth("google", "/settings?section=account");
+    const started = await client.auth.reauthOauthStart({ provider: "google", returnTo: "/settings?section=account" });
     expect(started.url).toBe("https://accounts.google.com/x");
     const [path, init] = lastCall();
     expect(path).toBe("/api/auth/reauth/oauth/google/start");
@@ -375,24 +390,24 @@ describe("httpApi contract (browser-side actual code)", () => {
 
   test("startIdentityBind: POST /api/me/identities/oauth/:provider/start omits an absent returnTo", async () => {
     handler.mockReturnValue(json({ url: "https://www.facebook.com/x" }));
-    await httpApi.startIdentityBind("facebook");
+    await client.me.identities.oauthStart({ provider: "facebook" });
     const [path, init] = lastCall();
     expect(path).toBe("/api/me/identities/oauth/facebook/start");
     expect(String(init.body)).toBe("");
   });
 
-  test("bindEmail: POST /api/me/identities/email normalizes the email", async () => {
+  test("bindEmail: POST /api/me/identities/email passes the email for server-side normalization", async () => {
     handler.mockReturnValue(json({ email: "bound@example.com", verified: false }));
-    const result = await httpApi.bindEmail({ email: "Bound@Example.com", password: "bound-pass-1" });
+    const result = await client.me.identities.bindEmail({ email: "Bound@Example.com", password: "bound-pass-1" });
     expect(result.verified).toBe(false);
     const [path, init] = lastCall();
     expect(path).toBe("/api/me/identities/email");
-    expect(JSON.parse(String(init.body))).toEqual({ email: "bound@example.com", password: "bound-pass-1" });
+    expect(JSON.parse(String(init.body))).toEqual({ email: "Bound@Example.com", password: "bound-pass-1" });
   });
 
   test("unbindIdentity: DELETE /api/me/identities/:method", async () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
-    await httpApi.unbindIdentity("google");
+    await client.me.identities.unbind({ method: "google" });
     const [path, init] = lastCall();
     expect(path).toBe("/api/me/identities/google");
     expect(init.method).toBe("DELETE");

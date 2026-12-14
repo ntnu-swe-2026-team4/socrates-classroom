@@ -2,7 +2,7 @@ import { fetchInit, fetchPath } from "./helpers";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { api } from "@/api";
+import { client } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
@@ -158,7 +158,7 @@ test("uploading an avatar sends the image bytes in the request body", async () =
   });
   const image = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0xff, 0xd9])], { type: "image/jpeg" });
 
-  const profile = await api.uploadAvatar(image);
+  const profile = await client.me.avatar.upload(new File([image], "avatar.jpg", { type: "image/jpeg" }));
 
   expect(profile.avatar).toBe("image:0123456789abcdef");
   expect(sent[0]).toMatchObject({ path: "/api/me/avatar", method: "POST", type: "image/jpeg" });

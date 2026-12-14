@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { httpApi } from "@/api/http";
+import { tts } from "@/api/voice";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -79,7 +79,7 @@ test("F07: interrupt during decode never starts late audio playback", async () =
   });
   const audio = stubAudio({ decode: () => pendingDecode, endOnStart: true });
   const controller = new AbortController();
-  const settled = httpApi.tts("A reply", () => {}, controller.signal).catch((error: unknown) => error);
+  const settled = tts("A reply", () => {}, controller.signal).catch((error: unknown) => error);
   await vi.waitFor(() => expect(audio.decode).toHaveBeenCalledTimes(1));
   controller.abort();
   decoded(BUFFER);
@@ -92,8 +92,7 @@ test("interrupt during playback settles the request and releases the audio conte
   const audio = stubAudio({});
   const controller = new AbortController();
   const onStart = vi.fn();
-  const settled = httpApi
-    .tts("A reply", () => {}, controller.signal, { onStart })
+  const settled = tts("A reply", () => {}, controller.signal, { onStart })
     .then(() => "ended")
     .catch((error: unknown) => (error instanceof DOMException ? error.name : "failed"));
   await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
@@ -106,7 +105,7 @@ test("interrupt during playback settles the request and releases the audio conte
 test("reports the start only once audio plays and applies the chosen volume (#480, #481)", async () => {
   const audio = stubAudio({ endOnStart: true });
   const onStart = vi.fn(() => expect(audio.source.start).toHaveBeenCalledTimes(1));
-  await httpApi.tts("A reply", () => {}, undefined, { volume: 0.3, onStart });
+  await tts("A reply", () => {}, undefined, { volume: 0.3, onStart });
   expect(onStart).toHaveBeenCalledTimes(1);
   expect(audio.gain.gain.value).toBe(0.3);
 });
@@ -116,7 +115,7 @@ test("fails instead of hanging when the browser keeps the audio context suspende
   try {
     const audio = stubAudio({ state: "suspended" });
     const onStart = vi.fn();
-    const settled = httpApi.tts("A reply", () => {}, undefined, { onStart }).catch((error: unknown) => error);
+    const settled = tts("A reply", () => {}, undefined, { onStart }).catch((error: unknown) => error);
     await vi.runAllTimersAsync();
     expect(await settled).toBeInstanceOf(Error);
     expect(onStart).not.toHaveBeenCalled();

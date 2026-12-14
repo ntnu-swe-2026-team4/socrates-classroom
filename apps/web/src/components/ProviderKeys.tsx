@@ -3,7 +3,7 @@ import { keyProviderModelsOptions, keyProvidersOptions, teacherKeysOptions } fro
 import type { TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { api } from "@/api";
+import { client } from "@/api";
 import { Card, cn, ConfirmDialog, POPUP_SURFACE, Truncate } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useT } from "@/i18n";
@@ -54,7 +54,7 @@ export function ProviderKeys() {
   const sort = useSortableOrder({
     ids: list.map((entry) => entry.provider),
     save: async (providers) => {
-      await api.orderTeacherKeys(providers);
+      await client.teacherKeys.order({ providers });
       await refresh();
     },
     onError: setError,
@@ -183,7 +183,7 @@ function ProviderSheet({
     setBusy(true);
     setError(null);
     try {
-      await api.putTeacherKey(picked, key);
+      await client.teacherKeys.upsert({ provider: picked, key });
       onSaved(picked);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -438,7 +438,7 @@ function ProviderEditor({
   const sort = useSortableOrder({
     ids: entry.models.map((modelRow) => modelRow.model),
     save: async (models) => {
-      await api.orderTeacherKeyModels(entry.provider, models);
+      await client.teacherKeys.providerModelsOrder({ provider: entry.provider, models });
       await refresh();
     },
     onError,
@@ -470,7 +470,7 @@ function ProviderEditor({
 
   const addModel = (model: string) =>
     run(async () => {
-      await api.putTeacherKeyModel(entry.provider, model);
+      await client.teacherKeys.modelUpsert({ provider: entry.provider, model });
       setSearch("");
     });
 
@@ -483,9 +483,9 @@ function ProviderEditor({
           setLimitError(true);
           return;
         }
-        await api.putTeacherKeyModel(entry.provider, model, maxConcurrency);
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency });
       } else {
-        await api.putTeacherKeyModel(entry.provider, model, null);
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency: null });
       }
       setLimitError(false);
       setEditingLimit(null);
@@ -501,9 +501,9 @@ function ProviderEditor({
           setProviderLimitError(true);
           return;
         }
-        await api.putTeacherKeyProviderLimit(entry.provider, maxConcurrency);
+        await client.teacherKeys.upsert({ provider: entry.provider, maxConcurrency });
       } else {
-        await api.putTeacherKeyProviderLimit(entry.provider, null);
+        await client.teacherKeys.upsert({ provider: entry.provider, maxConcurrency: null });
       }
       setProviderLimitError(false);
       setEditingProviderLimit(false);
@@ -519,9 +519,9 @@ function ProviderEditor({
           setQuotaError(true);
           return;
         }
-        await api.putTeacherKeyMonthlyQuota(entry.provider, monthlyQuotaUsd);
+        await client.teacherKeys.upsert({ provider: entry.provider, monthlyQuotaUsd });
       } else {
-        await api.putTeacherKeyMonthlyQuota(entry.provider, null);
+        await client.teacherKeys.upsert({ provider: entry.provider, monthlyQuotaUsd: null });
       }
       setQuotaError(false);
       setEditingQuota(false);
@@ -531,7 +531,7 @@ function ProviderEditor({
   const replaceKey = () =>
     run(async () => {
       if (!keyDraft) return;
-      await api.putTeacherKey(entry.provider, keyDraft);
+      await client.teacherKeys.upsert({ provider: entry.provider, key: keyDraft });
       setKeyDraft("");
     });
 
@@ -543,8 +543,9 @@ function ProviderEditor({
     run(async () => {
       const target = confirmTarget;
       setConfirmTarget(null);
-      if (target?.kind === "provider") await api.deleteTeacherKey(entry.provider);
-      else if (target?.kind === "model") await api.deleteTeacherKeyModel(entry.provider, target.model);
+      if (target?.kind === "provider") await client.teacherKeys.remove({ provider: entry.provider });
+      else if (target?.kind === "model")
+        await client.teacherKeys.modelRemove({ provider: entry.provider, model: target.model });
     });
 
   return (

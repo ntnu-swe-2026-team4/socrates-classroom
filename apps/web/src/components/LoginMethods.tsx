@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
 import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
 import { Button, Card, cn, ConfirmDialog, Field, Input, Truncate } from "@/components/ui";
@@ -80,16 +80,16 @@ export function LoginMethods() {
 
   const reauthWithPassword = () =>
     run("reauth-password", async () => {
-      await api.reauthWithPassword(password);
+      await client.auth.reauthPassword({ password });
       setPassword("");
       await refresh();
     });
 
   const reauthWithProvider = (provider: OAuthProvider) =>
-    run(`reauth-${provider}`, () => redirectTo(() => api.startOAuthReauth(provider, RETURN_TO)));
+    run(`reauth-${provider}`, () => redirectTo(() => client.auth.reauthOauthStart({ provider, returnTo: RETURN_TO })));
 
   const startBind = (provider: OAuthProvider) =>
-    run(`bind-${provider}`, () => redirectTo(() => api.startIdentityBind(provider, RETURN_TO)));
+    run(`bind-${provider}`, () => redirectTo(() => client.me.identities.oauthStart({ provider, returnTo: RETURN_TO })));
 
   const submitBindEmail = () =>
     run("bind-email", async () => {
@@ -97,7 +97,7 @@ export function LoginMethods() {
         setError(t("identity_password_mismatch"));
         return;
       }
-      await api.bindEmail({ email: bindEmail.trim(), password: bindPassword });
+      await client.me.identities.bindEmail({ email: bindEmail.trim(), password: bindPassword });
       setBindEmail("");
       setBindPassword("");
       setBindConfirm("");
@@ -107,20 +107,20 @@ export function LoginMethods() {
   const submitUnbind = () =>
     run("unbind", async () => {
       if (confirmUnbind === null) return;
-      await api.unbindIdentity(confirmUnbind);
+      await client.me.identities.unbind({ method: confirmUnbind });
       setConfirmUnbind(null);
       await refresh();
     });
 
   const resendVerification = () =>
     run("resend", async () => {
-      await api.resendEmailVerification();
+      await client.auth.emailVerifyResend();
       setResent(true);
     });
 
   const submitChangeEmail = () =>
     run("change-email", async () => {
-      await api.requestEmailChange({ email: changeEmail.trim() });
+      await client.me.emailChange({ email: changeEmail.trim() });
       setChangeEmail("");
       setChangeOpen(false);
       setChangeRequested(true);
@@ -129,7 +129,7 @@ export function LoginMethods() {
 
   const cancelPendingEmail = () =>
     run("cancel-email", async () => {
-      await api.cancelEmailChange({});
+      await client.me.emailChangeCancel({});
       setChangeRequested(false);
       await refresh();
     });
