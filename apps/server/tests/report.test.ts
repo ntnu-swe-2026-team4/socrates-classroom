@@ -194,6 +194,25 @@ describe("report status union (#638)", () => {
 });
 
 describe("report generation progress (#435)", () => {
+  it("keeps the highest completed milestone when an earlier write arrives late", async () => {
+    const { activityId } = await classroomWithActivity(teacherCookie, "進度補寫");
+    const at = "2026-01-01T00:00:00.000Z";
+    await beginReportRun(env.DB, activityId, at);
+    await markReportGenerating(env.DB, activityId, 1, at);
+    const read = async () =>
+      (
+        await one<{ progress: number }>(env.DB, "SELECT progress FROM reports WHERE activity_id = $id", {
+          id: activityId,
+        })
+      )?.progress;
+    await advanceReportProgress(env.DB, activityId, 1, 3, 4);
+    const reached = await read();
+    await advanceReportProgress(env.DB, activityId, 1, 1, 4);
+    const late = await read();
+    await markReportGenerating(env.DB, activityId, 1, at);
+    expect([reached, late, await read()]).toEqual([75, 75, 75]);
+  });
+
   it("advances progress under episode and status guards and resets on regeneration", async () => {
     const created = await classroomWithActivity(teacherCookie, "進度條班");
     const id = created.activityId;
@@ -223,7 +242,7 @@ describe("report generation progress (#435)", () => {
     expect(await progressOf()).toBe(100);
 
     await markReportGenerating(env.DB, id, episode, at);
-    expect(await progressOf()).toBe(0);
+    expect(await progressOf()).toBe(100);
 
     await failPendingReport(env.DB, id, episode, at);
     await advanceReportProgress(env.DB, id, episode, 3, 3);

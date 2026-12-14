@@ -16,8 +16,9 @@ export type ReportOutcome = { kind: "ready"; classReport: ClassReport } | { kind
 export type ReportRunBegin = { status: "reset"; episode: number } | { status: "already_ready" };
 
 export function reportProgressOf(done: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.min(100, Math.round((done / total) * 100));
+  if (total <= 0 || done <= 0) return 0;
+  if (done >= total) return 100;
+  return Math.min(99, Math.round((done / total) * 100));
 }
 
 export async function advanceReportProgress(
@@ -30,7 +31,7 @@ export async function advanceReportProgress(
   await run(
     db,
     `UPDATE reports SET progress = $progress
-     WHERE activity_id = $id AND run_episode = $episode AND status = 'generating'`,
+     WHERE activity_id = $id AND run_episode = $episode AND status = 'generating' AND progress < $progress`,
     { id: activityId, episode, progress: reportProgressOf(done, total) },
   );
 }
@@ -47,7 +48,7 @@ const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus
 export async function markReportGenerating(db: Db, activityId: string, episode: number, at: string): Promise<void> {
   await run(
     db,
-    `UPDATE reports SET status = 'generating', started_at = COALESCE(started_at, $at), progress = 0
+    `UPDATE reports SET status = 'generating', started_at = COALESCE(started_at, $at)
      WHERE activity_id = $id AND run_episode = $episode AND status IN ('pending', 'generating')`,
     { id: activityId, episode, at },
   );

@@ -3,6 +3,11 @@ import { JUDGMENT_KINDS, emptyJudgments, judgedCountOf } from "../src/report-pip
 import { reportProgressOf } from "../src/report-store";
 
 describe("report progress percent", () => {
+  it("keeps progress below 100 when 67 students are done but the class report is outstanding", () => {
+    const completed = 67 * JUDGMENT_KINDS.length;
+    expect(reportProgressOf(completed, completed + 1)).toBeLessThan(100);
+  });
+
   it("maps completed units onto a bounded integer percentage", () => {
     expect(reportProgressOf(0, 10)).toBe(0);
     expect(reportProgressOf(1, 3)).toBe(33);
@@ -14,6 +19,7 @@ describe("report progress percent", () => {
     expect(reportProgressOf(0, 0)).toBe(0);
     expect(reportProgressOf(1, 0)).toBe(0);
     expect(reportProgressOf(5, -2)).toBe(0);
+    expect(reportProgressOf(-1, 10)).toBe(0);
     expect(reportProgressOf(11, 10)).toBe(100);
   });
 
