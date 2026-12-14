@@ -6,7 +6,7 @@ import {
   type StoredStudentReports,
 } from "@socrates/contract";
 import { z } from "zod";
-import { type Db, one, run } from "@socrates/lib";
+import { type Db, batch, one, run } from "@socrates/lib";
 
 export const REPORT_STATUSES = ["generating", "pending", "ready", "partial", "failed"] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
@@ -67,19 +67,28 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
 }
 
 export async function beginReportRetry(db: Db, activityId: string, at: string): Promise<ReportRetryBegin> {
-  const row = await one<{ run_episode: number }>(
-    db,
-    `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
-       teacher_report = NULL, student_reports = NULL, failure_code = NULL, updated_at = $at
-     WHERE activity_id = $id AND status = 'failed'
-     RETURNING run_episode`,
-    { id: activityId, at },
-  );
-  if (row) return { status: "reset", episode: row.run_episode };
-  const current = await one<{ status: ReportStatus }>(db, "SELECT status FROM reports WHERE activity_id = $id", {
-    id: activityId,
-  });
-  return { status: "unchanged", current: current?.status ?? "none" };
+  const params = { id: activityId, at };
+  const [reset, created, current] = await batch<{ status: ReportStatus; run_episode: number }>(db, [
+    {
+      sql: `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
+            teacher_report = NULL, student_reports = NULL, failure_code = NULL, updated_at = $at
+            WHERE activity_id = $id AND status = 'failed'`,
+      params,
+    },
+    {
+      sql: `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
+            SELECT id, 'pending', 1, $at, $at FROM activities WHERE id = $id AND finished_at IS NOT NULL
+            ON CONFLICT(activity_id) DO NOTHING`,
+      params,
+    },
+    {
+      sql: "SELECT status, run_episode FROM reports WHERE activity_id = $id",
+      params,
+    },
+  ]);
+  const row = current?.results[0];
+  if (row && (reset?.meta.changes || created?.meta.changes)) return { status: "reset", episode: row.run_episode };
+  return { status: "unchanged", current: row?.status ?? "none" };
 }
 
 export async function failReportLaunch(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {

@@ -56,5 +56,5 @@ export async function retryReport(
   }
   if (begun.current === "pending" || begun.current === "generating") return "generating";
   if (begun.current === "ready" || begun.current === "partial") return begun.current;
-  return startReport(env, input);
+  throw new Error("report_retry_unavailable");
 }
