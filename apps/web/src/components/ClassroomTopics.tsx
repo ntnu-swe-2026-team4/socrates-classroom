@@ -14,6 +14,7 @@ import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesE
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
+import { PanelState } from "./ClassroomCommunity";
 
 export function useClassroomTopics(classroomId: string | null, previewLang?: Lang) {
   const { locale } = useI18n();
@@ -281,6 +282,18 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
 }
 
 export function CopyTopic({ classroomId }: { classroomId: string }) {
+  const t = useT();
+  return (
+    <details className="group mt-4 rounded-2xl border border-line px-4 py-3">
+      <summary className="cursor-pointer text-[13px] text-ember marker:content-none">
+        {t("classroom_copy_from")}
+      </summary>
+      <CopyTopicPicker classroomId={classroomId} />
+    </details>
+  );
+}
+
+export function CopyTopicPicker({ classroomId }: { classroomId: string }) {
   const { t, locale } = useI18n();
   const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
@@ -297,69 +310,81 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   });
 
   return (
-    <details className="group mt-4 rounded-2xl border border-line px-4 py-3">
-      <summary className="cursor-pointer text-[13px] text-ember marker:content-none">
-        {t("classroom_copy_from")}
-      </summary>
-      <div className="mt-4 flex flex-col gap-4">
-        {(system.data ?? []).length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
-            <div className="flex flex-col gap-1">
-              {(system.data ?? []).map((topic) => (
-                <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">
-                      <Truncate text={topic.title} kind="title" />
-                    </p>
-                    <TopicTranslationNotice status={topic.translationStatus} />
-                  </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
-                    {t("setup_topic_add")}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+    <div className="mt-4 flex flex-col gap-4">
+      <PanelState pending={system.isPending} error={system.isError} retry={() => void system.refetch()} />
+      {(system.data ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
-          {others.length === 0 ? (
-            <p className="px-1 text-[13px] text-ink-faint">{t("classroom_no_other_class")}</p>
-          ) : (
-            <>
-              <select
-                aria-label={t("classroom_pick_class")}
-                value={sourceClassroom}
-                onChange={(event) => setSourceClassroom(event.target.value)}
-                className="h-10 w-full rounded-full border border-line-strong bg-paper-deep px-4 text-sm text-ink outline-none focus:border-ember"
-              >
-                <option value="">{t("classroom_pick_class")}</option>
-                {others.map((room: ClassroomSummary) => (
-                  <option key={room.id} value={room.id}>
-                    {room.name}
-                  </option>
-                ))}
-              </select>
-              {otherTopics.data?.map((topic) => (
-                <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">
-                      <Truncate text={topic.title} kind="title" />
-                    </p>
-                    <TopicTranslationNotice status={topic.translationStatus} />
-                  </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
-                    {t("setup_topic_add")}
-                  </Button>
+          <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
+          <div className="flex flex-col gap-1">
+            {(system.data ?? []).map((topic) => (
+              <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-serif text-[14px] text-ink">
+                    <Truncate text={topic.title} kind="title" />
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
                 </div>
-              ))}
-            </>
-          )}
+                <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  {t("setup_topic_add")}
+                </Button>
+              </div>
+            ))}
+          </div>
         </div>
-        {copy.isError && <p className="text-[13px] text-flag">{t("common_error")}</p>}
+      )}
+      <div className="flex flex-col gap-2">
+        <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
+        {others.length === 0 ? (
+          <p className="px-1 text-[13px] text-ink-soft">{t("classroom_no_other_class")}</p>
+        ) : (
+          <>
+            <select
+              aria-label={t("classroom_copy_other_class")}
+              value={sourceClassroom}
+              onChange={(event) => setSourceClassroom(event.target.value)}
+              className="h-10 w-full rounded-full border border-line-strong bg-paper-deep px-4 text-sm text-ink outline-none focus:border-ember"
+            >
+              <option value="">{t("classroom_pick_class")}</option>
+              {others.map((room: ClassroomSummary) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
+            </select>
+            {sourceClassroom && (
+              <PanelState
+                pending={otherTopics.isPending}
+                error={otherTopics.isError}
+                retry={() => void otherTopics.refetch()}
+              />
+            )}
+            {otherTopics.data?.length === 0 && (
+              <p role="status" className="px-1 text-[13px] text-ink-soft">
+                {t("classroom_copy_empty")}
+              </p>
+            )}
+            {otherTopics.data?.map((topic) => (
+              <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-serif text-[14px] text-ink">
+                    <Truncate text={topic.title} kind="title" />
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
+                </div>
+                <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  {t("setup_topic_add")}
+                </Button>
+              </div>
+            ))}
+          </>
+        )}
       </div>
-    </details>
+      {copy.isError && (
+        <p role="alert" className="text-[13px] text-flag">
+          {t("common_error")}
+        </p>
+      )}
+    </div>
   );
 }
 
