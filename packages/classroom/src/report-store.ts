@@ -82,6 +82,16 @@ export async function beginReportRetry(db: Db, activityId: string, at: string): 
   return { status: "unchanged", current: current?.status ?? "none" };
 }
 
+export async function failReportLaunch(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {
+  const written = await run(
+    db,
+    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', updated_at = $at
+     WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode`,
+    { id: activityId, episode, at },
+  );
+  return (written.meta.changes ?? 0) > 0;
+}
+
 export async function failPendingReport(
   db: Db,
   activityId: string,
