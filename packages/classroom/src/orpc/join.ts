@@ -48,6 +48,9 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const user = userOf(context);
 
     if (user) {
+      if (!activity && user.id === classroom.teacher_id) {
+        return { kind: "classroom_only" as const, user, classroomId: classroom.id, activityId: null };
+      }
       const existing = await one<MemberRow>(
         ports.db,
         "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid",

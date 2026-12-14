@@ -132,6 +132,14 @@ describe("classroom / topic decoupling (#135)", () => {
     expect(str(await invalid.json(), "code")).toBe("join_code_invalid");
   });
 
+  it("#569 sends the teacher to their own empty classroom without adding a student", async () => {
+    const { classroomId: id, code } = await createClassroom(teacher, "開課前");
+    const response = await call("/api/join", jsonInit({ code, tosAccepted: true }, teacher));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ kind: "classroom_only", classroomId: id, activityId: null });
+    expect(await all(env.DB, "SELECT user_id FROM members WHERE classroom_id = $id", { id })).toEqual([]);
+  });
+
   it("#569 requires sign-in and consent before enrolling anyone in a classroom with no live activity", async () => {
     const { classroomId: id, code } = await createClassroom(teacher, "先入班");
     const student = await login("student-a@socrates.tw");
