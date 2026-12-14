@@ -2493,7 +2493,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
               verifiedAt: "2026-11-23",
               stale: false,
             },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           }),
           { headers: { "Content-Type": "application/json" } },
         );
@@ -2523,7 +2523,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
                   stale: false,
                 }
               : { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
           {
             id: "ak_2",
@@ -2661,7 +2661,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/admin/keys/providers": [],
@@ -2676,8 +2676,8 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model entry row");
-    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3")).closest("li"), "model entry row");
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3" }));
     const draft = within(modelRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
@@ -2690,7 +2690,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
       expect(calls).toContainEqual({
         method: "PUT",
         path: "/api/admin/keys/ak_1/models",
-        body: { model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: 8 },
+        body: { model: "@cf/zai-org/glm-5.3", maxConcurrency: 8 },
       }),
     );
     await waitFor(() =>
@@ -2728,7 +2728,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/admin/keys/providers": [],
@@ -2803,7 +2803,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
