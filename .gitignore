@@ -65,5 +65,4 @@ pnpm-debug.log*
 [Tt]humbs.db
 [Dd]esktop.ini
 
-# Manual eval run artifacts (apps/server/evals)
 apps/server/evals/results/

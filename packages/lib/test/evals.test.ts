@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  blindLabelOf,
   blindPacketOf,
   meanOf,
   percentileOf,
@@ -107,6 +108,37 @@ describe("blindPacketOf", () => {
       Array.from({ length: 6 }, (_, seed) => JSON.stringify(blindPacketOf(sources, seed).assignments)),
     );
     expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it("handles empty input", () => {
+    expect(blindPacketOf([], 3)).toEqual({ entries: [], assignments: [] });
+  });
+});
+
+describe("blindLabelOf", () => {
+  it("labels 0-25 with single letters and continues spreadsheet-style past Z", () => {
+    expect(blindLabelOf(0)).toBe("A");
+    expect(blindLabelOf(25)).toBe("Z");
+    expect(blindLabelOf(26)).toBe("AA");
+    expect(blindLabelOf(27)).toBe("AB");
+    expect(blindLabelOf(51)).toBe("AZ");
+    expect(blindLabelOf(52)).toBe("BA");
+    expect(blindLabelOf(701)).toBe("ZZ");
+    expect(blindLabelOf(702)).toBe("AAA");
+  });
+
+  it("labels every packet entry uniquely even past 26 variants", () => {
+    const sources = Array.from({ length: 30 }, (_, index) => ({
+      caseId: "c1",
+      response: `r${index}`,
+      variant: `v${index}`,
+    }));
+    const packet = blindPacketOf(sources, 11);
+    const labels = packet.entries.map((entry) => entry.label);
+    expect(new Set(labels).size).toBe(30);
+    expect(labels.at(26)).toBe("AA");
+    expect(labels.at(29)).toBe("AD");
+    expect(labels.every((label) => /^[A-Z]+$/.test(label))).toBe(true);
   });
 
   it("handles empty input", () => {

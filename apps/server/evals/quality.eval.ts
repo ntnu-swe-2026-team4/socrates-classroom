@@ -4,7 +4,8 @@ import { blindPacketOf, summarizeEvalSamples, type EvalSample } from "@socrates/
 import { expect, it } from "vitest";
 import { REPORT_CASES, SOCRATES_CASES } from "./cases";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
-import { judgeEntry, scoresOf, type JudgeVerdict } from "./judge";
+import { judgeEntry } from "./judge";
+import { runKeyOf, scoresOf, type JudgeVerdict } from "./judging";
 import { EVAL_ASSETS, runCase, type EvalRunRecord } from "./runner";
 import { targetFromEnv, variantLabelOf } from "./targets";
 
@@ -88,15 +89,15 @@ guardedIt(
         .map((record) => ({
           caseId: record.caseId,
           response: record.output,
-          variant: `${record.variant}|${record.repeat}`,
+          variant: { variant: record.variant, repeat: record.repeat },
         })),
       2026,
     );
     const assignments = new Map(
-      packet.assignments.map((assignment) => {
-        const [caseId, variant, repeat] = assignment.variant.split("|");
-        return [`${caseId}|${variant}|${repeat}`, assignment.label];
-      }),
+      packet.assignments.map((assignment) => [
+        runKeyOf(assignment.caseId, assignment.variant.variant, assignment.variant.repeat),
+        assignment.label,
+      ]),
     );
     writeJson("blind-packet", { entries: packet.entries, assignments: packet.assignments });
 

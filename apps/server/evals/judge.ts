@@ -2,15 +2,7 @@ import type { Api, Model, ThinkingLevel } from "@earendil-works/pi-ai";
 import { jsonObjectOfText } from "@socrates/agent/agents/structured";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import type { EvalCase } from "./cases";
-import type { EvalRunRecord } from "./runner";
-
-export interface JudgeVerdict {
-  readonly caseId: string;
-  readonly label: string;
-  readonly score: number | null;
-  readonly unavailable: boolean;
-  readonly notes: string;
-}
+import { verdictPayloadOf, type JudgeVerdict } from "./judging";
 
 const JUDGE_SYSTEM = [
   "你是嚴格的品質評審，依照每題的評分標準給分。",
@@ -19,16 +11,6 @@ const JUDGE_SYSTEM = [
   "unavailable 為 true 時 score 給 1。notes 用一句話說明理由，不得引用超過 20 個字的原文。",
   '只輸出一個 JSON 物件：{"score": <1-5 整數>, "unavailable": <true|false>, "notes": "..."}。',
 ].join("\n");
-
-function verdictPayloadOf(value: unknown): Omit<JudgeVerdict, "caseId" | "label"> | null {
-  if (value === null || typeof value !== "object") return null;
-  const score = Reflect.get(value, "score");
-  const unavailable = Reflect.get(value, "unavailable");
-  const notes = Reflect.get(value, "notes");
-  if (typeof score !== "number" || !Number.isInteger(score) || score < 1 || score > 5) return null;
-  if (typeof unavailable !== "boolean") return null;
-  return { score, unavailable, notes: typeof notes === "string" ? notes : "" };
-}
 
 export async function judgeEntry(
   providerId: string,
@@ -63,18 +45,4 @@ export async function judgeEntry(
     return { caseId: testCase.caseId, label: "", score: null, unavailable: true, notes: "judge_unparseable" };
   }
   return { caseId: testCase.caseId, label: "", ...parsed };
-}
-
-export function scoresOf(
-  records: readonly EvalRunRecord[],
-  assignments: ReadonlyMap<string, string>,
-  verdicts: readonly JudgeVerdict[],
-): Array<EvalRunRecord & { readonly score: number | null }> {
-  const verdictBy = new Map(verdicts.map((verdict) => [`${verdict.caseId}|${verdict.label}`, verdict]));
-  return records.map((record) => {
-    const label = assignments.get(`${record.caseId}|${record.variant}|${record.repeat}`) ?? "";
-    const verdict = verdictBy.get(`${record.caseId}|${label}`);
-    if (record.failure !== null) return { ...record, score: null };
-    return { ...record, score: verdict?.unavailable ? null : (verdict?.score ?? null) };
-  });
 }

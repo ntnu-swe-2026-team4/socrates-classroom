@@ -85,6 +85,16 @@ export function summarizeEvalSamples(samples: readonly EvalSample[]): EvalSummar
   };
 }
 
+export function blindLabelOf(index: number): string {
+  let label = "";
+  let at = Math.floor(index);
+  do {
+    label = String.fromCharCode(65 + (at % 26)) + label;
+    at = Math.floor(at / 26) - 1;
+  } while (at >= 0);
+  return label;
+}
+
 export function blindPacketOf<L, V>(sources: readonly BlindSource<L, V>[], seed: number): BlindPacket<L, V> {
   const caseIds = [...new Set(sources.map((source) => source.caseId))];
   const entries: BlindEntry<L>[] = [];
@@ -94,7 +104,7 @@ export function blindPacketOf<L, V>(sources: readonly BlindSource<L, V>[], seed:
     const shuffled = seededShuffle(group, seed + offset);
     const labeled = shuffled.map((source, index) => ({
       caseId,
-      label: String.fromCharCode(65 + index),
+      label: blindLabelOf(index),
       response: source.response,
       variant: source.variant,
     }));
