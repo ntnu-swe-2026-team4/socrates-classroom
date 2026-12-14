@@ -292,6 +292,7 @@ interface User {
 | Operation                                                          | 契約                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET C/announcements`、`GET C/posts`                               | 班級成員可讀。公告與根貼文的 item 為 `{id, body, authorId, authorName, createdAt}`。作者已刪除時 `authorId`、`authorName` 為 `null`。                                                                                 |
+| `POST C/announcements/:itemId/seen`                                | 以該班已顯示的公告為準，將本人在該班的已讀進度推進至該筆（含）並回 204。遲到或重複的請求不會倒退進度。未登入回 401，非成員回 403，公告不存在於該班回 404。                                                            |
 | `POST C/announcements`、`POST C/posts`                             | 接收 `{body}`，trim 後 1–4,000 字。公告由 owner 發布，討論區由班級成員發文。新寫入回 201 與 item。                                                                                                                    |
 | `GET/POST C/posts/:postId/replies`                                 | 單層回覆。parent MUST 是同一班的根貼文，否則 404。讀取與建立形狀同貼文。                                                                                                                                              |
 | `DELETE C/announcements/:announcementId`、`DELETE C/posts/:postId` | 公告由 owner 刪除，貼文與回覆由作者或 owner 刪除。刪除根貼文 CASCADE 回覆（#158）。成功回 204。                                                                                                                       |
@@ -304,6 +305,8 @@ interface User {
 | `POST /api/classroom-invites/:token/join`                          | `{name?, tosAccepted}` → `{classroomId, activityId, participantId, displayName, kind}`。班級與組合邀請需登入。訪客可用登入身分或以 name 取得活動 participant session。班級邀請的活動欄位為 `null`。活動已結束回 409。 |
 
 列表預設回 `{items, nextCursor}`，`limit` 預設 30、上限 100。以回應中的 opaque cursor 繼續讀取，`nextCursor: null` 表示結束。公告、根貼文、活動及邀請為新到舊，回覆及名冊為舊到新，同一時間以 ID 排序。
+
+學生在 `GET /api/classrooms` 的 `ClassroomSummary` 只會在該班有未讀公告時收到最新一筆的 `unreadAnnouncementId`。發布公告的 owner 不取得此欄位。以 `members` 上的 `(announcement_seen_at, announcement_seen_id)` 對應公告排序，加入時視既有公告為未讀，退出後不保留進度。讀取列表、預載及收到 WebSocket 事件不會標為已讀。此進度不進入公開的 `GET /api/notifications`，也不向其他成員廣播（#158、#212、#555）。
 
 公告、根貼文與回覆的 `POST` MAY 帶 `Idempotency-Key`（1–128 個可見 ASCII 字元）。相同帳號、班級、操作與 key 的同內容重試回 200 及原 item，內容不同回 409。已刪除的 item 保留 request key 的 deduplication 效果。
 

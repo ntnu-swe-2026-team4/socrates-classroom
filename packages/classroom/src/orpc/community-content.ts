@@ -176,6 +176,27 @@ export function registerCommunityContent(implementer: ClassroomImplementer) {
   const announcementsCreate = implementer.community.announcements.create.handler(async ({ input, context }) => {
     return createContent(context, input.id, "announcements", input.body, input.requestKey);
   });
+  const announcementsSeen = implementer.community.announcements.seen.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    const db = context.classroomPorts.db;
+    const { isTeacher } = await classroomAccess(db, input.id, user);
+    const announcement = await one<{ created_at: string }>(
+      db,
+      "SELECT created_at FROM classroom_announcements WHERE classroom_id = $cid AND id = $item",
+      { cid: input.id, item: input.itemId },
+    );
+    if (!announcement) fail(404, "not_found");
+    if (!isTeacher) {
+      await run(
+        db,
+        `UPDATE members SET announcement_seen_at = $at, announcement_seen_id = $item
+           WHERE classroom_id = $cid AND user_id = $uid
+             AND (announcement_seen_at, announcement_seen_id) < ($at, $item)`,
+        { cid: input.id, uid: user.id, at: announcement.created_at, item: input.itemId },
+      );
+    }
+    return undefined;
+  });
   const announcementsRemove = implementer.community.announcements.remove.handler(async ({ input, context }) => {
     await deleteContent(context, input.id, "announcements", input.itemId);
     return undefined;
@@ -205,6 +226,7 @@ export function registerCommunityContent(implementer: ClassroomImplementer) {
     announcements: {
       list: announcementsList,
       create: announcementsCreate,
+      seen: announcementsSeen,
       remove: announcementsRemove,
     },
     posts: {

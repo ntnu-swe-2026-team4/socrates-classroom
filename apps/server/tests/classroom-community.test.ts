@@ -157,6 +157,51 @@ it("restricts classroom announcements and hides test activities from students", 
   );
 });
 
+it("#555 keeps announcement watermarks private to the member and classroom and never moves them backwards", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Room notices", topicId);
+  const reader = await registerStudent(code, "First reader");
+  const peer = await registerStudent(code, "Other reader");
+  const other = await createClassroom(owner, "Other notices");
+  const path = `/classrooms/${classroomId}/announcements`;
+  async function unread(cookie: string) {
+    const rooms = z
+      .array(idSchema.extend({ unreadAnnouncementId: z.string().optional() }))
+      .parse(await (await request("/classrooms", cookie)).json());
+    return must(
+      rooms.find((room) => room.id === classroomId),
+      "room summary",
+    ).unreadAnnouncementId;
+  }
+  async function post(to: string, body: string) {
+    const response = await request(to, owner, "POST", { body });
+    expect(response.status).toBe(201);
+    return idSchema.parse(await response.json()).id;
+  }
+  const seen = (itemId: string, cookie = reader.cookie) => request(`${path}/${itemId}/seen`, cookie, "POST");
+  expect(await unread(reader.cookie)).toBeUndefined();
+  const first = await post(path, "Read this first");
+  expect(await unread(reader.cookie)).toBe(first);
+  expect(await unread(owner)).toBeUndefined();
+  expect((await seen(first, "")).status).toBe(401);
+  expect((await seen(first, (await signup("Visitor")).cookie)).status).toBe(403);
+  const unrelated = await post(`/classrooms/${other.classroomId}/announcements`, "Separate classroom");
+  expect((await seen(unrelated)).status).toBe(404);
+  expect(await unread(reader.cookie)).toBe(first);
+  expect((await seen(first)).status).toBe(204);
+  expect(await unread(reader.cookie)).toBeUndefined();
+  expect(await unread(peer.cookie)).toBe(first);
+  const second = await post(path, "More news");
+  expect((await seen(first)).status).toBe(204);
+  expect(await unread(reader.cookie)).toBe(second);
+  expect((await seen(second)).status).toBe(204);
+  expect((await seen(first)).status).toBe(204);
+  expect(await unread(reader.cookie)).toBeUndefined();
+  expect(await unread(peer.cookie)).toBe(second);
+  expect((await request(`${path}/${second}`, owner, "DELETE")).status).toBe(204);
+  expect(await unread(reader.cookie)).toBeUndefined();
+  expect(await unread(peer.cookie)).toBe(first);
+});
+
 it("paginates root posts, deduplicates creates, and cascades replies", async () => {
   const { classroomId, code } = await classroomWithActivity(owner, "Discussion", topicId);
   const student = await registerStudent(code, "Discussion author");
