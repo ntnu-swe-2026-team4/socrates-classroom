@@ -3,7 +3,8 @@
 (* Model of the RoutingLedger lease / cooldown / tombstone protocol for    *)
 (* one LedgerKey (provider|model|credential) on one shard.                 *)
 (*                                                                         *)
-(* Modeled from origin/main @ 4a3a2e20a:                                   *)
+(* Modeled from feat/correct-repo-ratchets @ 7e5353dd (fix landed at        *)
+(* 8935acf8e):                                                             *)
 (*   packages/gateway/src/routing-ledger.ts                                *)
 (*     - reserve: hasRoom gate (inCooldown + concurrency), #ledger.begin,  *)
 (*       lease stored with expiresAt = now + ttl, alarm scheduled          *)
@@ -22,15 +23,19 @@
 (*     - pick: reserve per shard group; on #call failure or 5s deadline    *)
 (*       the decision is routed-untracked while the shard may already      *)
 (*       hold the lease (the response was lost, not the reservation)       *)
-(*     - pick: if group[outcome.value.index] is missing it returns null    *)
-(*       without releasing (defensive path; unreachable today because the *)
-(*       shard returns an index into the same array it received)           *)
+(*     - pick: if group[outcome.value.index] is missing it releases the    *)
+(*       reserved lease before returning null (defensive path; unreachable *)
+(*       today because the shard returns an index into the same array it   *)
+(*       received; the release since 8935acf8e)                            *)
 (*   packages/gateway/src/endpoint/adapter.ts  groupStream                 *)
 (*     - settleOnce guards exactly one settle per stream                   *)
 (*     - done / error(reason=aborted) settle "ok"                          *)
-(*     - stall timeout and the finally block settle "general", which       *)
-(*       counts as a PROVIDER failure even when the cause was a caller     *)
-(*       abort that made the delegate throw                                *)
+(*     - a callerAborted flag is set at init and in abortFromCaller; the   *)
+(*       finally block settles callerAborted ? "ok" : "general", so a      *)
+(*       caller abort that makes the delegate throw is never counted       *)
+(*       against the provider                                              *)
+(*     - stall timeout settles "general" only when the caller has not      *)
+(*       aborted, and counts as a real provider failure                    *)
 (*                                                                         *)
 (* One atomic model step = one indivisible ledger effect in the code: one  *)
 (* reserve, one release, one settle (with its verdict), one sweep, one     *)
@@ -84,6 +89,9 @@ Reserve ==
 (***************************************************************************)
 (* adapter.ts groupStream settle paths. settleOnce lands exactly one       *)
 (* verdict per stream; Router.settle forwards it to the shard.             *)
+(* CallerAbort covers both abort paths - the error event with reason       *)
+(* "aborted" and the finally-block fallback now that callerAborted routes  *)
+(* it to "ok" (8935acf8e). Neither counts against the provider.            *)
 (***************************************************************************)
 SettleOk ==
   /\ activeCount > 0
@@ -93,7 +101,7 @@ SettleOk ==
   /\ verdicts' = verdicts + 1
   /\ UNCHANGED <<used, tombCount, providerFails>>
 
-CallerAbortGraceful ==
+CallerAbort ==
   /\ activeCount > 0
   /\ activeCount' = activeCount - 1
   /\ cool' = "healthy"
@@ -109,14 +117,6 @@ SettleFailProvider ==
   /\ failures' = failures + 1
   /\ cool' = IF failures + 1 >= MaxFailures THEN "cooling" ELSE cool
   /\ UNCHANGED <<used, tombCount>>
-
-CallerAbortThrows ==
-  /\ activeCount > 0
-  /\ activeCount' = activeCount - 1
-  /\ verdicts' = verdicts + 1
-  /\ failures' = failures + 1
-  /\ cool' = IF failures + 1 >= MaxFailures THEN "cooling" ELSE cool
-  /\ UNCHANGED <<used, tombCount, providerFails>>
 
 (***************************************************************************)
 (* Router.release -> stub.release (ConversationBusy / caller cleanup):     *)
@@ -160,14 +160,6 @@ TombSettleFailProvider ==
   /\ cool' = IF failures + 1 >= MaxFailures THEN "cooling" ELSE cool
   /\ UNCHANGED <<used, activeCount>>
 
-TombSettleFailAbort ==
-  /\ tombCount = 1
-  /\ tombCount' = 0
-  /\ verdicts' = verdicts + 1
-  /\ failures' = failures + 1
-  /\ cool' = IF failures + 1 >= MaxFailures THEN "cooling" ELSE cool
-  /\ UNCHANGED <<used, activeCount, providerFails>>
-
 (***************************************************************************)
 (* #sweep drops tombstones older than the TTL; a settle arriving after     *)
 (* that finds no entry and records nothing (the verdict is lost, not       *)
@@ -209,14 +201,12 @@ Init ==
 Next ==
   \/ Reserve
   \/ SettleOk
-  \/ CallerAbortGraceful
+  \/ CallerAbort
   \/ SettleFailProvider
-  \/ CallerAbortThrows
   \/ Release
   \/ Sweep
   \/ TombSettleOk
   \/ TombSettleFailProvider
-  \/ TombSettleFailAbort
   \/ TombExpire
   \/ CooldownPasses
   \/ Done
@@ -241,8 +231,9 @@ NoDoubleFailureCount == verdicts <= used - activeCount
 
 (***************************************************************************)
 (* Caller aborts are the user's doing, not the provider's: a cooldown      *)
-(* must never be reachable through abort-only traffic. groupStream's       *)
-(* finally-block settle("general") breaks this on origin/main.             *)
+(* must never be reachable through abort-only traffic. The finally block   *)
+(* settles callerAborted ? "ok" : "general" since 8935acf8e, which closed  *)
+(* the poisoning path that existed at 4a3a2e20a.                           *)
 (* Harm if broken: five user cancels cool the credential platform-wide     *)
 (* for 60s+ and every other caller sees NoAvailableModelError.             *)
 (***************************************************************************)

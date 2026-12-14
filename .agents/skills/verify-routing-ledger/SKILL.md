@@ -13,11 +13,11 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `4a3a2e20a`)
+## What is covered (sync commit `7e5353dd`)
 
 Last confirmed that the verification describes the code at commit
-`4a3a2e20a` (origin/main). Diff these files against the sync commit before
-trusting a result; see "When the code changes" below.
+`7e5353dd` (origin/feat/correct-repo-ratchets). Diff these files against the
+sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
@@ -26,8 +26,8 @@ trusting a result; see "When the code changes" below.
 | `settle`: active → end + `recordVerdict`; swept tombstone → `recordVerdict` only (already ended by the sweep), lease deleted afterwards | `packages/gateway/src/routing-ledger.ts` (`settle`) |
 | `alarm`/`#sweep`: expired actives → end + tombstone; tombstones older than the TTL are dropped (verdict lost, not doubled) | `packages/gateway/src/routing-ledger.ts` (`alarm`, `#sweep`, `#tombstone`) |
 | `transitionCooldown`: ok resets to `healthy(failures=0)`; a failure verdict enters cooling once `failures >= MAX_FAILURES_FOR_COOLDOWN` (5); duration `Math.min`-capped per class; `end()` floors counters at 0 | `packages/gateway/src/gateway/ledger.ts` (`transitionCooldown`, `cooldownDurationMs`, `end`, `settle`, `recordVerdict`) |
-| `pick`: one `reserve` per shard group; `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; `if (!candidate) return null` defensive path | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`) |
-| `groupStream`: `settleOnce` exactly once; done / `error(reason="aborted")` settle `ok`; stall timeout and the `finally` block settle `general` | `packages/gateway/src/endpoint/adapter.ts` (`groupStream`, `settleOnce`, `fireStall`) |
+| `pick`: one `reserve` per shard group; `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`) |
+| `groupStream`: `settleOnce` exactly once; done / `error(reason="aborted")` settle `ok`; a `callerAborted` flag routes the `finally` block to `callerAborted ? "ok" : "general"`; stall timeout settles `general` only without a caller abort | `packages/gateway/src/endpoint/adapter.ts` (`groupStream`, `settleOnce`, `fireStall`) |
 
 One atomic model step is one indivisible ledger effect: one reserve, one
 release, one settle (with its verdict), one sweep, one tombstone expiry, or one
@@ -53,25 +53,25 @@ cooldown tick.
 - **InFlightNonNegative** (safety): end/settle/release/sweep never drive a
   counter below zero.
 
-## Known finding on record (do not weaken the model to hide it)
+## Fixed on record (was a finding at `4a3a2e20a`)
 
-**NoAbortCooldownPoisoning is violated at the sync commit.** In `groupStream`
-(`packages/gateway/src/endpoint/adapter.ts`), the `finally` block runs
-`await settleOnce("general")` as a catch-all. The happy paths settle first
-(`done` and `error(reason="aborted")` both settle `ok`, so the `finally` is a
-no-op), but if a caller abort makes the delegate **throw** instead of yielding
-an `error` event, the abort lands in the `finally` and is recorded as a
-provider failure. `CallerAbortThrows` in the model is that path; five user
-cancels reach `failures = 5` and arm a general cooldown with zero real provider
-failures. Shortest counterexample: 5 × (a call reserves capacity → the user
-cancels, but the provider is blamed) → cooling. Note the sibling leak with
-bounded impact: if `Router.pick`'s `#call` loses the 5s deadline race after the
-shard executed `reserve`, the client proceeds `routed-untracked` while the
-shard holds the lease; the model's `NoLeaseLeak` shows the TTL sweep bounds
-that leak at one lease TTL (600s), not that it cannot happen. Fixing the
-poisoning (e.g. the `finally` settles `general` only when the stream never
-saw a caller abort) should make the model pass without any edit — that is the
-regression test.
+**NoAbortCooldownPoisoning used to be violated**: `groupStream`'s `finally`
+block settled `"general"` as a catch-all, so a caller abort that made the
+delegate **throw** (instead of yielding an `aborted` error event) was recorded
+as a provider failure — five user cancels armed a 60s+ platform-wide cooldown
+with zero real provider failures. Commit `8935acf8e` fixed it: a
+`callerAborted` flag routes the `finally` settle to `"ok"`, and the same
+routing covers a late tombstone verdict for an aborted stream. The model's
+`CallerAbort` (and the removal of a separate abort-counts-failure tombstone
+action) mirrors that; the property now passes untouched. This is the
+regression test: if the `callerAborted` routing is ever dropped, the property
+breaks again with the five-cancels path (see the first recipe below).
+
+Still bounded, not eliminated: if `Router.pick`'s `#call` loses the 5s
+deadline race after the shard executed `reserve`, the client proceeds
+`routed-untracked` while the shard holds the lease. `NoLeaseLeak` shows the
+TTL sweep bounds that hold at one lease TTL (600s). The missing-index path
+now releases immediately (also `8935acf8e`).
 
 ## Bounds and assumptions
 
@@ -109,9 +109,9 @@ regression test.
      on it, replay the path against the real code one step per action, in the
      code's terms. If the bug does not occur in the code, the model is wrong —
      fix the model, not the code.
-   - `NoAbortCooldownPoisoning` breaking is the **known finding above**, not a
-     new regression, as long as the path is abort-only traffic reaching
-     cooling.
+   - `NoAbortCooldownPoisoning` passing is expected at the sync commit. If it
+     breaks on abort-only traffic reaching cooling, the `callerAborted`
+     routing was lost — a real regression.
 4. `chart.mmd` is the protocol chart (leases × cooldown); include it in the
    hand-off as a `mermaid` code block.
 
@@ -120,7 +120,13 @@ regression test.
 Copy the model to scratch folders and break it; TLC must catch each break with
 a short path. Restore the untouched model afterwards.
 
-- *Break the tombstone dedupe*: in all three `TombSettle*` actions, change
+- *Remove the `callerAborted` routing*: in `CallerAbort`, drop the
+  `cool' = "healthy"` and `failures' = 0` lines and add
+  `failures' = failures + 1` plus the `cool' = IF failures + 1 >= MaxFailures
+  THEN "cooling" ELSE cool` line (models the old catch-all
+  `settleOnce("general")` that blamed the provider for a caller abort).
+  Expect `NoAbortCooldownPoisoning` violated after five abort-only cycles.
+- *Break the tombstone dedupe*: in both `TombSettle*` actions, change
   `tombCount' = 0` to `tombCount' = tombCount` (models a settle that records
   the verdict but never deletes the tombstone). Expect `NoDoubleFailureCount`
   violated in 4 steps: reserve → sweep → two verdicts on the same tombstone.

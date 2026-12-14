@@ -28,12 +28,10 @@ export const step = (action, from, to) => {
       return "a call reserves capacity";
     case "SettleOk":
       return "the call settles clean";
-    case "CallerAbortGraceful":
+    case "CallerAbort":
       return "the user cancels, no failure counted";
     case "SettleFailProvider":
       return "the provider fails, a verdict is counted";
-    case "CallerAbortThrows":
-      return "the user cancels, but the provider is blamed";
     case "Release":
       return "the lease is released without a verdict";
     case "Sweep":
@@ -42,8 +40,6 @@ export const step = (action, from, to) => {
       return "a late verdict lands on the tombstone";
     case "TombSettleFailProvider":
       return "a late provider verdict lands on the tombstone";
-    case "TombSettleFailAbort":
-      return "a late cancel verdict lands on the tombstone";
     case "TombExpire":
       return "the tombstone expires";
     case "CooldownPasses":
