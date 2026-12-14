@@ -14,4 +14,4 @@ export interface DialogueEnv extends SessionEnv, LlmEnv {
   SoloChat: SoloChatNamespace;
 }
 
-export type DialogueCaller = { readonly kind: "user"; readonly userId: string } | { readonly kind: "guest" };
+export type DialogueCaller = { readonly kind: "user" | "guest"; readonly id: string };

@@ -1,4 +1,5 @@
 import type { RestContext } from "@socrates/contract/orpc";
+import type { Lang } from "@socrates/contract";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
 import { fail } from "@socrates/lib";
@@ -6,6 +7,25 @@ import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const SAMPLE_RATE = 22050;
+const WHISPER_SILENCE_THRESHOLD_SECONDS = 2.5;
+const ZH_TRADITIONAL_PROMPT = "以下是台灣課堂的語音逐字稿，請以台灣繁體中文輸出。";
+
+export function sttBindingInput(audio: string, lang: Lang): Record<string, unknown> {
+  const input: Record<string, unknown> = {
+    audio,
+    language: lang,
+    vad_filter: true,
+    hallucination_silence_threshold: WHISPER_SILENCE_THRESHOLD_SECONDS,
+  };
+  if (lang === "zh") input.initial_prompt = ZH_TRADITIONAL_PROMPT;
+  return input;
+}
+
+export function transcriptOf(result: unknown): string | null {
+  if (typeof result !== "object" || result === null) return null;
+  const text = Reflect.get(result, "text");
+  return typeof text === "string" ? text : null;
+}
 
 function mockTranscript(): string {
   return "正義是什麼？請說說你的看法。";
@@ -108,15 +128,13 @@ export function registerDialogueVoice(implementer: DialogueImplementer) {
     for (let offset = 0; offset < bytes.length; offset += 0x8000) {
       binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
     }
-    const bindingInput = { audio: btoa(binary), language: context.lang };
+    const bindingInput = sttBindingInput(btoa(binary), context.lang);
     try {
       const oneShot = sharedEndpoint(ports.llm).oneShot;
       if (!oneShot) fail(502, "llm_unavailable");
       const result: unknown = await oneShot.run(oneShot.models.voice.stt, bindingInput);
-      if (typeof result === "object" && result !== null) {
-        const text = Reflect.get(result, "text");
-        if (typeof text === "string" && text) return { text };
-      }
+      const text = transcriptOf(result);
+      if (text !== null) return { text };
       fail(502, "llm_unavailable");
     } catch (error) {
       console.error("[stt] binding failed", error instanceof Error ? error.name : typeof error);

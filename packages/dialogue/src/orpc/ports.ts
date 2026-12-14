@@ -38,13 +38,27 @@ export function requireUserOf(context: RestContext): { id: string } {
 }
 
 export async function requireDialogueCaller(context: DialogueContext): Promise<DialogueCaller> {
-  if (context.principal.kind === "ok") return { kind: "user", userId: context.principal.user.id };
+  if (context.principal.kind === "ok") return { kind: "user", id: context.principal.user.id };
   if (context.principal.kind === "disabled") fail(403, "account_disabled");
+  const guest = await dialogueGuestCaller(context);
+  if (guest) return { kind: "guest", id: guest };
+  fail(401, "unauthorized");
+}
+
+export async function dialogueCallerIdentifierOf(context: DialogueContext): Promise<string | undefined> {
+  if (context.principal.kind === "ok") return `user:${context.principal.user.id}`;
+  if (context.principal.kind === "disabled") return undefined;
+  const guest = await dialogueGuestCaller(context);
+  if (guest) return `guest:${guest}`;
+  return undefined;
+}
+
+async function dialogueGuestCaller(context: DialogueContext): Promise<string | undefined> {
   const cookieHeader = context.cookieHeader;
   const secretCtx = { env: { AUTH_SECRET: context.dialoguePorts.authSecret } };
   const guestSolo = await lookupGuestSolo(secretCtx, cookieValue(cookieHeader, GUEST_SOLO_COOKIE));
-  if (guestSolo) return { kind: "guest" };
+  if (guestSolo) return guestSolo.guestId;
   const participant = await lookupParticipant(secretCtx, cookieValue(cookieHeader, PARTICIPANT_COOKIE));
-  if (participant) return { kind: "guest" };
-  fail(401, "unauthorized");
+  if (participant) return participant.participantId;
+  return undefined;
 }

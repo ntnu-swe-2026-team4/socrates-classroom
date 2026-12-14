@@ -28,7 +28,7 @@ describe("rate-limit meta coverage", () => {
       const meta = isRestMeta(proc.meta) ? proc.meta : undefined;
       if (!meta || !isRateLimitPolicy(meta.rateLimit)) {
         missing.push(
-          `${proc.path} — declare it with the RestMeta builder in packages/contract/src/orpc/base.ts (perIp(name, limit) / perUser(name, limit) / noLimit(reason))`,
+          `${proc.path} — declare it with the RestMeta builder in packages/contract/src/orpc/base.ts (perIp(name, limit) / perUser(name, limit) / perCaller(name, limit) / noLimit(reason))`,
         );
       }
     }
@@ -78,7 +78,7 @@ describe("rate-limit meta coverage", () => {
       const meta = proc.meta;
       if (meta.rateLimit.kind === "none") {
         silent.push(
-          `${proc.path} — this route is cost-bearing or auth-changing; replace noLimit with perIp(name, limit) or perUser(name, limit) from packages/contract/src/orpc/base.ts`,
+          `${proc.path} — this route is cost-bearing or auth-changing; replace noLimit with perIp(name, limit), perUser(name, limit) or perCaller(name, limit) from packages/contract/src/orpc/base.ts`,
         );
       }
     }
