@@ -81,6 +81,8 @@ jobs:
           git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
       - name: Check OpenAPI and AsyncAPI spec drift
         run: node scripts/specs.mjs check
+      - name: i18n codegen drift check
+        run: node scripts/i18n-gen.mjs check
       - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
       - name: Check docs and retired paths

@@ -5,6 +5,7 @@ import {
   EMAIL_VERIFY_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
   REAUTH_TTL_SECONDS,
+  coerceLang,
   type Lang,
   type Profile,
   type User,
@@ -71,7 +72,7 @@ export function profileOf(row: UserProfileRow): Profile {
   return {
     name: row.name,
     email: row.email,
-    lang: row.lang,
+    lang: coerceLang(row.lang),
     avatar: AvatarTokenSchema.safeParse(row.avatar).success ? row.avatar : null,
   };
 }
@@ -158,7 +159,7 @@ export async function takeoverStaleUnverified(
 interface VerifyAccount {
   id: string;
   email: string;
-  lang: Lang;
+  lang: unknown;
 }
 
 function sendVerificationMail(ports: AuthPorts, context: RestContext, account: VerifyAccount): Promise<void> {
@@ -166,7 +167,7 @@ function sendVerificationMail(ports: AuthPorts, context: RestContext, account: V
     (token) =>
       sendEmailVerificationEmail(ports.llm, {
         to: account.email,
-        lang: account.lang,
+        lang: coerceLang(account.lang),
         link: `${publicBaseOf(ports, context)}/verify-email#token=${token}`,
         hours: EMAIL_VERIFY_TTL_HOURS,
       }),

@@ -1,5 +1,5 @@
-import type { RestContext } from "@socrates/contract/orpc";
 import type { Lang, VoiceStyle } from "@socrates/contract";
+import type { RestContext } from "@socrates/contract/orpc";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
 import { fail } from "@socrates/lib";
@@ -74,15 +74,15 @@ function cleanSpeechText(text: string): string {
 }
 
 const PARTNER_VOICE_IDS: Record<VoiceStyle, string> = { elder: "rex", natural: "eve" };
-const MOCK_VOICE_FREQ: Record<VoiceStyle, Record<"zh" | "en" | "es", number>> = {
-  elder: { zh: 165, en: 147, es: 165 },
-  natural: { zh: 220, en: 196, es: 220 },
+const MOCK_VOICE_FREQ: Record<VoiceStyle, Record<Lang, number>> = {
+  elder: { zh: 165, en: 147, es: 165, ja: 165 },
+  natural: { zh: 220, en: 196, es: 220, ja: 220 },
 };
 
 export function bindingTtsInput(
   model: string,
   text: string,
-  lang: "zh" | "en" | "es",
+  lang: Lang,
   voiceStyle: VoiceStyle,
 ): Record<string, unknown> {
   if (model.startsWith("@cf/")) return { prompt: text, lang };
@@ -110,7 +110,7 @@ async function ttsBytesOf(result: unknown): Promise<Uint8Array | null> {
   return null;
 }
 
-function synthSamples(text: string, lang: "zh" | "en" | "es", voiceStyle: VoiceStyle): Float32Array {
+function synthSamples(text: string, lang: Lang, voiceStyle: VoiceStyle): Float32Array {
   const baseFreq = MOCK_VOICE_FREQ[voiceStyle][lang];
   const durationSec = Math.min(20, Math.max(0.9, 0.5 + text.length * 0.045));
   const total = Math.floor(durationSec * SAMPLE_RATE);
@@ -130,7 +130,7 @@ function synthSamples(text: string, lang: "zh" | "en" | "es", voiceStyle: VoiceS
   return samples;
 }
 
-export function mockWavBytes(text: string, lang: "zh" | "en" | "es", voiceStyle: VoiceStyle): Uint8Array {
+export function mockWavBytes(text: string, lang: Lang, voiceStyle: VoiceStyle): Uint8Array {
   return wavBytes(synthSamples(text, lang, voiceStyle));
 }
 

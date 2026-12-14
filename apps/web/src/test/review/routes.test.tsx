@@ -1123,6 +1123,8 @@ test("#302: the login hint refers to guests instead of students across all local
     expect(await screen.findByText("訪客不需要帳號——從邀請連結進入即可。")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Español · ES" }));
     expect(await screen.findByText("Los invitados no necesitan cuenta — entra desde el enlace.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "日本語 · JA" }));
+    expect(await screen.findByText("ゲストにアカウントは不要です——招待リンクからご入場ください。")).toBeTruthy();
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -2342,7 +2344,7 @@ const systemTopic = {
   axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
   sourceLang: "en",
   axesSourceLang: "zh",
-  translationStatuses: { zh: "ready", en: "ready", es: "failed" },
+  translationStatuses: { zh: "ready", en: "ready", es: "failed", ja: "unqueued" },
 };
 
 function mockSystemTopics(
@@ -2385,7 +2387,7 @@ test("#632: an admin can create a system topic with its original content and lan
         title: "Justicia",
         statement: "¿Qué hace justa una regla?",
         sourceLang: "es",
-        translationStatuses: { zh: "pending", en: "pending", es: "ready" },
+        translationStatuses: { zh: "pending", en: "pending", es: "ready", ja: "unqueued" },
       };
       topics = [created];
       return Response.json(created, { status: 201 });
@@ -2482,7 +2484,7 @@ test("#632: a failed translation can be retried from the system topic list", asy
     (path, init) => {
       expect(path).toBe("/api/admin/topics/system-topic-1/retry");
       expect(init.method).toBe("POST");
-      current = { ...systemTopic, translationStatuses: { zh: "ready", en: "ready", es: "pending" } };
+      current = { ...systemTopic, translationStatuses: { zh: "ready", en: "ready", es: "pending", ja: "unqueued" } };
       return Response.json({ queued: 1 }, { status: 202 });
     },
     () => [current],
