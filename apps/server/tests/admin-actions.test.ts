@@ -230,6 +230,26 @@ describe("admin action audit log (#359)", () => {
     await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
   });
 
+  test("#572: legacy account changes record a default disable reason without tagging reactivation", async () => {
+    const user = await call(
+      "/api/admin/users",
+      jsonInit({ name: "Legacy", email: "legacy-admin@example.test", password: "demo-demo-demo" }, admin),
+    );
+    expect(user.status).toBe(201);
+    const userId = str(await user.json(), "id");
+    for (const disabled of [true, false]) {
+      const response = await call(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Cookie: admin },
+        body: JSON.stringify({ disabled }),
+      });
+      expect(response.status).toBe(200);
+      const [row] = await actions();
+      expect(row?.target).toBe(`user:${userId}`);
+      expect(payload(row?.after_json)).toEqual(disabled ? { disabled, reason: "account_management" } : { disabled });
+    }
+  });
+
   test("user, settings, and notification mutations also write audit rows", async () => {
     const current = await call("/api/admin/settings", { headers: { Cookie: admin } });
     expect(current.status).toBe(200);

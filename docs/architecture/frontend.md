@@ -164,6 +164,7 @@ flowchart LR
 ### 教師面板
 
 - 成員分頁及即時面板的學生列以 `ClassroomMuteStatus` 顯示班級禁言與封禁狀態。老師可分別設定與解除兩種處置。送出後以 TanStack Query 更新名單。對話頁收到 `ClassroomMuted` 或 `ClassroomBanned` 時更新輸入狀態，限制期間重新查詢自己的狀態以反映提早解除。入班與討論區遇到 `classroom_banned` 時顯示閱讀權限提示。
+- admin 在 `/admin?tab=users` 輸入教室 ID 或同站教室連結，確認後才讀取該班處置對象。這裡沿用 `ClassroomMuteStatus` 和 `MuteHistory`，不需加入教室。變更輸入時清除上個教室的操作介面。禁言與封禁理由只需摘要，避免貼入對話原文。
 - 老師展開 `MuteHistory` 才載入分頁紀錄。單人報告使用已結束的 `live` 活動快照，依 `participantId` 取得 `muteUserId`，再用同班活動清單的 `createdAt`、`finishedAt` 比對禁言與封禁期間。兩段時間均含起點、不含終點。提前解除以 `revokedAt` 為終點，尚未解除的封禁沒有截止時間。帳號或活動無法核對時不顯示紀錄。
 
 - Student grid：一生一卡（status pill／struggling flag／最新發言摘要），例外置頂

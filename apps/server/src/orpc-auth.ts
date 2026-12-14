@@ -2,6 +2,7 @@ import type { AuthDevHandlers } from "@socrates/auth/orpc/router";
 import type { AuthPorts } from "@socrates/auth/orpc/ports";
 import { cookieScopeOf, oauthCallbackResponse, oauthStartRedirect, sinkOf } from "@socrates/auth/orpc/shared";
 import { publishClassroom } from "@socrates/classroom/classroom-events";
+import { classroomInteractionAllowedSql } from "@socrates/classroom/services/classroom-bans";
 import { ensureParticipant } from "@socrates/classroom/services/members";
 import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 import type { User } from "@socrates/contract";
@@ -22,6 +23,7 @@ export function authPortsOf(env: Env): AuthPorts {
     publicBaseUrl: env.PUBLIC_BASE_URL,
     authSecret: env.AUTH_SECRET ?? "",
     environment: env.ENVIRONMENT,
+    classroomInteractionAllowedSql,
     publishClassroom: (classroomId, resource, removedUserId) =>
       publishClassroom(env, classroomId, resource, removedUserId),
     revokeUserSessions: (userId) => revokeUserSessions(env, userId),

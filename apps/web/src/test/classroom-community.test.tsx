@@ -575,6 +575,69 @@ const ban = (id: string, changes: Partial<ClassroomBan> = {}): ClassroomBan =>
     ...changes,
   });
 
+test("#572: an admin can moderate a class without opening teacher tools or changing the global account", async () => {
+  const requests: string[] = [];
+  const writes: unknown[] = [];
+  let current: ClassroomBan | undefined;
+  mount(
+    "/admin?tab=users",
+    ({ pathname }, init) => {
+      requests.push(pathname);
+      if (pathname === "/api/admin/users") return Response.json([]);
+      if (pathname === "/api/classrooms/room/mute-targets") {
+        return Response.json({
+          items: [
+            {
+              id: "u1",
+              name: "Jo",
+              reason: null,
+              muteId: null,
+              expiresAt: null,
+              ban: current && { id: current.id, reason: current.reason },
+            },
+          ],
+        });
+      }
+      if (pathname === "/api/classrooms/room/bans" && init?.method === "POST") {
+        writes.push(JSON.parse(String(init.body)));
+        current = ban("b1", { reason: "Repeated disruption" });
+        return Response.json(current, { status: 201 });
+      }
+      if (pathname === "/api/classrooms/room/mutes") return Response.json(page([]));
+      if (pathname === "/api/classrooms/room/bans") return Response.json(page(current ? [current] : []));
+    },
+    { ...student, id: "moderator", isAdmin: true },
+  );
+  const classroom = await screen.findByRole("textbox", { name: "Classroom ID or link" });
+  const load = screen.getByRole("button", { name: "Load classroom" });
+  fireEvent.change(classroom, { target: { value: "https://other.example/classrooms/room" } });
+  expect(load).toHaveProperty("disabled", true);
+  expect(requests).toEqual(["/api/admin/users"]);
+  fireEvent.change(classroom, { target: { value: `${window.location.origin}/classrooms/room?tab=members` } });
+  fireEvent.click(load);
+  expect(await screen.findByRole("button", { name: "Temporarily mute Jo" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Ban Jo from this classroom" }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText(/rejoin room\./)).toBeTruthy();
+  fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Repeated disruption" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm ban" }));
+  expect(await screen.findByRole("button", { name: "Lift classroom ban for Jo" })).toBeTruthy();
+  expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }]);
+  fireEvent.click(screen.getByRole("button", { name: "Mute and ban history" }));
+  expect(await screen.findByText("Repeated disruption")).toBeTruthy();
+  fireEvent.change(classroom, { target: { value: "other" } });
+  expect(screen.queryByRole("button", { name: "Lift classroom ban for Jo" })).toBeNull();
+  expect(screen.queryByText("Repeated disruption")).toBeNull();
+  expect(new Set(requests)).toEqual(
+    new Set([
+      "/api/admin/users",
+      "/api/classrooms/room/mute-targets",
+      "/api/classrooms/room/bans",
+      "/api/classrooms/room/mutes",
+    ]),
+  );
+});
+
 test("#572: a confirmed ban survives a failed refresh and lifting it preserves the original mute", async () => {
   const writes: unknown[] = [];
   let record: ClassroomBan | undefined;

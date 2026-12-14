@@ -143,6 +143,12 @@ interface EmailClaimRow {
   created_at: string;
 }
 
+export const UNVERIFIED_CLAIM_MATCH =
+  "id = $uid AND email = $email AND email_verified_at IS NULL AND created_at = $createdAt";
+export const RECLAIM_UNVERIFIED_ACCOUNT = `UPDATE users
+  SET name = $name, password_hash = $hash, lang = $lang, created_at = $at, session_version = session_version + 1
+  WHERE ${UNVERIFIED_CLAIM_MATCH}`;
+
 export async function takeoverStaleUnverified(
   db: AuthPorts["db"],
   email: string,
@@ -152,12 +158,15 @@ export async function takeoverStaleUnverified(
     email,
   });
   if (!row || !isStaleUnverified(row)) return null;
-  const result = await run(
-    db,
-    `UPDATE users SET name = $name, password_hash = $hash, lang = $lang, created_at = $at, session_version = session_version + 1
-     WHERE id = $id AND email_verified_at IS NULL`,
-    { id: row.id, name: next.name, hash: next.hash, lang: next.lang, at: nowIso() },
-  );
+  const result = await run(db, RECLAIM_UNVERIFIED_ACCOUNT, {
+    uid: row.id,
+    email,
+    createdAt: row.created_at,
+    name: next.name,
+    hash: next.hash,
+    lang: next.lang,
+    at: nowIso(),
+  });
   return result.meta.changes ? row.id : null;
 }
 

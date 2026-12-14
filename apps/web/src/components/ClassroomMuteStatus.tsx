@@ -130,6 +130,7 @@ function TemporaryMute({ classroomId, classroomName, name, target }: StatusProps
         <Field label={t("mute_reason")}>
           <Input required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </Field>
+        <p className="text-sm text-ink-soft">{t("moderation_reason_hint")}</p>
         {validExpiry && <p className="text-sm text-ink-soft">{expiryNotice(until)}</p>}
         {error}
       </FormDialog>

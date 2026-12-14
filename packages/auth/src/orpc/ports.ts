@@ -15,6 +15,7 @@ export interface AuthPorts {
   readonly publicBaseUrl: string | undefined;
   readonly authSecret: string;
   readonly environment: string | undefined;
+  classroomInteractionAllowedSql(classroomColumn: "$cid", uidParam: "$uid"): string;
   publishClassroom(classroomId: string, resource: ClassroomEventResource, removedUserId?: string): Promise<void>;
   revokeUserSessions(userId: string): Promise<void>;
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
