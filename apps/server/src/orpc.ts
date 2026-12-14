@@ -10,6 +10,7 @@ import { isRestMeta, type RestContext, type RestMeta } from "@socrates/contract/
 import type { DialogueContext, DialoguePorts } from "@socrates/dialogue/orpc/ports";
 import { createDialogueRouter } from "@socrates/dialogue/orpc/router";
 import { fail } from "@socrates/lib";
+import { enforceRestRateLimit } from "@socrates/lib/http";
 import { localize } from "@socrates/lib/messages";
 import { ZodError } from "zod";
 import type { Env } from "./env";
@@ -87,9 +88,17 @@ const serverRouter = {
 const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
   plugins: [new ResponseHeadersPlugin<ServerOrpcContext>()],
   clientInterceptors: [
-    ({ context, procedure, next }) => {
+    async ({ context, procedure, next }) => {
       const meta = procedure["~orpc"].meta;
-      if (isRestMeta(meta)) enforceRestMeta(context, meta);
+      if (isRestMeta(meta)) {
+        enforceRestMeta(context, meta);
+        await enforceRestRateLimit(
+          context.authPorts.rateLimiter,
+          context.principal,
+          context.connectingIp,
+          meta.rateLimit,
+        );
+      }
       return next();
     },
   ],
