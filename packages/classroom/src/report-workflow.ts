@@ -32,11 +32,11 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-export function reportStepConfig(kind: "generation" | "finalize" = "generation"): WorkflowStepConfig {
+export function reportStepConfig(kind: "generation" | "progress" | "finalize" = "generation"): WorkflowStepConfig {
   const { report } = gatewayConfig;
   return {
     retries: {
-      limit: kind === "generation" ? 0 : report.alarmAttempts - 1,
+      limit: kind === "finalize" ? report.alarmAttempts - 1 : 0,
       delay: report.alarmBackoffMs,
       backoff: "linear",
     },
@@ -143,9 +143,14 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         batchIndex: number,
       ): Promise<void> => {
         Object.assign(target, await judgeBatch(judge, batch, transcripts, rendered));
-        await this.runSetupStep(step, `progress:${kind}:${batchIndex}`, execution, () =>
-          advanceReportProgress(this.deps.db, activityId, episode, judgedCountOf(judgments), totalUnits),
-        );
+        try {
+          await this.tracedStep(step, `progress:${kind}:${batchIndex}`, reportStepConfig("progress"), async () => {
+            if (execution.signal.aborted || Date.now() >= execution.deadlineAt) return;
+            await advanceReportProgress(deps.db, activityId, episode, judgedCountOf(judgments), totalUnits);
+          });
+        } catch (error) {
+          if (isSuperseded(error) || execution.signal.aborted) throw error;
+        }
       };
       for (let i = 0; i < roster.length; i += ctx.batchSize) {
         const batch = roster.slice(i, i + ctx.batchSize);

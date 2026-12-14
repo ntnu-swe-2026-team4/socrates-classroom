@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { inject } from "vitest";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { one, run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { z } from "zod";
 import {
@@ -213,6 +213,8 @@ describe("report generation progress (#435)", () => {
     expect(await progressOf()).toBe(33);
     await advanceReportProgress(env.DB, id, episode, 2, 3);
     expect(await progressOf()).toBe(67);
+    const response = await call(`/api/activities/${id}/report`, { headers: { Cookie: teacherCookie } });
+    expect(await response.json()).toEqual({ status: "generating", startedAt: at, progress: 67 });
 
     await advanceReportProgress(env.DB, id, episode + 1, 3, 3);
     expect(await progressOf()).toBe(67);
@@ -245,6 +247,17 @@ describe("report generation progress (#435)", () => {
     const account = await registerStudent(classroom.code, "小進");
     const participantId = await participantIdOf(activityId, account.cookie);
     await speak(`${activityId}:${participantId}`, account.cookie, "我認為進度應該被看見");
+    await run(env.DB, "CREATE TABLE report_milestones (activity_id TEXT, progress INTEGER)");
+    onTestFinished(async () => {
+      await run(env.DB, "DROP TRIGGER IF EXISTS record_progress");
+      await run(env.DB, "DROP TABLE report_milestones");
+    });
+    await run(
+      env.DB,
+      `CREATE TRIGGER record_progress AFTER UPDATE OF progress ON reports
+       WHEN NEW.status = 'generating' AND NEW.progress > OLD.progress
+       BEGIN INSERT INTO report_milestones VALUES (NEW.activity_id, NEW.progress); END`,
+    );
     const finish = await call(`/api/activities/${activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.41" },
@@ -268,6 +281,12 @@ describe("report generation progress (#435)", () => {
       },
       { timeout: 60_000, interval: 100 },
     );
+    const milestones = await all<{ progress: number }>(
+      env.DB,
+      "SELECT progress FROM report_milestones WHERE activity_id = $id ORDER BY rowid",
+      { id: activityId },
+    );
+    expect(milestones.map((row) => row.progress)).toEqual([25, 50, 75]);
     for (let i = 1; i < observed.length; i += 1) {
       expect(observed[i]).toBeGreaterThanOrEqual(must(observed[i - 1], "previous progress"));
     }
