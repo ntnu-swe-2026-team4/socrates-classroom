@@ -1,13 +1,6 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { isContractProcedure } from "@orpc/contract";
 import { describe, expect, it } from "vitest";
 import { appContract, isRateLimitPolicy, isRestMeta } from "../src/orpc/index";
-
-const REPO_ROOT = join(import.meta.dirname, "../../..");
-const APPLIER = "packages/lib/src/http.ts";
-const ENFORCERS = ["enforceIpLimitByHeader(", "enforceUserLimitById("];
-const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public", "coverage"]);
 
 interface CollectedProcedure {
   readonly path: string;
@@ -24,17 +17,6 @@ function collectProcedures(node: unknown, prefix: readonly string[] = []): Colle
     out.push(...collectProcedures(value, [...prefix, key]));
   }
   return out;
-}
-
-function walk(dir: string): string[] {
-  const paths: string[] = [];
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue;
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) paths.push(...walk(path));
-    else if (/\.(ts|tsx)$/.test(name)) paths.push(path);
-  }
-  return paths;
 }
 
 describe("rate-limit meta coverage", () => {
@@ -101,21 +83,5 @@ describe("rate-limit meta coverage", () => {
       }
     }
     expect(silent).toEqual([]);
-  });
-
-  it("applies every policy through the single generic applier in packages/lib/src/http.ts", () => {
-    const offenders: string[] = [];
-    for (const path of walk(REPO_ROOT)) {
-      const rel = path.slice(REPO_ROOT.length + 1).replaceAll("\\", "/");
-      if (rel === APPLIER || rel === "packages/contract/test/rate-limit-coverage.test.ts") continue;
-      const content = readFileSync(path, "utf8");
-      for (const enforcer of ENFORCERS) {
-        if (content.includes(enforcer))
-          offenders.push(
-            `${rel} calls ${enforcer.trim()} — apply the RestMeta rateLimit policy via enforceRestRateLimit in ${APPLIER}`,
-          );
-      }
-    }
-    expect(offenders).toEqual([]);
   });
 });

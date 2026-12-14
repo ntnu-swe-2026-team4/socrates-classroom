@@ -1,5 +1,11 @@
 {
-  "plugins": ["./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit", "./plugins/no-comments.ts"],
+  "plugins": [
+    "./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit",
+    "./plugins/no-comments.ts",
+    "./plugins/no-scattered-rate-limit-enforcers.grit",
+    "./plugins/no-use-effect.grit",
+    "./plugins/no-e2e-anti-patterns.grit"
+  ],
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
@@ -57,7 +63,18 @@
         "noUnusedImports": "error"
       },
       "style": {
-        "noNonNullAssertion": "error"
+        "noNonNullAssertion": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@socrates/lib/http": {
+                "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
+              }
+            }
+          }
+        }
       },
       "complexity": {
         "noVoid": "off"
@@ -99,6 +116,10 @@
                   },
                   "rehype-raw": {
                     "message": "react-markdown only — raw HTML in markdown is a stated boundary (AGENTS.md)"
+                  },
+                  "@socrates/lib/http": {
+                    "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                    "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
                   }
                 },
                 "patterns": [
@@ -143,6 +164,12 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "@socrates/lib/http": {
+                    "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                    "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
+                  }
+                },
                 "patterns": [
                   {
                     "group": ["../../../**", "**/packages/**", "**/apps/**"],
@@ -189,6 +216,12 @@
             "noUnsafeTypeAssertion": "off"
           }
         }
+      }
+    },
+    {
+      "includes": ["plugins/*.grit"],
+      "formatter": {
+        "enabled": false
       }
     },
     {

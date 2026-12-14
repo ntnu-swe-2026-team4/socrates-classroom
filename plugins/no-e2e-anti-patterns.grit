@@ -1,0 +1,50 @@
+language js
+
+predicate correct_e2e_report($span) {
+  register_diagnostic(
+    span = $span,
+    message = "flaky E2E pattern: use Playwright web-first assertions (expect(locator).toBeVisible(), expect.poll) instead of hard sleeps, paused sessions or networkidle waits.",
+    severity = "error"
+  ),
+  false
+}
+
+pattern correct_e2e_bad_callee() {
+  or {
+    and { JsStaticMemberExpression(), r".*\.(?:waitForTimeout|pause)" },
+    and { JsStaticMemberExpression(), r".*\.waitForTimeout" }
+  }
+}
+
+pattern correct_e2e_networkidle_value() {
+  and { JsStringLiteralExpression(), r"['\"]networkidle['\"]" }
+}
+
+pattern correct_e2e_playwright_clause() {
+  or {
+    JsImportNamedClause(source = $source) where {
+      $source <: r"['\"]@playwright[^'\"]*['\"]"
+    },
+    JsImportDefaultClause(source = $source) where {
+      $source <: r"['\"]@playwright[^'\"]*['\"]"
+    },
+    JsImportNamespaceClause(source = $source) where {
+      $source <: r"['\"]@playwright[^'\"]*['\"]"
+    }
+  }
+}
+
+pattern no_e2e_anti_patterns() {
+  or {
+    JsCallExpression(callee = correct_e2e_bad_callee()) as $call where {
+      $program <: contains correct_e2e_playwright_clause(),
+      correct_e2e_report($call)
+    },
+    JsPropertyObjectMember(value = correct_e2e_networkidle_value()) as $prop where {
+      $program <: contains correct_e2e_playwright_clause(),
+      correct_e2e_report($prop)
+    }
+  }
+}
+
+and { or { JsCallExpression(), JsPropertyObjectMember() }, no_e2e_anti_patterns() }
