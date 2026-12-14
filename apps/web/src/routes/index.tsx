@@ -2,6 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, 
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -2121,6 +2122,10 @@ function ComicLanding() {
                   {t("login_code_go")}
                 </button>
               </form>
+              <LegalLinks
+                className="text-[12px] text-comic-paper"
+                linkClassName="underline underline-offset-4 hover:text-comic-paper"
+              />
             </div>
           </div>
           <Panel src="end" ratio="1400 / 875" />

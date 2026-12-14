@@ -7,6 +7,7 @@ import { client, logout, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
 import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner, Truncate } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
@@ -194,6 +195,10 @@ function JoinPage() {
               {(account || asGuest) && (
                 <>
                   <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+                  <LegalLinks
+                    className="text-[12px] leading-relaxed text-ink-faint"
+                    linkClassName="underline underline-offset-2 hover:text-ink"
+                  />
                   <Button size="lg" disabled={!ready} onClick={() => void start()}>
                     {submitting ? <Spinner /> : t("join_start")}
                   </Button>

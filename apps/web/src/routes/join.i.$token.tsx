@@ -7,6 +7,7 @@ import { classroomsScopeOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, Checkbox, Field, Input, PageHeader, buttonStyles } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { apiLangOf, useI18n } from "@/i18n";
 import { inviteScopeLabels } from "@/lib/classroomInvite";
 
@@ -130,6 +131,10 @@ function ClassroomInvitation({ token }: { token: string }) {
                         </Field>
                       )}
                       <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+                      <LegalLinks
+                        className="text-[12px] leading-relaxed text-ink-faint"
+                        linkClassName="underline underline-offset-2 hover:text-ink"
+                      />
                       {join.isError && (
                         <p role="alert" className="text-sm text-flag">
                           {t(error === "name_taken" ? "join_err_name_taken" : "join_failed")}

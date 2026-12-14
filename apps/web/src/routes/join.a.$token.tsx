@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 
@@ -113,6 +114,10 @@ function InvitePage() {
                 </Field>
               )}
               <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+              <LegalLinks
+                className="text-[12px] leading-relaxed text-ink-faint"
+                linkClassName="underline underline-offset-2 hover:text-ink"
+              />
               <Button size="lg" disabled={!ready} onClick={() => void start()}>
                 {submitting ? <Spinner /> : t("join_start")}
               </Button>
