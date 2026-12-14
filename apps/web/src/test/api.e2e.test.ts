@@ -30,9 +30,28 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const path = url.startsWith("http") ? new URL(url).pathname + new URL(url).search : url;
-      return handler(path, init ?? {});
+      const url = input instanceof Request ? input.url : String(input);
+      const parsed = new URL(url, "http://localhost");
+      const path = parsed.pathname + parsed.search;
+      const headers = new Headers(input instanceof Request ? input.headers : init?.headers);
+      const contentType = headers.get("Content-Type") ?? "";
+      const raw = input instanceof Request ? await input.arrayBuffer() : (init?.body ?? new ArrayBuffer(0));
+      const bytes =
+        raw instanceof ArrayBuffer
+          ? new Uint8Array(raw)
+          : raw instanceof Uint8Array
+            ? raw
+            : new TextEncoder().encode(String(raw));
+      const text = new TextDecoder().decode(bytes);
+      const body = contentType.includes("application/json") ? text : bytes;
+      const flatHeaders: Record<string, string> = Object.fromEntries(headers);
+      if (contentType.includes("application/json")) flatHeaders["Content-Type"] = contentType;
+      return handler(path, {
+        method: input instanceof Request ? input.method : (init?.method ?? "GET"),
+        headers: flatHeaders,
+        body,
+        credentials: init?.credentials,
+      });
     }),
   );
 });
@@ -359,7 +378,7 @@ describe("httpApi contract (browser-side actual code)", () => {
     await httpApi.startIdentityBind("facebook");
     const [path, init] = lastCall();
     expect(path).toBe("/api/me/identities/oauth/facebook/start");
-    expect(JSON.parse(String(init.body))).toEqual({});
+    expect(String(init.body)).toBe("");
   });
 
   test("bindEmail: POST /api/me/identities/email normalizes the email", async () => {

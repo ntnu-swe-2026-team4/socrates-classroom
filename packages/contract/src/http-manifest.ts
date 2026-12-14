@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AdminActionSchema,
   ActivityInfoSchema,
   ActivityInviteSchema,
   ActivityLiveSchema,
@@ -109,10 +110,41 @@ import {
   ClassroomContentInputSchema,
 } from "./community";
 
+import type { HttpAuth } from "./orpc/contract-base";
+import {
+  ActivityQuerySchema,
+  AdminActionPageSchema,
+  AdminKeyOrderEchoSchema,
+  AdminTeacherKeyToggleSchema,
+  CalendarEventPageSchema,
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  ClassroomInvitePreviewSchema,
+  ClassroomInviteRedeemedSchema,
+  ContentItemSchema,
+  ContentPageSchema,
+  KeyOrderEchoSchema,
+  ListedActivityPageSchema,
+  ListedActivitySchema,
+  MembersPageSchema,
+  ModelOrderEchoSchema,
+  ModelRefSchema,
+  ProviderRefSchema,
+  RosterMemberSchema,
+  StudentReportListPageSchema,
+  StudentReportSummarySchema,
+  TopicSourceLanguageInputSchema,
+  TopicTranslationBackfillQuerySchema,
+  TopicTranslationBackfillResultSchema,
+  TopicTranslationQueuedSchema,
+} from "./http-schemas";
+
+export type { HttpAuth };
+export { AdminActionPageSchema };
+
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
-
-export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 
 export interface HttpRouteResponse {
   readonly status: number;
@@ -148,123 +180,6 @@ export const HealthSchema = z.object({
   warnings: z.array(z.string()).optional(),
 });
 export const DevSeedResultSchema = z.object({ seeded: z.literal(true) });
-
-const ProviderRefSchema = z.object({ id: z.string(), name: z.string() });
-const ModelRefSchema = z.object({ id: z.string(), name: z.string() });
-
-const page = (item: z.ZodType, cursor: z.ZodType = z.string().nullable()) =>
-  z.object({ items: z.array(item), nextCursor: cursor });
-
-const RosterMemberSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  joinedAt: z.string(),
-});
-const MembersPageSchema = z.object({
-  teacher: z.object({ id: z.string(), name: z.string() }),
-  items: z.array(RosterMemberSchema),
-  nextCursor: z.string().nullable(),
-});
-
-const ListedActivitySchema = z.object({
-  id: z.string(),
-  mode: z.enum(["live", "test"]),
-  topicTitle: z.string(),
-  translationStatus: TopicSchema.shape.translationStatus,
-  createdAt: z.string(),
-  finishedAt: z.string().nullable(),
-});
-const ListedActivityPageSchema = page(ListedActivitySchema);
-
-const ContentItemSchema = z.object({
-  id: z.string(),
-  body: z.string(),
-  authorId: z.string().nullable(),
-  authorName: z.string().nullable(),
-  createdAt: z.string(),
-});
-const ContentPageSchema = page(ContentItemSchema);
-
-const ClassroomInviteMetadataSchema = z.object({
-  id: z.string(),
-  classroomId: z.string(),
-  activityId: z.string().nullable(),
-  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
-  createdAt: z.string(),
-  expiresAt: z.string().nullable(),
-  revokedAt: z.string().nullable(),
-});
-const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({
-  token: z.string(),
-  url: z.string(),
-});
-const ClassroomInviteMetadataPageSchema = page(ClassroomInviteMetadataSchema);
-const ClassroomInvitePreviewSchema = z.object({
-  classroomId: z.string(),
-  classroomName: z.string(),
-  activityId: z.string().nullable(),
-  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
-  expiresAt: z.string().nullable(),
-  finishedAt: z.string().nullable(),
-  topic: TopicSchema.nullable(),
-});
-const ClassroomInviteRedeemedSchema = z.object({
-  classroomId: z.string(),
-  activityId: z.string(),
-  participantId: z.string(),
-  displayName: z.string(),
-  kind: z.enum(["guest", "member"]),
-});
-
-const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
-
-const StudentReportSummarySchema = z.object({
-  activityId: z.string(),
-  classroomId: z.string(),
-  classroomName: z.string(),
-  topicTitle: z.string(),
-  translationStatus: TopicSchema.shape.translationStatus,
-  finishedAt: z.string().nullable(),
-});
-const StudentReportListPageSchema = page(StudentReportSummarySchema);
-
-const KeyOrderEchoSchema = z.object({ providers: z.array(z.string()) });
-const ModelOrderEchoSchema = z.object({ models: z.array(z.string()) });
-const AdminKeyOrderEchoSchema = z.object({ keys: z.array(z.string()) });
-
-const AdminTeacherKeyToggleSchema = z.object({
-  userId: z.string(),
-  provider: z.string(),
-  disabled: z.boolean(),
-  disabledAt: z.string().nullable(),
-});
-
-const AdminActionSchema = z.object({
-  id: z.number().int(),
-  actorId: z.string().nullable(),
-  action: z.string(),
-  target: z.string(),
-  before: z.unknown().nullable(),
-  after: z.unknown().nullable(),
-  createdAt: z.string(),
-});
-const AdminActionsPageSchema = page(AdminActionSchema, z.number().int().nullable());
-
-const TopicTranslationBackfillResultSchema = z.object({
-  scanned: z.number().int().nonnegative(),
-  queued: z.number().int().nonnegative(),
-  retried: z.number().int().nonnegative(),
-  nextCursor: z.string().nullable(),
-});
-const TopicTranslationQueuedSchema = z.object({ queued: z.number().int().nonnegative() });
-const TopicTranslationBackfillQuerySchema = z.object({
-  after: z.string().optional(),
-  retryFailed: z.string().optional(),
-});
-const TopicSourceLanguageInputSchema = z.object({
-  sourceLang: z.enum(["zh", "en", "es"]),
-  axesLang: z.enum(["zh", "en", "es"]).optional(),
-});
 
 export const SPEC_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ApiErrorEnvelope: ApiErrorEnvelopeSchema,
@@ -840,9 +755,11 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     method: "get",
     path: "/api/classrooms/:id/events",
     tag: "community",
-    summary: "Server-sent classroom change events (SSE)",
+    summary: "Classroom event stream (WebSocket upgrade)",
     auth: "user",
-    responses: [{ status: 200, description: "text/event-stream", contentKind: "event-stream" }],
+    responses: [
+      { status: 200, description: "WebSocket 101 upgrade carries the event stream", contentKind: "event-stream" },
+    ],
   },
   {
     method: "get",
@@ -930,7 +847,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     summary: "Calendar events in a time range (paginated)",
     auth: "user",
     request: { query: CalendarEventPageQuerySchema },
-    responses: [json(page(CalendarEventSchema), 200, "Calendar event page")],
+    responses: [json(CalendarEventPageSchema, 200, "Calendar event page")],
   },
   {
     method: "post",
@@ -1028,7 +945,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
     path: "/api/activities/:id/report",
     tag: "report",
     summary: "Report status: 5-state discriminated union (async generation)",
-    auth: "user",
+    auth: "session",
     responses: [json(ReportStatusResponseSchema, 200, "pending | generating | failed | ready | partial")],
   },
   {
@@ -1324,7 +1241,7 @@ export const HTTP_ROUTES: readonly HttpRoute[] = [
         cursor: z.coerce.number().int().min(0).optional(),
       }),
     },
-    responses: [json(AdminActionsPageSchema, 200, "Action page")],
+    responses: [json(AdminActionPageSchema, 200, "Action page")],
   },
   {
     method: "get",

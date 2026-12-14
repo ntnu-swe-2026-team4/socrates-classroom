@@ -1,6 +1,5 @@
 import type { LlmEnv } from "@socrates/gateway/env";
-import type { RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
-import type { Context } from "hono";
+import type { SessionEnv } from "@socrates/lib";
 
 export interface SoloChatStub {
   disconnectMember(userId: string): Promise<void>;
@@ -16,12 +15,3 @@ export interface DialogueEnv extends SessionEnv, LlmEnv {
 }
 
 export type DialogueCaller = { readonly kind: "user"; readonly userId: string } | { readonly kind: "guest" };
-
-export interface AppEnv extends RequestVars {
-  Bindings: DialogueEnv & RateLimitEnv["Bindings"];
-  Variables: RequestVars["Variables"] & {
-    dialogueCaller?: DialogueCaller;
-  };
-}
-
-export type Ctx = Context<AppEnv>;

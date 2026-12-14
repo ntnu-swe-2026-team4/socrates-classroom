@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { fetchInit, fetchUrl, must } from "./helpers";
 import { meQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -67,8 +68,8 @@ beforeEach(() => {
   setLocale("en");
   localStorage.clear();
   for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
-  vi.stubGlobal("fetch", async (path: string) =>
-    Response.json(path.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
+    Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
   );
 });
 
@@ -82,9 +83,11 @@ test("opening the rail bell shows notices and clears the unread count through th
   const user = userEvent.setup();
   const notice = { id: "n1", title: "Maintenance", body: "On Friday", createdAt: "2026-11-20T00:00:00Z" };
   let unread = 1;
-  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = fetchUrl(input);
+    const resolved = await fetchInit(input, init);
     if (path === "/api/notifications") return Response.json({ items: [notice], unread });
-    if (path === "/api/notifications/seen" && init?.method === "POST" && init.credentials === "include") {
+    if (path === "/api/notifications/seen" && resolved.method === "POST") {
       unread = 0;
       return new Response(null, { status: 204 });
     }
@@ -118,16 +121,18 @@ test("choosing a classrooms view in the rail persists the viewpoint", async () =
 
 test("a public feed with a null unread count opens without sending a read request", async () => {
   const user = userEvent.setup();
-  const fetch = vi.fn(async (_path: string, _init?: RequestInit) => Response.json({ items: [], unread: null }));
+  const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    Response.json({ items: [], unread: null }),
+  );
   vi.stubGlobal("fetch", fetch);
   const client = mountShell(teacher, "/home");
   try {
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(await within(panel).findByText("No notices yet.")).toBeTruthy();
-    const noticeCalls = fetch.mock.calls.filter((args) => String(args[0]) === "/api/notifications");
+    const noticeCalls = fetch.mock.calls.filter((args) => fetchUrl(args[0]) === "/api/notifications");
     expect(noticeCalls.length).toBe(1);
-    expect(noticeCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "GET" }));
+    expect((await fetchInit(must(noticeCalls[0], "notice call")[0], noticeCalls[0]?.[1])).method).toBe("GET");
   } finally {
     client.clear();
   }
@@ -368,7 +373,8 @@ test("#437: an unverified account is gated out of the shell with resend and logo
 
 test("#664: a tour already finished on another browser is not shown again on this one", async () => {
   const requested: string[] = [];
-  vi.stubGlobal("fetch", async (path: string) => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const path = fetchUrl(input);
     requested.push(path);
     if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
     return Response.json({ items: [], unread: 0 });
@@ -382,7 +388,8 @@ test("#664: a tour already finished on another browser is not shown again on thi
 
 test("#678: when the account has no tour record yet, the tour follows this browser", async () => {
   const requested: string[] = [];
-  vi.stubGlobal("fetch", async (path: string) => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const path = fetchUrl(input);
     requested.push(path);
     return path === "/api/me/preferences" ? Response.json({}) : Response.json({ items: [], unread: 0 });
   });
@@ -392,8 +399,10 @@ test("#678: when the account has no tour record yet, the tour follows this brows
 });
 
 test("#664: replaying the tour from settings works even when the account has already seen it", async () => {
-  vi.stubGlobal("fetch", async (path: string) =>
-    path === "/api/me/preferences" ? Response.json({ tourSeen: true }) : Response.json({ items: [], unread: 0 }),
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
+    fetchUrl(input) === "/api/me/preferences"
+      ? Response.json({ tourSeen: true })
+      : Response.json({ items: [], unread: 0 }),
   );
   mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/home");
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
@@ -424,8 +433,8 @@ test("#487: a first-time account gets the rail tour, with the rail brought on sc
 });
 
 test("#677: after sign-in the interface switches to the account's language, once", async () => {
-  vi.stubGlobal("fetch", async (path: string) =>
-    Response.json(path.endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
+    Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
   );
   mountShell(teacher, "/home");
   expect(await screen.findByRole("link", { name: "Inicio" })).toBeTruthy();

@@ -4,7 +4,7 @@ Pi Durable execution primitives shared across domain packages: `runProfile` / `A
 
 ## Boundaries
 
-- **Runtime-agnostic Layer 1b**: zero Hono imports and zero `@cloudflare/workers-types` dependencies. Keep this package pure TypeScript + Pi/Chord packages + `@socrates/{contract,gateway}`.
+- **Runtime-agnostic Layer 1b**: zero HTTP/oRPC handler imports and zero `@cloudflare/workers-types` dependencies. Keep this package pure TypeScript + Pi/Chord packages + `@socrates/{contract,gateway}`.
 - **Pi handles everything**: transcript, admission, runs, retries, crash recovery, streaming, and tasks live in `pi-durable`. Always verify against `packages/agent/node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts`, never from memory.
 - **Version-pair lock**: `agents` and `@earendil-works/pi-*` are tightly version-paired (storage format is incompatible across minor versions); treat `pnpm-workspace.yaml` and `docs/architecture/pi-durable.md` as the SSOT before upgrading either side.
 - **Narrow injected ports**: `websearch` and `clef-prompt` take narrow functional ports (`WebsearchPort`, `ClassifierRun`), never `Env` or `Ai`.

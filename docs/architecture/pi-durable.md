@@ -35,7 +35,7 @@
 ```mermaid
 flowchart TB
     subgraph Worker["Worker（apps/server composition root）"]
-        API["/api/* — Hono REST"]
+        API["/api/* — oRPC REST"]
         AG["/agents/chat/:name — WebSocket"]
         RW["ReportWorkflow（packages/classroom，Cloudflare Workflows）"]
     end

@@ -1,3 +1,4 @@
+import { fetchInit, fetchUrl } from "./helpers";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,9 +32,13 @@ beforeEach(() => {
   resetAccountLocaleAdoption();
   setLocale("zh-TW");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = new URL(String(input), "http://localhost").pathname;
-    if (path === "/api/me" && init?.method === "PATCH") {
-      const body: { lang: string } = JSON.parse(String(init.body));
+    const path = fetchUrl(input).split("?")[0];
+    const resolved = await fetchInit(input, init);
+    if (path === "/api/me" && resolved.method === "PATCH") {
+      const body: { lang: string } = { lang: "" };
+      if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
+        body.lang = String(Reflect.get(resolved.json, "lang"));
+      }
       patches.push(body);
       return Response.json(profileWith(body.lang));
     }

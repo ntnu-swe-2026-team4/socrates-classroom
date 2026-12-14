@@ -17,10 +17,10 @@ pnpm test                        # vitest (jsdom + ratchet tests)
 
 ## Contract & architecture boundaries
 
-- **Frontend contract channel (R6, Biome-enforced)**: `apps/web/src/**` may import ONLY `@socrates/contract` (shared Zod schemas, types, WS message types + `parseServerMessage`) and `@server/rpc` (`AppEnv`-erased `RpcApi` declarations built by `pnpm --filter @socrates/server run build:types`). Direct imports of `@socrates/{server,lib,gateway,agent,auth,classroom,dialogue}` or relative paths into `apps/server/src` / `packages/*` are lint-banned (`biome.jsonc` `style/noRestrictedImports`).
+- **Frontend contract channel (R6, Biome-enforced)**: `apps/web/src/**` may import ONLY `@socrates/contract` (shared Zod schemas, types, WS message types + `parseServerMessage`, and the oRPC contract at `@socrates/contract/orpc`). Direct imports of `@socrates/{server,lib,gateway,agent,auth,classroom,dialogue}` or relative paths into `apps/server/src` / `packages/*` are lint-banned (`biome.jsonc` `style/noRestrictedImports`).
 - **No `useEffect`** anywhere in `src/` (Biome-enforced `style/noRestrictedImports` + ratchet test `use-effect.test.ts`). Use effect-free helpers in `src/hooks/useSubscription.ts`; share animation rAF loops via `src/lib/frameLoop.ts` (`createFrameLoop`), except `useVoiceInput`'s meter which owns a per-recording rAF.
 - **Query key factories**: always reference `queryOptions` factories in `src/api/queries.ts` or `src/api/me.ts` and their `.queryKey` (enforced by `biome-plugin-tanstack-query` + ratchet test `query-keys.test.ts`).
-- **API layer**: all HTTP calls go through `src/api/` (`hc<RpcApi>("/api")` + `unwrap`). Offline dev uses server-side `LLM_PROVIDER=mock`; there is no client-side mock mode.
+- **API layer**: all HTTP calls go through `src/api/` (`OpenAPILink` + `createORPCClient` over the shared contract + `unwrap`). Offline dev uses server-side `LLM_PROVIDER=mock`; there is no client-side mock mode.
 - **WebSocket dialogue transport**: `/agents/chat/:name` and `/agents/solo-chat/:name`; message types and `parseServerMessage` live in `packages/contract/src/ws.ts`, server protocol in `packages/dialogue/src/ws/protocol.ts`, mechanics in `docs/architecture/pi-durable.md`. Always apply chord ops with `applyImmutable` — never hand-roll a delta applier.
 - **Styling**: Tailwind v4 utilities with CSS variables (`@theme` in `src/index.css`) — never hardcode color values.
 - **Secrets**: NEVER put any key in `VITE_*` variables.

@@ -1,6 +1,6 @@
 # AGENTS.md — Socrates Classroom
 
-A classroom debate platform: Socratic one-on-one dialogue, teacher-run classrooms with per-student reports, and a stance star-map — running on **Cloudflare Workers** (Hono API + React SPA static assets + Durable Objects) with D1, R2, and a Pi Durable dialogue engine.
+A classroom debate platform: Socratic one-on-one dialogue, teacher-run classrooms with per-student reports, and a stance star-map — running on **Cloudflare Workers** (oRPC API + React SPA static assets + Durable Objects) with D1, R2, and a Pi Durable dialogue engine.
 
 This root file holds workspace routing, global commands, and repo-wide workflow conventions. Layer-specific rules live in nested `AGENTS.md` files (nearest file wins).
 

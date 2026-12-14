@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
-import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
 import { ApiError } from "@socrates/contract";
-import { fail, sha256Hex, withIdentifierGate, type GateVerdict } from "@socrates/lib";
+import { fail, sha256Hex, withIdentifierGateByEnv, type GateVerdict } from "@socrates/lib";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
@@ -64,6 +63,26 @@ describe("RateLimiter DO (#157)", () => {
     const limited = await call("/api/auth/password/reset", init());
     expect(limited.status).toBe(429);
     expect(await limiter(`password-reset:${ip}`).allow(10, 60_000)).toBe(false);
+  });
+
+  it("enforces IP rate limits on dialogue endpoints using CF-Connecting-IP", async () => {
+    const ip = "203.0.113.159";
+    const init = (): RequestInit => ({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+      body: JSON.stringify({}),
+    });
+    for (let i = 0; i < 20; i += 1) {
+      expect((await call("/api/solo/guest", init())).status).toBe(200);
+    }
+    const limited = await call("/api/solo/guest", init());
+    expect(limited.status).toBe(429);
+    expect(str(await limited.json(), "code")).toBe("rate_limited");
+  });
+
+  it("rejects wrong HTTP methods on transport-shell endpoints", async () => {
+    expect((await call("/health", { method: "POST" })).status).toBe(404);
+    expect((await call("/api/dev/seed", { method: "GET" })).status).toBe(404);
   });
 
   it("falls open when the limiter is unreachable", async () => {
@@ -273,52 +292,44 @@ describe("per-identifier lockout (#393)", () => {
     expect(ok.status).toBe(200);
   });
 
-  describe("withIdentifierGate settles every exit path", () => {
+  describe("withIdentifierGateByEnv settles every exit path", () => {
     const json = (body: unknown, status: number): Response =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-    const gateApp = new Hono<{ Bindings: Env }>().post("/attempt", async (c) => {
-      const body = await c.req.json<{
-        identifier: string;
-        limit?: number;
-        behavior: "count" | "release" | "clear" | "apiError" | "unexpected";
-      }>();
+    type GateBehavior = "count" | "release" | "clear" | "apiError" | "unexpected";
+    const attemptGate = async (input: {
+      identifier: string;
+      limit?: number;
+      behavior: GateBehavior;
+    }): Promise<Response> => {
       try {
-        const value = await withIdentifierGate(
-          c,
+        const value = await withIdentifierGateByEnv(
+          env,
           "test-scope",
-          body.identifier,
-          body.limit ?? 1,
+          input.identifier,
+          input.limit ?? 1,
           60_000,
           async (): Promise<GateVerdict<{ ok: boolean }>> => {
-            if (body.behavior === "count")
+            if (input.behavior === "count")
               return { outcome: "count_failure", failWith: { status: 401, code: "unauthorized" } };
-            if (body.behavior === "release")
+            if (input.behavior === "release")
               return { outcome: "release", failWith: { status: 403, code: "account_disabled" } };
-            if (body.behavior === "clear") return { outcome: "clear", value: { ok: true } };
-            if (body.behavior === "apiError") fail(401, "unauthorized");
+            if (input.behavior === "clear") return { outcome: "clear", value: { ok: true } };
+            if (input.behavior === "apiError") fail(401, "unauthorized");
             throw new Error("boom");
           },
         );
-        return c.json(value);
+        return json(value, 200);
       } catch (error) {
         if (error instanceof ApiError) return json({ code: error.code }, error.status);
         return json({ code: "unexpected" }, 500);
       }
-    });
+    };
 
-    async function attempt(behavior: "count" | "release" | "clear" | "apiError" | "unexpected") {
+    async function attempt(behavior: GateBehavior, limit?: number) {
       const identifier = `wg-${crypto.randomUUID()}`;
       const key = await sha256Hex(identifier.toLowerCase());
       const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
-      const res = await gateApp.request(
-        "/attempt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, behavior }),
-        },
-        env,
-      );
+      const res = await attemptGate({ identifier, limit, behavior });
       return { res, stub, key };
     }
 
@@ -341,15 +352,7 @@ describe("per-identifier lockout (#393)", () => {
       const key = await sha256Hex(identifier.toLowerCase());
       const stub = env.RateLimiter.get(env.RateLimiter.idFromName(`test-scope:${key.slice(0, 2)}`));
       expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
-      const res = await gateApp.request(
-        "/attempt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, limit: 2, behavior: "clear" }),
-        },
-        env,
-      );
+      const res = await attemptGate({ identifier, limit: 2, behavior: "clear" });
       expect(res.status).toBe(200);
       expect((await stub.gate(key, 2, 60_000)).kind).toBe("allowed");
     });
@@ -366,5 +369,88 @@ describe("per-identifier lockout (#393)", () => {
       expect(res.status).toBe(500);
       expect((await stub.gate(key, 1, 60_000)).kind).toBe("allowed");
     });
+  });
+
+  it("rate-limits POST /api/topics/generate per IP at 10 requests per window", async () => {
+    const { id, email } = await seedAccount("valid-pass-1");
+    await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", { id, at: new Date().toISOString() });
+    const login = await call("/api/auth/login", loginRequest(email, "valid-pass-1", "198.51.100.150"));
+    expect(login.status).toBe(200);
+    const cookie = must(login.headers.get("set-cookie"), "session cookie").split(";")[0] ?? "";
+    const ip = "198.51.100.151";
+    for (let i = 0; i < 10; i += 1) {
+      const res = await call("/api/topics/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ direction: "ethics" }),
+      });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await call("/api/topics/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip },
+      body: JSON.stringify({ direction: "ethics" }),
+    });
+    expect(blocked.status).toBe(429);
+    expect(str(await blocked.json(), "code")).toBe("rate_limited");
+  });
+
+  it("rejects disabled accounts redeeming an activity_guest classroom invite", async () => {
+    const teacher = await seedAccount("valid-pass-1");
+    await run(env.DB, "UPDATE users SET email_verified_at = $at WHERE id = $id", {
+      id: teacher.id,
+      at: new Date().toISOString(),
+    });
+    const teacherLogin = await call("/api/auth/login", loginRequest(teacher.email, "valid-pass-1", "198.51.100.160"));
+    const teacherCookie = must(teacherLogin.headers.get("set-cookie"), "teacher cookie").split(";")[0] ?? "";
+    const roomRes = await call("/api/classrooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ name: "Disabled Guest Gate" }),
+    });
+    expect(roomRes.status).toBe(201);
+    const classroomId = str(await roomRes.json(), "classroomId");
+    const topicRes = await call(`/api/classrooms/${classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "T",
+        statement: "S",
+        prompts: ["P?"],
+        axes: [],
+      }),
+    });
+    expect(topicRes.status).toBe(201);
+    const topicId = str(await topicRes.json(), "id");
+    const actRes = await call(`/api/classrooms/${classroomId}/activities`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ topicId, mode: "live", reportAxes: "ai" }),
+    });
+    expect(actRes.status).toBe(201);
+    const activityId = str(await actRes.json(), "activityId");
+    const inviteRes = await call(`/api/classrooms/${classroomId}/invites`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({ scope: "activity_guest", activityId }),
+    });
+    expect(inviteRes.status).toBe(201);
+    const token = str(await inviteRes.json(), "token");
+
+    const disabled = await seedAccount("valid-pass-1");
+    const disabledLogin = await call("/api/auth/login", loginRequest(disabled.email, "valid-pass-1", "198.51.100.161"));
+    const disabledCookie = must(disabledLogin.headers.get("set-cookie"), "disabled cookie").split(";")[0] ?? "";
+    await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
+      id: disabled.id,
+      at: new Date().toISOString(),
+    });
+
+    const redeem = await call(`/api/classroom-invites/${token}/join`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: disabledCookie, "CF-Connecting-IP": "198.51.100.162" },
+      body: JSON.stringify({ name: "Blocked Guest", tosAccepted: true }),
+    });
+    expect(redeem.status).toBe(403);
+    expect(str(await redeem.json(), "code")).toBe("account_disabled");
   });
 });

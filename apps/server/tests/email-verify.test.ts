@@ -333,6 +333,16 @@ describe("email verification hard gate (#437)", () => {
     expect(blocked.status).toBe(403);
     expect(await codeOf(blocked)).toBe("email_unverified");
 
+    const blockedSessionRoute = await m.post("/api/lookup", { term: "justice" }, { Cookie: account.cookie });
+    expect(blockedSessionRoute.status).toBe(403);
+    expect(await codeOf(blockedSessionRoute)).toBe("email_unverified");
+
+    const blockedActivityRoute = await m.request("/api/activities/act_missing", {
+      headers: { Cookie: account.cookie },
+    });
+    expect(blockedActivityRoute.status).toBe(403);
+    expect(await codeOf(blockedActivityRoute)).toBe("email_unverified");
+
     const me = await m.request("/api/me", { headers: { Cookie: account.cookie } });
     expect(me.status).toBe(200);
     expect(field(await me.json(), "emailVerified")).toBe(false);

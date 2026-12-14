@@ -1,4 +1,4 @@
-import { hc, type InferRequestType } from "hono/client";
+import { appContract, type AppContract, type RestClient } from "@socrates/contract/orpc";
 import type {
   ActivityInfo,
   ActivityInvite,
@@ -71,6 +71,8 @@ import type {
   TopicCreateInput,
   TopicDraft,
   User,
+  CalendarEventCreateInput,
+  CalendarEventUpdateInput,
 } from "@socrates/contract";
 import {
   ActivityLiveSchema,
@@ -114,7 +116,9 @@ import {
   sanitizePreferences,
   type ErrorCode,
 } from "@socrates/contract";
-import type { RpcApi } from "@server/rpc";
+import { createORPCClient } from "@orpc/client";
+import { OpenAPILink } from "@orpc/openapi-client/fetch";
+import { ORPCError } from "@orpc/contract";
 import { disconnectPreferences } from "@/lib/preferences";
 import { clearLocalUserState, persistActivityId, recordTerm } from "./local";
 
@@ -274,10 +278,31 @@ export interface Api {
   updateAdminUser(id: string, input: { disabled?: boolean }): Promise<AdminUser>;
 }
 
-const client = hc<RpcApi>("/api", {
-  headers: langHeaders,
-  init: { credentials: "include" },
+interface OrpcCallContext {
+  lang?: Lang;
+}
+
+const orpcLink = new OpenAPILink<OrpcCallContext>(appContract, {
+  url: `${window.location.origin}/api`,
+  headers: (options) => ({
+    ...langHeaders(),
+    ...(options.context.lang ? { "Accept-Language": options.context.lang } : {}),
+  }),
+  fetch: (request, init) => fetch(request, { ...init, credentials: "include" }),
+  customErrorResponseBodyDecoder: (body, response) => {
+    if (typeof body !== "object" || body === null) return undefined;
+    const code = Reflect.get(body, "code");
+    const message = Reflect.get(body, "message");
+    if (typeof code !== "string") return undefined;
+    return new ORPCError(toErrorCode(code), {
+      status: response.status,
+      message: typeof message === "string" ? message : `HTTP ${response.status}`,
+      defined: true,
+    });
+  },
 });
+
+const client: RestClient<AppContract> = createORPCClient(orpcLink);
 
 function langHeaders(): Record<string, string> {
   const tag = document.documentElement.lang || "zh-TW";
@@ -285,34 +310,17 @@ function langHeaders(): Record<string, string> {
   return { "Accept-Language": value };
 }
 
-function languageOptions(lang?: Lang) {
-  return lang ? { headers: { "Accept-Language": lang } } : undefined;
+function unwrap<T>(call: Promise<T>): Promise<T> {
+  return call.catch((error: unknown) => {
+    if (error instanceof ORPCError) {
+      throw new ApiError(toErrorCode(error.code), error.message);
+    }
+    throw error;
+  });
 }
 
-type JsonLike = {
-  ok: boolean;
-  status: number;
-  statusText: string;
-  json(): Promise<unknown>;
-};
-
-async function raiseApiError(res: { statusText: string; json(): Promise<unknown> }): Promise<never> {
-  const parsed: unknown = await res.json().catch(() => null);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new ApiError("internal_error", res.statusText);
-  }
-  const code = Reflect.get(parsed, "code");
-  const message = Reflect.get(parsed, "message");
-  throw new ApiError(
-    toErrorCode(typeof code === "string" ? code : undefined),
-    typeof message === "string" ? message : res.statusText,
-  );
-}
-
-async function unwrap<R extends JsonLike>(res: R): Promise<Awaited<ReturnType<R["json"]>>> {
-  if (res.status === 204) return undefined as unknown as Awaited<ReturnType<R["json"]>>;
-  if (!res.ok) return raiseApiError(res);
-  return (await res.json()) as unknown as Awaited<ReturnType<R["json"]>>;
+function unwrapBody<T>(call: Promise<{ status: number; body: T }>): Promise<T> {
+  return unwrap(call).then((detailed) => detailed.body);
 }
 
 export interface TtsPlayback {
@@ -334,6 +342,12 @@ function abortRace(signal?: AbortSignal): { promise: Promise<never>; dispose: ()
   return { promise, dispose: () => signal?.removeEventListener("abort", onAbort) };
 }
 
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
 async function playTts(
   text: string,
   onAmplitude: (value: number) => void,
@@ -341,13 +355,10 @@ async function playTts(
   playback: TtsPlayback = {},
 ): Promise<void> {
   const input = TtsInputSchema.parse({ text, lang: langHeaders()["Accept-Language"] });
-  const res = await client.tts.$post({ json: input }, { init: { signal } });
-  if (!res.ok) return raiseApiError(res);
-  const bytes = await res.arrayBuffer();
-  const legacyCtor: unknown = Reflect.get(window, "webkitAudioContext");
-  const AudioContextCtor =
-    window.AudioContext ??
-    (typeof legacyCtor === "function" ? (legacyCtor as unknown as typeof AudioContext) : undefined);
+  const stream = await client.voice.tts(input, { signal });
+  const bytes = await new Response(stream).arrayBuffer();
+  const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
+  if (!AudioContextCtor) throw new Error("audio_unavailable");
   const context = new AudioContextCtor();
   const source = context.createBufferSource();
   const aborted = abortRace(signal);
@@ -417,528 +428,446 @@ type ScopedInviteInput =
   | { scope: "classroom" }
   | { scope: Exclude<ClassroomInviteScope, "classroom">; activityId: string };
 
-const classroom = client.classrooms[":id"];
-const calendarEvents = classroom["calendar-events"];
-const scopedInvite = client["classroom-invites"][":token"];
-
-function idempotencyHeaders(key: string) {
-  return { headers: { ...langHeaders(), "Idempotency-Key": key } };
-}
-
 const classroomApi = {
   async calendar(id: string, query: { from: string; to: string; cursor?: string }, signal: AbortSignal) {
-    return unwrap(await calendarEvents.$get({ param: { id }, query }, { init: { signal } }));
+    return unwrap(client.calendar.list({ id, ...query }, { signal }));
   },
-  async createCalendarEvent(id: string, json: InferRequestType<typeof calendarEvents.$post>["json"]) {
-    return unwrap(await calendarEvents.$post({ param: { id }, json }));
+  async createCalendarEvent(id: string, json: CalendarEventCreateInput) {
+    return unwrap(client.calendar.create({ id, ...json }));
   },
-  async updateCalendarEvent(
-    id: string,
-    eventId: string,
-    json: InferRequestType<(typeof calendarEvents)[":eventId"]["$patch"]>["json"],
-  ) {
-    return unwrap(await calendarEvents[":eventId"].$patch({ param: { id, eventId }, json }));
+  async updateCalendarEvent(id: string, eventId: string, json: CalendarEventUpdateInput) {
+    return unwrap(client.calendar.update({ id, eventId, ...json }));
   },
   async deleteCalendarEvent(id: string, eventId: string) {
-    await unwrap(await calendarEvents[":eventId"].$delete({ param: { id, eventId } }));
+    await unwrap(client.calendar.remove({ id, eventId }));
   },
   async announcements(id: string, cursor?: string) {
-    return unwrap(await classroom.announcements.$get({ param: { id }, query: { cursor } }));
+    return unwrap(client.community.announcements.list({ id, cursor }));
   },
   async publish(id: string, body: string, key: string) {
-    return unwrap(await classroom.announcements.$post({ param: { id }, json: { body } }, idempotencyHeaders(key)));
+    return unwrap(client.community.announcements.create({ id, body, requestKey: key }));
   },
   async deleteAnnouncement(id: string, itemId: string) {
-    await unwrap(await classroom.announcements[":itemId"].$delete({ param: { id, itemId } }));
+    await unwrap(client.community.announcements.remove({ id, itemId }));
   },
   async posts(id: string, cursor?: string) {
-    return unwrap(await classroom.posts.$get({ param: { id }, query: { cursor } }));
+    return unwrap(client.community.posts.list({ id, cursor }));
   },
   async post(id: string, body: string, key: string) {
-    return unwrap(await classroom.posts.$post({ param: { id }, json: { body } }, idempotencyHeaders(key)));
+    return unwrap(client.community.posts.create({ id, body, requestKey: key }));
   },
   async replies(id: string, postId: string, cursor?: string) {
-    return unwrap(await classroom.posts[":postId"].replies.$get({ param: { id, postId }, query: { cursor } }));
+    return unwrap(client.community.posts.replies.list({ id, postId, cursor }));
   },
   async reply(id: string, postId: string, body: string, key: string) {
-    return unwrap(
-      await classroom.posts[":postId"].replies.$post(
-        { param: { id, postId }, json: { body } },
-        idempotencyHeaders(key),
-      ),
-    );
+    return unwrap(client.community.posts.replies.create({ id, postId, body, requestKey: key }));
   },
   async deletePost(id: string, postId: string) {
-    await unwrap(await classroom.posts[":postId"].$delete({ param: { id, postId } }));
+    await unwrap(client.community.posts.remove({ id, postId }));
   },
   async members(id: string, cursor?: string) {
-    return unwrap(await classroom.members.$get({ param: { id }, query: { cursor } }));
+    return unwrap(client.community.members({ id, cursor }));
   },
   async removeMember(id: string, userId: string) {
-    await unwrap(await classroom.members[":userId"].$delete({ param: { id, userId } }));
+    await unwrap(client.community.removeMember({ id, userId }));
   },
   async activities(id: string, lang: Lang, cursor?: string) {
-    return unwrap(await classroom.activities.$get({ param: { id }, query: { cursor } }, languageOptions(lang)));
+    return unwrap(client.community.activities({ id, cursor }, { context: { lang } }));
   },
   async invites(id: string, cursor?: string) {
-    return unwrap(await classroom.invites.$get({ param: { id }, query: { cursor } }));
+    return unwrap(client.classroomInvites.list({ id, cursor }));
   },
   async createInvite(id: string, input: ScopedInviteInput) {
-    return unwrap(await classroom.invites.$post({ param: { id }, json: input }));
+    return unwrap(client.classroomInvites.create({ id, ...input }));
   },
   async revokeInvite(id: string, inviteId: string) {
-    await unwrap(await classroom.invites[":inviteId"].$delete({ param: { id, inviteId } }));
+    await unwrap(client.classroomInvites.revoke({ id, inviteId }));
   },
   async previewInvite(token: string, lang?: Lang) {
-    return unwrap(await scopedInvite.$get({ param: { token } }, languageOptions(lang)));
+    return unwrap(client.classroomInvites.preview({ token }, { context: { lang } }));
   },
   async acceptInvite(token: string, input: { name?: string; tosAccepted: boolean }) {
-    const joined = await unwrap(await scopedInvite.join.$post({ param: { token }, json: input }));
+    const joined = await unwrap(client.classroomInvites.join({ token, ...input }));
     if (joined.activityId) persistActivityId(joined.activityId);
     return joined;
   },
   async myReports(lang: Lang, cursor?: string) {
-    return unwrap(await client.me.reports.$get({ query: { cursor } }, languageOptions(lang)));
+    return unwrap(client.reports.mine({ cursor }, { context: { lang } }));
   },
 };
 
 export const httpApi: Api = {
   async config() {
-    return unwrap(await client.config.$get());
+    return unwrap(client.config.get());
   },
   classroom: classroomApi,
   async me() {
-    return unwrap(await client.me.$get());
+    return unwrap(client.me.get());
   },
   async login(email, password) {
-    const user = unwrap(await client.auth.login.$post({ json: LoginInputSchema.parse({ email, password }) }));
+    const user = await unwrap(client.auth.login(LoginInputSchema.parse({ email, password })));
     announceSession();
     return user;
   },
   async signup(input) {
-    const user = unwrap(await client.auth.signup.$post({ json: SignupInputSchema.parse(input) }));
+    const user = await unwrap(client.auth.signup(SignupInputSchema.parse(input)));
     announceSession();
     return user;
   },
   async logout() {
     await disconnectPreferences();
-    await unwrap(await client.auth.logout.$post());
+    await unwrap(client.auth.logout());
     clearLocalUserState();
     announceSession();
   },
   async requestPasswordReset(email) {
-    await unwrap(await client.auth.password.forgot.$post({ json: PasswordForgotInputSchema.parse({ email }) }));
+    await unwrap(client.auth.passwordForgot(PasswordForgotInputSchema.parse({ email })));
   },
   async resetPassword(token, password) {
-    await unwrap(await client.auth.password.reset.$post({ json: PasswordResetInputSchema.parse({ token, password }) }));
+    await unwrap(client.auth.passwordReset(PasswordResetInputSchema.parse({ token, password })));
   },
   async verifyEmail(token) {
-    await unwrap(await client.auth.email.verify.$post({ json: EmailVerifyInputSchema.parse({ token }) }));
+    await unwrap(client.auth.emailVerify(EmailVerifyInputSchema.parse({ token })));
   },
   async resendEmailVerification() {
-    await unwrap(await client.auth.email.verify.resend.$post({}));
+    await unwrap(client.auth.emailVerifyResend());
   },
   async authProviders() {
-    return unwrap(await client.auth.providers.$get());
+    return unwrap(client.auth.providers());
   },
   async identities() {
-    return unwrap(await client.me.identities.$get());
+    return unwrap(client.me.identities.get());
   },
   async meProfile() {
-    return ProfileSchema.parse(await unwrap(await client.me.profile.$get()));
+    return ProfileSchema.parse(await unwrap(client.me.profile()));
   },
   async preferences() {
-    const { preferences } = sanitizePreferences(await unwrap(await client.me.preferences.$get()));
+    const { preferences } = sanitizePreferences(await unwrap(client.me.preferences.get()));
     return preferences;
   },
   async updatePreferences(patch) {
     const { preferences } = sanitizePreferences(
-      await unwrap(
-        await client.me.preferences.$patch(
-          { json: PreferencesPatchSchema.parse(patch) },
-          { init: { keepalive: true } },
-        ),
-      ),
+      await unwrap(client.me.preferences.update(PreferencesPatchSchema.parse(patch))),
     );
     return preferences;
   },
   async updateMe(input) {
-    return ProfileSchema.parse(await unwrap(await client.me.$patch({ json: ProfileUpdateInputSchema.parse(input) })));
+    return ProfileSchema.parse(await unwrap(client.me.update(ProfileUpdateInputSchema.parse(input))));
   },
   async uploadAvatar(bytes) {
-    return unwrap(
-      await client.me.avatar.$post({}, { headers: { "Content-Type": "image/jpeg" }, init: { body: bytes } }),
-    );
+    return unwrap(client.me.avatar.upload(new File([bytes], "avatar.jpg", { type: "image/jpeg" })));
   },
   async deleteAvatar() {
-    await unwrap(await client.me.avatar.$delete());
+    await unwrap(client.me.avatar.remove());
   },
   async changePassword(input) {
-    await unwrap(await client.me.password.$post({ json: PasswordChangeInputSchema.parse(input) }));
+    await unwrap(client.me.password(PasswordChangeInputSchema.parse(input)));
   },
   async requestEmailChange(input) {
-    await unwrap(await client.me.email.change.$post({ json: EmailChangeInputSchema.parse(input) }));
+    await unwrap(client.me.emailChange(EmailChangeInputSchema.parse(input)));
   },
   async cancelEmailChange(input) {
-    await unwrap(await client.me.email.change.cancel.$post({ json: EmailChangeCancelInputSchema.parse(input) }));
+    await unwrap(client.me.emailChangeCancel(EmailChangeCancelInputSchema.parse(input)));
   },
   async verifyEmailChange(token) {
-    await unwrap(await client.auth.email.change.verify.$post({ json: EmailVerifyInputSchema.parse({ token }) }));
+    await unwrap(client.auth.emailChangeVerify(EmailVerifyInputSchema.parse({ token })));
   },
   async reauthWithPassword(password) {
-    return unwrap(await client.auth.reauth.password.$post({ json: ReauthPasswordInputSchema.parse({ password }) }));
+    return unwrap(client.auth.reauthPassword(ReauthPasswordInputSchema.parse({ password })));
   },
   async startOAuthReauth(provider, returnTo) {
-    return unwrap(
-      await client.auth.reauth.oauth[":provider"].start.$post({
-        param: { provider },
-        json: OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo }),
-      }),
-    );
+    const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
+    return unwrap(client.auth.reauthOauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }));
   },
   async startIdentityBind(provider, returnTo) {
+    const { returnTo: safeReturnTo } = OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo });
+    return unwrap(client.me.identities.oauthStart({ provider, ...(safeReturnTo ? { returnTo: safeReturnTo } : {}) }));
+  },
+  async bindEmail(input) {
+    return unwrap(client.me.identities.bindEmail(BindEmailInputSchema.parse(input)));
+  },
+  async unbindIdentity(method) {
+    await unwrap(client.me.identities.unbind({ method }));
+  },
+  async notifications() {
+    return unwrap(client.notifications.list());
+  },
+  async markNotificationsSeen() {
+    await unwrap(client.notifications.seen());
+  },
+  async adminOverview() {
+    return unwrap(client.platform.overview());
+  },
+  async adminActions(filters, cursor) {
     return unwrap(
-      await client.me.identities.oauth[":provider"].start.$post({
-        param: { provider },
-        json: OAuthStartInputSchema.parse(returnTo === undefined ? {} : { returnTo }),
+      client.platform.actions({
+        cursor,
+        since: filters?.since,
+        until: filters?.until,
+        target: filters?.target,
       }),
     );
   },
-  async bindEmail(input) {
-    return unwrap(await client.me.identities.email.$post({ json: BindEmailInputSchema.parse(input) }));
-  },
-  async unbindIdentity(method) {
-    await unwrap(await client.me.identities[":method"].$delete({ param: { method } }));
-  },
-  async notifications() {
-    return unwrap(await client.notifications.$get());
-  },
-  async markNotificationsSeen() {
-    await unwrap(await client.notifications.seen.$post());
-  },
-  async adminOverview() {
-    return unwrap(await client.admin.overview.$get());
-  },
-  async adminActions(filters, cursor) {
-    const query: { cursor?: string; since?: string; until?: string; target?: string } = {};
-    if (cursor !== undefined) query.cursor = String(cursor);
-    if (filters?.since !== undefined) query.since = filters.since;
-    if (filters?.until !== undefined) query.until = filters.until;
-    if (filters?.target !== undefined) query.target = filters.target;
-    return unwrap(await client.admin.actions.$get({ query }));
-  },
   async listAdminSystemTopics() {
-    return unwrap(await client.admin.topics.$get());
+    return unwrap(client.admin.topics.list());
   },
   async createAdminSystemTopic(input) {
-    return unwrap(await client.admin.topics.$post({ json: AdminSystemTopicInputSchema.parse(input) }));
+    return unwrap(client.admin.topics.create(AdminSystemTopicInputSchema.parse(input)));
   },
   async updateAdminSystemTopic(id, input) {
-    return unwrap(
-      await client.admin.topics[":id"].$patch({ param: { id }, json: AdminSystemTopicInputSchema.parse(input) }),
-    );
+    return unwrap(client.admin.topics.update({ id, ...AdminSystemTopicInputSchema.parse(input) }));
   },
   async deleteAdminSystemTopic(id) {
-    await unwrap(await client.admin.topics[":id"].$delete({ param: { id } }));
+    await unwrap(client.admin.topics.remove({ id }));
   },
   async retryAdminSystemTopic(id) {
-    return unwrap(await client.admin.topics[":id"].retry.$post({ param: { id } }));
+    return unwrap(client.admin.topics.retry({ id }));
   },
   async listAdminKeys() {
-    return unwrap(await client.admin.keys.$get());
+    return unwrap(client.platform.keys.list());
   },
   async createAdminKey(input) {
-    return unwrap(await client.admin.keys.$post({ json: AdminKeyCreateInputSchema.parse(input) }));
+    return unwrap(client.platform.keys.create(AdminKeyCreateInputSchema.parse(input)));
   },
   async updateAdminKey(id, input) {
-    return unwrap(await client.admin.keys[":id"].$put({ param: { id }, json: AdminKeyUpdateInputSchema.parse(input) }));
+    return unwrap(client.platform.keys.update({ id, ...AdminKeyUpdateInputSchema.parse(input) }));
   },
   async deleteAdminKey(id) {
-    await unwrap(await client.admin.keys[":id"].$delete({ param: { id } }));
+    await unwrap(client.platform.keys.remove({ id }));
   },
   async orderAdminKeys(keys) {
-    await unwrap(await client.admin.keys.order.$put({ json: { keys } }));
+    await unwrap(client.platform.keys.order({ keys }));
   },
   async orderAdminKeyModels(id, models) {
-    await unwrap(await client.admin.keys[":id"].models.order.$put({ param: { id }, json: { models } }));
+    await unwrap(client.platform.keys.modelsOrder({ id, models }));
   },
   async adminKeyProviderModels(provider) {
-    return unwrap(await client.admin.keys.providers[":provider"].models.$get({ param: { provider } }));
+    return unwrap(client.platform.keys.providerModels({ provider }));
   },
   async putAdminKeyModel(id, model, maxConcurrency) {
     return unwrap(
-      await client.admin.keys[":id"].models.$put({
-        param: { id },
-        json: maxConcurrency === undefined ? { model } : { model, maxConcurrency },
+      client.platform.keys.modelUpsert({
+        id,
+        model,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
       }),
     );
   },
   async deleteAdminKeyModel(id, model) {
-    await unwrap(
-      await client.admin.keys[":id"].models[":model"].$delete({
-        param: { id, model: encodeURIComponent(model) },
-      }),
-    );
+    await unwrap(client.platform.keys.modelRemove({ id, model }));
   },
   async approveAdminKeyZdr(id, input) {
-    return unwrap(await client.admin.keys[":id"].zdr.$post({ param: { id }, json: input }));
+    return unwrap(client.platform.keys.zdr({ id, ...input }));
   },
   async adminTeacherKeys() {
-    return unwrap(await client.admin["teacher-keys"].$get());
+    return unwrap(client.platform.teacherKeys.list());
   },
   async setAdminTeacherKeyDisabled(userId, provider, disabled) {
-    await unwrap(
-      await client.admin["teacher-keys"][":userId"][":provider"].$patch({
-        param: { userId, provider },
-        json: { disabled },
-      }),
-    );
+    await unwrap(client.platform.teacherKeys.setDisabled({ userId, provider, disabled }));
   },
   async adminPlatformChain() {
-    return unwrap(await client.admin["platform-chain"].$get());
+    return unwrap(client.platform.teacherKeys.platformChain());
   },
   async usageSeries(query) {
-    return unwrap(await client.settings.usage.series.$get({ query: { ...query } }));
+    return unwrap(client.settings.usage.series(query));
   },
   async usageBreakdown(query) {
-    return unwrap(await client.settings.usage.breakdown.$get({ query: { ...query } }));
+    return unwrap(client.settings.usage.breakdown(query));
   },
   async usageTotals(query) {
-    return unwrap(await client.settings.usage.totals.$get({ query: { ...query } }));
+    return unwrap(client.settings.usage.totals(query));
   },
   async usageDetail(query) {
-    const { limit, ...rest } = query;
-    return unwrap(
-      await client.settings.usage.detail.$get({
-        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
-      }),
-    );
+    return unwrap(client.settings.usage.detail(query));
   },
   async adminUsageSeries(query) {
-    return unwrap(await client.admin.usage.series.$get({ query: { ...query } }));
+    return unwrap(client.platform.usage.series(query));
   },
   async adminUsageBreakdown(query) {
-    return unwrap(await client.admin.usage.breakdown.$get({ query: { ...query } }));
+    return unwrap(client.platform.usage.breakdown(query));
   },
   async adminUsageTotals(query) {
-    return unwrap(await client.admin.usage.totals.$get({ query: { ...query } }));
+    return unwrap(client.platform.usage.totals(query));
   },
   async adminUsageDetail(query) {
-    const { limit, ...rest } = query;
-    return unwrap(
-      await client.admin.usage.detail.$get({
-        query: { ...rest, ...(limit === undefined ? {} : { limit: String(limit) }) },
-      }),
-    );
+    return unwrap(client.platform.usage.detail(query));
   },
   async postAdminNotification(input) {
-    return unwrap(await client.admin.notifications.$post({ json: NotificationInputSchema.parse(input) }));
+    return unwrap(client.notifications.adminCreate(NotificationInputSchema.parse(input)));
   },
   async joinByCode(code, lang) {
-    return unwrap(await client.join[":code"].$get({ param: { code } }, languageOptions(lang)));
+    return unwrap(client.join.info({ code }, { context: { lang } }));
   },
   async joinAsGuest(code, input) {
     const data = await unwrap(
-      await client.join.$post({
-        json: JoinInputSchema.parse({ code, name: input.name, tosAccepted: input.tosAccepted }),
-      }),
+      client.join.join(JoinInputSchema.parse({ code, name: input.name, tosAccepted: input.tosAccepted })),
     );
     persistActivityId(data.activityId);
     return data;
   },
   async createActivityInvite(activityId) {
-    return unwrap(await client.activities[":id"].invites.$post({ param: { id: activityId } }));
+    return unwrap(client.invites.create({ id: activityId }));
   },
   async inviteInfo(token, lang) {
-    return unwrap(await client.invites[":token"].$get({ param: { token } }, languageOptions(lang)));
+    return unwrap(client.invites.preview({ token }, { context: { lang } }));
   },
   async joinByInvite(token, input) {
-    const data = await unwrap(await client.invites[":token"].join.$post({ param: { token }, json: input }));
+    const data = await unwrap(client.invites.join({ token, ...input }));
     persistActivityId(data.activityId);
     return data;
   },
   async listTopics(lang) {
-    return unwrap(await client.topics.$get(undefined, languageOptions(lang)));
+    return unwrap(client.topics.list({}, { context: { lang } }));
   },
   async generateTopics(direction) {
     const input = GenerateTopicsInputSchema.parse({ direction });
-    return unwrap(await client.topics.generate.$post({ json: input }));
+    return unwrap(client.topics.generate(input));
   },
   async createTopic(input) {
-    return unwrap(await client.topics.$post({ json: TopicCreateInputSchema.parse(input) }));
+    return unwrapBody(client.topics.create(TopicCreateInputSchema.parse(input)));
   },
   async createClassroom(name) {
     const input = ClassroomCreateInputSchema.parse({ name });
-    return unwrap(await client.classrooms.$post({ json: input }));
+    return unwrap(client.classrooms.create(input));
   },
   async listClassrooms(lang) {
-    return unwrap(await client.classrooms.$get(undefined, languageOptions(lang)));
+    return unwrap(client.classrooms.list({}, { context: { lang } }));
   },
   async listClassroomTopics(classroomId, lang) {
-    return unwrap(await client.classrooms[":id"].topics.$get({ param: { id: classroomId } }, languageOptions(lang)));
+    return unwrap(client.classrooms.topics({ id: classroomId }, { context: { lang } }));
   },
   async createClassroomTopic(classroomId, input) {
-    return unwrap(
-      await client.classrooms[":id"].topics.$post({
-        param: { id: classroomId },
-        json: TopicCreateInputSchema.parse(input),
-      }),
-    );
+    return unwrapBody(client.classrooms.createTopic({ id: classroomId, ...TopicCreateInputSchema.parse(input) }));
   },
   async copyTopic(topicId, classroomId, override) {
-    return unwrap(
-      await client.topics[":id"].copy.$post({
-        param: { id: topicId },
-        json: TopicCopyInputSchema.parse({ classroomId, ...override }),
-      }),
-    );
+    return unwrapBody(client.topics.copy({ id: topicId, ...TopicCopyInputSchema.parse({ classroomId, ...override }) }));
   },
   async startActivity(classroomId, topicId, mode = "live", reportAxes, topicAxes, calendarEventId, axesLang) {
     const input = ActivityStartInputSchema.parse({ topicId, mode, reportAxes, topicAxes, calendarEventId, axesLang });
-    return unwrap(await client.classrooms[":id"].activities.$post({ param: { id: classroomId }, json: input }));
+    return unwrapBody(client.classrooms.startActivity({ id: classroomId, ...input }));
   },
   async listActivitySlots(activityId) {
-    return unwrap(await client.activities[":id"].slots.$get({ param: { id: activityId } }));
+    return unwrap(client.activity.slots({ id: activityId }));
   },
   async createActivitySlots(activityId, count) {
-    return unwrap(
-      await client.activities[":id"].slots.$post({
-        param: { id: activityId },
-        json: { count },
-      }),
-    );
+    return unwrap(client.activity.createSlots({ id: activityId, count }));
   },
   async stt(audio) {
     const file = audio instanceof File ? audio : new File([audio], "speech.webm", { type: audio.type });
-    const res = await client.stt.$post({ form: { audio: file } });
-    if (!res.ok) return raiseApiError(res);
-    return SttResultSchema.parse(await res.json()).text;
+    const result = await unwrap(client.voice.stt({ audio: file }));
+    return SttResultSchema.parse(result).text;
   },
   tts: playTts,
   async activityInfo(activityId, participantId, lang) {
-    return unwrap(
-      await client.activities[":id"].$get(
-        { param: { id: activityId }, query: { participantId } },
-        languageOptions(lang),
-      ),
-    );
+    return unwrap(client.activity.info({ id: activityId, participantId }, { context: { lang } }));
   },
   async activityLive(activityId, signal) {
-    const response = await client.activities[":id"].live.$get({ param: { id: activityId } }, { init: { signal } });
-    return ActivityLiveSchema.parse(await unwrap(response));
+    return ActivityLiveSchema.parse(await unwrap(client.activity.live({ id: activityId }, { signal })));
   },
   async finishActivity(activityId) {
-    await unwrap(await client.activities[":id"].finish.$post({ param: { id: activityId } }));
+    await unwrap(client.activity.finish({ id: activityId }));
   },
   async report(activityId, lang) {
     return ReportStatusResponseSchema.parse(
-      await unwrap(await client.activities[":id"].report.$get({ param: { id: activityId } }, languageOptions(lang))),
+      await unwrap(client.activity.report({ id: activityId }, { context: { lang } })),
     );
   },
   async setEngagementVisibility(activityId, visibility) {
     return unwrap(
-      await client.activities[":id"]["engagement-visibility"].$put({
-        param: { id: activityId },
-        json: EngagementVisibilitySchema.parse(visibility),
+      client.activity.setEngagementVisibility({
+        id: activityId,
+        ...EngagementVisibilitySchema.parse(visibility),
       }),
     );
   },
   async guestSoloSession() {
-    const data = await unwrap(await client.solo.guest.$get());
+    const data = await unwrap(client.solo.guest.get());
     return data === null ? null : GuestSoloSessionSchema.parse(data);
   },
   async startGuestSolo(input = {}) {
-    return GuestSoloSessionSchema.parse(
-      await unwrap(await client.solo.guest.$post({ json: GuestSoloStartInputSchema.parse(input) })),
-    );
+    return GuestSoloSessionSchema.parse(await unwrap(client.solo.guest.start(GuestSoloStartInputSchema.parse(input))));
   },
   async listSoloThreads() {
-    return unwrap(await client.solo.threads.$get());
+    return unwrap(client.solo.threads.list());
   },
   async getSoloThread(id) {
-    return unwrap(await client.solo.threads[":id"].$get({ param: { id } }));
+    return unwrap(client.solo.threads.find({ id }));
   },
   async createSoloThread(input) {
-    return unwrap(await client.solo.threads.$post({ json: SoloThreadCreateInputSchema.parse(input) }));
+    return unwrap(client.solo.threads.create(SoloThreadCreateInputSchema.parse(input)));
   },
   async updateSoloThread(id, input) {
-    return unwrap(
-      await client.solo.threads[":id"].$patch({ param: { id }, json: SoloThreadUpdateInputSchema.parse(input) }),
-    );
+    return unwrap(client.solo.threads.rename({ id, ...SoloThreadUpdateInputSchema.parse(input) }));
   },
   async deleteSoloThread(id) {
-    await unwrap(await client.solo.threads[":id"].$delete({ param: { id } }));
+    await unwrap(client.solo.threads.remove({ id }));
   },
   async lookupTerm(term) {
     const input = LookupInputSchema.parse({ term });
-    const data = await unwrap(await client.lookup.$post({ json: input }));
+    const data = await unwrap(client.lookup.explain(input));
     recordTerm(data.term);
     return data;
   },
   async listTeacherKeys() {
-    return unwrap(await client.settings.keys.$get());
+    return unwrap(client.teacherKeys.list());
   },
   async listKeyProviders() {
-    return unwrap(await client.settings.keys.providers.$get());
+    return unwrap(client.teacherKeys.providers());
   },
   async listKeyProviderModels(provider) {
-    return unwrap(await client.settings.keys.providers[":provider"].models.$get({ param: { provider } }));
+    return unwrap(client.teacherKeys.providerModels({ provider }));
   },
   async putTeacherKey(provider, key, maxConcurrency) {
     return unwrap(
-      await client.settings.keys[":provider"].$put({
-        param: { provider },
-        json: maxConcurrency === undefined ? { key } : { key, maxConcurrency },
+      client.teacherKeys.upsert({
+        provider,
+        key,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
       }),
     );
   },
   async putTeacherKeyProviderLimit(provider, maxConcurrency) {
-    return unwrap(await client.settings.keys[":provider"].$put({ param: { provider }, json: { maxConcurrency } }));
+    return unwrap(client.teacherKeys.upsert({ provider, maxConcurrency }));
   },
   async putTeacherKeyMonthlyQuota(provider, monthlyQuotaUsd) {
-    return unwrap(await client.settings.keys[":provider"].$put({ param: { provider }, json: { monthlyQuotaUsd } }));
+    return unwrap(client.teacherKeys.upsert({ provider, monthlyQuotaUsd }));
   },
   async putTeacherKeyModel(provider, model, maxConcurrency) {
     return unwrap(
-      await client.settings.keys[":provider"].models.$put({
-        param: { provider },
-        json: maxConcurrency === undefined ? { model } : { model, maxConcurrency },
+      client.teacherKeys.modelUpsert({
+        provider,
+        model,
+        ...(maxConcurrency === undefined ? {} : { maxConcurrency }),
       }),
     );
   },
   async deleteTeacherKeyModel(provider, model) {
-    await unwrap(
-      await client.settings.keys[":provider"].models[":model"].$delete({
-        param: { provider, model: encodeURIComponent(model) },
-      }),
-    );
+    await unwrap(client.teacherKeys.modelRemove({ provider, model }));
   },
   async orderTeacherKeyModels(provider, models) {
-    await unwrap(await client.settings.keys[":provider"].models.order.$put({ param: { provider }, json: { models } }));
+    await unwrap(client.teacherKeys.providerModelsOrder({ provider, models }));
   },
   async deleteTeacherKey(provider) {
-    await unwrap(await client.settings.keys[":provider"].$delete({ param: { provider } }));
+    await unwrap(client.teacherKeys.remove({ provider }));
   },
   async orderTeacherKeys(providers) {
-    await unwrap(await client.settings.keys.order.$put({ json: { providers } }));
+    await unwrap(client.teacherKeys.order({ providers }));
   },
   async devAccounts() {
-    return unwrap(await client.dev.accounts.$get());
+    return unwrap(client.dev.accounts());
   },
   async devLogin(email) {
-    const user = await unwrap(await client.dev.login.$post({ json: DevLoginInputSchema.parse({ email }) }));
+    const user = await unwrap(client.dev.login(DevLoginInputSchema.parse({ email })));
     announceSession();
     return user;
   },
   async listAdminUsers() {
-    return unwrap(await client.admin.users.$get());
+    return unwrap(client.platform.users.list());
   },
   async createAdminUser(input) {
-    return unwrap(await client.admin.users.$post({ json: AdminUserCreateInputSchema.parse(input) }));
+    return unwrap(client.platform.users.create(AdminUserCreateInputSchema.parse(input)));
   },
   async updateAdminUser(id, input) {
-    return unwrap(
-      await client.admin.users[":id"].$patch({ param: { id }, json: AdminUserUpdateInputSchema.parse(input) }),
-    );
+    return unwrap(client.platform.users.update({ id, ...AdminUserUpdateInputSchema.parse(input) }));
   },
 };
