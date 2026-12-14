@@ -4,6 +4,7 @@ import type { TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { Card, cn, ConfirmDialog, POPUP_SURFACE, Truncate } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useT } from "@/i18n";
@@ -186,7 +187,7 @@ function ProviderSheet({
       await client.teacherKeys.upsert({ provider: picked, key });
       onSaved(picked);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(apiErrorMessage(t, err));
     } finally {
       setBusy(false);
     }
@@ -464,7 +465,7 @@ function ProviderEditor({
       await action();
       await refresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : String(err));
+      onError(apiErrorMessage(t, err));
     }
   };
 
