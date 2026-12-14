@@ -1,0 +1,53 @@
+import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
+import type { ThinkingLevel } from "@earendil-works/pi-ai";
+
+export interface EvalTarget {
+  readonly providerId: string;
+  readonly modelId: string;
+  readonly apiKey: string;
+  readonly efforts: readonly ThinkingLevel[];
+  readonly repeats: number;
+  readonly suites: readonly string[];
+  readonly judgeEffort: ThinkingLevel;
+}
+
+const KNOWN_EFFORTS: readonly ThinkingLevel[] = ["low", "medium", "high", "max"];
+
+function effortListOf(raw: string | undefined): ThinkingLevel[] {
+  const known = new Set<string>(KNOWN_EFFORTS);
+  const efforts = (raw ?? "low,high")
+    .split(",")
+    .map((effort) => effort.trim())
+    .filter((effort): effort is ThinkingLevel => known.has(effort));
+  return efforts.length > 0 ? efforts : ["low", "high"];
+}
+
+function integerOf(raw: string | undefined, fallback: number): number {
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export function targetFromEnv(env: Record<string, string | undefined> = process.env): EvalTarget | null {
+  const apiKey = env.EVAL_API_KEY;
+  if (!apiKey?.trim()) return null;
+  const providerId = env.EVAL_PROVIDER?.trim() || "zai";
+  const provider = builtinProviders().find((candidate) => candidate.id === providerId);
+  if (!provider) throw new Error(`unknown EVAL_PROVIDER ${providerId}`);
+  const modelId = env.EVAL_MODEL?.trim() || "glm-5.3-flash";
+  if (!provider.getModels().some((model) => model.id === modelId)) {
+    throw new Error(`provider ${providerId} does not list model ${modelId}`);
+  }
+  return {
+    providerId,
+    modelId,
+    apiKey: apiKey.trim(),
+    efforts: effortListOf(env.EVAL_EFFORTS),
+    repeats: integerOf(env.EVAL_REPEATS, 3),
+    suites: (env.EVAL_SUITES?.trim() || "report,socrates").split(",").map((suite) => suite.trim()),
+    judgeEffort: effortListOf(env.EVAL_JUDGE_EFFORT)[0] ?? "high",
+  };
+}
+
+export function variantLabelOf(target: EvalTarget, effort: ThinkingLevel): string {
+  return `${target.modelId}@${effort}`;
+}

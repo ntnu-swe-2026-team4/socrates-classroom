@@ -62,6 +62,7 @@ const CONFIG = {
   "report": {
     "studentAttempts": 2,
     "classAttempts": 2,
+    "repairRounds": 1,
     "alarmAttempts": 3,
     "alarmBackoffMs": 4000,
     "alarmTimeoutMs": 300000,

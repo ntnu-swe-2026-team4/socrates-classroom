@@ -12,7 +12,7 @@ This root file holds workspace routing, global commands, and the Rule → Enforc
 | `apps/server`     | Thin Worker composition root, DO + Workflow exports, D1 migrations, `providers.config.yaml`, integration tests                                                                                                       | `apps/server/AGENTS.md` |
 | `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                                                                                                    | `packages/AGENTS.md`    |
 | `docs/`           | Changelog pipeline only: `docs/changelog.md` + fragments in `docs/changelog.d/` (released by `pnpm changelog:release`)                                                                                               | —                       |
-| `.agents/skills/` | Agent skills: third-party vendored skills + repo-local runbooks (`pi-durable`, `providers`, `accounts`, `dev-deploy`, `scale-design`, `web-assets`, `org-board`, `verify-report-lifecycle`, `verify-routing-ledger`) | —                       |
+| `.agents/skills/` | Agent skills: third-party vendored skills + repo-local runbooks (`pi-durable`, `providers`, `accounts`, `dev-deploy`, `scale-design`, `web-assets`, `llm-evals`, `org-board`, `verify-report-lifecycle`, `verify-routing-ledger`) | —                       |
 
 ## Global commands
 

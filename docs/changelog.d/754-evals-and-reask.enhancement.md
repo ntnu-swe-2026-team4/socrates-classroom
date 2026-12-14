@@ -1,0 +1,1 @@
+- 報告生成的 schema／內容驗證失敗改為帶欄位路徑的 re-ask：同一呼叫內以驗證失敗欄位（dotted path 與訊息）追問模型修正，輪數由 `report.repairRounds`（預設 1）控制，失敗診斷記錄 `issuePaths`（不含學生原文）；新增手動 LLM eval suite（fixed cases + blind judging，方法與執行見 `.agents/skills/llm-evals` skill）(#754)

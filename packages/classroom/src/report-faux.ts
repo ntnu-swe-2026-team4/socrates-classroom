@@ -44,8 +44,8 @@ function textOf(content: string | readonly unknown[]): string {
 }
 
 export function fauxReportScript(context: TranscriptContext): AssistantMessage {
-  const last = context.messages.filter((message) => message.role !== "system").at(-1);
-  const prompt = last?.role === "user" ? textOf(last.content) : "";
+  const users = context.messages.filter((message) => message.role === "user");
+  const prompt = textOf(users[0]?.content ?? "");
   const offered = context.messages.flatMap((message) =>
     message.role === "system" ? (message.toolsAdded ?? []).map((tool) => tool.name) : [],
   );
