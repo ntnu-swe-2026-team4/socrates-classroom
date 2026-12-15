@@ -1,6 +1,5 @@
 import { fail, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import {
   activityAccess,
@@ -59,7 +58,6 @@ export function registerInvites(implementer: ClassroomImplementer) {
 
   const preview = implementer.invites.preview.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-preview", 60);
     const { invite, activity, classroom } = await resolveInvite(ports.db, input.token);
     const base = {
       token: invite.token,
@@ -77,7 +75,6 @@ export function registerInvites(implementer: ClassroomImplementer) {
     const sink = headersCookieSink(context.resHeaders);
     const { token, ...parsed } = input;
     if (parsed.tosAccepted !== true) fail(422, "tos_required");
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-join", 30);
     const { activity } = await resolveInvite(ports.db, token);
     if (activity.finished_at) fail(409, "activity_finished");
 

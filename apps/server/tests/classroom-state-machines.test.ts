@@ -35,6 +35,7 @@ import {
   cookieOf,
   dbThatFinishesBeforeParticipantInsert,
   dbThatResetsBeforeReportWrite,
+  fakeEnv,
   field,
   joinGuest,
   rows,
@@ -289,6 +290,23 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     const config = reportStepConfig();
     expect(config.retries?.limit).toBe(0);
     expect(config.timeout).toBeGreaterThan(gatewayConfig.report.stepTimeoutMs + gatewayConfig.report.cleanupGraceMs);
+  });
+
+  it("rolls a begun report out of pending when REPORT_WORKFLOW.create throws (never stuck pending)", async () => {
+    const created = await classroomWithActivity(teacherCookie, "建立失敗班");
+    const failingEnv = fakeEnv({
+      DB: env.DB,
+      REPORT_WORKFLOW: {
+        create: async (): Promise<unknown> => {
+          throw new Error("workflow_create_unavailable");
+        },
+      },
+    });
+    await expect(startReport(failingEnv, { activityId: created.activityId })).rejects.toThrow(
+      "workflow_create_unavailable",
+    );
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
+    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
   });
 
   it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {

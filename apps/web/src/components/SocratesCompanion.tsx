@@ -243,7 +243,10 @@ function CompanionBody({ dock }: { dock: DockRect }) {
       const scene = createSocratesScene(canvas, stage, {
         mini: true,
         onReady: () => setModelState("ready"),
-        onError: () => setModelState("error"),
+        onError: () => {
+          canvas.remove();
+          setModelState("error");
+        },
       });
       detach = attachScene(scene);
       dispose = () => scene.dispose();

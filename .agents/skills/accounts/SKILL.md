@@ -1,0 +1,38 @@
+---
+name: accounts
+description: >-
+  Account & permission model for Socrates Classroom: Discord-style no-mode
+  relationship model (user/teacher/student/guest), guest lifecycle and BYOK
+  guardrail, email-verification gates, session revocation, and third-party SSO
+  (Google/Facebook) setup. Use when touching auth, identities, sessions,
+  invitations, guests, or OAuth providers.
+---
+
+# Accounts & permissions
+
+Code SSOTs: `packages/auth/src/orpc/*` (handlers), `packages/lib/src/session.ts` (HMAC cookie + PBKDF2), `packages/lib/src/principal.ts` (edge↔DO identity contract), `packages/contract` schemas (authorization shapes). API shapes live in the generated specs (`packages/contract/specs/openapi.json`); authorization semantics live in the handlers. SSO console setup: [`./references/sso.md`](./references/sso.md).
+
+## Relationship model (Discord-style, no modes)
+
+- The server records **no teacher/student mode**. Any signed-in `user` who creates a classroom is that classroom's `teacher` (`classrooms.teacher_id`); `student` is a relationship created by classroom invitation (`members`); `guest` is an activity-scoped participant (`activity_participants`, from activity invite links, session dies with the activity). Front-end "teacher/student view" is a client-side navigation preference (`localStorage`) with zero authorization meaning.
+- `admin` is a seeded account flag (`is_admin`); the API cannot grant it. It only unlocks `/admin/*` account-level operations.
+- One user can be student in many classrooms and teacher of many classrooms simultaneously. Removing a member deletes only the `members` row; the account, other classrooms, posts, and past `activity_participants` remain, but classroom-derived access is revoked.
+- Personal reports authorize by the participant's account; class reports by `classrooms.teacher_id`.
+- Test-mode activities (`activities.mode='test'`, teacher slots) are invisible to students; the retired per-classroom preview account (#169) must not return.
+
+## Guest lifecycle & cost guardrail
+
+- Guests need no account: one-click solo trial (`socrates_guest` cookie, 24 h, no `users` row) or activity participation (`socrates_participant` cookie, dies with the activity). Guests never reclaim history; becoming a member goes through the classroom-invite signup window (`POST /api/auth/register`). Signed-in users joining via activity invite get `kind='guest'` + recorded `user_id`; later classroom joining upgrades via `ensureParticipant`.
+- **Guest BYOK guardrail (#743)**: all guest traffic — solo trial and `kind='guest'` participants — MUST NOT consume any `teacher_keys`/`admin_keys`; the gateway MUST scope to `platform:<trafficClass>` only (mock in test env).
+
+## Email verification & login-method gates
+
+`users.email_verified_at` means "this email is verified by the account owner". Gate semantics live in `packages/auth/src/orpc/handlers.ts` / the session layer:
+
+- **Account-level hard gate (#437)**: an account MUST have at least one verified method (any `user_identities`, or `email_verified_at IS NOT NULL`). Unverified email-only accounts get a session (for resend/logout) but every other REST API answers `403 email_unverified` and WebSocket upgrades are refused.
+- **Method-level gate**: an unverified email+password MUST NOT authenticate. If the account has SSO bound and `email_verified_at IS NULL`, login returns `403 email_unverified` (no session).
+- **Unbind protection**: removing a login method requires re-auth and MUST leave at least one verified method (`409 last_verified_method`); unbind/password change bumps `session_version` (other devices log out).
+- **Stale takeover**: email-only accounts unverified for `EMAIL_VERIFY_TTL_HOURS` (24 h) count as unproven; the address can be re-registered by someone else (bumping `session_version`). Verified addresses never apply.
+- **Email change**: single `pending_email` column (partial UNIQUE) + 30-minute occupancy window; verify the new address first, then atomically switch. No `session_version` bump. The window uses one cutoff (`EMAIL_CHANGE_TTL_MINUTES`): expired pendings display as none and cannot promote, regardless of token TTL.
+- **Purpose-separated tokens**: verification, password reset, and email-change-cancel letters share the token machinery but use distinct purpose keys (`email_verify`, `email_change_verify`, `password_reset`, `email_change_cancel`); TTLs come from `ACCOUNT_TOKEN_TTL_MS` in `packages/lib` (issue and verification capped by the same source).
+- **Revocation is push-based**: `revokeUserSessions(env, userId)` fans out to Chat/SoloChat/ClassroomEvents disconnect RPCs; every new production revocation site MUST call that port (`apps/server/src/revocation.ts`).
