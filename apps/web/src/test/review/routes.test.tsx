@@ -909,7 +909,7 @@ test("#572 explains a classroom ban when a student tries to rejoin by code", asy
     expect(await screen.findByText(/You'll join as/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Start the dialogue" }));
-    expect(await screen.findByText(/you can still read your past conversations and reports/i)).toBeTruthy();
+    expect(await screen.findByText(/your personal reports remain available.+while you are a member/i)).toBeTruthy();
   } finally {
     dispose();
     vi.unstubAllGlobals();

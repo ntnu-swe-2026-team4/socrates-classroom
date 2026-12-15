@@ -255,11 +255,12 @@ const messages = {
     mute_until: "禁言至",
     mute_reason: "原因",
     mute_create: "暫時禁言",
-    classroom_banned: "你已無法在此教室互動或重新加入，仍可閱讀過去的對話與報告。",
+    classroom_banned: "封禁期間無法在此教室互動或重新加入。你仍可查看個人報告。若仍是班級成員，也可以閱讀過去的對話。",
     ban_create: "封禁",
     ban_create_named: "在此教室封禁 {name}",
     ban_confirm: "確認封禁",
-    ban_scope: "封禁後，此帳號無法在「{classroom}」互動或重新加入，仍可閱讀過去的對話與報告。解除後才能恢復互動。",
+    ban_scope:
+      "封禁後，此帳號無法在「{classroom}」互動或重新加入，仍是成員時可閱讀自己的舊對話與報告。退出或被移除後，僅保留個人報告的閱讀權限。",
     ban_lift: "解除封禁",
     ban_lift_named: "解除 {name} 的教室封禁",
     ban_lift_scope: "解除後，此帳號可以重新加入「{classroom}」並參與互動。原有的暫時禁言仍然有效。",
@@ -1004,7 +1005,8 @@ const messages = {
     room_members_remove_body: "對方將無法再看到這間教室，已發表的討論會保留。",
     room_leave: "退出教室",
     room_leave_title: "確定要退出這間教室嗎？",
-    room_leave_body: "退出後需要邀請碼才能再次加入，你發表過的討論會保留。",
+    room_leave_body:
+      "退出後將無法查看教室和過去的對話。你的個人報告仍可查看，發表過的討論也會保留。再次加入需要邀請，封禁期間無法重新加入。",
     join_choose: "要用哪個身分加入這間教室？",
     join_option_account: "使用我的帳號",
     join_option_account_hint: "登入或註冊（Email 或 Google），紀錄跟著帳號走",
@@ -1328,12 +1330,12 @@ const messages = {
     mute_reason: "Reason",
     mute_create: "Temporarily mute",
     classroom_banned:
-      "You can no longer interact or rejoin this classroom. You can still read your past conversations and reports.",
+      "You cannot participate in or rejoin this classroom while banned. Your personal reports remain available. You can read past conversations while you are a member.",
     ban_create: "Ban",
     ban_create_named: "Ban {name} from this classroom",
     ban_confirm: "Confirm ban",
     ban_scope:
-      "Until you lift this ban, this account cannot interact in or rejoin {classroom}. They can still read their past conversations and reports.",
+      "Until you lift this ban, this account cannot interact in or rejoin {classroom}. Members can still read their own past conversations and reports. If they leave or are removed, they keep their personal reports only.",
     ban_lift: "Lift ban",
     ban_lift_named: "Lift classroom ban for {name}",
     ban_lift_scope:
@@ -2134,7 +2136,8 @@ const messages = {
     room_members_remove_body: "They will lose access to this classroom. Their posts stay.",
     room_leave: "Leave classroom",
     room_leave_title: "Leave this classroom?",
-    room_leave_body: "You'll need an invite code to rejoin. Your posts stay.",
+    room_leave_body:
+      "You will lose access to this classroom and its conversations. Your personal reports remain available and your posts stay. You need an invitation to return and cannot rejoin while banned.",
     join_choose: "How do you want to join this classroom?",
     join_option_account: "Use my account",
     join_option_account_hint: "Sign in or register (email or Google) — your history stays with your account",
@@ -2471,12 +2474,12 @@ const messages = {
     mute_reason: "Motivo",
     mute_create: "Silenciar temporalmente",
     classroom_banned:
-      "Ya no puedes participar en esta clase ni volver a unirte. Puedes seguir leyendo tus conversaciones e informes anteriores.",
+      "Mientras dure el bloqueo, no puedes participar en esta clase ni volver a unirte. Puedes seguir viendo tus informes personales y, si aún eres miembro, tus conversaciones anteriores.",
     ban_create: "Bloquear",
     ban_create_named: "Bloquear a {name} en esta clase",
     ban_confirm: "Confirmar bloqueo",
     ban_scope:
-      "Hasta que quites el bloqueo, esta cuenta no podrá participar en {classroom} ni volver a unirse. Podrá seguir leyendo sus conversaciones e informes anteriores.",
+      "Hasta que quites el bloqueo, esta cuenta no podrá participar en {classroom} ni volver a unirse. Mientras siga en la clase, podrá consultar sus conversaciones e informes anteriores. Si sale o se le retira de la clase, solo conservará el acceso a sus informes personales.",
     ban_lift: "Desbloquear",
     ban_lift_named: "Desbloquear a {name} en esta clase",
     ban_lift_scope:
@@ -3282,7 +3285,8 @@ const messages = {
     room_members_remove_body: "Perderá el acceso a esta aula. Sus publicaciones se conservan.",
     room_leave: "Salir del aula",
     room_leave_title: "¿Salir de esta aula?",
-    room_leave_body: "Necesitarás un código de invitación para volver a unirte. Tus publicaciones se conservan.",
+    room_leave_body:
+      "Perderás el acceso a la clase y a sus conversaciones. Podrás seguir viendo tus informes personales y tus publicaciones se conservarán. Para volver necesitas una invitación y no puedes hacerlo mientras dure un bloqueo.",
     join_choose: "¿Cómo quieres unirte a esta aula?",
     join_option_account: "Usar mi cuenta",
     join_option_account_hint: "Inicia sesión o regístrate (correo o Google); tu historial queda en tu cuenta",

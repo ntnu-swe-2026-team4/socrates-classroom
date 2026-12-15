@@ -347,7 +347,7 @@ interface User {
 
 `ClassroomMute` 包含 `id`、`classroomId`、`userId`、`createdBy`、`reason`、`createdAt`、`expiresAt`、`revokedAt`、`revokedBy` 及 `status`（`active`、`expired`、`revoked`）。處置紀錄保存操作資訊，排除對話原文。到期不需額外寫入。有效性以 D1 紀錄判定，`submit`（含 BTW side session）與建立 BTW fork 的每次呼叫都檢查，涵蓋已連線的 WebSocket。受限時 error code 為 `ClassroomMuted`，`error.message` 為到期時間（UTC ISO 8601）。
 
-`ClassroomBan` 沒有 `expiresAt`，狀態為 `active` 或 `revoked`，其餘欄位與 `ClassroomMute` 相同。封禁不刪除成員資格，解除前即使退出也不可透過六碼或邀請連結再加入。討論區寫入、加入及建立新參與紀錄時回 403 `classroom_banned`。WebSocket 新互動回 `ClassroomBanned`。原本有權閱讀的歷史對話與本人報告仍可讀取。解除封禁後，尚未到期的禁言仍有效。處置僅在該班級生效。
+`ClassroomBan` 沒有 `expiresAt`，狀態為 `active` 或 `revoked`，其餘欄位與 `ClassroomMute` 相同。封禁不刪除成員資格，解除前即使退出也不可透過六碼或邀請連結再加入。討論區寫入、加入及建立新參與紀錄時回 403 `classroom_banned`。WebSocket 新互動回 `ClassroomBanned`。封禁期間仍可讀取原本有權閱讀的歷史對話與本人報告。若另行退出或遭移除，將失去班級與對話存取權，本人報告仍可讀取。解除封禁後，尚未到期的禁言仍有效。處置僅在該班級生效。
 
 ## 5. 對話（WebSocket，核心；R7）
 

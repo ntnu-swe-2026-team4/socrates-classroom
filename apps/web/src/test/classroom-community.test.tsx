@@ -305,6 +305,19 @@ test("#486: any reply can be answered from inside its thread, carrying an @menti
   await waitFor(() => expect(sent).toEqual(["@Mei Lin Because trust matters", "A plain reply"]));
 });
 
+test("#572: leaving ends conversation access, keeps personal reports and does not lift a ban", async () => {
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname.endsWith("/members")) {
+      return Response.json({ ...page([]), teacher: { id: "teacher", name: "Socrates" } });
+    }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Leave classroom" }));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog.textContent).toContain("lose access to this classroom and its conversations");
+  expect(dialog.textContent).toContain("Your personal reports remain available");
+  expect(dialog.textContent).toContain("cannot rejoin while banned");
+});
+
 test("#572: a student blocked from posting sees the classroom ban message and keeps the draft", async () => {
   mount("/classrooms/room?tab=board", (url, init) => {
     if (!url.pathname.endsWith("/posts")) return undefined;
@@ -317,7 +330,7 @@ test("#572: a student blocked from posting sees the classroom ban message and ke
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Keep this draft" } });
   fireEvent.click(screen.getByRole("button", { name: "Post" }));
   expect((await screen.findByRole("alert")).textContent).toContain(
-    "You can no longer interact or rejoin this classroom. You can still read your past conversations and reports.",
+    "You cannot participate in or rejoin this classroom while banned. Your personal reports remain available. You can read past conversations while you are a member.",
   );
   expect(screen.getByDisplayValue("Keep this draft")).toBeTruthy();
 });

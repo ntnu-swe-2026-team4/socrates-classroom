@@ -66,6 +66,19 @@ it("#572 blocks new classroom discussion and replies while preserving existing c
   expect((await request(replies, cookie, "POST", { body: "After moderation" })).status).toBe(201);
 });
 
+it("#572 does not lift a classroom ban when the student leaves voluntarily", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Voluntary exit", topicId);
+  const { cookie, userId } = await registerStudent(code, "Leaving student");
+  const revoke = await ban(classroomId, userId);
+  const members = `/classrooms/${classroomId}/members`;
+  expect((await request(`${members}/${userId}`, cookie, "DELETE")).status).toBe(204);
+  expect((await request(members, cookie)).status).toBe(403);
+  const join = () => request("/join", cookie, "POST", { code, tosAccepted: true });
+  await expectBanned(await join());
+  expect((await request(revoke, owner, "POST")).status).toBe(200);
+  expect((await join()).status).toBe(200);
+});
+
 it("#572 rejects code and invite re-entry in the banned classroom only, even after membership removal", async () => {
   const { classroomId, code, activityId } = await classroomWithActivity(owner, "Restricted", topicId);
   const other = await classroomWithActivity(owner, "Other classroom", topicId);
