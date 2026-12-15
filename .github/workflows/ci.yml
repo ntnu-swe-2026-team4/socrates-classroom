@@ -34,27 +34,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       server: ${{ steps.filter.outputs.server }}
+      web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - name: Server integration is skipped only for frontend/docs-only PR changes
+      - name: Map changed paths onto CI areas with fail-safe defaults
         id: filter
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ inputs.force }}" = "true" ]; then
-            echo "server=true" >> "$GITHUB_OUTPUT"
-            echo "server-integration forced: event=${{ github.event_name }} force=${{ inputs.force }}" >&2
-            exit 0
-          fi
-          BASE="origin/${{ github.base_ref }}"
-          CHANGED="$(git diff --name-only "$BASE...${{ github.sha }}" 2>/dev/null || echo FORCE_RUN)"
-          echo "Changed paths:"; echo "$CHANGED"
-          if [ "$CHANGED" != "FORCE_RUN" ] && [ -n "$CHANGED" ] && ! echo "$CHANGED" | grep -qvE '^(apps/web/|docs/|README\.md)'; then
-            echo "server=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "server=true" >> "$GITHUB_OUTPUT"
-          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_INPUT: ${{ inputs.force }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_SHA: ${{ github.sha }}
+        run: bash scripts/ci-detect.sh
 
   static:
     name: Static checks
@@ -135,6 +129,8 @@ jobs:
     name: Web
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -202,6 +198,8 @@ jobs:
     name: Web e2e (Playwright) shard ${{ matrix.shard }} of 4
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: detect
+    if: needs.detect.outputs.e2e == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -276,22 +274,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All gates green; skipped server-integration counts as pass
+      - name: All gates green; docs-only PRs may skip web, e2e, and server-integration
         run: |
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
           echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"
           echo "server-integration=${{ needs.server-integration.result }} e2e=${{ needs.e2e.result }}"
           echo "formal=${{ needs.formal.result }}"
-          if [ "${{ needs.detect.result }}" != "success" ] || \
-            [ "${{ needs.static.result }}" != "success" ] || \
-            [ "${{ needs.packages-unit.result }}" != "success" ] || \
-            [ "${{ needs.web.result }}" != "success" ] || \
-            [ "${{ needs.e2e.result }}" != "success" ] || \
-            [ "${{ needs.formal.result }}" != "success" ]; then
-            echo "::error::a required gate failed"
+          fail_gate() {
+            echo "::error::$1 gate failed"
             exit 1
-          fi
+          }
+          [ "${{ needs.detect.result }}" = "success" ] || fail_gate detect
+          [ "${{ needs.static.result }}" = "success" ] || fail_gate static
+          [ "${{ needs.packages-unit.result }}" = "success" ] || fail_gate packages-unit
+          [ "${{ needs.formal.result }}" = "success" ] || fail_gate formal
+          case "${{ needs.web.result }}" in
+            success | skipped) ;;
+            *) fail_gate web ;;
+          esac
+          case "${{ needs.e2e.result }}" in
+            success | skipped) ;;
+            *) fail_gate e2e ;;
+          esac
           case "${{ needs.server-integration.result }}" in
-            success | skipped) exit 0 ;;
-            *) echo "::error::server-integration failed"; exit 1 ;;
+            success | skipped) ;;
+            *) fail_gate server-integration ;;
           esac
