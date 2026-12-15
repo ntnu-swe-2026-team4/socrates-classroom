@@ -598,6 +598,9 @@ export function positionsOf(classReport: ClassReport | null, pseudonym: string):
   return positions;
 }
 
+export const JUDGMENT_KINDS = ["analyses", "indicators", "engagement"] as const;
+export type JudgmentKind = (typeof JUDGMENT_KINDS)[number];
+
 export interface PersistedJudgments {
   analyses: Record<string, StudentAnalysis | null>;
   indicators: Record<string, ThinkingIndicators | null>;
@@ -606,6 +609,10 @@ export interface PersistedJudgments {
 
 export function emptyJudgments(): PersistedJudgments {
   return { analyses: {}, indicators: {}, engagement: {} };
+}
+
+export function judgedCountOf(judgments: PersistedJudgments): number {
+  return JUDGMENT_KINDS.reduce((count, kind) => count + Object.keys(judgments[kind]).length, 0);
 }
 
 export function studentsPayloadOf(

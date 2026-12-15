@@ -6,17 +6,20 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
 import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
-import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
+import { completeReport, failPendingReport, markReportGenerating, advanceReportProgress } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
 import { ReportExecution, ReportTimeoutError, reportTimeoutCode } from "./report-execution";
 import {
   type PersistedJudgments,
   type RawTranscript,
   type ReportPipelineDeps,
+  JUDGMENT_KINDS,
+  type JudgmentKind,
   assignPseudonyms,
   collectTranscripts,
   emptyClassReportOf,
   emptyJudgments,
+  judgedCountOf,
   judgeBatch,
   loadActivityContext,
   openClassReportOf,
@@ -29,11 +32,11 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-export function reportStepConfig(kind: "generation" | "finalize" = "generation"): WorkflowStepConfig {
+export function reportStepConfig(kind: "generation" | "progress" | "finalize" = "generation"): WorkflowStepConfig {
   const { report } = gatewayConfig;
   return {
     retries: {
-      limit: kind === "generation" ? 0 : report.alarmAttempts - 1,
+      limit: kind === "finalize" ? report.alarmAttempts - 1 : 0,
       delay: report.alarmBackoffMs,
       backoff: "linear",
     },
@@ -47,6 +50,7 @@ const REPORT_STAGES = [
   "load-context",
   "transcripts",
   "pseudonyms",
+  "progress",
   "analyses",
   "indicators",
   "engagement",
@@ -130,43 +134,56 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         indicators: () => studentIndicatorsOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
         engagement: () => studentEngagementOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
       });
+      const totalUnits = roster.length * JUDGMENT_KINDS.length + 1;
+      const judgeKind = async <T>(
+        kind: JudgmentKind,
+        target: Record<string, T | null>,
+        judge: (transcript: string, spoken: number, participantId: string, signal: AbortSignal) => Promise<T | null>,
+        batch: readonly { id: string }[],
+        batchIndex: number,
+      ): Promise<void> => {
+        Object.assign(target, await judgeBatch(judge, batch, transcripts, rendered));
+        try {
+          await this.tracedStep(step, `progress:${kind}:${batchIndex}`, reportStepConfig("progress"), async () => {
+            if (execution.signal.aborted || Date.now() >= execution.deadlineAt) return;
+            await advanceReportProgress(deps.db, activityId, episode, judgedCountOf(judgments), totalUnits);
+          });
+        } catch (error) {
+          if (isSuperseded(error) || execution.signal.aborted) throw error;
+        }
+      };
       for (let i = 0; i < roster.length; i += ctx.batchSize) {
         const batch = roster.slice(i, i + ctx.batchSize);
-        Object.assign(
+        const batchIndex = i / ctx.batchSize;
+        await judgeKind(
+          "analyses",
           judgments.analyses,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
+            ),
+          batch,
+          batchIndex,
         );
-        Object.assign(
+        await judgeKind(
+          "indicators",
           judgments.indicators,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
+            ),
+          batch,
+          batchIndex,
         );
-        Object.assign(
+        await judgeKind(
+          "engagement",
           judgments.engagement,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
+            ),
+          batch,
+          batchIndex,
         );
       }
       const classRoster = roster.map((p) => pseudonyms[p.id] ?? "").filter(Boolean);

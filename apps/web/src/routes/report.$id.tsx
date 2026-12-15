@@ -16,7 +16,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
-import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
+import { Checkbox, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, useI18n, useT } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
@@ -91,10 +91,14 @@ function ReportPage() {
   }
   const data = report.data?.status === "ready" || report.data?.status === "partial" ? report.data.report : undefined;
   if (!data) {
+    const progress = report.data?.status === "generating" ? report.data.progress : 0;
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
         <Spinner className="h-6 w-6" />
-        <p>{t("report_generating")}</p>
+        <p role="status">{t("report_generating")}</p>
+        <div className="w-56 max-w-full">
+          <ProgressBar value={progress} label={t("report_progress", { n: progress })} />
+        </div>
       </div>
     );
   }

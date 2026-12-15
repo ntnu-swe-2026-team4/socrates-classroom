@@ -15,6 +15,27 @@ export type ReportOutcome = { kind: "ready"; classReport: ClassReport } | { kind
 
 export type ReportRunBegin = { status: "reset"; episode: number } | { status: "already_ready" };
 
+export function reportProgressOf(done: number, total: number): number {
+  if (total <= 0 || done <= 0) return 0;
+  if (done >= total) return 100;
+  return Math.min(99, Math.round((done / total) * 100));
+}
+
+export async function advanceReportProgress(
+  db: Db,
+  activityId: string,
+  episode: number,
+  done: number,
+  total: number,
+): Promise<void> {
+  await run(
+    db,
+    `UPDATE reports SET progress = $progress
+     WHERE activity_id = $id AND run_episode = $episode AND status = 'generating' AND progress < $progress`,
+    { id: activityId, episode, progress: reportProgressOf(done, total) },
+  );
+}
+
 const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus[]> = {
   none: ["pending"],
   pending: ["generating", "ready", "partial", "failed", "pending"],
@@ -52,7 +73,7 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
     `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
      VALUES ($id, 'pending', 1, $at, $at)
      ON CONFLICT(activity_id) DO UPDATE SET
-       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, updated_at = $at
+       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, progress = 0, updated_at = $at
      WHERE reports.status <> 'ready'
      RETURNING run_episode`,
     { id: activityId, at },
@@ -64,7 +85,7 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
 export async function failPendingReport(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {
   const written = await run(
     db,
-    `UPDATE reports SET status = 'failed', teacher_report = NULL, student_reports = NULL, updated_at = $at
+    `UPDATE reports SET status = 'failed', teacher_report = NULL, student_reports = NULL, progress = 0, updated_at = $at
      WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
     { id: activityId, episode, at },
   );
@@ -84,7 +105,7 @@ export async function completeReport(
   const students = JSON.stringify(z.encode(StoredStudentReportsCodec, data.students));
   const written = await run(
     db,
-    `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, updated_at = $at
+    `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, progress = 0, updated_at = $at
      WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
     { id: activityId, episode, status: outcome.kind, teacher, students, at },
   );
