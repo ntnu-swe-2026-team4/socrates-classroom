@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -204,6 +204,19 @@ function rel(filePath: string): string {
   return relative(REPO_ROOT, filePath).replace(/\\/g, "/");
 }
 
+function listGithubMarkdownFiles(): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith(".md")) files.push(fullPath);
+    }
+  };
+  walk(join(REPO_ROOT, ".github"));
+  return files;
+}
+
 function main(): void {
   const errors: string[] = [];
   const headingCache = new Map<string, Set<string>>();
@@ -248,13 +261,22 @@ function main(): void {
   }
 
   const skillMarkdownFiles = listSkillFiles(SKILLS_DIR);
+  const githubMarkdownFiles = listGithubMarkdownFiles();
   const markdownFilesToCheck = Array.from(
-    new Set([join(REPO_ROOT, "README.md"), join(REPO_ROOT, "CONTRIBUTING.md"), ...agentsFiles, ...skillMarkdownFiles]),
+    new Set([
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
+      ...agentsFiles,
+      ...skillMarkdownFiles,
+      ...githubMarkdownFiles,
+    ]),
   )
     .filter((filePath) => existsSync(filePath))
     .sort((a, b) => a.localeCompare(b));
 
   for (const filePath of markdownFilesToCheck) {
+    const githubDir = join(REPO_ROOT, ".github") + sep;
+    const baseDir = filePath.startsWith(githubDir) ? REPO_ROOT : dirname(filePath);
     const content = readFileSync(filePath, "utf8");
     const visibleLines = stripFencedCodeBlocks(content);
 
@@ -281,7 +303,7 @@ function main(): void {
         const pathPart = hashIdx >= 0 ? targetWithoutTitle.slice(0, hashIdx) : targetWithoutTitle;
         const anchorPart = hashIdx >= 0 ? targetWithoutTitle.slice(hashIdx + 1) : "";
 
-        const targetPath = pathPart ? resolve(dirname(filePath), pathPart) : filePath;
+        const targetPath = pathPart ? resolve(baseDir, pathPart) : filePath;
         if (!existsSync(targetPath)) {
           errors.push(`${rel(filePath)}:${lineNumber}: broken relative link "${rawTarget}"`);
           continue;
