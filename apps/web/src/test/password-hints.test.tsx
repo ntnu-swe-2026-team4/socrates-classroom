@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
+import { fetchPath } from "@/test/helpers";
 import { LoginMethods } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { setLocale } from "@/i18n";
@@ -20,7 +21,7 @@ function stubRoutes(routes: Record<string, () => Response>): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const route = stubbed[path];
       if (route) return route();
       throw new Error(`Unexpected request: ${path}`);

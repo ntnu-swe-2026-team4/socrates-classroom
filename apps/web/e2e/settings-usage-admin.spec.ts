@@ -30,6 +30,25 @@ test("profile display-name change persists across reload (#712)", async ({ brows
   await closeSession(student);
 });
 
+test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
+  browser,
+  request,
+}) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=account");
+  const hint = student.page.getByText(uiText("password_length_hint", { min: 15, max: 128 }));
+  await expect(hint).toBeVisible();
+  const hintId = await hint.getAttribute("id");
+  await expect(student.page.getByLabel(uiText("password_new"))).toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await expect(student.page.getByLabel(uiText("password_current"))).not.toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await closeSession(student);
+});
+
 test("password change rejects a wrong current password (#519)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=account");
   await student.page.getByLabel(uiText("password_current")).fill("not-the-password");
