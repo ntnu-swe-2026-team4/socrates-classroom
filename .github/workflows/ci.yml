@@ -195,7 +195,7 @@ jobs:
         working-directory: apps/server
 
   e2e:
-    name: Web e2e (Playwright) shard ${{ matrix.shard }} of 6
+    name: Web e2e (${{ matrix.browser }}) shard ${{ matrix.shard }} of ${{ matrix.total }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: detect
@@ -203,7 +203,37 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        include:
+          - browser: chromium
+            shard: 1
+            total: 4
+          - browser: chromium
+            shard: 2
+            total: 4
+          - browser: chromium
+            shard: 3
+            total: 4
+          - browser: chromium
+            shard: 4
+            total: 4
+          - browser: firefox
+            shard: 1
+            total: 3
+          - browser: firefox
+            shard: 2
+            total: 3
+          - browser: firefox
+            shard: 3
+            total: 3
+          - browser: webkit
+            shard: 1
+            total: 3
+          - browser: webkit
+            shard: 2
+            total: 3
+          - browser: webkit
+            shard: 3
+            total: 3
     steps:
       - uses: actions/checkout@v7
         with:
@@ -215,7 +245,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Resolve Playwright version
-        id: playwright-version
+        id: pw-version
         run: |
           version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
           if [ -z "$version" ]; then
@@ -228,22 +258,22 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-      - name: Install Chromium
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+      - name: Install Playwright browser
         working-directory: apps/web
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install-deps chromium
+            pnpm exec playwright install-deps ${{ matrix.browser }}
           else
-            pnpm exec playwright install --with-deps chromium
+            pnpm exec playwright install --with-deps ${{ matrix.browser }}
           fi
       - name: Playwright e2e tests
-        run: pnpm --filter @socrates/web exec playwright test --shard=${{ matrix.shard }}/6
+        run: pnpm --filter @socrates/web exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-traces-${{ matrix.shard }}
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 7
 
