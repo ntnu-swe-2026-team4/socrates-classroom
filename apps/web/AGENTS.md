@@ -13,7 +13,7 @@ pnpm test                        # vitest (jsdom + ratchet tests)
 ```
 
 - Run all `cf` commands (`cf dev`, `cf build`, `cf deploy`, `cf d1 ...`) from `apps/web` so Vite resolves `cloudflare.config.ts` and `.cloudflare/` output from this root.
-- Local dev bindings/secrets live in `apps/web/.env.local` (gitignored; template in `.env.example`). If `apps/web/.dev.vars` exists, it takes full precedence over `.env.local` (`docs/guides/deployment.md` § Secrets). `CF_REMOTE_AI` is read from the shell environment.
+- Local dev bindings/secrets live in `apps/web/.env.local` (gitignored; template in `.env.example`). If `apps/web/.dev.vars` exists, it takes full precedence over `.env.local` (`dev-deploy` skill). `CF_REMOTE_AI` is read from the shell environment.
 
 ## Contract & architecture boundaries
 
@@ -21,10 +21,10 @@ pnpm test                        # vitest (jsdom + ratchet tests)
 - **No `useEffect`** anywhere in `src/` (Biome-enforced `style/noRestrictedImports` + ratchet test `use-effect.test.ts`). Use effect-free helpers in `src/hooks/useSubscription.ts`; share animation rAF loops via `src/lib/frameLoop.ts` (`createFrameLoop`), except `useVoiceInput`'s meter which owns a per-recording rAF.
 - **Query key factories**: always reference `queryOptions` factories in `src/api/queries.ts` or `src/api/me.ts` and their `.queryKey` (enforced by `biome-plugin-tanstack-query` + ratchet test `query-keys.test.ts`).
 - **API layer**: all HTTP calls go through `src/api/` — `client.ts` builds the typed oRPC client (`OpenAPILink` + `createORPCClient` over `@socrates/contract/orpc`; its `customErrorResponseBodyDecoder` throws `ApiError` natively), `session.ts` owns the login/signup/logout side effects, `voice.ts` owns STT/TTS; components call `client.<domain>.<procedure>` directly with no facade or `unwrap`. Offline dev uses server-side `LLM_PROVIDER=mock`; there is no client-side mock mode.
-- **WebSocket dialogue transport**: `/agents/chat/:name` and `/agents/solo-chat/:name`; message types and `parseServerMessage` live in `packages/contract/src/ws.ts`, server protocol in `packages/dialogue/src/ws/protocol.ts`, mechanics in `docs/architecture/pi-durable.md`. Always apply chord ops with `applyImmutable` — never hand-roll a delta applier.
+- **WebSocket dialogue transport**: `/agents/chat/:name` and `/agents/solo-chat/:name`; message types and `parseServerMessage` live in `packages/contract/src/ws.ts`, server protocol in `packages/dialogue/src/ws/protocol.ts`, mechanics in the `pi-durable` skill (`.agents/skills/pi-durable/`). Always apply chord ops with `applyImmutable` — never hand-roll a delta applier.
 - **Styling**: Tailwind v4 utilities with CSS variables (`@theme` in `src/index.css`) — never hardcode color values.
 - **Secrets**: NEVER put any key in `VITE_*` variables.
-- **Sync docs on structural changes**: when changing routes (`src/routes/`) or `cloudflare.config.ts` bindings, update `docs/architecture/frontend.md` or `docs/guides/deployment.md` / `docs/architecture/overview.md` in the same PR.
+- **Sync skills on structural changes**: when adding an asset pipeline or a non-obvious voice/font/3D decision, extend the `web-assets` skill (`.agents/skills/web-assets/`); deploy bindings are covered by the `dev-deploy` skill.
 
 ## Quality gates (verify before merging)
 

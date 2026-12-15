@@ -8,7 +8,7 @@ allowed-tools: Bash, Read, WebSearch, WebFetch
 
 Training data has a cutoff. Libraries ship breaking changes, prices change, model IDs get renamed, and APIs get deprecated after that cutoff. Answering version-sensitive questions from memory is the single most common way an otherwise-correct agent ships wrong code. This skill is the standing rule for not doing that.
 
-The Ultraship **Currency Guard** hook (`UserPromptSubmit`) already fires on every prompt and injects a reminder when it detects version-sensitive language. This skill is what you do when that fires — or any time you're about to state a fact whose correct answer changes over time.
+Treat this skill as the standing reflex whenever you're about to state a fact whose correct answer changes over time — before writing an import, pinning a version, quoting a price, or naming a model ID.
 
 ## The rule
 
@@ -43,7 +43,7 @@ The Ultraship **Currency Guard** hook (`UserPromptSubmit`) already fires on ever
 - ❌ Writing an `import` or hook call from memory for a library you haven't checked this session.
 - ❌ Quoting a price or model ID without fetching the current page.
 - ❌ Assuming the latest major version — projects pin old ones; read the lockfile.
-- ❌ Treating a recalled Ultraship memory as current — memories are point-in-time; re-verify file paths, flags, and versions before acting on them.
+- ❌ Treating any recalled memory (yours or a saved note) as current — memories are point-in-time; re-verify file paths, flags, and versions before acting on them.
 
 ## Note on Claude/Anthropic specifically
 

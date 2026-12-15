@@ -14,15 +14,7 @@ AI builders ship accessibility violations by default — missing alt text, unlab
 
 ### Phase 1: Scan
 
-Run the static scanner on the project (point it at built/exported HTML, e.g. `dist/`, `build/`, `out/`, `.next/`, or `public/`):
-
-```bash
-node ${CLAUDE_PLUGIN_ROOT}/tools/a11y-scanner.mjs <project-directory>
-```
-
-Parse the JSON: `findings[]` (`{ file, severity, category, rule, message }`), `summary` (counts by severity), and `scores.a11y` (0–100, or null when no HTML found).
-
-> **Many pages, each needing fixes?** Escalate to a **dynamic Workflow** (describe the audit and include the word "workflow") so scan → fix → verify runs across pages in parallel instead of one at a time.
+Run a static scan over the built/exported HTML (e.g. `dist/`, `build/`, `out/`, `.next/`, or `public/`). Any source-visible checker works (axe-core CLI, pa11y, or a grep walk over the deterministic rule table in Phase 3): collect findings as `{ file, severity, category, rule, message }` with counts by severity.
 
 ### Phase 2: Report
 
@@ -62,20 +54,15 @@ npx --yes pa11y --standard WCAG2AA <url>
 npx --yes @axe-core/cli <url>
 ```
 
-If the project uses Playwright (Ultraship bundles the Playwright MCP), prefer injecting `axe-core` into the live page for per-component results. Report contrast and focus findings the static pass could not catch.
+If Playwright is available, prefer injecting `axe-core` into the live page for per-component results. Report contrast and focus findings the static pass could not catch.
 
 ### Phase 5: Verify
 
-Re-run the scanner and report before/after `scores.a11y`:
-
-```bash
-node ${CLAUDE_PLUGIN_ROOT}/tools/a11y-scanner.mjs <project-directory>
-node ${CLAUDE_PLUGIN_ROOT}/tools/audit-history.mjs save <project-dir> a11y <score>
-```
+Re-run the same static scan and rendered pass, and report before/after finding counts (and axe score when available). Every fix must be re-verified against the rendered scan, not just the static one.
 
 ## Key Principles
 
 - **Fix, don't just audit.** Every deterministic finding gets a concrete fix applied.
-- **Zero false positives.** The scanner only flags source-visible failures; never "fix" something it didn't flag without confirming it's real.
+- **Zero false positives.** Only flag source-visible failures; never "fix" something no check flagged without confirming it's real.
 - **Decorative vs meaningful.** `alt=""` is correct for decorative images — don't add fake descriptions to them.
-- **Static + rendered together.** The scanner catches structure/labels/alt; the rendered pass (Phase 4) catches contrast and focus. A real a11y pass needs both.
+- **Static + rendered together.** The static pass catches structure/labels/alt; the rendered pass (Phase 4) catches contrast and focus. A real a11y pass needs both.

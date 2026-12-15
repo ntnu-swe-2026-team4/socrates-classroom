@@ -31,7 +31,7 @@ function contractRoutes(): RouteKey[] {
 }
 
 function documentedPaths(): Record<string, Record<string, unknown>> {
-  const raw = readFileSync(resolve(import.meta.dirname, "../../../docs/reference/openapi.json"), "utf8");
+  const raw = readFileSync(resolve(import.meta.dirname, "../specs/openapi.json"), "utf8");
   const doc: { paths: Record<string, Record<string, unknown>> } = JSON.parse(raw);
   return doc.paths;
 }
@@ -99,7 +99,7 @@ describe("OpenAPI document coverage", () => {
   });
 
   it("no component schema is a direct self-reference", () => {
-    const raw = readFileSync(resolve(import.meta.dirname, "../../../docs/reference/openapi.json"), "utf8");
+    const raw = readFileSync(resolve(import.meta.dirname, "../specs/openapi.json"), "utf8");
     const doc: { components?: { schemas?: Record<string, Record<string, unknown>> } } = JSON.parse(raw);
     const schemas = doc.components?.schemas ?? {};
     expect(Object.keys(schemas).length).toBeGreaterThan(0);
