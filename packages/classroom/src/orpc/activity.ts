@@ -328,9 +328,13 @@ export function registerActivity(implementer: ClassroomImplementer) {
       progress: number;
       teacher_report: string | null;
       student_reports: string | null;
-    }>(ports.db, "SELECT status, started_at, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
-      id: activity.id,
-    });
+    }>(
+      ports.db,
+      "SELECT status, started_at, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      {
+        id: activity.id,
+      },
+    );
     if (!row || row.status === "pending") return { status: "pending" as const };
     if (row.status === "generating") {
       return row.started_at

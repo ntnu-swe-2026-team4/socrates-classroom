@@ -41,7 +41,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: "pnpm dev",
+    command: process.env.E2E_PORT ? `pnpm exec vite --port ${process.env.E2E_PORT} --strictPort` : "pnpm dev",
     cwd: import.meta.dirname,
     url: `${BASE_URL}/health`,
     reuseExistingServer: !process.env.CI,

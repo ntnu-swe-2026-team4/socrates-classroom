@@ -11,11 +11,17 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `e7fce63f6`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
-sync commit before trusting a result; see "When the code changes" below.
+`e7fce63f6` (feat/435-report-progress, PR #838). That commit adds report
+generation `progress` tracking (0–100, D1 `reports.progress`, migration 041):
+progress writes are non-terminal writes guarded by the same
+`run_episode` + status predicates the model already checks
+(`advanceReportProgress` requires `status = 'generating' AND progress <`), and
+terminal writes zero progress without touching `status`/`run_episode` CAS
+guards, so the modeled status lifecycle is unchanged. Diff these files against
+the sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
