@@ -1035,6 +1035,8 @@ export class ApiError extends Error {
 
 export * from "./reports";
 export * from "./conclusion";
+export type { RateLimitPolicy } from "./orpc/contract-base";
+export { noLimit, perIp, perUser } from "./orpc/contract-base";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,

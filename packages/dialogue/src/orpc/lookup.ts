@@ -1,6 +1,5 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { fail } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { DIALOGUE_PROFILES, openDialogueHarness } from "../profiles";
 import { lookupInput } from "../prompts/assemble";
 import { requireDialogueCaller, type DialogueImplementer } from "./ports";
@@ -15,7 +14,6 @@ export function registerDialogueLookup(implementer: DialogueImplementer) {
   const explain = implementer.lookup.explain.handler(async ({ input, context }) => {
     const ports = context.dialoguePorts;
     const caller = await requireDialogueCaller(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "lookup", 20);
     if (ports.llm.LLM_PROVIDER === "mock") {
       context.resHeaders.set("X-Socrates-Fallback", "mock");
       return { term: input.term, markdown: mockMarkdown(input.term, context.lang) };

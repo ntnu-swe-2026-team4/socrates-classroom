@@ -27,6 +27,8 @@
     "deploy": "pnpm --filter @socrates/web deploy",
     "changelog:check": "node scripts/changelog.ts check",
     "docs:check": "node scripts/check-docs.ts",
+    "migrations:check": "node scripts/check-migrations.ts",
+    "d1:check": "node scripts/check-d1-guards.ts",
     "pi:check": "node scripts/check-pi-single-instance.ts",
     "specs:gen": "node scripts/specs.mjs gen",
     "specs:check": "node scripts/specs.mjs check",

@@ -16,7 +16,6 @@ import {
   uniqueViolationColumns,
   type Db,
 } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { requireAdminOf, type AuthImplementer } from "./ports";
 
 interface AdminUserRow {
@@ -142,7 +141,6 @@ export function registerAdmin(implementer: AuthImplementer) {
   const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
     const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-user", 30);
     const id = newId("u_");
     const hash = await hashPassword(input.password);
     try {

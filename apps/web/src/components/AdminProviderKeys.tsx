@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { GripVertical, ShieldCheck } from "lucide-react";
 import type { AdminKeyStatus, AdminTeacherKeyStatus } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import {
   adminKeyProviderModelsOptions,
   adminKeysOptions,
@@ -24,7 +25,7 @@ import {
   Truncate,
 } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
-import { useFormatDate, useT } from "@/i18n";
+import { useFormatDate, useT, type Translate } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
 import { providerKind, type ProviderKind } from "@/lib/providers";
 
@@ -46,7 +47,7 @@ const parseQuotaDraft = (draft: string): number | null | "invalid" => {
   return Number.isFinite(value) && value > 0 && value <= 100000 ? value : "invalid";
 };
 
-function errorText(error: unknown, t: (key: "admin_providers_conflict" | "common_error") => string): string {
+function errorText(t: Translate, error: unknown): string {
   return error instanceof ApiError && error.code === "conflict" ? t("admin_providers_conflict") : t("common_error");
 }
 
@@ -100,7 +101,7 @@ function AdminKeysSection() {
       setError(null);
       await invalidate();
     },
-    onError: setError,
+    onError: (error: unknown) => setError(apiErrorMessage(t, error)),
   });
   const byId = useMemo(() => new Map(list.map((entry) => [entry.id, entry])), [list]);
 
@@ -151,7 +152,7 @@ function AdminKeysSection() {
                     approveZdr.reset();
                     setZdr({ target, draft: target.zdr.status === "approved" ? target.zdr.retentionSource : "" });
                   }}
-                  onError={setError}
+                  onError={(error: unknown) => setError(apiErrorMessage(t, error))}
                 />
               );
             })}
@@ -205,7 +206,7 @@ function AdminKeysSection() {
           </p>
           {approveZdr.isError && (
             <p role="alert" className="text-[13px] text-flag">
-              {errorText(approveZdr.error, t)}
+              {errorText(t, approveZdr.error)}
             </p>
           )}
         </FormDialog>
@@ -227,7 +228,7 @@ function AdminKeyRow({
   handleProps: SortHandleProps;
   onToggle: () => void;
   onZdr: (entry: AdminKeyStatus) => void;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }) {
   const t = useT();
   return (
@@ -296,7 +297,7 @@ function AdminKeyEditor({
   onZdr,
 }: {
   entry: AdminKeyStatus;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
   onZdr: (entry: AdminKeyStatus) => void;
 }) {
   const t = useT();
@@ -341,7 +342,7 @@ function AdminKeyEditor({
       await action();
       await refresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : String(err));
+      onError(err);
     }
   };
 
@@ -793,7 +794,7 @@ function AdminKeySheet({
             ) : null}
             {createKey.isError ? (
               <p role="alert" className="text-[13px] text-flag">
-                {errorText(createKey.error, t)}
+                {errorText(t, createKey.error)}
               </p>
             ) : null}
             <div className="flex items-center gap-2">

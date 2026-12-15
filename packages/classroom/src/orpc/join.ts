@@ -1,5 +1,4 @@
 import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
 import {
@@ -15,7 +14,6 @@ import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplemen
 export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join-code", 60);
     const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
       code: input.code,
     });
@@ -32,7 +30,6 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const sink = headersCookieSink(context.resHeaders);
     if (input.tosAccepted !== true) fail(422, "tos_required");
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "join", 30);
     const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
       code: input.code,
     });
