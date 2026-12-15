@@ -183,6 +183,32 @@ test("settings tour can be replayed from the general section (#489)", async ({ b
   await closeSession(teacher);
 });
 
+test("settings sound card renders, toggles, and persists across reload (#129)", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=general");
+  const soundToggle = student.page.getByRole("switch", { name: uiText("settings_sound_toggle") });
+  await expect(soundToggle).toBeVisible();
+  await expect(soundToggle).not.toBeChecked();
+  const row = soundToggle.locator("..");
+  await expect(row.getByText(uiText("settings_sound_off"), { exact: true })).toBeVisible();
+
+  await soundToggle.click();
+  await expect(soundToggle).toBeChecked();
+  await expect(row.getByText(uiText("settings_sound_on"), { exact: true })).toBeVisible();
+  const volume = student.page.getByLabel(uiText("settings_sound_volume"));
+  await expect(volume).toBeEnabled();
+  await volume.fill("60");
+
+  await student.page.reload();
+  const reloadedToggle = student.page.getByRole("switch", { name: uiText("settings_sound_toggle") });
+  await expect(reloadedToggle).toBeChecked();
+  await expect(student.page.getByLabel(uiText("settings_sound_volume"))).toHaveValue("60");
+
+  await reloadedToggle.click();
+  await expect(reloadedToggle).not.toBeChecked();
+  await expect(row.getByText(uiText("settings_sound_off"), { exact: true })).toBeVisible();
+  await closeSession(student);
+});
+
 test("usage observation dashboard renders for admins (#686, #626)", async ({ browser, request, adminApi }) => {
   const totals = await usageTotals(adminApi, "admin");
   expect(totals.requests).toBeGreaterThanOrEqual(0);
