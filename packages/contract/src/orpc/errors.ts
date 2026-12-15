@@ -18,6 +18,7 @@ export const HTTP_ERROR_STATUS: Readonly<Record<ErrorCode, HttpErrorStatus>> = {
   tos_required: 422,
   name_taken: 409,
   account_disabled: 403,
+  classroom_banned: 403,
   activity_finished: 409,
   llm_unavailable: 502,
   byok_provider_invalid: 422,

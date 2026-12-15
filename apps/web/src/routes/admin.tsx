@@ -2,10 +2,16 @@ import { useState } from "react";
 import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminOverview, AdminUser } from "@socrates/contract";
+import {
+  type AdminDisableReason,
+  AdminDisableReasonSchema,
+  type AdminOverview,
+  type AdminUser,
+} from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
+import { AdminClassroomModeration } from "@/components/AdminClassroomModeration";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
@@ -110,7 +116,7 @@ function Users() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [created, setCreated] = useState<string | null>(null);
-  const [disabling, setDisabling] = useState<AdminUser | null>(null);
+  const [disabling, setDisabling] = useState<{ user: AdminUser; reason: AdminDisableReason } | null>(null);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: adminUsersOptions.queryKey });
@@ -128,8 +134,13 @@ function Users() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { disabled: boolean } }) =>
-      client.platform.users.update({ id, ...input }),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: { disabled: true; reason: AdminDisableReason } | { disabled: false };
+    }) => client.platform.users.update({ id, ...input }),
     onSuccess: async () => {
       setDisabling(null);
       await invalidate();
@@ -190,6 +201,7 @@ function Users() {
         </form>
       </Card>
 
+      <AdminClassroomModeration />
       <section>
         <h2 className="mb-3 font-serif text-lg">{t("admin_list_title")}</h2>
         {users.isPending ? (
@@ -201,13 +213,14 @@ function Users() {
         ) : (
           <ul className="space-y-3">
             {users.data.map((user) => (
-              <UserRow
-                key={user.id}
-                user={user}
-                busy={update.isPending && update.variables?.id === user.id}
-                onDisable={setDisabling}
-                onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
-              />
+              <li key={user.id}>
+                <UserRow
+                  user={user}
+                  busy={update.isPending && update.variables?.id === user.id}
+                  onDisable={(user) => setDisabling({ user, reason: "account_management" })}
+                  onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
+                />
+              </li>
             ))}
           </ul>
         )}
@@ -216,12 +229,37 @@ function Users() {
       <ConfirmDialog
         open={disabling !== null}
         danger
-        title={disabling ? t("admin_disable_title", { name: disabling.name }) : ""}
-        body={t("admin_disable_body")}
+        busy={update.isPending}
+        title={disabling ? t("admin_disable_title", { name: disabling.user.name }) : ""}
+        body={
+          disabling && (
+            <div className="space-y-3">
+              <p>{t("admin_disable_body")}</p>
+              <Field label={t("admin_disable_reason")}>
+                <select
+                  className="min-h-11 rounded-md border border-line bg-paper px-3 text-base text-ink"
+                  value={disabling.reason}
+                  disabled={update.isPending}
+                  onChange={(event) =>
+                    setDisabling({ ...disabling, reason: AdminDisableReasonSchema.parse(event.currentTarget.value) })
+                  }
+                >
+                  {AdminDisableReasonSchema.options.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {reason === "account_management"
+                        ? t("admin_disable_account_management")
+                        : t(`live_flag_${reason}`)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )
+        }
         confirmLabel={t("admin_disable")}
         cancelLabel={t("common_cancel")}
         onConfirm={() => {
-          if (disabling) update.mutate({ id: disabling.id, input: { disabled: true } });
+          if (disabling) update.mutate({ id: disabling.user.id, input: { disabled: true, reason: disabling.reason } });
         }}
         onCancel={() => setDisabling(null)}
       />
@@ -243,7 +281,7 @@ function UserRow({
   const t = useT();
   const formatDate = useFormatDate();
   return (
-    <Card className={cn("p-5", user.disabled && "opacity-70")}>
+    <Card className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -251,10 +289,10 @@ function UserRow({
             {user.isAdmin && <Badge tone="ember">{t("admin_badge_admin")}</Badge>}
             {user.disabled && <Badge tone="flag">{t("admin_badge_disabled")}</Badge>}
           </div>
-          <p className="mt-0.5 truncate text-xs text-ink-faint">
+          <p className="mt-0.5 truncate text-xs text-ink-soft">
             <Truncate text={user.email ?? "—"} kind="body" />
           </p>
-          <p className="text-[11.5px] text-ink-faint">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
+          <p className="text-[11.5px] text-ink-soft">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

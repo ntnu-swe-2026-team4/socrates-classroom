@@ -2,21 +2,29 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ClassroomMute } from "@socrates/contract";
 import { useState } from "react";
 import { ApiError, client as orpc } from "@/api";
-import { classroomMuteTargetsOptions } from "@/api/queries";
+import { classroomModerationHistoryOptions, classroomMuteTargetsOptions } from "@/api/queries";
+import { ClassroomBanAction } from "@/components/ClassroomBanAction";
 import { Button, ConfirmDialog, Field, FormDialog, Input } from "@/components/ui";
 import { useI18n } from "@/i18n";
 
-export function ClassroomMuteStatus({
-  classroomId,
-  classroomName,
-  name,
-  target,
-}: {
+type StatusProps = {
   classroomId: string;
   classroomName: string;
   name: string;
-  target: { id: string; muteId: string | null; expiresAt: string | null; reason: string | null };
-}) {
+  target: Omit<Awaited<ReturnType<typeof orpc.mutes.targets>>["items"][number], "name">;
+};
+
+export function ClassroomMuteStatus(props: StatusProps) {
+  const { classroomId, classroomName, name, target } = props;
+  return (
+    <div className="flex min-w-0 flex-wrap gap-2">
+      <TemporaryMute key={`${classroomId}:${target.id}:${target.muteId ?? ""}`} {...props} />
+      <ClassroomBanAction classroomId={classroomId} classroomName={classroomName} name={name} target={target} />
+    </div>
+  );
+}
+
+function TemporaryMute({ classroomId, classroomName, name, target }: StatusProps) {
   const { t, locale } = useI18n();
   const client = useQueryClient();
   const { queryKey } = classroomMuteTargetsOptions(classroomId);
@@ -58,7 +66,11 @@ export function ClassroomMuteStatus({
         : orpc.mutes.revoke({ id: classroomId, muteId: operation.muteId }),
     onMutate: () => client.cancelQueries({ queryKey }),
     onSuccess: update,
-    onSettled: () => client.invalidateQueries({ queryKey }),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({ queryKey: classroomModerationHistoryOptions(classroomId, "mutes").queryKey }),
+      ]),
   });
 
   function open() {
@@ -87,6 +99,7 @@ export function ClassroomMuteStatus({
   );
   const validExpiry = Number.isFinite(Date.parse(until));
   const expiryNotice = (expiresAt: string) => t("mute_notice", { time: new Date(expiresAt).toLocaleString(locale) });
+  const notice = target.expiresAt ? expiryNotice(target.expiresAt) : null;
 
   return (
     <>
@@ -94,12 +107,12 @@ export function ClassroomMuteStatus({
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11 max-w-full whitespace-normal wrap-anywhere px-2 text-left"
+        className="h-auto min-h-11 max-w-full whitespace-normal wrap-anywhere px-2 py-1 text-left"
         aria-haspopup="dialog"
-        aria-label={t(target.expiresAt ? "mute_manage_named" : "mute_create_named", { name })}
+        aria-label={notice ? `${notice} · ${t("mute_manage_named", { name })}` : t("mute_create_named", { name })}
         onClick={open}
       >
-        {target.expiresAt ? expiryNotice(target.expiresAt) : t("mute_create")}
+        {notice ?? t("mute_create")}
       </Button>
       <FormDialog
         open={dialog === "create"}
@@ -118,6 +131,7 @@ export function ClassroomMuteStatus({
         <Field label={t("mute_reason")}>
           <Input required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </Field>
+        <p className="text-sm text-ink-soft">{t("moderation_reason_hint")}</p>
         {validExpiry && <p className="text-sm text-ink-soft">{expiryNotice(until)}</p>}
         {error}
       </FormDialog>

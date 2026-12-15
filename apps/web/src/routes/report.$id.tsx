@@ -13,6 +13,7 @@ import type {
 import { meOf } from "@/api/me";
 import { ApiError, client } from "@/api";
 import { StanceConstellation } from "@/components/StanceConstellation";
+import { MuteHistory } from "@/components/MuteHistory";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { Checkbox, Segmented, Spinner, cn } from "@/components/ui";
@@ -103,9 +104,10 @@ function ReportPage() {
         data.students.filter((student) => student.participantKind === "guest").map((student) => student.pseudonym),
       )
     : new Set<string>();
-  const person = isTeacherView
+  const selected = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
-    : data;
+    : undefined;
+  const person = isTeacherView ? selected : data;
   if (person === undefined && !isTeacherView) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
@@ -270,7 +272,7 @@ function ReportPage() {
         </section>
       )}
 
-      {isTeacherView && view === "individual" && person && (
+      {isTeacherView && view === "individual" && selected && (
         <section className="mt-6 flex flex-col gap-6">
           <div className="flex flex-wrap gap-2">
             {data.students.map((student, index) => (
@@ -297,10 +299,16 @@ function ReportPage() {
               </button>
             ))}
           </div>
-          <Positions positions={person.positions} />
-          {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
-          <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+          <Positions positions={selected.positions} />
+          {selected.indicators && <ThinkingHexagon goals={indicatorsToGoals(selected.indicators)} />}
+          <Analysis analysis={selected.analysis} violations={selected.violations} />
+          <MuteHistory
+            key={`${id}:${selected.participantId}`}
+            kind="report"
+            activityId={id}
+            participantId={selected.participantId}
+          />
+          {selected.engagement.visibility === "shown" && <EngagementPanel engagement={selected.engagement.value} />}
         </section>
       )}
     </div>

@@ -132,7 +132,13 @@ function ClassroomInvitation({ token }: { token: string }) {
                       <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
                       {join.isError && (
                         <p role="alert" className="text-sm text-flag">
-                          {t(error === "name_taken" ? "join_err_name_taken" : "join_failed")}
+                          {t(
+                            error === "classroom_banned"
+                              ? "classroom_banned"
+                              : error === "name_taken"
+                                ? "join_err_name_taken"
+                                : "join_failed",
+                          )}
                         </p>
                       )}
                       <Button type="submit" disabled={!tos || (needsName && !name.trim()) || join.isPending}>

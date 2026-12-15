@@ -11,6 +11,7 @@ import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
 import type { ParticipantIdentity } from "@socrates/lib";
 import { fail, newId, nowIso } from "@socrates/lib";
+import { classroomInteractionAllowedSql } from "./classroom-bans";
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import {
   topicTranslationsFor,
@@ -466,10 +467,19 @@ export async function participantIsGuest(db: Db, activityId: string, participant
   return row === null || row.kind === "guest";
 }
 
-async function participantOfUser(db: Db, activityId: string, userId: string): Promise<ParticipantRow | null> {
+const participantClassroom = "(SELECT classroom_id FROM activities WHERE id = $aid)";
+const mayParticipate = classroomInteractionAllowedSql(participantClassroom, "$uid");
+
+async function participantOfUser(
+  db: Db,
+  activityId: string,
+  userId: string,
+  purpose: "read" | "join",
+): Promise<ParticipantRow | null> {
   return await one<ParticipantRow>(
     db,
-    "SELECT * FROM activity_participants WHERE activity_id = $aid AND user_id = $uid ORDER BY joined_at, id LIMIT 1",
+    `SELECT * FROM activity_participants WHERE activity_id = $aid AND user_id = $uid
+     ${purpose === "join" ? `AND ${mayParticipate}` : ""} ORDER BY joined_at, id LIMIT 1`,
     { aid: activityId, uid: userId },
   );
 }
@@ -481,16 +491,15 @@ async function adoptParticipant(
   kind: ParticipantKind,
   upgradeCase: string,
 ): Promise<ParticipantRow | null> {
-  const existing = await participantOfUser(db, activityId, user.id);
+  const existing = await participantOfUser(db, activityId, user.id, "join");
   if (!existing) return null;
   if (existing.kind !== kind && existing.kind !== "teacher") {
-    const updated = await one<ParticipantRow>(
+    return await one<ParticipantRow>(
       db,
       `UPDATE activity_participants SET kind = ${upgradeCase}
-       WHERE activity_id = $aid AND id = $pid AND user_id = $uid RETURNING *`,
+       WHERE activity_id = $aid AND id = $pid AND user_id = $uid AND ${mayParticipate} RETURNING *`,
       { kind, aid: activityId, pid: existing.id, uid: user.id },
     );
-    if (updated) return updated;
   }
   return existing;
 }
@@ -502,10 +511,7 @@ export async function ensureParticipant(
   tosAcceptedAt: string,
   kind: ParticipantKind = "member",
 ): Promise<ParticipantRow> {
-  const upgradeCase = participantKindCaseSql(
-    memberOfClassroomSql("(SELECT classroom_id FROM activities WHERE id = $aid)", "$uid"),
-    "$kind",
-  );
+  const upgradeCase = participantKindCaseSql(memberOfClassroomSql(participantClassroom, "$uid"), "$kind");
   const openGuard = activityOpenSql("$aid");
   let candidate = user.name;
   for (let attempt = 1; attempt <= 8; attempt++) {
@@ -516,20 +522,26 @@ export async function ensureParticipant(
       `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
        SELECT $aid, $pid, $uid, ${upgradeCase}, $name, $tos, $at
        WHERE NOT EXISTS (SELECT 1 FROM activity_participants WHERE activity_id = $aid AND user_id = $uid)
-         AND ${openGuard}
+         AND ${openGuard} AND ${mayParticipate}
        ON CONFLICT DO NOTHING RETURNING *`,
       { aid: activityId, pid: newId("p_"), uid: user.id, kind, name: candidate, tos: tosAcceptedAt, at: nowIso() },
     );
     if (created) return created;
     const lostRace = await adoptParticipant(db, activityId, user, kind, upgradeCase);
     if (lostRace) return lostRace;
+    if (!(await one(db, `SELECT 1 WHERE ${mayParticipate}`, { aid: activityId, uid: user.id })))
+      fail(403, "classroom_banned");
     if (await activityFinished(db, activityId)) fail(409, "activity_finished");
     const holder = await one<ParticipantRow>(
       db,
       "SELECT * FROM activity_participants WHERE activity_id = $aid AND display_name = $name",
       { aid: activityId, name: candidate },
     );
-    if (holder?.user_id === null && holder.kind === "guest" && (await yieldGuestName(db, activityId, candidate))) {
+    if (
+      holder?.user_id === null &&
+      holder.kind === "guest" &&
+      (await yieldGuestName(db, activityId, user.id, candidate))
+    ) {
       continue;
     }
     candidate = `${user.name} ${attempt + 1}`;
@@ -537,14 +549,14 @@ export async function ensureParticipant(
   fail(409, "name_taken");
 }
 
-async function yieldGuestName(db: Db, activityId: string, name: string): Promise<boolean> {
+async function yieldGuestName(db: Db, activityId: string, userId: string, name: string): Promise<boolean> {
   for (let n = 1; n <= 9; n++) {
     const renamed = n === 1 ? `${name}（訪客）` : `${name}（訪客 ${n}）`;
     const result = await run(
       db,
       `UPDATE activity_participants SET display_name = $new
-       WHERE activity_id = $aid AND display_name = $old AND user_id IS NULL AND kind = 'guest'`,
-      { aid: activityId, old: name, new: renamed },
+       WHERE activity_id = $aid AND display_name = $old AND user_id IS NULL AND kind = 'guest' AND ${mayParticipate}`,
+      { aid: activityId, uid: userId, old: name, new: renamed },
     );
     if ((result.meta?.changes ?? 0) > 0) return true;
   }
@@ -595,7 +607,7 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
       cid: classroom.id,
       uid: accessor.user.id,
     });
-    const participant = await participantOfUser(db, activityId, accessor.user.id);
+    const participant = await participantOfUser(db, activityId, accessor.user.id, "read");
     if (!member && participant?.kind !== "guest") fail(403, "forbidden");
     return {
       activity,

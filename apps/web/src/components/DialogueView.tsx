@@ -5,7 +5,13 @@ import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
-import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
+import {
+  isClassroomRestriction,
+  textOf,
+  useDialogue,
+  type DialogueAgent,
+  type RestrictionHandler,
+} from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
@@ -49,8 +55,8 @@ export interface DialogueViewProps {
   onTermOpened?: () => void;
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
-  mutedNotice?: string;
-  onMuted?: (expiresAt: string) => void;
+  restrictionNotice?: string;
+  onRestricted?: RestrictionHandler;
   initialVoiceMode?: boolean;
 }
 
@@ -72,8 +78,8 @@ export function DialogueView({
   onTermOpened,
   headerActions,
   closedNotice,
-  mutedNotice,
-  onMuted,
+  restrictionNotice,
+  onRestricted,
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
@@ -102,14 +108,14 @@ export function DialogueView({
     onAutoSent,
     onSubmitReceipt,
     onActivityFinished,
-    onMuted,
-    muted: Boolean(mutedNotice),
+    onRestricted,
+    muted: Boolean(restrictionNotice),
     onDisconnect: () => void voice.stop(),
   });
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const concluded = conclusion === "concluded";
-  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : mutedNotice);
+  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : restrictionNotice);
   const focusClosedNext = useRef(false);
   const focusClosedNotice = useCallback((node: HTMLDivElement | null) => {
     if (!node || !focusClosedNext.current) return;
@@ -427,7 +433,7 @@ export function DialogueView({
                 <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
               </p>
             )}
-            {error && error.code !== "ClassroomMuted" && (
+            {error && !isClassroomRestriction(error.code) && (
               <Notice
                 tone="alert"
                 text={t(
@@ -575,8 +581,8 @@ export function DialogueView({
         threadId={threadId}
         userId={userId}
         agent={agent}
-        mutedNotice={mutedNotice}
-        onMuted={onMuted}
+        restrictionNotice={restrictionNotice}
+        onRestricted={onRestricted}
       />
     </div>
   );

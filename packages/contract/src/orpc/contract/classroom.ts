@@ -35,6 +35,8 @@ import {
 } from "../../index";
 import {
   ActivitySelfMuteSchema,
+  ClassroomBanCreateInputSchema,
+  ClassroomBanSchema,
   ClassroomMuteCreateInputSchema,
   ClassroomMuteHistoryQuerySchema,
   ClassroomMuteSchema,
@@ -42,6 +44,7 @@ import {
 } from "../../index";
 import {
   CalendarEventPageSchema,
+  ClassroomBanPageSchema,
   ClassroomInviteCreatedSchema,
   ClassroomInviteMetadataPageSchema,
   ClassroomInvitePreviewSchema,
@@ -540,12 +543,45 @@ export const classroomContract = {
       .route({
         method: "GET",
         path: "/activities/{id}/self-mute",
-        summary: "Read the signed-in account's current mute expiry in the activity's classroom",
+        summary: "Read the signed-in account's current interaction restriction in this classroom",
         tags: ["classroom-mutes"],
-        successDescription: "Current mute expiration",
+        successDescription: "Current ban or mute expiration",
       })
       .input(z.object({ id: z.string() }))
       .output(ActivitySelfMuteSchema),
+  },
+  bans: {
+    list: userOc
+      .route({
+        method: "GET",
+        path: "/classrooms/{id}/bans",
+        summary: "List classroom ban history (classroom owner or admin)",
+        tags: ["classroom-bans"],
+        successDescription: "Classroom bans, newest first",
+      })
+      .input(ClassroomMuteHistoryQuerySchema.extend({ id: z.string() }))
+      .output(ClassroomBanPageSchema),
+    create: userOc
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/bans",
+        successStatus: 201,
+        summary: "Block new interactions in one classroom (classroom owner or admin)",
+        tags: ["classroom-bans"],
+        successDescription: "Classroom ban created",
+      })
+      .input(ClassroomBanCreateInputSchema.extend({ id: z.string() }))
+      .output(ClassroomBanSchema),
+    revoke: userOc
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/bans/{banId}/revoke",
+        summary: "Lift a classroom ban (classroom owner or admin)",
+        tags: ["classroom-bans"],
+        successDescription: "Revoked classroom ban",
+      })
+      .input(z.object({ id: z.string(), banId: z.string() }))
+      .output(ClassroomBanSchema),
   },
   mutes: {
     list: userOc

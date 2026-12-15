@@ -37,6 +37,7 @@ export function createClassroomRouter() {
       invites: registerInvites(implementer),
       classroomInvites: registerClassroomInvites(implementer),
       classrooms: registerClassrooms(implementer),
+      bans: mutes.bans,
       mutes: mutes.mutes,
       topics: registerTopics(implementer),
       community: {

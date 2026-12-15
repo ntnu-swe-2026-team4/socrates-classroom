@@ -330,19 +330,24 @@ interface User {
 
 排序一律以 `startsAt` 為準：跨日事件的 `startsAt` 早於查詢區間時，會排在該頁所有窗內起始事件之前——月視圖整頁拉取時長跨度事件出現在最前面，屬預期結果。時間欄位存的是 `toISOString()` 的正規化格式（`.000Z`），`starts_at`／`ends_at` 的先後比較因此等價於字串比較；新增的寫入路徑 MUST 沿用同一個正規化，否則 CHECK 與 `PATCH` 的時間先後驗證會失真。
 
-### 4.4 班級暫時禁言（#572）
+### 4.4 班級暫時禁言與封禁（#572）
 
-班級 owner 與 admin 可建立、查詢及解除同班的暫時禁言，包含其他有權操作者建立的紀錄。對象以 account ID 識別，包含班級成員與曾以帳號參加該班活動的訪客。班級 owner 與匿名訪客排除。禁言涵蓋同班所有活動，參與者仍可讀取對話。
+班級 owner 與 admin 可建立、查詢及解除同班的禁言和封禁，包含其他有權操作者建立的紀錄。對象以 account ID 識別，包含班級成員與曾以帳號參加該班活動的訪客。班級 owner 與匿名訪客排除。禁言涵蓋同班所有活動，參與者仍可讀取對話。
 
 | Operation                                       | 契約                                                                                                                                                                                               |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/classrooms/:id/mutes`                | `{userId, reason, expiresAt}` → `ClassroomMute`（201）。理由 trim 後 1–500 字。到期時間 MUST 晚於現在，並以 UTC ISO 8601 正規化。目標不符合資格回 404 `not_found`，已有有效禁言回 409 `conflict`。 |
 | `GET /api/classrooms/:id/mutes?before=`         | `{items: ClassroomMute[], nextCursor}`。每頁至多 100 筆，依 `createdAt, id` 由新至舊，下一頁使用回傳的 `nextCursor` 作為 `before`。                                                                |
 | `POST /api/classrooms/:id/mutes/:muteId/revoke` | 回目前的 `ClassroomMute`（200）。有效禁言記錄解除者與時間，重送或已到期時回原紀錄。                                                                                                                |
-| `GET /api/classrooms/:id/mute-targets`          | `{items: [{id, name, muteId, expiresAt, reason}]}`。無有效禁言時 `muteId`、`expiresAt` 與 `reason` 皆為 `null`。                                                                                   |
-| `GET /api/activities/:id/self-mute`             | 登入者讀取自己在該活動所屬班級的禁言期限。回 `{expiresAt}`，有禁言時為 UTC ISO 8601 時間，否則為 `null`。                                                                                          |
+| `GET /api/classrooms/:id/mute-targets`          | `{items: [{id, name, muteId, expiresAt, reason, ban?}]}`。無有效禁言時 `muteId`、`expiresAt` 與 `reason` 皆為 `null`。封禁生效時另含 `ban: {id, reason}`。                                         |
+| `POST /api/classrooms/:id/bans`                 | `{userId, reason}` → `ClassroomBan`（201）。理由 trim 後 1–500 字。目標不符合資格回 404，重複封禁或嘗試封禁自己回 409。                                                                            |
+| `GET /api/classrooms/:id/bans?before=`          | `{items: ClassroomBan[], nextCursor}`。沿用禁言的排序與分頁方式，cursor 須屬於同一班級及處置類型。                                                                                                 |
+| `POST /api/classrooms/:id/bans/:banId/revoke`   | 回已解除的 `ClassroomBan`（200）。重送保留第一次解除的時間及操作者。                                                                                                                               |
+| `GET /api/activities/:id/self-mute`             | 封禁時回 `{expiresAt: null, banned: true}`。其他情況回 `{expiresAt}`，有禁言時為 UTC ISO 8601 時間，否則為 `null`。本人查詢不含理由與操作者。                                                      |
 
 `ClassroomMute` 包含 `id`、`classroomId`、`userId`、`createdBy`、`reason`、`createdAt`、`expiresAt`、`revokedAt`、`revokedBy` 及 `status`（`active`、`expired`、`revoked`）。處置紀錄保存操作資訊，排除對話原文。到期不需額外寫入。有效性以 D1 紀錄判定，`submit`（含 BTW side session）與建立 BTW fork 的每次呼叫都檢查，涵蓋已連線的 WebSocket。受限時 error code 為 `ClassroomMuted`，`error.message` 為到期時間（UTC ISO 8601）。
+
+`ClassroomBan` 沒有 `expiresAt`，狀態為 `active` 或 `revoked`，其餘欄位與 `ClassroomMute` 相同。封禁不刪除成員資格，解除前即使退出也不可透過六碼或邀請連結再加入。討論區寫入、加入及建立新參與紀錄時回 403 `classroom_banned`。WebSocket 新互動回 `ClassroomBanned`。封禁期間仍可讀取原本有權閱讀的歷史對話與本人報告。若另行退出或遭移除，將失去班級與對話存取權，本人報告仍可讀取。解除封禁後，尚未到期的禁言仍有效。處置僅在該班級生效。
 
 ## 5. 對話（WebSocket，核心；R7）
 
@@ -401,7 +406,7 @@ type WsSettledOutcome =
 
 - **1-request-1-response**：每個 request frame 恰好收到一個 response（`ok: true` 帶該 method 的 `value`，或 `ok: false` 帶 error）；response 的 `method` MUST 與 request 一致。客戶端以 `WsPendingCalls` 以 `id` 配對，並核對 method 一致（不一致視為 protocol error）
 - **response ≠ run 完成**：submit 的 response 只是 admission receipt（受理，帶最終 `operationId`）；回合實際收尾以 **`settled` event** 為準（依 `operationId` 配對；`done`／`unanswered`／`aborted`）
-- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`；method 尊屬 `ConversationBusy`／`ActivityFinished`／`ClassroomMuted`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
+- **錯誤 code 集合**（`WS_ERROR_CODES`）：shared `unknown_method`／`invalid_params`／`protocol_error`／`internal_error`，以及個別 method 的 `ConversationBusy`／`ActivityFinished`／`ClassroomMuted`／`ClassroomBanned`／`SubmitForbidden`／`no_available_model`／`NothingToFork`／`UnknownSession`／`DialogueConcluded`／`NoConclusionProposal`
 - **客戶端以 `applyImmutable`（`@earendil-works/chord/delta`）套用 ops**——禁止手寫 delta applier
 - **排序與重同步（#640）**：每個 watch generation 擁有獨立的 frame sequence——`view` 帶 `seq: 0`，之後每個 `ops` 帶 `from`（MUST 等於 client 當地 seq）與 `to`（= from + 1）；`cursor` 一律為該 view 的最新 entry id（`entries.at(-1)?.id ?? before ?? 0`）。客戶端 MUST 追蹤當地 seq：`ops.from` 不等於當地 seq 即 sequence gap，MUST 捨棄該 frame 並以 `watch { from: cursor + 1 }` 重同步（斷線漏收的 ops 由此自動收斂，不必整份重抓）。客戶端連線 FSM（`packages/contract/src/ws-client-fsm.ts`，純函式 `transition`）：`connecting → negotiated → synced ⇄ resyncing → closed`——`negotiated` 收到 ops、套用 ops 失敗、或 seq gap 都進 `resyncing` 並重送 `watch`；`closed` 保留最後 cursor 與 view，重連時帶 `resume` 以 `watch { from: lastCursor + 1 }` 增量續看，`mergeWindowView` 保留窗口之前的 entries。伺服器保證同一 watch generation 內 frame 依 seq 順序送出且不重不漏；generation 切換（重新 watch）後 seq 歸零重計
 - **回合完成判定**：submit 後記 baseline（當時最後一個 entry id），透過 view/ops 判斷本輪的 assistant 回覆是否已完成，`settled` event 為權威收尾。重連後，若 watch window 缺少本輪的 `pi.user` entry，前端仍以可判定的回覆或明確的失敗訊號結束 `pending`。
@@ -637,14 +642,14 @@ interface ViolationSlice {
 
 僅 `is_admin` 可呼叫；`is_admin` 只能由 seed 建立（首位 admin 在 `apps/server/src/seed.ts`），API 不可授予（PATCH 不支援 `isAdmin`，帶了會 422 `validation`）。
 
-| Operation                                                              | 說明                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/overview` → `AdminOverview`                            | 帳號層輕量計數（#185）：`{users, classrooms, runningActivities}`（`runningActivities`＝`activities.finished_at IS NULL`）。ops 維度（通道健康、配額、違規）屬 #80，不入此端點                         |
-| `GET /api/admin/users` → `AdminUser[]`                                 | 全帳號：`{id, name, email, isAdmin, disabled, createdAt}`；排序 admin → 建立時間（#210：無能力欄位）                                                                                                  |
-| `POST /api/admin/users` `{name, email, password}` → `AdminUser`（201） | 建立帳號（帳號無預設，登入即可建班）；email 重複 → 409 `conflict`；密碼 8–128（PBKDF2 同登入）                                                                                                        |
-| `PATCH /api/admin/users/:id` `{disabled}` → `AdminUser`                | 停用／復用。一律 bump `session_version`（停用即刻踢掉既有 REST session 與 WS；復用後舊 token 不復活，需重新登入）。停用自己 → 409 `conflict`。（#210：能力調整已退役，`canManageClasses` 不再是欄位） |
-| `GET /api/admin/settings` → `AdminSettings`                            | 讀取目前設定：`{reportAxes}`（`"teacher" \| "ai" \| "both"`）；D1 `settings` 未設定時 fallback 至 `providers.config.yaml` 的 `report.axes`（#159）                                                    |
-| `PUT /api/admin/settings` `{reportAxes}` → `AdminSettings`             | 更新設定並回傳 `{reportAxes}`（自然鍵冪等）。變更立即生效，僅影響之後開啟的新活動（不回溯既有 `activities.report_axes`）                                                                              |
+| Operation                                                              | 說明                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/admin/overview` → `AdminOverview`                            | 帳號層輕量計數（#185）：`{users, classrooms, runningActivities}`（`runningActivities`＝`activities.finished_at IS NULL`）。ops 維度（通道健康、配額、違規）屬 #80，不入此端點                                                                                                                                                                                                                          |
+| `GET /api/admin/users` → `AdminUser[]`                                 | 全帳號：`{id, name, email, isAdmin, disabled, createdAt}`；排序 admin → 建立時間（#210：無能力欄位）                                                                                                                                                                                                                                                                                                   |
+| `POST /api/admin/users` `{name, email, password}` → `AdminUser`（201） | 建立帳號（帳號無預設，登入即可建班）；email 重複 → 409 `conflict`；密碼 8–128（PBKDF2 同登入）                                                                                                                                                                                                                                                                                                         |
+| `PATCH /api/admin/users/:id` `{disabled, reason?}` → `AdminUser`       | 停用／復用。停用時管理介面必傳 `reason`，沿用 `LiveFlag` 類別或 `account_management`，與停用動作一併寫入 `admin_actions.after`（#572）。舊版請求省略時由 server 記為 `account_management`，復用不接受此欄位。一律 bump `session_version`（停用即刻踢掉既有 REST session 與 WS；復用後舊 token 不復活，需重新登入）。停用自己 → 409 `conflict`。（#210：能力調整已退役，`canManageClasses` 不再是欄位） |
+| `GET /api/admin/settings` → `AdminSettings`                            | 讀取目前設定：`{reportAxes}`（`"teacher" \| "ai" \| "both"`）；D1 `settings` 未設定時 fallback 至 `providers.config.yaml` 的 `report.axes`（#159）                                                                                                                                                                                                                                                     |
+| `PUT /api/admin/settings` `{reportAxes}` → `AdminSettings`             | 更新設定並回傳 `{reportAxes}`（自然鍵冪等）。變更立即生效，僅影響之後開啟的新活動（不回溯既有 `activities.report_axes`）                                                                                                                                                                                                                                                                               |
 
 - 停用帳號的 WS：連線上的下一則 frame 被 1008 關閉，重連亦被拒（§5.1）
 - 對應頁面 `/admin?tab=users`（`apps/web/src/routes/admin.tsx`，#185 tabbed console）：列表、建立、停用／復用（#210：能力調整已退役）；總覽 tab 消費 `GET /admin/overview`，通知 tab 發 `POST /admin/notifications`（§9.2）

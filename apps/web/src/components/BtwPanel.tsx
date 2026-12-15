@@ -3,7 +3,7 @@ import { MessageCircleQuestionMark, PanelRight, RotateCcw, Send } from "lucide-r
 import { Markdown } from "@/components/Markdown";
 import { cn, Truncate } from "@/components/ui";
 import { useBtw } from "@/hooks/useBtw";
-import type { DialogueAgent } from "@/hooks/useDialogue";
+import { isClassroomRestriction, type DialogueAgent, type RestrictionHandler } from "@/hooks/useDialogue";
 import { useT } from "@/i18n";
 
 export interface BtwPanelHandle {
@@ -15,12 +15,12 @@ interface BtwPanelProps {
   threadId: string;
   userId: string;
   agent?: DialogueAgent;
-  mutedNotice?: string;
-  onMuted?: (expiresAt: string) => void;
+  restrictionNotice?: string;
+  onRestricted?: RestrictionHandler;
 }
 
 export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPanel(
-  { open, onClose, threadId, userId, agent, mutedNotice, onMuted },
+  { open, onClose, threadId, userId, agent, restrictionNotice, onRestricted },
   ref,
 ) {
   const t = useT();
@@ -29,7 +29,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
     userId,
     open,
     agent,
-    onMuted,
+    onRestricted,
   );
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
 
   useImperativeHandle(ref, () => ({
     ask: (question) => {
-      if (!mutedNotice) ask(question);
+      if (!restrictionNotice) ask(question);
     },
   }));
 
@@ -52,7 +52,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
   });
 
   function submit() {
-    if (!text.trim() || busy || !ready || mutedNotice) return;
+    if (!text.trim() || busy || !ready || restrictionNotice) return;
     if (ask(text)) setText("");
   }
 
@@ -82,7 +82,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
           <button
             type="button"
             onClick={newTopic}
-            disabled={busy || Boolean(mutedNotice) || (!ready && error?.code !== "ClassroomMuted")}
+            disabled={busy || Boolean(restrictionNotice) || (!ready && !isClassroomRestriction(error?.code))}
             title={t("btw_new_topic")}
             className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:cursor-default disabled:opacity-50"
           >
@@ -125,12 +125,12 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
         </div>
 
         <footer className="flex shrink-0 flex-col gap-2 border-t border-line px-3 pt-3 pb-4">
-          {mutedNotice && (
+          {restrictionNotice && (
             <p role="status" className="text-sm text-ink-soft">
-              {mutedNotice}
+              {restrictionNotice}
             </p>
           )}
-          {error && error.code !== "ClassroomMuted" && (
+          {error && !isClassroomRestriction(error.code) && (
             <div
               role="alert"
               className="flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink-soft"
@@ -166,7 +166,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               )}
             </div>
           )}
-          {!ready && !error && !mutedNotice && open && (
+          {!ready && !error && !restrictionNotice && open && (
             <p role="status" className="text-center text-[12.5px] text-ink-faint">
               {t("btw_connecting")}
             </p>
@@ -177,7 +177,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               value={text}
               aria-label={t("btw_placeholder")}
               placeholder={t("btw_placeholder")}
-              disabled={!ready || Boolean(mutedNotice)}
+              disabled={!ready || Boolean(restrictionNotice)}
               maxLength={2000}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
@@ -198,7 +198,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               <button
                 type="button"
                 onClick={submit}
-                disabled={!text.trim() || !ready || Boolean(mutedNotice)}
+                disabled={!text.trim() || !ready || Boolean(restrictionNotice)}
                 aria-label={t("common_send")}
                 className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ember text-on-ember transition hover:brightness-110 disabled:opacity-50"
               >

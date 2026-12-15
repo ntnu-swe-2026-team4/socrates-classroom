@@ -15,6 +15,7 @@ import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
+import { requireClassroomInteraction } from "../services/classroom-bans";
 import {
   ACTIVITY_TOPIC_COLUMNS,
   ACTIVITY_TOPIC_JOINS,
@@ -113,11 +114,11 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const { id, participantId: requested } = input;
     const access = await activityAccessOfContext(context, id);
     const { activity, classroom, participant, member, isTeacher, user } = access;
-    let self =
-      isTeacher || activity.finished_at || !user
-        ? participant
-        : (participant ??
-          (await ensureParticipant(ports.db, activity.id, { id: user.id, name: member?.name ?? user.id }, nowIso())));
+    let self = participant;
+    if (!self && !isTeacher && !activity.finished_at && user) {
+      await requireClassroomInteraction(ports.db, classroom.id, user.id);
+      self = await ensureParticipant(ports.db, activity.id, { id: user.id, name: member?.name ?? user.id }, nowIso());
+    }
     if (isTeacher && requested) {
       const slot = activity.mode === "test" ? await participantOf(ports.db, activity.id, requested) : null;
       if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");

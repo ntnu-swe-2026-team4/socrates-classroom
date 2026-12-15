@@ -205,7 +205,7 @@ export function registerAdmin(implementer: AuthImplementer) {
         action: disabled ? "admin_user.disable" : "admin_user.enable",
         target: `user:${target.id}`,
         before: { disabled: target.disabled_at !== null },
-        after: { disabled },
+        after: disabled ? { disabled, reason: input.reason ?? "account_management" } : { disabled },
       },
     );
     const updated = await loadAdminUser(ports.db, target.id);

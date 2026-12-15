@@ -278,14 +278,14 @@ export function LiveBoard({
                 <th scope="col" className="w-[19%] px-2 py-2.5 sm:px-5">
                   {t("live_col_flags")}
                 </th>
-                <th scope="col" className="w-[24%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[24%] wrap-anywhere px-2 py-2.5 sm:px-5">
                   {t("mute_status")}
                 </th>
               </tr>
             </thead>
             <tbody>
               {visibleStudents.map((student) => {
-                const target = student.muteUserId ? targets.get(student.muteUserId) : undefined;
+                const target = teacher && student.muteUserId ? targets.get(student.muteUserId) : undefined;
                 return (
                   <tr
                     key={student.id}

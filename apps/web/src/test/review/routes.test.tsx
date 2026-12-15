@@ -891,6 +891,31 @@ test("#243 review: a signed-out /dialogue without an activity redirects straight
   expect(path).toBe("/login");
 });
 
+test("#572 explains a classroom ban when a student tries to rejoin by code", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
+      if (path === "/api/join/abcdef") return Response.json({ code: "abcdef", classroomName: "Class", topic });
+      if (path === "/api/join" && (await fetchInit(input, init)).method === "POST") {
+        return Response.json({ code: "classroom_banned", message: "classroom_banned" }, { status: 403 });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const dispose = await mountRoute("/join/abcdef");
+  try {
+    expect(await screen.findByText(/You'll join as/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Start the dialogue" }));
+    expect(await screen.findByText(/your personal reports remain available.+while you are a member/i)).toBeTruthy();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#243 review: a signed-in join hitting name_taken shows account guidance, not the pick-another-name hint", async () => {
   vi.stubGlobal(
     "fetch",
@@ -2280,8 +2305,18 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
+    const disable = screen.getByRole("button", { name: "Disable" });
+    expect(screen.getAllByRole("listitem").some((item) => item.contains(disable))).toBe(true);
+    fireEvent.click(disable);
+    const first = await screen.findByRole("alertdialog");
+    const selectReason = (dialog: HTMLElement) =>
+      within(dialog).getByRole("combobox", { name: "Reason for disabling" });
+    fireEvent.change(selectReason(first), { target: { value: "other" } });
+    fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     const dialog = await screen.findByRole("alertdialog");
+    expect(selectReason(dialog)).toHaveProperty("value", "account_management");
+    fireEvent.change(selectReason(dialog), { target: { value: "math" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(calls.length).toBe(2));
 
@@ -2291,7 +2326,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
       email: "new@socrates.tw",
       password: "abcdefgh",
     });
-    expect(must(calls[1], "disable call").body).toEqual({ disabled: true });
+    expect(must(calls[1], "disable call").body).toEqual({ disabled: true, reason: "math" });
   } finally {
     dispose();
     vi.unstubAllGlobals();

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { LiveBoard } from "@/components/LiveBoard";
+import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
 import { setLocale } from "@/i18n";
 
 const mocks = vi.hoisted(() => ({
@@ -101,6 +102,8 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
       </QueryClientProvider>,
     );
     const action = await screen.findByRole("button", { name: "Temporarily mute Guest speaker" });
+    expect(screen.getByRole("button", { name: "Ban Guest speaker from this classroom" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ban Anonymous speaker from this classroom" })).toBeNull();
     const anonymousRow = screen.getByRole("rowheader", { name: /Anonymous speaker/ }).closest("tr");
     expect(anonymousRow?.textContent).toContain("—");
     expect(screen.queryByRole("button", { name: "Temporarily mute Anonymous speaker" })).toBeNull();
@@ -117,8 +120,9 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
         reason: "Repeated interruptions",
       }),
     );
-    const state = await screen.findByRole("button", { name: "Manage mute for Guest speaker" });
+    const state = await screen.findByRole("button", { name: /^Muted until .+ · Manage mute for Guest speaker$/ });
     expect(state.textContent).toContain("Muted until");
+    expect(state.getAttribute("aria-label")).toBe(`${state.textContent} · Manage mute for Guest speaker`);
     fireEvent.click(state);
     const dialog = screen.getByRole("alertdialog", { name: "Lift mute for Guest speaker" });
     expect(within(dialog).getByText(/Muted until/)).toBeTruthy();
@@ -130,6 +134,33 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
     revoke.mockReset();
     targets.mockReset();
     create.mockReset();
+    client.clear();
+  }
+});
+
+it("#572: changing the target account discards a pending ban reason, even when the names match", () => {
+  setLocale("en");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const renderAccount = (id: string) => (
+    <QueryClientProvider client={client}>
+      <ClassroomMuteStatus
+        classroomId="c1"
+        classroomName="Seminar"
+        name="Jo"
+        target={{ id, muteId: null, expiresAt: null, reason: null }}
+      />
+    </QueryClientProvider>
+  );
+  try {
+    const { rerender } = render(renderAccount("account-1"));
+    fireEvent.click(screen.getByRole("button", { name: "Ban Jo from this classroom" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Account-specific reason" } });
+    rerender(renderAccount("account-2"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ban Jo from this classroom" }));
+    expect(screen.getByDisplayValue("")).toBeTruthy();
+    expect(screen.queryByDisplayValue("Account-specific reason")).toBeNull();
+  } finally {
     client.clear();
   }
 });

@@ -21,6 +21,7 @@ import {
   WS_PROTOCOL_MISMATCH_REASON,
   WsCallError,
   WsPendingCalls,
+  type ActivityRestriction,
   type ConclusionKind,
   initialWsClientState,
   parseServerMessage,
@@ -40,6 +41,18 @@ export function dialogueName(agent: DialogueAgent, threadId: string, userId: str
   return agent === "solo-chat" ? `${userId}:${threadId}` : `${threadId}:${userId}`;
 }
 export type DialogueError = { code: string } | null;
+
+export type RestrictionHandler = (restriction: ActivityRestriction) => void;
+
+export function isClassroomRestriction(code: string | undefined) {
+  return code === "ClassroomBanned" || code === "ClassroomMuted";
+}
+
+export function notifyRestriction(error: unknown, handler?: RestrictionHandler) {
+  if (!(error instanceof WsCallError) || !isClassroomRestriction(error.code)) return false;
+  handler?.(error.code === "ClassroomBanned" ? { banned: true, expiresAt: null } : { expiresAt: error.message });
+  return true;
+}
 
 const CONCLUSION_RANK: Record<ConclusionKind, number> = { open: 0, proposed: 1, concluded: 2 };
 
@@ -138,7 +151,7 @@ export interface DialogueOptions {
   onAutoSent?: (receipt?: { accepted: boolean }) => void;
   onSubmitReceipt?: () => void;
   onActivityFinished?: () => void;
-  onMuted?: (expiresAt: string) => void;
+  onRestricted?: RestrictionHandler;
   muted?: boolean;
   onDisconnect?: () => void;
 }
@@ -501,7 +514,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
           pendingAutoSend.current = null;
           setSentAutoSend(null);
         }
-        if (error instanceof WsCallError && error.code === "ClassroomMuted") options?.onMuted?.(error.message);
+        notifyRestriction(error, options?.onRestricted);
         failPending(error instanceof WsCallError ? error.code : "llm_unavailable");
       });
     return true;
@@ -522,6 +535,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         concludeRef.current = false;
         if (socket.readyState !== WebSocket.OPEN) return;
         const code = error instanceof WsCallError ? error.code : "llm_unavailable";
+        notifyRestriction(error, options?.onRestricted);
         if (code === "DialogueConcluded") setKnownConclusion("concluded");
         else setError({ code });
       });

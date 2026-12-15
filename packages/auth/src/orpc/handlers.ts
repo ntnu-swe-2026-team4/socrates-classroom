@@ -63,6 +63,8 @@ import {
   LOGIN_FAIL_SCOPE,
   LOGIN_FAIL_WINDOW_MS,
   PASSWORD_RESET_TTL_MINUTES,
+  RECLAIM_UNVERIFIED_ACCOUNT,
+  UNVERIFIED_CLAIM_MATCH,
   avatarKeyOf,
   avatarVersionOf,
   beginOAuth,
@@ -508,6 +510,10 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       { email: input.email },
     );
     const reclaiming = emailTaken !== null && isStaleUnverified(emailTaken);
+    const allowed = ports.classroomInteractionAllowedSql("$cid", "$uid");
+    if (reclaiming && !(await one(ports.db, `SELECT 1 WHERE ${allowed}`, { cid: classroom.id, uid: emailTaken.id }))) {
+      fail(409, "conflict");
+    }
     const clash = await one<{ id: string }>(
       ports.db,
       "SELECT user_id AS id FROM members WHERE classroom_id = $cid AND name = $name AND ($exclude IS NULL OR user_id != $exclude)",
@@ -515,45 +521,54 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     );
     if (clash) fail(409, "name_taken");
     if (emailTaken && !reclaiming) fail(409, "conflict");
-    const taken = reclaiming
-      ? await takeoverStaleUnverified(ports.db, input.email, { name: input.name, hash, lang: context.lang })
-      : null;
-    if (reclaiming && !taken) fail(409, "conflict");
-    if (taken) await ports.revokeUserSessions(taken);
-    const id = taken ?? newId("u_");
+    const id = reclaiming ? emailTaken.id : newId("u_");
     const at = nowIso();
+    const params = {
+      uid: id,
+      cid: classroom.id,
+      name: input.name,
+      email: input.email,
+      createdAt: emailTaken?.created_at,
+      lang: context.lang,
+      hash,
+      at,
+    };
+    const membership = {
+      sql: `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+        SELECT $cid, $uid, $name, $at, $at FROM users
+        WHERE ${reclaiming ? UNVERIFIED_CLAIM_MATCH : "id = $uid"} AND ${allowed}
+        ON CONFLICT (classroom_id, user_id) DO UPDATE SET name = excluded.name, tos_accepted_at = excluded.tos_accepted_at`,
+      params,
+    };
     try {
-      const statements: Array<{ sql: string; params: Record<string, unknown> }> = [];
-      if (!taken) {
-        statements.push({
-          sql: "INSERT INTO users (id, name, email, password_hash, lang, created_at) VALUES ($id, $name, $email, $hash, $lang, $at)",
-          params: { id, name: input.name, email: input.email, hash, at, lang: context.lang },
-        });
-      }
-      statements.push({
-        sql: "INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at) VALUES ($cid, $uid, $name, $at, $at)",
-        params: { cid: classroom.id, uid: id, name: input.name, at },
-      });
-      await batch(ports.db, statements);
+      const writes = reclaiming
+        ? [membership, { sql: `${RECLAIM_UNVERIFIED_ACCOUNT} AND ${allowed}`, params }]
+        : [
+            {
+              sql: `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+                SELECT $uid, $name, $email, $hash, $lang, $at WHERE ${allowed}`,
+              params,
+            },
+            membership,
+          ];
+      const results = await batch(ports.db, writes);
+      if (results.some((result) => !result.meta.changes)) fail(409, "conflict");
     } catch (error) {
       const pairs = uniqueViolationColumns(error);
       if (pairs.length === 0) throw error;
-      if (taken && pairs.some(([table]) => table === "members")) {
-        await run(
-          ports.db,
-          "UPDATE members SET name = $name, tos_accepted_at = $at WHERE classroom_id = $cid AND user_id = $uid",
-          { cid: classroom.id, uid: id, name: input.name, at },
-        );
-      } else if (pairs.some(([table, column]) => table === "members" && column === "name")) {
-        fail(409, "name_taken");
-      } else {
-        fail(409, "conflict");
-      }
+      if (pairs.some(([table, column]) => table === "members" && column === "name")) fail(409, "name_taken");
+      fail(409, "conflict");
+    }
+    if (reclaiming) await ports.revokeUserSessions(id);
+    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
+    try {
+      await ports.ensureParticipant(classroom.current_activity_id, user, at);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "classroom_banned") fail(409, "conflict");
+      throw error;
     }
     await ports.publishClassroom(classroom.id, "members");
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
-    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
-    await ports.ensureParticipant(classroom.current_activity_id, user, at);
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
     }

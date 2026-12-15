@@ -2,6 +2,7 @@ import { fail, newId, nowIso, one, startParticipantSession } from "@socrates/lib
 import type { Db } from "@socrates/lib/d1";
 import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
+import { requireClassroomInteraction } from "../services/classroom-bans";
 import {
   activityAccess,
   createGuestParticipant,
@@ -82,6 +83,7 @@ export function registerInvites(implementer: ClassroomImplementer) {
     if (activity.finished_at) fail(409, "activity_finished");
 
     const user = userOf(context);
+    if (user) await requireClassroomInteraction(ports.db, activity.classroom_id, user.id);
     const held = await heldParticipantOf(context);
     if (held?.activityId === activity.id) {
       const existing = await participantOf(ports.db, activity.id, held.participantId);

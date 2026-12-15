@@ -45,6 +45,10 @@ function InvitePage() {
       void queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
+      if (code === "classroom_banned") {
+        setFailed(t("classroom_banned"));
+        return;
+      }
       setFailed(
         code === "name_taken"
           ? t("join_err_name_taken")

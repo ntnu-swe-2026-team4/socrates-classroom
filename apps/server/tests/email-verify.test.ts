@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { one, run } from "@socrates/lib/d1";
 import { emailVerifyBinding, issueSessionToken } from "@socrates/lib/session";
 import { EMAIL_VERIFY_TTL_HOURS } from "@socrates/contract";
-import { cookieOf, expiredAccountToken, field, must, scopedEnv, str, workerFetch } from "./helpers";
+import { agentUpgrade, cookieOf, expiredAccountToken, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
   to: string;
@@ -101,7 +101,7 @@ async function sessionCookie(userId: string): Promise<string> {
   return `socrates_session=${token}`;
 }
 
-async function classroomCode(m: Mailbox): Promise<{ code: string; cookie: string }> {
+async function classroomCode(m: Mailbox): Promise<{ classroomId: string; code: string; cookie: string }> {
   const teacher = await signup(m, freshEmail());
   expect((await verify(m, tokenOf(must(teacher.mail, "verification mail")))).status).toBe(204);
   const created = await m.request("/api/classrooms", {
@@ -128,7 +128,7 @@ async function classroomCode(m: Mailbox): Promise<{ code: string; cookie: string
     body: JSON.stringify({ topicId: str(await topic.json(), "id"), mode: "live" }),
   });
   expect(started.status).toBe(201);
-  return { code: classroom.code, cookie: teacher.cookie };
+  return { ...classroom, cookie: teacher.cookie };
 }
 
 describe("email verification (#259)", () => {
@@ -427,6 +427,60 @@ describe("email verification hard gate (#437)", () => {
     const stale = await me(m, squatter.cookie);
     expect(stale).toBeNull();
   });
+
+  test.each(["member", "removed"])(
+    "#572 keeps a banned %s's stale registration and membership unchanged without notifying the class",
+    async (membership) => {
+      const m = mailbox();
+      const { classroomId, code, cookie } = await classroomCode(m);
+      const input = { code, email: freshEmail(), name: "First student", password: "student-pass-1", tosAccepted: true };
+      const original = await m.post("/api/auth/register", input);
+      expect(original.status).toBe(200);
+      const uid = str(await original.json(), "id");
+      const path = `/api/classrooms/${classroomId}`;
+      const owner = { Cookie: cookie };
+      const ban = await m.post(`${path}/bans`, { userId: uid, reason: "Classroom moderation" }, owner);
+      expect(ban.status).toBe(201);
+      if (membership === "removed") {
+        expect((await m.request(`${path}/members/${uid}`, { method: "DELETE", headers: owner })).status).toBe(204);
+      }
+      await run(env.DB, "UPDATE users SET created_at = $at WHERE id = $uid", {
+        uid,
+        at: new Date(Date.now() - (EMAIL_VERIFY_TTL_HOURS + 1) * 3_600_000).toISOString(),
+      });
+      const snapshot = () =>
+        one(
+          env.DB,
+          `SELECT u.name, u.created_at, u.lang, u.session_version, m.name AS member_name, m.joined_at, m.tos_accepted_at
+           FROM users u LEFT JOIN members m ON m.user_id = u.id AND m.classroom_id = $cid WHERE u.id = $uid`,
+          { cid: classroomId, uid },
+        );
+      const before = await snapshot();
+      expect(before).toMatchObject({ member_name: membership === "removed" ? null : input.name });
+      const sent = m.sent.length;
+      const socket = must((await agentUpgrade(`${path}/events`, cookie)).webSocket, "classroom events");
+      const nextEvent = () =>
+        new Promise<unknown>((resolve) =>
+          socket.addEventListener("message", (event) => resolve(JSON.parse(String(event.data))), { once: true }),
+        );
+      try {
+        const ready = nextEvent();
+        socket.accept();
+        expect(await ready).toEqual({ type: "ready" });
+        const changed = nextEvent();
+        const refused = await m.post("/api/auth/register", { ...input, name: "Reclaimed student" });
+        expect(refused.status).toBe(409);
+        expect(await codeOf(refused)).toBe("conflict");
+        expect(refused.headers.get("Set-Cookie")).toBeNull();
+        expect(await snapshot()).toEqual(before);
+        expect(m.sent).toHaveLength(sent);
+        expect((await m.post(`${path}/posts`, { body: "After failed registration" }, owner)).status).toBe(201);
+        expect(await changed).toEqual({ type: "classroom.changed", resource: "posts" });
+      } finally {
+        socket.close();
+      }
+    },
+  );
 
   test("register reclaim when the stale account is already a member of the same classroom", async () => {
     const m = mailbox();

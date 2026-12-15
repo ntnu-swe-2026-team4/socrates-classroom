@@ -5,7 +5,7 @@ const columns = `id, classroom_id AS classroomId, user_id AS userId, created_by 
   reason, created_at AS createdAt, expires_at AS expiresAt, revoked_at AS revokedAt, revoked_by AS revokedBy`;
 type MuteRow = Omit<ClassroomMute, "status">;
 
-const eligible = `SELECT u.id, u.name
+export const moderationTargetsSql = `SELECT u.id, u.name
   FROM (
     SELECT user_id FROM members WHERE classroom_id = $cid
     UNION
@@ -40,13 +40,13 @@ export async function createClassroomMute(
     db,
     `INSERT INTO classroom_mutes (id, classroom_id, user_id, created_by, reason, created_at, expires_at)
      SELECT $id, $cid, $userId, $actor, $reason, $at, $expiresAt
-     WHERE EXISTS (SELECT 1 FROM (${eligible}) WHERE id = $userId)
+     WHERE EXISTS (SELECT 1 FROM (${moderationTargetsSql}) WHERE id = $userId)
        AND NOT EXISTS (SELECT 1 FROM classroom_mutes WHERE classroom_id = $cid AND user_id = $userId AND ${active})
      RETURNING ${columns}`,
     { ...input, id: newId("mute_"), cid, actor, at, expiresAt },
   );
   if (row) return record(row, at);
-  if (!(await one(db, `SELECT id FROM (${eligible}) WHERE id = $userId`, { cid, userId: input.userId }))) {
+  if (!(await one(db, `SELECT id FROM (${moderationTargetsSql}) WHERE id = $userId`, { cid, userId: input.userId }))) {
     fail(404, "not_found");
   }
   fail(409, "conflict");
@@ -82,21 +82,32 @@ export async function classroomMuteTargets(db: D1Database, cid: string) {
     expiresAt: string | null;
     muteId: string | null;
     reason: string | null;
+    banId: string | null;
+    banReason: string | null;
   }>(
     db,
     `WITH current_mutes AS (
        SELECT id, user_id, expires_at, reason FROM classroom_mutes WHERE classroom_id = $cid AND ${active}
+     ), current_bans AS (
+       SELECT id, user_id, reason FROM classroom_bans WHERE classroom_id = $cid AND revoked_at IS NULL
      ), targets AS (
-       SELECT id, name FROM (${eligible})
+       SELECT id, name FROM (${moderationTargetsSql})
        UNION
        SELECT m.user_id, COALESCE(u.name, m.user_id) FROM current_mutes m LEFT JOIN users u ON u.id = m.user_id
+       UNION
+       SELECT b.user_id, COALESCE(u.name, b.user_id) FROM current_bans b LEFT JOIN users u ON u.id = b.user_id
      )
-     SELECT target.id, target.name, m.id AS muteId, m.expires_at AS expiresAt, m.reason
+     SELECT target.id, target.name, m.id AS muteId, m.expires_at AS expiresAt, m.reason, b.id AS banId, b.reason AS banReason
      FROM targets target LEFT JOIN current_mutes m ON m.user_id = target.id
+     LEFT JOIN current_bans b ON b.user_id = target.id
      ORDER BY target.name, target.id`,
     { cid, at: nowIso() },
   );
-  return { items };
+  return {
+    items: items.map(({ banId, banReason, ...item }) =>
+      banId && banReason ? { ...item, ban: { id: banId, reason: banReason } } : item,
+    ),
+  };
 }
 
 export async function revokeClassroomMute(db: D1Database, cid: string, id: string, actor: string) {
@@ -117,15 +128,17 @@ export async function revokeClassroomMute(db: D1Database, cid: string, id: strin
   return record(current, params.at);
 }
 
-export async function activityMuteExpiry(db: D1Database, activityId: string, userId: string) {
-  const mute = await one<{ expiresAt: string }>(
+export async function activityRestriction(db: D1Database, activityId: string, userId: string) {
+  const row = await one<{ banned: number; expiresAt: string | null }>(
     db,
-    `SELECT expires_at AS expiresAt FROM classroom_mutes
-     WHERE classroom_id = (SELECT classroom_id FROM activities WHERE id = $activityId)
-       AND user_id = $userId AND ${active}
-       AND NOT EXISTS (SELECT 1 FROM classrooms c WHERE c.id = classroom_mutes.classroom_id AND c.teacher_id = $userId)
-     ORDER BY expires_at DESC LIMIT 1`,
+    `SELECT EXISTS (SELECT 1 FROM classroom_bans
+       WHERE classroom_id = room.id AND user_id = $userId AND revoked_at IS NULL) AS banned,
+       (SELECT MAX(expires_at) FROM classroom_mutes
+        WHERE classroom_id = room.id AND user_id = $userId AND ${active}) AS expiresAt
+     FROM activities a JOIN classrooms room ON room.id = a.classroom_id
+     WHERE a.id = $activityId AND room.teacher_id <> $userId`,
     { activityId, userId, at: nowIso() },
   );
-  return mute?.expiresAt ?? null;
+  if (row?.banned) return { expiresAt: null, banned: true as const };
+  return { expiresAt: row?.expiresAt ?? null };
 }

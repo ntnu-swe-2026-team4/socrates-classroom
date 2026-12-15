@@ -66,6 +66,11 @@ const M: Record<ErrorCode, Entry> = {
     en: "This account is disabled. Contact an administrator.",
     es: "Esta cuenta está deshabilitada. Contacta a un administrador.",
   },
+  classroom_banned: {
+    zh: "你目前無法參與或重新加入這個班級，仍可閱讀自己的歷史對話與報告。",
+    en: "You cannot participate in or rejoin this classroom. You can still read your past conversations and reports.",
+    es: "No puedes participar ni volver a unirte a esta clase. Puedes consultar tus conversaciones e informes anteriores.",
+  },
   activity_finished: {
     zh: "活動已結束，無法繼續對話。",
     en: "This activity has finished.",
