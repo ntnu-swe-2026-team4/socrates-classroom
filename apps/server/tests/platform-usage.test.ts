@@ -63,7 +63,22 @@ describe("binding usage in D1 (#211)", () => {
       { ...counts, teacher_id: null, traffic_class: "judgment" },
     ]);
     expect(await all(env.DB, "SELECT id FROM teacher_key_usage UNION ALL SELECT id FROM admin_key_usage")).toEqual([]);
+    const countsOnly = { input_tokens: 24, output_tokens: 3 };
+    const classifier = fakeAiOf({
+      run: vi.fn(async () => ({ model: "clef-flash", answers: {}, usage: countsOnly })),
+    });
+    const { oneShot } = createEndpoint(portsOf({ DB: env.DB, AI: classifier }, async () => "u_meter"));
+    if (!oneShot) throw new Error("No classifier binding");
+    await oneShot.run(oneShot.models.classifiers.violation, { state: "fixture", questions: {} });
+    await oneShot.run(oneShot.models.voice.stt, { audio: [] });
+    expect(
+      await all(
+        env.DB,
+        "SELECT teacher_id, traffic_class, input_tokens, output_tokens, total_tokens FROM platform_usage WHERE model = $model",
+        { model: oneShot.models.classifiers.violation },
+      ),
+    ).toEqual([{ teacher_id: "u_meter", traffic_class: "judgment", ...countsOnly, total_tokens: 27 }]);
     await run(env.DB, "DELETE FROM users WHERE id = 'u_meter'");
-    expect(await all(env.DB, "SELECT COUNT(*) AS n FROM platform_usage WHERE teacher_id IS NULL")).toEqual([{ n: 3 }]);
+    expect(await all(env.DB, "SELECT COUNT(*) AS n FROM platform_usage WHERE teacher_id IS NULL")).toEqual([{ n: 4 }]);
   });
 });

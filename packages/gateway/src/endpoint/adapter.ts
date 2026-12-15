@@ -19,6 +19,7 @@ import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { createAI } from "agents/models/pi-ai";
+import { z } from "zod";
 import { aiRunOf } from "../ai-run";
 import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
@@ -451,11 +452,47 @@ function readonlyModelsFacade(models: MutableModels, ensureGroupModel: (id: stri
   });
 }
 
+const classifierUsage = z.object({
+  usage: z.object({ input_tokens: z.int().nonnegative(), output_tokens: z.int().nonnegative() }),
+});
+
+async function recordClassifierUsage(ports: LlmEndpointPorts, model: string, result: unknown): Promise<void> {
+  if (ports.mode !== "live") return;
+  const counts = classifierUsage.safeParse(result);
+  if (!counts.success) return;
+  const { input_tokens: input, output_tokens: output } = counts.data.usage;
+  const totalTokens = input + output;
+  if (!Number.isSafeInteger(totalTokens) || totalTokens === 0) return;
+  let teacherId: string | null = null;
+  try {
+    teacherId = (await ports.classifierOwner?.()) ?? null;
+  } catch {
+    console.warn("[usage] classifier scope unavailable");
+  }
+  await ports.recordPlatformUsage(teacherId, "judgment", {
+    provider: "workers-ai",
+    model,
+    usage: { input, output, totalTokens, cacheRead: 0, cacheWrite: 0 },
+  });
+}
+
 function oneShotOf(ports: LlmEndpointPorts): LlmOneShot | null {
   if (!ports.ai) return null;
+  const run = aiRunOf(ports.ai);
+  const { classifiers, voice } = gatewayConfig;
   return {
-    run: aiRunOf(ports.ai),
-    models: { voice: gatewayConfig.voice, classifiers: gatewayConfig.classifiers },
+    async run(model, inputs) {
+      const result = await run(model, inputs);
+      if (model === classifiers.emotion || model === classifiers.violation) {
+        try {
+          await recordClassifierUsage(ports, model, result);
+        } catch {
+          console.warn("[usage] record failed");
+        }
+      }
+      return result;
+    },
+    models: { voice, classifiers },
   };
 }
 

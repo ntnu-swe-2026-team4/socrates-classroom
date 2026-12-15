@@ -39,7 +39,7 @@ export interface LlmOneShotModels {
 export interface LlmUsageSample {
   readonly provider: string;
   readonly model: string;
-  readonly usage: Usage;
+  readonly usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
 }
 
 export interface LlmOneShot {
@@ -96,6 +96,7 @@ export type LlmEndpointMode =
   | {
       readonly mode: "live";
       readonly ai: Ai;
+      readonly classifierOwner?: () => Promise<string | null>;
       readonly recordPlatformUsage: (
         teacherId: string | null,
         trafficClass: LlmTrafficClass,

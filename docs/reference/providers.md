@@ -73,7 +73,9 @@
 
 `live` 的 group stream 使用 `platform` credential 時，gateway 會在 `done` 或 `error` 事件收到正數 `usage.totalTokens` 後，透過 `recordPlatformUsage` 寫入 D1 `platform_usage`。每筆記錄包含 UTC 時間、traffic class、路由 provider、回應的 model ID 和 token 數。輸入欄位扣除 cache，`cache_read` 和 `cache_write` 分列。彙總請加總 `total_tokens`，避免重複加計 cache 或 reasoning。
 
-`teacher_id` 只記錄路由已有的教師範圍。沒有教師範圍、`platformOnly` 或教師帳戶已刪除時保留 `NULL`，不推定付款人。表內不存對話內容或金鑰。teacher 與 admin BYOK 仍分別記入既有的 keyed usage 表。mock、沒有 token 用量的回應及獨立的 `oneShot` 呼叫不計入此表。記帳失敗會留下警告，原回應照常送出。
+情緒和違規分類由 `oneShot` 呼叫 catalog 指定的 classifier。live 回應符合 [Clef Flash output schema](https://developers.cloudflare.com/workers-ai/models/clef-flash/schema-output.json) 時，將 `usage.input_tokens` 和 `usage.output_tokens` 分列，兩者總和為正整數時記一筆 `judgment`。模型目前按 [input tokens 計價](https://developers.cloudflare.com/workers-ai/models/clef-flash/)，每百萬 input tokens 為 USD 0.038，output tokens 不收費。成本估算需依模型使用可計費的欄位。
+
+`teacher_id` 只記錄路由已有的教師範圍。沒有教師範圍、`platformOnly`、無法取得分類器歸屬或教師帳戶已刪除時保留 `NULL`，不推定付款人。表內不存對話內容或金鑰。teacher 與 admin BYOK 仍分別記入既有的 keyed usage 表。mock、沒有 token 用量的回應及語音 `oneShot` 不計入此表。記帳失敗會留下警告，原回應照常送出。
 
 2026-12-15 查核三個 binding model 的官方單價，單位為 USD／百萬 tokens。表內價格僅供估算，未折抵[方案內含的免費 Neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/)。設定中的 `cost: free` 表示可使用免費額度，超額仍可能產生費用。
 

@@ -1,18 +1,13 @@
-import type { Usage } from "@earendil-works/pi-ai";
 import type { Lang } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import type { LlmEnv } from "../env";
-import type { LlmTrafficClass } from "../endpoint/contract";
+import type { LlmTrafficClass, LlmUsageSample } from "../endpoint/contract";
 import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
 import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./quota-alerts";
 
-export interface UsageSample {
-  provider: string;
-  model: string;
-  usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
-}
+export type UsageSample = LlmUsageSample;
 
 const money = (value: number) => value.toFixed(2);
 

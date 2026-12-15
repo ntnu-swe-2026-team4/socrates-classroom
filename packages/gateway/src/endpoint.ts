@@ -18,7 +18,7 @@ interface KeyRow {
 
 const sharedByEnv = new WeakMap<LlmEnv, LlmEndpoint>();
 
-export function portsOf(env: LlmEnv): LlmEndpointPorts {
+export function portsOf(env: LlmEnv, classifierOwner?: () => Promise<string | null>): LlmEndpointPorts {
   const common = {
     ledger: env.RoutingLedger ?? null,
     keyedMembersOf: (teacherId: string | null) => keyedMembersOf(env, teacherId),
@@ -61,6 +61,7 @@ export function portsOf(env: LlmEnv): LlmEndpointPorts {
     ...common,
     mode: "live",
     ai: env.AI,
+    classifierOwner,
     recordPlatformUsage: (teacherId, trafficClass, sample) => recordPlatformUsage(env, teacherId, trafficClass, sample),
   };
 }

@@ -36,7 +36,7 @@ describe("aiRunOf (voice/classifier binding seam)", () => {
 
 const usage = { prompt_tokens: 11, completion_tokens: 7, total_tokens: 18 };
 
-function binding(usageData: typeof usage | null = usage) {
+function binding(usageData: typeof usage | null = usage, classifierOwner?: () => Promise<string | null>) {
   const run = vi.fn(async () =>
     Response.json({
       id: "local",
@@ -52,6 +52,7 @@ function binding(usageData: typeof usage | null = usage) {
     mode: "live" as const,
     ai,
     ledger: null,
+    classifierOwner,
     keyedMembersOf: async () => [],
     keyOf: async () => null,
     recordPlatformUsage,
@@ -63,10 +64,78 @@ function binding(usageData: typeof usage | null = usage) {
     endpoint.models.completeSimple(endpoint.groupOf(teacherId, "interactive", { platformOnly }), {
       messages: [{ role: "user", content: "local test", timestamp: Date.now() }],
     });
-  return { ask, run, recordPlatformUsage, recordKeyedUsage };
+  return { ask, run, recordPlatformUsage, recordKeyedUsage, ports };
 }
 
 describe("platform usage (#211)", () => {
+  const answer = { model: "clef-flash", answers: {}, usage: { input_tokens: 24, output_tokens: 3 } };
+  const inputs = { state: "example", questions: {} };
+
+  it("attributes the two classifier calls independently and leaves speech unmetered", async () => {
+    const owner = vi.fn(async () => "u1");
+    const { ports, recordPlatformUsage, recordKeyedUsage } = binding(usage, owner);
+    const ai = fakeAiOf({ run: async () => answer });
+    const { oneShot } = createEndpoint({ ...ports, ai });
+    if (!oneShot) throw new Error("No AI binding");
+    for (const model of Object.values(oneShot.models.classifiers)) {
+      expect(await oneShot.run(model, inputs)).toBe(answer);
+    }
+    expect(await oneShot.run(oneShot.models.voice.stt, inputs)).toBe(answer);
+    expect(await oneShot.run(oneShot.models.voice.tts, inputs)).toBe(answer);
+    expect(owner).toHaveBeenCalledTimes(2);
+    expect(recordPlatformUsage).toHaveBeenCalledTimes(2);
+    expect(recordPlatformUsage).toHaveBeenCalledWith("u1", "judgment", {
+      provider: "workers-ai",
+      model: oneShot.models.classifiers.emotion,
+      usage: { input: 24, output: 3, totalTokens: 27, cacheRead: 0, cacheWrite: 0 },
+    });
+    expect(recordKeyedUsage).not.toHaveBeenCalled();
+  });
+
+  it("keeps aggregate counts when scope lookup fails and returns answers on write failure", async () => {
+    const { ports, recordPlatformUsage } = binding(usage, async () => {
+      throw new Error("scope unavailable");
+    });
+    recordPlatformUsage.mockRejectedValueOnce(new Error("write failed"));
+    const { oneShot } = createEndpoint({ ...ports, ai: fakeAiOf({ run: async () => answer }) });
+    if (!oneShot) throw new Error("No AI binding");
+    expect(await oneShot.run(oneShot.models.classifiers.violation, inputs)).toBe(answer);
+    expect(recordPlatformUsage).toHaveBeenCalledWith(null, "judgment", expect.any(Object));
+  });
+
+  it("ignores missing or invalid classifier usage, including unsafe sums, without reading the scope", async () => {
+    const owner = vi.fn(async () => "u1");
+    const { ports, recordPlatformUsage } = binding(usage, owner);
+    for (const sample of [null, {}, ["1", 0], [-2, 7], [4, 0.5], [0, 0], [Number.MAX_SAFE_INTEGER, 2]]) {
+      const result = {
+        ...answer,
+        usage: Array.isArray(sample) ? { input_tokens: sample[0], output_tokens: sample[1] } : sample,
+      };
+      const { oneShot } = createEndpoint({ ...ports, ai: fakeAiOf({ run: async () => result }) });
+      if (!oneShot) throw new Error("No AI binding");
+      expect(await oneShot.run(oneShot.models.classifiers.emotion, inputs)).toBe(result);
+    }
+    expect(recordPlatformUsage).not.toHaveBeenCalled();
+    expect(owner).not.toHaveBeenCalled();
+  });
+
+  it("records input-only classifier tokens under a null scope and skips mock bindings", async () => {
+    const { ports, recordPlatformUsage } = binding();
+    const result = { ...answer, usage: { input_tokens: 12, output_tokens: 0 } };
+    const ai = fakeAiOf({ run: async () => result });
+    for (const mode of ["mock", "live"] as const) {
+      const { oneShot } = createEndpoint({ ...ports, mode, ai });
+      if (!oneShot) throw new Error("No AI binding");
+      expect(await oneShot.run(oneShot.models.classifiers.emotion, inputs)).toBe(result);
+      expect(recordPlatformUsage).toHaveBeenCalledTimes(mode === "mock" ? 0 : 1);
+    }
+    expect(recordPlatformUsage).toHaveBeenCalledWith(
+      null,
+      "judgment",
+      expect.objectContaining({ usage: expect.objectContaining({ input: 12, totalTokens: 12 }) }),
+    );
+  });
+
   it("meters a binding result once per turn, retaining the scope only when present", async () => {
     const { ask, run, recordPlatformUsage, recordKeyedUsage } = binding();
     const replies = await Promise.all([ask("u1"), ask("u2", true)]);
