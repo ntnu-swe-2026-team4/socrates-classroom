@@ -634,12 +634,12 @@ test("#572: an admin can moderate a class without opening teacher tools or chang
   expect(within(dialog).getByText(/rejoin room\./)).toBeTruthy();
   fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Repeated disruption" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm ban" }));
-  expect(await screen.findByRole("button", { name: "Lift classroom ban for Jo" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeTruthy();
   expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }]);
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history" }));
   expect(await screen.findByText("Repeated disruption")).toBeTruthy();
   fireEvent.change(classroom, { target: { value: "other" } });
-  expect(screen.queryByRole("button", { name: "Lift classroom ban for Jo" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeNull();
   expect(screen.queryByText("Repeated disruption")).toBeNull();
   expect(new Set(requests)).toEqual(
     new Set([
@@ -705,7 +705,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
     if (url.pathname.endsWith("/bans")) return Response.json(page(record ? [record] : []));
   });
   const open = await screen.findByRole("button", { name: "Ban Jo from this classroom" });
-  expect(screen.getByRole("button", { name: "Lift classroom ban for Past guest" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Lift ban for Past guest in this classroom" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history" }));
   expect(await screen.findByText("No matching ban records.")).toBeTruthy();
   fireEvent.click(open);
@@ -719,11 +719,11 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
   fireEvent.change(reason, { target: { value: "  Repeated disruption  " } });
   expect(writes).toEqual([]);
   fireEvent.click(confirm);
-  const lift = await screen.findByRole("button", { name: "Lift classroom ban for Jo" });
+  const lift = await screen.findByRole("button", { name: "Lift ban for Jo in this classroom" });
   expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }]);
   expect(await screen.findByText("Repeated disruption")).toBeTruthy();
   fireEvent.click(lift);
-  const confirmation = screen.getByRole("alertdialog", { name: "Lift classroom ban for Jo" });
+  const confirmation = screen.getByRole("alertdialog", { name: "Lift ban for Jo in this classroom" });
   expect(within(confirmation).getByText("Repeated disruption")).toBeTruthy();
   fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
   expect(writes).toHaveLength(1);

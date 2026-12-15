@@ -4,6 +4,14 @@ import { byCodeUnit } from "@socrates/contract";
 import { dictionaries, documentTitle, locales, setLocale, translate } from "@/i18n";
 
 describe("i18n", () => {
+  it.each(locales)("#572: provides the visible ban controls and the target name in %s", (locale) => {
+    for (const action of ["ban_create", "ban_lift"] as const) {
+      const label = translate(locale, `${action}_named`, { name: "Jo" });
+      expect(label).toContain(translate(locale, action));
+      expect(label).toContain("Jo");
+    }
+  });
+
   it("every locale exposes the identical key set", async () => {
     const keys = Object.keys(dictionaries["zh-TW"]).sort(byCodeUnit);
     expect(keys.length).toBeGreaterThan(100);

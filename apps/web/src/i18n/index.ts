@@ -262,7 +262,7 @@ const messages = {
     ban_scope:
       "封禁後，此帳號無法在「{classroom}」互動或重新加入，仍是成員時可閱讀自己的舊對話與報告。退出或被移除後，僅保留個人報告的閱讀權限。",
     ban_lift: "解除封禁",
-    ban_lift_named: "解除 {name} 的教室封禁",
+    ban_lift_named: "解除封禁（{name}）",
     ban_lift_scope: "解除後，此帳號可以重新加入「{classroom}」並參與互動。原有的暫時禁言仍然有效。",
     ban_other_accounts: "名單外的已封禁帳號",
     ban_conflict: "此帳號的封禁狀態已變更，請確認最新狀態。",
@@ -1337,7 +1337,7 @@ const messages = {
     ban_scope:
       "Until you lift this ban, this account cannot interact in or rejoin {classroom}. Members can still read their own past conversations and reports. If they leave or are removed, they keep their personal reports only.",
     ban_lift: "Lift ban",
-    ban_lift_named: "Lift classroom ban for {name}",
+    ban_lift_named: "Lift ban for {name} in this classroom",
     ban_lift_scope:
       "This account will be able to interact in and rejoin {classroom}. Any existing temporary mute will still apply.",
     ban_other_accounts: "Banned accounts outside this list",
