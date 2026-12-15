@@ -11,6 +11,7 @@ import {
   type Models,
   type MutableModels,
   type Provider,
+  type ProviderResponse,
   type SimpleStreamOptions,
   type StreamOptions,
   type TranscriptContext,
@@ -238,8 +239,9 @@ async function* groupStream(
     target: Model<Api>,
     apiKey: string | undefined,
     signal: AbortSignal,
+    onResponse: NonNullable<StreamOptions["onResponse"]>,
   ) => AsyncIterable<AssistantMessageEvent>,
-  callerSignal: AbortSignal | undefined,
+  caller: StreamOptions | undefined,
   onStall?: () => void,
 ): AsyncGenerator<AssistantMessageEvent> {
   const picked = await pickOf(context, scope);
@@ -248,7 +250,13 @@ async function* groupStream(
   const decided = decision && isKeyedCredential(decision.entry.credential) ? decidedOf(decision) : null;
   let settled: StreamSettle = { kind: "open" };
   let timer: ReturnType<typeof setTimeout> | null = null;
+  const statusByModel = new Map<string, number>();
+  const callerSignal = caller?.signal;
   let callerAborted = callerSignal?.aborted === true;
+  const observeResponse = async (response: ProviderResponse, model: Model<Api>): Promise<void> => {
+    statusByModel.set(model.id, response.status);
+    await caller?.onResponse?.(response, model);
+  };
 
   const disarm = (): void => {
     if (timer === null) return;
@@ -292,7 +300,7 @@ async function* groupStream(
       await settleOnce("ok");
       stall.signal.throwIfAborted();
     }
-    for await (const event of delegate(picked.member, apiKey, stall.signal)) {
+    for await (const event of delegate(picked.member, apiKey, stall.signal, observeResponse)) {
       disarm();
       if (!stall.signal.aborted) timer = setTimeout(fireStall, context.stallMs);
       if (event.type === "done") {
@@ -304,7 +312,10 @@ async function* groupStream(
         }
         if (event.reason === "aborted") await settleOnce("ok");
         else {
-          const { failureClass, retryAfterMs } = classifyFailure(event.error);
+          const { failureClass, retryAfterMs } = classifyFailure({
+            status: statusByModel.get(event.error.model) ?? null,
+            errorMessage: event.error.errorMessage,
+          });
           await settleOnce(failureClass, retryAfterMs);
         }
       }
@@ -334,9 +345,9 @@ function openGroupStream(
       groupStream(
         context,
         scopeOf(model),
-        (target, apiKey, signal) =>
-          context.models.streamSimple(target, transcript, { ...forwardApiKey(options, apiKey), signal }),
-        options?.signal,
+        (target, apiKey, signal, onResponse) =>
+          context.models.streamSimple(target, transcript, { ...forwardApiKey(options, apiKey), signal, onResponse }),
+        options,
         () => {
           outcome = { kind: "provider_stall" };
         },
@@ -395,9 +406,9 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
           groupStream(
             context,
             scopeOf(model),
-            (target, apiKey, signal) =>
-              context.models.stream(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
-            options?.signal,
+            (target, apiKey, signal, onResponse) =>
+              context.models.stream(target, ctx, { ...forwardApiKey(options, apiKey), signal, onResponse }),
+            options,
           ),
         ),
       streamSimple: (model: Model<Api>, ctx: TranscriptContext, options?: SimpleStreamOptions) =>
@@ -405,9 +416,9 @@ function groupProviderOf(context: GroupContext, materialized: Map<string, Model<
           groupStream(
             context,
             scopeOf(model),
-            (target, apiKey, signal) =>
-              context.models.streamSimple(target, ctx, { ...forwardApiKey(options, apiKey), signal }),
-            options?.signal,
+            (target, apiKey, signal, onResponse) =>
+              context.models.streamSimple(target, ctx, { ...forwardApiKey(options, apiKey), signal, onResponse }),
+            options,
           ),
         ),
     },

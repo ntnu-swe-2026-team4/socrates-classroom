@@ -81,7 +81,7 @@ Observation record and upgrade path, **not scheduled work**: the current voice p
 - Usage: 5-hour + weekly dual windows, credits: Lite 2,000/5h · 10,000/wk; Pro 12,000 · 60,000; Max 28,000 · 140,000; off-peak half price, peak (Mon–Fri 14:00–18:00 UTC+8) Flash 0.4× / 5.3 1.2× / 3×.
 - Concurrency: officially unpublished (Max > Pro > Lite, dynamic); community measurements Lite/Pro ≈ 1, Max dynamic ≈ 30, with a 5→2→1 tightening precedent (zai-org/GLM-4 #802).
 - Terms: ⚠️ "officially supported tools and product environments only" (ZCode/Claude Code/Cline/Roo Code/Kilo/Goose/OpenCode…) + "no account sharing / multi-user" → **never a classroom product backend**; dev and teacher personal assistant only.
-- Error codes (body-shape classification: `classifyFailure` in `packages/gateway/src/gateway/failure-class.ts`; rest ladders live in `ledger.ts`): 1302/1305 rate-limit overload; 1308/1310/1316/1317 window exhausted; 1313 fair-use throttle; 1309 subscription expired.
+- Error codes (cooldown classification uses HTTP response status; upstream numeric business codes do not drive it): 1302/1305 rate-limit overload; 1308/1310/1316/1317 window exhausted; 1313 fair-use throttle; 1309 subscription expired.
 
 ## OpenRouter (aggregator / BYOK routing)
 
@@ -139,16 +139,25 @@ Socratic dialogue, reports, and judgment all rely on tool calls (`propose_conclu
 
 Upstream rate limits/timeouts never become new API error codes: pi-durable settles all upstream failures as `model_error` + free-text detail, and upstream member trial-and-error/retry backoff is pi's domain — anything reaching the API layer is `llm_unavailable` (REST 502 / WS error frame). The reserved `llm_rate_limited`/`llm_timeout`/`already_streaming` codes were deleted from `ERROR_CODES`/`messages.ts`.
 
-## Cooldown failure classification (#473, 2026-11-30)
+## Cooldown failure classification (#473, updated #709, 2026-12-13)
 
-Data source: pi-ai 1.9.1 dist error strings (re-verified 2026-12-14 during #657; same structure verified on pi-ai 1.6.1 at 2026-12-05) — `formatProviderError(normalizeProviderError(e))` `"<status>: <body>"` and prefixed variants per provider API; headers never surface (`Retry-After` invisible). Classifier `classifyFailure` (`packages/gateway/src/gateway/failure-class.ts`) strictly parses these shapes and honestly returns `general` otherwise; body wording beats bare status. Rest ladders (magpie `restAfterMarked`-style):
+`groupStream` records each response status from Pi's `StreamOptions.onResponse` by model id, then classifies only the status reported for the model that emitted the error. A previous fallback leg's status cannot classify a later leg that failed without a response. The callback is still forwarded to the caller. Upstream `errorMessage` embeds provider response bodies and may echo user input (for example, OpenRouter moderation `metadata.flagged_input`), so body text and status-like strings MUST NOT promote a failure class.
+
+| HTTP status | Class and retry hint |
+| --- | --- |
+| `402` | `credit`, regardless of body |
+| `429` | `credit` if the body says insufficient credits/balance; `quota` if it says quota/billing; otherwise `rate_limit`. Parse supported body retry hints. |
+| `503` | `general`; parse supported body retry hints. |
+| Other status, no response, or mid-stream failure after `200` | `general`; ignore body hints. |
+
+The callback exposes response headers, but the current cooldown path only parses retry hints from the error message body. Rest ladders (magpie `restAfterMarked`-style):
 
 | Class | Rest |
 | --- | --- |
-| `credit` (402 / insufficient credits/balance) | 30 min fixed |
-| `quota` (quota/billing wording) | 15 min fixed |
-| `rate_limit` (429 / rate limit) | 60 s doubling per consecutive failure, cap 30 min; honored `Retry-After` within cap |
-| `general` | 60 s doubling, cap 10 min |
+| `credit` (`402`; or `429` with insufficient credits/balance) | 30 min fixed |
+| `quota` (`429` with quota/billing wording) | 15 min fixed |
+| `rate_limit` (other `429`) | 60 s doubling per consecutive failure, cap 30 min; honored body retry hint within cap |
+| `general` | 60 s doubling, cap 10 min; `503` body retry hint honored within cap |
 
 Base 60 s matches #99's platform cooldown map; the 5-consecutive-failure threshold predates #473, ladder exponent `failures - MAX_FAILURES_FOR_COOLDOWN`. Rest state persists via write-through snapshots into DO storage (hydrate on rebirth, prune after 24 h) — never D1 (hot-path latency, single-fact-source philosophy). No quota re-read / background probe in phase 1 (≤30 min rests make one real provider call per resting member uneconomical; revisit with #80 healthchecks).
 
