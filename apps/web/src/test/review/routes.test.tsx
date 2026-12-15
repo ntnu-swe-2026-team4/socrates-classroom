@@ -1719,7 +1719,10 @@ test("#620: each row shows when the student last spoke, measured against the sna
 test("#621: tone labels are readable and students without a signal get an explicit empty state", async () => {
   const { table, dispose } = await mountLiveRoster([
     { ...liveStudent("a", "Classified Cal", "active", LIVE_ASOF, null), tone: "confused" },
-    liveStudent("b", "Pending Pat", "idle", "2026-11-23T00:55:00.000Z", null),
+    {
+      ...liveStudent("b", "Pending Pat", "idle", "2026-11-23T00:55:00.000Z", null),
+      flags: [{ id: "1", type: "coding" }],
+    },
     { ...liveStudent("c", "Silent Sam", "not_started", null, null), rounds: 0 },
     { ...liveStudent("d", "Syncing Sue", "unknown", null, null), rounds: null },
   ]);
@@ -1730,6 +1733,9 @@ test("#621: tone labels are readable and students without a signal get an explic
     expect(row("Pending Pat")).toContain("No tone yet");
     expect(row("Silent Sam")).toContain("No tone yet");
     expect(row("Syncing Sue")).toContain("No tone yet");
+    for (const label of within(table).getAllByText("No tone yet")) {
+      expect(label.closest(".text-ink-faint")).toBeNull();
+    }
   } finally {
     dispose();
   }
