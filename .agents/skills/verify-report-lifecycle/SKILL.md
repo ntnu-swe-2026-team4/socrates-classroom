@@ -11,10 +11,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `fecb5cbb`)
+## What is covered (sync commit `5c48d175`)
 
 Last confirmed that the verification describes the code at commit
-`fecb5cbb` (origin/feat/correct-repo-ratchets). Diff these files against the
+`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |

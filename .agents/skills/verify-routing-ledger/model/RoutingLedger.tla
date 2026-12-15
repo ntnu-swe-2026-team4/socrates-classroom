@@ -3,7 +3,7 @@
 (* Model of the RoutingLedger lease / cooldown / tombstone protocol for    *)
 (* one LedgerKey (provider|model|credential) on one shard.                 *)
 (*                                                                         *)
-(* Modeled from feat/correct-repo-ratchets @ fecb5cbb (fix landed at        *)
+(* Modeled from feat/correct-repo-ratchets @ 5c48d175 (fix landed at        *)
 (* fae86f3e1):                                                             *)
 (*   packages/gateway/src/routing-ledger.ts                                *)
 (*     - reserve: hasRoom gate (inCooldown + concurrency), #ledger.begin,  *)

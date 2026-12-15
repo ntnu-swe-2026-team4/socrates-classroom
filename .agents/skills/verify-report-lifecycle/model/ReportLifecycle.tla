@@ -2,7 +2,7 @@
 (***************************************************************************)
 (* Model of the ReportWorkflow episode-CAS lifecycle for one activity.     *)
 (*                                                                         *)
-(* Modeled from feat/correct-repo-ratchets @ fecb5cbb (fix landed at        *)
+(* Modeled from feat/correct-repo-ratchets @ 5c48d175 (fix landed at        *)
 (* fae86f3e1):                                                             *)
 (*   packages/classroom/src/report-launch.ts     startReport               *)
 (*     - beginReportRun: atomic upsert, status='pending', episode+1,       *)
