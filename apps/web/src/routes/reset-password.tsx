@@ -35,7 +35,10 @@ function ResetPasswordPage() {
       if (error instanceof ApiError && error.code === "reset_token_invalid") {
         setState({ kind: "invalid" });
       } else if (error instanceof ApiError && (error.code === "weak_password" || error.code === "common_password")) {
-        setState({ kind: "error", message: error.code === "weak_password" ? "api_err_weak_password" : "api_err_common_password" });
+        setState({
+          kind: "error",
+          message: error.code === "weak_password" ? "api_err_weak_password" : "api_err_common_password",
+        });
       } else {
         setState({ kind: "error" });
       }
