@@ -1,0 +1,1 @@
+- Password hashing trade-offs formally disclosed in the accounts skill: PBKDF2-SHA256 100k iterations vs the OWASP 600k baseline (workerd WebCrypto hard cap, Argon2id/scrypt infeasibility, mitigating factors, anti-timing dummy-hash guarantee with test backing), quotable into the Final Report Security chapter (#756)

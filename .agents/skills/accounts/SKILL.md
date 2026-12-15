@@ -3,14 +3,15 @@ name: accounts
 description: >-
   Account & permission model for Socrates Classroom: Discord-style no-mode
   relationship model (user/teacher/student/guest), guest lifecycle and BYOK
-  guardrail, email-verification gates, session revocation, and third-party SSO
-  (Google/Facebook) setup. Use when touching auth, identities, sessions,
-  invitations, guests, or OAuth providers.
+  guardrail, email-verification gates, session revocation, password hashing
+  parameter trade-offs, and third-party SSO (Google/Facebook) setup. Use when
+  touching auth, identities, sessions, invitations, guests, password hashing,
+  or OAuth providers.
 ---
 
 # Accounts & permissions
 
-Code SSOTs: `packages/auth/src/orpc/*` (handlers), `packages/lib/src/session.ts` (HMAC cookie + PBKDF2), `packages/lib/src/principal.ts` (edge↔DO identity contract), `packages/contract` schemas (authorization shapes). API shapes live in the generated specs (`packages/contract/specs/openapi.json`); authorization semantics live in the handlers. SSO console setup: [`./references/sso.md`](./references/sso.md).
+Code SSOTs: `packages/auth/src/orpc/*` (handlers), `packages/lib/src/session.ts` (HMAC cookie + PBKDF2), `packages/lib/src/principal.ts` (edge↔DO identity contract), `packages/contract` schemas (authorization shapes). API shapes live in the generated specs (`packages/contract/specs/openapi.json`); authorization semantics live in the handlers. SSO console setup: [`./references/sso.md`](./references/sso.md). Password hashing parameters (PBKDF2 100k vs the OWASP baseline, anti-timing dummy hash): [`./references/password-hashing.md`](./references/password-hashing.md).
 
 ## Relationship model (Discord-style, no modes)
 
