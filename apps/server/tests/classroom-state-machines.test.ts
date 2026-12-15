@@ -201,7 +201,8 @@ describe("report store conditional writes", () => {
 
     const partial = await classroomWithActivity(teacherCookie, "報告狀態班 J");
     await beginReportRun(env.DB, partial.activityId, nowIso());
-    await run(env.DB, "UPDATE reports SET status = 'partial' WHERE activity_id = $id", { id: partial.activityId });
+    const data = { topicTitle: "t", students: CAS_STUDENTS };
+    expect(await completeReport(env.DB, partial.activityId, 1, { kind: "partial" }, data, nowIso())).toBe(true);
     expect(await beginReportRetry(env.DB, partial.activityId, nowIso())).toEqual({
       status: "unchanged",
       current: "partial",
@@ -210,7 +211,10 @@ describe("report store conditional writes", () => {
 
     const ready = await classroomWithActivity(teacherCookie, "報告狀態班 K");
     await beginReportRun(env.DB, ready.activityId, nowIso());
-    await run(env.DB, "UPDATE reports SET status = 'ready' WHERE activity_id = $id", { id: ready.activityId });
+    const classReport = { students: [], unstated: [], axes: [], overview: ["o"] };
+    expect(await completeReport(env.DB, ready.activityId, 1, { kind: "ready", classReport }, data, nowIso())).toBe(
+      true,
+    );
     expect(await beginReportRetry(env.DB, ready.activityId, nowIso())).toEqual({
       status: "unchanged",
       current: "ready",
