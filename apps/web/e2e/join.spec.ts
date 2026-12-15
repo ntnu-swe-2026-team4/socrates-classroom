@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
 import { createClassroom, createTopic, joinByCode, mintActivityInvite, startActivity } from "./utils/api";
 import { BASE_URL } from "./utils/env";
@@ -36,7 +37,7 @@ test("pasting the full join URL into the code field is parsed (#517)", async ({ 
   await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
   const guest = await browser.newContext({ baseURL: BASE_URL });
   const page = await guest.newPage();
-  await page.goto("/login");
+  await goto(page, "/login");
   const codeInput = page.getByLabel(uiText("login_have_code"));
   await codeInput.fill(`${BASE_URL}/join/${classroom.code}`);
   await page.getByRole("button", { name: uiText("login_code_go") }).click();
@@ -77,7 +78,7 @@ test("guest joins an activity invite with a display name and lands in the dialog
 
   const guest = await browser.newContext({ baseURL: BASE_URL });
   const page = await guest.newPage();
-  await page.goto(guestPath);
+  await goto(page, guestPath);
   await expect(page.getByRole("heading", { name: topic.title })).toBeVisible();
   await page.getByLabel(uiText("join_name_label")).fill("訪客同學");
   await page.getByText(uiText("join_tos")).click();
@@ -88,7 +89,7 @@ test("guest joins an activity invite with a display name and lands in the dialog
 });
 
 test("unknown join code shows the invalid-code error", async ({ page }) => {
-  await page.goto("/join/no-such-code");
+  await goto(page, "/join/no-such-code");
   await expect(page.getByText(uiText("join_invalid"))).toBeVisible();
   await expect(page.getByRole("button", { name: uiText("common_back") })).toBeVisible();
 });
