@@ -1,9 +1,59 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import cfConfig from "../../cloudflare.config";
 
 const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
 
 const workflowBindings = ["REPORT_WORKFLOW"] as const;
+
+describe("local Workers tracing", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("leaves traces off by default and ignores local opt-in for shared deployments", () => {
+    vi.stubEnv("SOCRATES_LOCAL_TRACES", undefined);
+    const local = cfConfig({ isPreview: false, mode: "development" }).worker;
+    expect(local.observability.traces.enabled).toBe(false);
+    vi.stubEnv("SOCRATES_LOCAL_TRACES", "true");
+    for (const mode of ["dev", "production"]) {
+      const { worker } = cfConfig({ isPreview: false, mode });
+      expect(worker.observability.enabled).toBe(true);
+      expect(worker.observability.traces.enabled).toBe(false);
+      expect(worker.env.SOCRATES_LOCAL_TRACES).toBeUndefined();
+    }
+  });
+
+  it("allows an explicit local mock run with no persisted traces or destinations", () => {
+    vi.stubEnv("SOCRATES_LOCAL_TRACES", "true");
+    vi.stubEnv("CF_REMOTE_AI", "false");
+    vi.stubEnv("LLM_PROVIDER", "mock");
+    vi.stubEnv("ENVIRONMENT", "dev");
+    const { worker } = cfConfig({ isPreview: false, mode: "development" });
+    expect(worker.observability).toMatchObject({
+      enabled: true,
+      redactQueryString: true,
+      traces: { enabled: true, headSamplingRate: 1, persist: false, destinations: [] },
+    });
+    expect(worker.env.SOCRATES_LOCAL_TRACES).toMatchObject({ type: "text", value: "true" });
+    expect(worker.env.AI).toBeUndefined();
+    const preview = cfConfig({ isPreview: true, mode: "development" }).worker;
+    expect(preview.observability.traces.enabled).toBe(false);
+    expect(preview.env.SOCRATES_LOCAL_TRACES).toBeUndefined();
+  });
+
+  it.each([
+    ["CF_REMOTE_AI", "true"],
+    ["LLM_PROVIDER", "workers-ai"],
+    ["ENVIRONMENT", "production"],
+    ["SOCRATES_LOCAL_TRACES", "yes"],
+  ])("blocks local trace capture when %s is %s", (name, value) => {
+    vi.stubEnv("SOCRATES_LOCAL_TRACES", "true");
+    vi.stubEnv(name, value);
+    const { worker } = cfConfig({ isPreview: false, mode: "development" });
+    expect(worker.observability.traces.enabled).toBe(false);
+    expect(worker.env.SOCRATES_LOCAL_TRACES).toBeUndefined();
+  });
+});
 
 describe("cloudflare config shape", () => {
   it("routes every path through the worker except hashed assets and Vite dev protocol paths, in production and dev (#720, #733)", () => {

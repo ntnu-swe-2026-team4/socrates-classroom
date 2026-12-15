@@ -27,6 +27,14 @@ openssl rand -base64 32     # 貼進 .env.local 的 AUTH_SECRET=
 - 改完 `.env.local` 後 MUST 重啟 `pnpm dev`（server 僅在啟動時載入一次）；缺 secret 時 `pnpm dev` 啟動會直接印出警告
 - 若本地存在 `apps/web/.dev.vars`，dev 會整檔以該檔為準並忽略 `.env.local`——兩條通道 MUST 二擇一，完整 secrets 清單與優先序見 [`deployment.md`](./deployment.md#secrets)
 
+## 本機 Workers Tracing
+
+要在本機驗證 Agents SDK 的 OpenTelemetry bridge，請在執行 `pnpm dev` 的 terminal 暫時設定 `SOCRATES_LOCAL_TRACES=true`。僅限 `development`、`ENVIRONMENT=dev`、`LLM_PROVIDER=mock` 且未開啟 `CF_REMOTE_AI`。請用合成帳號和測試內容，測完移除該環境變數並重啟。不要把開關寫入 `.dev.vars` 或共用環境。
+
+開啟時，Worker 省略 AI binding，在 module 初始化時呼叫 `experimental_registerOpenTelemetry()`。註冊失敗只輸出固定警告，請求仍可執行。設定採樣率為 1、遮蔽 query string、停用 trace persistence 且不設定 export destination。採樣會增加執行成本，URL path 與 Durable Object ID 仍可能出現在 span attribute。預設開發、preview、共用 dev 和 production 都不開啟 traces。
+
+執行 `pnpm --filter @socrates/server exec vitest run tests/tracing.test.ts` 可檢查 workerd 內的註冊與請求處理。本機測試無法確認 Cloudflare Dashboard 的 span 顯示。欄位範圍見 [Workers Spans and Attributes](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/)。
+
 ## 常用指令
 
 以下指令皆於專案根目錄執行：
