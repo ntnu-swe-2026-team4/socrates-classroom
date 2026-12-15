@@ -7,6 +7,8 @@ export const LANGS = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },
 ] as const;
+
+export const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
 export type Locale = (typeof locales)[number];
 
 export function apiLangOf(locale: Locale): Lang {
@@ -523,7 +525,7 @@ const messages = {
     topic_translation_original: "原文",
     classrooms_empty: "還沒有教室。輸入邀請碼加入，或自己開一間。",
     common_cancel: "取消",
-    companion_move: "上下拖曳調整位置（也可以用上下方向鍵）",
+    companion_move: "蘇格拉底：上下拖曳調整位置（也可以用上下方向鍵）",
     admin_create_desc: "直接幫對方建立一個可以登入的帳號，初始密碼至少 8 個字元，請自行轉交。",
     admin_create_failed: "建立失敗：這個 Email 可能已經被使用。",
     admin_disable_title: "停用「{name}」的帳號？",
@@ -796,7 +798,7 @@ const messages = {
     comic_desert: "一群工程師走進沙漠，朝著那尊半埋在沙裡的雕像前進。",
     comic_revived: "他醒了。",
     comic_spin: "按住\n轉動",
-    comic_spin_label: "按住，讓龍捲風和他一起轉動",
+    comic_spin_label: "按住轉動，讓龍捲風和他一起轉動",
     brand_name: "Enji",
     comic_1: "西元前五世紀，雅典。廣場的柱廊下，有個人整天攔住路人問問題。",
     comic_2: "他不收學費，不寫書，也不給答案。他說自己唯一知道的，就是自己一無所知。",
@@ -810,7 +812,7 @@ const messages = {
     comic_6: "他聽完了每一個問題。",
     comic_7: "卻沒有伸手指向任何答案。",
     comic_hold: "按住\n提問",
-    comic_hold_label: "按住，向他提問",
+    comic_hold_label: "按住提問，聽聽他怎麼說",
     comic_8_quote: "「你說的『正義』，是什麼意思？」",
     comic_8: "他只用一個又一個提問，陪你走到自己的答案面前。",
     comic_scroll: "向下捲動",
@@ -1588,7 +1590,7 @@ const messages = {
     topic_translation_original: "Original",
     classrooms_empty: "No classrooms yet. Join with an invite code or open your own.",
     common_cancel: "Cancel",
-    companion_move: "Drag up or down to move (the up and down arrow keys also work)",
+    companion_move: "Socrates: drag up or down to move (the up and down arrow keys also work)",
     admin_create_desc:
       "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself.",
     admin_create_failed: "Could not create the account: this email may already be in use.",
@@ -2689,7 +2691,7 @@ const messages = {
     topic_translation_original: "Original",
     classrooms_empty: "Aún no hay clases. Únete con un código o abre la tuya.",
     common_cancel: "Cancelar",
-    companion_move: "Arrastra hacia arriba o abajo para mover (también con las flechas)",
+    companion_move: "Sócrates: arrastra hacia arriba o abajo para mover (también con las flechas)",
     admin_create_desc:
       "Crea una cuenta para otra persona. La contraseña inicial necesita al menos 8 caracteres; entrégasela tú.",
     admin_create_failed: "No se pudo crear la cuenta: puede que este correo ya esté en uso.",
@@ -2977,7 +2979,7 @@ const messages = {
     comic_desert: "Un grupo de ingenieros cruzó el desierto hacia la estatua medio enterrada en la arena.",
     comic_revived: "Ha despertado.",
     comic_spin: "Mantén\npara girar",
-    comic_spin_label: "Mantén pulsado para girar el torbellino y la cabeza",
+    comic_spin_label: "Mantén para girar el torbellino y la cabeza",
     brand_name: "Enji",
     comic_1:
       "Atenas, siglo V a. C. Bajo la columnata del ágora, un hombre detiene a los transeúntes para hacerles preguntas.",
@@ -2992,7 +2994,7 @@ const messages = {
     comic_6: "Escuchó cada pregunta.",
     comic_7: "Y no señaló ninguna respuesta.",
     comic_hold: "Mantén\npara preguntar",
-    comic_hold_label: "Mantén pulsado para preguntarle",
+    comic_hold_label: "Mantén para preguntar y escucha su respuesta",
     comic_8_quote: "«Cuando dices “justicia”, ¿a qué te refieres?»",
     comic_8: "Con una pregunta tras otra, te acompaña hasta tu propia respuesta.",
     comic_scroll: "Desplázate",
@@ -3278,6 +3280,7 @@ export function documentTitle(locale: Locale): string {
 }
 
 function syncDocument(locale: Locale) {
+  if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
   document.title = documentTitle(locale);
 }
@@ -3291,7 +3294,9 @@ function readInitial(): Locale {
       if (savedLocale !== undefined) return savedLocale;
     }
   } catch {}
-  for (const tag of navigator.languages) {
+  const languages: readonly string[] =
+    typeof navigator !== "undefined" && Array.isArray(navigator.languages) ? navigator.languages : [];
+  for (const tag of languages) {
     try {
       const base = new Intl.Locale(tag.toLowerCase()).language;
       const match = locales.find((l) => l.toLowerCase() === base);

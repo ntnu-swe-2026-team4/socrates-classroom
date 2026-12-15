@@ -875,9 +875,9 @@ test("#302: the login hint refers to guests instead of students across all local
   const dispose = await mountRoute("/login");
   try {
     expect(await screen.findByText("Guests don't need an account — enter from the invite link.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "中" }));
+    fireEvent.click(screen.getByRole("button", { name: /繁體中文 · 中/ }));
     expect(await screen.findByText("訪客不需要帳號——從邀請連結進入即可。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "ES" }));
+    fireEvent.click(screen.getByRole("button", { name: "Español · ES" }));
     expect(await screen.findByText("Los invitados no necesitan cuenta — entra desde el enlace.")).toBeTruthy();
   } finally {
     dispose();
