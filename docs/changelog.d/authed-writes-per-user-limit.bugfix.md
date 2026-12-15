@@ -1,0 +1,1 @@
+- `POST /me/avatar`、`DELETE /me/avatar`、`POST /me/password`、`POST /me/email/change`、`POST /me/identities/email`、`DELETE /me/identities/{method}` 的寫入限流從 per-IP 改為 per-user（contract `RestMeta` 宣告 `perUser`，以 userId 分片至 RateLimiter DO，limit 不變）：大型學校共用 NAT 出口 IP 時不再互相誤傷；未登入／token 制端點維持 per-IP（#821）

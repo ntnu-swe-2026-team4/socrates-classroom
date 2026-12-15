@@ -646,6 +646,43 @@ describe("unbind (#138 D5/D7)", () => {
     expect(str(await missing.json(), "code")).toBe("identity_not_found");
   });
 
+  test("identity-bind and identity-unbind are rate limited per user, not per IP (#821)", async () => {
+    const ip = "203.0.113.95";
+    const bind = (cookies: string, email: string): Promise<Response> =>
+      call("/api/me/identities/email", {
+        method: "POST",
+        headers: { ...json, Cookie: cookies, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ email, password: "bound-pass-1" }),
+      });
+    const unbindFrom = (cookies: string, method: string): Promise<Response> =>
+      call(`/api/me/identities/${method}`, { method: "DELETE", headers: { Cookie: cookies, "CF-Connecting-IP": ip } });
+
+    const holder = await signup("identity-limit-holder@example.com");
+    const holderCookies = await reauthed(holder.session);
+    for (let i = 0; i < 10; i += 1) {
+      const res = await bind(holderCookies, `identity-limit-${i}@example.com`);
+      expect(res.status).toBe(409);
+      expect(str(await res.json(), "code")).toBe("email_already_linked");
+    }
+    expect((await bind(holderCookies, "identity-limit-over@example.com")).status).toBe(429);
+
+    const binder = await loginWithGoogle("id-limit-bind");
+    const bound = await bind(
+      await reauthWithGoogle(binder.session, "id-limit-bind"),
+      "identity-limit-bind@example.com",
+    );
+    expect(bound.status).toBe(200);
+    await verifyUserEmail(binder.id);
+
+    for (let i = 0; i < 10; i += 1) {
+      const res = await unbindFrom(holderCookies, "google");
+      expect(res.status).toBe(404);
+      expect(str(await res.json(), "code")).toBe("identity_not_found");
+    }
+    expect((await unbindFrom(holderCookies, "google")).status).toBe(429);
+    expect((await unbindFrom(await reauthed(binder.session, "bound-pass-1"), "google")).status).toBe(204);
+  });
+
   test("removing Google keeps the email method usable and revokes other devices", async () => {
     const user = await signup("unbind-google@example.com");
     const start = await startBind(await reauthed(user.session));
