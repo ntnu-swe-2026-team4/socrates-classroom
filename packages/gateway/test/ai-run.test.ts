@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { normalizeContext } from "@earendil-works/pi-ai";
 import type { Ai } from "@cloudflare/workers-types";
 import { createEndpoint } from "../src/endpoint/adapter";
 import { aiRunOf } from "@socrates/gateway/ai-run";
@@ -90,9 +91,10 @@ describe("platform usage (#211)", () => {
     const endpoint = createEndpoint({ ...ports, streamProviderStallMs: 5, usageDeadlineMs: 20 });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      const stream = endpoint.openStream(endpoint.groupOf("u1", "interactive"), {
+      const transcript = normalizeContext({
         messages: [{ role: "user", content: "local test", timestamp: Date.now() }],
       });
+      const stream = endpoint.openStream(endpoint.groupOf("u1", "interactive"), transcript);
       const received: string[] = [];
       const done = (async () => {
         for await (const event of stream.events) received.push(event.type);
