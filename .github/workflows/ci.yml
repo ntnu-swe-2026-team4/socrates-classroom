@@ -234,9 +234,44 @@ jobs:
           path: apps/web/test-results/
           retention-days: 7
 
+  formal:
+    name: Formal verification (TLC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TLA2TOOLS_URL: https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+      TLA2TOOLS_SHA256: 23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/tla2tools
+          key: tla2tools-v1.8.0-23fd7a13
+      - name: Download tla2tools.jar and verify the pinned sha256
+        run: |
+          mkdir -p "${{ runner.temp }}/tla2tools"
+          if [ ! -f "${{ runner.temp }}/tla2tools/tla2tools.jar" ]; then
+            curl --fail --silent --location --output "${{ runner.temp }}/tla2tools/tla2tools.jar" "$TLA2TOOLS_URL"
+          fi
+          echo "$TLA2TOOLS_SHA256  tla2tools.jar" > "${{ runner.temp }}/tla2tools/tla2tools.jar.sha256"
+          (cd "${{ runner.temp }}/tla2tools" && sha256sum --check tla2tools.jar.sha256)
+      - name: Model-check every formal verification skill with TLC
+        run: node scripts/check-formal.ts
+        env:
+          TLA2TOOLS_JAR: ${{ runner.temp }}/tla2tools/tla2tools.jar
+
   ci-ok:
     name: CI gate
-    needs: [detect, static, packages-unit, web, e2e, server-integration]
+    needs: [detect, static, packages-unit, web, e2e, server-integration, formal]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -246,11 +281,13 @@ jobs:
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
           echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"
           echo "server-integration=${{ needs.server-integration.result }} e2e=${{ needs.e2e.result }}"
+          echo "formal=${{ needs.formal.result }}"
           if [ "${{ needs.detect.result }}" != "success" ] || \
             [ "${{ needs.static.result }}" != "success" ] || \
             [ "${{ needs.packages-unit.result }}" != "success" ] || \
             [ "${{ needs.web.result }}" != "success" ] || \
-            [ "${{ needs.e2e.result }}" != "success" ]; then
+            [ "${{ needs.e2e.result }}" != "success" ] || \
+            [ "${{ needs.formal.result }}" != "success" ]; then
             echo "::error::a required gate failed"
             exit 1
           fi
