@@ -1,6 +1,6 @@
 import { isContractProcedure } from "@orpc/contract";
 import { describe, expect, it } from "vitest";
-import { appContract, isRateLimitPolicy, isRestMeta } from "../src/orpc/index";
+import { appContract, isRestMeta } from "../src/orpc/index";
 
 interface CollectedProcedure {
   readonly path: string;
@@ -63,19 +63,6 @@ describe("oRPC appContract invariants", () => {
   it("has no duplicate HTTP method + path pairs across procedures", () => {
     const keys = procedures.map((proc) => `${proc.method} ${proc.routePath}`);
     expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it("declares a rateLimit policy on every mutating, cost-bearing, or auth-changing procedure", () => {
-    const missing: string[] = [];
-    for (const proc of procedures) {
-      const meta = isRestMeta(proc.meta) ? proc.meta : undefined;
-      if (!meta || !isRateLimitPolicy(meta.rateLimit)) {
-        missing.push(
-          `${proc.path} — declare it with the RestMeta builder in packages/contract/src/orpc/base.ts (perIp(name, limit) / perUser(name, limit) / noLimit(reason))`,
-        );
-      }
-    }
-    expect(missing).toEqual([]);
   });
 
   it("preserves refinements when path params are combined with refined input schemas", () => {

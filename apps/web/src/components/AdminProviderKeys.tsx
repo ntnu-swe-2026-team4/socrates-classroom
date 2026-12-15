@@ -101,7 +101,7 @@ function AdminKeysSection() {
       setError(null);
       await invalidate();
     },
-    onError: setError,
+    onError: (error: unknown) => setError(apiErrorMessage(t, error)),
   });
   const byId = useMemo(() => new Map(list.map((entry) => [entry.id, entry])), [list]);
 
@@ -152,7 +152,7 @@ function AdminKeysSection() {
                     approveZdr.reset();
                     setZdr({ target, draft: target.zdr.status === "approved" ? target.zdr.retentionSource : "" });
                   }}
-                  onError={setError}
+                  onError={(error: unknown) => setError(apiErrorMessage(t, error))}
                 />
               );
             })}
@@ -228,7 +228,7 @@ function AdminKeyRow({
   handleProps: SortHandleProps;
   onToggle: () => void;
   onZdr: (entry: AdminKeyStatus) => void;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }) {
   const t = useT();
   return (
@@ -297,7 +297,7 @@ function AdminKeyEditor({
   onZdr,
 }: {
   entry: AdminKeyStatus;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
   onZdr: (entry: AdminKeyStatus) => void;
 }) {
   const t = useT();
@@ -342,7 +342,7 @@ function AdminKeyEditor({
       await action();
       await refresh();
     } catch (err) {
-      onError(apiErrorMessage(t, err));
+      onError(err);
     }
   };
 

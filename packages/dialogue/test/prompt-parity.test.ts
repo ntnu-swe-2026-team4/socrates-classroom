@@ -53,7 +53,7 @@ describe("prompt trilingual parity", () => {
       const groupKeys = [...groups.keys()].sort(byCodeUnit);
       for (const key of groupKeys) {
         const present = groups.get(key) ?? new Set<string>();
-        if (present.size <= 1) continue;
+        if (!present.has(".en.md") && !present.has(".es.md")) continue;
         for (const suffix of SUFFIXES) {
           if (!present.has(suffix)) {
             missing.push(

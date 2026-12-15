@@ -58,7 +58,7 @@ export function ProviderKeys() {
       await client.teacherKeys.order({ providers });
       await refresh();
     },
-    onError: setError,
+    onError: (error: unknown) => setError(apiErrorMessage(t, error)),
   });
   const byProvider = useMemo(() => new Map(list.map((entry) => [entry.provider, entry])), [list]);
 
@@ -97,7 +97,7 @@ export function ProviderKeys() {
               expanded={expanded === entry.provider}
               handleProps={sort.handleProps}
               onToggle={() => setExpanded(expanded === entry.provider ? null : entry.provider)}
-              onError={setError}
+              onError={(error: unknown) => setError(apiErrorMessage(t, error))}
             />
           );
         })}
@@ -365,7 +365,7 @@ function ProviderRow({
   expanded: boolean;
   handleProps: SortHandleProps;
   onToggle: () => void;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }) {
   const t = useT();
 
@@ -416,7 +416,7 @@ function ProviderEditor({
 }: {
   entry: TeacherKeyStatus;
   name: string;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -465,7 +465,7 @@ function ProviderEditor({
       await action();
       await refresh();
     } catch (err) {
-      onError(apiErrorMessage(t, err));
+      onError(err);
     }
   };
 

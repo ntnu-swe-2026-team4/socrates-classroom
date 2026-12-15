@@ -2279,7 +2279,7 @@ const messages = {
     api_err_oauth_unavailable: "Este método de inicio de sesión no está disponible ahora.",
     api_err_password_not_set: "Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.",
     api_err_provider_already_linked: "Ya has vinculado este método de acceso.",
-    api_err_rate_limited: "Demasiadas solicitudes. inténtalo más tarde.",
+    api_err_rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
     api_err_reauth_identity_mismatch: "La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.",
     api_err_reauth_required: "Confirma tu identidad de nuevo antes de cambiar los métodos de acceso.",
     api_err_report_axes_not_allowed: "Ahora solo se permite la otra forma de definir los ejes de valor.",
