@@ -13,10 +13,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `7e5353dd`)
+## What is covered (sync commit `e0ded328`)
 
 Last confirmed that the verification describes the code at commit
-`7e5353dd` (origin/feat/correct-repo-ratchets). Diff these files against the
+`e0ded328` (origin/feat/correct-repo-ratchets). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
@@ -59,7 +59,7 @@ cooldown tick.
 block settled `"general"` as a catch-all, so a caller abort that made the
 delegate **throw** (instead of yielding an `aborted` error event) was recorded
 as a provider failure — five user cancels armed a 60s+ platform-wide cooldown
-with zero real provider failures. Commit `8935acf8e` fixed it: a
+with zero real provider failures. Commit `ea42b37d2` fixed it: a
 `callerAborted` flag routes the `finally` settle to `"ok"`, and the same
 routing covers a late tombstone verdict for an aborted stream. The model's
 `CallerAbort` (and the removal of a separate abort-counts-failure tombstone
@@ -71,7 +71,7 @@ Still bounded, not eliminated: if `Router.pick`'s `#call` loses the 5s
 deadline race after the shard executed `reserve`, the client proceeds
 `routed-untracked` while the shard holds the lease. `NoLeaseLeak` shows the
 TTL sweep bounds that hold at one lease TTL (600s). The missing-index path
-now releases immediately (also `8935acf8e`).
+now releases immediately (also `ea42b37d2`).
 
 ## Bounds and assumptions
 
