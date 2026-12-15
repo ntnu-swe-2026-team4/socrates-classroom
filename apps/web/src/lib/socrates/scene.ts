@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Avatar, visemeSample } from "./avatar";
 import glbUrl from "./socrates.glb?url";
 
@@ -85,19 +84,26 @@ export function createSocratesScene(
   let pendingExpression: [string, { loop?: boolean }] | null = null;
   let disposed = false;
   const stoneMaterials: THREE.ShaderMaterial[] = [];
+  let renderer: THREE.WebGLRenderer | null = null;
+  let bootTimer: ReturnType<typeof setTimeout> | null = null;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "default" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mini ? 1.75 : 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.setClearColor(0x000000, 0);
+  function bootRenderer() {
+    bootTimer = null;
+    if (disposed) return;
+    const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "default" });
+    gl.setPixelRatio(Math.min(window.devicePixelRatio, mini ? 1.75 : 2));
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.0;
+    gl.setClearColor(0x000000, 0);
+    renderer = gl;
+    resize();
+  }
+
+  bootTimer = setTimeout(bootRenderer, 0);
 
   const scene = new THREE.Scene();
   scene.background = null;
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
 
   const key = new THREE.DirectionalLight(0xfff1dd, 2.4);
   key.position.set(-1.2, 2.0, 1.6);
@@ -123,7 +129,7 @@ export function createSocratesScene(
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (w === 0 || h === 0) return;
-    renderer.setSize(w, h, false);
+    renderer?.setSize(w, h, false);
     camera.aspect = w / h;
     const fovRad = (camera.fov * Math.PI) / 180;
     const desiredScreenFrac = mini ? 1.1 : 1.25;
@@ -202,7 +208,7 @@ export function createSocratesScene(
       avatar.update(dt);
     }
     controls.update();
-    renderer.render(scene, camera);
+    if (renderer) renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
 
@@ -240,17 +246,16 @@ export function createSocratesScene(
     },
     dispose() {
       disposed = true;
+      if (bootTimer !== null) clearTimeout(bootTimer);
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
       ro.disconnect();
       controls.dispose();
-      pmrem.dispose();
-      scene.environment?.dispose();
       for (const material of stoneMaterials) material.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      renderer?.dispose();
+      renderer?.forceContextLoss();
     },
   };
 }
