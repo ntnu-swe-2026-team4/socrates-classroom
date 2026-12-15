@@ -99,6 +99,7 @@ function TemporaryMute({ classroomId, classroomName, name, target }: StatusProps
   );
   const validExpiry = Number.isFinite(Date.parse(until));
   const expiryNotice = (expiresAt: string) => t("mute_notice", { time: new Date(expiresAt).toLocaleString(locale) });
+  const notice = target.expiresAt ? expiryNotice(target.expiresAt) : null;
 
   return (
     <>
@@ -108,10 +109,10 @@ function TemporaryMute({ classroomId, classroomName, name, target }: StatusProps
         size="sm"
         className="h-auto min-h-11 max-w-full whitespace-normal wrap-anywhere px-2 py-1 text-left"
         aria-haspopup="dialog"
-        aria-label={t(target.expiresAt ? "mute_manage_named" : "mute_create_named", { name })}
+        aria-label={notice ? `${notice} · ${t("mute_manage_named", { name })}` : t("mute_create_named", { name })}
         onClick={open}
       >
-        {target.expiresAt ? expiryNotice(target.expiresAt) : t("mute_create")}
+        {notice ?? t("mute_create")}
       </Button>
       <FormDialog
         open={dialog === "create"}

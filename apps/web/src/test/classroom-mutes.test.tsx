@@ -120,8 +120,9 @@ it("lets a teacher mute a signed-in activity guest through the live roster statu
         reason: "Repeated interruptions",
       }),
     );
-    const state = await screen.findByRole("button", { name: "Manage mute for Guest speaker" });
+    const state = await screen.findByRole("button", { name: /^Muted until .+ · Manage mute for Guest speaker$/ });
     expect(state.textContent).toContain("Muted until");
+    expect(state.getAttribute("aria-label")).toBe(`${state.textContent} · Manage mute for Guest speaker`);
     fireEvent.click(state);
     const dialog = screen.getByRole("alertdialog", { name: "Lift mute for Guest speaker" });
     expect(within(dialog).getByText(/Muted until/)).toBeTruthy();

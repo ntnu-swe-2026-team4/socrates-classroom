@@ -213,13 +213,14 @@ function Users() {
         ) : (
           <ul className="space-y-3">
             {users.data.map((user) => (
-              <UserRow
-                key={user.id}
-                user={user}
-                busy={update.isPending && update.variables?.id === user.id}
-                onDisable={(user) => setDisabling({ user, reason: "account_management" })}
-                onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
-              />
+              <li key={user.id}>
+                <UserRow
+                  user={user}
+                  busy={update.isPending && update.variables?.id === user.id}
+                  onDisable={(user) => setDisabling({ user, reason: "account_management" })}
+                  onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
+                />
+              </li>
             ))}
           </ul>
         )}
@@ -280,7 +281,7 @@ function UserRow({
   const t = useT();
   const formatDate = useFormatDate();
   return (
-    <Card className={cn("p-5", user.disabled && "opacity-70")}>
+    <Card className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -288,10 +289,10 @@ function UserRow({
             {user.isAdmin && <Badge tone="ember">{t("admin_badge_admin")}</Badge>}
             {user.disabled && <Badge tone="flag">{t("admin_badge_disabled")}</Badge>}
           </div>
-          <p className="mt-0.5 truncate text-xs text-ink-faint">
+          <p className="mt-0.5 truncate text-xs text-ink-soft">
             <Truncate text={user.email ?? "—"} kind="body" />
           </p>
-          <p className="text-[11.5px] text-ink-faint">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
+          <p className="text-[11.5px] text-ink-soft">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

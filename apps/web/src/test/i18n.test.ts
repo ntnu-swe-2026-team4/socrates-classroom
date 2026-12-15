@@ -4,8 +4,8 @@ import { byCodeUnit } from "@socrates/contract";
 import { dictionaries, documentTitle, locales, setLocale, translate } from "@/i18n";
 
 describe("i18n", () => {
-  it.each(locales)("#572: provides the visible ban controls and the target name in %s", (locale) => {
-    for (const action of ["ban_create", "ban_lift"] as const) {
+  it.each(locales)("#572: provides the visible moderation controls and the target name in %s", (locale) => {
+    for (const action of ["ban_create", "ban_lift", "mute_create"] as const) {
       const label = translate(locale, `${action}_named`, { name: "Jo" });
       expect(label).toContain(translate(locale, action));
       expect(label).toContain("Jo");

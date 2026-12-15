@@ -2305,7 +2305,9 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    const disable = screen.getByRole("button", { name: "Disable" });
+    expect(screen.getAllByRole("listitem").some((item) => item.contains(disable))).toBe(true);
+    fireEvent.click(disable);
     const first = await screen.findByRole("alertdialog");
     const selectReason = (dialog: HTMLElement) =>
       within(dialog).getByRole("combobox", { name: "Reason for disabling" });

@@ -281,7 +281,7 @@ const messages = {
     mute_history_no_account: "這位參與者沒有連結帳號。",
     mute_history_older: "目前載入的紀錄沒有符合項目，可繼續查看較早的紀錄。",
     mute_history_empty: "沒有符合的禁言紀錄。",
-    mute_create_named: "禁言 {name}",
+    mute_create_named: "暫時禁言 {name}",
     mute_manage_named: "管理 {name} 的禁言",
     mute_revoke_named: "解除 {name} 的禁言",
     mute_scope: "此操作會暫停學生在「{classroom}」送出對話訊息。",

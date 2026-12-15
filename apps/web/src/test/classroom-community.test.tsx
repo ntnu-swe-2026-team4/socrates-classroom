@@ -730,7 +730,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
   fireEvent.click(lift);
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Lift ban" }));
   expect(await screen.findByRole("button", { name: "Ban Jo from this classroom" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Manage mute for Jo" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Muted until .+ · Manage mute for Jo$/ })).toBeTruthy();
   expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }, "lift b1"]);
   expect(await screen.findByText(/Ban lifted by owner/)).toBeTruthy();
 });
