@@ -30,6 +30,7 @@
     "migrations:check": "node scripts/check-migrations.ts",
     "d1:check": "node scripts/check-d1-guards.ts",
     "pi:check": "node scripts/check-pi-single-instance.ts",
+    "formal:check": "node scripts/check-formal.ts",
     "specs:gen": "node scripts/specs.mjs gen",
     "specs:check": "node scripts/specs.mjs check",
     "changelog:new": "node scripts/changelog.ts new",

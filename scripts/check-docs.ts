@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -204,6 +204,19 @@ function rel(filePath: string): string {
   return relative(REPO_ROOT, filePath).replace(/\\/g, "/");
 }
 
+function listGithubMarkdownFiles(): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith(".md")) files.push(fullPath);
+    }
+  };
+  walk(join(REPO_ROOT, ".github"));
+  return files;
+}
+
 function main(): void {
   const errors: string[] = [];
   const headingCache = new Map<string, Set<string>>();
@@ -248,13 +261,22 @@ function main(): void {
   }
 
   const skillMarkdownFiles = listSkillFiles(SKILLS_DIR);
+  const githubMarkdownFiles = listGithubMarkdownFiles();
   const markdownFilesToCheck = Array.from(
-    new Set([join(REPO_ROOT, "README.md"), join(REPO_ROOT, "CONTRIBUTING.md"), ...agentsFiles, ...skillMarkdownFiles]),
+    new Set([
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
+      ...agentsFiles,
+      ...skillMarkdownFiles,
+      ...githubMarkdownFiles,
+    ]),
   )
     .filter((filePath) => existsSync(filePath))
     .sort((a, b) => a.localeCompare(b));
 
   for (const filePath of markdownFilesToCheck) {
+    const githubDir = join(REPO_ROOT, ".github") + sep;
+    const baseDir = filePath.startsWith(githubDir) ? REPO_ROOT : dirname(filePath);
     const content = readFileSync(filePath, "utf8");
     const visibleLines = stripFencedCodeBlocks(content);
 
@@ -281,7 +303,7 @@ function main(): void {
         const pathPart = hashIdx >= 0 ? targetWithoutTitle.slice(0, hashIdx) : targetWithoutTitle;
         const anchorPart = hashIdx >= 0 ? targetWithoutTitle.slice(hashIdx + 1) : "";
 
-        const targetPath = pathPart ? resolve(dirname(filePath), pathPart) : filePath;
+        const targetPath = pathPart ? resolve(baseDir, pathPart) : filePath;
         if (!existsSync(targetPath)) {
           errors.push(`${rel(filePath)}:${lineNumber}: broken relative link "${rawTarget}"`);
           continue;
@@ -341,6 +363,33 @@ function main(): void {
     }
   }
 
+  const skillNames = readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const mentionFiles = Array.from(
+    new Set([
+      ...agentsFiles,
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
+      join(REPO_ROOT, ".github", "PULL_REQUEST_TEMPLATE.md"),
+      ...skillMarkdownFiles,
+    ]),
+  ).filter((filePath) => existsSync(filePath));
+  const mentions = mentionFiles.map((filePath) => ({ filePath, text: readFileSync(filePath, "utf8") }));
+  for (const name of skillNames) {
+    const ownDir = join(SKILLS_DIR, name) + sep;
+    const linked = mentions.some(
+      ({ filePath, text }) =>
+        !filePath.startsWith(ownDir) && (text.includes(`.agents/skills/${name}`) || text.includes(`\`${name}\``)),
+    );
+    if (!linked) {
+      errors.push(
+        `${rel(join(SKILLS_DIR, name))}: orphan skill — no inbound mention anywhere; link it from the owning layer's AGENTS.md or .github/PULL_REQUEST_TEMPLATE.md, or delete the unused skill`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     process.stderr.write(`docs:check failed with ${errors.length} issue(s):\n`);
     for (const error of errors) {
@@ -350,7 +399,7 @@ function main(): void {
   }
 
   process.stdout.write(
-    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
+    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, all ${skillNames.length} skills linked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
   );
 }
 
