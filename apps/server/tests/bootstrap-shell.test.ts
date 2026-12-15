@@ -238,6 +238,25 @@ describe("SPA shell bootstrap injection", () => {
     }
   });
 
+  test("a saved tour preference replaces an earlier shell snapshot on the next navigation", async () => {
+    const ip = "198.51.100.19";
+    const { id, session } = await signup("bootstrap-tour@socrates.tw", JSON.stringify({ tourSeen: false }), { ip });
+    const shell = async () => {
+      const html = await htmlOf(await navigate(session));
+      return JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    };
+    expect(await shell()).toEqual({ userId: id, preferences: { tourSeen: false } });
+    for (const tourSeen of [true, false]) {
+      const response = await call("/api/me/preferences", {
+        method: "PATCH",
+        headers: { ...json, Cookie: session, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ tourSeen }),
+      });
+      expect(response.status).toBe(200);
+      expect(await shell()).toEqual({ userId: id, preferences: { tourSeen } });
+    }
+  });
+
   test("repeat navigations within the short-TTL window reuse the cached preferences read", async () => {
     const { id, session } = await signup("bootstrap-cache@socrates.tw", JSON.stringify({ theme: "dark" }), {
       ip: "198.51.100.9",

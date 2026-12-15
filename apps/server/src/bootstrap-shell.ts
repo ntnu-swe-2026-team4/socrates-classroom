@@ -77,7 +77,12 @@ export function bootstrapScript(payload: BootstrapPayload): string {
   return `<script>${PREFS_GLOBAL}=${escapeJsonForScript(JSON.stringify(payload))}</script>`;
 }
 
-const prefsCache = new TtlCache<string | null>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
+interface PreferenceSnapshot {
+  preferences: string | null;
+  preferences_updated_at: string | null;
+}
+
+const prefsCache = new TtlCache<PreferenceSnapshot>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 
 function canonicalPayload(userId: string, stored: string | null): BootstrapPayload {
   return {
@@ -93,12 +98,14 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
     if (session.kind !== "ok" || !session.session.user.emailVerified) return null;
     const userId = session.session.user.id;
     const cached = prefsCache.get(userId);
-    if (cached !== undefined) return canonicalPayload(userId, cached);
-    const row = await env.DB.prepare("SELECT preferences FROM users WHERE id = $id")
+    if (cached && cached.preferences_updated_at === session.preferencesUpdatedAt) {
+      return canonicalPayload(userId, cached.preferences);
+    }
+    const row = await env.DB.prepare("SELECT preferences, preferences_updated_at FROM users WHERE id = $id")
       .bind(userId)
-      .first<{ preferences: string | null }>();
+      .first<PreferenceSnapshot>();
     if (!row) return null;
-    prefsCache.set(userId, row.preferences);
+    prefsCache.set(userId, row);
     return canonicalPayload(userId, row.preferences);
   } catch {
     return null;
