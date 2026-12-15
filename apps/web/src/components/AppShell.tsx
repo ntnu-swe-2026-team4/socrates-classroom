@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, useState } from "react";
+import { Component, Suspense, lazy, useRef, useState, type ReactNode } from "react";
 import { classroomsScopeOptions, termHistoryOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
@@ -62,6 +62,18 @@ const ChangelogDialog = lazy(() =>
   import("@/components/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
 );
 
+class LazyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state: { failed: boolean } = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export function ChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
   const state = useChangelogModal(userId, tourActive);
   return (
@@ -74,15 +86,17 @@ export function ChangelogHost({ userId, tourActive }: { userId: string; tourActi
         }}
       />
       {state.open && (
-        <Suspense fallback={null}>
-          <ChangelogDialog
-            key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
-            mode={state.mode}
-            releases={state.releases}
-            hasMoreHistory={state.hasMoreHistory}
-            onClose={() => dismissChangelog(userId)}
-          />
-        </Suspense>
+        <LazyBoundary>
+          <Suspense fallback={null}>
+            <ChangelogDialog
+              key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
+              mode={state.mode}
+              releases={state.releases}
+              hasMoreHistory={state.hasMoreHistory}
+              onClose={() => dismissChangelog(userId)}
+            />
+          </Suspense>
+        </LazyBoundary>
       )}
     </>
   );
@@ -527,9 +541,11 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             </main>
           </div>
 
-          <Suspense fallback={null}>
-            <SocratesCompanion />
-          </Suspense>
+          <LazyBoundary>
+            <Suspense fallback={null}>
+              <SocratesCompanion />
+            </Suspense>
+          </LazyBoundary>
 
           {touring && me.data && (
             <OnboardingTour
