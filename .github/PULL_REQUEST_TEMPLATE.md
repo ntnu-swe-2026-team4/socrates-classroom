@@ -34,11 +34,12 @@ Reviewer 要如何快速驗證？請提供環境設定與操作步驟。
 
 逐項填寫；條件不符的項目填 `N/A`，讓 reviewer 一眼看到檢查了什麼、什麼不適用。
 
+- [ ] **測試與 E2E 覆蓋**（純文件／純內部重構填 `N/A`）：已於對應層級（`packages/*/test/` 或 `apps/server/tests/`）補齊單元／整合測試，且凡涉及使用者可見流程、路由或 UI 修復皆已新增或更新 `apps/web/e2e/*.spec.ts`（請於「測試」區段列出新增／更新的測試檔）
 - [ ] **UI 變更**（動到 `apps/web/src`；未動填 `N/A`）：已依 [apps/web/AGENTS.md](apps/web/AGENTS.md) 與 [`a11y`](.agents/skills/a11y/SKILL.md)／[`web-design-guidelines`](.agents/skills/web-design-guidelines/SKILL.md)／[`web-perf`](.agents/skills/web-perf/SKILL.md) 審查並附截圖或錄影
 - [ ] **報告／路由狀態機變更**（動到 `packages/classroom/src/report-*`、`packages/classroom/src/orpc/activity.ts` 或 `packages/gateway/src/`；未動填 `N/A`）：已依 [`verify-report-lifecycle`](.agents/skills/verify-report-lifecycle/SKILL.md)／[`verify-routing-ledger`](.agents/skills/verify-routing-ledger/SKILL.md) 核對程式碼與 `.tla` 模型一致並更新 `sync commit`（prevents spec drift!）
 - [ ] **技術選型／版本相依變更**（新增依賴、升級工具或改外部整合；未動填 `N/A`）：已依 [`staying-current`](.agents/skills/staying-current/SKILL.md) 查證官方最新文件並於設計審查記錄取捨
 - [ ] **Bug Fix／防再犯**（修 bug 時；非 bug fix 填 `N/A`）：已優先將根因鎖進型別／linter／測試或正式模型，而非只貼補丁
-- [ ] **通用自查**：已檢視自己的 diff（品質、安全、可靠度與效能），測試涵蓋新增或變更行為，且上下文／changelog fragment 無偏移
+- [ ] **通用自查**：已檢視自己的 diff（品質、安全、可靠度與效能），且上下文／changelog fragment 無偏移
 
 ## Release Notes：
 
