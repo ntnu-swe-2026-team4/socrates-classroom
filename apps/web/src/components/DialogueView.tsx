@@ -335,22 +335,22 @@ export function DialogueView({
                       {topicStatement}
                     </p>
                   </div>
-                  {prompts.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pl-11">
-                      {prompts.map((prompt) => (
-                        <button
-                          type="button"
-                          key={prompt}
-                          disabled={awaitingReply || !viewReady || Boolean(closed)}
-                          onClick={() => void submit(prompt)}
-                          className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </>
+              )}
+              {showIntro && prompts.length > 0 && (
+                <div className="flex flex-wrap gap-2 pl-11">
+                  {prompts.map((prompt) => (
+                    <button
+                      type="button"
+                      key={prompt}
+                      disabled={awaitingReply || !viewReady || Boolean(closed)}
+                      onClick={() => void submit(prompt)}
+                      className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               )}
               {canLoadEarlier && (
                 <button
