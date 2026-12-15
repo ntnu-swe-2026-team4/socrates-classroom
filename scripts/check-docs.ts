@@ -363,6 +363,33 @@ function main(): void {
     }
   }
 
+  const skillNames = readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const mentionFiles = Array.from(
+    new Set([
+      ...agentsFiles,
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
+      join(REPO_ROOT, ".github", "PULL_REQUEST_TEMPLATE.md"),
+      ...skillMarkdownFiles,
+    ]),
+  ).filter((filePath) => existsSync(filePath));
+  const mentions = mentionFiles.map((filePath) => ({ filePath, text: readFileSync(filePath, "utf8") }));
+  for (const name of skillNames) {
+    const ownDir = join(SKILLS_DIR, name) + sep;
+    const linked = mentions.some(
+      ({ filePath, text }) =>
+        !filePath.startsWith(ownDir) && (text.includes(`.agents/skills/${name}`) || text.includes(`\`${name}\``)),
+    );
+    if (!linked) {
+      errors.push(
+        `${rel(join(SKILLS_DIR, name))}: orphan skill — no inbound mention anywhere; link it from the owning layer's AGENTS.md or .github/PULL_REQUEST_TEMPLATE.md, or delete the unused skill`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     process.stderr.write(`docs:check failed with ${errors.length} issue(s):\n`);
     for (const error of errors) {
@@ -372,7 +399,7 @@ function main(): void {
   }
 
   process.stdout.write(
-    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
+    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, all ${skillNames.length} skills linked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
   );
 }
 
