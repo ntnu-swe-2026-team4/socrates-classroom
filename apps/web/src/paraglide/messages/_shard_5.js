@@ -187,7 +187,7 @@ export { comic_hold as "comic_hold" };
 * | --- |
 * | "Hold to ask him" |
 **/
-const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住，向他提問`), () => /** @type {LocalizedString} */ (`Hold to ask him`), () => /** @type {LocalizedString} */ (`Mantén pulsado para preguntarle`), () => /** @type {LocalizedString} */ (`押している間、彼に問いを投げかけます`)));
+const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住提問，聽聽他怎麼說`), () => /** @type {LocalizedString} */ (`Hold to ask him`), () => /** @type {LocalizedString} */ (`Mantén para preguntar y escucha su respuesta`), () => /** @type {LocalizedString} */ (`押して問う。長押しして質問し、答えを聞いてみましょう`)));
 export { comic_hold_label as "comic_hold_label" };
 
 /** @typedef {{}} Comic_Next_LineInputs */
@@ -341,7 +341,7 @@ export { comic_spin as "comic_spin" };
 * | --- |
 * | "Hold to spin the whirlwind and the head" |
 **/
-const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Hold to spin the whirlwind and the head`), () => /** @type {LocalizedString} */ (`Mantén pulsado para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押している間、竜巻と頭部を回転させます`)));
+const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住轉動，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Hold to spin the whirlwind and the head`), () => /** @type {LocalizedString} */ (`Mantén para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押して回す。長押しすると、竜巻と顔が一緒に回ります`)));
 export { comic_spin_label as "comic_spin_label" };
 
 /** @typedef {{}} Common_BackInputs */

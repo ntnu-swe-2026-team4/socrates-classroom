@@ -18,6 +18,15 @@ describe("i18n", () => {
     }
   });
 
+  it.each(locales)("includes the visible landing actions in their accessible names for %s", (locale) => {
+    for (const action of ["comic_hold", "comic_spin"] as const) {
+      const visible = translate(locale, action).replace(/\s+/g, "");
+      const name = translate(locale, `${action}_label`).replace(/\s+/g, "");
+      expect(visible.length).toBeGreaterThan(0);
+      expect(name).toContain(visible);
+    }
+  });
+
   it("every locale exposes the identical key set", () => {
     const keys = Object.keys(catalogOf("zh-TW")).sort(byCodeUnit);
     expect(keys.length).toBeGreaterThan(1000);
