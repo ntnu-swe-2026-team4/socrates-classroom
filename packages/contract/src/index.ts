@@ -1079,9 +1079,10 @@ function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === "string" && SCHEMA_ERROR_CODES.has(value);
 }
 
-function schemaErrorOf(issue: z.core.$ZodIssue): SchemaErrorParams | null {
-  if (issue.code !== "custom") return null;
-  const params: unknown = issue.params;
+function schemaErrorOf(issue: unknown): SchemaErrorParams | null {
+  if (typeof issue !== "object" || issue === null) return null;
+  if (Reflect.get(issue, "code") !== "custom") return null;
+  const params: unknown = Reflect.get(issue, "params");
   if (typeof params !== "object" || params === null || Array.isArray(params)) return null;
   if (!("error" in params) || !isErrorCode(params.error)) return null;
   if (!("vars" in params) || params.vars === undefined) return { error: params.error };
@@ -1095,7 +1096,7 @@ function schemaErrorOf(issue: z.core.$ZodIssue): SchemaErrorParams | null {
   return { error: params.error, vars: declared };
 }
 
-export function schemaApiErrorOf(issues: readonly z.core.$ZodIssue[]): ApiError | null {
+export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
   const [head] = issues;
   const first = head === undefined ? null : schemaErrorOf(head);
   if (!first) return null;
