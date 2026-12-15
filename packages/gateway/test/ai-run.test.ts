@@ -36,6 +36,14 @@ describe("aiRunOf (voice/classifier binding seam)", () => {
 
 const usage = { prompt_tokens: 11, completion_tokens: 7, total_tokens: 18 };
 
+function gate() {
+  let resolve = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 function binding(usageData: typeof usage | null = usage, classifierOwner?: () => Promise<string | null>) {
   const run = vi.fn(async () =>
     Response.json({
@@ -70,6 +78,62 @@ function binding(usageData: typeof usage | null = usage, classifierOwner?: () =>
 describe("platform usage (#211)", () => {
   const answer = { model: "clef-flash", answers: {}, usage: { input_tokens: 24, output_tokens: 3 } };
   const inputs = { state: "example", questions: {} };
+
+  it("does not turn slow accounting into a provider stall or lose a completed response", async () => {
+    const { ports, recordPlatformUsage } = binding();
+    const entered = gate();
+    const release = gate();
+    recordPlatformUsage.mockImplementationOnce(async () => {
+      entered.resolve();
+      await release.promise;
+    });
+    const endpoint = createEndpoint({ ...ports, streamProviderStallMs: 5, usageDeadlineMs: 20 });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const stream = endpoint.openStream(endpoint.groupOf("u1", "interactive"), {
+        messages: [{ role: "user", content: "local test", timestamp: Date.now() }],
+      });
+      const received: string[] = [];
+      const done = (async () => {
+        for await (const event of stream.events) received.push(event.type);
+      })();
+      await entered.promise;
+      await vi.advanceTimersByTimeAsync(21);
+      expect(received.at(-1)).toBe("done");
+      await done;
+      await expect(stream.settled).resolves.toEqual({ kind: "settled" });
+      expect(recordPlatformUsage).toHaveBeenCalledTimes(1);
+    } finally {
+      release.resolve();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(["owner", "write"])("bounds a stalled classifier %s without losing the answer", async (stage) => {
+    const blocked = gate();
+    const { ports, recordPlatformUsage } = binding(usage, async () => {
+      if (stage === "owner") await blocked.promise;
+      return "u1";
+    });
+    if (stage === "write") recordPlatformUsage.mockImplementationOnce(() => blocked.promise);
+    const ai = fakeAiOf({ run: async () => answer });
+    const { oneShot } = createEndpoint({ ...ports, ai, usageDeadlineMs: 20 });
+    if (!oneShot) throw new Error("No AI binding");
+    const delivered = vi.fn();
+    vi.useFakeTimers();
+    try {
+      const result = oneShot.run(oneShot.models.classifiers.emotion, inputs).then(delivered);
+      await vi.advanceTimersByTimeAsync(21);
+      expect(delivered).toHaveBeenCalledWith(answer);
+      blocked.resolve();
+      await result;
+      await vi.advanceTimersByTimeAsync(30);
+      expect(recordPlatformUsage).toHaveBeenCalledTimes(stage === "owner" ? 0 : 1);
+    } finally {
+      blocked.resolve();
+      vi.useRealTimers();
+    }
+  });
 
   it("attributes the two classifier calls independently and leaves speech unmetered", async () => {
     const owner = vi.fn(async () => "u1");

@@ -25,7 +25,7 @@ import { gatewayConfig } from "../gateway/config.gen";
 import type { AvailabilityEntry } from "../gateway/gateway-schema";
 import { LEDGER_LEASE_TTL_MS } from "../gateway/ledger";
 import { classifyFailure } from "../gateway/failure-class";
-import { isKeyedCredential, Router, type RouteDecision } from "../gateway/router";
+import { isKeyedCredential, LEDGER_SETTLE_DEADLINE_MS, Router, type RouteDecision } from "../gateway/router";
 import type {
   LlmCredentialRef,
   LlmEndpoint,
@@ -205,6 +205,31 @@ async function resolveApiKey(context: GroupContext, decided: LlmCredentialRef | 
   return resolved;
 }
 
+async function accountWithinDeadline(
+  ports: LlmEndpointPorts,
+  record: (signal: AbortSignal) => Promise<void>,
+): Promise<void> {
+  const controller = new AbortController();
+  const deadline = ports.usageDeadlineMs ?? LEDGER_SETTLE_DEADLINE_MS;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    await Promise.race([
+      record(controller.signal),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          console.warn("[usage] record deadline exceeded");
+          resolve();
+        }, deadline);
+      }),
+    ]);
+  } catch {
+    console.warn("[usage] record failed");
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 async function recordUsageSafe(
   context: GroupContext,
   scope: GroupScope,
@@ -213,19 +238,20 @@ async function recordUsageSafe(
 ): Promise<void> {
   const message = event.type === "done" ? event.message : event.error;
   const { model, usage } = message;
-  try {
-    if (isKeyedCredential(decision.entry.credential)) {
-      if (event.type === "error" && (event.reason !== "error" || !carriesUsage(message))) return;
-      await context.ports.recordKeyedUsage(decidedOf(decision), { provider: message.provider, model, usage });
-    } else if (decision.entry.credential === "platform" && context.ports.mode === "live" && carriesUsage(message)) {
-      await context.ports.recordPlatformUsage(scope.teacherId, scope.trafficClass, {
+  const { ports } = context;
+  if (isKeyedCredential(decision.entry.credential)) {
+    if (event.type === "error" && (event.reason !== "error" || !carriesUsage(message))) return;
+    await accountWithinDeadline(ports, () =>
+      ports.recordKeyedUsage(decidedOf(decision), { provider: message.provider, model, usage }),
+    );
+  } else if (decision.entry.credential === "platform" && ports.mode === "live" && carriesUsage(message)) {
+    await accountWithinDeadline(ports, () =>
+      ports.recordPlatformUsage(scope.teacherId, scope.trafficClass, {
         provider: decision.entry.provider,
         model,
         usage,
-      });
-    }
-  } catch {
-    console.warn("[usage] record failed");
+      }),
+    );
   }
 }
 
@@ -301,9 +327,10 @@ async function* groupStream(
     }
     for await (const event of delegate(picked.member, apiKey, stall.signal)) {
       disarm();
-      if (!stall.signal.aborted) timer = setTimeout(fireStall, context.stallMs);
-      if (decision && (event.type === "done" || event.type === "error")) {
-        await recordUsageSafe(context, scope, decision, event);
+      if (event.type === "done" || event.type === "error") {
+        if (decision) await recordUsageSafe(context, scope, decision, event);
+      } else if (!stall.signal.aborted) {
+        timer = setTimeout(fireStall, context.stallMs);
       }
       if (event.type === "done") {
         await settleOnce("ok");
@@ -463,16 +490,19 @@ async function recordClassifierUsage(ports: LlmEndpointPorts, model: string, res
   const { input_tokens: input, output_tokens: output } = counts.data.usage;
   const totalTokens = input + output;
   if (!Number.isSafeInteger(totalTokens) || totalTokens === 0) return;
-  let teacherId: string | null = null;
-  try {
-    teacherId = (await ports.classifierOwner?.()) ?? null;
-  } catch {
-    console.warn("[usage] classifier scope unavailable");
-  }
-  await ports.recordPlatformUsage(teacherId, "judgment", {
-    provider: "workers-ai",
-    model,
-    usage: { input, output, totalTokens, cacheRead: 0, cacheWrite: 0 },
+  await accountWithinDeadline(ports, async (signal) => {
+    let teacherId: string | null = null;
+    try {
+      teacherId = (await ports.classifierOwner?.()) ?? null;
+    } catch {
+      console.warn("[usage] classifier scope unavailable");
+    }
+    if (signal.aborted) return;
+    await ports.recordPlatformUsage(teacherId, "judgment", {
+      provider: "workers-ai",
+      model,
+      usage: { input, output, totalTokens, cacheRead: 0, cacheWrite: 0 },
+    });
   });
 }
 
@@ -484,11 +514,7 @@ function oneShotOf(ports: LlmEndpointPorts): LlmOneShot | null {
     async run(model, inputs) {
       const result = await run(model, inputs);
       if (model === classifiers.emotion || model === classifiers.violation) {
-        try {
-          await recordClassifierUsage(ports, model, result);
-        } catch {
-          console.warn("[usage] record failed");
-        }
+        await recordClassifierUsage(ports, model, result);
       }
       return result;
     },

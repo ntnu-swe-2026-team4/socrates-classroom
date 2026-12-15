@@ -112,5 +112,6 @@ export type LlmEndpointPorts = LlmEndpointMode & {
   readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
   readonly envSecretOf: (name: string) => string | undefined;
   readonly settleDeadlineMs?: number;
+  readonly usageDeadlineMs?: number;
   readonly streamProviderStallMs?: number;
 };
