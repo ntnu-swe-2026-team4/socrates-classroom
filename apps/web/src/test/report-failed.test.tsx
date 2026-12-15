@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
+import { fetchInit, fetchPath } from "./helpers";
 import { setLocale } from "@/i18n";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
@@ -72,7 +73,7 @@ test("the teacher failed screen names the timeout reason and offers regeneration
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": activity,
@@ -98,7 +99,7 @@ test("non-timeout failures show the generic reason", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": activity,
@@ -126,9 +127,9 @@ test("regenerating reports one-click, switches straight to generating and never 
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/activities/activity-1/report/retry") {
-        retryPosts.push(init?.method ?? "GET");
+        retryPosts.push((await fetchInit(input, init)).method);
         reportBody = { status: "pending" };
         return new Response(JSON.stringify({ status: "started" }), {
           status: 202,
@@ -163,7 +164,7 @@ test("a rejected retry keeps the failed screen and surfaces the server message",
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/activities/activity-1/report/retry") {
         return new Response(JSON.stringify({ message: "Too many requests. Please slow down.", code: "rate_limited" }), {
           status: 429,
@@ -191,7 +192,7 @@ test("students keep the notify-the-teacher copy with no retry control", async ()
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "student-1", name: "Student", isAdmin: false },
         "/api/activities/activity-1": activity,
@@ -212,7 +213,7 @@ test("students reopening a failed report see the teacher's new result and keep i
   let report: unknown = failedReport("generation_failed");
   let reads = 0;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const path = new URL(String(input), "http://localhost").pathname;
+    const path = fetchPath(input);
     if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
     if (path === "/api/activities/activity-1") return Response.json(activity);
     if (path === "/api/classrooms") return Response.json([roomSummary("student")]);

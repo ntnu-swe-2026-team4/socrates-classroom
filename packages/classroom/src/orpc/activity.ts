@@ -360,7 +360,12 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (row.status === "failed") {
       return {
         status: "failed" as const,
-        error: { code: row.failure_code === "generation_timeout" ? ("generation_timeout" as const) : ("generation_failed" as const) },
+        error: {
+          code:
+            row.failure_code === "generation_timeout"
+              ? ("generation_timeout" as const)
+              : ("generation_failed" as const),
+        },
       };
     }
     const topic = await activityTopicTitle(translationContextOf(context), activity.topic_id);

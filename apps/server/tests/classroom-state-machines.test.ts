@@ -452,11 +452,9 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
         },
       },
     });
-    await expect(startReport(failingEnv, { activityId: created.activityId })).rejects.toThrow(
-      "workflow_create_unavailable",
-    );
+    await expect(startReport(failingEnv, { activityId: created.activityId })).rejects.toThrow("report_launch_failed");
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_failed", nowIso())).toBe(false);
   });
 
   it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {

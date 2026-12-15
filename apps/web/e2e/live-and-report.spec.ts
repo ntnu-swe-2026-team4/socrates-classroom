@@ -1,5 +1,12 @@
 import { expect, test } from "./utils/fixtures";
-import { createClassroom, createTopic, finishActivity, startActivity, waitForReportReady } from "./utils/api";
+import {
+  createClassroom,
+  createTopic,
+  finishActivity,
+  reportStatus,
+  startActivity,
+  waitForReportReady,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -221,5 +228,53 @@ test("FORCE-CLASS-REPORT-FAILURE yields a partial report with per-student analys
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
+  await closeSessions([teacher]);
+});
+
+test("report page names the failure reason and regenerates in place with one click (#672)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("retry"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "一鍵重試題",
+    statement: "FORCE-REPORT-GENERATE-FAILURE",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "這題我只說一句：正義是守法。");
+  await closeSessions([student]);
+
+  await finishActivity(teacherApi, started.activityId);
+  await expect
+    .poll(() => reportStatus(teacherApi, started.activityId).then((status) => status.status), {
+      timeout: 60_000,
+      intervals: [1_000, 2_000, 5_000],
+    })
+    .toBe("failed");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/report/${started.activityId}`);
+  await expect(teacher.page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 30_000 });
+  await expect(teacher.page.getByText(uiText("report_failed_timeout"))).toBeHidden();
+
+  const studentReport = await openSessionAs(browser, request, "student", `/report/${started.activityId}`);
+  await expect(studentReport.page.getByText(uiText("report_failed_student"))).toBeVisible({ timeout: 30_000 });
+  await expect(studentReport.page.getByRole("button", { name: uiText("report_regenerate") })).toBeHidden();
+  await closeSessions([studentReport]);
+
+  await teacher.page.getByRole("button", { name: uiText("report_regenerate") }).click();
+  await expect(teacher.page.getByText(uiText("report_generating"))).toBeVisible({ timeout: 30_000 });
+  await expect(teacher.page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 60_000 });
   await closeSessions([teacher]);
 });
