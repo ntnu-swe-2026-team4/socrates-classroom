@@ -11,10 +11,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `e0ded328`)
+## What is covered (sync commit `bb19e344`)
 
 Last confirmed that the verification describes the code at commit
-`e0ded328` (origin/feat/correct-repo-ratchets). Diff these files against the
+`bb19e344` (origin/feat/correct-repo-ratchets). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
@@ -53,7 +53,7 @@ nothing else in the model can change `status` or `run_episode`).
 `create()` throw left the row `pending` forever with no workflow and no
 compensation — the teacher's only escape was calling `finish` again. The
 shortest counterexample was: finish → workflow fails to launch → retry →
-fails to launch → retries exhausted, queued forever. Commit `ea42b37d2` fixed
+fails to launch → retries exhausted, queued forever. Commit `0aabce8d0` fixed
 it by rolling the row back with `failPendingReport` when `create()` throws;
 the model's `TeacherFinish` mirrors that compensation and the property now
 passes untouched. This is the regression test: if the compensation is ever
