@@ -1,22 +1,10 @@
-import { expect, test, type Page, type WebSocket } from "@playwright/test";
-import { fauxReplyOf, sendAndAwaitReply } from "./utils/dialogue";
+import { expect, test } from "@playwright/test";
+import { fauxReplyOf, sendAndAwaitReply, watchDialogueFrames } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { closeSession, openSessionAs } from "./utils/server";
 
 const GUEST_MESSAGE = "我認為應該拉桿，五條生命明顯多於一條。";
-
-function watchDialogueFrames(page: Page): Promise<{ received(): number }> {
-  return page
-    .waitForEvent("websocket", (socket: WebSocket) => socket.url().includes("/agents/solo-chat/"))
-    .then((socket) => {
-      let received = 0;
-      socket.on("framereceived", () => {
-        received += 1;
-      });
-      return { received: () => received };
-    });
-}
 
 test("guest trial streams a Socratic reply over WebSocket with at least 4 frames (#762)", async ({ page }) => {
   const frames = watchDialogueFrames(page);

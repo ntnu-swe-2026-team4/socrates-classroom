@@ -65,7 +65,12 @@ export async function openSessionFor(
   browser: Browser,
   account: DevAccount,
   path: string,
-  options: { locale?: string; tour?: boolean; localStorage?: Record<string, string> } = {},
+  options: {
+    locale?: string;
+    tour?: boolean;
+    localStorage?: Record<string, string>;
+    preferences?: Record<string, unknown>;
+  } = {},
 ): Promise<Session> {
   const context = await browser.newContext({
     baseURL: BASE_URL,
@@ -82,8 +87,12 @@ export async function openSessionFor(
   const lang = options.locale === "en" ? "en" : options.locale === "es" ? "es" : "zh";
   const normalized = await context.request.patch("/api/me", { data: { lang } });
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
-  if (options.tour !== true) {
-    await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
+  const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
+  if (options.preferences) preferencePatches.unshift(options.preferences);
+  for (const patch of preferencePatches) {
+    if (options.tour === true && "tourSeen" in patch) continue;
+    const aligned = await context.request.patch("/api/me/preferences", { data: patch });
+    expect([200, 201, 404], `PATCH /api/me/preferences ${JSON.stringify(patch)}`).toContain(aligned.status());
   }
   const page = await context.newPage();
   await page.goto(path);

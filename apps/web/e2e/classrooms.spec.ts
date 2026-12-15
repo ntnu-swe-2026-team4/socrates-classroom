@@ -1,4 +1,4 @@
-import { createClassroom, createTopic, startActivity } from "./utils/api";
+import { createClassroom, createTopic } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -57,16 +57,13 @@ test("AI topic generation produces candidates from the mock LLM (#629)", async (
   await generate.click();
   await expect(generate).toBeEnabled({ timeout: 60_000 });
 
-  const candidate = teacher.page
-    .getByPlaceholder(uiText("setup_topic_direction"))
-    .locator("xpath=following::button[@aria-pressed][1]");
+  const candidate = teacher.page.getByRole("button", { name: /友誼與誠實的兩難（提案 1）/ });
   await expect(candidate).toBeVisible({ timeout: 15_000 });
-  const candidateTitle = (await candidate.textContent()) ?? "";
   await candidate.click();
-  const addGenerated = teacher.page.locator("button:visible", { hasText: uiText("setup_topic_add") });
+  const addGenerated = teacher.page.getByRole("button", { name: uiText("setup_topic_add") });
   await expect(addGenerated).toBeVisible();
   await addGenerated.click();
-  await expect(teacher.page.getByText(candidateTitle.trim()).first()).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(/友誼與誠實的兩難（提案 1）/).first()).toBeVisible({ timeout: 15_000 });
   await closeSession(teacher);
 });
 
@@ -191,15 +188,34 @@ test("calendar supports creating and deleting a scheduled event", async ({ brows
   await closeSession(teacher);
 });
 
-test("unstarted live activity can be started from the calendar schedule (#792 smoke)", async ({
+test("a topic scheduled from the calendar starts as the classroom's current activity (#792)", async ({
   browser,
   request,
   teacherApi,
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("sched"));
   const topic = await createTopic(teacherApi, classroom.classroomId, { title: "排定題", statement: "排定的討論" });
-  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
-  const student = await openSessionAs(browser, request, "student", `/classrooms?view=enrolled`);
-  await expect(student.page.getByText(uiText("classrooms_empty_student"))).toBeHidden();
-  await closeSession(student);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page
+    .getByRole("listitem")
+    .filter({ hasText: topic.title })
+    .getByRole("button", { name: uiText("calendar_schedule_discussion") })
+    .click();
+  await expect(teacher.page).toHaveURL(/tab=calendar/);
+  const dialog = teacher.page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(uiText("calendar_event_note")).fill("準時開始");
+  await dialog.getByRole("button", { name: uiText("common_save") }).click();
+  await expect(teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") }).click();
+  await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
+  await teacher.page.getByRole("link", { name: uiText("room_tab_topics") }).click();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
+  await closeSession(teacher);
 });

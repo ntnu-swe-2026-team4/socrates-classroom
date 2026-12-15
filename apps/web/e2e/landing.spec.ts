@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { LANGS, locales, translate, type Locale } from "../src/i18n/index.ts";
-import { LANG_SHORT, uiText, uiTextIn } from "./utils/i18n";
+import { LANGS, translate, type Locale } from "../src/i18n/index.ts";
+import { LANG_SHORT, locales, uiText, uiTextIn } from "./utils/i18n";
 
 async function openLanguageMenu(page: Page): Promise<void> {
   const current = await page.locator("html").getAttribute("lang");

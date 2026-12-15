@@ -9,3 +9,12 @@ export function uiText(key: MessageKey, vars?: Record<string, string | number>):
 export function uiTextIn(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
   return translate(locale, key, vars);
 }
+
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function uiTextPattern(key: MessageKey, vars?: Record<string, string | number>): RegExp {
+  const rendered = escapeRegExp(uiText(key, vars));
+  return new RegExp(rendered.replaceAll("\\{time\\}", ".*"));
+}

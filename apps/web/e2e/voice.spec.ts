@@ -11,11 +11,12 @@ test.use({
 async function holdToTalk(page: import("@playwright/test").Page): Promise<void> {
   const hold = page.getByRole("button", { name: uiText("dlg_hold_to_talk") });
   await expect(hold).toBeVisible({ timeout: 15_000 });
+  const listeningHint = page.getByRole("paragraph").filter({ hasText: uiText("dlg_listening") });
   await hold.hover();
   await page.mouse.down();
-  await expect(hold).toHaveClass(/bg-ember/, { timeout: 20_000 });
+  await expect(listeningHint).toBeVisible({ timeout: 20_000 });
   await page.mouse.up();
-  await expect(hold).not.toHaveClass(/bg-ember/, { timeout: 20_000 });
+  await expect(listeningHint).toBeHidden({ timeout: 20_000 });
 }
 
 test("composer offers voice mode and returns to text (#462)", async ({ browser, request }) => {

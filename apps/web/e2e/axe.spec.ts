@@ -1,8 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { failingViolations, violationReport } from "./utils/axe";
-import { locales } from "../src/i18n/index.ts";
-import { uiTextIn } from "./utils/i18n";
+import { locales, uiTextIn } from "./utils/i18n";
 import { fixtureAccount, loginAsFixture } from "./utils/server";
 
 function reportFor(page: Page): Promise<string[]> {
