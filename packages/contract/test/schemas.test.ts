@@ -4,6 +4,10 @@ import {
   ActivityInfoSchema,
   ActivityLiveSchema,
   AdminKeyStatusSchema,
+  ADMIN_USER_BULK_MAX,
+  AdminUserBulkCreateInputSchema,
+  AdminUserBulkCreateResultSchema,
+  AdminUserBulkRowSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
@@ -136,6 +140,57 @@ describe("AdminKeyStatusSchema.zdr", () => {
     ).toBe(false);
     expect(
       AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "unverified" }, zdrStatus: "approved" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("AdminUserBulkCreateInputSchema (#800)", () => {
+  const row = { name: "王小明", email: "ming@example.edu" };
+
+  it("accepts rows with and without an explicit password, lowercasing emails", () => {
+    const parsed = AdminUserBulkCreateInputSchema.parse({
+      rows: [row, { name: "陳小華", email: "Hua@Example.EDU", password: "temppass1" }],
+    });
+    expect(parsed.rows[0]).toEqual(row);
+    expect(parsed.rows[1]).toEqual({ name: "陳小華", email: "hua@example.edu", password: "temppass1" });
+  });
+
+  it("rejects empty row lists, oversized batches, and bad rows", () => {
+    expect(AdminUserBulkCreateInputSchema.safeParse({ rows: [] }).success).toBe(false);
+    expect(
+      AdminUserBulkCreateInputSchema.safeParse({ rows: Array.from({ length: ADMIN_USER_BULK_MAX + 1 }, () => row) })
+        .success,
+    ).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "", email: "a@b.c" }).success).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "x", email: "not-an-email" }).success).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "x", email: "a@b.c", password: "short" }).success).toBe(false);
+  });
+
+  it("parses per-row bulk results with generated passwords and conflict failures", () => {
+    const result = AdminUserBulkCreateResultSchema.parse({
+      created: [
+        {
+          user: {
+            id: "u_1",
+            name: "王小明",
+            email: "ming@example.edu",
+            isAdmin: false,
+            disabled: false,
+            createdAt: "2026-12-10T00:00:00Z",
+          },
+          temporaryPassword: "Abcdefghjkmnpqr",
+        },
+      ],
+      failed: [{ line: 1, name: "陳小華", email: "hua@example.edu", code: "conflict" }],
+    });
+    expect(result.created[0]?.temporaryPassword).toBe("Abcdefghjkmnpqr");
+    expect(result.failed[0]?.code).toBe("conflict");
+    expect(result.failed[0]?.line).toBe(1);
+    expect(
+      AdminUserBulkCreateResultSchema.safeParse({
+        created: [],
+        failed: [{ line: 0, name: "x", email: "a@b.c", code: "boom" }],
+      }).success,
     ).toBe(false);
   });
 });
