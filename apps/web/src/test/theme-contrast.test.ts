@@ -160,6 +160,19 @@ describe.each([
     }
   });
 
+  it("keeps the live roster status and last activity readable on flagged rows", () => {
+    const wash = parseWash(demandVar(vars, "flag-wash", mode));
+    for (const [text, surface] of [
+      ["ink-soft", "card"],
+      ["ht-soft", "ht-surface"],
+    ] as const) {
+      const fg = demandVar(vars, text, mode);
+      const bg = demandVar(vars, surface, mode);
+      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(fg, composite(wash, bg))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("on-ember reaches AA on the solid ember fill", () => {
     const onEmber = demandVar(vars, "on-ember", mode);
     const ember = demandVar(vars, "ember", mode);
