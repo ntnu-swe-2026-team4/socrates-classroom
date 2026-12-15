@@ -23,8 +23,7 @@ pnpm dev                            # single full-stack dev server (SPA HMR + wo
 pnpm test:unit                      # all 7 packages' pure Node unit tests (turbo, no workerd) — seconds
 pnpm --filter @socrates/<pkg> test  # single-package TDD loop
 pnpm test                           # full test graph via Turborepo (packages unit + server workerd + web)
-pnpm --filter @socrates/web test:e2e # Playwright e2e across chromium/firefox/webkit (boots pnpm dev, zero Cloudflare credentials)
-pnpm --filter @socrates/web test:e2e -- --project=chromium # fastest local e2e loop; the other engines run in the CI matrix
+pnpm --filter @socrates/web test:e2e # Playwright e2e across chromium/firefox/webkit (boots pnpm dev, zero Cloudflare credentials); add -- --project=chromium for the fastest local loop
 pnpm lint && pnpm typecheck         # Biome (incl. noImportCycles) + TS across workspace (turbo)
 pnpm docs:check                     # agent-context layout gate (see Rule table)
 pnpm specs:check                    # generated OpenAPI/AsyncAPI in sync with the oRPC contract
@@ -34,7 +33,7 @@ pnpm changelog:check                # docs/changelog.d fragment hygiene
 - Single server test: `pnpm --filter @socrates/server exec vitest run -t "<name>"`
 - Use the **cf CLI** inside `apps/web` (`cloudflare.config.ts` lives there); never create wrangler config files (`wrangler` stays only as cf's build backend and for `wrangler tail`).
 - **Test layering**: pure business-rule, parser, and state-machine unit tests live in their owning package's `packages/<pkg>/test/` (plain Node Vitest, no workerd); `apps/server/tests/` hosts Worker-runtime integration tests only (real DOs, D1, WebSocket). Task graph and cache live in `turbo.json` (cache inputs are scoped per task — e.g. gateway tasks hash `providers.config.yaml` via package-scoped `inputs`, workerd tests run uncached); CI caches `.turbo` per job and forces full reruns on `main`.
-- **Test coverage mandate**: every feature or bug-fix PR MUST add unit/integration tests at the owning layer (`packages/<pkg>/test/` or `apps/server/tests/`), and every user-visible flow, route, or UI bug fix MUST add or update Playwright E2E coverage in `apps/web/e2e/*.spec.ts` (red → green; see `apps/web/AGENTS.md`).
+- **Test coverage SSOT**: every feature or bug-fix PR adds owning-layer unit/integration tests (`packages/<pkg>/test/` or `apps/server/tests/`); user-visible flows, routes, and UI bug fixes also add Playwright E2E in `apps/web/e2e/*.spec.ts` (red → green).
 
 ## Rule → Enforcer table
 
@@ -81,6 +80,6 @@ Stored-JSON codec column coverage remains the only pending row (tracked in #869)
 - **Root-cause fixes & illegal-state elimination**: solve problems at their root rather than patching symptoms or hacking around tests. Prefer structural and type-level guarantees — make illegal states unrepresentable (discriminated unions, parse-don't-validate at boundaries, single source of truth) — so an entire bug class cannot recur by construction. Refactor the owning module cleanly when the design is the flaw; if the true fix crosses unrelated boundaries outside the task scope, surface the root cause and propose a scoped refactor rather than silently landing a band-aid patch.
 - Prioritize correctness and clarity over premature optimization; prefer extending existing modules over scattering tiny files.
 - **Design research before implementing**: for any feature or non-trivial change, verify current industry best practices against live upstream sources (use the `staying-current` skill — never rely on training memory) and record the chosen design + rejected alternatives for the PR template's Design Review section.
-- **Workflow skills**: drive features bug-first with `test-driven-development` (red → green), debug failures with `systematic-debugging` before proposing fixes, prove completion with `verification-before-completion` (evidence before claims), and manage layered PRs with the `gh-stack` skill.
+- **Workflow skills**: drive features bug-first with `test-driven-development`, debug with `systematic-debugging`, prove completion with `verification-before-completion`, and manage layered PRs with `gh-stack`.
 - **Issues & PRs**: manage issues and the org board via the [`org-board` skill](.agents/skills/org-board/SKILL.md); follow [`CONTRIBUTING.md`](CONTRIBUTING.md) (issue-first discussion, PRs, `docs/changelog.d/` fragments) and `.github/` templates.
 - **When the operator corrects you**: fix the mistake at the highest enforcer level that works, add or update its row in the Rule table, and prove the enforcer fails on the mistake before landing.
