@@ -67,6 +67,7 @@ export async function openSessionFor(
   account: DevAccount,
   path: string,
   options: {
+    joinClassroom?: { code: string };
     locale?: string;
     tour?: boolean;
     localStorage?: Record<string, string>;
@@ -94,6 +95,10 @@ export async function openSessionFor(
     if (options.tour === true && "tourSeen" in patch) continue;
     const aligned = await context.request.patch("/api/me/preferences", { data: patch });
     expect([200, 201, 404], `PATCH /api/me/preferences ${JSON.stringify(patch)}`).toContain(aligned.status());
+  }
+  if (options.joinClassroom) {
+    const joined = await joinByCode(context.request, options.joinClassroom.code);
+    expect(joined.kind).toBe("member");
   }
   const page = await context.newPage();
   await goto(page, path);
@@ -163,9 +168,6 @@ export async function openStudentJoinedSession(
   classroom: { code: string },
   path: string,
 ): Promise<Session> {
-  const session = await openSessionAs(browser, request, "student", "/home");
-  const joined = await joinByCode(session.context.request, classroom.code);
-  expect(joined.kind).toBe("member");
-  await goto(session.page, path);
-  return session;
+  const student = await fixtureAccount(request, "student");
+  return openSessionFor(browser, student, path, { joinClassroom: classroom });
 }

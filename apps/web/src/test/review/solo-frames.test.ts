@@ -12,9 +12,24 @@ function open(page: EventEmitter, endpoint = "solo-chat") {
   return socket;
 }
 
+test.each(["firefox", "chromium", "webkit"] as const)("matches the submitted text as observed by %s", (engine) => {
+  const page = new EventEmitter();
+  const counter = watchDialogueFrames(page, "我", engine);
+  const socket = open(page);
+  socket.emit("framesent", request("\u00e6\u0088\u0091"));
+  socket.emit("framereceived", { payload: "partial" });
+  expect(counter.received()).toBe(engine === "firefox" ? 1 : 0);
+  socket.emit("framesent", request("你"));
+  socket.emit("framereceived", { payload: "another reply" });
+  expect(counter.received()).toBe(engine === "firefox" ? 1 : 0);
+  socket.emit("framesent", request("我"));
+  socket.emit("framereceived", { payload: "partial" });
+  expect(counter.received()).toBe(1);
+});
+
 test("counts the reply on the connection that submitted after reconnecting", () => {
   const page = new EventEmitter();
-  const counter = watchDialogueFrames(page, question);
+  const counter = watchDialogueFrames(page, question, "chromium");
   const initial = open(page);
   initial.emit("close");
   const current = open(page);
@@ -25,7 +40,7 @@ test("counts the reply on the connection that submitted after reconnecting", () 
 
 test("setup, unrelated messages and other sockets cannot satisfy the four-frame assertion", () => {
   const page = new EventEmitter();
-  const counter = watchDialogueFrames(page, question);
+  const counter = watchDialogueFrames(page, question, "chromium");
   const current = open(page);
   current.emit("framereceived", { payload: "welcome" });
   current.emit("framesent", request("A different question"));
@@ -44,7 +59,7 @@ test("setup, unrelated messages and other sockets cannot satisfy the four-frame 
 
 test("a resubmission starts a new count and ignores late frames from the earlier socket", () => {
   const page = new EventEmitter();
-  const counter = watchDialogueFrames(page, question);
+  const counter = watchDialogueFrames(page, question, "chromium");
   const first = open(page);
   first.emit("framesent", request(question));
   first.emit("framereceived", { payload: "partial" });

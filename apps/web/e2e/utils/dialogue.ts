@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { expect, type Page, type WebSocket } from "@playwright/test";
 import { parseWsRequest } from "@socrates/contract";
 import { uiTextIn } from "./i18n";
@@ -24,7 +25,13 @@ interface SocketSource {
   on(event: "websocket", listener: (socket: WebSocket) => void): void;
 }
 
-export function watchDialogueFrames(page: SocketSource, message: string): FrameCounter {
+export function watchDialogueFrames(
+  page: SocketSource,
+  message: string,
+  browserName: "chromium" | "firefox" | "webkit",
+): FrameCounter {
+  const expected = new Set([message]);
+  if (browserName === "firefox") expected.add(Buffer.from(message, "utf8").toString("latin1"));
   let active: WebSocket | undefined;
   let received = 0;
   page.on("websocket", (socket) => {
@@ -33,7 +40,7 @@ export function watchDialogueFrames(page: SocketSource, message: string): FrameC
       if (typeof payload !== "string") return;
       const parsed = parseWsRequest(payload);
       if (!parsed.ok || parsed.request.method !== "submit") return;
-      if (parsed.request.params.input === message) {
+      if (expected.has(parsed.request.params.input)) {
         active = socket;
         received = 0;
       } else if (socket === active) {
