@@ -86,18 +86,45 @@ export function createSocratesScene(
   const stoneMaterials: THREE.ShaderMaterial[] = [];
   let renderer: THREE.WebGLRenderer | null = null;
   let bootTimer: ReturnType<typeof setTimeout> | null = null;
+  let boot: "pending" | "ready" | "failed" = "pending";
+  let modelLoaded = false;
+  let modelFailed = false;
+  let settledReady = false;
+  let settledError = false;
+
+  function settle() {
+    if (boot === "failed" || modelFailed) {
+      if (!settledError) {
+        settledError = true;
+        opts.onError?.();
+      }
+      return;
+    }
+    if (modelLoaded && boot === "ready" && !settledReady) {
+      settledReady = true;
+      opts.onReady?.();
+    }
+  }
 
   function bootRenderer() {
     bootTimer = null;
-    if (disposed) return;
-    const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "default" });
-    gl.setPixelRatio(Math.min(window.devicePixelRatio, mini ? 1.75 : 2));
-    gl.outputColorSpace = THREE.SRGBColorSpace;
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.0;
-    gl.setClearColor(0x000000, 0);
-    renderer = gl;
-    resize();
+    if (boot !== "pending" || disposed) return;
+    try {
+      const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "default" });
+      gl.setPixelRatio(Math.min(window.devicePixelRatio, mini ? 1.75 : 2));
+      gl.outputColorSpace = THREE.SRGBColorSpace;
+      gl.toneMapping = THREE.ACESFilmicToneMapping;
+      gl.toneMappingExposure = 1.0;
+      gl.setClearColor(0x000000, 0);
+      renderer = gl;
+      boot = "ready";
+      resize();
+      settle();
+    } catch {
+      boot = "failed";
+      renderer = null;
+      settle();
+    }
   }
 
   bootTimer = setTimeout(bootRenderer, 0);
@@ -168,12 +195,14 @@ export function createSocratesScene(
       modelCenter = box.getCenter(new THREE.Vector3());
       modelHeight = box.getSize(new THREE.Vector3()).y || 1;
       resize();
-      opts.onReady?.();
+      modelLoaded = true;
+      settle();
       kick();
     })
     .catch(() => {
       if (disposed) return;
-      opts.onError?.();
+      modelFailed = true;
+      settle();
     });
 
   let lastTick = performance.now();
