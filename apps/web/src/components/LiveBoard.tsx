@@ -308,7 +308,7 @@ export function LiveBoard({
                         {t(toneLabel[student.tone])}
                       </span>
                     ) : (
-                      <span className="block text-ink-faint">{t("live_tone_none")}</span>
+                      <span className="block">{t("live_tone_none")}</span>
                     )}
                   </td>
                   <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
