@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
+import { contractFetch, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
 import { dictionaries, setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
 
@@ -55,6 +55,8 @@ const topic = {
   title: "電車難題：你會拉桿嗎？",
   statement: "一輛失控電車即將撞上五個人；你可以拉桿讓它轉向另一條軌道，但會撞死一個人。你拉嗎？",
   prompts: ["你的直覺是拉還是不拉？為什麼？"],
+  axes: [],
+  classroomId: "cls-1",
 };
 
 const GUIDANCE = {
@@ -88,10 +90,7 @@ function stubBrowserApis() {
 }
 
 function mount(path: string, handler: (pathname: string) => Response) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => handler(fetchPath(input))),
-  );
+  vi.stubGlobal("fetch", vi.fn(contractFetch(async (input: RequestInfo | URL) => handler(fetchPath(input)))));
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
@@ -107,7 +106,7 @@ function mount(path: string, handler: (pathname: string) => Response) {
 
 function dialogueHandler(pathname: string): Response {
   if (pathname === "/api/me") return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
-  if (pathname === "/api/notifications") return Response.json({ items: [] });
+  if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
   if (pathname === "/api/activities/act-1") {
     return Response.json({
       id: "act-1",
@@ -117,10 +116,11 @@ function dialogueHandler(pathname: string): Response {
       participantKind: "member",
       mode: "live",
       topic,
+      status: "active",
       finishedAt: null,
     });
   }
-  return Response.json({ code: "not_found" }, { status: 404 });
+  return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
 }
 
 function tryHandler(pathname: string): Response {
@@ -128,7 +128,7 @@ function tryHandler(pathname: string): Response {
   if (pathname === "/api/solo/guest") {
     return Response.json({ guestId: "g_abc", threadId: "solo_try", expiresAt: "2026-12-09T00:00:00.000Z" });
   }
-  return Response.json({ code: "not_found" }, { status: 404 });
+  return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
 }
 
 function dialogueTurns(): string[] {

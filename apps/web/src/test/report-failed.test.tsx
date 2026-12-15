@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
-import { fetchInit, fetchPath } from "./helpers";
+import { contractFetch, fetchInit, fetchPath } from "./helpers";
 import { setLocale } from "@/i18n";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
@@ -28,6 +28,7 @@ const activity = {
   participantKind: "member",
   mode: "live",
   topic,
+  status: "finished",
   finishedAt: "2026-01-01T01:00:00.000Z",
 };
 
@@ -72,17 +73,19 @@ async function mountReport(url: string, client = new QueryClient({ defaultOption
 test("the teacher failed screen names the timeout reason and offers regeneration", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/report": failedReport("generation_timeout"),
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/report": failedReport("generation_timeout"),
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   await mountReport("/report/activity-1");
@@ -98,17 +101,19 @@ test("the teacher failed screen names the timeout reason and offers regeneration
 test("non-timeout failures show the generic reason", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/report": failedReport("generation_failed"),
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/report": failedReport("generation_failed"),
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   await mountReport("/report/activity-1");
@@ -126,28 +131,30 @@ test("regenerating reports one-click, switches straight to generating and never 
   const retryPosts: string[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      if (path === "/api/activities/activity-1/report/retry") {
-        retryPosts.push((await fetchInit(input, init)).method);
-        reportBody = { status: "pending" };
-        return new Response(JSON.stringify({ status: "started" }), {
-          status: 202,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("teacher")],
-      };
-      if (path === "/api/activities/activity-1/report")
-        return new Response(JSON.stringify(reportBody), {
-          headers: { "Content-Type": "application/json" },
-        });
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        if (path === "/api/activities/activity-1/report/retry") {
+          retryPosts.push((await fetchInit(input, init)).method);
+          reportBody = { status: "pending" };
+          return new Response(JSON.stringify({ status: "started" }), {
+            status: 202,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+        };
+        if (path === "/api/activities/activity-1/report")
+          return new Response(JSON.stringify(reportBody), {
+            headers: { "Content-Type": "application/json" },
+          });
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   await mountReport("/report/activity-1");
@@ -163,23 +170,28 @@ test("a rejected retry keeps the failed screen and surfaces the server message",
   const user = userEvent.setup();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/activities/activity-1/report/retry") {
-        return new Response(JSON.stringify({ message: "Too many requests. Please slow down.", code: "rate_limited" }), {
-          status: 429,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/report": failedReport("generation_failed"),
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/activities/activity-1/report/retry") {
+          return new Response(
+            JSON.stringify({ message: "Too many requests. Please slow down.", code: "rate_limited" }),
+            {
+              status: 429,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/report": failedReport("generation_failed"),
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   await mountReport("/report/activity-1");
@@ -191,17 +203,19 @@ test("a rejected retry keeps the failed screen and surfaces the server message",
 test("students keep the notify-the-teacher copy with no retry control", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "student-1", name: "Student", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("student")],
-        "/api/activities/activity-1/report": failedReport("generation_failed"),
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("student")],
+          "/api/activities/activity-1/report": failedReport("generation_failed"),
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   await mountReport("/report/activity-1");
@@ -212,17 +226,21 @@ test("students keep the notify-the-teacher copy with no retry control", async ()
 test("students reopening a failed report see the teacher's new result and keep it cached", async () => {
   let report: unknown = failedReport("generation_failed");
   let reads = 0;
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const path = fetchPath(input);
-    if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
-    if (path === "/api/activities/activity-1") return Response.json(activity);
-    if (path === "/api/classrooms") return Response.json([roomSummary("student")]);
-    if (path === "/api/activities/activity-1/report") {
-      reads++;
-      return Response.json(report);
-    }
-    throw new Error(`Unexpected request: ${path}`);
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/me")
+        return Response.json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: true });
+      if (path === "/api/activities/activity-1") return Response.json(activity);
+      if (path === "/api/classrooms") return Response.json([roomSummary("student")]);
+      if (path === "/api/activities/activity-1/report") {
+        reads++;
+        return Response.json(report);
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
   setLocale("en");
   const url = "/report/activity-1";
   const client = await mountReport(url);

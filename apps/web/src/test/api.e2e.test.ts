@@ -4,7 +4,7 @@ import { client, persistActivityId } from "@/api";
 import { login, logout, signup } from "@/api/session";
 import { stt } from "@/api/voice";
 import { meOf } from "@/api/me";
-import { must } from "./helpers";
+import { isApiPath, must, validateMockResponse } from "./helpers";
 import { ApiError } from "@/api";
 
 type Handler = (path: string, init: RequestInit) => Response | Promise<Response>;
@@ -48,12 +48,14 @@ beforeEach(() => {
       const body = contentType.includes("application/json") ? text : bytes;
       const flatHeaders: Record<string, string> = Object.fromEntries(headers);
       if (contentType.includes("application/json")) flatHeaders["Content-Type"] = contentType;
-      return handler(path, {
-        method: input instanceof Request ? input.method : (init?.method ?? "GET"),
+      const method = input instanceof Request ? input.method : (init?.method ?? "GET");
+      const response = await handler(path, {
+        method,
         headers: flatHeaders,
         body,
         credentials: init?.credentials,
       });
+      return isApiPath(path) ? validateMockResponse(path, { method }, response) : response;
     }),
   );
 });
@@ -64,7 +66,7 @@ afterEach(() => {
 
 describe("oRPC client contract (browser-side actual code)", () => {
   test("me: GET /api/me with cookie and Accept-Language", async () => {
-    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false }));
+    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false }));
     document.documentElement.lang = "zh-TW";
     const user = await client.me.get();
     expect(user?.name).toBe("小明");
@@ -98,14 +100,23 @@ describe("oRPC client contract (browser-side actual code)", () => {
   });
 
   test("activity invites: create, preview and join hit the right paths", async () => {
-    handler.mockImplementation((_path, init) => {
+    handler.mockImplementation((path, init) => {
+      if (path === "/api/activities/a_1/invites" && init.method === "POST")
+        return json({
+          token: "t1",
+          activityId: "a_1",
+          url: "https://x/join/abcdef",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          expiresAt: null,
+        });
       if (init.method === "POST")
         return json({ activityId: "a_1", participantId: "p_2", displayName: "訪客", kind: "guest" });
       return json({
         token: "t1",
         activityId: "a_1",
         classroomName: "班",
-        topic: { id: "t", title: "題", statement: "述", prompts: [] },
+        topic: { id: "t", title: "題", statement: "述", prompts: [], axes: [], classroomId: null },
+        status: "active",
         finishedAt: null,
       });
     });
@@ -155,9 +166,9 @@ describe("oRPC client contract (browser-side actual code)", () => {
       if (path === "/api/classrooms" && init.method === "POST")
         return json({ classroomId: "c_1", code: "abcdef", url: "https://x/join/abcdef" }, 201);
       if (path === "/api/classrooms/c_1/topics" && init.method === "POST")
-        return json({ id: "t_1", classroomId: "c_1", title: "題", statement: "述", prompts: [] }, 201);
+        return json({ id: "t_1", classroomId: "c_1", title: "題", statement: "述", prompts: [], axes: [] }, 201);
       if (path === "/api/topics/t_1/copy")
-        return json({ id: "t_2", classroomId: "c_2", title: "題", statement: "述", prompts: [] }, 201);
+        return json({ id: "t_2", classroomId: "c_2", title: "題", statement: "述", prompts: [], axes: [] }, 201);
       if (path === "/api/classrooms/c_1/activities")
         return json(
           { classroomId: "c_1", code: "abcdef", url: "https://x/join/abcdef", activityId: "a_1", mode: "live" },
@@ -232,7 +243,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
 
   test("login and logout announce the session change for cross-tab sync", async () => {
     handler.mockImplementation((path) => {
-      if (path === "/api/auth/login") return json({ id: "u1", name: "小明", isAdmin: false });
+      if (path === "/api/auth/login") return json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false });
       return new Response(null, { status: 204 });
     });
     localStorage.removeItem("socrates_session_changed");
@@ -257,7 +268,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
     const failing = new QueryClient();
     expect(await meOf(failing)).toBeNull();
 
-    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false }));
+    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false }));
     const caching = new QueryClient();
     expect((await meOf(caching))?.id).toBe("u1");
     handler.mockClear();
@@ -286,7 +297,9 @@ describe("oRPC client contract (browser-side actual code)", () => {
   });
 
   test("signup posts the consented account and announces the session", async () => {
-    handler.mockReturnValue(json({ id: "u2", name: "小明", isAdmin: false, classroomId: "c-default" }, 201));
+    handler.mockReturnValue(
+      json({ id: "u2", name: "小明", isAdmin: false, emailVerified: false, classroomId: "c-default" }),
+    );
     localStorage.removeItem("socrates_session_changed");
     const user = await signup({
       name: "小明",
@@ -336,8 +349,10 @@ describe("oRPC client contract (browser-side actual code)", () => {
         classroomId: "c_1",
         classroomName: "X",
         participantId: null,
+        participantKind: null,
         mode: "live",
-        topic: { id: "t_1", title: "T", statement: "S", prompts: [] },
+        topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
+        status: "active",
         finishedAt: null,
       }),
     );
@@ -348,7 +363,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
   });
 
   test("createActivitySlots passes the count through unclamped (the server owns the 1-6 bounds)", async () => {
-    handler.mockImplementation(() => json({ activityId: "a_1", mode: "test", maxSlots: 6, slots: [] }));
+    handler.mockImplementation(() => json({ activityId: "a_1", mode: "test", maxSlots: 6, slots: [] }, 201));
     await client.activity.createSlots({ id: "a_1", count: 9 });
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/slots");
@@ -365,7 +380,15 @@ describe("oRPC client contract (browser-side actual code)", () => {
   });
 
   test("identities: GET /api/me/identities", async () => {
-    handler.mockReturnValue(json({ email: null, oauth: [], reauthExpiresAt: null }));
+    handler.mockReturnValue(
+      json({
+        email: { email: "t@example.com", verified: true },
+        pendingEmail: null,
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
+    );
     await client.me.identities.get();
     expect(lastCall()[0]).toBe("/api/me/identities");
   });

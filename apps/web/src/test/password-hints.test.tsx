@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
-import { fetchPath } from "@/test/helpers";
+import { contractFetch, fetchPath } from "@/test/helpers";
 import { LoginMethods } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { setLocale } from "@/i18n";
@@ -20,12 +20,14 @@ function stubRoutes(routes: Record<string, () => Response>): void {
   stubbed = routes;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const route = stubbed[path];
-      if (route) return route();
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const route = stubbed[path];
+        if (route) return route();
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 
@@ -113,6 +115,7 @@ test("the settings password change card shows the rule on the new-password field
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: {},
         methods: ["email"],
         reauthExpiresAt: null,
@@ -128,7 +131,14 @@ test("the settings password change card shows the rule on the new-password field
 
 test("the bind-email form explains the rule on the password field", async () => {
   renderCard(<LoginMethods />, {
-    "/api/me/identities": () => json({ email: null, oauth: {}, methods: [], reauthExpiresAt: null }),
+    "/api/me/identities": () =>
+      json({
+        email: null,
+        pendingEmail: null,
+        oauth: { google: { email: null, linkedAt: "2026-11-20T00:00:00.000Z" } },
+        methods: ["google"],
+        reauthExpiresAt: null,
+      }),
     "/api/auth/providers": () => json({ providers: [] }),
   });
 
@@ -140,7 +150,7 @@ test("the bind-email form explains the rule on the password field", async () => 
 
 test("admin account creation shows the rule on the initial-password field", async () => {
   stubRoutes({
-    "/api/me": () => json({ id: "admin-1", name: "Admin", isAdmin: true }),
+    "/api/me": () => json({ id: "admin-1", name: "Admin", isAdmin: true, emailVerified: true }),
     "/api/admin/users": () => json([]),
   });
   await mountRoute("/admin?tab=users");

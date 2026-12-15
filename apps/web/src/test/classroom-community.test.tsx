@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { fetchMockOf, must } from "./helpers";
+import { contractFetch, fetchMockOf, must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
 import { activityOptions, classroomActivitiesOptions } from "@/api/queries";
@@ -21,7 +21,10 @@ const room = {
   name: "Ethics seminar",
   teacherName: "Socrates",
   memberCount: 1,
+  code: null,
+  url: null,
   current: null,
+  createdAt: timestamp,
 };
 const post = (body: string) => ({
   id: "post",
@@ -31,6 +34,17 @@ const post = (body: string) => ({
   body,
 });
 const page = (items: unknown[]) => ({ items, nextCursor: null });
+const activityBody = (topic: Record<string, unknown>) => ({
+  id: "active",
+  classroomId: "room",
+  classroomName: "Ethics seminar",
+  participantId: null,
+  participantKind: null,
+  mode: "live",
+  topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
+  status: "active",
+  finishedAt: null,
+});
 const sockets: TestSocket[] = [];
 
 class TestSocket extends EventTarget {
@@ -75,7 +89,7 @@ function mount(
           })
         );
       }
-      return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
+      return respond(url, init) ?? Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
     }),
   );
   vi.stubGlobal("fetch", fetch);
@@ -107,10 +121,23 @@ afterEach(() => {
 });
 
 test("#791: activity history caches each requested language separately", async () => {
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const lang = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language");
-    return Response.json(page([{ id: "past", topicTitle: lang === "es" ? "Justicia" : "Justice" }]));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const lang = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language");
+      return Response.json(
+        page([
+          {
+            id: "past",
+            mode: "live",
+            topicTitle: lang === "es" ? "Justicia" : "Justice",
+            createdAt: timestamp,
+            finishedAt: timestamp,
+          },
+        ]),
+      );
+    }),
+  );
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const english = await client.fetchInfiniteQuery(classroomActivitiesOptions("room", "en"));
   const spanish = await client.fetchInfiniteQuery(classroomActivitiesOptions("room", "es"));
@@ -120,15 +147,18 @@ test("#791: activity history caches each requested language separately", async (
 
 test("#791: switching back to a pending language immediately checks for a completed title and statement", async () => {
   let ready = false;
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const es = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language") === "es";
-    const topic = es
-      ? { title: "Justicia", statement: "¿Es justo?", translationStatus: "ready" }
-      : ready
-        ? { title: "Justice", statement: "Is it fair?", translationStatus: "ready" }
-        : { title: "正義", statement: "公平嗎？", translationStatus: "pending" };
-    return Response.json({ topic });
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const es = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language") === "es";
+      const topic = es
+        ? { title: "Justicia", statement: "¿Es justo?", translationStatus: "ready" }
+        : ready
+          ? { title: "Justice", statement: "Is it fair?", translationStatus: "ready" }
+          : { title: "正義", statement: "公平嗎？", translationStatus: "pending" };
+      return Response.json(activityBody(topic));
+    }),
+  );
   const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
   const unsubscribe = observer.subscribe(() => {});
   try {
@@ -148,10 +178,17 @@ test("#791: switching back to a pending language immediately checks for a comple
 test("#791: an open student dialogue picks up a completed translation", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   let ready = false;
-  vi.stubGlobal("fetch", async () =>
-    Response.json({
-      topic: { title: ready ? "Justice" : "正義", translationStatus: ready ? "ready" : "pending" },
-    }),
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async () =>
+      Response.json(
+        activityBody({
+          title: ready ? "Justice" : "正義",
+          statement: "?",
+          translationStatus: ready ? "ready" : "pending",
+        }),
+      ),
+    ),
   );
   const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
   const unsubscribe = observer.subscribe(() => {});
@@ -167,10 +204,15 @@ test("#791: an open student dialogue picks up a completed translation", async ()
 
 test("#791: a failed translation checks for recovery without polling every 15 seconds", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json({ topic: { title: "正義", translationStatus: "failed" } }))
-    .mockResolvedValueOnce(Response.json({ topic: { title: "Justice", translationStatus: "ready" } }));
+  const replies = [
+    Response.json(activityBody({ title: "正義", statement: "?", translationStatus: "failed" })),
+    Response.json(activityBody({ title: "Justice", statement: "?", translationStatus: "ready" })),
+  ];
+  const fetch = vi.fn(
+    contractFetch(
+      () => replies.shift() ?? Response.json(activityBody({ title: "?", statement: "?", translationStatus: "ready" })),
+    ),
+  );
   vi.stubGlobal("fetch", fetch);
   const observer = new QueryObserver(new QueryClient(), activityOptions("active", "en"));
   const unsubscribe = observer.subscribe(() => {});
@@ -335,7 +377,8 @@ test("retries the same draft with the original idempotency key and reloads after
     if (init?.method === "POST") {
       const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       keys.push(typeof body === "object" && body !== null && "requestKey" in body ? String(body.requestKey) : null);
-      if (keys.length === 1) return Response.json({ code: "internal_error" }, { status: 503 });
+      if (keys.length === 1)
+        return Response.json({ message: "Internal error", code: "internal_error" }, { status: 503 });
       const created = { ...post("My argument"), id: "created" };
       items = [created, ...items];
       return Response.json(created, { status: 201 });
@@ -431,14 +474,22 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     if (url.pathname.endsWith("/calendar-events")) {
       if (init?.method === "POST") {
         const input = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-        event = { ...input, id: "event", classroomId: "room", activity: null, endsAt: null };
+        event = {
+          ...input,
+          id: "event",
+          classroomId: "room",
+          activity: null,
+          endsAt: null,
+          createdAt: input.startsAt,
+          updatedAt: input.startsAt,
+        };
         return Response.json(event, { status: 201 });
       }
       return Response.json(page(event ? [event] : []));
     }
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
       startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-      event = { ...event, activity: { id: "activity", finishedAt: null } };
+      event = { ...event, activity: { id: "activity", status: "active", finishedAt: null } };
       return Response.json(
         { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
         { status: 201 },
@@ -474,6 +525,9 @@ test("a student uses the same calendar event to join and later find the report",
             endsAt: null,
             note: "",
             topicId: "ethics",
+            classroomId: "room",
+            createdAt: startsAt,
+            updatedAt: startsAt,
             activity: { id: "activity", status: finishedAt ? "finished" : "active", finishedAt },
           },
         ]),
@@ -527,7 +581,8 @@ test("#459: active live classroom hides the empty-activity warning and students 
       topicId: "t-1",
       topicTitle: "Trolley",
       topicStatement: "Pull the lever?",
-      finished: false,
+      status: "active",
+      finishedAt: null,
     },
   };
   mount("/classrooms/room?tab=members", (url) => {
@@ -636,9 +691,16 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
     topicTitle: "Trolley",
     topicStatement: "Pull the lever?",
     status: "finished",
-    finished: true,
+    finishedAt: timestamp,
   };
-  const past = { id: "act-past", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Justice" };
+  const past = {
+    id: "act-past",
+    mode: "live",
+    createdAt: timestamp,
+    finishedAt: timestamp,
+    topicTitle: "Justice",
+    translationStatus: "ready",
+  };
   const respond = (asRole: "student" | "teacher") => (url: URL) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, current: ended }]);
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
