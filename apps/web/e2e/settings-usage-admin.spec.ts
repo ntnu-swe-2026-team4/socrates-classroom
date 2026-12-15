@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { adminActions, createClassroom, createTopic, startActivity, usageTotals } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
@@ -52,9 +53,9 @@ test("locale choice is stored on the account and adopted on a fresh sign-in (#71
 
   const fresh = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
   const page = await fresh.newPage();
-  await page.goto("/");
+  await goto(page, "/");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await page.goto("/login");
+  await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill("student-e@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
@@ -68,14 +69,14 @@ test("classrooms viewpoint preference is applied on the next visit (#649)", asyn
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   const tabs = teacher.page.getByRole("tablist", { name: uiText("settings_viewpoint") });
   await tabs.getByRole("tab", { name: uiText("nav_classrooms_enrolled") }).click();
-  await teacher.page.goto("/classrooms");
+  await goto(teacher.page, "/classrooms");
   await expect(teacher.page).toHaveURL(/view=enrolled/);
-  await teacher.page.goto("/settings?section=general");
+  await goto(teacher.page, "/settings?section=general");
   await teacher.page
     .getByRole("tablist", { name: uiText("settings_viewpoint") })
     .getByRole("tab", { name: uiText("nav_classrooms_manage") })
     .click();
-  await teacher.page.goto("/classrooms");
+  await goto(teacher.page, "/classrooms");
   await expect(teacher.page).toHaveURL(/view=teaching/);
   await expect(teacher.page.getByRole("button", { name: uiText("nav_setup") })).toBeVisible();
   await closeSession(teacher);
@@ -130,7 +131,7 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   await expect(admin.page.getByRole("main").getByText(uiText("admin_stat_classrooms"), { exact: true })).toBeVisible();
 
   const newUserName = `批量建立 ${uniqueName("admin")}`;
-  await admin.page.goto("/admin?tab=users");
+  await goto(admin.page, "/admin?tab=users");
   await admin.page.getByLabel(uiText("admin_create_name")).fill(newUserName);
   await admin.page.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
   await admin.page.getByLabel(uiText("admin_create_password")).fill("created-by-admin-8");
@@ -140,15 +141,15 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   });
   await expect(admin.page.getByText(newUserName).last()).toBeVisible();
 
-  await admin.page.goto("/admin?tab=audit");
+  await goto(admin.page, "/admin?tab=audit");
   await expect(admin.page.getByLabel(uiText("admin_audit_target"))).toBeVisible();
   const actions = await adminActions(adminApi);
   await expect(actions.items.length).toBeGreaterThan(0);
 
-  await admin.page.goto("/admin?tab=topics");
+  await goto(admin.page, "/admin?tab=topics");
   await expect(admin.page.getByRole("button", { name: uiText("admin_topic_create") })).toBeVisible();
 
-  await admin.page.goto("/admin?tab=providers");
+  await goto(admin.page, "/admin?tab=providers");
   await expect(admin.page.getByText(uiText("admin_providers_pool_title"))).toBeVisible();
   await expect(admin.page.getByText(uiText("admin_providers_chain_title"))).toBeVisible();
   await closeSessions([admin]);

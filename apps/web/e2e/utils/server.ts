@@ -1,6 +1,7 @@
 import { DevAccountsSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { joinByCode } from "./api";
+import { goto } from "./navigate";
 import { BASE_URL, E2E_SEED_TOKEN } from "./env";
 
 type FixtureRole = DevAccount["fixtureRole"];
@@ -95,7 +96,7 @@ export async function openSessionFor(
     expect([200, 201, 404], `PATCH /api/me/preferences ${JSON.stringify(patch)}`).toContain(aligned.status());
   }
   const page = await context.newPage();
-  await page.goto(path);
+  await goto(page, path);
   return { context, page, account };
 }
 
@@ -165,6 +166,6 @@ export async function openStudentJoinedSession(
   const session = await openSessionAs(browser, request, "student", "/home");
   const joined = await joinByCode(session.context.request, classroom.code);
   expect(joined.kind).toBe("member");
-  await session.page.goto(path);
+  await goto(session.page, path);
   return session;
 }

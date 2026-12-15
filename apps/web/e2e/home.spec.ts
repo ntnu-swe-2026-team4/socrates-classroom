@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { expect, test } from "@playwright/test";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -11,7 +12,7 @@ test("home greets the user with stat cards and recent chats", async ({ browser, 
   await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
   await student.page.getByRole("button", { name: uiText("common_send") }).click();
   await expect(student.page.getByText(question).first()).toBeVisible({ timeout: 30_000 });
-  await student.page.goto("/home");
+  await goto(student.page, "/home");
   await expect(student.page.getByText(uiText("home_stat_classrooms"))).toBeVisible();
   await expect(student.page.getByText(uiText("home_stat_chats"))).toBeVisible();
   await expect(student.page.getByText(uiText("home_recent_chats"))).toBeVisible();

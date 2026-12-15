@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { expect, test } from "@playwright/test";
 import { closeSession, fixtureAccount, fixturePassword, openSessionAs } from "./utils/server";
 import { uiText } from "./utils/i18n";
@@ -5,7 +6,7 @@ import { uiText } from "./utils/i18n";
 test("fixture teacher signs in through the real form and lands on home", async ({ page, request }) => {
   const teacher = await fixtureAccount(request, "teacher");
   const password = await fixturePassword(request);
-  await page.goto("/login");
+  await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill(teacher.email);
   await page.getByLabel(uiText("login_password")).fill(password);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
@@ -15,7 +16,7 @@ test("fixture teacher signs in through the real form and lands on home", async (
 
 test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {
   const teacher = await fixtureAccount(request, "teacher");
-  await page.goto("/login");
+  await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill(teacher.email);
   await page.getByLabel(uiText("login_password")).fill("wrong-password-8");
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
@@ -24,7 +25,7 @@ test("wrong password shows the credentials error and stays on the form", async (
 });
 
 test("register requires name, consent, and a password of at least 8 characters", async ({ page }) => {
-  await page.goto("/login?mode=register");
+  await goto(page, "/login?mode=register");
   const submit = page.getByRole("button", { name: uiText("register_submit") });
   await page.getByLabel(uiText("login_email")).fill("prospective@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill("short");
@@ -40,7 +41,7 @@ test("register requires name, consent, and a password of at least 8 characters",
 test("registered but unverified account hits the verification gate on protected pages (#453)", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto("/login?mode=register");
+  await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("驗證生");
   await page.getByLabel(uiText("login_email")).fill(`gate-${Date.now()}@socrates.tw`);
   await page.getByLabel(uiText("login_password")).fill("gate-check-pass");
@@ -48,7 +49,7 @@ test("registered but unverified account hits the verification gate on protected 
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: uiText("verify_gate_resend") })).toBeEnabled();
-  await page.goto("/classrooms");
+  await goto(page, "/classrooms");
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible();
   await context.close();
 });
@@ -60,13 +61,13 @@ test("role boundaries: student cannot open /admin, guests are bounced from /home
 
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
-  await guestPage.goto("/home");
+  await goto(guestPage, "/home");
   await expect(guestPage).toHaveURL(/\/login/);
   await guest.close();
 });
 
 test("unauthenticated /settings redirects to login and keeps the next path", async ({ page }) => {
-  await page.goto("/settings");
+  await goto(page, "/settings");
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText(uiText("login_hint"))).toBeVisible();
 });
@@ -76,7 +77,7 @@ test("logout from the account menu clears the session", async ({ browser, reques
   await student.page.getByRole("button", { name: student.account.name }).click();
   await student.page.getByRole("button", { name: uiText("account_logout") }).click();
   await expect(student.page).not.toHaveURL(/\/(home|classrooms|chat|settings|admin)/);
-  await student.page.goto("/home");
+  await goto(student.page, "/home");
   await expect(student.page).toHaveURL(/\/login/);
   await closeSession(student);
 });

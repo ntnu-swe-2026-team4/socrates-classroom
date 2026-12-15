@@ -34,27 +34,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       server: ${{ steps.filter.outputs.server }}
+      web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - name: Server integration is skipped only for frontend/docs-only PR changes
+      - name: Map changed paths to CI areas
         id: filter
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ inputs.force }}" = "true" ]; then
-            echo "server=true" >> "$GITHUB_OUTPUT"
-            echo "server-integration forced: event=${{ github.event_name }} force=${{ inputs.force }}" >&2
-            exit 0
-          fi
-          BASE="origin/${{ github.base_ref }}"
-          CHANGED="$(git diff --name-only "$BASE...${{ github.sha }}" 2>/dev/null || echo FORCE_RUN)"
-          echo "Changed paths:"; echo "$CHANGED"
-          if [ "$CHANGED" != "FORCE_RUN" ] && [ -n "$CHANGED" ] && ! echo "$CHANGED" | grep -qvE '^(apps/web/|docs/|README\.md)'; then
-            echo "server=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "server=true" >> "$GITHUB_OUTPUT"
-          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_INPUT: ${{ inputs.force }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_SHA: ${{ github.sha }}
+        run: bash scripts/ci-detect.sh
 
   static:
     name: Static checks
@@ -85,13 +79,13 @@ jobs:
         run: |
           pnpm --filter @socrates/server run gen-config
           git diff --exit-code -- packages/gateway/src/gateway/config.gen.ts
-      - name: Spec drift check (OpenAPI + AsyncAPI regen and diff)
+      - name: Check OpenAPI and AsyncAPI spec drift
         run: node scripts/specs.mjs check
       - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
-      - name: Docs check for SSOT map, links, anchors, retired paths, AGENTS.md
+      - name: Check docs and retired paths
         run: pnpm docs:check
-      - name: Pi single-instance check (pi graph resolves to one instance)
+      - name: Check pi single instance
         run: pnpm pi:check
       - uses: actions/cache@v6
         with:
@@ -131,6 +125,8 @@ jobs:
     name: Web
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -150,7 +146,7 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
-      - name: cf deploy dry-run and required secret warning for production
+      - name: Dry-run deploy production with secret check
         run: |
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode production --dry-run
@@ -159,7 +155,7 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
-      - name: cf build and deploy dry-run with required secret warning for dev
+      - name: Dry-run deploy dev with secret check
         run: |
           pnpm exec cf build --mode dev
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
@@ -171,7 +167,7 @@ jobs:
           SEED_TOKEN: ci-only-placeholder
 
   server-integration:
-    name: Server integration shard ${{ matrix.shard }} of 3
+    name: Server integration shard ${{ matrix.shard }} of 5
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: detect
@@ -179,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -190,18 +186,50 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Test with vitest-pool-workers, real workerd, local D1, real DOs, mock LLM
-        run: pnpm --filter @socrates/server exec vitest run --shard=${{ matrix.shard }}/3
+      - name: Run server integration shard tests
+        run: pnpm --filter @socrates/server exec vitest run --shard=${{ matrix.shard }}/5
         working-directory: apps/server
 
   e2e:
-    name: Web e2e (Playwright) shard ${{ matrix.shard }} of 4
+    name: Web e2e (${{ matrix.browser }}) shard ${{ matrix.shard }} of ${{ matrix.total }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: detect
+    if: needs.detect.outputs.e2e == 'true'
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - browser: chromium
+            shard: 1
+            total: 3
+          - browser: chromium
+            shard: 2
+            total: 3
+          - browser: chromium
+            shard: 3
+            total: 3
+          - browser: firefox
+            shard: 1
+            total: 3
+          - browser: firefox
+            shard: 2
+            total: 3
+          - browser: firefox
+            shard: 3
+            total: 3
+          - browser: webkit
+            shard: 1
+            total: 4
+          - browser: webkit
+            shard: 2
+            total: 4
+          - browser: webkit
+            shard: 3
+            total: 4
+          - browser: webkit
+            shard: 4
+            total: 4
     steps:
       - uses: actions/checkout@v7
         with:
@@ -212,21 +240,36 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Resolve Playwright version
+        id: pw-version
+        run: |
+          version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
+          if [ -z "$version" ]; then
+            echo "::error::could not resolve the @playwright/test version from pnpm-lock.yaml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
+        id: pw-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Playwright Chromium with system dependencies
-        run: pnpm exec playwright install --with-deps chromium
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+      - name: Install Playwright browser
         working-directory: apps/web
-      - name: Run Playwright e2e over pnpm dev (SPA + workerd + local D1, mock LLM, zero CF credentials)
-        run: pnpm --filter @socrates/web exec playwright test --shard=${{ matrix.shard }}/4
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            pnpm exec playwright install-deps ${{ matrix.browser }}
+          else
+            pnpm exec playwright install --with-deps ${{ matrix.browser }}
+          fi
+      - name: Playwright e2e tests
+        run: pnpm --filter @socrates/web exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Upload Playwright traces on failure
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-traces-${{ matrix.shard }}
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 7
 
@@ -237,19 +280,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All gates green; skipped server-integration counts as pass
+      - name: Verify all CI gates
         run: |
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
           echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"
           echo "server-integration=${{ needs.server-integration.result }} e2e=${{ needs.e2e.result }}"
           if [ "${{ needs.detect.result }}" != "success" ] || \
             [ "${{ needs.static.result }}" != "success" ] || \
-            [ "${{ needs.packages-unit.result }}" != "success" ] || \
-            [ "${{ needs.web.result }}" != "success" ] || \
-            [ "${{ needs.e2e.result }}" != "success" ]; then
+            [ "${{ needs.packages-unit.result }}" != "success" ]; then
             echo "::error::a required gate failed"
             exit 1
           fi
+          case "${{ needs.web.result }}" in
+            success | skipped) ;;
+            *) echo "::error::web failed"; exit 1 ;;
+          esac
+          case "${{ needs.e2e.result }}" in
+            success | skipped) ;;
+            *) echo "::error::e2e failed"; exit 1 ;;
+          esac
           case "${{ needs.server-integration.result }}" in
             success | skipped) exit 0 ;;
             *) echo "::error::server-integration failed"; exit 1 ;;

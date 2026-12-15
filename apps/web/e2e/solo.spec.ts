@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { expect, test } from "@playwright/test";
 import { fauxReplyOf, sendAndAwaitReply, watchDialogueFrames } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
@@ -8,7 +9,7 @@ const GUEST_MESSAGE = "我認為應該拉桿，五條生命明顯多於一條。
 
 test("guest trial streams a Socratic reply over WebSocket with at least 4 frames (#762)", async ({ page }) => {
   const frames = watchDialogueFrames(page);
-  await page.goto("/try");
+  await goto(page, "/try");
   const banner = page.getByRole("status").filter({ hasText: uiText("guest_trial_banner") });
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
@@ -22,7 +23,7 @@ test("guest trial streams a Socratic reply over WebSocket with at least 4 frames
 test("guest trial language anchors the faux reply per request locale (#578)", async ({ browser }) => {
   const context = await browser.newContext({ locale: "en-US" });
   const page = await context.newPage();
-  await page.goto("/try");
+  await goto(page, "/try");
   await expect(page.getByRole("status").filter({ hasText: uiTextIn("en", "guest_trial_banner") })).toBeVisible();
   const composer = page.getByRole("textbox", { name: uiTextIn("en", "dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
@@ -34,7 +35,7 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
 });
 
 test("guest restart mints a fresh trial thread", async ({ page }) => {
-  await page.goto("/try");
+  await goto(page, "/try");
   await sendAndAwaitReply(page, GUEST_MESSAGE);
   await page.getByRole("button", { name: uiText("guest_trial_new") }).click();
   await expect(page.getByText(uiText("guest_trial_statement"))).toBeVisible();
@@ -89,8 +90,8 @@ test("sidebar groups the solo thread and rename persists", async ({ browser, req
 });
 
 test("guest cannot open protected apps: platform-only BYOK guardrail bounces to login (#762)", async ({ page }) => {
-  await page.goto("/settings");
+  await goto(page, "/settings");
   await expect(page).toHaveURL(/\/login/);
-  await page.goto("/chat");
+  await goto(page, "/chat");
   await expect(page).toHaveURL(/\/login/);
 });

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 const E2E_ROOT = join(import.meta.dirname, "../../../e2e");
+const NAVIGATE_HELPER = join(E2E_ROOT, "utils/navigate.ts");
 
 const PATTERNS: [RegExp, string][] = [
   [
@@ -20,6 +21,10 @@ const PATTERNS: [RegExp, string][] = [
   [
     /["']networkidle["']/,
     "networkidle — wait on the element the step depends on instead: expect(locator).toBeVisible/toContainText after the action",
+  ],
+  [
+    /\bpage\.goto\s*\(/,
+    "raw page.goto — navigate through goto() from e2e/utils/navigate.ts so superseded navigations retry identically on every engine",
   ],
   [/\.pause\s*\(/, "page.pause — debug with npx playwright test --debug or a trace instead"],
   [
@@ -45,6 +50,7 @@ function walk(dir: string): string[] {
 test("e2e specs wait on behavior, never on clocks or CSS internals", () => {
   const violations: string[] = [];
   for (const path of walk(E2E_ROOT)) {
+    if (path === NAVIGATE_HELPER) continue;
     const lines = readFileSync(path, "utf8").split("\n");
     for (const [pattern, fix] of PATTERNS) {
       lines.forEach((line, index) => {
