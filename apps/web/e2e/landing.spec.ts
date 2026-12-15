@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { expect, test, type Page } from "@playwright/test";
 import { LANGS, translate, type Locale } from "../src/i18n/index.ts";
 import { LANG_SHORT, locales, uiText, uiTextIn } from "./utils/i18n";
@@ -20,7 +21,7 @@ async function assertNoHorizontalOverflow(page: Page, viewportWidth: number): Pr
 }
 
 test("landing tells the story and routes guests to the trial", async ({ page }) => {
-  await page.goto("/");
+  await goto(page, "/");
   await expect(page.getByRole("img", { name: uiText("brand_name") })).toBeVisible();
   const tryLink = page.locator("a[data-landing='try-guest']");
   await expect(tryLink).toBeVisible();
@@ -33,7 +34,7 @@ test("landing tells the story and routes guests to the trial", async ({ page }) 
 });
 
 test("landing join-code box navigates to the join page", async ({ page }) => {
-  await page.goto("/");
+  await goto(page, "/");
   const codeInput = page.getByLabel(uiText("join_code_label"));
   await codeInput.scrollIntoViewIfNeeded();
   await expect(codeInput).toBeVisible();
@@ -43,7 +44,7 @@ test("landing join-code box navigates to the join page", async ({ page }) => {
 });
 
 test("language switch updates html lang, document title, and story copy in every locale", async ({ page }) => {
-  await page.goto("/");
+  await goto(page, "/");
   for (const lang of LANGS) {
     await pickLanguage(page, lang);
     await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
@@ -53,19 +54,19 @@ test("language switch updates html lang, document title, and story copy in every
 });
 
 test("landing has zero horizontal overflow at 390px (#809)", async ({ page }) => {
-  await page.goto("/");
+  await goto(page, "/");
   await assertNoHorizontalOverflow(page, 390);
 });
 
 test("login page has zero horizontal overflow at 390px (#809)", async ({ page }) => {
-  await page.goto("/login");
+  await goto(page, "/login");
   await expect(page.getByRole("button", { name: uiText("login_code_go") })).toBeVisible();
   await assertNoHorizontalOverflow(page, 390);
 });
 
 test("hero CTAs stay inside the 390px viewport (#809)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/");
+  await goto(page, "/");
   const heroCta = page.locator("a[data-landing='try-guest']");
   await expect(heroCta).toBeVisible();
   const box = await heroCta.boundingBox();
@@ -75,7 +76,7 @@ test("hero CTAs stay inside the 390px viewport (#809)", async ({ page }) => {
 });
 
 test("every locale keeps the guest trial copy on the landing end panel", async ({ page }) => {
-  await page.goto("/");
+  await goto(page, "/");
   for (const locale of locales) {
     const lang = LANGS.find((entry) => entry.code === locale);
     if (!lang) throw new Error(`no LANGS entry for ${locale}`);

@@ -2,12 +2,6 @@ import { expect, test } from "@playwright/test";
 import { uiText } from "./utils/i18n";
 import { closeSession, openSessionAs } from "./utils/server";
 
-test.use({
-  launchOptions: {
-    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
-  },
-});
-
 async function holdToTalk(page: import("@playwright/test").Page): Promise<void> {
   const hold = page.getByRole("button", { name: uiText("dlg_hold_to_talk") });
   await expect(hold).toBeVisible({ timeout: 15_000 });
@@ -32,14 +26,24 @@ test("composer offers voice mode and returns to text (#462)", async ({ browser, 
   await closeSession(student);
 });
 
-test("dialogue voice mode captures the fake mic and releases it (#761, #462)", async ({ browser, request }) => {
+test("dialogue voice mode captures the fake mic and releases it (#761, #462)", async ({
+  browser,
+  browserName,
+  request,
+}) => {
+  test.skip(browserName === "webkit", "Headless Linux WebKit lacks fake mic capture");
   const student = await openSessionAs(browser, request, "student", "/chat");
   await student.page.getByRole("button", { name: uiText("dlg_voice_mode") }).click();
   await holdToTalk(student.page);
   await closeSession(student);
 });
 
-test("voice capture after a streamed reply reaches the listening state (#642, #488)", async ({ browser, request }) => {
+test("voice capture after a streamed reply reaches the listening state (#642, #488)", async ({
+  browser,
+  browserName,
+  request,
+}) => {
+  test.skip(browserName === "webkit", "Headless Linux WebKit lacks fake mic capture");
   const student = await openSessionAs(browser, request, "student", "/chat");
   await student.page.getByLabel(uiText("chat_start_placeholder")).fill("朗讀中按住說話要能打斷。");
   await student.page.getByRole("button", { name: uiText("common_send") }).click();

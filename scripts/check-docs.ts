@@ -32,6 +32,8 @@ const BINARY_EXTENSIONS = new Set([
   ".zip",
 ]);
 const AGENTS_LINE_LIMIT = 120;
+const WORKFLOW_STEP_NAME_MAX = 50;
+const WORKFLOW_STEP_NAME_RE = /^\s*-\s+name:\s*(.*)$/;
 
 const RETIRED_DOCS_PATH_RE = /(?<![\w./\\-])docs\/(?!changelog)[A-Za-z0-9_.\\-]+/;
 
@@ -169,6 +171,35 @@ function parseFrontmatter(content: string): Map<string, string> | null {
   return fields;
 }
 
+function checkWorkflowStepNames(errors: string[]): number {
+  const workflowsDir = join(REPO_ROOT, ".github/workflows");
+  let count = 0;
+  for (const entry of readdirSync(workflowsDir).sort()) {
+    if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
+    const filePath = join(workflowsDir, entry);
+    const lines = readFileSync(filePath, "utf8").replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const match = WORKFLOW_STEP_NAME_RE.exec(lines[i] ?? "");
+      const name = (match?.[1] ?? "").trim();
+      if (!match) continue;
+      if (name.length === 0 || name.startsWith("|") || name.startsWith(">")) {
+        errors.push(
+          `${rel(filePath)}:${i + 1}: workflow step name must be a single-line imperative title — empty names and multiline block scalars (| or >) are rejected so verbose prose cannot bypass the length checks; document rationale in skills or PR descriptions`,
+        );
+        continue;
+      }
+      count += 1;
+      const commentLike =
+        name.length > WORKFLOW_STEP_NAME_MAX || name.includes("(") || name.includes(")") || name.includes(";");
+      if (!commentLike) continue;
+      errors.push(
+        `${rel(filePath)}:${i + 1}: workflow step name "${name}" is comment-like — keep step names as short imperative titles of at most ${WORKFLOW_STEP_NAME_MAX} characters without parentheses or semicolons; document rationale in skills or PR descriptions`,
+      );
+    }
+  }
+  return count;
+}
+
 function rel(filePath: string): string {
   return relative(REPO_ROOT, filePath).replace(/\\/g, "/");
 }
@@ -200,6 +231,7 @@ function main(): void {
   }
 
   const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}/`));
+  const workflowStepCount = checkWorkflowStepNames(errors);
   for (const filePath of textFiles) {
     if (statSync(filePath).isFile() === false) continue;
     const content = readFileSync(filePath, "utf8");
@@ -318,7 +350,7 @@ function main(): void {
   }
 
   process.stdout.write(
-    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${markdownFilesToCheck.length} markdown files link/heading-checked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
+    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
   );
 }
 

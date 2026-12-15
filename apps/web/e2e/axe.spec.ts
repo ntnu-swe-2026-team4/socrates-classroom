@@ -1,3 +1,4 @@
+import { goto } from "./utils/navigate";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { failingViolations, violationReport } from "./utils/axe";
@@ -12,7 +13,7 @@ test("landing page has no serious or critical axe violations in every locale", a
   for (const locale of locales) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
-    await page.goto("/");
+    await goto(page, "/");
     await expect(page.getByRole("link", { name: uiTextIn(locale, "guest_try_cta") }).first()).toBeVisible();
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
@@ -24,7 +25,7 @@ test("guest trial dialogue has no serious or critical axe violations in every lo
   for (const locale of locales) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
-    await page.goto("/try");
+    await goto(page, "/try");
     await expect(page.getByRole("textbox")).toBeEnabled();
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
@@ -36,7 +37,7 @@ test("login page has no serious or critical axe violations in every locale", asy
   for (const locale of locales) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
-    await page.goto("/login");
+    await goto(page, "/login");
     await expect(page.getByRole("textbox").first()).toBeVisible();
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
@@ -49,7 +50,7 @@ test("authenticated home has no serious or critical axe violations", async ({ br
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
   await loginAsFixture(context.request, student.email);
   const page = await context.newPage();
-  await page.goto("/home");
+  await goto(page, "/home");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_home") })).toBeVisible();
   const violations = await reportFor(page);
   expect(violations, "home").toEqual([]);
@@ -61,10 +62,10 @@ test("classroom detail and live board have no serious or critical axe violations
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
   await loginAsFixture(context.request, teacher.email);
   const page = await context.newPage();
-  await page.goto("/classrooms");
+  await goto(page, "/classrooms");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_classrooms") }).first()).toBeVisible();
   await expect(await reportFor(page), "classrooms").toEqual([]);
-  await page.goto("/classrooms/c_fx_philosophy");
+  await goto(page, "/classrooms/c_fx_philosophy");
   await expect(page.getByRole("heading", { name: "高二哲學選修 A" })).toBeVisible();
   await expect(await reportFor(page), "classroom detail").toEqual([]);
   await context.close();
@@ -75,7 +76,7 @@ test("settings has no serious or critical axe violations", async ({ browser, req
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
   await loginAsFixture(context.request, teacher.email);
   const page = await context.newPage();
-  await page.goto("/settings");
+  await goto(page, "/settings");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "settings_title") })).toBeVisible();
   await expect(await reportFor(page), "settings").toEqual([]);
   await context.close();

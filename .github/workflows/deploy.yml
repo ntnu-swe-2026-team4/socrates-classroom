@@ -109,10 +109,10 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: cf build of client and worker into Build Output
+      - name: Build client and worker
         run: pnpm exec cf build --mode "$DEPLOY_MODE"
         working-directory: apps/web
-      - name: D1 migrations derived from the built worker manifest to prevent cross-env drift
+      - name: Apply D1 migrations
         run: |
           D1_ID=$(node -e '
             const cfg = JSON.parse(require("node:fs").readFileSync(".cloudflare/output/v0/workers/default/worker.config.json", "utf8"));
@@ -125,7 +125,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: cf deploy of the same build artifact
+      - name: Deploy worker
         run: |
           for k in AUTH_SECRET BYOK_ENC_KEY; do
             if [ -z "${!k}" ]; then

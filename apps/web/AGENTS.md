@@ -10,7 +10,8 @@ pnpm build                       # tsc + vite build (emits .cloudflare/output wi
 pnpm exec cf deploy --prebuilt   # deploy the recorded build (or root `pnpm deploy`)
 pnpm typecheck
 pnpm test                        # vitest (jsdom + ratchet tests)
-pnpm test:e2e                    # Playwright e2e: boots pnpm dev with zero Cloudflare credentials, guards every feature & past bug fix on main (see e2e/)
+pnpm test:e2e                    # Playwright e2e across chromium/firefox/webkit projects: boots pnpm dev with zero Cloudflare credentials, guards every feature & past bug fix on main (see e2e/)
+pnpm test:e2e -- --project=chromium   # fastest local loop: Chromium-only e2e (other engines run in the CI matrix)
 ```
 
 - Run all `cf` commands (`cf dev`, `cf build`, `cf deploy`, `cf d1 ...`) from `apps/web` so Vite resolves `cloudflare.config.ts` and `.cloudflare/` output from this root.

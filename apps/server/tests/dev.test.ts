@@ -27,6 +27,27 @@ beforeAll(async () => {
 });
 
 describe("dev fixtures", () => {
+  test("concurrent seeding from two Playwright workers is race-safe and idempotent", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM members"),
+      env.DB.prepare("DELETE FROM activities"),
+      env.DB.prepare("DELETE FROM classrooms"),
+      env.DB.prepare("DELETE FROM users"),
+    ]);
+    await Promise.all([seedFixture(env.DB), seedFixture(env.DB)]);
+    expect(await counts()).toEqual({
+      users: FIXTURE_ACCOUNTS.length,
+      classrooms: FIXTURE_CLASSROOMS.length,
+      members: FIXTURE_CLASSROOMS.reduce((sum, spec) => sum + spec.members.length, 0),
+    });
+    await seedFixture(env.DB);
+    expect(await counts()).toEqual({
+      users: FIXTURE_ACCOUNTS.length,
+      classrooms: FIXTURE_CLASSROOMS.length,
+      members: FIXTURE_CLASSROOMS.reduce((sum, spec) => sum + spec.members.length, 0),
+    });
+  });
+
   test("re-seeding keeps the same rows and fixed ids", async () => {
     const before = await counts();
     await seedFixture(env.DB);
