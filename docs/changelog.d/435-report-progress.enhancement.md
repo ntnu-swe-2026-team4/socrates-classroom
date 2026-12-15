@@ -1,0 +1,1 @@
+- 報告生成進度可視化：`generating` 狀態附 0–100 的 `progress` 百分比（ReportWorkflow 隨 step 推進寫入 D1 `reports.progress`），報告頁與教師即時面板在生成中顯示進度條（#435）

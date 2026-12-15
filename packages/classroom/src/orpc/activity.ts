@@ -344,17 +344,18 @@ export function registerActivity(implementer: ClassroomImplementer) {
       status: string;
       started_at: string | null;
       failure_code: string | null;
+      progress: number;
       teacher_report: string | null;
       student_reports: string | null;
     }>(
       ports.db,
-      "SELECT status, started_at, failure_code, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      "SELECT status, started_at, failure_code, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id",
       { id: activity.id },
     );
     if (!row || row.status === "pending") return { status: "pending" as const };
     if (row.status === "generating") {
       return row.started_at
-        ? { status: "generating" as const, startedAt: row.started_at }
+        ? { status: "generating" as const, startedAt: row.started_at, progress: row.progress }
         : { status: "pending" as const };
     }
     if (row.status === "failed") {

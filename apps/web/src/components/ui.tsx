@@ -233,6 +233,24 @@ export function Pending({ label, page, className }: { label: string; page?: bool
   );
 }
 
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="min-w-0">
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        aria-label={label}
+        className="h-1.5 overflow-hidden rounded-full bg-paper-deep"
+      >
+        <div className="h-full rounded-full bg-ember" style={{ width: `${value}%` }} />
+      </div>
+      <p className="mt-1.5 text-[12.5px] tabular-nums text-ink-faint">{label}</p>
+    </div>
+  );
+}
+
 export function PageHeader({
   eyebrow,
   title,
