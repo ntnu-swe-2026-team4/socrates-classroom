@@ -69,6 +69,22 @@
   - `@cf/myshell-ai/melotts`（**已下架**，#119 之前的 TTS）：Cloudflare 2026-11-05 changelog 宣布下架，原訂 2026-11-15，延至 **2026-11-20**，之後回 HTTP 410（error 5028），官方建議替代為 `@cf/deepgram/aura-2-en`。#119（2026-11-10，`7dd074d6`）提前改用 grok-tts，commit 另記 melotts 的 zh 輸出是英語口音的亂碼。舊介面留紀錄：參數 `prompt`＋`lang`，回 base64 WAV
 - **ZDR**：`@cf/` 模型官方明文「Zero data retention」+「No training」；third-party 模型的 ZDR 範圍見上方 TTS 條目；⚠️ 例外：**AI Gateway 開 logging/caching 會存內容**——學生流量不要開
 
+### 平台 token 計量（#211）
+
+`live` 的 group stream 使用 `platform` credential 時，gateway 會在 `done` 或 `error` 事件收到正數 `usage.totalTokens` 後，透過 `recordPlatformUsage` 寫入 D1 `platform_usage`。每筆記錄包含 UTC 時間、traffic class、路由 provider、回應的 model ID 和 token 數。輸入欄位扣除 cache，`cache_read` 和 `cache_write` 分列。彙總請加總 `total_tokens`，避免重複加計 cache 或 reasoning。
+
+`teacher_id` 只記錄路由已有的教師範圍。沒有教師範圍、`platformOnly` 或教師帳戶已刪除時保留 `NULL`，不推定付款人。表內不存對話內容或金鑰。teacher 與 admin BYOK 仍分別記入既有的 keyed usage 表。mock、沒有 token 用量的回應及獨立的 `oneShot` 呼叫不計入此表。記帳失敗會留下警告，原回應照常送出。
+
+2026-12-15 查核三個 binding model 的官方單價，單位為 USD／百萬 tokens。表內價格僅供估算，未折抵[方案內含的免費 Neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/)。設定中的 `cost: free` 表示可使用免費額度，超額仍可能產生費用。
+
+| Workers AI model                                                                                     |  Input | Output | Cached input |
+| ---------------------------------------------------------------------------------------------------- | -----: | -----: | -----------: |
+| [GLM-5.3](https://developers.cloudflare.com/workers-ai/models/glm-5.3/)                              |   1.40 |   4.40 |         0.26 |
+| [DeepSeek V4.1 Flash](https://developers.cloudflare.com/workers-ai/models/deepseek-v4.1-flash-1017/) |   0.30 |   1.20 |        0.006 |
+| [GLM-4.7 Flash](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)                  | 0.0605 |   0.40 |       未另列 |
+
+平台額度仍需量測完整課堂、逐輪判斷與報告成本。這份紀錄不會寄出通知、限制用量或切換模型。
+
 ## 5. OpenRouter（聚合器／BYOK 路由）
 
 - **接入**：pi 內建 `openrouter`（env：`OPENROUTER_API_KEY`）；Cloudflare AI Gateway 的 provider-native 清單也含 OpenRouter（可直接 BYOK 走 gateway）
@@ -145,7 +161,7 @@
 
 ### Ports（llm 塊自宣布的窄依賴，#498 拍板 2）
 
-以 `mode` discriminated union（`live` 必帶 `ai` binding、`mock` 選帶 `ai` 與 `fauxTokensPerSecond`）搭配 `RoutingLedger` namespace（`getByName` 結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）。composition root（`apps/server`）接真 Env。
+以 `mode` discriminated union（`live` 必帶 `ai` binding 和 `recordPlatformUsage`、`mock` 選帶 `ai` 與 `fauxTokensPerSecond`）搭配 `RoutingLedger` namespace（`getByName` 結構型 RPC 介面）、`keyedMembersOf`／`keyOf`／`recordKeyedUsage`、`envSecretOf`（provider baseUrl 環境變數）。composition root（`apps/server`）接真 Env。
 
 ### 呼叫面收斂（複雜度往下降；#530 已落地）
 

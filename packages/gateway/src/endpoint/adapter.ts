@@ -204,19 +204,27 @@ async function resolveApiKey(context: GroupContext, decided: LlmCredentialRef | 
   return resolved;
 }
 
-async function recordKeyedUsageSafe(
+async function recordUsageSafe(
   context: GroupContext,
-  decided: LlmCredentialRef,
-  message: AssistantMessage,
+  scope: GroupScope,
+  decision: RouteDecision,
+  event: Extract<AssistantMessageEvent, { type: "done" | "error" }>,
 ): Promise<void> {
+  const message = event.type === "done" ? event.message : event.error;
+  const { model, usage } = message;
   try {
-    await context.ports.recordKeyedUsage(decided, {
-      provider: message.provider,
-      model: message.model,
-      usage: message.usage,
-    });
-  } catch (error) {
-    console.warn("[usage] record failed:", error instanceof Error ? error.message : typeof error);
+    if (isKeyedCredential(decision.entry.credential)) {
+      if (event.type === "error" && (event.reason !== "error" || !carriesUsage(message))) return;
+      await context.ports.recordKeyedUsage(decidedOf(decision), { provider: message.provider, model, usage });
+    } else if (decision.entry.credential === "platform" && context.ports.mode === "live" && carriesUsage(message)) {
+      await context.ports.recordPlatformUsage(scope.teacherId, scope.trafficClass, {
+        provider: decision.entry.provider,
+        model,
+        usage,
+      });
+    }
+  } catch {
+    console.warn("[usage] record failed");
   }
 }
 
@@ -293,13 +301,12 @@ async function* groupStream(
     for await (const event of delegate(picked.member, apiKey, stall.signal)) {
       disarm();
       if (!stall.signal.aborted) timer = setTimeout(fireStall, context.stallMs);
+      if (decision && (event.type === "done" || event.type === "error")) {
+        await recordUsageSafe(context, scope, decision, event);
+      }
       if (event.type === "done") {
-        if (decided) await recordKeyedUsageSafe(context, decided, event.message);
         await settleOnce("ok");
       } else if (event.type === "error") {
-        if (decided && event.reason === "error" && carriesUsage(event.error)) {
-          await recordKeyedUsageSafe(context, decided, event.error);
-        }
         if (event.reason === "aborted") await settleOnce("ok");
         else {
           const { failureClass, retryAfterMs } = classifyFailure(event.error);

@@ -9,7 +9,7 @@ import {
   isTeacherCredential,
   TEACHER_CREDENTIAL_PREFIX,
 } from "./gateway/router";
-import { recordKeyedUsage } from "./gateway/usage";
+import { recordKeyedUsage, recordPlatformUsage } from "./gateway/usage";
 import { decryptKey } from "./secret-box";
 
 interface KeyRow {
@@ -57,7 +57,12 @@ export function portsOf(env: LlmEnv): LlmEndpointPorts {
     };
   }
   if (!env.AI) throw new Error("AI binding is not configured; set LLM_PROVIDER=mock for offline dev");
-  return { ...common, mode: "live", ai: env.AI };
+  return {
+    ...common,
+    mode: "live",
+    ai: env.AI,
+    recordPlatformUsage: (teacherId, trafficClass, sample) => recordPlatformUsage(env, teacherId, trafficClass, sample),
+  };
 }
 
 export function sharedEndpoint(env: LlmEnv): LlmEndpoint {

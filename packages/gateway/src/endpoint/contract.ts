@@ -93,7 +93,15 @@ export interface LlmLedgerNamespace {
 }
 
 export type LlmEndpointMode =
-  | { readonly mode: "live"; readonly ai: Ai }
+  | {
+      readonly mode: "live";
+      readonly ai: Ai;
+      readonly recordPlatformUsage: (
+        teacherId: string | null,
+        trafficClass: LlmTrafficClass,
+        sample: LlmUsageSample,
+      ) => Promise<void>;
+    }
   | { readonly mode: "mock"; readonly ai?: Ai | null; readonly fauxTokensPerSecond?: number };
 
 export type LlmEndpointPorts = LlmEndpointMode & {
