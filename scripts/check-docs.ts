@@ -33,7 +33,7 @@ const BINARY_EXTENSIONS = new Set([
 ]);
 const AGENTS_LINE_LIMIT = 120;
 const WORKFLOW_STEP_NAME_MAX = 50;
-const WORKFLOW_STEP_NAME_RE = /^\s*-\s+name:\s*(.+)$/;
+const WORKFLOW_STEP_NAME_RE = /^\s*-\s+name:\s*(.*)$/;
 
 const RETIRED_DOCS_PATH_RE = /(?<![\w./\\-])docs\/(?!changelog)[A-Za-z0-9_.\\-]+/;
 
@@ -179,13 +179,19 @@ function checkWorkflowStepNames(errors: string[]): number {
   const workflowsDir = join(REPO_ROOT, ".github/workflows");
   let count = 0;
   for (const entry of readdirSync(workflowsDir).sort()) {
-    if (!entry.endsWith(".yml")) continue;
+    if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
     const filePath = join(workflowsDir, entry);
     const lines = readFileSync(filePath, "utf8").replace(/\r\n/g, "\n").split("\n");
     for (let i = 0; i < lines.length; i++) {
       const match = WORKFLOW_STEP_NAME_RE.exec(lines[i] ?? "");
-      const name = match?.[1] ?? "";
-      if (!match || name.length === 0) continue;
+      const name = (match?.[1] ?? "").trim();
+      if (!match) continue;
+      if (name.length === 0 || name.startsWith("|") || name.startsWith(">")) {
+        errors.push(
+          `${rel(filePath)}:${i + 1}: workflow step name must be a single-line imperative title — empty names and multiline block scalars (| or >) are rejected so verbose prose cannot bypass the length checks; document rationale in skills or PR descriptions`,
+        );
+        continue;
+      }
       count += 1;
       const commentLike =
         name.length > WORKFLOW_STEP_NAME_MAX || name.includes("(") || name.includes(")") || name.includes(";");
