@@ -1,4 +1,6 @@
-export const BASE_URL = "http://localhost:5173";
+const port = process.env.E2E_PORT ?? "5173";
+
+export const BASE_URL = `http://localhost:${port}`;
 
 export const E2E_SECRETS = {
   AUTH_SECRET: "e2e-fixture-auth-secret",

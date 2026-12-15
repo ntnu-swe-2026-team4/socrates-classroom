@@ -11,11 +11,15 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `aebf9d01c`)
+## What is covered (sync commit `8f23a3e75`)
 
 Last confirmed that the verification describes the code at commit
-`aebf9d01c` (PR #860 rebased onto main). Diff these files against the
-sync commit before trusting a result; see "When the code changes" below.
+`8f23a3e75` (PR #838 rebased onto main, including #860). Diff these files
+against the sync commit before trusting a result; see "When the code changes"
+below. The progress feature adds `reports.progress` (migration 043) and
+non-terminal writes guarded by `run_episode` and `status = 'generating'`; it
+does not change the modeled status lifecycle. Terminal writes clear progress
+without changing their status or episode guards.
 
 | Modeled behavior | Code |
 | --- | --- |
