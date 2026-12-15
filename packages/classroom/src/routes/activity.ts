@@ -6,8 +6,6 @@ import {
   ActivitySlotCreateInputSchema,
   ClassroomPageQuerySchema,
   EngagementVisibilitySchema,
-  StoredStudentReportsCodec,
-  StoredTeacherReportCodec,
 } from "@socrates/contract";
 import { all, one, run } from "@socrates/lib";
 import {
@@ -49,6 +47,7 @@ import { activityLiveSnapshot, backfillTargets } from "../services/activity-live
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
+import { storedReportsOf } from "../report-store";
 
 const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
@@ -57,16 +56,6 @@ const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test"
 const ActivityQuerySchema = z.object({ participantId: z.string().optional() });
 
 const REPORT_RETRY_AFTER_SECONDS = "4";
-
-function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
-  if (raw === null) return undefined;
-  try {
-    const parsed = codec.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function engagementVisibilityOf(activity: ActivityRow): EngagementVisibility {
   return { classReport: activity.engagement_to_class === 1, student: activity.engagement_to_student === 1 };
@@ -394,8 +383,7 @@ export function activityRoutes() {
         ...(await activityTopicTitle(c, activity.topic_id)),
         engagementVisibility: engagementVisibilityOf(activity),
       });
-      const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
-      const students = storedReport(row.student_reports, StoredStudentReportsCodec);
+      const { teacher, students } = storedReportsOf(row);
       if (isTeacher) {
         if (teacher === undefined || students === undefined) {
           return c.json({ status: "failed", error: { code: "corrupted_report" } });

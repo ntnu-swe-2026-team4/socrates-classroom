@@ -343,27 +343,70 @@ describe("report retry recovery (#672)", () => {
     return activityId;
   }
 
-  it.each(["missing", "failed"])("launches one Workflow for concurrent retries with a %s report", async (state) => {
-    const activityId = await finishedActivity(`併發重試 ${state}`);
-    if (state === "failed") {
-      await beginReportRun(env.DB, activityId, nowIso());
-      await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
-    }
-    const starts: number[] = [];
+  it.each(["missing", "failed", "corrupt ready", "corrupt partial"])(
+    "launches one Workflow for concurrent retries with a %s report",
+    async (state) => {
+      const activityId = await finishedActivity(`併發重試 ${state}`);
+      if (state === "failed") {
+        await beginReportRun(env.DB, activityId, nowIso());
+        await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+      }
+      if (state === "corrupt ready" || state === "corrupt partial") {
+        const ready = state === "corrupt ready";
+        await run(
+          env.DB,
+          `INSERT INTO reports (activity_id, status, run_episode, teacher_report, student_reports, created_at, updated_at)
+         VALUES ($id, $status, 1, $teacher, $students, $at, $at)`,
+          {
+            id: activityId,
+            status: ready ? "ready" : "partial",
+            teacher: ready ? '{"nope":1}' : '{"topicTitle":"t","classReport":null}',
+            students: ready ? "{}" : '{"p":{}}',
+            at: nowIso(),
+          },
+        );
+      }
+      const starts: number[] = [];
+      const deps = {
+        ...env,
+        REPORT_WORKFLOW: {
+          create: async ({ params }: { params: ReportWorkflowParams }) => {
+            starts.push(params.episode);
+          },
+        },
+      };
+      const results = await Promise.all([retryReport(deps, { activityId }), retryReport(deps, { activityId })]);
+      const episode = state === "missing" ? 1 : 2;
+      expect(starts).toEqual([episode]);
+      expect(results).toContain("started");
+      expect(results).toContain("generating");
+      expect(await reportRow(activityId)).toMatchObject({
+        status: "pending",
+        run_episode: episode,
+        failure_code: null,
+      });
+    },
+  );
+
+  it.each(["ready", "partial"])("preserves a readable %s report on retry", async (status) => {
+    const activityId = await finishedActivity(`保留報告 ${status}`);
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, teacher_report, student_reports, created_at, updated_at)
+       VALUES ($id, $status, 1, '{"topicTitle":"t","classReport":null}', '{}', $at, $at)`,
+      { id: activityId, status, at: nowIso() },
+    );
+    const before = await reportRow(activityId);
     const deps = {
       ...env,
       REPORT_WORKFLOW: {
-        create: async ({ params }: { params: ReportWorkflowParams }) => {
-          starts.push(params.episode);
+        create: async () => {
+          throw new Error("unexpected launch");
         },
       },
     };
-    const results = await Promise.all([retryReport(deps, { activityId }), retryReport(deps, { activityId })]);
-    const episode = state === "missing" ? 1 : 2;
-    expect(starts).toEqual([episode]);
-    expect(results).toContain("started");
-    expect(results).toContain("generating");
-    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: episode, failure_code: null });
+    expect(await retryReport(deps, { activityId })).toBe(status);
+    expect(await reportRow(activityId)).toEqual(before);
   });
 
   it("allows another retry after Workflow creation fails on both initial launch and retry", async () => {

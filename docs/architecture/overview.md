@@ -227,6 +227,8 @@ Generation deadline MUST NOT 阻擋已完成結果的保存。`persist` 與 `mar
 
 **Run 生命週期**：run_episode 只住在 D1（`beginReportRun` 一條原子 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`），Workflow instance id 為 `<activityId>-<episode>`；啟動新 episode 時 `startReport` 會 best-effort terminate 前一個 episode 的 instance，且每個付費 generation step 開始前皆重查 `run_episode`，避免被取代的舊 run 繼續發起模型呼叫。完成／失敗寫入皆帶 `(status IN ('pending', 'generating'), run_episode)` CAS，過期 episode 的寫入被 D1 拒絕時，`persist`／`mark-failed` 以 `report_run_superseded` 結束而非靜默成功。`ready` 為 terminal，`startReport` 對 ready 回 `ready` 短路；instance 被取消（terminate）時列停在 pending 或 generating，再次 `finish` 即以新 episode 重驅動。缺少 `deadlineAt` 的舊 params 以 Workflow event timestamp 加 run 預算作為 fallback，不從 replay 當下重新計時。
 
+報告重試會共用讀取端的 `storedReportsOf` 和兩個 stored codec（#672）。若教師或學生報告無法解碼，`ready` 或 `partial` 在 API 上為 `failed`。此時只有狀態、`run_episode`、`updated_at` 都與檢查時相同的列能重設。能讀取的舊格式和 `classReport: null` 仍有效，重試不會覆寫這些報告。
+
 `REPORT_WORKFLOW.create()` 拋錯時，`launchEpisode` 以 D1 CAS 將同一個 `run_episode` 仍為 `pending` 的報告標記為 `failed`，讓老師可以再次重試。若 Workflow 已進入 `generating`，則保留進度。Workflow 在啟動與每次付費呼叫前都會檢查 episode 和 status，避免延遲啟動的 instance 在報告已失敗後繼續生成。
 
 ### RateLimiter（`packages/auth/src/rate-limiter.ts`）——限流 key 級
