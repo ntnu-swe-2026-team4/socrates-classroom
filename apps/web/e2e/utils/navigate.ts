@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-const SUPERSEDED = ["NS_BINDING_ABORTED", "is interrupted by another navigation"];
+const SUPERSEDED = ["NS_BINDING_ABORTED", "is interrupted by another navigation", "Frame load interrupted"];
 const MAX_ATTEMPTS = 3;
 
 export async function goto(page: Page, path: string): Promise<void> {
