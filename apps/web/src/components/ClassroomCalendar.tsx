@@ -3,7 +3,7 @@ import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
-import { api } from "@/api";
+import { client as orpc } from "@/api";
 import {
   classroomActivitiesScopeOptions,
   classroomCalendarOptions,
@@ -11,7 +11,7 @@ import {
 } from "@/api/queries";
 import { EmptyPanel, PanelState } from "@/components/ClassroomCommunity";
 import { StartActivity } from "@/components/ClassroomTopics";
-import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, Field, FormDialog, Input, buttonStyles, cn, Truncate } from "@/components/ui";
 import { useI18n, useT } from "@/i18n";
 import { dayKey, eventsByDay, localDateTime, monthDays, shiftDay, weekStart } from "@/lib/calendar";
 
@@ -74,14 +74,17 @@ export function ClassroomCalendar({
   const save = useMutation({
     mutationFn: () => {
       if (editing) {
-        return api.classroom.updateCalendarEvent(id, editing.id, {
+        return orpc.calendar.update({
+          id,
+          eventId: editing.id,
           ...(title.trim() !== editing.title && { title: title.trim() }),
           ...(note.trim() !== editing.note && { note: note.trim() }),
           ...(localStart !== originalStart && { startsAt: new Date(startMillis).toISOString() }),
           ...(end !== originalEnd && { endsAt: end ? new Date(endMillis).toISOString() : null }),
         });
       }
-      return api.classroom.createCalendarEvent(id, {
+      return orpc.calendar.create({
+        id,
         title: title.trim(),
         startsAt: new Date(startMillis).toISOString(),
         ...(end && { endsAt: new Date(endMillis).toISOString() }),
@@ -96,7 +99,7 @@ export function ClassroomCalendar({
     },
   });
   const remove = useMutation({
-    mutationFn: (event: CalendarEvent) => api.classroom.deleteCalendarEvent(id, event.id),
+    mutationFn: (event: CalendarEvent) => orpc.calendar.remove({ id, eventId: event.id }),
     onSuccess: async () => {
       await refresh();
       setRemoving(null);
@@ -223,7 +226,7 @@ export function ClassroomCalendar({
                         key={event.id}
                         className="w-full truncate rounded-sm bg-ember-wash px-1 text-[11.5px] leading-5 text-ink max-sm:hidden"
                       >
-                        {event.title}
+                        <Truncate text={event.title} kind="title" />
                       </span>
                     ))}
                     {list.length > 2 && (

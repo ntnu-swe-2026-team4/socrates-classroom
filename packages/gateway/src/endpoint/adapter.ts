@@ -252,6 +252,7 @@ async function* groupStream(
   let timer: ReturnType<typeof setTimeout> | null = null;
   const statusByModel = new Map<string, number>();
   const callerSignal = caller?.signal;
+  let callerAborted = callerSignal?.aborted === true;
   const observeResponse = async (response: ProviderResponse, model: Model<Api>): Promise<void> => {
     statusByModel.set(model.id, response.status);
     await caller?.onResponse?.(response, model);
@@ -276,6 +277,7 @@ async function* groupStream(
 
   const stall = new AbortController();
   const abortFromCaller = (): void => {
+    callerAborted = true;
     disarm();
     stall.abort(callerSignal?.reason);
   };
@@ -322,7 +324,7 @@ async function* groupStream(
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    await settleOnce("general");
+    await settleOnce(callerAborted ? "ok" : "general");
   }
 }
 

@@ -74,7 +74,19 @@ function updateFlags(students: StudentLive[], previous = new Map<string, string>
   return { seen, newCount };
 }
 
-export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: boolean }) {
+export type LiveSync = "current" | "failed" | "offline";
+
+export function LiveBoard({
+  snapshot,
+  sync,
+  retrying,
+  onRetry,
+}: {
+  snapshot: ActivityLive;
+  sync: LiveSync;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
   const { t, locale } = useI18n();
   const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -127,9 +139,20 @@ export function LiveBoard({ snapshot, stale }: { snapshot: ActivityLive; stale: 
         <h2 ref={heading} tabIndex={-1} className="font-serif text-lg text-ink">
           {t("live_roster_title")}
         </h2>
-        <p className="text-xs text-ink-soft">
-          {t(lifecycle === "finished" ? "live_ended" : stale ? "live_stale" : "live_updated", { time })}
-        </p>
+        {lifecycle === "finished" ? (
+          <p className="text-xs text-ink-soft">{t("live_ended")}</p>
+        ) : sync === "current" ? (
+          <p className="text-xs text-ink-soft">{t("live_updated", { time })}</p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p role="alert" className="text-xs font-medium text-flag">
+              {t(sync === "offline" ? "live_offline" : "live_stale", { time })}
+            </p>
+            <Button variant="outline" size="sm" onClick={onRetry} disabled={retrying}>
+              {t("live_retry")}
+            </Button>
+          </div>
+        )}
       </div>
 
       <dl className="grid grid-cols-3 gap-3 p-4 sm:grid-cols-5 sm:px-5">

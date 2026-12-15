@@ -139,7 +139,7 @@ export function reportPdfDefinition(
     stack: [
       {
         columns: [
-          { text: t("app_name"), font: "NotoSerifTC", fontSize: 11, width: "auto" },
+          { text: t("brand_name"), font: "NotoSerifTC", fontSize: 11, width: "auto" },
           { text: shorten(identity ?? selection.report.topicTitle), alignment: "right", style: "reference" },
         ],
         columnGap: 20,

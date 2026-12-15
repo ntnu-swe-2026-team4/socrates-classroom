@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ChevronLeft, ChevronRight, GripHorizontal, Square, UserRound } from "lucide-react";
-import { cn } from "@/components/ui";
+import { cn, Truncate } from "@/components/ui";
 import { useT } from "@/i18n";
 import { attachScene, useCompanion } from "@/lib/companion";
 import {
@@ -144,7 +144,9 @@ export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
           title={t("companion_move")}
           className="flex min-w-0 flex-1 cursor-ns-resize touch-none items-center gap-1.5 px-2 text-[12.5px] text-ink-soft outline-none transition-colors hover:text-ink focus-visible:bg-paper-deep"
         >
-          <span className="min-w-0 flex-1 truncate text-left">{t("dlg_socrates")}</span>
+          <span className="min-w-0 flex-1 truncate text-left">
+            <Truncate text={t("dlg_socrates")} kind="title" />
+          </span>
           <GripHorizontal className="size-3.5 shrink-0 text-ink-faint" aria-hidden />
         </button>
       </div>
@@ -241,7 +243,10 @@ function CompanionBody({ dock }: { dock: DockRect }) {
       const scene = createSocratesScene(canvas, stage, {
         mini: true,
         onReady: () => setModelState("ready"),
-        onError: () => setModelState("error"),
+        onError: () => {
+          canvas.remove();
+          setModelState("error");
+        },
       });
       detach = attachScene(scene);
       dispose = () => scene.dispose();

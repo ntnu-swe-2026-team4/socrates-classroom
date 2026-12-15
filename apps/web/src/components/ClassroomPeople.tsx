@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
 import type { ClassroomInviteScope, ClassroomSummary } from "@socrates/contract";
-import { api } from "@/api";
+import { client as orpc } from "@/api";
 import {
   classroomActivitiesOptions,
   classroomInvitesOptions,
@@ -46,7 +46,7 @@ export function ClassroomPeople({
   const owner = roster.data?.pages[0]?.teacher;
   const leaving = target?.id === viewerId;
   const remove = useMutation({
-    mutationFn: (userId: string) => api.classroom.removeMember(id, userId),
+    mutationFn: (userId: string) => orpc.community.removeMember({ id, userId }),
     onSuccess: async (_, userId) => {
       if (userId === viewerId) {
         client.setQueriesData<ClassroomSummary[]>({ queryKey: classroomsScopeOptions.queryKey }, (rooms) =>
@@ -226,15 +226,14 @@ function ClassroomInvites({ id }: { id: string }) {
     activities.data?.pages
       .flatMap((page) => page.items)
       .filter((activity) => activity.mode === "live" && !activity.finishedAt) ?? [];
-  const entries = invites.data?.pages.flatMap((page) => page.items) ?? [];
   const activityId = picked ?? openActivities[0]?.id;
   const validActivity = openActivities.some((activity) => activity.id === activityId);
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const create = useMutation({
     mutationFn: () => {
-      if (scope === "classroom") return api.classroom.createInvite(id, { scope });
+      if (scope === "classroom") return orpc.classroomInvites.create({ id, scope });
       if (!activityId || !validActivity) throw new Error("Activity required");
-      return api.classroom.createInvite(id, { scope, activityId });
+      return orpc.classroomInvites.create({ id, scope, activityId });
     },
     onMutate: () => {
       setCopied(false);
@@ -246,8 +245,10 @@ function ClassroomInvites({ id }: { id: string }) {
     create.isSuccess && create.data.scope === scope && (scope === "classroom" || create.data.activityId === activityId)
       ? create.data
       : null;
+  const listed = invites.data?.pages.flatMap((page) => page.items) ?? [];
+  const entries = created && !listed.some((invite) => invite.id === created.id) ? [created, ...listed] : listed;
   const revoke = useMutation({
-    mutationFn: (inviteId: string) => api.classroom.revokeInvite(id, inviteId),
+    mutationFn: (inviteId: string) => orpc.classroomInvites.revoke({ id, inviteId }),
     onSuccess: (_, inviteId) => {
       if (create.data?.id === inviteId) create.reset();
       return refresh();

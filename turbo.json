@@ -1,15 +1,12 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalDependencies": ["pnpm-workspace.yaml"],
+  "globalPassThroughEnv": ["TLA2TOOLS_JAR"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"],
       "outputs": [".cloudflare/output/**"]
-    },
-    "build:types": {
-      "dependsOn": ["^build:types"],
-      "outputs": ["dist/types/**"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
@@ -20,11 +17,11 @@
       "cache": false
     },
     "@socrates/web#typecheck": {
-      "dependsOn": ["^typecheck", "@socrates/server#build:types"],
+      "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/server/src/**/*.ts"]
     },
     "@socrates/web#build": {
-      "dependsOn": ["^build", "@socrates/server#build:types"],
+      "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/server/src/**/*.ts",

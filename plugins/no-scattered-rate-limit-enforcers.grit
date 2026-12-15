@@ -1,0 +1,34 @@
+language js
+
+predicate correct_rate_limit_report($span) {
+  register_diagnostic(
+    span = $span,
+    message = "rate-limit enforcers are applied only through the single generic applier: declare the policy with the RestMeta builder (perIp/perUser/noLimit in packages/contract/src/orpc/base.ts) and let enforceRestRateLimit in packages/lib/src/http.ts apply it.",
+    severity = "error"
+  ),
+  false
+}
+
+pattern correct_rate_limit_enforcer_name() {
+  or { `enforceIpLimitByHeader`, `enforceUserLimitById` }
+}
+
+pattern correct_rate_limit_declares_enforcer() {
+  JsFunctionDeclaration(id = $id) where { $id <: correct_rate_limit_enforcer_name() }
+}
+
+pattern correct_rate_limit_callee() {
+  or {
+    JsIdentifierExpression(name = $name) where { $name <: correct_rate_limit_enforcer_name() },
+    and { JsStaticMemberExpression(), r".*\.(?:enforceIpLimitByHeader|enforceUserLimitById)\b" }
+  }
+}
+
+pattern no_scattered_rate_limit_enforcers() {
+  JsCallExpression(callee = correct_rate_limit_callee()) as $call where {
+    $program <: not contains correct_rate_limit_declares_enforcer(),
+    correct_rate_limit_report($call)
+  }
+}
+
+and { JsCallExpression(), no_scattered_rate_limit_enforcers() }
