@@ -327,8 +327,6 @@ jobs:
           echo "formal=${{ needs.formal.result }}"
           if [ "${{ needs.detect.result }}" != "success" ] || \
             [ "${{ needs.static.result }}" != "success" ] || \
-          if [ "${{ needs.detect.result }}" != "success" ] || \
-            [ "${{ needs.static.result }}" != "success" ] || \
             [ "${{ needs.packages-unit.result }}" != "success" ] || \
             [ "${{ needs.formal.result }}" != "success" ]; then
             echo "::error::a required gate failed"
