@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { run } from "@socrates/lib/d1";
+import { one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { z } from "zod";
 import {
@@ -136,6 +136,36 @@ beforeAll(async () => {
     headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.20" },
   });
   expect(finish.status).toBe(202);
+});
+
+describe("interrupted report launch (#737)", () => {
+  it("exposes a missing reservation only after the activity has been finished for a full run budget", async () => {
+    const { activityId: id } = await classroomWithActivity(teacherCookie, "啟動中斷");
+    const read = async () => {
+      const res = await call(`/api/activities/${id}/report`, { headers: { Cookie: teacherCookie } });
+      expect(res.status).toBe(200);
+      return ReportStatusResponseSchema.parse(await res.json());
+    };
+    const at = new Date().toISOString();
+    const old = "2020-01-01T00:00:00.000Z";
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", { id, at });
+    expect(await read()).toEqual({ status: "pending" });
+    await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id, old });
+    expect(await read()).toEqual({ status: "failed", error: { code: "generation_failed" } });
+    expect(await one(env.DB, "SELECT 1 FROM reports WHERE activity_id = $id", { id })).toBeNull();
+    await run(
+      env.DB,
+      "INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at) VALUES ($id, 'pending', 2, $old, $at)",
+      { id, old, at },
+    );
+    expect(await read()).toEqual({ status: "pending" });
+    await run(env.DB, "UPDATE reports SET updated_at = $old WHERE activity_id = $id", { id, old });
+    expect(await read()).toEqual({ status: "failed", error: { code: "generation_failed" } });
+    expect(await one(env.DB, "SELECT status, run_episode FROM reports WHERE activity_id = $id", { id })).toEqual({
+      status: "failed",
+      run_episode: 2,
+    });
+  });
 });
 
 describe("report status union (#638)", () => {

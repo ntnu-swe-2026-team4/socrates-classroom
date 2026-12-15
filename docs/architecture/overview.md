@@ -206,6 +206,8 @@ Report pipeline 的 failure log 僅包含 `stage`、`callAttempt`、`elapsedMs` 
 
 #### Report timeout policy
 
+若活動結束後尚未建立報告列，或 Workflow 預約後仍停在 `pending`，授權讀取報告時會依 `runTimeoutMs` 檢查是否已逾時（#737）。從 `finished_at` 與目前預約的 `updated_at` 兩者較晚的時刻起算。逾時且缺列時回傳 `generation_failed`，不補建資料。逾時的 `pending` 列以活動 ID、`run_episode`、`updated_at` 和狀態執行 conditional update，只有原預約仍在等待時才改成 `failed`。已開始生成或重新預約的工作不受影響。讀取不會啟動模型呼叫。
+
 `apps/server/providers.config.yaml` 的 `report` 區塊定義 generation、cleanup 與 finalization 預算（#671）：
 
 | Setting             | 預設       | 行為                                                                                                                                                                                                                                                                                                                                       |
