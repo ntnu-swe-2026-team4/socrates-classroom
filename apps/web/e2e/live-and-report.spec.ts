@@ -90,7 +90,10 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
-  await expect(row).toContainText(uiText("live_tone_none"));
+  const emptyTone = row.getByText(uiText("live_tone_none"), { exact: true });
+  const statusCell = row.getByRole("cell").filter({ hasText: uiText("live_tone_none") });
+  await expect(emptyTone).toBeVisible();
+  await expect(emptyTone).toHaveCSS("color", await statusCell.evaluate((cell) => getComputedStyle(cell).color));
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
