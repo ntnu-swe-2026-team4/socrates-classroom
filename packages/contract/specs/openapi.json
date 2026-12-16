@@ -219,6 +219,17 @@
                         }
                       ]
                     },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "enum": ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -260,7 +271,8 @@
                     "concludedAt",
                     "conclusionProposed",
                     "flags",
-                    "tone"
+                    "tone",
+                    "mode"
                   ],
                   "type": "object"
                 },
@@ -352,6 +364,17 @@
                         }
                       ]
                     },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "enum": ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -393,7 +416,8 @@
                     "concludedAt",
                     "conclusionProposed",
                     "flags",
-                    "tone"
+                    "tone",
+                    "mode"
                   ],
                   "type": "object"
                 },

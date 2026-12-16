@@ -314,6 +314,9 @@ const studentLiveArb = fc.record({
   conclusionProposed: fc.boolean(),
   flags: fc.option(fc.array(flagArb, { maxLength: 4 }), { nil: null }),
   tone: fc.option(fc.constantFrom("engaged", "neutral", "confused", "dismissive"), { nil: null }),
+  mode: fc.option(fc.constantFrom("probing", "challenging", "confirming", "thinking", "summarizing", "lookup"), {
+    nil: null,
+  }),
 });
 
 function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {

@@ -172,6 +172,11 @@ export const ActivitySlotCreateInputSchema = z.object({
 
 export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
+export const SOCRATES_MODE_KIND = "app.socrates_mode";
+export const SOCRATIC_MODES = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"] as const;
+export const SocraticModeSchema = z.enum(SOCRATIC_MODES);
+export type SocraticMode = z.infer<typeof SocraticModeSchema>;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -183,6 +188,7 @@ export const StudentLiveSchema = z.object({
   conclusionProposed: z.boolean(),
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
+  mode: SocraticModeSchema.nullable(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
@@ -199,7 +205,14 @@ export type Emotion = (typeof EMOTIONS)[number];
 export const CHAT_TURN_EVENT_VERSION = 1;
 export const CHAT_PROJECTOR_VERSION = 2;
 export const CHAT_PROJECTION_SCAN_INCOMPLETE = 0;
-export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
+export const CHAT_TURN_EVENT_KINDS = [
+  "message",
+  "emotion",
+  "violation",
+  "conclusion_proposed",
+  "concluded",
+  "mode",
+] as const;
 export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
 
 interface ChatTurnEventBase {
@@ -214,7 +227,8 @@ export type ChatTurnEvent =
   | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
   | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string })
   | (ChatTurnEventBase & { kind: "conclusion_proposed" })
-  | (ChatTurnEventBase & { kind: "concluded" });
+  | (ChatTurnEventBase & { kind: "concluded" })
+  | (ChatTurnEventBase & { kind: "mode"; mode: SocraticMode });
 
 const ChatTurnEventBaseSchema = z.object({
   version: z.literal(CHAT_TURN_EVENT_VERSION),
@@ -237,6 +251,7 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
   }),
   ChatTurnEventBaseSchema.extend({ kind: z.literal("conclusion_proposed") }),
   ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("mode"), mode: SocraticModeSchema }),
 ]);
 
 export const StudentReportEntrySchema = StudentReportEntryV1Schema;
