@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ActivityInfoSchema,
   BackgroundTaskSchema,
+  ChatTurnEventSchema,
   ActivityLiveSchema,
   AdminHealthSchema,
   AdminKeyStatusSchema,
@@ -35,6 +36,7 @@ import {
   sanitizePreferences,
   schemaApiErrorOf,
   SignupInputSchema,
+  SocraticModeSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentLiveSchema,
@@ -881,6 +883,7 @@ describe("guest solo and participant kind schemas", () => {
         conclusionProposed: false,
         flags: [],
         tone: null,
+        mode: null,
       }).success,
     ).toBe(true);
     expect(
@@ -1119,5 +1122,65 @@ describe("BackgroundTaskSchema", () => {
       BackgroundTaskSchema.safeParse({ ...base, kind: "other", classroomId: null, direction: "x", drafts: null })
         .success,
     ).toBe(false);
+  });
+describe("socratic mode projection", () => {
+  it("accepts the six canonical modes and rejects anything else", () => {
+    for (const mode of ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"]) {
+      expect(SocraticModeSchema.safeParse(mode).success).toBe(true);
+    }
+    for (const bad of ["prodding", "", "PROBING", null]) {
+      expect(SocraticModeSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it("ChatTurnEventSchema carries a mode declaration event with its mode", () => {
+    const parsed = ChatTurnEventSchema.safeParse({
+      version: 1,
+      entryId: 3,
+      turn: 1,
+      occurredAt: 1_800_000_000_000,
+      kind: "mode",
+      mode: "challenging",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.kind === "mode" && parsed.data.mode).toBe("challenging");
+    expect(
+      ChatTurnEventSchema.safeParse({
+        version: 1,
+        entryId: 3,
+        turn: 1,
+        occurredAt: 1_800_000_000_000,
+        kind: "mode",
+      }).success,
+    ).toBe(false);
+    expect(
+      ChatTurnEventSchema.safeParse({
+        version: 1,
+        entryId: 3,
+        turn: 1,
+        occurredAt: 1_800_000_000_000,
+        kind: "mode",
+        mode: "nonsense",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("StudentLiveSchema exposes the latest declared mode, nullable for never-declared students", () => {
+    const base = {
+      id: "s1",
+      name: "王小明",
+      kind: "member",
+      status: "active",
+      rounds: 2,
+      lastActiveAt: "2025-01-01T00:00:00Z",
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: null,
+      tone: null,
+    };
+    expect(StudentLiveSchema.safeParse({ ...base, mode: "thinking" }).success).toBe(true);
+    expect(StudentLiveSchema.safeParse({ ...base, mode: null }).success).toBe(true);
+    expect(StudentLiveSchema.safeParse({ ...base, mode: "daydreaming" }).success).toBe(false);
+    expect(StudentLiveSchema.safeParse(base).success).toBe(false);
   });
 });
