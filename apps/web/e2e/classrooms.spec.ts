@@ -1,4 +1,4 @@
-import { createClassroom, createTopic } from "./utils/api";
+import { createClassroom, createTopic, startActivity } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -327,5 +327,28 @@ test("the teacher demo path: start a live activity from the topic list lands on 
   await expect(back).toBeVisible();
   await back.click();
   await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  await closeSession(teacher);
+});
+
+test("teacher visiting their own join link is not enrolled as a student (#772)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("teacher-join"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: `老師拜訪自己的班級 ${uniqueName("t")}`,
+    statement: "老師開自己的邀請連結不會變成學生。",
+    prompts: ["你覺得老師需要加入自己的班嗎？"],
+  });
+  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/join/${classroom.code}`);
+  await expect(teacher.page.getByRole("heading", { name: uiText("join_teacher_title") })).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("join_teacher_goto") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await tabs.getByText(uiText("room_tab_members")).click();
+  await expect(teacher.page.getByText(uiText("room_members_empty"))).toBeVisible();
   await closeSession(teacher);
 });
