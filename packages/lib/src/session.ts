@@ -94,6 +94,7 @@ interface UserRow {
   is_admin: number;
   disabled_at: string | null;
   session_version: number;
+  preferences_updated_at: string | null;
   has_identity: number;
 }
 
@@ -361,7 +362,7 @@ export async function lookupSession(env: SessionEnv, token: string | undefined):
   if (!claims) return { kind: "missing" };
   const row = await one<UserRow>(
     env.DB,
-    `SELECT id, name, email, email_verified_at, is_admin, disabled_at, session_version,
+    `SELECT id, name, email, email_verified_at, is_admin, disabled_at, session_version, preferences_updated_at,
             EXISTS(SELECT 1 FROM user_identities WHERE user_id = users.id) AS has_identity
      FROM users WHERE id = $id`,
     { id: claims.uid },
@@ -369,7 +370,11 @@ export async function lookupSession(env: SessionEnv, token: string | undefined):
   if (!row) return { kind: "missing" };
   if (row.disabled_at !== null) return { kind: "disabled" };
   if (row.session_version !== claims.ver) return { kind: "stale" };
-  return { kind: "ok", session: { user: toUser(row), version: row.session_version, expiresAt: claims.exp } };
+  return {
+    kind: "ok",
+    session: { user: toUser(row), version: row.session_version, expiresAt: claims.exp },
+    preferencesUpdatedAt: row.preferences_updated_at,
+  };
 }
 
 export interface AccountState {
