@@ -7,6 +7,7 @@ import {
   type LiveTone,
   LIVE_ACTIVE_WINDOW_MS,
   type StudentLive,
+  type ByokQuotaState,
 } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
 
@@ -19,6 +20,48 @@ const toneOfEmotion = new Map<string, LiveTone>([
 
 function toneOf(emotion: string | null): LiveTone | undefined {
   return emotion === null ? undefined : toneOfEmotion.get(emotion);
+}
+
+export interface ByokQuotaRow {
+  provider: string;
+  monthlyQuotaUsd: number | null;
+  monthSpend: number;
+}
+
+export const BYOK_WARNING_RATIO = 0.8;
+
+export function byokQuotaOf(rows: readonly ByokQuotaRow[]): ByokQuotaState {
+  if (rows.length === 0) return { kind: "unused" };
+  const exhausted = new Set<string>();
+  const warned = new Set<string>();
+  for (const row of rows) {
+    if (row.monthlyQuotaUsd === null || row.monthlyQuotaUsd <= 0) continue;
+    const ratio = row.monthSpend / row.monthlyQuotaUsd;
+    if (ratio >= 1) exhausted.add(row.provider);
+    else if (ratio >= BYOK_WARNING_RATIO) warned.add(row.provider);
+  }
+  const byProvider = (a: string, b: string) => a.localeCompare(b);
+  if (exhausted.size > 0) return { kind: "exhausted", providers: [...exhausted].sort(byProvider) };
+  if (warned.size > 0) return { kind: "warning", providers: [...warned].sort(byProvider) };
+  return { kind: "ok" };
+}
+
+export async function byokQuotaRows(db: Db, teacherId: string): Promise<ByokQuotaRow[]> {
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const rows = await all<{ provider_id: string; monthly_quota_usd: number | null; month_spend: number }>(
+    db,
+    `SELECT k.provider_id, k.monthly_quota_usd,
+            (SELECT COALESCE(SUM(u.cost_usd), 0) FROM teacher_key_usage u
+             WHERE u.user_id = k.user_id AND u.provider_id = k.provider_id AND u.created_at >= $start) AS month_spend
+     FROM teacher_keys k
+     WHERE k.user_id = $uid AND k.disabled_at IS NULL`,
+    { uid: teacherId, start: monthStart },
+  );
+  return rows.map((row) => ({
+    provider: row.provider_id,
+    monthlyQuotaUsd: row.monthly_quota_usd,
+    monthSpend: row.month_spend,
+  }));
 }
 
 export type StudentLiveStatus = StudentLive["status"];
@@ -112,8 +155,14 @@ interface SnapshotRow extends EventRow {
   live_projection_legacy: number;
 }
 
+export type ActivityLiveRoster = ActivityLive extends infer T
+  ? T extends { status: "active" | "finished" }
+    ? Omit<T, "systemHealth" | "byokQuota">
+    : never
+  : never;
+
 export interface LiveSnapshot {
-  live: ActivityLive;
+  live: ActivityLiveRoster;
   reproject: string[];
 }
 
@@ -197,7 +246,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       tone: derived.tone,
     });
   }
-  const live: ActivityLive =
+  const live: ActivityLiveRoster =
     finishedAt === null
       ? { activityId, status: "active", finishedAt: null, asOf, students }
       : { activityId, status: "finished", finishedAt, asOf, students };

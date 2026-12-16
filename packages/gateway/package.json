@@ -12,6 +12,7 @@
     "./env": "./src/env.ts",
     "./gateway/config.gen": "./src/gateway/config.gen.ts",
     "./gateway/failure-class": "./src/gateway/failure-class.ts",
+    "./gateway/health": "./src/gateway/health.ts",
     "./gateway/gateway-schema": "./src/gateway/gateway-schema.ts",
     "./gateway/ledger": "./src/gateway/ledger.ts",
     "./gateway/router": "./src/gateway/router.ts",
