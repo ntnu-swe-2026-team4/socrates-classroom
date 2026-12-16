@@ -2,9 +2,8 @@
 
 本文件說明團隊日常協作方式：開 issue、PR 前置討論（issue-first）、提 PR、文件同步與發佈流程。
 
-- 開發環境與指令：[docs/guides/development.md](docs/guides/development.md)
+- 開發環境與指令：[AGENTS.md](AGENTS.md) 與 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)
 - Commit message 與程式風格：[AGENTS.md](AGENTS.md)
-- 文件 SSOT 規範：[docs/AGENTS.md](docs/AGENTS.md)
 - 組織看板（[`ntnu-swe-team4-kanban`](https://github.com/orgs/ntnu-swe-2026-team4/projects/2)）完整欄位規格、triage 與 CLI／GraphQL 操作：[`org-board` skill](.agents/skills/org-board/SKILL.md)
 
 ## 開 Issue
@@ -17,8 +16,8 @@
 | Type              | 何時使用                                               | Template                                                      |
 | ----------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
 | `Decision`        | 需要先拍板定案，拍板前不能動工（不產生 PR）            | [Decision](.github/ISSUE_TEMPLATE/decision.yml)               |
-| `Bug`             | 預期外的行為或偏離 `docs/reference/` 描述的缺陷        | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
-| `Feature`         | 新的產品能力（`docs/reference/features.md` 新增一列）  | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
+| `Bug`             | 預期外的行為或偏離現行實作描述的缺陷                   | [Bug](.github/ISSUE_TEMPLATE/bug.yml)                         |
+| `Feature`         | 新的產品能力                                           | [Feature](.github/ISSUE_TEMPLATE/feature.yml)                 |
 | `User Story`      | 既有能力內、從使用者角度可觀察的行為要求               | [User Story](.github/ISSUE_TEMPLATE/user-story.yml)           |
 | `User Flow`       | 跨頁面或跨角色的完整使用流程要求                       | [User Flow](.github/ISSUE_TEMPLATE/user-flow.yml)             |
 | `Technical Story` | 程式碼、架構或維運管線的行為要求                       | [Technical Story](.github/ISSUE_TEMPLATE/technical-story.yml) |
@@ -52,16 +51,17 @@
 2. PR 標題採英文 Conventional Commits（例：`feat(web): add stance map export`）；merge 採 squash，PR 標題即最終 commit message。
 3. 填寫 [PR template](.github/PULL_REQUEST_TEMPLATE.md) 各區段：「關聯 Issue」附上討論單，「文件更新」列出本次同步的文件（無則填「無」）。
 4. PR body MUST 包含 closing keyword（如 `Closes #NN`）：merge 後看板會據此自動關單並轉 `Done`（僅寫在標題無效）；開 PR 送審時請同步將對應 issue 移至 `In review`。
-5. 確認 CI（`pnpm lint`、`pnpm docs:check`、`pnpm typecheck`、`pnpm test`）綠燈後指派 review；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
+5. 確認 CI gate 綠燈後指派 review：`pnpm lint`、`pnpm docs:check`、`pnpm migrations:check`、`pnpm d1:check`、`pnpm formal:check`、`pnpm typecheck`、`pnpm test` 與 Playwright E2E（完整 Rule→Enforcer 對照表見 [AGENTS.md](AGENTS.md)）；CODEOWNERS 見 [.github/CODEOWNERS](.github/CODEOWNERS)。
 6. Review 意見處理完畢後，由 reviewer merge。
 
 ## 文件同步
 
-文件採 SSOT 制（規則與對應表見 [docs/AGENTS.md](docs/AGENTS.md)）。每次改動請確認對應文件是否同步：
+本 repo 不維護獨立的 `docs/` 樹（結構性真相在程式碼、巢狀 `AGENTS.md` 與生成的 specs）。每次改動請確認上下文是否同步：
 
 - **Changelog fragment**：有使用者或維運可見變更的 PR，執行 `pnpm changelog:new <category> <slug> "<摘要>"` 在 `docs/changelog.d/` 新增獨立檔。**日常 PR MUST NOT 直接編輯 `docs/changelog.md`**，發版時由 `pnpm changelog:release <version>` 統一彙整。
-- **對應文件**：新功能或行為變更 → `docs/reference/features.md`；API 請求／回覆變更 → `docs/reference/api-contract.md`；系統架構變更 → `docs/architecture/overview.md`；重大決策 → `docs/decisions/README.md`。
-- **文件與程式矛盾**：先判定錯在哪一側——程式錯開 `Bug`，文件錯開 `Chore`（或直接以 `docs: …` PR 修正）。
+- **API 契約**：oRPC contract（`packages/contract/src/orpc/`）是唯一 SSOT；形狀變更後執行 `pnpm specs:gen` 並一起 commit `packages/contract/specs/{openapi,asyncapi}.json`（CI 有 drift check）。
+- **Agent 上下文**：機制知識寫進對應的 `.agents/skills/<name>/`（先讀該 skill 的 SKILL.md 再擴充）；巢狀 `AGENTS.md` 只放一行式慣例與邊界。
+- **文件與程式矛盾**：先判定錯在哪一側——程式錯開 `Bug`，skill/AGENTS 錯開 `Chore`（或直接以 `docs: …` PR 修正）。
 
 ## 發佈流程（Release）
 

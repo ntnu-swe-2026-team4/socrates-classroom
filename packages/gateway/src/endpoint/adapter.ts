@@ -283,6 +283,7 @@ async function* groupStream(
   const decided = decision && isKeyedCredential(decision.entry.credential) ? decidedOf(decision) : null;
   let settled: StreamSettle = { kind: "open" };
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let callerAborted = callerSignal?.aborted === true;
 
   const disarm = (): void => {
     if (timer === null) return;
@@ -303,6 +304,7 @@ async function* groupStream(
 
   const stall = new AbortController();
   const abortFromCaller = (): void => {
+    callerAborted = true;
     disarm();
     stall.abort(callerSignal?.reason);
   };
@@ -346,7 +348,7 @@ async function* groupStream(
   } finally {
     disarm();
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    await settleOnce("general");
+    await settleOnce(callerAborted ? "ok" : "general");
   }
 }
 

@@ -1,0 +1,1 @@
+- 全產品 E2E 防護網上線：Playwright 覆蓋登入、訪客試用、教室、邀請、即時面板、報告、設定與管理後台等全部功能與歷史修復；axe 無障礙掃描（jsdom + 真瀏覽器）與反脆弱守門（禁 waitForTimeout／networkidle／CSS 選擇器）進 CI 分片閘門，離線 dev 不再需要任何 Cloudflare 憑證。同時修復深淺色主題對比與 Label-in-Name 無障礙違規。
