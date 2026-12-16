@@ -7,7 +7,8 @@ import type { ClassroomSummary } from "@socrates/contract";
 
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
-import { ApiError, client } from "@/api";
+import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
@@ -158,7 +159,7 @@ function ClassroomsPage() {
         </Field>
         {create.isError && (
           <p role="alert" className="text-[13px] text-flag">
-            {create.error instanceof ApiError ? create.error.message : t("common_error")}
+            {apiErrorMessage(t, create.error)}
           </p>
         )}
       </FormDialog>

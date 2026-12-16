@@ -1,4 +1,4 @@
-import { ApiError, type ErrorCode, type Lang } from "@socrates/contract";
+import { ApiError, type ErrorCode, type Lang, type RateLimitPolicy } from "@socrates/contract";
 import { sha256Hex } from "./crypto";
 export type { Session, SessionLookup, SessionStart } from "./session-types";
 
@@ -114,6 +114,21 @@ export async function enforceIpLimitByHeader(
 ): Promise<void> {
   if (!ip) return;
   if (!(await allowIpByEnv(limiter, ip, scope, limit))) fail(429, "rate_limited");
+}
+
+export async function enforceRestRateLimit(
+  limiter: RateLimiterBindings,
+  principal: { kind: string; user?: { id: string } },
+  connectingIp: string | undefined,
+  policy: RateLimitPolicy,
+): Promise<void> {
+  if (policy.kind === "none") return;
+  if (policy.kind === "perIp") {
+    await enforceIpLimitByHeader(limiter, connectingIp, policy.name, policy.limit);
+    return;
+  }
+  if (principal.kind !== "ok" || !principal.user) return;
+  await enforceUserLimitById(limiter, principal.user.id, policy.name, policy.limit);
 }
 
 async function allowIpByEnv(bindings: RateLimiterBindings, ip: string, scope: string, limit: number): Promise<boolean> {

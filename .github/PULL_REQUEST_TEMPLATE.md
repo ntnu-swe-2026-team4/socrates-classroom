@@ -32,10 +32,14 @@ Reviewer 要如何快速驗證？請提供環境設定與操作步驟。
 
 ## 自我審查（Self-review）
 
-- [ ] 我已檢視自己的 diff，確認品質、安全（security）、可靠度與效能。
-- [ ] UI 變更已依 `apps/web/AGENTS.md` 品質關卡與 `a11y`／`web-design-guidelines`／`web-perf` skills（`.agents/skills/`）審查。
-- [ ] 測試已涵蓋新增或變更的行為。
-- [ ] 文件無偏移：該更新的文件都已更新，並列在「文件更新」。
+逐項填寫；條件不符的項目填 `N/A`，讓 reviewer 一眼看到檢查了什麼、什麼不適用。
+
+- [ ] **測試與 E2E 覆蓋**（純文件／純內部重構填 `N/A`）：依 [AGENTS.md](AGENTS.md) 測試覆蓋要求補齊測試，並於上方「測試」區段列出新增／更新的測試檔
+- [ ] **UI 變更**（動到 `apps/web/src`；未動填 `N/A`）：已依 [apps/web/AGENTS.md](apps/web/AGENTS.md) 與 [`a11y`](.agents/skills/a11y/SKILL.md)／[`web-design-guidelines`](.agents/skills/web-design-guidelines/SKILL.md)／[`web-perf`](.agents/skills/web-perf/SKILL.md) 審查並附截圖或錄影
+- [ ] **報告／路由狀態機變更**（動到 `packages/classroom/src/report-*`、`packages/classroom/src/orpc/activity.ts` 或 `packages/gateway/src/`；未動填 `N/A`）：已依 [`verify-report-lifecycle`](.agents/skills/verify-report-lifecycle/SKILL.md)／[`verify-routing-ledger`](.agents/skills/verify-routing-ledger/SKILL.md) 核對程式碼與 `.tla` 模型一致並更新 `sync commit`（prevents spec drift!）
+- [ ] **技術選型／版本相依變更**（新增依賴、升級工具或改外部整合；未動填 `N/A`）：已依 [`staying-current`](.agents/skills/staying-current/SKILL.md) 查證官方最新文件並於設計審查記錄取捨
+- [ ] **Bug Fix／防再犯**（修 bug 時；非 bug fix 填 `N/A`）：已優先將根因鎖進型別／linter／測試或正式模型，而非只貼補丁
+- [ ] **通用自查**：已檢視自己的 diff（品質、安全、可靠度與效能），且上下文／changelog fragment 無偏移
 
 ## Release Notes：
 
