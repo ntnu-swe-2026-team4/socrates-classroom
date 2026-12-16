@@ -343,6 +343,13 @@ export async function submitOnGroup(
   return doSubmit(handle, input, options);
 }
 
+const FAUX_QUESTIONS = {
+  zh: (said: string) => `你提到「${said}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`,
+  en: (said: string) => `You said "${said}". What is your first judgment, and why?`,
+  es: (said: string) => `Has dicho «${said}». ¿Cuál es tu primera impresión y por qué?`,
+  ja: (said: string) => `「${said}」と言いましたね。直感ではどう判断しますか？その理由は何ですか？`,
+} satisfies Record<Lang, (said: string) => string>;
+
 const FAUX_VIOLATION_PATTERN = /python|排序|數學|程式/;
 
 export async function fauxSocraticReply(
@@ -360,9 +367,7 @@ export async function fauxSocraticReply(
     return fauxAssistantMessage([fauxToolCall("propose_conclusion", {})], { stopReason: "toolUse" });
   }
   const lang = await (langOf?.() ?? "zh");
-  return lang === "en"
-    ? fauxAssistantMessage([fauxText(`You said "${said}". What is your first judgment, and why?`)])
-    : fauxAssistantMessage([fauxText(`你提到「${said}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`)]);
+  return fauxAssistantMessage([fauxText(FAUX_QUESTIONS[lang](said))]);
 }
 
 function textOf(content: Message["content"]): string {
