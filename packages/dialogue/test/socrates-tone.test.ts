@@ -59,7 +59,7 @@ const RULES: Record<Lang, ToneRules> = {
     emptyPraiseBanned: [/Do not use empty praise/],
     strategies: [/Reductio ad absurdum/, /Opposing advocacy/, /Raising the stakes/],
     strategyNameHidden: [/the name of the strategy you are using/],
-    strategyNameRevealedBanned: [/conflict mode/],
+    strategyNameRevealedBanned: [/conflict mode/i],
   },
   es: {
     reductioNeverDefault: [
@@ -91,9 +91,56 @@ const RULES: Record<Lang, ToneRules> = {
   },
 };
 
+interface PressureConsistency {
+  extreme: RegExp;
+  bounded: RegExp;
+  blanketBan: RegExp;
+  stakesOptional: RegExp;
+  stakesInvitational: RegExp;
+}
+
+const PRESSURE: Record<Lang, PressureConsistency> = {
+  zh: {
+    extreme: /極端/,
+    bounded: /單一面向|堆疊|聳動/,
+    blanketBan: /不靠極端案例或連環反駁施壓/,
+    stakesOptional: /升高代價（選用）/,
+    stakesInvitational: /邀請學生沿著單一面向/,
+  },
+  en: {
+    extreme: /extreme/i,
+    bounded: /single dimension|one dimension|stack|sensational/i,
+    blanketBan: /never apply pressure through extreme cases/,
+    stakesOptional: /Raising the stakes \(optional\)/,
+    stakesInvitational: /Invite the student to follow their own principle/,
+  },
+  es: {
+    extreme: /extrem/i,
+    bounded: /una sola dimensión|acumul|sensacionalista/i,
+    blanketBan: /nunca presiones con casos extremos ni refutaciones en cadena/,
+    stakesOptional: /Subir lo que está en juego \(opcional\)/,
+    stakesInvitational: /Invita al estudiante a seguir su propio principio/,
+  },
+};
+
+const SENTENCE_END = /(?<=[.!?。！？])/;
+
+function caseInsensitive(pattern: RegExp): RegExp {
+  return pattern.flags.includes("i") ? pattern : new RegExp(pattern.source, `${pattern.flags}i`);
+}
+
+function unboundedExtremeSentences(lang: Lang): string[] {
+  const rules = PRESSURE[lang];
+  return SOCRATES_PROMPTS[lang]
+    .split(SENTENCE_END)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => caseInsensitive(rules.extreme).test(sentence))
+    .filter((sentence) => !caseInsensitive(rules.bounded).test(sentence));
+}
+
 function assertPrompt(lang: Lang, patterns: RegExp[], present: boolean): void {
   for (const pattern of patterns) {
-    const hit = pattern.test(SOCRATES_PROMPTS[lang]);
+    const hit = caseInsensitive(pattern).test(SOCRATES_PROMPTS[lang]);
     expect(hit, `${lang}: /${pattern.source}/ must ${present ? "match" : "not match"}`).toBe(present);
   }
 }
@@ -134,6 +181,15 @@ describe("socrates prompt tone (#807): fixed cases across zh/en/es", () => {
     it(`${lang}: case "student asks what mode this is" — the strategy name stays hidden`, () => {
       assertPrompt(lang, rules.strategyNameHidden, true);
       assertPrompt(lang, rules.strategyNameRevealedBanned, false);
+    });
+
+    it(`${lang}: case "principle followed to its edge" — the top-level pressure rule and Step 5 agree`, () => {
+      expect(
+        unboundedExtremeSentences(lang),
+        `${lang}: a sentence may mention an extreme case only together with its boundary (one dimension at a time, never stacked sensational scenarios)`,
+      ).toEqual([]);
+      assertPrompt(lang, [PRESSURE[lang].blanketBan], false);
+      assertPrompt(lang, [PRESSURE[lang].stakesOptional, PRESSURE[lang].stakesInvitational], true);
     });
   }
 });
