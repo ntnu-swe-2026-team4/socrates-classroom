@@ -45,3 +45,9 @@ Gateway decides *which members / whose credential / whose ledger*; pi natively o
 
 - **Violation classifier**: decode choices with `ViolationChoiceSchema` from `@socrates/contract`. Only `VIOLATION_TYPES` can produce a flag. The fallback for a missing or invalid model score is zero.
 - **Failure to load the keyed candidate list**: discovery falls back to available platform bindings for dialogue, classification and capacity. Re-read candidates on the next request. A failed key read after selecting a keyed member still fails that call to preserve attribution.
+
+## Platform accounting (#211)
+
+Only live platform calls with positive, reported usage contribute to `platform_usage`. Group streams record `done` and `error` usage. Sum `total_tokens` once. Cache reads, cache writes and reasoning fields describe parts of that total. For Clef, record input and output separately when the [binding result](https://developers.cloudflare.com/workers-ai/models/clef-flash/schema-output.json) supplies them. The usage count does not determine the invoice.
+
+This ledger excludes BYOK, mock and unreported usage. Write failures and calls without provider usage make the aggregate a lower bound. Use real classroom samples to calibrate limits before setting a budget.
