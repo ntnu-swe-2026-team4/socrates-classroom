@@ -1,6 +1,13 @@
 import { all } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
+import { DEFAULT_QUOTA_WINDOW, isQuotaWindowKind, quotaWindowOf } from "./gateway/quota-window";
+import type { QuotaWindowKind } from "@socrates/contract";
 import type { LlmEnv } from "./env";
+
+export function attestationCutoff(now: Date = new Date()): string {
+  const weeks = gatewayConfig.adminChain.attestationFreshnessWeeks;
+  return new Date(now.getTime() - weeks * 7 * 86_400_000).toISOString().slice(0, 10);
+}
 
 export interface DecidedCredential {
   provider: string;
@@ -14,35 +21,94 @@ export interface KeyedMember {
   maxConcurrency: number;
   providerMaxConcurrency: number | null;
   priority: number;
+  rpmLimit: number | null;
+  estimatedCostUsd: number;
 }
+
+export interface LegSpend {
+  monthSpend: number;
+  reserve: number;
+  spendCapMonthly: number | null;
+}
+
+export function legWithinSpendCap(leg: LegSpend): boolean {
+  return leg.spendCapMonthly === null || leg.monthSpend + leg.reserve < leg.spendCapMonthly;
+}
+
+export function keyWithinQuota(spend: number, reserve: number, quota: number | null): boolean {
+  return quota === null || quota <= 0 || spend + reserve < quota;
+}
+
+async function reservesOf(env: LlmEnv, credential: string): Promise<Record<string, number>> {
+  const namespace = env.RoutingLedger;
+  if (!namespace) return {};
+  try {
+    return await namespace.getByName(credential).reservesOf(credential);
+  } catch {
+    return {};
+  }
+}
+
+const legReserve = (reserves: Record<string, number>, provider: string, model: string): number =>
+  reserves[`${provider}|${model}`] ?? 0;
 
 interface TeacherMemberRow {
   provider_id: string;
   model: string;
   max_concurrency: number | null;
   provider_max_concurrency: number | null;
+  rpm_limit: number | null;
+  spend_cap_monthly: number | null;
+  leg_month_spend: number;
+  avg_cost: number | null;
 }
 
 export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
   if (!teacherId) return [];
-  const rows = await all<TeacherMemberRow>(
-    env.DB,
-    `SELECT m.provider_id, m.model, m.max_concurrency, k.max_concurrency AS provider_max_concurrency
-     FROM teacher_key_models m
-     JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
-     WHERE m.user_id = $uid AND k.disabled_at IS NULL
-     ORDER BY k.sort_order, m.sort_order`,
-    { uid: teacherId },
-  );
-  return rows.map((row) => ({
-    provider: row.provider_id,
-    model: row.model,
-    credential: `teacher:${teacherId}`,
-    maxConcurrency: row.max_concurrency ?? fallbackConcurrency,
-    providerMaxConcurrency: row.provider_max_concurrency,
-    priority: 0,
-  }));
+  const credential = `teacher:${teacherId}`;
+  const monthStart = quotaWindowOf("monthly").start;
+  const [rows, reserves] = await Promise.all([
+    all<TeacherMemberRow>(
+      env.DB,
+      `SELECT m.provider_id, m.model, m.max_concurrency, m.rpm_limit, m.spend_cap_monthly,
+              k.max_concurrency AS provider_max_concurrency,
+              (SELECT COALESCE(SUM(cost_usd), 0) FROM teacher_key_usage u
+               WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+                 AND u.created_at >= $monthStart) AS leg_month_spend,
+              (SELECT AVG(cost_usd) FROM (
+                 SELECT cost_usd FROM teacher_key_usage u
+                 WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+                 ORDER BY created_at DESC LIMIT 20
+               ) recent) AS avg_cost
+       FROM teacher_key_models m
+       JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
+       WHERE m.user_id = $uid AND k.disabled_at IS NULL
+       ORDER BY k.sort_order, m.sort_order`,
+      { uid: teacherId, monthStart },
+    ),
+    reservesOf(env, credential),
+  ]);
+  return rows
+    .map((row) => ({
+      row,
+      leg: {
+        monthSpend: row.leg_month_spend,
+        reserve: legReserve(reserves, row.provider_id, row.model),
+        spendCapMonthly: row.spend_cap_monthly,
+      },
+    }))
+    .filter(({ leg }) => legWithinSpendCap(leg))
+    .map(({ row }) => ({
+      provider: row.provider_id,
+      model: row.model,
+      credential,
+      maxConcurrency: row.max_concurrency ?? fallbackConcurrency,
+      providerMaxConcurrency: row.provider_max_concurrency,
+      priority: 0,
+      rpmLimit: row.rpm_limit,
+      estimatedCostUsd: row.avg_cost ?? 0,
+    }));
 }
 
 interface AdminMemberRow {
@@ -51,43 +117,129 @@ interface AdminMemberRow {
   model: string;
   max_concurrency: number | null;
   provider_max_concurrency: number | null;
+  rpm_limit: number | null;
+  spend_cap_monthly: number | null;
   monthly_quota_usd: number | null;
+  quota_window: string;
+}
+
+interface AdminSpendRow {
+  admin_key_id: string;
+  month_spend: number;
+  week_spend: number;
+  rolling_spend: number;
+}
+
+interface AdminLegSpendRow {
+  admin_key_id: string;
+  model: string;
   month_spend: number;
 }
 
-export function attestationCutoff(now: Date = new Date()): string {
-  const weeks = gatewayConfig.adminChain.attestationFreshnessWeeks;
-  return new Date(now.getTime() - weeks * 7 * 86_400_000).toISOString().slice(0, 10);
+interface AdminLegAvgRow {
+  admin_key_id: string;
+  model: string;
+  avg_cost: number | null;
+}
+
+export function adminSpendOf(row: AdminSpendRow | undefined, kind: QuotaWindowKind): number {
+  if (!row) return 0;
+  if (kind === "weekly") return row.week_spend;
+  if (kind === "rolling7d") return row.rolling_spend;
+  return row.month_spend;
 }
 
 export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.adminChain.maxConcurrency;
-  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const now = new Date();
+  const monthStart = quotaWindowOf("monthly", now).start;
+  const weekStart = quotaWindowOf("weekly", now).start;
+  const rollingStart = quotaWindowOf("rolling7d", now).start;
+  const earliestStart = new Date(
+    Math.min(Date.parse(monthStart), Date.parse(weekStart), Date.parse(rollingStart)),
+  ).toISOString();
   const cutoff = attestationCutoff();
-  const rows = await all<AdminMemberRow>(
-    env.DB,
-    `SELECT m.admin_key_id, m.model, m.max_concurrency, k.provider_id,
-            k.max_concurrency AS provider_max_concurrency, k.monthly_quota_usd,
-            (SELECT COALESCE(SUM(cost_usd), 0) FROM admin_key_usage u
-             WHERE u.admin_key_id = k.id AND u.created_at >= $start) AS month_spend
-     FROM admin_key_models m
-     JOIN admin_keys k ON k.id = m.admin_key_id
-     WHERE k.zdr_status = 'approved' AND k.zdr_verified_at IS NOT NULL AND k.zdr_verified_at >= $cutoff
-     ORDER BY k.sort_order, m.sort_order`,
-    { start: monthStart, cutoff },
-  );
-  return rows
-    .filter(
-      (row) => row.monthly_quota_usd === null || row.monthly_quota_usd <= 0 || row.month_spend < row.monthly_quota_usd,
-    )
-    .map((row) => ({
+  const [rows, spendRows, legRows, avgRows] = await Promise.all([
+    all<AdminMemberRow>(
+      env.DB,
+      `SELECT m.admin_key_id, m.model, m.max_concurrency, m.rpm_limit, m.spend_cap_monthly,
+              k.provider_id, k.max_concurrency AS provider_max_concurrency,
+              k.monthly_quota_usd, k.quota_window
+       FROM admin_key_models m
+       JOIN admin_keys k ON k.id = m.admin_key_id
+       WHERE k.zdr_status = 'approved' AND k.zdr_verified_at IS NOT NULL AND k.zdr_verified_at >= $cutoff
+       ORDER BY k.sort_order, m.sort_order`,
+      { cutoff },
+    ),
+    all<AdminSpendRow>(
+      env.DB,
+      `SELECT admin_key_id,
+              COALESCE(SUM(CASE WHEN created_at >= $monthStart THEN cost_usd ELSE 0 END), 0) AS month_spend,
+              COALESCE(SUM(CASE WHEN created_at >= $weekStart THEN cost_usd ELSE 0 END), 0) AS week_spend,
+              COALESCE(SUM(CASE WHEN created_at >= $rollingStart THEN cost_usd ELSE 0 END), 0) AS rolling_spend
+       FROM admin_key_usage
+       WHERE created_at >= $earliestStart
+       GROUP BY admin_key_id`,
+      { monthStart, weekStart, rollingStart, earliestStart },
+    ),
+    all<AdminLegSpendRow>(
+      env.DB,
+      `SELECT admin_key_id, model, COALESCE(SUM(cost_usd), 0) AS month_spend
+       FROM admin_key_usage
+       WHERE created_at >= $monthStart
+       GROUP BY admin_key_id, model`,
+      { monthStart },
+    ),
+    all<AdminLegAvgRow>(
+      env.DB,
+      `SELECT admin_key_id, model, AVG(cost_usd) AS avg_cost
+       FROM (
+         SELECT admin_key_id, model, cost_usd FROM admin_key_usage ORDER BY created_at DESC LIMIT 200
+       )
+       GROUP BY admin_key_id, model`,
+    ),
+  ]);
+  const spendByKey = new Map(spendRows.map((row) => [row.admin_key_id, row]));
+  const legByKey = new Map<string, AdminLegSpendRow>();
+  for (const row of legRows) legByKey.set(`${row.admin_key_id}|${row.model}`, row);
+  const avgByKey = new Map<string, number>();
+  for (const row of avgRows) {
+    if (row.avg_cost !== null) avgByKey.set(`${row.admin_key_id}|${row.model}`, row.avg_cost);
+  }
+  const reserveCache = new Map<string, Record<string, number>>();
+  const reservesFor = async (adminKeyId: string): Promise<Record<string, number>> => {
+    const cached = reserveCache.get(adminKeyId);
+    if (cached) return cached;
+    const reserves = await reservesOf(env, `admin:${adminKeyId}`);
+    reserveCache.set(adminKeyId, reserves);
+    return reserves;
+  };
+  const members: KeyedMember[] = [];
+  for (const row of rows) {
+    const kind: QuotaWindowKind = isQuotaWindowKind(row.quota_window) ? row.quota_window : DEFAULT_QUOTA_WINDOW;
+    const spend = adminSpendOf(spendByKey.get(row.admin_key_id), kind);
+    const reserves = await reservesFor(row.admin_key_id);
+    const keyReserve = Object.values(reserves).reduce((sum, value) => sum + value, 0);
+    if (!keyWithinQuota(spend, keyReserve, row.monthly_quota_usd)) continue;
+    const leg = legByKey.get(`${row.admin_key_id}|${row.model}`);
+    const legState = {
+      monthSpend: leg?.month_spend ?? 0,
+      reserve: legReserve(reserves, row.provider_id, row.model),
+      spendCapMonthly: row.spend_cap_monthly,
+    };
+    if (!legWithinSpendCap(legState)) continue;
+    members.push({
       provider: row.provider_id,
       model: row.model,
       credential: `admin:${row.admin_key_id}`,
       maxConcurrency: row.max_concurrency ?? fallbackConcurrency,
       providerMaxConcurrency: row.provider_max_concurrency,
       priority: 0,
-    }));
+      rpmLimit: row.rpm_limit,
+      estimatedCostUsd: avgByKey.get(`${row.admin_key_id}|${row.model}`) ?? 0,
+    });
+  }
+  return members;
 }
 
 export async function keyedMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {

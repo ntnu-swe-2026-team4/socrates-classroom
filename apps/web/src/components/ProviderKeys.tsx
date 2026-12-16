@@ -12,6 +12,60 @@ import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
 import { providerIcon, providerKind, type ProviderKind } from "@/lib/providers";
 
 type ConfirmTarget = { kind: "provider" } | { kind: "model"; model: string };
+export type LimitField = "maxConcurrency" | "rpmLimit" | "spendCapMonthly";
+export type LimitEdit = { model: string; field: LimitField; draft: string };
+
+export const QUOTA_WINDOW_OPTIONS = ["monthly", "weekly", "rolling7d"] as const;
+export type QuotaWindowOption = (typeof QUOTA_WINDOW_OPTIONS)[number];
+
+export const parseLimitDrafts = {
+  maxConcurrency: (draft: string): number | null | "invalid" => parseBoundedInt(draft, 1, 100),
+  rpmLimit: (draft: string): number | null | "invalid" => parseBoundedInt(draft, 1, 10000),
+  spendCapMonthly: (draft: string): number | null | "invalid" => parsePositiveAmount(draft),
+} as const;
+
+function parseBoundedInt(draft: string, min: number, max: number): number | null | "invalid" {
+  const trimmed = draft.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= min && value <= max ? value : "invalid";
+}
+
+function parsePositiveAmount(draft: string): number | null | "invalid" {
+  const trimmed = draft.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) && value > 0 && value <= 100000 ? value : "invalid";
+}
+
+export function QuotaWindowPicker({
+  value,
+  onChange,
+}: {
+  value: QuotaWindowOption;
+  onChange: (next: QuotaWindowOption) => void;
+}) {
+  const t = useT();
+  return (
+    <fieldset className="flex items-center gap-1 rounded-full border border-line bg-paper-deep px-1 py-0.5">
+      <legend className="sr-only">{t("settings_keys_quota_window")}</legend>
+      {QUOTA_WINDOW_OPTIONS.map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => onChange(option)}
+          aria-pressed={value === option}
+          className={cn(
+            "cursor-pointer rounded-full px-2 py-0.5 text-[12px] transition-colors",
+            value === option ? "bg-ink text-paper" : "text-ink-soft hover:text-ink",
+          )}
+        >
+          {t(`settings_keys_window_${option}` as const)}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
 export function ProviderIcon({ id, className }: { id: string; className?: string }) {
   const icon = providerIcon(id);
@@ -132,6 +186,107 @@ const kindHint = {
   relay: "settings_keys_kind_relay_hint",
   platform: null,
 } as const;
+
+export const LIMIT_FIELD_META = {
+  maxConcurrency: {
+    label: "settings_keys_edit_concurrency",
+    chip: "settings_keys_concurrency",
+    none: "settings_keys_concurrency_default",
+    save: "settings_keys_concurrency_save",
+    invalid: "settings_keys_limit_invalid",
+    min: 1,
+    max: 100,
+  },
+  rpmLimit: {
+    label: "settings_keys_rpm_edit",
+    chip: "settings_keys_rpm",
+    none: "settings_keys_rpm_none",
+    save: "settings_keys_rpm_save",
+    invalid: "settings_keys_rpm_invalid",
+    min: 1,
+    max: 10000,
+  },
+  spendCapMonthly: {
+    label: "settings_keys_spend_cap_edit",
+    chip: "settings_keys_spend_cap",
+    none: "settings_keys_spend_cap_none",
+    save: "settings_keys_spend_cap_save",
+    invalid: "settings_keys_spend_cap_invalid",
+    min: 0.01,
+    max: 100000,
+  },
+} as const;
+
+export function LegLimitChip({
+  model,
+  field,
+  current,
+  editing,
+  onEdit,
+  onSave,
+  onCancel,
+}: {
+  model: string;
+  field: LimitField;
+  current: number | null;
+  editing: LimitEdit | null;
+  onEdit: (session: LimitEdit) => void;
+  onSave: (model: string) => void;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  const meta = LIMIT_FIELD_META[field];
+  const active = editing !== null && editing.model === model && editing.field === field;
+  const invalid = active && parseLimitDrafts[field](editing.draft) === "invalid";
+  if (!active) {
+    return (
+      <button
+        type="button"
+        onClick={() => onEdit({ model, field, draft: current === null ? "" : String(current) })}
+        aria-label={`${t(meta.label)} ${model}`}
+        title={t(meta.label)}
+        className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
+      >
+        {current === null ? t(meta.none) : t(meta.chip, { n: current })}
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <input
+        type="number"
+        min={meta.min}
+        max={meta.max}
+        value={editing.draft}
+        onChange={(event) => onEdit({ ...editing, draft: event.target.value })}
+        placeholder={t(meta.none)}
+        aria-label={t(meta.label)}
+        className="w-20 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
+      />
+      <button
+        type="button"
+        onClick={() => onSave(model)}
+        aria-label={t(meta.save)}
+        className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
+      >
+        ✓
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        aria-label={t("settings_keys_cancel")}
+        className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
+      >
+        ✕
+      </button>
+      {invalid ? (
+        <span role="alert" className="text-[11px] text-flag">
+          {t(meta.invalid)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function ProviderSheet({
   providers,
@@ -422,9 +577,7 @@ function ProviderEditor({
   const queryClient = useQueryClient();
   const models = useQuery(keyProviderModelsOptions(entry.provider));
   const [search, setSearch] = useState("");
-  const [editingLimit, setEditingLimit] = useState<string | null>(null);
-  const [limitDraft, setLimitDraft] = useState("");
-  const [limitError, setLimitError] = useState(false);
+  const [editing, setEditing] = useState<LimitEdit | null>(null);
   const [editingProviderLimit, setEditingProviderLimit] = useState(false);
   const [providerLimitDraft, setProviderLimitDraft] = useState("");
   const [providerLimitError, setProviderLimitError] = useState(false);
@@ -475,22 +628,24 @@ function ProviderEditor({
       setSearch("");
     });
 
-  const saveLimit = (model: string) =>
+  const cancelEdit = () => {
+    setEditing(null);
+  };
+
+  const saveEdit = (model: string) =>
     run(async () => {
-      const trimmed = limitDraft.trim();
-      if (trimmed !== "") {
-        const maxConcurrency = Number(trimmed);
-        if (!Number.isInteger(maxConcurrency) || maxConcurrency < 1 || maxConcurrency > 100) {
-          setLimitError(true);
-          return;
-        }
-        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency });
+      const session = editing;
+      if (!session || session.model !== model) return;
+      const parsed = parseLimitDrafts[session.field](session.draft);
+      if (parsed === "invalid") return;
+      if (session.field === "maxConcurrency") {
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency: parsed });
+      } else if (session.field === "rpmLimit") {
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, rpmLimit: parsed });
       } else {
-        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, maxConcurrency: null });
+        await client.teacherKeys.modelUpsert({ provider: entry.provider, model, spendCapMonthly: parsed });
       }
-      setLimitError(false);
-      setEditingLimit(null);
-      setLimitDraft("");
+      cancelEdit();
     });
 
   const saveProviderLimit = () =>
@@ -573,61 +728,33 @@ function ProviderEditor({
               <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
                 <Truncate text={modelRow.model} kind="title" />
               </span>
-              {editingLimit === modelRow.model ? (
-                <span className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={limitDraft}
-                    onChange={(event) => setLimitDraft(event.target.value)}
-                    placeholder={t("settings_keys_concurrency_default")}
-                    aria-label={t("settings_keys_edit_concurrency")}
-                    className="w-20 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => saveLimit(modelRow.model)}
-                    aria-label={t("settings_keys_concurrency_save")}
-                    className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingLimit(null);
-                      setLimitDraft("");
-                      setLimitError(false);
-                    }}
-                    aria-label={t("settings_keys_cancel")}
-                    className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
-                  >
-                    ✕
-                  </button>
-                  {limitError ? (
-                    <span role="alert" className="text-[11px] text-flag">
-                      {t("settings_keys_limit_invalid")}
-                    </span>
-                  ) : null}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingLimit(modelRow.model);
-                    setLimitDraft(modelRow.maxConcurrency === null ? "" : String(modelRow.maxConcurrency));
-                    setLimitError(false);
-                  }}
-                  aria-label={`${t("settings_keys_edit_concurrency")} ${modelRow.model}`}
-                  title={t("settings_keys_edit_concurrency")}
-                  className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
-                >
-                  {modelRow.maxConcurrency === null
-                    ? t("settings_keys_concurrency_default")
-                    : t("settings_keys_concurrency", { n: modelRow.maxConcurrency })}
-                </button>
-              )}
+              <LegLimitChip
+                model={modelRow.model}
+                field="maxConcurrency"
+                current={modelRow.maxConcurrency}
+                editing={editing}
+                onEdit={setEditing}
+                onSave={saveEdit}
+                onCancel={cancelEdit}
+              />
+              <LegLimitChip
+                model={modelRow.model}
+                field="rpmLimit"
+                current={modelRow.rpmLimit}
+                editing={editing}
+                onEdit={setEditing}
+                onSave={saveEdit}
+                onCancel={cancelEdit}
+              />
+              <LegLimitChip
+                model={modelRow.model}
+                field="spendCapMonthly"
+                current={modelRow.spendCapMonthly}
+                editing={editing}
+                onEdit={setEditing}
+                onSave={saveEdit}
+                onCancel={cancelEdit}
+              />
               <button
                 type="button"
                 onClick={() => removeModel(modelRow.model)}
@@ -803,6 +930,14 @@ function ProviderEditor({
               : t("settings_keys_quota", { n: entry.monthlyQuotaUsd })}
           </button>
         )}
+        <QuotaWindowPicker
+          value={entry.quotaWindow}
+          onChange={(window) =>
+            run(async () => {
+              await client.teacherKeys.upsert({ provider: entry.provider, quotaWindow: window });
+            })
+          }
+        />
         <span className="text-[11px] text-ink-faint">
           {t("settings_keys_month_usage", {
             cost: entry.monthCostUsd.toFixed(2),

@@ -119,6 +119,7 @@ describe("HTTP contract union properties", () => {
       last4: "1234",
       maxConcurrency: null,
       monthlyQuotaUsd: null,
+      quotaWindow: "monthly",
       monthCostUsd: 0,
       monthTokens: 0,
       sortOrder: 0,

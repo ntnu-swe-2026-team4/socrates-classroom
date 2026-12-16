@@ -382,6 +382,8 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     maxConcurrency: 4,
     providerMaxConcurrency: null,
     priority: 0,
+    rpmLimit: null,
+    estimatedCostUsd: 0,
   };
 
   function errorEventOf(message: string): AssistantMessageEvent {
@@ -617,6 +619,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: 2,
         priority: 0,
         providerMaxConcurrency: null,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
       {
         provider: "openrouter",
@@ -625,6 +629,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: null,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
       {
         provider: "deepseek",
@@ -633,6 +639,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: 6,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ]);
   }, 60_000);
@@ -1308,6 +1316,8 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
         maxConcurrency: gatewayConfig.adminChain.maxConcurrency,
         providerMaxConcurrency: null,
         priority: 0,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ]);
   });
@@ -1386,5 +1396,234 @@ describe("AI-only production registry (F1 regression: YAML provider id vs create
     expect(decision.entry.provider).toBe("workers-ai");
     expect(decision.model).toBe("@cf/zai-org/glm-5.3");
     expect(fallback).toBeDefined();
+  });
+});
+
+describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
+  async function seedEnv(): Promise<void> {
+    const { applyD1Migrations } = await import("cloudflare:test");
+    await applyD1Migrations(env.DB, inject("d1Migrations"));
+    await run(env.DB, "DELETE FROM admin_keys");
+    await run(env.DB, "DELETE FROM users WHERE id = 'u_476'");
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_476', '窗老師', 'window476@example.com', 'x', 'zh', '2026-11-18T00:00:00.000Z')`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'enc', 'zzzz', 0, '2026-11-18T00:00:00.000Z')`,
+    );
+  }
+
+  async function seedAdminKey(
+    id: string,
+    options: { quota: number | null; window?: string; sort?: number; provider?: string },
+  ): Promise<void> {
+    await run(
+      env.DB,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, quota_window, zdr_status, zdr_verified_at)
+       VALUES ($id, $pid, 'enc', 'zzzz', $sort, '2026-11-18T00:00:00.000Z', $quota, $win, 'approved', strftime('%Y-%m-%d','now'))`,
+      {
+        id,
+        pid: options.provider ?? "openrouter",
+        sort: options.sort ?? 0,
+        quota: options.quota,
+        win: options.window ?? "monthly",
+      },
+    );
+  }
+
+  async function seedAdminModel(id: string, model: string, spendCap: number | null): Promise<void> {
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_models (admin_key_id, model, max_concurrency, spend_cap_monthly, sort_order, updated_at)
+       VALUES ($id, $model, NULL, $cap, 0, '2026-11-18T00:00:00.000Z')`,
+      { id, model, cap: spendCap },
+    );
+  }
+
+  async function seedUsage(
+    table: "admin_key_usage" | "teacher_key_usage",
+    owner: string,
+    model: string,
+    cost: number,
+    createdAt: string,
+  ): Promise<void> {
+    const column = table === "admin_key_usage" ? "admin_key_id" : "user_id";
+    const provider = "openrouter";
+    await run(
+      env.DB,
+      `INSERT INTO ${table} (${column}, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES ($owner, $pid, $model, 1, 1, 2, $cost, 0, $at)`,
+      { owner, pid: provider, model, cost, at: createdAt },
+    );
+  }
+
+  const adminMemberOf = async (model: string): Promise<unknown> => {
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    const members = await adminMembersOf(env);
+    return members.find((member) => member.model === model) ?? null;
+  };
+
+  const daysAgoIso = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+
+  it("rolling 7d window: settled spend inside the window skips the leg and the window slides it back in", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_roll", { quota: 0.1, window: "rolling7d" });
+    await seedAdminModel("ak_476_roll", "glm-4.6", null);
+
+    await seedUsage("admin_key_usage", "ak_476_roll", "glm-4.6", 0.11, daysAgoIso(1));
+    expect(await adminMemberOf("glm-4.6")).toBeNull();
+
+    await run(env.DB, "DELETE FROM admin_key_usage WHERE admin_key_id = 'ak_476_roll'");
+    await seedUsage("admin_key_usage", "ak_476_roll", "glm-4.6", 0.11, daysAgoIso(8));
+    expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_roll", rpmLimit: null });
+  });
+
+  it("weekly window: spend this ISO week skips the leg while last week's spend does not", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_week", { quota: 0.1, window: "weekly" });
+    await seedAdminModel("ak_476_week", "glm-4.6", null);
+
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, daysAgoIso(2));
+    expect(await adminMemberOf("glm-4.6")).toBeNull();
+
+    await run(env.DB, "DELETE FROM admin_key_usage WHERE admin_key_id = 'ak_476_week'");
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, daysAgoIso(10));
+    expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_week" });
+  });
+
+  it("in-flight reserves occupy quota headroom: concurrent legs cannot oversell past the window quota", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_res", { quota: 0.2 });
+    await seedAdminModel("ak_476_res", "glm-4.6", null);
+    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.05, daysAgoIso(0));
+    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.05, daysAgoIso(0));
+
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const member = must(
+      (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_res"),
+      "member",
+    );
+    expect(member.estimatedCostUsd).toBeCloseTo(0.05);
+
+    const stub = ledgerShard("admin:ak_476_res");
+    const leg = { provider: "openrouter", model: "glm-4.6", credential: "admin:ak_476_res" };
+    const first = await stub.reserve(
+      [
+        {
+          key: leg,
+          maxConcurrency: 4,
+          providerMaxConcurrency: null,
+          rpmLimit: null,
+          estimatedCostUsd: member.estimatedCostUsd,
+        },
+      ],
+      600_000,
+    );
+    const second = await stub.reserve(
+      [
+        {
+          key: leg,
+          maxConcurrency: 4,
+          providerMaxConcurrency: null,
+          rpmLimit: null,
+          estimatedCostUsd: member.estimatedCostUsd,
+        },
+      ],
+      600_000,
+    );
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+
+    expect(await adminMemberOf("glm-4.6")).toBeNull();
+
+    await stub.release(must(first, "first lease").lease);
+    expect(await adminMemberOf("glm-4.6")).not.toBeNull();
+
+    await stub.settle(must(second, "second lease").lease, "ok");
+    expect(await adminMemberOf("glm-4.6")).not.toBeNull();
+  }, 20_000);
+
+  it("per-leg rpm_limit is enforced by the ledger before contacting the provider; NULL stays unlimited", async () => {
+    await seedEnv();
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_models (user_id, provider_id, model, rpm_limit, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'z-ai/glm-5.3-flash', 2, 0, '2026-11-18T00:00:00.000Z')`,
+    );
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const member = must(
+      (await keyedMembersOf(env, "u_476")).find((entry) => entry.credential === "teacher:u_476"),
+      "teacher member",
+    );
+    expect(member.rpmLimit).toBe(2);
+
+    const stub = ledgerShard("teacher:u_476");
+    const leg = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:u_476" };
+    const capped = { key: leg, maxConcurrency: 100, providerMaxConcurrency: null, rpmLimit: 2, estimatedCostUsd: 0 };
+    const first = await stub.reserve([capped], 600_000);
+    const second = await stub.reserve([capped], 600_000);
+    const third = await stub.reserve([capped], 600_000);
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(third).toBeNull();
+
+    await stub.release(must(first, "first lease").lease);
+    expect(await stub.reserve([capped], 600_000)).toBeNull();
+
+    const unlimited = await stub.reserve([{ ...capped, rpmLimit: null }], 600_000);
+    expect(unlimited).not.toBeNull();
+  }, 20_000);
+
+  it("per-leg spend_cap_monthly filters only the capped leg; NULL legs keep flowing", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_cap", { quota: null });
+    await seedAdminModel("ak_476_cap", "glm-4.6", 0.05);
+    await seedAdminModel("ak_476_cap", "glm-5.3", null);
+    await seedUsage("admin_key_usage", "ak_476_cap", "glm-4.6", 0.05, daysAgoIso(0));
+    await seedUsage("admin_key_usage", "ak_476_cap", "glm-5.3", 0.05, daysAgoIso(0));
+
+    const members = await (async () => {
+      const { adminMembersOf } = await import("@socrates/gateway/credentials");
+      return await adminMembersOf(env);
+    })();
+    expect(members.map((member) => member.model)).toEqual(["glm-5.3"]);
+  });
+
+  it("teacher per-leg spend cap and rpm flow through keyedMembersOf", async () => {
+    await seedEnv();
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_models (user_id, provider_id, model, rpm_limit, spend_cap_monthly, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'glm-4.6', 5, 0.05, 0, '2026-11-18T00:00:00.000Z'),
+              ('u_476', 'openrouter', 'glm-5.3', NULL, NULL, 1, '2026-11-18T00:00:00.000Z')`,
+    );
+    await seedUsage("teacher_key_usage", "u_476", "glm-4.6", 0.05, daysAgoIso(0));
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const members = await keyedMembersOf(env, "u_476");
+    expect(members.map((member) => member.model)).toEqual(["glm-5.3"]);
+  });
+
+  it("reservesOf fails open to an empty report when the ledger shard is unreachable", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_open", { quota: 0.5 });
+    await seedAdminModel("ak_476_open", "glm-4.6", null);
+    const broken = {
+      getByName: () => ({
+        reserve: () => Promise.reject(new Error("ledger down")),
+        admit: () => Promise.reject(new Error("ledger down")),
+        reservesOf: () => Promise.reject(new Error("ledger down")),
+        release: async () => {},
+        settle: async () => {},
+      }),
+    };
+    const brokenEnv = scopedEnv({ DB: env.DB, RoutingLedger: broken, AI: fakeAi });
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    await expect(adminMembersOf(brokenEnv)).resolves.toMatchObject([
+      { credential: "admin:ak_476_open", estimatedCostUsd: 0 },
+    ]);
   });
 });

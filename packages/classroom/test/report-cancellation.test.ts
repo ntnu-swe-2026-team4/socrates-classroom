@@ -61,6 +61,8 @@ function controlledEndpoint(
         maxConcurrency: 1,
         providerMaxConcurrency: null,
         priority: 0,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ],
     keyOf: async () => "test-key",
@@ -70,6 +72,7 @@ function controlledEndpoint(
       getByName: () => ({
         reserve: async () => ({ index: 0, lease: "test-lease" }),
         admit: async () => [true],
+        reservesOf: async () => ({}),
         release: async () => {},
         settle: async (_lease, verdict) => {
           await settle();
