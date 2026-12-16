@@ -237,6 +237,141 @@ test("#791: pending current and historical topics refresh in place and stop poll
   expect(fetch).toHaveBeenCalledTimes(count);
 });
 
+test("#781: a new teacher chooses one task before editing and can reuse a topic from another class", async () => {
+  const teacher = { ...room, role: "teacher" };
+  const topic = { id: "old", classroomId: "other", title: "Ethics", statement: "Is it fair?", axes: [], prompts: [] };
+  const copy = { ...topic, id: "new", classroomId: "room" };
+  let saved = false;
+  mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") return Response.json([teacher, { ...teacher, id: "other", name: "Math" }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname === "/api/classrooms/other/topics") return Response.json([topic]);
+    if (url.pathname === "/api/classrooms/room/topics") return Response.json(saved ? [copy] : []);
+    if (url.pathname === "/api/topics/old/copy" && init?.method === "POST") {
+      saved = true;
+      return Response.json(copy, { status: 201 });
+    }
+  });
+  const add = await screen.findByRole("button", { name: /Add a topic/ });
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.getByRole("link", { name: "Members" }).getAttribute("href")).toContain("tab=members");
+  expect(screen.queryByText("Activity history")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Start activity" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Custom topic title" })).toBeNull();
+  fireEvent.click(add);
+  const title = screen.getByRole("textbox", { name: "Custom topic title" });
+  fireEvent.change(title, { target: { value: "A first draft" } });
+  expect(screen.queryByRole("combobox", { name: "Topics from another classroom" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: /Add a topic/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Add a topic/ }));
+  expect(screen.getByDisplayValue("A first draft")).toBe(screen.getByRole("textbox", { name: "Custom topic title" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  fireEvent.click(screen.getByRole("button", { name: /Copy an existing topic/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Topics from another classroom" }), {
+    target: { value: "other" },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Add to topics" }));
+  expect(await screen.findByRole("button", { name: /Ethics/ })).toBeTruthy();
+  expect(screen.getByRole("navigation")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Start activity" })).toBeTruthy();
+  expect(screen.getByText("Activity history")).toBeTruthy();
+});
+
+test("#781: teachers can skip setup and start with a system topic without copying it", async () => {
+  const topic = {
+    id: "system",
+    classroomId: null,
+    title: "Equal pay",
+    statement: "Is it fair?",
+    axes: [],
+    prompts: [],
+  };
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([topic]);
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /set up later/ }));
+  fireEvent.click(await screen.findByRole("link", { name: "Members" }));
+  await screen.findByRole("heading", { name: "Members" });
+  fireEvent.click(screen.getByRole("link", { name: "Topics" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Equal pay/ }));
+  expect(screen.getByRole("button", { name: "Start activity" }).hasAttribute("disabled")).toBe(false);
+});
+
+test("#781: a failed refresh after copying lets the teacher retry without adding a duplicate", async () => {
+  const teacher = { ...room, role: "teacher" };
+  const topic = { id: "old", classroomId: "other", title: "Ethics", statement: "Is it fair?", axes: [], prompts: [] };
+  const copy = { ...topic, id: "new", classroomId: "room" };
+  let copies = 0;
+  let offline = true;
+  mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") return Response.json([teacher, { ...teacher, id: "other", name: "Math" }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname === "/api/classrooms/other/topics") return Response.json([topic]);
+    if (url.pathname === "/api/classrooms/room/topics") {
+      if (!copies) return Response.json([]);
+      if (offline) return Response.json({ code: "internal" }, { status: 500 });
+      return Response.json([copy]);
+    }
+    if (url.pathname === "/api/topics/old/copy" && init?.method === "POST") {
+      copies++;
+      return Response.json(copy, { status: 201 });
+    }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Copy an existing topic/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Topics from another classroom" }), {
+    target: { value: "other" },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Add to topics" }));
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.queryByRole("button", { name: "Add to topics" })).toBeNull();
+  offline = false;
+  fireEvent.click(retry);
+  expect(await screen.findByRole("button", { name: /Ethics/ })).toBeTruthy();
+  expect(copies).toBe(1);
+});
+
+test("#781: teachers can retry an unavailable source classroom without losing their selection", async () => {
+  const teacher = { ...room, role: "teacher" };
+  let retried = false;
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([teacher, { ...teacher, id: "other", name: "Math" }]);
+    if (url.pathname === "/api/classrooms/other/topics") {
+      if (retried) return Response.json([]);
+      retried = true;
+      return Response.json({ code: "internal" }, { status: 500 });
+    }
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Copy an existing topic/ }));
+  const select = screen.getByRole("combobox", { name: "Topics from another classroom" });
+  fireEvent.change(select, { target: { value: "other" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("This classroom has no topics to copy yet.")).toBeTruthy();
+  expect(screen.getByDisplayValue("Math")).toBe(select);
+});
+
+test("#781: previous activities remain accessible even when the teacher has no saved topics", async () => {
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
+    if (url.pathname.endsWith("/activities")) {
+      return Response.json(
+        page([{ id: "a", mode: "test", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Past" }]),
+      );
+    }
+  });
+  expect(await screen.findByText("Past")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Start activity" })).toBeTruthy();
+});
+
 test("#791: teachers can preview translations and identify fallback without changing the classroom language", async () => {
   mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
