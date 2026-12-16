@@ -156,9 +156,11 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
+  const overview = teacher.page.getByRole("heading", { name: uiText("report_overview") });
+  await expect(overview).toBeVisible({ timeout: 30_000 });
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
-  await expect(teacher.page.getByText(uiText("report_overview"))).toBeVisible();
+  await expect(overview).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
