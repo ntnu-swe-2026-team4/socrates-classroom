@@ -10,6 +10,7 @@ import {
   GuestSoloStartInputSchema,
   IdentitySummarySchema,
   InviteInfoSchema,
+  JoinInfoSchema,
   JoinResultSchema,
   ParticipantKindSchema,
   PreferencesPatchSchema,
@@ -53,6 +54,20 @@ describe("withLifecycle", () => {
 });
 
 describe("JoinResultSchema", () => {
+  it("#569 accepts an empty preview and requires a classroom destination without a participant", () => {
+    const preview = { code: "abcdef", classroomName: "Class", topic: null };
+    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
+    const result = { kind: "classroom_only", user, classroomId: "c_1", activityId: null };
+    expect(JoinInfoSchema.parse(preview)).toEqual(preview);
+    expect(JoinResultSchema.parse(result)).toEqual(result);
+    expect(JoinResultSchema.safeParse({ kind: "classroom_only", user, activityId: null }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ ...result, participantId: "p_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ kind: "guest", activityId: null, participantId: "p_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ kind: "member", user, activityId: null, participantId: "p_1" }).success).toBe(
+      false,
+    );
+  });
+
   it("accepts each kind with exactly its legal fields", () => {
     const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
     expect(JoinResultSchema.parse({ kind: "member", user, activityId: "a_1", participantId: "p_1" })).toEqual({

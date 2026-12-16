@@ -1650,55 +1650,86 @@
             "type": "string"
           },
           "topic": {
-            "$ref": "#/components/schemas/Topic"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Topic"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": ["code", "classroomName", "topic"],
         "type": "object"
       },
       "JoinResult": {
-        "oneOf": [
+        "anyOf": [
           {
-            "additionalProperties": false,
-            "properties": {
-              "activityId": {
-                "type": "string"
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "activityId": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "member",
+                    "type": "string"
+                  },
+                  "participantId": {
+                    "type": "string"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                },
+                "required": ["kind", "user", "activityId", "participantId"],
+                "type": "object"
               },
-              "kind": {
-                "const": "member",
-                "type": "string"
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "activityId": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "guest",
+                    "type": "string"
+                  },
+                  "participantId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "activityId", "participantId"],
+                "type": "object"
               },
-              "participantId": {
-                "type": "string"
-              },
-              "user": {
-                "$ref": "#/components/schemas/User"
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "activityId": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "classroom_only",
+                    "type": "string"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                },
+                "required": ["kind", "user", "activityId"],
+                "type": "object"
               }
-            },
-            "required": ["kind", "user", "activityId", "participantId"],
-            "type": "object"
+            ]
           },
           {
             "additionalProperties": false,
             "properties": {
               "activityId": {
-                "type": "string"
+                "type": "null"
               },
-              "kind": {
-                "const": "guest",
-                "type": "string"
-              },
-              "participantId": {
-                "type": "string"
-              }
-            },
-            "required": ["kind", "activityId", "participantId"],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "activityId": {
+              "classroomId": {
                 "type": "string"
               },
               "kind": {
@@ -1709,7 +1740,7 @@
                 "$ref": "#/components/schemas/User"
               }
             },
-            "required": ["kind", "user", "activityId"],
+            "required": ["kind", "user", "classroomId", "activityId"],
             "type": "object"
           }
         ]
@@ -10477,7 +10508,7 @@
           }
         },
         "security": [],
-        "summary": "Join the current activity (member, guest, or classroom-only)",
+        "summary": "Join a classroom by code or enter its live activity as a guest",
         "tags": ["join"],
         "x-socrates-auth": "public"
       }
@@ -10504,7 +10535,7 @@
                 }
               }
             },
-            "description": "Classroom and current topic"
+            "description": "Classroom and its current topic, or null before the first live activity"
           },
           "default": {
             "content": {
