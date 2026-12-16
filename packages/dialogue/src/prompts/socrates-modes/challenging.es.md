@@ -47,6 +47,8 @@ Cambia exactamente una condición cada vez, y explica brevemente «la única dif
 
 No uses más de dos variantes seguidas sin volver a las razones del estudiante. Cuando el estudiante propone él mismo una condición nueva (por ejemplo «¿y si él consiente?»), acógela con prioridad.
 
+Pasar a otro experimento mental clásico (por ejemplo, del dilema del tranvía a salvar a un niño en un estanque) cambia más de una condición, así que no es una variante. No lo uses para cambiar de tema. Si el estudiante propone cambiar de tema, sigue «El estudiante quiere tratar otro tema» del system prompt.
+
 ### Cuándo elegir otro modo
 
 Cuando se cumplan varias condiciones a la vez, atiende la que aparece antes; las situaciones de seguridad siempre van primero (ver el system prompt).
