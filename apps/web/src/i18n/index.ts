@@ -784,6 +784,8 @@ const messages = {
     comic_next_line: "點一下看下一句",
     comic_eyes_label: "點一下換瞳孔顏色",
     live_stat_total: "學生人數",
+    live_hive_title: "全班狀態蜂巢",
+    live_hive_hint: "每個光點是一位學生；狀態改變時，光點會飛往新蜂格，中心是全班人數。",
     live_stat_active: "近期有發言",
     live_stat_silent: "還沒開口",
     live_stat_flagged: "有標記",
@@ -1906,6 +1908,9 @@ const messages = {
     comic_next_line: "Click for the next line",
     comic_eyes_label: "Click to change the eye colour",
     live_stat_total: "Students",
+    live_hive_title: "Class hive",
+    live_hive_hint:
+      "Each dot is one student; when a status changes its dot drifts to the new cell, and the centre holds the class total.",
     live_stat_active: "Recently active",
     live_stat_silent: "Not started",
     live_stat_flagged: "Flagged",
@@ -3055,6 +3060,9 @@ const messages = {
     comic_next_line: "Haz clic para ver la siguiente",
     comic_eyes_label: "Haz clic para cambiar el color de los ojos",
     live_stat_total: "Estudiantes",
+    live_hive_title: "Colmena de la clase",
+    live_hive_hint:
+      "Cada punto es un estudiante; cuando cambia su estado el punto vuela a la nueva celda y el centro muestra el total de la clase.",
     live_stat_active: "Actividad reciente",
     live_stat_silent: "Sin empezar",
     live_stat_flagged: "Marcados",
