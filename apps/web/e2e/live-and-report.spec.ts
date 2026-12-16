@@ -68,7 +68,7 @@ test("live board surfaces a sync-failure banner with retry and recovers (#777)",
 
 const STUDENT_NAME_ROW = "王小明";
 
-test("live board follows a student from silent to active to flagged to concluded", async ({
+test("live board follows a student from silent to active to flagged to concluded on the roster and the class hive", async ({
   browser,
   request,
   teacherApi,
@@ -82,7 +82,11 @@ test("live board follows a student from silent to active to flagged to concluded
   const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
 
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  await expect(teacher.page.getByRole("region", { name: uiText("live_hive_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
+
+  const hiveCell = (label: string, n: number) =>
+    teacher.page.getByRole("listitem", { name: `${label} ${n}`, exact: true });
 
   const student = await openStudentJoinedSession(
     browser,
@@ -98,10 +102,13 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
+  await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
   await expect(row).toContainText("1");
+  await expect(hiveCell(uiText("live_status_active"), 1)).toBeVisible();
+  await expect(hiveCell(uiText("live_status_silent"), 0)).toBeVisible();
 
   const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await composer.fill("我想用 python 寫個排序程式順便算人數。");
@@ -114,10 +121,12 @@ test("live board follows a student from silent to active to flagged to concluded
   await composer.fill("我說完了");
   await composer.press("Enter");
   await expect(row).toContainText(uiText("live_status_proposed"), { timeout: 30_000 });
+  await expect(hiveCell(uiText("live_status_proposed"), 1)).toBeVisible();
   const concludeButton = student.page.getByRole("button", { name: uiText("dlg_conclude") });
   await expect(concludeButton).toBeVisible({ timeout: 30_000 });
   await concludeButton.click();
   await expect(row).toContainText(uiText("live_status_concluded"), { timeout: 30_000 });
+  await expect(hiveCell(uiText("live_status_concluded"), 1)).toBeVisible();
   await expect(student.page.getByText(uiText("dlg_concluded"))).toBeVisible();
 
   await closeSessions([teacher, student]);
