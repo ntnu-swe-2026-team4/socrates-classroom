@@ -786,7 +786,8 @@ const messages = {
     live_stat_total: "學生人數",
     live_hive_title: "全班狀態蜂巢",
     live_wall_title: "蘇格拉底模式之牆",
-    live_wall_hint: "每位學生是一顆精華光球，落在教師最後宣告的蘇格拉底模式蜂格；中心是全班人數。",
+    live_wall_hint:
+      "每顆光點代表一位學生，位置依蘇格拉底在該段對話中最後宣告的模式而定。中央是全班人數，尚未宣告模式的學生列在下方。",
     live_wall_undeclared: "尚未宣告",
     live_mode_probing: "追問",
     live_mode_challenging: "懷疑",
@@ -1920,7 +1921,7 @@ const messages = {
     live_hive_title: "Class hive",
     live_wall_title: "Wall of Socratic modes",
     live_wall_hint:
-      "Every student is an essence orb resting in the cell of the last Socratic mode the teacher declared; the centre holds the class total.",
+      "Each dot represents a student. Its position shows the last mode Socrates declared in that conversation. The centre shows the class total. Students without a declared mode appear below.",
     live_wall_undeclared: "Undeclared",
     live_mode_probing: "Probing",
     live_mode_challenging: "Challenging",
@@ -3082,7 +3083,7 @@ const messages = {
     live_hive_title: "Colmena de la clase",
     live_wall_title: "Muro de modos socráticos",
     live_wall_hint:
-      "Cada estudiante es un orbe de esencia en la celda del último modo socrático declarado; el centro muestra el total de la clase.",
+      "Cada punto representa a un estudiante y muestra el último modo que Sócrates declaró en esa conversación. El centro indica el total de la clase. Quienes aún no tienen modo aparecen debajo.",
     live_wall_undeclared: "Sin declarar",
     live_mode_probing: "Sondear",
     live_mode_challenging: "Cuestionar",

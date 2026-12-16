@@ -111,3 +111,27 @@ test("guests are bees too, and an empty class renders all zero counts", () => {
   }
   expect(document.querySelectorAll("[data-hive-bee]").length).toBe(0);
 });
+
+test("each student keeps a separate hover target even when a cell fills or students are flagged", () => {
+  function bounds(id: string) {
+    const bee = beeOf(id);
+    const [x, y] = bee.style.transform.match(/-?[\d.]+(?=px)/g) ?? [];
+    const outer = bee.querySelector("circle");
+    if (!outer || !x || !y) throw new Error(`Missing bee geometry for ${id}`);
+    return {
+      x: Number(x),
+      y: Number(y),
+      radius: Number(outer.getAttribute("r")) + Number(outer.getAttribute("stroke-width")) / 2,
+    };
+  }
+  const { rerender } = render(<LiveHive snapshot={snapshot([])} />);
+  for (const count of [8, 218]) {
+    const students = Array.from({ length: count }, (_, i) =>
+      student(String(i).padStart(3, "0"), { flags: count === 8 ? [{ id: "f", type: "coding" }] : [] }),
+    );
+    rerender(<LiveHive snapshot={snapshot(students)} />);
+    const center = bounds("000");
+    const neighbor = bounds("001");
+    expect(center.radius + neighbor.radius).toBeLessThan(Math.hypot(center.x - neighbor.x, center.y - neighbor.y));
+  }
+});
