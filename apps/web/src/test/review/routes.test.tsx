@@ -1376,6 +1376,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     conclusionProposed: false,
     flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
     tone: index === 999 ? "confused" : null,
+    mode: null,
   }));
   vi.stubGlobal(
     "fetch",
@@ -1440,6 +1441,7 @@ function liveStudent(
     conclusionProposed,
     flags: [],
     tone: null,
+    mode: null,
   };
 }
 
@@ -1724,6 +1726,7 @@ test("#182: announces only new flags and hides the roster after permission is re
               conclusionProposed: false,
               flags: [{ id: flag, type: "coding" }],
               tone: null,
+              mode: null,
             },
           ],
         },

@@ -293,6 +293,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
             conclusionProposed: false,
             flags: [],
             tone: null,
+            mode: null,
           },
           {
             id: "p_m",
@@ -305,6 +306,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
             conclusionProposed: false,
             flags: [],
             tone: null,
+            mode: null,
           },
         ],
       });
