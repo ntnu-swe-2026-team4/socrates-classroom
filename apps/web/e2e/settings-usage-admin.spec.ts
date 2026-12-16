@@ -1,6 +1,16 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
-import { adminActions, createClassroom, createTopic, startActivity, usageTotals } from "./utils/api";
+import {
+  adminActions,
+  adminKeyProviderModels,
+  createAdminKey,
+  createClassroom,
+  createTopic,
+  deleteAdminKey,
+  startActivity,
+  upsertAdminKeyModel,
+  usageTotals,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -80,6 +90,48 @@ test("classrooms viewpoint preference is applied on the next visit (#649)", asyn
   await expect(teacher.page).toHaveURL(/view=teaching/);
   await expect(teacher.page.getByRole("button", { name: uiText("nav_setup") })).toBeVisible();
   await closeSession(teacher);
+});
+
+test("admin key editor exposes the quota window picker and per-leg limit chips (#476)", async ({
+  browser,
+  request,
+  adminApi,
+}) => {
+  const key = await createAdminKey(adminApi, {
+    provider: "openai",
+    key: uniqueName("sk-e2e-476-"),
+    quotaWindow: "weekly",
+  });
+  try {
+    const catalog = await adminKeyProviderModels(adminApi, "openai");
+    const model = catalog[0]?.id;
+    expect(model).toBeTruthy();
+    if (model === undefined) return;
+    await upsertAdminKeyModel(adminApi, key.id, { model });
+
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await admin.page.getByRole("button").filter({ hasText: "openai" }).first().click();
+    const picker = admin.page.getByRole("group", { name: uiText("settings_keys_quota_window") });
+    await expect(picker).toBeVisible({ timeout: 15_000 });
+    await expect(picker.getByRole("button", { name: uiText("settings_keys_window_weekly") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await picker.getByRole("button", { name: uiText("settings_keys_window_rolling7d") }).click();
+    await expect(picker.getByRole("button", { name: uiText("settings_keys_window_rolling7d") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      admin.page.getByRole("button", { name: `${uiText("settings_keys_rpm_edit")} ${model}` }),
+    ).toBeVisible();
+    await expect(
+      admin.page.getByRole("button", { name: `${uiText("settings_keys_spend_cap_edit")} ${model}` }),
+    ).toBeVisible();
+    await closeSession(admin);
+  } finally {
+    await deleteAdminKey(adminApi, key.id);
+  }
 });
 
 test("BYOK key form never hints at a sk- prefixed key (#660)", async ({ browser, request }) => {

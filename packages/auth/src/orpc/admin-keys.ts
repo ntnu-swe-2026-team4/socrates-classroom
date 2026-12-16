@@ -1,5 +1,12 @@
-import type { AdminKeyStatus, AdminProviderChain, AdminTeacherKeyStatus, ZdrVerification } from "@socrates/contract";
+import type {
+  AdminKeyStatus,
+  AdminProviderChain,
+  AdminTeacherKeyStatus,
+  QuotaWindowKind,
+  ZdrVerification,
+} from "@socrates/contract";
 import { attestationCutoff } from "@socrates/gateway/credentials";
+import { isQuotaWindowKind } from "@socrates/gateway/gateway/quota-window";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
@@ -16,6 +23,7 @@ interface AdminKeyRow {
   updated_at: string;
   max_concurrency: number | null;
   monthly_quota_usd: number | null;
+  quota_window: string;
   zdr_status: "unverified" | "approved";
   zdr_retention_source: string | null;
   zdr_verified_at: string | null;
@@ -25,7 +33,13 @@ interface ModelRow {
   admin_key_id: string;
   model: string;
   max_concurrency: number | null;
+  rpm_limit: number | null;
+  spend_cap_monthly: number | null;
   sort_order: number;
+}
+
+function quotaWindowOf(value: string): QuotaWindowKind {
+  return isQuotaWindowKind(value) ? value : "monthly";
 }
 
 export type DisableState =
@@ -53,7 +67,7 @@ function warnDisableCorruption(where: string, target: string): void {
 async function loadAdminKey(db: AuthPorts["db"], id: string): Promise<AdminKeyRow | null> {
   return await one<AdminKeyRow>(
     db,
-    "SELECT id, provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, zdr_status, zdr_retention_source, zdr_verified_at FROM admin_keys WHERE id = $id",
+    "SELECT id, provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, quota_window, zdr_status, zdr_retention_source, zdr_verified_at FROM admin_keys WHERE id = $id",
     { id },
   );
 }
@@ -80,7 +94,7 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
     ),
     all<ModelRow>(
       db,
-      "SELECT admin_key_id, model, max_concurrency, sort_order FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
+      "SELECT admin_key_id, model, max_concurrency, rpm_limit, spend_cap_monthly, sort_order FROM admin_key_models WHERE admin_key_id = $id ORDER BY sort_order",
       { id: row.id },
     ),
   ]);
@@ -90,6 +104,7 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
     last4: row.last4,
     maxConcurrency: row.max_concurrency,
     monthlyQuotaUsd: row.monthly_quota_usd,
+    quotaWindow: quotaWindowOf(row.quota_window),
     monthCostUsd: usage?.cost ?? 0,
     monthTokens: usage?.tokens ?? 0,
     sortOrder: row.sort_order,
@@ -98,6 +113,8 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
     models: members.map((modelRow) => ({
       model: modelRow.model,
       maxConcurrency: modelRow.max_concurrency,
+      rpmLimit: modelRow.rpm_limit,
+      spendCapMonthly: modelRow.spend_cap_monthly,
       sortOrder: modelRow.sort_order,
     })),
   };
@@ -118,11 +135,12 @@ export function registerAdminKeys(implementer: AuthImplementer) {
         disabled_by: string | null;
         disabled_at: string | null;
         monthly_quota_usd: number | null;
+        quota_window: string;
         updated_at: string;
       }>(
         ports.db,
         `SELECT k.user_id, u.name AS user_name, u.email AS user_email, k.provider_id, k.last4,
-                k.disabled_by, k.disabled_at, k.monthly_quota_usd, k.updated_at
+                k.disabled_by, k.disabled_at, k.monthly_quota_usd, k.quota_window, k.updated_at
          FROM teacher_keys k JOIN users u ON u.id = k.user_id
          ORDER BY u.name, k.provider_id`,
       );
@@ -157,6 +175,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
           last4: row.last4,
           ...disableFieldsOf(state),
           monthlyQuotaUsd: row.monthly_quota_usd,
+          quotaWindow: quotaWindowOf(row.quota_window),
           monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
           monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
           updatedAt: row.updated_at,
@@ -256,7 +275,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
     requireAdminOf(context);
     const keys = await all<AdminKeyRow>(
       ports.db,
-      "SELECT id, provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, zdr_status, zdr_retention_source, zdr_verified_at FROM admin_keys ORDER BY sort_order",
+      "SELECT id, provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, quota_window, zdr_status, zdr_retention_source, zdr_verified_at FROM admin_keys ORDER BY sort_order",
     );
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
     const usage = await all<{ admin_key_id: string; cost: number; tokens: number }>(
@@ -267,7 +286,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
     const usageById = new Map(usage.map((row) => [row.admin_key_id, row]));
     const members = await all<ModelRow>(
       ports.db,
-      "SELECT admin_key_id, model, max_concurrency, sort_order FROM admin_key_models ORDER BY sort_order",
+      "SELECT admin_key_id, model, max_concurrency, rpm_limit, spend_cap_monthly, sort_order FROM admin_key_models ORDER BY sort_order",
     );
     const byKey = new Map<string, ModelRow[]>();
     for (const modelRow of members) {
@@ -282,6 +301,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
       last4: row.last4,
       maxConcurrency: row.max_concurrency,
       monthlyQuotaUsd: row.monthly_quota_usd,
+      quotaWindow: quotaWindowOf(row.quota_window),
       monthCostUsd: usageById.get(row.id)?.cost ?? 0,
       monthTokens: usageById.get(row.id)?.tokens ?? 0,
       sortOrder: row.sort_order,
@@ -290,6 +310,8 @@ export function registerAdminKeys(implementer: AuthImplementer) {
       models: (byKey.get(row.id) ?? []).map((modelRow) => ({
         model: modelRow.model,
         maxConcurrency: modelRow.max_concurrency,
+        rpmLimit: modelRow.rpm_limit,
+        spendCapMonthly: modelRow.spend_cap_monthly,
         sortOrder: modelRow.sort_order,
       })),
     }));
@@ -317,8 +339,8 @@ export function registerAdminKeys(implementer: AuthImplementer) {
         ports.db,
         [
           {
-            sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd)
-                  SELECT $id, $pid, $enc, $last4, COALESCE((SELECT MAX(sort_order) FROM admin_keys), -1) + 1, $at, $maxConcurrency, $quota`,
+            sql: `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, quota_window)
+                  SELECT $id, $pid, $enc, $last4, COALESCE((SELECT MAX(sort_order) FROM admin_keys), -1) + 1, $at, $maxConcurrency, $quota, $window`,
             params: {
               id,
               pid: input.provider,
@@ -327,6 +349,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
               at: nowIso(),
               maxConcurrency: input.maxConcurrency ?? null,
               quota: input.monthlyQuotaUsd ?? null,
+              window: input.quotaWindow ?? "monthly",
             },
           },
         ],
@@ -339,6 +362,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
             last4: input.key.slice(-4),
             maxConcurrency: input.maxConcurrency ?? null,
             monthlyQuotaUsd: input.monthlyQuotaUsd ?? null,
+            quotaWindow: input.quotaWindow ?? "monthly",
           },
         },
       );
@@ -390,10 +414,12 @@ export function registerAdminKeys(implementer: AuthImplementer) {
       input.key === undefined ? null : { enc: await encryptKey(ports.llm, input.key), last4: input.key.slice(-4) };
     const maxConcurrency = patched(input.maxConcurrency, target.max_concurrency);
     const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, target.monthly_quota_usd);
+    const quotaWindow = input.quotaWindow ?? target.quota_window;
     const assignments = [
       ...(keyPatch ? ["key_enc = $enc", "last4 = $last4"] : []),
       "max_concurrency = $maxConcurrency",
       "monthly_quota_usd = $quota",
+      "quota_window = $window",
       "updated_at = $at",
     ];
     await batchWithAdminAction(
@@ -406,6 +432,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
             last4: keyPatch?.last4,
             maxConcurrency,
             quota: monthlyQuotaUsd,
+            window: quotaWindow,
             at: nowIso(),
             id: target.id,
           },
@@ -420,12 +447,14 @@ export function registerAdminKeys(implementer: AuthImplementer) {
           last4: target.last4,
           maxConcurrency: target.max_concurrency,
           monthlyQuotaUsd: target.monthly_quota_usd,
+          quotaWindow: quotaWindowOf(target.quota_window),
         },
         after: {
           provider: target.provider_id,
           last4: keyPatch?.last4 ?? target.last4,
           maxConcurrency,
           monthlyQuotaUsd,
+          quotaWindow: quotaWindowOf(quotaWindow),
         },
       },
     );
@@ -499,37 +528,52 @@ export function registerAdminKeys(implementer: AuthImplementer) {
     const def = keyableProvider(key.provider_id);
     if (!def) fail(422, "byok_provider_invalid");
     if (!def.getModels().some((model) => model.id === input.model)) fail(422, "byok_provider_invalid");
-    const existing = await one<{ max_concurrency: number | null }>(
+    const existing = await one<{
+      max_concurrency: number | null;
+      rpm_limit: number | null;
+      spend_cap_monthly: number | null;
+    }>(
       ports.db,
-      "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
+      "SELECT max_concurrency, rpm_limit, spend_cap_monthly FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
       { id: key.id, model: input.model },
     );
     if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
     const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
+    const rpmLimit = patched(input.rpmLimit, existing?.rpm_limit ?? null);
+    const spendCapMonthly = patched(input.spendCapMonthly, existing?.spend_cap_monthly ?? null);
     const write = existing
       ? {
-          sql: "UPDATE admin_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE admin_key_id = $id AND model = $model",
-          params: { id: key.id, model: input.model, maxConcurrency, at: nowIso() },
+          sql: "UPDATE admin_key_models SET max_concurrency = $maxConcurrency, rpm_limit = $rpmLimit, spend_cap_monthly = $spendCapMonthly, updated_at = $at WHERE admin_key_id = $id AND model = $model",
+          params: { id: key.id, model: input.model, maxConcurrency, rpmLimit, spendCapMonthly, at: nowIso() },
         }
       : {
-          sql: `INSERT INTO admin_key_models (admin_key_id, model, max_concurrency, sort_order, updated_at)
-                SELECT $id, $model, $maxConcurrency, COALESCE(
+          sql: `INSERT INTO admin_key_models (admin_key_id, model, max_concurrency, rpm_limit, spend_cap_monthly, sort_order, updated_at)
+                SELECT $id, $model, $maxConcurrency, $rpmLimit, $spendCapMonthly, COALESCE(
                   (SELECT MAX(sort_order) FROM admin_key_models WHERE admin_key_id = $id
                 ), -1) + 1, $at`,
-          params: { id: key.id, model: input.model, maxConcurrency, at: nowIso() },
+          params: { id: key.id, model: input.model, maxConcurrency, rpmLimit, spendCapMonthly, at: nowIso() },
         };
     await batchWithAdminAction(ports.db, [write], {
       actorId: actor.id,
       action: "admin_key_model.upsert",
       target: `admin_key:${key.id}`,
-      before: existing ? { model: input.model, maxConcurrency: existing.max_concurrency } : null,
-      after: { model: input.model, maxConcurrency },
+      before: existing
+        ? {
+            model: input.model,
+            maxConcurrency: existing.max_concurrency,
+            rpmLimit: existing.rpm_limit,
+            spendCapMonthly: existing.spend_cap_monthly,
+          }
+        : null,
+      after: { model: input.model, maxConcurrency, rpmLimit, spendCapMonthly },
     });
     return {
       id: key.id,
       provider: key.provider_id,
       model: input.model,
       maxConcurrency,
+      rpmLimit,
+      spendCapMonthly,
     };
   });
 
