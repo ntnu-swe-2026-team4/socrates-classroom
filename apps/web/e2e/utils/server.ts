@@ -1,4 +1,11 @@
-import { DevAccountsSchema, PreferencesSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
+import {
+  DevAccountsSchema,
+  LANG_OF_LOCALE,
+  PreferencesSchema,
+  type DevAccount,
+  type DevAccountClassroom,
+  type Locale,
+} from "@socrates/contract";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { joinByCode } from "./api";
 import { goto, sleep } from "./navigate";
@@ -109,7 +116,7 @@ export interface Session {
 }
 
 export interface SessionOptions {
-  locale?: string;
+  locale?: Locale;
   tour?: boolean;
   localStorage?: Record<string, string>;
   preferences?: Record<string, unknown>;
@@ -122,9 +129,10 @@ export async function openSessionFor(
   path: string,
   options: SessionOptions = {},
 ): Promise<Session> {
+  const locale = options.locale ?? "zh-TW";
   const context = await browser.newContext({
     baseURL: BASE_URL,
-    locale: options.locale ?? "zh-TW",
+    locale,
     timezoneId: "Asia/Taipei",
   });
   if (options.initScript) await context.addInitScript(options.initScript);
@@ -135,7 +143,7 @@ export async function openSessionFor(
     }, seeded);
   }
   await loginAsFixture(context.request, account.email);
-  const lang = options.locale === "en" ? "en" : options.locale === "es" ? "es" : "zh";
+  const lang = LANG_OF_LOCALE[locale];
   const normalized = await context.request.patch("/api/me", { data: { lang } });
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
@@ -170,12 +178,7 @@ export async function openSessionAsEmail(
   request: APIRequestContext,
   email: string,
   path: string,
-  options: {
-    locale?: string;
-    tour?: boolean;
-    localStorage?: Record<string, string>;
-    preferences?: Record<string, unknown>;
-  } = {},
+  options: SessionOptions = {},
 ): Promise<Session> {
   const list = await fixtureAccounts(request);
   const account = list.find((entry) => entry.email === email);

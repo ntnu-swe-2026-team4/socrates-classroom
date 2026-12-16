@@ -4,8 +4,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { StartChat } from "@/components/StartChat";
+import ja from "../../messages/ja.json";
+import zh from "../../messages/zh-TW.json";
 import { localeSnapshot, setLocale, type Locale } from "@/i18n";
 import { adoptAccountLocale, resetAccountLocaleAdoption, useChooseLocale } from "@/lib/profile";
+
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-router")>()),
+  useNavigate: () => vi.fn(),
+  useRouter: () => ({}),
+}));
 
 const signedIn = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
 const profileWith = (lang: string) => ({ name: "Teacher", email: "t@example.com", lang, avatar: null });
@@ -58,6 +67,25 @@ test("choosing a language while signed out only changes this browser", async () 
   expect(localeSnapshot()).toBe("en");
   await Promise.resolve();
   expect(patches).toEqual([]);
+});
+
+test("switching language preserves an unsent message in the mounted chat composer", () => {
+  render(
+    wrap(
+      <>
+        <Chooser locale="ja" />
+        <StartChat userId="u1" />
+      </>,
+    ),
+  );
+  const editor = screen.getByRole("textbox", { name: zh.chat_start_placeholder });
+  const draft = "Is disagreement useful?";
+  fireEvent.change(editor, { target: { value: draft } });
+  fireEvent.click(screen.getByRole("button", { name: "ja" }));
+  expect(screen.getByRole("textbox", { name: ja.chat_start_placeholder })).toBe(editor);
+  expect(editor).toHaveProperty("value", draft);
+  expect(document.documentElement.lang).toBe("ja");
+  expect(screen.getByRole("button", { name: ja.common_send })).toBeTruthy();
 });
 
 test("choosing a language while signed in saves it to the account, in the order chosen", async () => {

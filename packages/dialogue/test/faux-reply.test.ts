@@ -23,6 +23,16 @@ function withoutTimestamp<T extends object>(message: T): T {
 }
 
 describe("fauxSocraticReply", () => {
+  it.each([
+    ["ja", "正義とは？", "直感ではどう判断しますか？その理由は何ですか？"],
+    ["es", "¿Qué es la justicia?", "¿Cuál es tu primera impresión y por qué?"],
+  ] as const)("uses the requested %s language for mock dialogue", async (lang, question, expected) => {
+    const reply = await fauxSocraticReply(() => lang, contextOf([userMessage(question)]));
+    expect(reply.content).toContainEqual(
+      expect.objectContaining({ type: "text", text: expect.stringContaining(expected) }),
+    );
+  });
+
   it("answers in the language the dialogue core resolved, not by sniffing the prompt", async () => {
     const context = contextOf([systemMessage("totally different preamble"), userMessage("What is justice?")]);
     const english = await fauxSocraticReply(async (): Promise<Lang> => "en", context);
