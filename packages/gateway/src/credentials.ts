@@ -1,6 +1,7 @@
-import { all } from "@socrates/lib/d1";
+import { all, one } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
 import { quotaWindowKindOf, quotaWindowOf } from "./gateway/quota-window";
+import type { LlmTrafficClass } from "./endpoint/contract";
 import type { QuotaWindowKind } from "@socrates/contract";
 import type { LlmEnv } from "./env";
 
@@ -78,32 +79,28 @@ interface TeacherMemberRow {
   avg_cost: number | null;
 }
 
-export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
-  const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
-  if (!teacherId) return [];
-  const credential = `teacher:${teacherId}`;
-  const monthStart = quotaWindowOf("monthly").start;
-  const [rows, reserves] = await Promise.all([
-    all<TeacherMemberRow>(
-      env.DB,
-      `SELECT m.provider_id, m.model, m.max_concurrency, m.rpm_limit, m.spend_cap_monthly,
-              k.max_concurrency AS provider_max_concurrency,
-              (SELECT COALESCE(SUM(cost_usd), 0) FROM teacher_key_usage u
-               WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
-                 AND u.created_at >= $monthStart) AS leg_month_spend,
-              (SELECT AVG(cost_usd) FROM (
-                 SELECT cost_usd FROM teacher_key_usage u
-                 WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
-                 ORDER BY created_at DESC LIMIT 20
-               ) recent) AS avg_cost
-       FROM teacher_key_models m
-       JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
-       WHERE m.user_id = $uid AND k.disabled_at IS NULL
-       ORDER BY k.sort_order, m.sort_order`,
-      { uid: teacherId, monthStart },
-    ),
-    reservesOf(env, credential),
-  ]);
+const teacherMembersSql = `
+  SELECT m.provider_id, m.model, m.max_concurrency, m.rpm_limit, m.spend_cap_monthly,
+         k.max_concurrency AS provider_max_concurrency,
+         (SELECT COALESCE(SUM(cost_usd), 0) FROM teacher_key_usage u
+          WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+            AND u.created_at >= $monthStart) AS leg_month_spend,
+         (SELECT AVG(cost_usd) FROM (
+            SELECT cost_usd FROM teacher_key_usage u
+            WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+            ORDER BY created_at DESC LIMIT 20
+          ) recent) AS avg_cost
+  FROM teacher_key_models m
+  JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
+  WHERE m.user_id = $uid AND k.disabled_at IS NULL
+  ORDER BY k.sort_order, m.sort_order`;
+
+function teacherMembersFromRows(
+  rows: TeacherMemberRow[],
+  credential: string,
+  fallbackConcurrency: number,
+  reserves: Record<string, number>,
+): KeyedMember[] {
   return rows
     .map((row) => ({
       row,
@@ -127,6 +124,69 @@ export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): P
         ? {}
         : { legHeadroomUsd: Math.max(0, row.spend_cap_monthly - row.leg_month_spend) }),
     }));
+}
+
+export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
+  const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
+  if (!teacherId) return [];
+  const credential = `teacher:${teacherId}`;
+  const monthStart = quotaWindowOf("monthly").start;
+  const [rows, reserves] = await Promise.all([
+    all<TeacherMemberRow>(env.DB, teacherMembersSql, { uid: teacherId, monthStart }),
+    reservesOf(env, credential),
+  ]);
+  return teacherMembersFromRows(rows, credential, fallbackConcurrency, reserves);
+}
+
+interface BindingRow {
+  group_id: string;
+}
+
+const boundMembersSql = `
+  SELECT m.provider_id, m.model, m.max_concurrency, m.rpm_limit, m.spend_cap_monthly,
+         k.max_concurrency AS provider_max_concurrency,
+         (SELECT COALESCE(SUM(cost_usd), 0) FROM teacher_key_usage u
+          WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+            AND u.created_at >= $monthStart) AS leg_month_spend,
+         (SELECT AVG(cost_usd) FROM (
+            SELECT cost_usd FROM teacher_key_usage u
+            WHERE u.user_id = m.user_id AND u.provider_id = m.provider_id AND u.model = m.model
+            ORDER BY created_at DESC LIMIT 20
+          ) recent) AS avg_cost
+  FROM teacher_group_members g
+  JOIN teacher_key_models m ON m.user_id = $uid AND m.provider_id = g.provider_id AND m.model = g.model
+  JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
+  WHERE g.group_id = $gid AND k.disabled_at IS NULL
+  ORDER BY g.sort_order, m.provider_id, m.model`;
+
+export async function boundGroupMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[] | null> {
+  const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
+  if (!teacherId) return null;
+  const binding = await one<BindingRow>(
+    env.DB,
+    "SELECT group_id FROM teacher_group_bindings WHERE user_id = $uid AND traffic_class = $tc",
+    { uid: teacherId, tc: trafficClass },
+  );
+  if (!binding) return null;
+  const credential = `teacher:${teacherId}`;
+  const monthStart = quotaWindowOf("monthly").start;
+  const [rows, reserves] = await Promise.all([
+    all<TeacherMemberRow>(env.DB, boundMembersSql, { uid: teacherId, gid: binding.group_id, monthStart }),
+    reservesOf(env, credential),
+  ]);
+  return teacherMembersFromRows(rows, credential, fallbackConcurrency, reserves);
+}
+
+export async function teacherChainMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return (await boundGroupMembersOf(env, teacherId, trafficClass)) ?? (await teacherMembersOf(env, teacherId));
 }
 
 interface AdminMemberRow {
@@ -252,6 +312,10 @@ export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   return members;
 }
 
-export async function keyedMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
-  return [...(await teacherMembersOf(env, teacherId)), ...(await adminMembersOf(env))];
+export async function keyedMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return [...(await teacherChainMembersOf(env, teacherId, trafficClass)), ...(await adminMembersOf(env))];
 }
