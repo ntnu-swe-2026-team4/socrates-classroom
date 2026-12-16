@@ -78,6 +78,7 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
     conclusionProposed: false,
     flags: [],
     tone: null,
+    mode: null,
   });
   const memberParticipantId = await participantIdOf(activityId, student.cookie);
   expect(students).toContainEqual({
@@ -91,6 +92,7 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
     conclusionProposed: false,
     flags: [],
     tone: null,
+    mode: null,
   });
 });
 

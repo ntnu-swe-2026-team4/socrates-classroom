@@ -1,5 +1,14 @@
+import type { SocraticMode, StudentLive } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
-import { BYOK_WARNING_RATIO, byokQuotaOf, byokQuotaRowOf, type ByokQuotaRow } from "../src/services/activity-live";
+import {
+  BYOK_WARNING_RATIO,
+  byokQuotaOf,
+  byokQuotaRowOf,
+  type ByokQuotaRow,
+  liveAggregateOf,
+  studentLiveStatusOf,
+  type EventRow,
+} from "../src/services/activity-live";
 
 const row = (provider: string, monthlyQuotaUsd: number | null, monthSpend: number): ByokQuotaRow => ({
   provider,
@@ -65,5 +74,93 @@ describe("byokQuotaRowOf", () => {
     expect(byokQuotaRowOf({ ...spend, quota_window: "weekly" })).toEqual(row("glm", 100, 20));
     expect(byokQuotaRowOf({ ...spend, quota_window: "rolling7d" })).toEqual(row("glm", 100, 30));
     expect(byokQuotaRowOf({ ...spend, quota_window: "unknown" })).toEqual(row("glm", 100, 10));
+
+const NOW = 1_800_000_000_000;
+
+function modeEventRow(entryId: number, mode: SocraticMode): EventRow {
+  return {
+    participant_id: "p1",
+    entry_id: entryId,
+    kind: "mode",
+    role: null,
+    emotion: null,
+    violation_type: null,
+    mode,
+    occurred_at: NOW,
+  };
+}
+
+function userRow(entryId: number): EventRow {
+  return {
+    participant_id: "p1",
+    entry_id: entryId,
+    kind: "message",
+    role: "user",
+    emotion: null,
+    violation_type: null,
+    mode: null,
+    occurred_at: NOW,
+  };
+}
+
+function concludedRow(entryId: number): EventRow {
+  return {
+    participant_id: "p1",
+    entry_id: entryId,
+    kind: "concluded",
+    role: null,
+    emotion: null,
+    violation_type: null,
+    mode: null,
+    occurred_at: NOW,
+  };
+}
+
+describe("liveAggregateOf mode derivation", () => {
+  it("returns null mode before any mode event", () => {
+    const aggregate = liveAggregateOf([]);
+    expect(aggregate.mode).toBeNull();
+  });
+
+  it("derives the mode from the latest mode event by entry id", () => {
+    const events = [
+      modeEventRow(2, "probing"),
+      userRow(3),
+      modeEventRow(5, "challenging"),
+      modeEventRow(9, "summarizing"),
+    ];
+    expect(liveAggregateOf(events).mode).toBe("summarizing");
+  });
+
+  it("keeps the earlier mode when later events carry no mode", () => {
+    const events = [modeEventRow(2, "confirming"), concludedRow(8)];
+    expect(liveAggregateOf(events).mode).toBe("confirming");
+  });
+
+  it("status stays derived from the same aggregates the roster uses", () => {
+    expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
+    const aggregate = liveAggregateOf([modeEventRow(2, "thinking")]);
+    expect(aggregate.rounds).toBe(0);
+    const status = studentLiveStatusOf(aggregate.rounds, aggregate.lastActiveAt, aggregate.concludedAt, NOW);
+    expect(status).toBe("not_started");
+  });
+});
+
+describe("StudentLive shape", () => {
+  it("carries mode alongside the existing fields", () => {
+    const student: StudentLive = {
+      id: "p1",
+      name: "王小明",
+      kind: "member",
+      status: "active",
+      rounds: 2,
+      lastActiveAt: new Date(NOW).toISOString(),
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: null,
+      tone: null,
+      mode: "thinking",
+    };
+    expect(student.mode).toBe("thinking");
   });
 });
