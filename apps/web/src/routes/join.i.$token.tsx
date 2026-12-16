@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { api, ApiError } from "@/api";
+import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { classroomsScopeOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
@@ -27,7 +27,11 @@ function ClassroomInvitation({ token }: { token: string }) {
   const [name, setName] = useState("");
   const [tos, setTos] = useState(false);
   const join = useMutation({
-    mutationFn: () => api.classroom.acceptInvite(token, { name: name.trim() || undefined, tosAccepted: tos }),
+    mutationFn: () =>
+      client.classroomInvites.join({ token, name: name.trim() || undefined, tosAccepted: tos }).then((joined) => {
+        if (joined.activityId) persistActivityId(joined.activityId);
+        return joined;
+      }),
   });
   const needsName = me.isSuccess && me.data === null;
   const next = `/join/i/${token}`;

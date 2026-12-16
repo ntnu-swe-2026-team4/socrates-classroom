@@ -1,7 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import type { ClassroomEvent, ClassroomEventResource } from "@socrates/contract";
-import { PRINCIPAL_HEADER, parsePrincipal } from "@socrates/lib";
-import type { ClassroomEnv, ClassroomEventsPublisher } from "./env";
+import { fail, PRINCIPAL_HEADER, parsePrincipal, principalRequest, type Principal } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
+import { classroomAccess } from "./services/members";
+import type { ClassroomEnv, ClassroomEventsNamespace, ClassroomEventsPublisher } from "./env";
 
 interface ConnectionIdentity {
   userId: string;
@@ -68,6 +70,26 @@ export class ClassroomEvents extends DurableObject<ClassroomEnv> {
   webSocketMessage(socket: WebSocket): void {
     socket.close(1008, "Classroom events are server-to-client");
   }
+}
+
+export async function classroomEventsUpgrade(
+  ports: { db: Db; classroomEvents: ClassroomEventsNamespace },
+  classroomId: string,
+  user: { id: string; emailVerified: boolean },
+  session: { version: number; expiresAt: number },
+  request: Request,
+): Promise<Response> {
+  if (!user.emailVerified) fail(403, "email_unverified");
+  const { classroom } = await classroomAccess(ports.db, classroomId, user);
+  const principal: Principal = {
+    kind: "member",
+    userId: user.id,
+    version: session.version,
+    expiresAt: session.expiresAt,
+    grantedFor: classroom.id,
+    maySubmit: false,
+  };
+  return ports.classroomEvents.getByName(classroom.id).fetch(principalRequest(request, principal));
 }
 
 export async function publishClassroom(

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { identitiesOptions } from "@/api/queries";
 import { Button, Card, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -22,7 +22,7 @@ export function PasswordCard() {
     setBusy(true);
     setError(null);
     try {
-      await api.changePassword({ currentPassword, newPassword });
+      await client.me.password({ currentPassword, newPassword });
       setCurrentPassword("");
       setNewPassword("");
       setChanged(true);

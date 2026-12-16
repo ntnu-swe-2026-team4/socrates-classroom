@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, useState } from "react";
+import { Component, Suspense, lazy, useRef, useState, type ReactNode } from "react";
 import { classroomsScopeOptions, termHistoryOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
@@ -24,9 +24,9 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { api, type User } from "@/api";
+import { client, logout as sessionLogout, type User } from "@/api";
 import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
-import { SESSION_SIGNAL_KEY } from "@/api/http";
+import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import {
@@ -62,6 +62,18 @@ const ChangelogDialog = lazy(() =>
   import("@/components/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
 );
 
+export class LazyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state: { failed: boolean } = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export function ChangelogHost({ userId, tourActive }: { userId: string; tourActive: boolean }) {
   const state = useChangelogModal(userId, tourActive);
   return (
@@ -74,15 +86,17 @@ export function ChangelogHost({ userId, tourActive }: { userId: string; tourActi
         }}
       />
       {state.open && (
-        <Suspense fallback={null}>
-          <ChangelogDialog
-            key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
-            mode={state.mode}
-            releases={state.releases}
-            hasMoreHistory={state.hasMoreHistory}
-            onClose={() => dismissChangelog(userId)}
-          />
-        </Suspense>
+        <LazyBoundary>
+          <Suspense fallback={null}>
+            <ChangelogDialog
+              key={`${state.mode}-${state.releases.map((release) => release.version).join(",")}`}
+              mode={state.mode}
+              releases={state.releases}
+              hasMoreHistory={state.hasMoreHistory}
+              onClose={() => dismissChangelog(userId)}
+            />
+          </Suspense>
+        </LazyBoundary>
       )}
     </>
   );
@@ -150,7 +164,7 @@ function useSessionSync() {
     if (before === undefined) return;
     checking.current = true;
     try {
-      const now = await api.me();
+      const now = await client.me.get();
       if ((now?.id ?? null) !== (before?.id ?? null)) {
         window.location.reload();
         return;
@@ -234,7 +248,7 @@ function VerifyGate() {
   const [resent, setResent] = useState(false);
   const [failed, setFailed] = useState(false);
   const resend = useMutation({
-    mutationFn: () => api.resendEmailVerification(),
+    mutationFn: () => client.auth.emailVerifyResend(),
     onSuccess: () => {
       setFailed(false);
       setResent(true);
@@ -242,7 +256,7 @@ function VerifyGate() {
     onError: () => setFailed(true),
   });
   const logout = useMutation({
-    mutationFn: () => api.logout(),
+    mutationFn: () => sessionLogout(),
     onSuccess: async () => {
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, null);
@@ -297,7 +311,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const profile = useProfile(me.data);
   const accountProfile = useQuery({ ...profileQueryOptions, enabled: Boolean(me.data) });
   const logout = useMutation({
-    mutationFn: () => api.logout(),
+    mutationFn: () => sessionLogout(),
     onSuccess: async () => {
       account.close();
       queryClient.clear();
@@ -450,7 +464,6 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           }}
           aria-haspopup="dialog"
           aria-expanded={account.open}
-          aria-label={t("account_title")}
           data-tour="account"
           className={cn(
             "flex w-full shrink-0 cursor-pointer flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
@@ -458,9 +471,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           )}
         >
           {profile.image ? (
-            <ProfileAvatar profile={profile} className="size-8 rounded-none" />
+            <ProfileAvatar profile={profile} className="size-8 rounded-none" aria-hidden />
           ) : (
             <Initial
+              aria-hidden
               name={profile.name}
               className={cn(
                 "size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid",
@@ -527,9 +541,11 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             </main>
           </div>
 
-          <Suspense fallback={null}>
-            <SocratesCompanion />
-          </Suspense>
+          <LazyBoundary>
+            <Suspense fallback={null}>
+              <SocratesCompanion />
+            </Suspense>
+          </LazyBoundary>
 
           {touring && me.data && (
             <OnboardingTour

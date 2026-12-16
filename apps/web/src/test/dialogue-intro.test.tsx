@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { clientFrames, entryFixture, helloFrame, viewFrame } from "./helpers";
+import { clientFrames, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
 import { dictionaries, locales, setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
 
@@ -90,7 +90,7 @@ function stubBrowserApis() {
 function mount(path: string, handler: (pathname: string) => Response) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => handler(new URL(String(input), "http://localhost").pathname)),
+    vi.fn(async (input: RequestInfo | URL) => handler(fetchPath(input))),
   );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({

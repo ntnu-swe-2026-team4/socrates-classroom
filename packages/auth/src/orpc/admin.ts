@@ -1,0 +1,242 @@
+import {
+  StoredAdminJsonCodec,
+  type AdminAction,
+  type AdminOverview,
+  type AdminSettings,
+  type AdminUser,
+} from "@socrates/contract";
+import {
+  all,
+  batchWithAdminAction,
+  fail,
+  hashPassword,
+  newId,
+  nowIso,
+  one,
+  uniqueViolationColumns,
+  type Db,
+} from "@socrates/lib";
+import { requireAdminOf, type AuthImplementer } from "./ports";
+
+interface AdminUserRow {
+  id: string;
+  name: string;
+  email: string | null;
+  is_admin: number;
+  disabled_at: string | null;
+  created_at: string;
+}
+
+interface AdminActionRow {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  target: string;
+  before_json: string | null;
+  after_json: string | null;
+  created_at: string;
+}
+
+function safeJsonParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+function toAdminAction(row: AdminActionRow): AdminAction {
+  const parse = (raw: string | null): unknown => {
+    if (raw === null) return null;
+    try {
+      const parsed = StoredAdminJsonCodec.safeParse(safeJsonParse(raw));
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    id: row.id,
+    actorId: row.actor_id,
+    action: row.action,
+    target: row.target,
+    before: parse(row.before_json),
+    after: parse(row.after_json),
+    createdAt: row.created_at,
+  };
+}
+
+const ADMIN_USER_COLUMNS = "id, name, email, is_admin, disabled_at, created_at";
+
+function toAdminUser(row: AdminUserRow): AdminUser {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    isAdmin: row.is_admin === 1,
+    disabled: row.disabled_at !== null,
+    createdAt: row.created_at,
+  };
+}
+
+async function loadAdminUser(db: Db, id: string): Promise<AdminUser | null> {
+  const row = await one<AdminUserRow>(db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, { id });
+  return row ? toAdminUser(row) : null;
+}
+
+export function registerAdmin(implementer: AuthImplementer) {
+  const actions = implementer.platform.actions.handler(async ({ input, context }) => {
+    requireAdminOf(context);
+    const targetPattern = input.target === undefined ? null : input.target.replace(/[\\%_]/g, "\\$&");
+    const rows = await all<AdminActionRow>(
+      context.authPorts.db,
+      `SELECT id, actor_id, action, target, before_json, after_json, created_at
+       FROM admin_actions
+       WHERE ($cursor IS NULL OR id < $cursor)
+         AND ($since IS NULL OR created_at >= $since)
+         AND ($until IS NULL OR created_at <= $until)
+         AND ($target IS NULL OR target LIKE $target || '%' ESCAPE '\\')
+       ORDER BY id DESC
+       LIMIT $limit`,
+      {
+        cursor: input.cursor ?? null,
+        since: input.since ?? null,
+        until: input.until ?? null,
+        target: targetPattern,
+        limit: input.limit + 1,
+      },
+    );
+    const page = rows.slice(0, input.limit);
+    return {
+      items: page.map(toAdminAction),
+      nextCursor: rows.length > input.limit ? (page[page.length - 1]?.id ?? null) : null,
+    };
+  });
+
+  const overview = implementer.platform.overview.handler(async ({ context }): Promise<AdminOverview> => {
+    requireAdminOf(context);
+    const counts = await one<{ users: number; classrooms: number; running: number }>(
+      context.authPorts.db,
+      `SELECT (SELECT COUNT(*) FROM users) AS users,
+              (SELECT COUNT(*) FROM classrooms) AS classrooms,
+              (SELECT COUNT(*) FROM activities WHERE finished_at IS NULL) AS running`,
+    );
+    if (!counts) fail(500, "internal_error");
+    return {
+      users: counts.users,
+      classrooms: counts.classrooms,
+      runningActivities: counts.running,
+    };
+  });
+
+  const usersList = implementer.platform.users.list.handler(async ({ context }): Promise<AdminUser[]> => {
+    requireAdminOf(context);
+    const rows = await all<AdminUserRow>(
+      context.authPorts.db,
+      `SELECT ${ADMIN_USER_COLUMNS} FROM users ORDER BY is_admin DESC, created_at, name`,
+    );
+    return rows.map(toAdminUser);
+  });
+
+  const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
+    const ports = context.authPorts;
+    const actor = requireAdminOf(context);
+    const id = newId("u_");
+    const hash = await hashPassword(input.password);
+    try {
+      await batchWithAdminAction(
+        ports.db,
+        [
+          {
+            sql: `INSERT INTO users (id, name, email, password_hash, lang, email_verified_at, created_at)
+         VALUES ($id, $name, $email, $hash, $lang, $at, $at)`,
+            params: {
+              id,
+              name: input.name,
+              email: input.email,
+              hash,
+              lang: context.lang,
+              at: nowIso(),
+            },
+          },
+        ],
+        {
+          actorId: actor.id,
+          action: "admin_user.create",
+          target: `user:${id}`,
+          after: { name: input.name, email: input.email },
+        },
+      );
+    } catch (error) {
+      if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
+        fail(409, "conflict");
+      }
+      throw error;
+    }
+    const created = await loadAdminUser(ports.db, id);
+    if (!created) fail(500, "internal_error");
+    return created;
+  });
+
+  const usersUpdate = implementer.platform.users.update.handler(async ({ input, context }): Promise<AdminUser> => {
+    const ports = context.authPorts;
+    const actor = requireAdminOf(context);
+    const target = await one<AdminUserRow>(ports.db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, {
+      id: input.id,
+    });
+    if (!target) fail(404, "not_found");
+    const disabled = input.disabled;
+    if (disabled && target.id === actor.id) fail(409, "conflict");
+    await batchWithAdminAction(
+      ports.db,
+      [
+        {
+          sql: `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`,
+          params: {
+            id: target.id,
+            disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
+          },
+        },
+      ],
+      {
+        actorId: actor.id,
+        action: disabled ? "admin_user.disable" : "admin_user.enable",
+        target: `user:${target.id}`,
+        before: { disabled: target.disabled_at !== null },
+        after: { disabled },
+      },
+    );
+    const updated = await loadAdminUser(ports.db, target.id);
+    if (!updated) fail(500, "internal_error");
+    if (disabled) await ports.revokeUserSessions(target.id);
+    return updated;
+  });
+
+  const settingsGet = implementer.platform.settings.get.handler(async ({ context }): Promise<AdminSettings> => {
+    requireAdminOf(context);
+    return { reportAxes: await context.authPorts.reportAxesPolicyOf(context.authPorts.db) };
+  });
+
+  const settingsUpdate = implementer.platform.settings.update.handler(
+    async ({ input, context }): Promise<AdminSettings> => {
+      const ports = context.authPorts;
+      const actor = requireAdminOf(context);
+      const before = await ports.reportAxesPolicyOf(ports.db);
+      await ports.setReportAxesPolicy(ports.db, input.reportAxes, {
+        actorId: actor.id,
+        action: "settings.report_axes",
+        target: "settings",
+        before: { reportAxes: before },
+        after: { reportAxes: input.reportAxes },
+      });
+      return { reportAxes: await ports.reportAxesPolicyOf(ports.db) };
+    },
+  );
+
+  return {
+    overview,
+    actions,
+    users: { list: usersList, create: usersCreate, update: usersUpdate },
+    settings: { get: settingsGet, update: settingsUpdate },
+  };
+}

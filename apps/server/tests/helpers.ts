@@ -13,6 +13,7 @@ import { ACTIVITY_MODES, type ActivityMode, type Lang, type ThinkingIndicators }
 import { studentIndicatorsOf, type ReportPipelineDeps } from "@socrates/classroom/report-pipeline";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
+import type { TranscriptContext } from "@earendil-works/pi-ai";
 import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
@@ -571,4 +572,8 @@ export async function expiredAccountToken(purpose: AccountTokenPurpose, uid: str
   const purposeKey = await hmac(`socrates:${purpose}`, secret);
   const payload = b64url(new TextEncoder().encode(JSON.stringify({ purpose, uid, exp: Date.now() - 1 })));
   return `${payload}.${await hmac(`${payload}.${binding}`, purposeKey)}`;
+}
+
+export function transcriptOf(text: string): TranscriptContext {
+  return { messages: [{ role: "user", content: text, timestamp: Date.now() }] } as unknown as TranscriptContext;
 }

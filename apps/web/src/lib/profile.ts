@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/api";
+import { client } from "@/api";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { apiLangOf, localeOfLang, setLocale, type Locale } from "@/i18n";
 import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor, type Lang } from "@socrates/contract";
@@ -80,7 +80,7 @@ export function useChooseLocale(): (locale: Locale) => void {
     if (!queryClient.getQueryData(meQueryOptions.queryKey)) return;
     const lang = apiLangOf(locale);
     languageWrites = languageWrites
-      .then(() => api.updateMe({ lang }))
+      .then(() => client.me.update({ lang }))
       .then((profile) => queryClient.setQueryData(profileQueryOptions.queryKey, profile))
       .catch(() => {});
   };

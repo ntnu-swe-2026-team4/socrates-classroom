@@ -1,9 +1,9 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { type Lang, LangSchema, type Topic, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
 import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
-import { batchWithAdminAction, langOf, type AdminActionEntry } from "@socrates/lib";
+import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
 import { z } from "zod";
-import type { ClassroomEnv, Ctx } from "../env";
+import type { ClassroomEnv } from "../env";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { enqueueRequestedTranslations, enqueueTopicTranslations } from "./topic-translation-sql";
 
@@ -291,8 +291,14 @@ async function processRequestedTranslations(env: ClassroomEnv, scope: RequestedT
   );
 }
 
-export function topicTranslationsFor(c: Ctx) {
-  const lang = langOf(c);
+export interface TopicTranslationContext {
+  readonly env: ClassroomEnv;
+  readonly lang: Lang;
+  readonly waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+export function topicTranslationsFor(ctx: TopicTranslationContext) {
+  const { env, lang, waitUntil } = ctx;
   const missing = new Set<string>();
   const due = new Set<string>();
   return {
@@ -310,8 +316,10 @@ export function topicTranslationsFor(c: Ctx) {
     },
     async start() {
       if (due.size === 0) return;
-      if (missing.size) await batch(c.env.DB, enqueueRequestedTranslations([...missing], lang));
-      c.executionCtx.waitUntil(processRequestedTranslations(c.env, { ids: [...due], lang }));
+      if (missing.size) await batch(env.DB, enqueueRequestedTranslations([...missing], lang));
+      const work = processRequestedTranslations(env, { ids: [...due], lang });
+      if (waitUntil) waitUntil(work);
+      else await work;
     },
   };
 }
