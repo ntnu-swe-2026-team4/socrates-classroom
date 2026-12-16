@@ -92,6 +92,12 @@ it("publishes both translated languages through the existing job processor", asy
       summary: null,
       prompts: ["¿Qué deberían prestar?"],
     },
+    {
+      title: "図書館について",
+      statement: "図書館は道具を貸し出すべきです。",
+      summary: null,
+      prompts: ["何を貸し出すべきですか？"],
+    },
     { title: "公共圖書館", statement: "公共圖書館應該出借工具。", summary: null, prompts: ["圖書館應該出借什麼？"] },
   ];
   const testEnv = scopedEnv({ FAUX_TOKENS_PER_SECOND: "10000" });
@@ -102,11 +108,12 @@ it("publishes both translated languages through the existing job processor", asy
   expect(adminList.status).toBe(200);
   expect(rows(await adminList.json()).find((topic) => str(topic, "id") === id)).toMatchObject({
     title: original.title,
-    translationStatuses: { en: "ready", es: "ready", zh: "ready" },
+    translationStatuses: { en: "ready", es: "ready", ja: "ready", zh: "ready" },
   });
   for (const [locale, translation] of [
     ["es", translations[0]],
-    ["zh-TW", translations[1]],
+    ["ja", translations[1]],
+    ["zh-TW", translations[2]],
   ] as const) {
     const localized = await call("/api/topics", { headers: { Cookie: teacher, "Accept-Language": locale } });
     expect(localized.status).toBe(200);

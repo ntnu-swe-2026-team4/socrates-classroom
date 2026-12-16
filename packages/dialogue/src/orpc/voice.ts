@@ -1,3 +1,4 @@
+import type { Lang } from "@socrates/contract";
 import type { RestContext } from "@socrates/contract/orpc";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
@@ -49,7 +50,7 @@ function cleanSpeechText(text: string): string {
   return /[\p{L}\p{N}]/u.test(cleaned) ? cleaned : "";
 }
 
-function bindingTtsInput(model: string, text: string, lang: "zh" | "en" | "es"): Record<string, unknown> {
+function bindingTtsInput(model: string, text: string, lang: Lang): Record<string, unknown> {
   if (model.startsWith("@cf/")) return { prompt: text, lang };
   return { text, language: lang, voice_id: "rex" };
 }

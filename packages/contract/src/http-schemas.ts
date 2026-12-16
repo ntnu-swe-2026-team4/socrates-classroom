@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CalendarEventSchema, ERROR_CODES, TopicSchema } from "./index";
+import { CalendarEventSchema, ERROR_CODES, LangSchema, TopicSchema } from "./index";
 import { stringCursorPage } from "./community";
 
 export {
@@ -94,8 +94,8 @@ export const TopicTranslationBackfillQuerySchema = z.object({
 });
 
 export const TopicSourceLanguageInputSchema = z.object({
-  sourceLang: z.enum(["zh", "en", "es"]),
-  axesLang: z.enum(["zh", "en", "es"]).optional(),
+  sourceLang: LangSchema,
+  axesLang: LangSchema.optional(),
 });
 
 export const ApiErrorEnvelopeSchema = z.object({

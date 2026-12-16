@@ -3,7 +3,7 @@ import {
   IdentitySummarySchema,
   sanitizePreferences,
   type BindEmailResult,
-  type Lang,
+  coerceLang,
   type ReauthResult,
   type User,
 } from "@socrates/contract";
@@ -88,14 +88,14 @@ interface ResetAccountRow {
   id: string;
   email: string | null;
   password_hash: string | null;
-  lang: Lang;
+  lang: unknown;
   disabled_at: string | null;
 }
 
 interface ProfileRow {
   name: string;
   email: string | null;
-  lang: Lang;
+  lang: unknown;
   avatar: string | null;
 }
 
@@ -321,7 +321,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ name: string; email: string | null; lang: Lang }>(
+    const row = await one<{ name: string; email: string | null; lang: unknown }>(
       ports.db,
       "SELECT name, email, lang FROM users WHERE id = $id",
       { id: user.id },
@@ -364,14 +364,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       Promise.all([
         sendEmailChangeVerifyEmail(ports.llm, {
           to: input.email,
-          lang: row.lang,
+          lang: coerceLang(row.lang),
           name: row.name,
           link: `${base}/verify-email#change=${token}`,
           minutes: EMAIL_CHANGE_TTL_MINUTES,
         }),
         sendEmailChangeNoticeEmail(ports.llm, {
           to: row.email,
-          lang: row.lang,
+          lang: coerceLang(row.lang),
           newEmail: input.email,
           cancelLink: `${base}/verify-email#cancel=${cancelToken}`,
         }),
@@ -604,14 +604,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const emailVerifyResend = implementer.auth.emailVerifyResend.handler(async ({ context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ email: string | null; lang: Lang; email_verified_at: string | null }>(
+    const row = await one<{ email: string | null; lang: unknown; email_verified_at: string | null }>(
       ports.db,
       "SELECT email, lang, email_verified_at FROM users WHERE id = $id",
       { id: user.id },
     );
     if (!row?.email) fail(409, "email_not_set");
     if (row.email_verified_at === null) {
-      queueVerificationMail(ports, context, { id: user.id, email: row.email, lang: row.lang });
+      queueVerificationMail(ports, context, { id: user.id, email: row.email, lang: coerceLang(row.lang) });
     }
     return undefined;
   });
@@ -726,7 +726,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     const user = userOf(context);
     await requireReauthIn(context, ports);
-    const row = await one<{ email: string | null; password_hash: string | null; lang: Lang }>(
+    const row = await one<{ email: string | null; password_hash: string | null; lang: unknown }>(
       ports.db,
       "SELECT email, password_hash, lang FROM users WHERE id = $id",
       { id: user.id },
@@ -747,7 +747,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       throw error;
     });
     if (!updated.meta.changes) fail(409, "email_already_linked");
-    queueVerificationMail(ports, context, { id: user.id, email: input.email, lang: row.lang });
+    queueVerificationMail(ports, context, { id: user.id, email: input.email, lang: coerceLang(row.lang) });
     return { email: input.email, verified: false } satisfies BindEmailResult;
   });
 
@@ -812,7 +812,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       if (allowed) {
         const mail = {
           to: account.email,
-          lang: account.lang,
+          lang: coerceLang(account.lang),
           link: `${publicBaseOf(ports, context)}/reset-password#token=${token}`,
         };
         context.waitUntil?.(
