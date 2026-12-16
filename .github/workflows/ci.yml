@@ -244,7 +244,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Resolve Playwright version
+      - name: Resolve runner and Playwright versions
         id: pw-version
         run: |
           version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
@@ -253,20 +253,28 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+          key: playwright-browsers-${{ steps.pw-version.outputs.os }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+      - name: Cache Playwright system packages
+        id: pw-deps-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: playwright-debs-${{ steps.pw-version.outputs.image }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
       - name: Install Playwright browser
         working-directory: apps/web
-        run: |
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install-deps ${{ matrix.browser }}
-          else
-            pnpm exec playwright install --with-deps ${{ matrix.browser }}
-          fi
+        env:
+          PW_BROWSER: ${{ matrix.browser }}
+          PW_BROWSER_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_HIT: ${{ steps.pw-deps-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_DIR: ${{ runner.temp }}/playwright-debs
+        run: bash ../../scripts/install-playwright-deps.sh
       - name: Playwright e2e tests
         run: pnpm --filter @socrates/web exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Upload Playwright traces on failure
