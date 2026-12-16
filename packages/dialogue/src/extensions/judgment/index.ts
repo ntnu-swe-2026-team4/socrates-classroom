@@ -15,7 +15,7 @@ import type { Context } from "@earendil-works/chord/context";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
 import type { TopicSource } from "../socrates";
-import { createClefViolationClassifier, type ViolationJudgment } from "./classify";
+import { createClefViolationClassifier } from "./classify";
 import { createReportViolationTool } from "./tool";
 
 export type ViolationData = {
@@ -113,7 +113,7 @@ export function createJudgmentExtension(
           await runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result: null } }), context);
           return;
         }
-        const judgment: ViolationJudgment | null = await judge(task.input.latest, await topicOf());
+        const judgment = await judge(task.input.latest, await topicOf());
         if (judgment && judgment.type !== "on_topic") {
           const handle = await runtime.conversation(runtime.conversationId, context);
           if (handle) {
