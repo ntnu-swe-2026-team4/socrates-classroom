@@ -10,12 +10,12 @@ import {
   TermExplanationSchema,
   TtsInputSchema,
 } from "../../index";
-import { publicOc, sessionOc, userOc } from "../base";
+import { noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
 
 export const dialogueContract = {
   solo: {
     guest: {
-      get: publicOc
+      get: publicOc(noLimit("token-scoped read"))
         .route({
           method: "GET",
           path: "/solo/guest",
@@ -23,7 +23,7 @@ export const dialogueContract = {
           tags: ["solo"],
         })
         .output(GuestSoloSessionSchema.nullable()),
-      start: publicOc
+      start: publicOc(perIp("guest-solo", 20))
         .route({
           method: "POST",
           path: "/solo/guest",
@@ -35,7 +35,7 @@ export const dialogueContract = {
         .output(GuestSoloSessionSchema),
     },
     threads: {
-      list: userOc
+      list: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/solo/threads",
@@ -43,7 +43,7 @@ export const dialogueContract = {
           tags: ["solo"],
         })
         .output(z.array(SoloThreadSchema)),
-      create: userOc
+      create: userOc(noLimit("own thread write"))
         .route({
           method: "POST",
           path: "/solo/threads",
@@ -54,7 +54,7 @@ export const dialogueContract = {
         })
         .input(SoloThreadCreateInputSchema)
         .output(SoloThreadSchema),
-      find: userOc
+      find: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/solo/threads/{id}",
@@ -64,7 +64,7 @@ export const dialogueContract = {
         })
         .input(z.object({ id: z.string() }))
         .output(SoloThreadSchema),
-      rename: userOc
+      rename: userOc(noLimit("own thread write"))
         .route({
           method: "PATCH",
           path: "/solo/threads/{id}",
@@ -74,7 +74,7 @@ export const dialogueContract = {
         })
         .input(SoloThreadUpdateInputSchema.extend({ id: z.string() }))
         .output(SoloThreadSchema),
-      remove: userOc
+      remove: userOc(noLimit("own thread write"))
         .route({
           method: "DELETE",
           path: "/solo/threads/{id}",
@@ -87,7 +87,7 @@ export const dialogueContract = {
     },
   },
   lookup: {
-    explain: sessionOc
+    explain: sessionOc(perIp("lookup", 20))
       .route({
         method: "POST",
         path: "/lookup",
@@ -99,7 +99,7 @@ export const dialogueContract = {
       .output(TermExplanationSchema),
   },
   voice: {
-    stt: sessionOc
+    stt: sessionOc(perIp("stt", 20))
       .route({
         method: "POST",
         path: "/stt",
@@ -124,7 +124,7 @@ export const dialogueContract = {
       })
       .input(z.object({ audio: z.instanceof(File) }))
       .output(SttResultSchema),
-    tts: sessionOc
+    tts: sessionOc(perIp("tts", 30))
       .route({ method: "POST", path: "/tts", summary: "Text-to-speech (binary audio response)", tags: ["voice"] })
       .input(TtsInputSchema)
       .output(z.instanceof(ReadableStream<Uint8Array>)),

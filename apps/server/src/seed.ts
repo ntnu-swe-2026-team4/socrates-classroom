@@ -106,61 +106,46 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
 ];
 
 async function ensureUser(db: Db, account: FixtureAccount, hash: string, at: string): Promise<string> {
-  const existing = await one<{ id: string }>(db, "SELECT id FROM users WHERE id = $id OR email = $email", {
-    id: account.id,
-    email: account.email,
-  });
-  const params = {
-    name: account.name,
-    email: account.email,
-    hash,
-    admin: account.isAdmin ? 1 : 0,
-  };
-  if (existing) {
-    await run(
-      db,
-      `UPDATE users SET name = $name, email = $email, password_hash = $hash,
-         is_admin = $admin, disabled_at = NULL, email_verified_at = $at
-       WHERE id = $id`,
-      { ...params, id: existing.id, at },
-    );
-    return existing.id;
-  }
-  await run(
+  const inserted = await one<{ id: string }>(
     db,
     `INSERT INTO users (id, name, email, password_hash, is_admin, email_verified_at, created_at)
-     VALUES ($id, $name, $email, $hash, $admin, $at, $at)`,
-    { ...params, id: account.id, at },
+     VALUES ($id, $name, $email, $hash, $admin, $at, $at)
+     ON CONFLICT DO UPDATE SET
+       name = excluded.name,
+       email = excluded.email,
+       password_hash = excluded.password_hash,
+       is_admin = excluded.is_admin,
+       disabled_at = NULL,
+       email_verified_at = excluded.email_verified_at
+     RETURNING id`,
+    { id: account.id, name: account.name, email: account.email, hash, admin: account.isAdmin ? 1 : 0, at },
   );
-  return account.id;
+  if (!inserted) throw new Error(`seed: upserting user ${account.email} returned no row`);
+  return inserted.id;
 }
 
 async function ensureClassroom(db: Db, spec: FixtureClassroom, teacherId: string, at: string): Promise<string> {
-  const existing = await one<{ id: string; join_code: string; current_activity_id: string | null }>(
+  const inserted = await one<{ id: string; join_code: string; current_activity_id: string | null }>(
     db,
-    "SELECT id, join_code, current_activity_id FROM classrooms WHERE id = $id OR (teacher_id = $tid AND name = $name)",
-    { id: spec.id, tid: teacherId, name: spec.name },
+    `INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at)
+     VALUES ($id, $name, $tid, $code, NULL, $at)
+     ON CONFLICT DO UPDATE SET id = excluded.id
+     RETURNING id, join_code, current_activity_id`,
+    { id: spec.id, name: spec.name, tid: teacherId, code: spec.code, at },
   );
-  if (!existing) {
-    await run(
-      db,
-      "INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at) VALUES ($id, $name, $tid, $code, NULL, $at)",
-      { id: spec.id, name: spec.name, tid: teacherId, code: spec.code, at },
-    );
-  }
-  const classroomId = existing?.id ?? spec.id;
-  const activityId = existing?.current_activity_id ?? spec.activityId;
+  if (!inserted) throw new Error(`seed: upserting classroom ${spec.id} returned no row`);
+  const activityId = inserted.current_activity_id ?? spec.activityId;
   await batch(db, [
     {
       sql: "INSERT OR IGNORE INTO activities (id, classroom_id, topic_id, created_at) VALUES ($aid, $cid, $tid, $at)",
-      params: { aid: activityId, cid: classroomId, tid: spec.topicId, at },
+      params: { aid: activityId, cid: inserted.id, tid: spec.topicId, at },
     },
     {
       sql: "UPDATE classrooms SET current_activity_id = $aid WHERE id = $cid",
-      params: { aid: activityId, cid: classroomId },
+      params: { aid: activityId, cid: inserted.id },
     },
   ]);
-  return classroomId;
+  return inserted.id;
 }
 
 export async function seedFixture(db: Db): Promise<void> {

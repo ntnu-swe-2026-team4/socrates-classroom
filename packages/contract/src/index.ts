@@ -1011,6 +1011,11 @@ export const AdminActionSchema = z.object({
 });
 export type AdminAction = z.infer<typeof AdminActionSchema>;
 
+export const AdminActionPageSchema = z.object({
+  items: z.array(AdminActionSchema),
+  nextCursor: z.number().int().nullable(),
+});
+
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
@@ -1039,6 +1044,8 @@ export class ApiError extends Error {
 
 export * from "./reports";
 export * from "./conclusion";
+export type { RateLimitPolicy } from "./orpc/contract-base";
+export { noLimit, perIp, perUser } from "./orpc/contract-base";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,
@@ -1104,4 +1111,12 @@ export {
   type CalendarEvent,
   type CalendarEventCreateInput,
   type CalendarEventUpdateInput,
+} from "./community";
+export {
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  MembersPageSchema,
+  RosterMemberSchema,
+  stringCursorPage,
 } from "./community";

@@ -38,8 +38,8 @@ try {
         join(REPO_ROOT, "node_modules", "@biomejs", "biome", "bin", "biome"),
         "check",
         "--write",
-        join(REPO_ROOT, "docs/reference/openapi.json"),
-        join(REPO_ROOT, "docs/reference/asyncapi.json"),
+        join(REPO_ROOT, "packages/contract/specs/openapi.json"),
+        join(REPO_ROOT, "packages/contract/specs/asyncapi.json"),
       ],
       { stdio: "inherit", cwd: REPO_ROOT },
     );
