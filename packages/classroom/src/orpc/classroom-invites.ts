@@ -13,7 +13,6 @@ import {
   type NamedSqlEntry,
 } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
@@ -134,7 +133,7 @@ async function redeem(
       sql: `${eligible}
         INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
         SELECT e.classroom_id, $uid, $name, $at, $at FROM eligible e
-        WHERE e.scope <> 'activity_guest' AND e.teacher_id <> $uid
+        WHERE e.scope <> 'activity_guest' AND $uid IS NOT NULL AND e.teacher_id <> $uid
         ON CONFLICT (classroom_id, user_id) DO NOTHING`,
       params,
     },
@@ -295,7 +294,6 @@ export function registerClassroomInvites(implementer: ClassroomImplementer) {
 
   const preview = implementer.classroomInvites.preview.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-preview", 60);
     const invitation = await resolve(ports.db, input.token);
     return {
       classroomId: invitation.classroom_id,
@@ -309,8 +307,6 @@ export function registerClassroomInvites(implementer: ClassroomImplementer) {
   });
 
   const join = implementer.classroomInvites.join.handler(async ({ input, context }) => {
-    const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "invite-join", 30);
     const { token, ...rest } = input;
     return redeem(context, token, rest);
   });

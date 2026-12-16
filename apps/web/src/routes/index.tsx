@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
-import { LANGS, useI18n, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { createFrameLoop } from "@/lib/frameLoop";
@@ -70,7 +70,6 @@ const EYE_SOCKETS = [
 const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
-const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
@@ -1631,7 +1630,7 @@ function LanguageMenu() {
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`${t("settings_lang")}: ${LANGS.find((lang) => lang.code === locale)?.label}`}
+        aria-label={`${t("settings_lang")}: ${LANGS.find((lang) => lang.code === locale)?.label} · ${LANG_SHORT[locale]}`}
         aria-expanded={expanded}
         aria-controls={menuId}
         onClick={pinned ? popover.close : popover.pin}
@@ -1660,7 +1659,7 @@ function LanguageMenu() {
               type="button"
               lang={lang.code}
               title={lang.label}
-              aria-label={lang.label}
+              aria-label={`${lang.label} · ${LANG_SHORT[lang.code]}`}
               aria-pressed={locale === lang.code}
               onClick={() => {
                 chooseLocale(lang.code);

@@ -16,8 +16,8 @@ import {
 } from "../src/ws";
 
 const REPO_ROOT = process.env.SOCRATES_REPO_ROOT ?? process.cwd();
-const OPENAPI_PATH = resolve(REPO_ROOT, "docs/reference/openapi.json");
-const ASYNCAPI_PATH = resolve(REPO_ROOT, "docs/reference/asyncapi.json");
+const OPENAPI_PATH = resolve(REPO_ROOT, "packages/contract/specs/openapi.json");
+const ASYNCAPI_PATH = resolve(REPO_ROOT, "packages/contract/specs/asyncapi.json");
 
 type JsonSchema = Record<string, unknown>;
 
@@ -252,7 +252,7 @@ function buildAsyncapi(): Record<string, unknown> {
         "protocol_version_mismatch" +
         "`). Error codes: " +
         [...WS_ERROR_CODES].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(", ") +
-        ". FSM, resync, and lifecycle invariants live in `docs/reference/api-contract.md` §6.",
+        ". FSM, resync, and lifecycle invariants live in `packages/contract/src/ws-client-fsm.ts` and `packages/dialogue/src/ws/protocol.ts`.",
     },
     servers: {
       sameOrigin: {

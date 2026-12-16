@@ -1,0 +1,108 @@
+import { goto } from "./utils/navigate";
+import { ClassroomInviteCreatedSchema } from "@socrates/contract";
+import { createClassroom, createTopic, joinByCode, mintActivityInvite, startActivity } from "./utils/api";
+import { BASE_URL } from "./utils/env";
+import { uiText } from "./utils/i18n";
+import { uniqueName } from "./utils/isolation";
+import { expect, test } from "./utils/fixtures";
+import { closeSession, openSessionAs } from "./utils/server";
+
+test("student joins a classroom by code through the UI with consent", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("join-code"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "正義是什麼？",
+    statement: "一個城市該如何分配資源才稱得上正義？",
+    prompts: ["你覺得公平是什麼？"],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  expect(started.code).toBe(classroom.code);
+
+  const student = await openSessionAs(browser, request, "student", `/join/${classroom.code}`);
+  await expect(student.page.getByRole("heading", { name: topic.title })).toBeVisible();
+  const startButton = student.page.getByRole("button", { name: uiText("join_start") });
+  await expect(startButton).toBeDisabled();
+  await student.page.getByText(uiText("join_tos")).click();
+  await startButton.click();
+  await expect(student.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  await expect(student.page.getByRole("heading", { name: topic.title })).toBeVisible();
+  await closeSession(student);
+});
+
+test("pasting the full join URL into the code field is parsed (#517)", async ({ browser, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("paste-url"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "貼上連結題",
+    statement: "完整的邀請連結也可以貼進邀請碼欄。",
+  });
+  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const guest = await browser.newContext({ baseURL: BASE_URL });
+  const page = await guest.newPage();
+  await goto(page, "/login");
+  const codeInput = page.getByLabel(uiText("login_have_code"));
+  await codeInput.fill(`${BASE_URL}/join/${classroom.code}`);
+  await page.getByRole("button", { name: uiText("login_code_go") }).click();
+  await expect(page).toHaveURL(new RegExp(`/join/${classroom.code}$`));
+  await expect(page.getByText(uiText("join_choose"))).toBeVisible();
+  await guest.close();
+});
+
+test("re-joining by code is idempotent for the same participant", async ({ request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("join-again"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "勇敢的定義",
+    statement: "冒不必要的險算勇敢嗎？",
+  });
+  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const first = await joinByCode(request, classroom.code, { name: "訪客同學" });
+  expect(first.kind).toBe("guest");
+  const second = await joinByCode(request, classroom.code, { name: "訪客同學" });
+  expect(second.kind).toBe("guest");
+  if (first.kind !== "guest" || second.kind !== "guest") throw new Error("expected guest joins");
+  expect(second.participantId).toBe(first.participantId);
+  expect(second.activityId).toBe(first.activityId);
+});
+
+test("guest joins an activity invite with a display name and lands in the dialogue", async ({
+  browser,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("join-guest"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "誠實的代價",
+    statement: "說真話可能傷人，還該說嗎？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const invite = await mintActivityInvite(teacherApi, started.activityId);
+  const guestPath = invite.url.replace(/^https?:\/\/[^/]+/, "");
+
+  const guest = await browser.newContext({ baseURL: BASE_URL });
+  const page = await guest.newPage();
+  await goto(page, guestPath);
+  await expect(page.getByRole("heading", { name: topic.title })).toBeVisible();
+  await page.getByLabel(uiText("join_name_label")).fill("訪客同學");
+  await page.getByText(uiText("join_tos")).click();
+  await page.getByRole("button", { name: uiText("join_start") }).click();
+  await expect(page).toHaveURL(/\/dialogue\?activityId=/);
+  await expect(page.getByRole("status").filter({ hasText: uiText("guest_mode_classroom_hint") })).toBeVisible();
+  await guest.close();
+});
+
+test("unknown join code shows the invalid-code error", async ({ page }) => {
+  await goto(page, "/join/no-such-code");
+  await expect(page.getByText(uiText("join_invalid"))).toBeVisible();
+  await expect(page.getByRole("button", { name: uiText("common_back") })).toBeVisible();
+});
+
+test("revoked classroom invite no longer joins", async ({ request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("revoked"));
+  const minted = await teacherApi.post(`/api/classrooms/${classroom.classroomId}/invites`, {
+    data: { scope: "classroom" },
+  });
+  expect(minted.status()).toBe(201);
+  const invite = ClassroomInviteCreatedSchema.parse(await minted.json());
+  const revoked = await teacherApi.delete(`/api/classrooms/${classroom.classroomId}/invites/${invite.id}`);
+  expect(revoked.status()).toBe(204);
+  const preview = await request.get(`/api/classroom-invites/${invite.token}`);
+  expect(preview.status()).toBe(410);
+});

@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalDependencies": ["pnpm-workspace.yaml"],
+  "globalPassThroughEnv": ["TLA2TOOLS_JAR"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

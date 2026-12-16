@@ -48,11 +48,11 @@ import {
   TopicTranslationBackfillResultSchema,
   TopicTranslationQueuedSchema,
 } from "../../http-schemas";
-import { adminOc, publicOc, sessionOc, userOc } from "../base";
+import { adminOc, noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
 
 export const classroomContract = {
   join: {
-    info: publicOc
+    info: publicOc(perIp("join-code", 60))
       .route({
         method: "GET",
         path: "/join/{code}",
@@ -62,7 +62,7 @@ export const classroomContract = {
       })
       .input(z.object({ code: z.string() }))
       .output(JoinInfoSchema),
-    join: publicOc
+    join: publicOc(perIp("join", 30))
       .route({
         method: "POST",
         path: "/join",
@@ -74,7 +74,7 @@ export const classroomContract = {
       .output(JoinResultSchema),
   },
   invites: {
-    create: userOc
+    create: userOc(noLimit("own invite upsert"))
       .route({
         method: "POST",
         path: "/activities/{id}/invites",
@@ -84,7 +84,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ActivityInviteSchema),
-    preview: publicOc
+    preview: publicOc(perIp("invite-preview", 60))
       .route({
         method: "GET",
         path: "/invites/{token}",
@@ -94,7 +94,7 @@ export const classroomContract = {
       })
       .input(z.object({ token: z.string() }))
       .output(InviteInfoSchema),
-    join: publicOc
+    join: publicOc(perIp("invite-join", 30))
       .route({
         method: "POST",
         path: "/invites/{token}/join",
@@ -106,7 +106,7 @@ export const classroomContract = {
       .output(InviteJoinedSchema),
   },
   classroomInvites: {
-    create: userOc
+    create: userOc(noLimit("own invite upsert"))
       .route({
         method: "POST",
         path: "/classrooms/{id}/invites",
@@ -123,7 +123,7 @@ export const classroomContract = {
         ]),
       )
       .output(ClassroomInviteCreatedSchema),
-    list: userOc
+    list: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms/{id}/invites",
@@ -133,7 +133,7 @@ export const classroomContract = {
       })
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ClassroomInviteMetadataPageSchema),
-    revoke: userOc
+    revoke: userOc(noLimit("own invite revoke"))
       .route({
         method: "DELETE",
         path: "/classrooms/{id}/invites/{inviteId}",
@@ -143,7 +143,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string(), inviteId: z.string() }))
       .output(z.void()),
-    preview: publicOc
+    preview: publicOc(perIp("invite-preview", 60))
       .route({
         method: "GET",
         path: "/classroom-invites/{token}",
@@ -153,7 +153,7 @@ export const classroomContract = {
       })
       .input(z.object({ token: z.string() }))
       .output(ClassroomInvitePreviewSchema),
-    join: publicOc
+    join: publicOc(perIp("invite-join", 30))
       .route({
         method: "POST",
         path: "/classroom-invites/{token}/join",
@@ -165,7 +165,7 @@ export const classroomContract = {
       .output(ClassroomInviteRedeemedSchema),
   },
   classrooms: {
-    list: userOc
+    list: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms",
@@ -173,7 +173,7 @@ export const classroomContract = {
         tags: ["classroom"],
       })
       .output(z.array(ClassroomSummarySchema)),
-    create: userOc
+    create: userOc(noLimit("own classroom write"))
       .route({
         method: "POST",
         path: "/classrooms",
@@ -184,7 +184,7 @@ export const classroomContract = {
       })
       .input(ClassroomCreateInputSchema)
       .output(ClassroomCreatedSchema),
-    topics: userOc
+    topics: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms/{id}/topics",
@@ -193,7 +193,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(z.array(TopicSchema)),
-    createTopic: userOc
+    createTopic: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
         path: "/classrooms/{id}/topics",
@@ -208,7 +208,7 @@ export const classroomContract = {
           z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
-    deleteTopic: userOc
+    deleteTopic: userOc(noLimit("own topic write"))
       .route({
         method: "DELETE",
         path: "/classrooms/{id}/topics/{topicId}",
@@ -218,7 +218,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string(), topicId: z.string() }))
       .output(z.void()),
-    startActivity: userOc
+    startActivity: userOc(noLimit("teacher-gated single active run"))
       .route({
         method: "POST",
         path: "/classrooms/{id}/activities",
@@ -238,10 +238,10 @@ export const classroomContract = {
       ),
   },
   topics: {
-    list: userOc
+    list: userOc(noLimit("read-only"))
       .route({ method: "GET", path: "/topics", summary: "System and personal topics", tags: ["topic"] })
       .output(z.array(TopicSchema)),
-    copy: userOc
+    copy: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
         path: "/topics/{id}/copy",
@@ -256,7 +256,7 @@ export const classroomContract = {
           z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
-    create: userOc
+    create: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
         path: "/topics",
@@ -271,7 +271,7 @@ export const classroomContract = {
           z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
-    generate: userOc
+    generate: userOc(perIp("topics-generate", 10))
       .route({
         method: "POST",
         path: "/topics/generate",
@@ -282,7 +282,7 @@ export const classroomContract = {
       .output(z.array(TopicDraftSchema)),
   },
   community: {
-    members: userOc
+    members: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms/{id}/members",
@@ -292,7 +292,7 @@ export const classroomContract = {
       })
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(MembersPageSchema),
-    removeMember: userOc
+    removeMember: userOc(noLimit("membership admin write"))
       .route({
         method: "DELETE",
         path: "/classrooms/{id}/members/{userId}",
@@ -302,7 +302,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string(), userId: z.string() }))
       .output(z.void()),
-    activities: userOc
+    activities: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms/{id}/activities",
@@ -313,7 +313,7 @@ export const classroomContract = {
       .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
       .output(ListedActivityPageSchema),
     announcements: {
-      list: userOc
+      list: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/classrooms/{id}/announcements",
@@ -323,7 +323,7 @@ export const classroomContract = {
         })
         .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
         .output(ContentPageSchema),
-      create: userOc
+      create: userOc(noLimit("own community write"))
         .route({
           method: "POST",
           path: "/classrooms/{id}/announcements",
@@ -334,7 +334,7 @@ export const classroomContract = {
         })
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
-      seen: userOc
+      seen: userOc(noLimit("own community write"))
         .route({
           method: "POST",
           path: "/classrooms/{id}/announcements/{itemId}/seen",
@@ -344,7 +344,7 @@ export const classroomContract = {
         })
         .input(z.object({ id: z.string(), itemId: z.string() }))
         .output(z.void()),
-      remove: userOc
+      remove: userOc(noLimit("own community write"))
         .route({
           method: "DELETE",
           path: "/classrooms/{id}/announcements/{itemId}",
@@ -356,7 +356,7 @@ export const classroomContract = {
         .output(z.void()),
     },
     posts: {
-      list: userOc
+      list: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/classrooms/{id}/posts",
@@ -366,7 +366,7 @@ export const classroomContract = {
         })
         .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
         .output(ContentPageSchema),
-      create: userOc
+      create: userOc(noLimit("own community write"))
         .route({
           method: "POST",
           path: "/classrooms/{id}/posts",
@@ -377,7 +377,7 @@ export const classroomContract = {
         })
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
-      remove: userOc
+      remove: userOc(noLimit("own community write"))
         .route({
           method: "DELETE",
           path: "/classrooms/{id}/posts/{postId}",
@@ -388,7 +388,7 @@ export const classroomContract = {
         .input(z.object({ id: z.string(), postId: z.string() }))
         .output(z.void()),
       replies: {
-        list: userOc
+        list: userOc(noLimit("read-only"))
           .route({
             method: "GET",
             path: "/classrooms/{id}/posts/{postId}/replies",
@@ -398,7 +398,7 @@ export const classroomContract = {
           })
           .input(ClassroomPageQuerySchema.extend({ id: z.string(), postId: z.string() }))
           .output(ContentPageSchema),
-        create: userOc
+        create: userOc(noLimit("own community write"))
           .route({
             method: "POST",
             path: "/classrooms/{id}/posts/{postId}/replies",
@@ -419,7 +419,7 @@ export const classroomContract = {
     },
   },
   calendar: {
-    list: userOc
+    list: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/classrooms/{id}/calendar-events",
@@ -429,7 +429,7 @@ export const classroomContract = {
       })
       .input(CalendarEventPageQuerySchema.and(z.object({ id: z.string() })))
       .output(CalendarEventPageSchema),
-    create: userOc
+    create: userOc(noLimit("own calendar write"))
       .route({
         method: "POST",
         path: "/classrooms/{id}/calendar-events",
@@ -440,7 +440,7 @@ export const classroomContract = {
       })
       .input(CalendarEventCreateInputSchema.and(z.object({ id: z.string() })))
       .output(CalendarEventSchema),
-    update: userOc
+    update: userOc(noLimit("own calendar write"))
       .route({
         method: "PATCH",
         path: "/classrooms/{id}/calendar-events/{eventId}",
@@ -450,7 +450,7 @@ export const classroomContract = {
       })
       .input(CalendarEventUpdateInputSchema.and(z.object({ id: z.string(), eventId: z.string() })))
       .output(CalendarEventSchema),
-    remove: userOc
+    remove: userOc(noLimit("own calendar write"))
       .route({
         method: "DELETE",
         path: "/classrooms/{id}/calendar-events/{eventId}",
@@ -462,7 +462,7 @@ export const classroomContract = {
       .output(z.void()),
   },
   activity: {
-    info: sessionOc
+    info: sessionOc(noLimit("session-scoped read"))
       .route({
         method: "GET",
         path: "/activities/{id}",
@@ -472,7 +472,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string(), participantId: z.string().optional() }))
       .output(ActivityInfoSchema),
-    live: userOc
+    live: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/activities/{id}/live",
@@ -482,7 +482,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ActivityLiveSchema),
-    slots: userOc
+    slots: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/activities/{id}/slots",
@@ -492,7 +492,7 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ActivitySlotsSchema),
-    createSlots: userOc
+    createSlots: userOc(noLimit("teacher-gated slot write"))
       .route({
         method: "POST",
         path: "/activities/{id}/slots",
@@ -503,7 +503,7 @@ export const classroomContract = {
       })
       .input(ActivitySlotCreateInputSchema.extend({ id: z.string() }))
       .output(ActivitySlotsSchema),
-    finish: userOc
+    finish: userOc(perIp("activity-finish", 6))
       .route({
         method: "POST",
         path: "/activities/{id}/finish",
@@ -518,7 +518,7 @@ export const classroomContract = {
           body: z.object({ status: z.string() }),
         }),
       ),
-    setEngagementVisibility: userOc
+    setEngagementVisibility: userOc(noLimit("teacher-gated toggle"))
       .route({
         method: "PUT",
         path: "/activities/{id}/engagement-visibility",
@@ -528,7 +528,7 @@ export const classroomContract = {
       })
       .input(EngagementVisibilitySchema.extend({ id: z.string() }))
       .output(EngagementVisibilitySchema),
-    report: sessionOc
+    report: sessionOc(noLimit("session-scoped read"))
       .route({
         method: "GET",
         path: "/activities/{id}/report",
@@ -540,7 +540,7 @@ export const classroomContract = {
       .output(ReportStatusResponseSchema),
   },
   reports: {
-    mine: userOc
+    mine: userOc(noLimit("own report read"))
       .route({
         method: "GET",
         path: "/me/reports",
@@ -553,10 +553,10 @@ export const classroomContract = {
   },
   admin: {
     topics: {
-      list: adminOc
+      list: adminOc(noLimit("admin read-only"))
         .route({ method: "GET", path: "/admin/topics", summary: "List system topics", tags: ["admin"] })
         .output(z.array(AdminSystemTopicSchema)),
-      create: adminOc
+      create: adminOc(noLimit("admin-gated write"))
         .route({
           method: "POST",
           path: "/admin/topics",
@@ -567,7 +567,7 @@ export const classroomContract = {
         })
         .input(AdminSystemTopicInputSchema)
         .output(AdminSystemTopicSchema),
-      update: adminOc
+      update: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PATCH",
           path: "/admin/topics/{id}",
@@ -577,7 +577,7 @@ export const classroomContract = {
         })
         .input(AdminSystemTopicInputSchema.extend({ id: z.string() }))
         .output(AdminSystemTopicSchema),
-      remove: adminOc
+      remove: adminOc(noLimit("admin-gated write"))
         .route({
           method: "DELETE",
           path: "/admin/topics/{id}",
@@ -587,7 +587,7 @@ export const classroomContract = {
         })
         .input(z.object({ id: z.string() }))
         .output(z.void()),
-      retry: adminOc
+      retry: adminOc(noLimit("admin-gated write"))
         .route({
           method: "POST",
           path: "/admin/topics/{id}/retry",
@@ -598,7 +598,7 @@ export const classroomContract = {
         })
         .input(z.object({ id: z.string() }))
         .output(TopicTranslationQueuedSchema),
-      backfill: adminOc
+      backfill: adminOc(noLimit("admin-gated write"))
         .route({
           method: "POST",
           path: "/admin/topics/backfill",
@@ -616,7 +616,7 @@ export const classroomContract = {
             .optional(),
         )
         .output(TopicTranslationBackfillResultSchema),
-      setSourceLanguage: adminOc
+      setSourceLanguage: adminOc(noLimit("admin-gated write"))
         .route({
           method: "POST",
           path: "/admin/topics/{id}/source-language",

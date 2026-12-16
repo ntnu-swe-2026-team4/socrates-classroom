@@ -147,7 +147,7 @@ interface SummaryRow extends ActivityTopicRow {
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id) AS member_count,
   (SELECT notice.id FROM classroom_announcements notice
-    WHERE notice.classroom_id = c.id AND c.teacher_id <> $uid
+    WHERE notice.classroom_id = c.id AND c.teacher_id IS NOT $uid
       AND (notice.created_at, notice.id) > (m.announcement_seen_at, m.announcement_seen_id)
     ORDER BY notice.created_at DESC, notice.id DESC LIMIT 1) AS unread_announcement_id,
   a.id AS activity_id, a.finished_at, t.id AS topic_id,

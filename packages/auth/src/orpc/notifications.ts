@@ -1,6 +1,5 @@
 import type { Notification } from "@socrates/contract";
 import { all, batchWithAdminAction, fail, newId, nowIso, one, run } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { requireAdminOf, requireUserOf, userOf, type AuthImplementer } from "./ports";
 
 const FEED_LIMIT = 30;
@@ -62,7 +61,6 @@ export function registerNotifications(implementer: AuthImplementer) {
 
   const adminCreate = implementer.notifications.adminCreate.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-notification", 30);
     const admin = requireAdminOf(context);
     const id = newId("n_");
     const at = nowIso();
