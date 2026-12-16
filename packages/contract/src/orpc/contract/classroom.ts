@@ -28,6 +28,7 @@ import {
   JoinInputSchema,
   JoinResultSchema,
   ReportStatusResponseSchema,
+  ReportRetryResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
   TopicDraftSchema,
@@ -528,6 +529,22 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ReportStatusResponseSchema),
+    retry: userOc(perIp("report-retry", 6))
+      .route({
+        method: "POST",
+        path: "/activities/{id}/report/retry",
+        outputStructure: "detailed",
+        summary: "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+        tags: ["report"],
+        successDescription: "Report regeneration accepted",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(
+        z.object({
+          status: z.literal(202).describe("Report regeneration accepted"),
+          body: ReportRetryResultSchema,
+        }),
+      ),
   },
   reports: {
     mine: userOc(noLimit("own report read"))

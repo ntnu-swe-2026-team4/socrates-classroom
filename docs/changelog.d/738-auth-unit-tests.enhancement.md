@@ -1,0 +1,1 @@
+- 為 `packages/auth` 補上首個純 Node 單元測試套件（`packages/auth/test/`）：直接覆蓋 `verifyGoogleIdToken` 的簽章驗證、issuer／audience、nonce、時鐘偏移與 algorithm confusion 分支、`readOAuthPending` 解析、Google／Facebook profile 換取流程、`unbindDecision` 全轉移表，以及 RateLimiter DO 的 allow／gate／release／allowKey／clear 契約與 Map 層 eviction（過期條目優先淘汰、LRU 淘汰）（#738）
