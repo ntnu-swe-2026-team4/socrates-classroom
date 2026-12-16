@@ -10,6 +10,7 @@ import {
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
+import { reload } from "./utils/navigate";
 import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/server";
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
@@ -155,7 +156,7 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
-  await teacher.page.reload();
+  await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_overview"))).toBeVisible();
 
