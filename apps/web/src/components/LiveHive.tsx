@@ -42,7 +42,7 @@ const DOT_REGION = { x: 0, y: 32, radius: 30 };
 const CELL_SKIN: Record<CellKey, string> = {
   silent: "fill-paper-deep stroke-line-strong",
   active: "fill-moss-wash stroke-moss",
-  idle: "fill-ember-wash stroke-comic-ochre",
+  idle: "fill-comic-ochre/10 stroke-comic-ochre",
   proposed: "fill-flag-wash stroke-ember",
   concluded: "fill-paper-shade stroke-ink-faint",
   unknown: "fill-none stroke-line-strong [stroke-dasharray:3_5]",
@@ -51,7 +51,7 @@ const CELL_SKIN: Record<CellKey, string> = {
 const TONE_DOT: Record<string, string> = {
   engaged: "fill-moss",
   neutral: "fill-ink-soft",
-  confused: "fill-comic-ochre",
+  confused: "fill-stance-2",
   dismissive: "fill-flag",
   none: "fill-ink",
 };
@@ -63,11 +63,11 @@ function cellKeyOf(student: StudentLive): CellKey {
   return STATUS_CELL[student.status];
 }
 
-function cellLayout(count: number): { slots: readonly (readonly [number, number])[]; dotR: number } {
-  if (count <= 0) return { slots: [], dotR: 0 };
+function cellLayout(count: number): { slots: readonly (readonly [number, number])[]; spacing: number } {
+  if (count <= 0) return { slots: [], spacing: 0 };
   let rings = 0;
   while (1 + 3 * rings * (rings + 1) < count) rings++;
-  const spacing = rings === 0 ? 0 : Math.min(21, DOT_REGION.radius / rings);
+  const spacing = Math.min(21, DOT_REGION.radius / Math.max(1, rings));
   const slots: [number, number][] = [[DOT_REGION.x, DOT_REGION.y]];
   for (let ring = 1; ring <= rings; ring++) {
     const inRing = 6 * ring;
@@ -76,7 +76,7 @@ function cellLayout(count: number): { slots: readonly (readonly [number, number]
       slots.push([DOT_REGION.x + Math.cos(angle) * spacing * ring, DOT_REGION.y + Math.sin(angle) * spacing * ring]);
     }
   }
-  return { slots: slots.slice(0, count), dotR: Math.max(3, Math.min(6, spacing * 0.42)) };
+  return { slots: slots.slice(0, count), spacing };
 }
 
 export function LiveHive({ snapshot }: { snapshot: ActivityLive }) {
@@ -88,12 +88,13 @@ export function LiveHive({ snapshot }: { snapshot: ActivityLive }) {
   );
   const slotOf = new Map<string, { x: number; y: number; dotR: number; cell: CellKey }>();
   for (const [key, members] of byCell) {
-    const { slots, dotR } = cellLayout(members.length);
+    const { slots, spacing } = cellLayout(members.length);
     const angle = CELL_ANGLE[key] * DEG;
     const cx = Math.cos(angle) * CELL_DISTANCE;
     const cy = Math.sin(angle) * CELL_DISTANCE;
     members.forEach((student, index) => {
       const [dx, dy] = slots[index] ?? [0, 0];
+      const dotR = Math.min(6, spacing * (student.flags?.length ? 0.29 : 0.42));
       slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR, cell: key });
     });
   }
@@ -119,10 +120,10 @@ export function LiveHive({ snapshot }: { snapshot: ActivityLive }) {
               <g key={cell.key} data-hive-cell={cell.key} transform={transform}>
                 <polygon points={CELL_POINTS} className={CELL_SKIN[cell.key]} strokeWidth={1.6} />
                 <polygon key={`pulse-${count}`} points={CELL_POINTS} className="hive-cell-pulse" />
-                <text y={-48} className="hive-cell-label">
+                <text y={-37} className="hive-cell-label">
                   {t(cell.label)}
                 </text>
-                <text key={`count-${count}`} y={-10} className="hive-cell-count">
+                <text key={`count-${count}`} y={-6} className="hive-cell-count">
                   {count}
                 </text>
               </g>
@@ -143,6 +144,7 @@ export function LiveHive({ snapshot }: { snapshot: ActivityLive }) {
             if (!slot) return null;
             const label = LABEL_OF.get(slot.cell);
             const flagged = Boolean(student.flags?.length);
+            const scale = slot.dotR / 6;
             return (
               <g
                 key={student.id}
@@ -152,20 +154,24 @@ export function LiveHive({ snapshot }: { snapshot: ActivityLive }) {
                 data-flagged={flagged ? "true" : undefined}
                 className="hive-bee"
                 style={{
-                  transform: `translate(${slot.x.toFixed(1)}px, ${slot.y.toFixed(1)}px)`,
+                  transform: `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,
                   transitionDelay: `${(index % 10) * 45}ms`,
                 }}
               >
                 <title>{`${student.name}・${label ? t(label) : ""}`}</title>
                 {flagged && (
                   <circle
-                    r={slot.dotR + 3}
+                    r={slot.dotR + 3 * scale}
                     className="fill-none stroke-flag"
-                    strokeWidth={1.5}
-                    strokeDasharray="2 2.5"
+                    strokeWidth={1.5 * scale}
+                    strokeDasharray={`${2 * scale} ${2.5 * scale}`}
                   />
                 )}
-                <circle r={slot.dotR} className={`${TONE_DOT[student.tone ?? "none"]} stroke-card`} strokeWidth={1} />
+                <circle
+                  r={slot.dotR}
+                  className={`${TONE_DOT[student.tone ?? "none"]} stroke-card`}
+                  strokeWidth={scale}
+                />
               </g>
             );
           })}

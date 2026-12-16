@@ -13,6 +13,7 @@ CREATE TABLE chat_turn_events_next (
   excerpt        TEXT,
   mode           TEXT CHECK (mode IS NULL OR mode IN ('probing', 'challenging', 'confirming', 'thinking', 'summarizing', 'lookup')),
   occurred_at    INTEGER NOT NULL,
+  CHECK ((kind = 'mode') = (mode IS NOT NULL)),
   PRIMARY KEY (activity_id, participant_id, entry_id),
   FOREIGN KEY (activity_id, participant_id) REFERENCES activity_participants(activity_id, id) ON DELETE CASCADE
 );

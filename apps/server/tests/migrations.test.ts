@@ -619,7 +619,7 @@ describe("migration 038: usage ledger cache/reasoning columns and nullable cost 
   it("rebuilds both usage tables: legacy rows survive, cache columns land, cost becomes nullable", async () => {
     const widen = migrations.filter((migration) => migration.name.startsWith("038"));
     expect(widen).toHaveLength(1);
-    const base = migrations.filter((migration) => !migration.name.startsWith("038"));
+    const base = migrations.filter((migration) => migration.name < "038");
     await applyD1Migrations(env.DB, base);
 
     const at = "2026-11-21T00:00:00.000Z";
@@ -732,11 +732,64 @@ describe("migration 038: usage ledger cache/reasoning columns and nullable cost 
 
 describe("migration 040: chat projector version (#704)", () => {
   it("adds projector_version defaulting existing checkpoints to the previous projector", async () => {
-    await applyD1Migrations(env.DB, migrations);
+    await applyD1Migrations(
+      env.DB,
+      migrations.filter((migration) => migration.name < "041"),
+    );
     const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
       env.DB,
       "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('chat_projection_checkpoints') WHERE name = 'projector_version'",
     );
     expect(columns).toEqual([{ name: "projector_version", notnull: 1, dflt_value: "1" }]);
+  });
+});
+
+describe("migration: mode events in chat_turn_events (#914)", () => {
+  it("preserves prior events with no mode, enforces mode declarations and retains the participant cascade", async () => {
+    const step = migrations.findIndex((migration) => migration.name.endsWith("_chat_turn_mode_events.sql"));
+    expect(step).toBeGreaterThan(0);
+    await applyD1Migrations(env.DB, migrations.slice(0, step));
+
+    await run(
+      env.DB,
+      `INSERT INTO activity_participants (activity_id, id, kind, display_name, joined_at)
+       VALUES ('a1', 'p_mode', 'guest', '模式測試', '2026-12-16T00:00:00.000Z')`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO chat_turn_events
+         (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, emotion, confidence, violation_type, excerpt, occurred_at)
+       VALUES
+         ('a1', 'p_mode', 1, 1, 'message', 1, 'user', '問題', NULL, NULL, NULL, NULL, 1000),
+         ('a1', 'p_mode', 2, 1, 'emotion', 1, NULL, NULL, 'happy', 0.8, NULL, NULL, 1001),
+         ('a1', 'p_mode', 3, 1, 'violation', 1, NULL, NULL, NULL, NULL, 'math', '算式', 1002),
+         ('a1', 'p_mode', 4, 1, 'conclusion_proposed', 1, NULL, NULL, NULL, NULL, NULL, NULL, 1003),
+         ('a1', 'p_mode', 5, 1, 'concluded', 1, NULL, NULL, NULL, NULL, NULL, NULL, 1004)`,
+    );
+    const events = () =>
+      all(env.DB, "SELECT * FROM chat_turn_events WHERE participant_id = 'p_mode' ORDER BY entry_id");
+    const before = await events();
+    expect(before).toHaveLength(5);
+
+    await applyD1Migrations(env.DB, migrations.slice(step, step + 1));
+    expect(await events()).toEqual(before.map((row) => ({ ...row, mode: null })));
+
+    const insert = (entryId: number, kind: string, mode: string | null) =>
+      run(
+        env.DB,
+        `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, mode, occurred_at)
+         VALUES ('a1', 'p_mode', $entryId, 1, $kind, 2, $mode, 1100)`,
+        { entryId, kind, mode },
+      );
+    const modes = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"];
+    for (const [offset, mode] of modes.entries()) await insert(6 + offset, "mode", mode);
+    expect((await events()).slice(5).map((row) => row.mode)).toEqual(modes);
+    await expect(insert(6, "mode", "lookup")).rejects.toThrow();
+    await expect(insert(12, "mode", null)).rejects.toThrow();
+    await expect(insert(12, "mode", "invalid")).rejects.toThrow();
+    await expect(insert(12, "message", "probing")).rejects.toThrow();
+    expect(await all(env.DB, "PRAGMA foreign_key_check")).toEqual([]);
+    await run(env.DB, "DELETE FROM activity_participants WHERE activity_id = 'a1' AND id = 'p_mode'");
+    expect(await events()).toEqual([]);
   });
 });

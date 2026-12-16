@@ -55,11 +55,11 @@ const TONE_GLOW: Record<string, string> = {
   none: "fill-[#7a8f9a]",
 };
 
-function wallLayout(count: number): { slots: readonly (readonly [number, number])[]; dotR: number } {
-  if (count <= 0) return { slots: [], dotR: 0 };
+function wallLayout(count: number): { slots: readonly (readonly [number, number])[]; spacing: number } {
+  if (count <= 0) return { slots: [], spacing: 0 };
   let rings = 0;
   while (1 + 3 * rings * (rings + 1) < count) rings++;
-  const spacing = rings === 0 ? 0 : Math.min(20, DOT_REGION.radius / rings);
+  const spacing = Math.min(20, DOT_REGION.radius / Math.max(1, rings));
   const slots: [number, number][] = [[DOT_REGION.x, DOT_REGION.y]];
   for (let ring = 1; ring <= rings; ring++) {
     const inRing = 6 * ring;
@@ -68,12 +68,19 @@ function wallLayout(count: number): { slots: readonly (readonly [number, number]
       slots.push([DOT_REGION.x + Math.cos(angle) * spacing * ring, DOT_REGION.y + Math.sin(angle) * spacing * ring]);
     }
   }
-  return { slots: slots.slice(0, count), dotR: Math.max(3, Math.min(5.5, spacing * 0.42)) };
+  return { slots: slots.slice(0, count), spacing };
+}
+
+function markerRadius(student: StudentLive, spacing: number) {
+  const settled = student.status === "concluded";
+  const fraction = student.flags?.length ? (settled ? 0.21 : 0.28) : settled ? 0.29 : 0.42;
+  return Math.min(5.5, spacing * fraction);
 }
 
 export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
   const t = useT();
   const titleId = useId();
+  const glowId = useId();
   const students = snapshot.students.toSorted((a, b) => a.id.localeCompare(b.id));
   const declared = new Map<SocraticMode, StudentLive[]>(
     MODES.map((mode) => [mode.key, students.filter((student) => student.mode === mode.key)] as const),
@@ -83,20 +90,25 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
   const slotOf = new Map<string, { x: number; y: number; dotR: number; mode: SocraticMode | null }>();
   for (const mode of MODES) {
     const members = declared.get(mode.key) ?? [];
-    const { slots, dotR } = wallLayout(members.length);
+    const { slots, spacing } = wallLayout(members.length);
     const angle = WALL_ANGLE[mode.key] * DEG;
     const cx = Math.cos(angle) * WALL_DISTANCE;
     const cy = Math.sin(angle) * WALL_DISTANCE;
     members.forEach((student, index) => {
       const [dx, dy] = slots[index] ?? [0, 0];
-      slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR, mode: mode.key });
+      slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR: markerRadius(student, spacing), mode: mode.key });
     });
   }
   {
-    const { slots, dotR } = wallLayout(undeclared.length);
+    const { slots, spacing } = wallLayout(undeclared.length);
     undeclared.forEach((student, index) => {
       const [dx, dy] = slots[index] ?? [0, 0];
-      slotOf.set(student.id, { x: dx, y: 62 + dy, dotR, mode: null });
+      slotOf.set(student.id, {
+        x: 81 + dx,
+        y: 252 + dy - DOT_REGION.y,
+        dotR: markerRadius(student, spacing),
+        mode: null,
+      });
     });
   }
 
@@ -109,17 +121,17 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
         <p className="mt-1 text-xs leading-relaxed text-[#8fa08a]">{t("live_wall_hint")}</p>
         <svg
           data-wall-stage
-          viewBox="-215 -215 430 470"
+          viewBox={undeclared.length ? "-215 -215 430 506" : "-215 -215 430 430"}
           aria-hidden="true"
           className="mx-auto mt-3 block w-full max-w-[28rem]"
         >
           <defs>
-            <radialGradient id="wall-glow" cx="50%" cy="50%" r="50%">
+            <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#e8d27c" stopOpacity="0.16" />
               <stop offset="100%" stopColor="#e8d27c" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <circle cx="0" cy="0" r="200" fill="url(#wall-glow)" />
+          <circle cx="0" cy="0" r="200" fill={`url(#${glowId})`} />
           {MODES.map((mode) => {
             const count = declared.get(mode.key)?.length ?? 0;
             const angle = WALL_ANGLE[mode.key] * DEG;
@@ -129,11 +141,16 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
                 <polygon points={WALL_POINTS} className={`${MODE_CELL[mode.key]}`} strokeWidth={2.4} />
                 <polygon points={WALL_POINTS} className="fill-none stroke-[#c9a55c]/40" strokeWidth={1} />
                 <polygon key={`pulse-${count}`} points={WALL_POINTS} className="wall-cell-pulse" />
-                <path d={MODE_GLYPH[mode.key]} className="fill-none stroke-[#c9a55c]" strokeWidth={1.8} />
-                <text y={-44} className="wall-cell-label">
+                <path
+                  transform="translate(0 -55)"
+                  d={MODE_GLYPH[mode.key]}
+                  className="fill-none stroke-[#c9a55c]"
+                  strokeWidth={1.8}
+                />
+                <text y={-31} className="wall-cell-label">
                   {t(mode.label)}
                 </text>
-                <text key={`count-${count}`} y={-14} className="wall-cell-count">
+                <text key={`count-${count}`} y={-4} className="wall-cell-count">
                   {count}
                 </text>
               </g>
@@ -150,18 +167,20 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
             </text>
           </g>
           {undeclared.length > 0 && (
-            <g data-wall-cell="undeclared">
-              <polygon
-                points={WALL_POINTS}
-                transform="translate(0 62) scale(0.62)"
-                className="fill-none stroke-[#5c6b58]"
-                strokeWidth={2}
+            <g data-wall-cell="undeclared" transform="translate(0 252)">
+              <rect
+                x={-147}
+                y={-33}
+                width={294}
+                height={66}
+                rx={12}
+                className="fill-[#171e1a] stroke-[#8fa08a]"
                 strokeDasharray="4 5"
               />
-              <text y={62 - 62} className="wall-undeclared-label">
+              <text x={-47} y={-6} className="wall-undeclared-label">
                 {t("live_wall_undeclared")}
               </text>
-              <text key={`undeclared-${undeclared.length}`} y={62 - 44} className="wall-undeclared-count">
+              <text key={`undeclared-${undeclared.length}`} x={-47} y={18} className="wall-undeclared-count">
                 {undeclared.length}
               </text>
             </g>
@@ -170,6 +189,8 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
             const slot = slotOf.get(student.id);
             if (!slot) return null;
             const flagged = Boolean(student.flags?.length);
+            const settled = student.status === "concluded";
+            const scale = slot.dotR / 5.5;
             return (
               <g
                 key={student.id}
@@ -180,20 +201,31 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
                 data-flagged={flagged ? "true" : undefined}
                 className="wall-bee"
                 style={{
-                  transform: `translate(${slot.x.toFixed(1)}px, ${slot.y.toFixed(1)}px)`,
+                  transform: `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,
                   transitionDelay: `${(index % 10) * 45}ms`,
                 }}
               >
                 <title>{`${student.name}・${slot.mode ? t(MODES.find((m) => m.key === slot.mode)?.label ?? "live_wall_undeclared") : t("live_wall_undeclared")}`}</title>
                 {flagged && (
                   <circle
-                    r={slot.dotR + 3}
-                    className="fill-none stroke-[#e2685c]"
-                    strokeWidth={1.5}
-                    strokeDasharray="2 2.5"
+                    r={slot.dotR + (settled ? 5.5 : 3) * scale}
+                    className="fill-none stroke-[#ff9a80]"
+                    strokeWidth={1.5 * scale}
+                    strokeDasharray={`${2 * scale} ${2.5 * scale}`}
                   />
                 )}
-                <circle r={slot.dotR} className={`${TONE_GLOW[student.tone ?? "none"]} wall-bee-core`} />
+                {settled && (
+                  <circle
+                    r={slot.dotR + 2.5 * scale}
+                    className="fill-none stroke-[#f2e6c0]"
+                    strokeWidth={1.4 * scale}
+                  />
+                )}
+                <circle
+                  r={slot.dotR}
+                  strokeWidth={1.4 * scale}
+                  className={`${TONE_GLOW[student.tone ?? "none"]} wall-bee-core`}
+                />
               </g>
             );
           })}

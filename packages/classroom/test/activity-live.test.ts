@@ -59,6 +59,18 @@ describe("liveAggregateOf mode derivation", () => {
     expect(liveAggregateOf(events).mode).toBe("summarizing");
   });
 
+  it("ignores malformed declarations and chooses the latest valid id despite clock skew", () => {
+    const events: EventRow[] = [
+      modeEventRow(4, "lookup"),
+      { ...modeEventRow(2, "thinking"), occurred_at: NOW + 1_000 },
+      { ...modeEventRow(5, "probing"), mode: "unknown" },
+      { ...modeEventRow(6, "thinking"), mode: null },
+      { ...userRow(7), mode: "confirming" },
+    ];
+    expect(liveAggregateOf(events)).toMatchObject({ mode: "lookup", rounds: 1, lastActiveAt: NOW });
+    expect(liveAggregateOf(events.slice(2)).mode).toBeNull();
+  });
+
   it("keeps the earlier mode when later events carry no mode", () => {
     const events = [modeEventRow(2, "confirming"), concludedRow(8)];
     expect(liveAggregateOf(events).mode).toBe("confirming");
