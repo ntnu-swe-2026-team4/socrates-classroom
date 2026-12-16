@@ -5704,7 +5704,7 @@
                 }
               }
             },
-            "description": "Report regeneration accepted"
+            "description": "Returns started for a new run, generating for an active run, or the unchanged stored status (ready or partial). GET the report to see which sections are available to the viewer."
           },
           "default": {
             "content": {
@@ -5722,7 +5722,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+        "summary": "Retry a missing, failed or unreadable report after an activity ends (classroom owner)",
         "tags": ["report"],
         "x-socrates-auth": "user"
       }

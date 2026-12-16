@@ -1,3 +1,4 @@
+import { ReportRetryResultSchema } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
   createClassroom,
@@ -594,6 +595,44 @@ test("FORCE-CLASS-REPORT-FAILURE yields a partial report with per-student analys
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
   await closeSessions([teacher]);
+});
+
+test("teacher retry shows a corrupted report repaired before the retry (#672)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("repair"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "修復報告",
+    statement: "正義是各司其職嗎？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  await finishActivity(teacherApi, started.activityId);
+  expect((await waitForReportReady(teacherApi, started.activityId)).status).toBe("ready");
+
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  try {
+    const { page } = teacher;
+    const reportPath = `/api/activities/${started.activityId}/report`;
+    await page.route(
+      reportPath,
+      (route) => route.fulfill({ json: { status: "failed", error: { code: "corrupted_report" } } }),
+      { times: 1 },
+    );
+    await goto(page, `/report/${started.activityId}`);
+    await expect(page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 30_000 });
+
+    const retry = page.waitForResponse(`${reportPath}/retry`);
+    await page.getByRole("button", { name: uiText("report_regenerate") }).click();
+    const result = await retry;
+    expect(result.status()).toBe(202);
+    expect(ReportRetryResultSchema.parse(await result.json())).toEqual({ status: "ready" });
+    await expect(page.getByRole("heading", { name: uiText("report_overview") })).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await closeSessions([teacher]);
+  }
 });
 
 test("report page names the failure reason and regenerates in place with one click (#672)", async ({

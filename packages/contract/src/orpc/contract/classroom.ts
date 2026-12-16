@@ -54,6 +54,9 @@ import {
 } from "../../http-schemas";
 import { adminOc, noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
 
+const REPORT_RETRY_DESCRIPTION =
+  "Returns started for a new run, generating for an active run, or the unchanged stored status (ready or partial). GET the report to see which sections are available to the viewer.";
+
 export const classroomContract = {
   join: {
     info: publicOc(perIp("join-code", 60))
@@ -570,14 +573,14 @@ export const classroomContract = {
         method: "POST",
         path: "/activities/{id}/report/retry",
         outputStructure: "detailed",
-        summary: "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+        summary: "Retry a missing, failed or unreadable report after an activity ends (classroom owner)",
         tags: ["report"],
-        successDescription: "Report regeneration accepted",
+        successDescription: REPORT_RETRY_DESCRIPTION,
       })
       .input(z.object({ id: z.string() }))
       .output(
         z.object({
-          status: z.literal(202).describe("Report regeneration accepted"),
+          status: z.literal(202).describe(REPORT_RETRY_DESCRIPTION),
           body: ReportRetryResultSchema,
         }),
       ),
