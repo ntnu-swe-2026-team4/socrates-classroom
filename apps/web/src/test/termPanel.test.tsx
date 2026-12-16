@@ -8,11 +8,9 @@ import { setLocale } from "@/i18n";
 
 const lookupTerm = vi.fn();
 
-vi.mock("@/api", () => ({
-  api: {
-    lookupTerm: (...args: unknown[]) => lookupTerm(...args),
-    termHistory: vi.fn().mockResolvedValue([]),
-  },
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  client: { lookup: { explain: (...args: unknown[]) => lookupTerm(...args) } },
 }));
 
 function renderPanel() {

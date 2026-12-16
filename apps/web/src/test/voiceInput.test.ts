@@ -17,14 +17,12 @@ const ttsRequests = vi.hoisted(() => {
   return { list };
 });
 
-vi.mock("@/api", () => ({
-  api: {
-    stt: vi.fn(async () => ""),
-    tts: (_text: string, _onAmplitude: unknown, signal?: AbortSignal) => {
-      const request = { signal: signal ?? new AbortController().signal };
-      ttsRequests.list.push(request);
-      return new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
-    },
+vi.mock("@/api/voice", () => ({
+  stt: vi.fn(async () => ({ text: "" })),
+  tts: (_text: string, _onAmplitude: unknown, signal?: AbortSignal) => {
+    const request = { signal: signal ?? new AbortController().signal };
+    ttsRequests.list.push(request);
+    return new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
   },
 }));
 

@@ -2,10 +2,10 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { termHistoryOptions } from "@/api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, PanelRight, Search, TextSearch } from "lucide-react";
-import { api, type TermExplanation } from "@/api";
+import { client, recordTerm, type TermExplanation } from "@/api";
 import { readTermHistory } from "@/api/local";
 import { Markdown } from "@/components/Markdown";
-import { Spinner, cn } from "@/components/ui";
+import { Spinner, cn, Truncate } from "@/components/ui";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useT } from "@/i18n";
 
@@ -55,7 +55,10 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
     inFlight.current.add(trimmed);
     setStack((prev) => [...prev, { id: ++entrySeq.current, term: trimmed, status: "loading" }]);
     try {
-      const explanation = await api.lookupTerm(trimmed);
+      const explanation = await client.lookup.explain({ term: trimmed }).then((data) => {
+        recordTerm(data.term);
+        return data;
+      });
       setStack((prev) => {
         const next = [...prev];
         const index = next.findLastIndex((entry) => entry.term === trimmed);
@@ -113,7 +116,7 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
             <History size={18} strokeWidth={1.6} />
           </button>
           <span className="min-w-0 flex-1 truncate text-right font-serif text-[15px] font-semibold text-ink">
-            {t("term_panel")}
+            <Truncate text={t("term_panel")} kind="title" />
           </span>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ember-wash text-ember">
             <TextSearch size={16} strokeWidth={1.6} />
@@ -135,7 +138,7 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
                     : "text-ink-faint hover:bg-paper-deep",
                 )}
               >
-                {entry.term}
+                <Truncate text={entry.term} kind="title" />
               </button>
             ))}
           </div>
@@ -157,7 +160,9 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
                         className={ROW}
                       >
                         <Search size={14} strokeWidth={1.6} className="shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{query.term}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          <Truncate text={query.term} kind="title" />
+                        </span>
                         <span className="shrink-0 text-[11px] text-ink-faint">
                           {new Date(query.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </span>
@@ -184,7 +189,9 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
                       <li key={query.at}>
                         <button type="button" onClick={() => void lookup(query.term, true)} className={ROW}>
                           <Search size={14} strokeWidth={1.6} className="shrink-0" />
-                          <span className="min-w-0 flex-1 truncate">{query.term}</span>
+                          <span className="min-w-0 flex-1 truncate">
+                            <Truncate text={query.term} kind="title" />
+                          </span>
                           <span className="shrink-0 text-[11px] text-ink-faint">
                             {new Date(query.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </span>
@@ -248,7 +255,11 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
             )}
             style={{ left: selection.x, top: selection.y }}
           >
-            {t("term_lookup")}「<span className="inline-block max-w-52 truncate align-middle">{selection.text}</span>」
+            {t("term_lookup")}「
+            <span className="inline-block max-w-52 truncate align-middle">
+              <Truncate text={selection.text} kind="body" />
+            </span>
+            」
           </button>
         )}
       </div>

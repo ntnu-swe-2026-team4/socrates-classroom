@@ -1,3 +1,4 @@
+import { fetchUrl } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchUrl(input).split("?")[0];
       if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true });
       if (path === "/api/classrooms") return json([]);
       throw new Error(`Unexpected request: ${path}`);

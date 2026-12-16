@@ -1,0 +1,1 @@
+- OpenAPI 文件改由 oRPC contract 單一來源生成（`@orpc/openapi` `OpenAPIGenerator` + Zod 4 `z.toJSONSchema`），刪除 1,485 行手寫 `http-manifest.ts`；`/api` 前綴、`x-socrates-auth`、security、tags、summary、success status 全部由 contract route metadata 與 `RestMeta` 推導（#810）

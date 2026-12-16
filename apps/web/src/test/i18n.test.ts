@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { byCodeUnit } from "@socrates/contract";
-import { dictionaries, translate } from "@/i18n";
+import { dictionaries, documentTitle, locales, setLocale, translate } from "@/i18n";
 
 describe("i18n", () => {
   it("every locale exposes the identical key set", async () => {
@@ -17,5 +18,24 @@ describe("i18n", () => {
 
   it("returns zh-TW text for the zh-TW locale", () => {
     expect(translate("zh-TW", "common_send")).toBe("送出");
+  });
+
+  it("syncs the document title and lang with the locale", () => {
+    expect(document.title).toBe(documentTitle(locales.find((l) => l === document.documentElement.lang) ?? "zh-TW"));
+    expect(locales.map(documentTitle)).toEqual([
+      "Enji · 蘇格拉底式對話教室",
+      "Enji · Socratic Dialogue Classroom",
+      "Enji · Aula de diálogo socrático",
+    ]);
+    for (const locale of locales) {
+      setLocale(locale);
+      expect(document.documentElement.lang).toBe(locale);
+      expect(document.title).toBe(documentTitle(locale));
+    }
+  });
+
+  it("keeps the static HTML title equal to the zh-TW title", () => {
+    const html = readFileSync("index.html", "utf8");
+    expect(html).toContain(`<title>${documentTitle("zh-TW")}</title>`);
   });
 });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { inviteOptions } from "@/api/queries";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "@/api";
+import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -36,7 +36,8 @@ function InvitePage() {
     setSubmitting(true);
     setFailed(null);
     try {
-      const joined = await api.joinByInvite(token, { name: name.trim() || undefined, tosAccepted: tos });
+      const joined = await client.invites.join({ token, name: name.trim() || undefined, tosAccepted: tos });
+      persistActivityId(joined.activityId);
       await navigate({
         to: "/dialogue",
         search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) },

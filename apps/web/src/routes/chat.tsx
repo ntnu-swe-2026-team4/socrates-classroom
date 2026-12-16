@@ -12,9 +12,9 @@ import {
 } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Pencil, Search, SquarePen, Trash2, X } from "lucide-react";
-import { api } from "@/api";
+import { client } from "@/api";
 import { ChatLayout, SidebarHeader } from "@/components/ChatLayout";
-import { ConfirmDialog, cn } from "@/components/ui";
+import { ConfirmDialog, cn, Truncate } from "@/components/ui";
 import { useNow } from "@/hooks/useSubscription";
 import { useT, type MessageKey } from "@/i18n";
 import type { SoloThread } from "@socrates/contract";
@@ -66,7 +66,7 @@ function SoloSidebar({ userId }: { userId: string }) {
   }, []);
   const now = useNow(60_000);
   const remove = useMutation({
-    mutationFn: api.deleteSoloThread,
+    mutationFn: (id: string) => client.solo.threads.remove({ id }),
     onSuccess: async (_, chatId) => {
       const { queryKey } = soloThreadsOptions(userId);
       const detailKey = soloThreadOptions(userId, chatId).queryKey;
@@ -195,7 +195,7 @@ function ChatRow({
   };
   const displayTitle = chat.title || t("chat_untitled");
   const rename = useMutation({
-    mutationFn: (name: string) => api.updateSoloThread(chat.id, { title: name }),
+    mutationFn: (name: string) => client.solo.threads.rename({ id: chat.id, title: name }),
     onSuccess: async (updated) => {
       const { queryKey } = soloThreadsOptions(userId);
       const detailKey = soloThreadOptions(userId, updated.id).queryKey;
@@ -276,7 +276,7 @@ function ChatRow({
         className="min-w-0 flex-1 truncate py-2 pl-2.5 text-[13.5px]"
         title={displayTitle}
       >
-        {displayTitle}
+        <Truncate text={displayTitle} kind="title" />
       </Link>
       <span
         className={cn(

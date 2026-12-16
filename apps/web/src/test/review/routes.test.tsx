@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { helloFrame, must } from "../helpers";
+import { fetchInit, fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "student-1", name: "Student", isAdmin: false },
         "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
@@ -134,7 +134,7 @@ async function loadLocation(url: string, responses: Record<string, unknown>, sta
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
         status: statuses[path] ?? 200,
@@ -180,7 +180,7 @@ test("F01: a signed-out visitor picks guest and gets the name field and required
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
@@ -258,38 +258,40 @@ test("#185: a signed-in teacher creates a classroom inline from the index and la
   let createdRoom = false;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (path === "/api/classrooms" && init?.method === "POST") {
-        created.push({ path, body: JSON.parse(String(init.body)) });
-        createdRoom = true;
-        return new Response(
-          JSON.stringify({ classroomId: "class-9", code: "code999", url: "http://localhost/join/code999" }),
-          { status: 201, headers: { "Content-Type": "application/json" } },
-        );
-      }
-      const room = {
-        id: "class-9",
-        name: "My class",
-        role: "teacher",
-        teacherName: "Teacher",
-        memberCount: 1,
-        code: "code999",
-        url: "http://localhost/join/code999",
-        current: null,
-        createdAt: "2026-01-01T00:00:00.000Z",
-      };
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/classrooms": createdRoom ? [room] : [],
-        "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
-        "/api/classrooms/class-9/topics": [],
-        "/api/config": { reportAxes: "ai" },
-        "/api/topics": [],
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (path === "/api/classrooms" && init.method === "POST") {
+          created.push({ path, body: JSON.parse(typeof init.body === "string" ? init.body : "{}") });
+          createdRoom = true;
+          return new Response(
+            JSON.stringify({ classroomId: "class-9", code: "code999", url: "http://localhost/join/code999" }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        const room = {
+          id: "class-9",
+          name: "My class",
+          role: "teacher",
+          teacherName: "Teacher",
+          memberCount: 1,
+          code: "code999",
+          url: "http://localhost/join/code999",
+          current: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        };
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/classrooms": createdRoom ? [room] : [],
+          "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
+          "/api/classrooms/class-9/topics": [],
+          "/api/config": { reportAxes: "ai" },
+          "/api/topics": [],
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/classrooms?view=teaching");
   try {
@@ -325,45 +327,47 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST" && path !== "/api/topics/generate") {
-        calls.push({ path, body: JSON.parse(String(init.body)) });
-      }
-      const topicAdded = calls.some((call) => call.path === "/api/classrooms/class-9/topics");
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/config": { reportAxes: "ai" },
-        "/api/topics": [],
-        "/api/topics/generate": [generatedTopic],
-        "/api/classrooms": [
-          {
-            id: "class-9",
-            name: "Class 9",
-            role: "teacher",
-            teacherName: "Teacher",
-            memberCount: 3,
-            code: "code999",
-            url: "http://localhost/join/code999",
-            current: null,
-            createdAt: "2026-01-01T00:00:00.000Z",
-          },
-        ],
-        "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
-        "/api/classrooms/class-9/topics": topicAdded ? [persisted] : [],
-      };
-      if (init?.method === "POST" && path === "/api/classrooms/class-9/activities") {
-        return new Response(JSON.stringify(activity), {
-          status: 201,
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (init.method === "POST" && path !== "/api/topics/generate") {
+          calls.push({ path, body: JSON.parse(typeof init.body === "string" ? init.body : "{}") });
+        }
+        const topicAdded = calls.some((call) => call.path === "/api/classrooms/class-9/topics");
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/config": { reportAxes: "ai" },
+          "/api/topics": [],
+          "/api/topics/generate": [generatedTopic],
+          "/api/classrooms": [
+            {
+              id: "class-9",
+              name: "Class 9",
+              role: "teacher",
+              teacherName: "Teacher",
+              memberCount: 3,
+              code: "code999",
+              url: "http://localhost/join/code999",
+              current: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+          "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
+          "/api/classrooms/class-9/topics": topicAdded ? [persisted] : [],
+        };
+        if (init.method === "POST" && path === "/api/classrooms/class-9/activities") {
+          return new Response(JSON.stringify(activity), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
           headers: { "Content-Type": "application/json" },
         });
-      }
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), {
-        status: init?.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }),
+      }),
+    ),
   );
   const dispose = await mountRoute("/classrooms/class-9");
   try {
@@ -404,24 +408,26 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
 test("classroom cards replace the current topic title when the interface language changes", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (path === "/api/me") return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false });
-      if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
-      const lang = new Headers(init?.headers).get("Accept-Language");
-      return Response.json([
-        {
-          ...roomSummary("teacher"),
-          current: {
-            activityId: "activity-1",
-            topicId: "topic-1",
-            topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
-            topicStatement: "",
-            finished: false,
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (path === "/api/me") return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
+        const lang = new Headers(init.headers).get("Accept-Language");
+        return Response.json([
+          {
+            ...roomSummary("teacher"),
+            current: {
+              activityId: "activity-1",
+              topicId: "topic-1",
+              topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
+              topicStatement: "",
+              finished: false,
+            },
           },
-        },
-      ]);
-    }),
+        ]);
+      }),
+    ),
   );
   const dispose = await mountRoute("/classrooms?view=teaching");
   try {
@@ -442,7 +448,7 @@ test("the classroom list keeps joined courses and managed classrooms on separate
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "user-1", name: "User", isAdmin: false },
         "/api/classrooms": rooms,
@@ -503,7 +509,8 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       if (path === "/api/me") {
         return new Response("null", { headers: { "Content-Type": "application/json" } });
       }
@@ -512,7 +519,7 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
           status: 409,
           headers: { "Content-Type": "application/json" },
@@ -564,7 +571,7 @@ test("the home page lists the signed-in user's own chats next to their classroom
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input instanceof Request ? input.url : input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
     }),
@@ -602,7 +609,7 @@ test("#178: the colonnade login page renders provider buttons from the probe and
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/auth/providers": { providers: ["google", "facebook"] },
@@ -642,7 +649,7 @@ test("the login megaphone opens a notice center listing every announcement and c
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
@@ -691,7 +698,7 @@ test("#178: an unconfigured probe disables the buttons and a failed feed hides t
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const status = path === "/api/notifications" ? 401 : 200;
       const responses: Record<string, unknown> = {
         "/api/me": null,
@@ -721,7 +728,7 @@ function stubLoginPage(login?: { status: number; code: string }) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/auth/login" && login) {
         return new Response(JSON.stringify({ message: login.code, code: login.code }), {
           status: login.status,
@@ -809,8 +816,9 @@ test("#178: register mode gates the account form on name, email, password, and c
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
@@ -819,7 +827,7 @@ test("#178: register mode gates the account form on name, email, password, and c
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
-        status: init?.method === "POST" ? 201 : 200,
+        status: req.method === "POST" ? 201 : 200,
         headers: { "Content-Type": "application/json" },
       });
     }),
@@ -854,7 +862,7 @@ test("#302: the login hint refers to guests instead of students across all local
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
@@ -867,9 +875,9 @@ test("#302: the login hint refers to guests instead of students across all local
   const dispose = await mountRoute("/login");
   try {
     expect(await screen.findByText("Guests don't need an account — enter from the invite link.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "中" }));
+    fireEvent.click(screen.getByRole("button", { name: /繁體中文 · 中/ }));
     expect(await screen.findByText("訪客不需要帳號——從邀請連結進入即可。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "ES" }));
+    fireEvent.click(screen.getByRole("button", { name: "Español · ES" }));
     expect(await screen.findByText("Los invitados no necesitan cuenta — entra desde el enlace.")).toBeTruthy();
   } finally {
     dispose();
@@ -886,7 +894,8 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const me = { id: "student-1", name: "Student", isAdmin: false };
       if (path === "/api/me") {
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
@@ -896,7 +905,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
           status: 409,
           headers: { "Content-Type": "application/json" },
@@ -923,7 +932,8 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       if (path === "/api/me") {
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
       }
@@ -932,7 +942,7 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (path === "/api/join" && init?.method === "POST") {
+      if (path === "/api/join" && req.method === "POST") {
         return new Response(
           JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
           { headers: { "Content-Type": "application/json" } },
@@ -981,7 +991,8 @@ test("F01c: a signed-in join posts without a name", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const me = { id: "student-1", name: "Student", isAdmin: false };
       const responses: Record<string, unknown> = {
         "/api/me": me,
@@ -997,9 +1008,11 @@ test("F01c: a signed-in join posts without a name", async () => {
           finishedAt: null,
         },
       };
-      if (path === "/api/join" && init?.method === "POST") {
-        const parsed = JSON.parse(String(init.body));
-        if (typeof parsed === "object" && parsed !== null) joinBody = parsed;
+      if (path === "/api/join" && req.method === "POST") {
+        const parsed: unknown = req.json;
+        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+          joinBody = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, value]));
+        }
         return new Response(
           JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
           { headers: { "Content-Type": "application/json" } },
@@ -1068,65 +1081,67 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
   vi.stubGlobal("WebSocket", TestSocket);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      const json = (body: unknown, status = 200) =>
-        new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-      if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
-      if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), current }]);
-      if (path === "/api/classrooms/class-1/topics") return json([topicA, topicB]);
-      if (path === "/api/topics") return json([]);
-      if (path === "/api/config") return json({ reportAxes: "ai" });
-      if (path === "/api/classrooms/class-1/members") {
-        return json({ items: [], nextCursor: null, teacher: { id: "teacher-1", name: "Teacher" } });
-      }
-      if (path === "/api/classrooms/class-1/invites" && (!init?.method || init.method === "GET")) {
-        return json({ items: [], nextCursor: null });
-      }
-      if (path === "/api/classrooms/class-1/activities" && (!init?.method || init.method === "GET")) {
-        return json({ items: activities, nextCursor: null });
-      }
-      if (path === "/api/classrooms/class-1/activities" && init?.method === "POST") {
-        current = {
-          activityId: "activity-b",
-          topicId: topicB.id,
-          topicTitle: topicB.title,
-          topicStatement: topicB.statement,
-          status: "active",
-          finishedAt: null,
-        };
-        activities = [
-          {
-            id: "activity-b",
-            mode: "live",
-            topicTitle: topicB.title,
-            createdAt: "2026-01-02T00:00:00.000Z",
-            finishedAt: null,
-          },
-          ...activities,
-        ];
-        return json(
-          {
-            classroomId: "class-1",
-            code: "abcdef",
-            url: "http://localhost/join/abcdef",
-            activityId: "activity-b",
-            mode: "live",
-          },
-          201,
-        );
-      }
-      if (path === "/api/classrooms/class-1/invites" && init?.method === "POST") {
-        const parsed: unknown = JSON.parse(String(init.body));
-        const activityId: unknown =
-          typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "activityId") : undefined;
-        if (typeof activityId !== "string" || activityId.length === 0) {
-          throw new Error("Expected activityId in classroom invite payload");
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        const json = (body: unknown, status = 200) =>
+          new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), current }]);
+        if (path === "/api/classrooms/class-1/topics") return json([topicA, topicB]);
+        if (path === "/api/topics") return json([]);
+        if (path === "/api/config") return json({ reportAxes: "ai" });
+        if (path === "/api/classrooms/class-1/members") {
+          return json({ items: [], nextCursor: null, teacher: { id: "teacher-1", name: "Teacher" } });
         }
-        return await onInvite(activityId);
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+        if (path === "/api/classrooms/class-1/invites" && init.method === "GET") {
+          return json({ items: [], nextCursor: null });
+        }
+        if (path === "/api/classrooms/class-1/activities" && init.method === "GET") {
+          return json({ items: activities, nextCursor: null });
+        }
+        if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
+          current = {
+            activityId: "activity-b",
+            topicId: topicB.id,
+            topicTitle: topicB.title,
+            topicStatement: topicB.statement,
+            status: "active",
+            finishedAt: null,
+          };
+          activities = [
+            {
+              id: "activity-b",
+              mode: "live",
+              topicTitle: topicB.title,
+              createdAt: "2026-01-02T00:00:00.000Z",
+              finishedAt: null,
+            },
+            ...activities,
+          ];
+          return json(
+            {
+              classroomId: "class-1",
+              code: "abcdef",
+              url: "http://localhost/join/abcdef",
+              activityId: "activity-b",
+              mode: "live",
+            },
+            201,
+          );
+        }
+        if (path === "/api/classrooms/class-1/invites" && init.method === "POST") {
+          const parsed: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+          const activityId: unknown =
+            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "activityId") : undefined;
+          if (typeof activityId !== "string" || activityId.length === 0) {
+            throw new Error("Expected activityId in classroom invite payload");
+          }
+          return await onInvite(activityId);
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 
@@ -1253,7 +1268,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,
@@ -1320,7 +1335,7 @@ async function mountLiveRoster(students: unknown[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,
@@ -1464,7 +1479,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname;
       if (path === "/api/activities/activity-1/live") {
         liveCalls.count++;
         if (state.status !== 200) {
@@ -1576,7 +1591,7 @@ test("#182: announces only new flags and hides the roster after permission is re
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/activities/activity-1/live" && responseStatus !== 200) {
         const code = responseStatus === 401 ? "unauthorized" : responseStatus === 403 ? "forbidden" : "internal_error";
         return Response.json({ code }, { status: responseStatus });
@@ -1652,31 +1667,34 @@ function stubTestActivitySlots(
   const createCounts: number[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (path === "/api/activities/activity-1/slots" && init?.method === "POST") {
-        const parsed: unknown = JSON.parse(String(init.body));
-        const count: unknown = typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "count") : undefined;
-        if (typeof count !== "number") throw new Error("Expected numeric count in slot create payload");
-        createCounts.push(count);
-        for (let i = 0; i < count; i += 1) {
-          const index = slots.length + 1;
-          slots = [...slots, { id: `slot-${index}`, name: `Test ${index}`, rounds: 0, lastUtterance: null }];
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (path === "/api/activities/activity-1/slots" && init.method === "POST") {
+          const parsed: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+          const count: unknown =
+            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "count") : undefined;
+          if (typeof count !== "number") throw new Error("Expected numeric count in slot create payload");
+          createCounts.push(count);
+          for (let i = 0; i < count; i += 1) {
+            const index = slots.length + 1;
+            slots = [...slots, { id: `slot-${index}`, name: `Test ${index}`, rounds: 0, lastUtterance: null }];
+          }
+          return new Response(JSON.stringify({ activityId: "activity-1", mode: "test", maxSlots: 6, slots }), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          });
         }
-        return new Response(JSON.stringify({ activityId: "activity-1", mode: "test", maxSlots: 6, slots }), {
-          status: 201,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": { ...liveActivity, mode: "test" },
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/slots": { activityId: "activity-1", mode: "test", maxSlots: 6, slots },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/activities/activity-1": { ...liveActivity, mode: "test" },
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/slots": { activityId: "activity-1", mode: "test", maxSlots: 6, slots },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   return createCounts;
 }
@@ -1759,7 +1777,7 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const json = (body: unknown, status = 200) =>
         new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
       if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false });
@@ -1820,7 +1838,7 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const json = (body: unknown) =>
         new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
@@ -1865,46 +1883,48 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
   const puts: unknown[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      const json = (body: unknown) =>
-        new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-      if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
-      if (path === "/api/activities/activity-1/engagement-visibility" && init?.method === "PUT") {
-        const body = JSON.parse(String(init.body));
-        puts.push(body);
-        if (saveFails) {
-          return new Response(JSON.stringify({ error: { code: "internal", message: "boom" } }), { status: 500 });
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path === "/api/activities/activity-1/engagement-visibility" && init.method === "PUT") {
+          const body = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+          puts.push(body);
+          if (saveFails) {
+            return new Response(JSON.stringify({ error: { code: "internal", message: "boom" } }), { status: 500 });
+          }
+          return json(body);
         }
-        return json(body);
-      }
-      if (path === "/api/activities/activity-1/report") {
-        return json({
-          status: "partial",
-          missing: ["class_report"],
-          report: {
-            role: "teacher",
-            topicTitle: topic.title,
-            classReport: null,
-            engagementVisibility: visibility,
-            students: [
-              {
-                participantId: "p1",
-                participantName: "Ana",
-                participantKind: "member",
-                pseudonym: "S1",
-                analysis: null,
-                indicators: null,
-                engagement: { visibility: "shown", value: engagementFixture },
-                violations: [],
-                positions: [],
-              },
-            ],
-          },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+        if (path === "/api/activities/activity-1/report") {
+          return json({
+            status: "partial",
+            missing: ["class_report"],
+            report: {
+              role: "teacher",
+              topicTitle: topic.title,
+              classReport: null,
+              engagementVisibility: visibility,
+              students: [
+                {
+                  participantId: "p1",
+                  participantName: "Ana",
+                  participantKind: "member",
+                  pseudonym: "S1",
+                  analysis: null,
+                  indicators: null,
+                  engagement: { visibility: "shown", value: engagementFixture },
+                  violations: [],
+                  positions: [],
+                },
+              ],
+            },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   return puts;
 }
@@ -1998,7 +2018,7 @@ test.each([
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const json = (body: unknown) =>
         new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
       if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
@@ -2068,17 +2088,19 @@ function mockSystemTopics(
   write: (path: string, init: RequestInit) => Response = () => {
     throw new Error("Unexpected system topic write");
   },
-  read: () => object[] = () => [systemTopic],
+  read: () => unknown[] = () => [systemTopic],
 ) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (path === "/api/me") return Response.json({ id: "u-admin", name: "Admin", isAdmin: true });
-      if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
-      if (path.startsWith("/api/admin/topics")) return write(path, init);
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (path === "/api/me") return Response.json({ id: "u-admin", name: "Admin", isAdmin: true });
+        if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
+        if (path.startsWith("/api/admin/topics")) return write(path, init);
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 
@@ -2207,7 +2229,7 @@ test("#185: the overview tab shows account-level counts", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/admin/overview": { users: 12, classrooms: 3, runningActivities: 2 },
@@ -2248,21 +2270,22 @@ test("#185: the users tab creates an account and disables one behind a confirmat
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST" || init?.method === "PATCH") {
-        calls.push({ path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (req.method === "POST" || req.method === "PATCH") {
+        calls.push({ path, body: req.json ?? {} });
       }
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/admin/users": [adminUserFixture],
       };
-      if (init?.method === "POST" && path === "/api/admin/users") {
+      if (req.method === "POST" && path === "/api/admin/users") {
         return new Response(
           JSON.stringify({ ...adminUserFixture, id: "u-new", name: "New User", email: "new@socrates.tw" }),
           { status: 201, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (init?.method === "PATCH" && path === "/api/admin/users/u-a") {
+      if (req.method === "PATCH" && path === "/api/admin/users/u-a") {
         return new Response(JSON.stringify({ ...adminUserFixture, disabled: true }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -2303,8 +2326,9 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (req.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
         zdrApproved = true;
         return new Response(
           JSON.stringify({
@@ -2328,8 +2352,8 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
           { headers: { "Content-Type": "application/json" } },
         );
       }
-      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ path, body: JSON.parse(String(init.body)) });
+      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2470,10 +2494,11 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2536,10 +2561,11 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "PUT" && path === "/api/admin/keys/ak_1") {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "PUT" && path === "/api/admin/keys/ak_1") {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
       }
       const responses: Record<string, unknown> = {
@@ -2595,10 +2621,11 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST" && path === "/api/admin/keys") {
-        calls.push({ method: init.method, path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      const method = req.method;
+      if (req.method === "POST" && path === "/api/admin/keys") {
+        calls.push({ method: req.method, path, body: req.json ?? {} });
         return new Response(
           JSON.stringify({
             id: "ak_2",
@@ -2676,13 +2703,14 @@ test("#360: the notify tab posts an announcement to the feed", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (init?.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
       const responses: Record<string, unknown> = {
         "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
         "/api/notifications": { items: [], unread: 0 },
       };
-      if (init?.method === "POST" && path === "/api/admin/notifications") {
+      if (req.method === "POST" && path === "/api/admin/notifications") {
         return new Response(
           JSON.stringify({ id: "n_1", title: "Maintenance", body: "Tonight", createdAt: "2026-01-01T00:00:00.000Z" }),
           { status: 201, headers: { "Content-Type": "application/json" } },
@@ -2719,9 +2747,10 @@ test("#318: signing in with a return address lands back on that page", async () 
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
       const user = { id: "u1", name: "Teacher", isAdmin: false };
-      if (path === "/api/auth/login" && init?.method === "POST") signedIn = true;
+      if (path === "/api/auth/login" && req.method === "POST") signedIn = true;
       const responses: Record<string, unknown> = {
         "/api/me": signedIn ? user : null,
         "/api/auth/login": user,
@@ -2766,7 +2795,7 @@ test("#318: the join page sends account holders to login with the invite address
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
         "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
@@ -2805,7 +2834,7 @@ function stubActivity(activity: unknown) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
       if (path === "/api/activities/activity-1") return Response.json(activity);
       if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());

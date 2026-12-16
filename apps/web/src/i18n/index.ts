@@ -7,6 +7,8 @@ export const LANGS = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },
 ] as const;
+
+export const LANG_SHORT: Record<Locale, string> = { "zh-TW": "中", en: "EN", es: "ES" };
 export type Locale = (typeof locales)[number];
 
 export function apiLangOf(locale: Locale): Lang {
@@ -19,6 +21,46 @@ export function localeOfLang(lang: Lang): Locale {
 
 const messages = {
   "zh-TW": {
+    api_err_account_disabled: "這個帳號已停用，請聯絡管理員。",
+    api_err_activity_finished: "活動已結束，無法繼續對話。",
+    api_err_byok_model_no_tools: "這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。",
+    api_err_byok_provider_invalid: "不支援這個 provider。",
+    api_err_cancel_token_invalid: "取消信箱變更的連結無效或已過期。",
+    api_err_conflict: "這個動作和目前的狀態衝突。",
+    api_err_email_already_linked: "這個帳號已經有 Email 登入方式，請改用變更信箱或密碼。",
+    api_err_email_not_set: "這個帳號沒有 email，不需要驗證。",
+    api_err_email_taken: "這個信箱已經註冊過了，請直接登入。",
+    api_err_email_unverified: "請先驗證信箱：我們已寄出驗證信，點擊信中的連結後即可繼續使用。",
+    api_err_forbidden: "你沒有權限執行這個動作。",
+    api_err_identity_not_found: "這個登入方式不在你的帳號上。",
+    api_err_identity_taken: "這個帳號已經綁在另一個使用者身上了。",
+    api_err_internal_error: "伺服器發生錯誤，請稍後再試。",
+    api_err_invalid_credentials: "密碼不正確。",
+    api_err_invite_expired: "這個活動邀請連結已過期。",
+    api_err_invite_invalid: "活動邀請連結無效。",
+    api_err_invite_revoked: "這個活動邀請連結已被撤回。",
+    api_err_join_code_invalid: "邀請連結無效。",
+    api_err_last_login_method: "這是最後一種登入方式，不能解除綁定。",
+    api_err_last_verified_method: "這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。",
+    api_err_llm_unavailable: "蘇格拉底暫時無法回應，請再試一次。",
+    api_err_name_taken: "這個名字已經有人使用了。",
+    api_err_not_found: "找不到資料。",
+    api_err_oauth_email_unverified: "這個帳號的信箱尚未驗證，無法登入。",
+    api_err_oauth_failed: "第三方登入失敗，請再試一次。",
+    api_err_oauth_state_invalid: "登入請求已失效，請重新登入。",
+    api_err_oauth_unavailable: "這個登入方式目前無法使用。",
+    api_err_password_not_set: "這個帳號沒有密碼，請改用已綁定的登入方式驗證。",
+    api_err_provider_already_linked: "你已經綁定這個登入方式了。",
+    api_err_rate_limited: "送得太頻繁了，請稍後再試。",
+    api_err_reauth_identity_mismatch: "驗證回來的帳號和目前登入的帳號不同，請再試一次。",
+    api_err_reauth_required: "請先再次驗證身分，才能變更登入方式。",
+    api_err_report_axes_not_allowed: "目前只允許另一種價值軸設定方式。",
+    api_err_reset_token_invalid: "重設密碼的連結無效或已過期，請重新申請。",
+    api_err_topic_axes_required: "這個題目還沒有價值軸，請先設定 1 到 3 條。",
+    api_err_tos_required: "需要同意使用條款才能進入。",
+    api_err_unauthorized: "請先登入。",
+    api_err_validation: "送出的資料不正確。",
+    api_err_verify_token_invalid: "驗證信箱的連結無效或已過期。",
     admin_badge_admin: "管理員",
     admin_badge_disabled: "已停用",
     admin_create_done: "已建立 {name}",
@@ -150,8 +192,7 @@ const messages = {
     sound_off: "關閉介面音效",
     account_logout: "登出",
     menu_open: "開合側欄",
-    app_name: "詰問",
-    app_sub: "蘇格拉底對話教室",
+    app_sub: "蘇格拉底式對話教室",
     join_title: "即將開始",
     join_name_label: "你的名字",
     join_name_placeholder: "課堂中顯示給老師看",
@@ -524,7 +565,7 @@ const messages = {
     topic_translation_original: "原文",
     classrooms_empty: "還沒有教室。輸入邀請碼加入，或自己開一間。",
     common_cancel: "取消",
-    companion_move: "上下拖曳調整位置（也可以用上下方向鍵）",
+    companion_move: "蘇格拉底：上下拖曳調整位置（也可以用上下方向鍵）",
     admin_create_desc: "直接幫對方建立一個可以登入的帳號，初始密碼至少 8 個字元，請自行轉交。",
     admin_create_failed: "建立失敗：這個 Email 可能已經被使用。",
     admin_disable_title: "停用「{name}」的帳號？",
@@ -798,7 +839,7 @@ const messages = {
     comic_desert: "一群工程師走進沙漠，朝著那尊半埋在沙裡的雕像前進。",
     comic_revived: "他醒了。",
     comic_spin: "按住\n轉動",
-    comic_spin_label: "按住，讓龍捲風和他一起轉動",
+    comic_spin_label: "按住轉動，讓龍捲風和他一起轉動",
     brand_name: "Enji",
     comic_1: "西元前五世紀，雅典。廣場的柱廊下，有個人整天攔住路人問問題。",
     comic_2: "他不收學費，不寫書，也不給答案。他說自己唯一知道的，就是自己一無所知。",
@@ -812,7 +853,7 @@ const messages = {
     comic_6: "他聽完了每一個問題。",
     comic_7: "卻沒有伸手指向任何答案。",
     comic_hold: "按住\n提問",
-    comic_hold_label: "按住，向他提問",
+    comic_hold_label: "按住提問，聽聽他怎麼說",
     comic_8_quote: "「你說的『正義』，是什麼意思？」",
     comic_8: "他只用一個又一個提問，陪你走到自己的答案面前。",
     comic_scroll: "向下捲動",
@@ -1071,6 +1112,49 @@ const messages = {
     guest_login_alt: "想先體驗看看？",
   },
   en: {
+    api_err_account_disabled: "This account is disabled. Contact an administrator.",
+    api_err_activity_finished: "This activity has finished.",
+    api_err_byok_model_no_tools:
+      "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.",
+    api_err_byok_provider_invalid: "This provider is not supported.",
+    api_err_cancel_token_invalid: "This email-change cancellation link is invalid or has expired.",
+    api_err_conflict: "That conflicts with the current state.",
+    api_err_email_already_linked:
+      "This account already has an email sign-in method. Change the email or password instead.",
+    api_err_email_not_set: "This account has no email to verify.",
+    api_err_email_taken: "This email is already registered. Please sign in instead.",
+    api_err_email_unverified: "Verify your email first: we sent you a verification link; click it to continue.",
+    api_err_forbidden: "You are not allowed to do that.",
+    api_err_identity_not_found: "This sign-in method is not on your account.",
+    api_err_identity_taken: "That account is already linked to another user.",
+    api_err_internal_error: "Something went wrong on the server.",
+    api_err_invalid_credentials: "That password is not correct.",
+    api_err_invite_expired: "This activity invite link has expired.",
+    api_err_invite_invalid: "This activity invite link is not valid.",
+    api_err_invite_revoked: "This activity invite link has been revoked.",
+    api_err_join_code_invalid: "This invite link is not valid.",
+    api_err_last_login_method: "This is your last sign-in method, so it cannot be removed.",
+    api_err_last_verified_method:
+      "This is the account's last verified sign-in method. Verify your email before removing it.",
+    api_err_llm_unavailable: "Socrates cannot respond right now. Try again.",
+    api_err_name_taken: "That name is already taken in this classroom.",
+    api_err_not_found: "Not found.",
+    api_err_oauth_email_unverified: "This account's email is not verified.",
+    api_err_oauth_failed: "Third-party sign-in failed. Please try again.",
+    api_err_oauth_state_invalid: "The sign-in request expired. Please try again.",
+    api_err_oauth_unavailable: "This sign-in method is not available right now.",
+    api_err_password_not_set: "This account has no password. Verify with a linked sign-in method instead.",
+    api_err_provider_already_linked: "You have already linked this sign-in method.",
+    api_err_rate_limited: "Too many requests. Please slow down.",
+    api_err_reauth_identity_mismatch: "The account you verified with is not the account that is signed in. Try again.",
+    api_err_reauth_required: "Confirm your identity again before changing sign-in methods.",
+    api_err_report_axes_not_allowed: "Only the other way of setting the value axes is allowed right now.",
+    api_err_reset_token_invalid: "This password reset link is invalid or has expired. Please request a new one.",
+    api_err_topic_axes_required: "This topic has no value axes yet. Set 1 to 3 first.",
+    api_err_tos_required: "You must accept the Terms of Service to continue.",
+    api_err_unauthorized: "Please sign in first.",
+    api_err_validation: "The submitted data is invalid.",
+    api_err_verify_token_invalid: "This email verification link is invalid or has expired.",
     admin_badge_admin: "Admin",
     admin_badge_disabled: "Disabled",
     admin_create_done: "Created {name}",
@@ -1177,7 +1261,6 @@ const messages = {
     sound_off: "Mute interface sounds",
     account_logout: "Sign out",
     menu_open: "Toggle sidebar",
-    app_name: "Elenchus",
     app_sub: "Socratic Dialogue Classroom",
     join_title: "You're about to begin",
     join_name_label: "Your name",
@@ -1560,7 +1643,7 @@ const messages = {
     classroom_teacher_is: "Teacher: {name}",
     classroom_current: "Current topic",
     classroom_enter: "Join the discussion",
-    app_mark: "S",
+    app_mark: "詰",
     chat_delete: "Delete chat",
     chat_delete_confirm: "Delete this chat?",
     chat_empty: "No chats yet — ask a question to begin.",
@@ -1591,7 +1674,7 @@ const messages = {
     topic_translation_original: "Original",
     classrooms_empty: "No classrooms yet. Join with an invite code or open your own.",
     common_cancel: "Cancel",
-    companion_move: "Drag up or down to move (the up and down arrow keys also work)",
+    companion_move: "Socrates: drag up or down to move (the up and down arrow keys also work)",
     admin_create_desc:
       "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself.",
     admin_create_failed: "Could not create the account: this email may already be in use.",
@@ -2165,6 +2248,50 @@ const messages = {
     guest_login_alt: "Want to try first?",
   },
   es: {
+    api_err_account_disabled: "Esta cuenta está deshabilitada. Contacta a un administrador.",
+    api_err_activity_finished: "Esta actividad ha terminado.",
+    api_err_byok_model_no_tools:
+      "Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.",
+    api_err_byok_provider_invalid: "Este proveedor no es compatible.",
+    api_err_cancel_token_invalid: "Este enlace para cancelar el cambio de correo no es válido o ha caducado.",
+    api_err_conflict: "Eso entra en conflicto con el estado actual.",
+    api_err_email_already_linked: "Esta cuenta ya tiene acceso con email. Cambia el correo o la contraseña.",
+    api_err_email_not_set: "Esta cuenta no tiene un correo que verificar.",
+    api_err_email_taken: "Este correo ya está registrado. Inicia sesión.",
+    api_err_email_unverified:
+      "Verifica tu correo primero: te enviamos un enlace de verificación; ábrelo para continuar.",
+    api_err_forbidden: "No tienes permiso para hacer eso.",
+    api_err_identity_not_found: "Este método de acceso no está en tu cuenta.",
+    api_err_llm_unavailable: "Sócrates no puede responder ahora. Inténtalo de nuevo.",
+    api_err_identity_taken: "Esa cuenta ya está vinculada a otro usuario.",
+    api_err_internal_error: "Algo falló en el servidor.",
+    api_err_invalid_credentials: "Esa contraseña no es correcta.",
+    api_err_invite_expired: "Este enlace de invitación a la actividad ha caducado.",
+    api_err_invite_invalid: "Este enlace de invitación a la actividad no es válido.",
+    api_err_invite_revoked: "Este enlace de invitación a la actividad fue revocado.",
+    api_err_join_code_invalid: "Este enlace de invitación no es válido.",
+    api_err_last_login_method: "Este es tu último método de acceso, así que no se puede quitar.",
+    api_err_last_verified_method:
+      "Es el último método de acceso verificado de la cuenta. Verifica tu correo antes de quitarlo.",
+    api_err_name_taken: "Ese nombre ya está en uso en esta clase.",
+    api_err_not_found: "No encontrado.",
+    api_err_oauth_email_unverified: "El correo de esta cuenta no está verificado.",
+    api_err_oauth_failed: "El inicio de sesión externo falló. Inténtalo de nuevo.",
+    api_err_oauth_state_invalid: "La solicitud de inicio de sesión caducó. Inténtalo de nuevo.",
+    api_err_oauth_unavailable: "Este método de inicio de sesión no está disponible ahora.",
+    api_err_password_not_set: "Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.",
+    api_err_provider_already_linked: "Ya has vinculado este método de acceso.",
+    api_err_rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
+    api_err_reauth_identity_mismatch: "La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.",
+    api_err_reauth_required: "Confirma tu identidad de nuevo antes de cambiar los métodos de acceso.",
+    api_err_report_axes_not_allowed: "Ahora solo se permite la otra forma de definir los ejes de valor.",
+    api_err_reset_token_invalid:
+      "Este enlace para restablecer la contraseña no es válido o ha caducado. Solicita uno nuevo.",
+    api_err_topic_axes_required: "Este tema aún no tiene ejes de valor. Define de 1 a 3 primero.",
+    api_err_tos_required: "Debes aceptar los Términos de Servicio para continuar.",
+    api_err_unauthorized: "Inicia sesión primero.",
+    api_err_validation: "Los datos enviados no son válidos.",
+    api_err_verify_token_invalid: "Este enlace de verificación no es válido o ha caducado.",
     admin_badge_admin: "Administración",
     admin_badge_disabled: "Deshabilitada",
     admin_create_done: "Cuenta {name} creada",
@@ -2271,8 +2398,7 @@ const messages = {
     sound_off: "Silenciar sonidos",
     account_logout: "Salir",
     menu_open: "Alternar barra lateral",
-    app_name: "Elenquista",
-    app_sub: "Aula de Diálogo Socrático",
+    app_sub: "Aula de diálogo socrático",
     join_title: "Estás a punto de empezar",
     join_name_label: "Tu nombre",
     join_name_placeholder: "Visible para tu docente",
@@ -2663,7 +2789,7 @@ const messages = {
     classroom_teacher_is: "Docente: {name}",
     classroom_current: "Tema actual",
     classroom_enter: "Entrar a la discusión",
-    app_mark: "S",
+    app_mark: "詰",
     chat_delete: "Eliminar chat",
     chat_delete_confirm: "¿Eliminar este chat?",
     chat_empty: "Aún no hay chats: haz una pregunta para empezar.",
@@ -2694,7 +2820,7 @@ const messages = {
     topic_translation_original: "Original",
     classrooms_empty: "Aún no hay clases. Únete con un código o abre la tuya.",
     common_cancel: "Cancelar",
-    companion_move: "Arrastra hacia arriba o abajo para mover (también con las flechas)",
+    companion_move: "Sócrates: arrastra hacia arriba o abajo para mover (también con las flechas)",
     admin_create_desc:
       "Crea una cuenta para otra persona. La contraseña inicial necesita al menos 8 caracteres; entrégasela tú.",
     admin_create_failed: "No se pudo crear la cuenta: puede que este correo ya esté en uso.",
@@ -2983,7 +3109,7 @@ const messages = {
     comic_desert: "Un grupo de ingenieros cruzó el desierto hacia la estatua medio enterrada en la arena.",
     comic_revived: "Ha despertado.",
     comic_spin: "Mantén\npara girar",
-    comic_spin_label: "Mantén pulsado para girar el torbellino y la cabeza",
+    comic_spin_label: "Mantén para girar el torbellino y la cabeza",
     brand_name: "Enji",
     comic_1:
       "Atenas, siglo V a. C. Bajo la columnata del ágora, un hombre detiene a los transeúntes para hacerles preguntas.",
@@ -2998,7 +3124,7 @@ const messages = {
     comic_6: "Escuchó cada pregunta.",
     comic_7: "Y no señaló ninguna respuesta.",
     comic_hold: "Mantén\npara preguntar",
-    comic_hold_label: "Mantén pulsado para preguntarle",
+    comic_hold_label: "Mantén para preguntar y escucha su respuesta",
     comic_8_quote: "«Cuando dices “justicia”, ¿a qué te refieres?»",
     comic_8: "Con una pregunta tras otra, te acompaña hasta tu propia respuesta.",
     comic_scroll: "Desplázate",
@@ -3277,7 +3403,17 @@ export const dictionaries: Record<Locale, Record<MessageKey, string>> = messages
 
 const STORAGE_KEY = "locale";
 let current: Locale = readInitial();
-document.documentElement.lang = { "zh-TW": "zh-TW", en: "en", es: "es" }[current];
+syncDocument(current);
+
+export function documentTitle(locale: Locale): string {
+  return `${dictionaries[locale].brand_name} · ${dictionaries[locale].app_sub}`;
+}
+
+function syncDocument(locale: Locale) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = locale;
+  document.title = documentTitle(locale);
+}
 
 function readInitial(): Locale {
   try {
@@ -3288,7 +3424,9 @@ function readInitial(): Locale {
       if (savedLocale !== undefined) return savedLocale;
     }
   } catch {}
-  for (const tag of navigator.languages) {
+  const languages: readonly string[] =
+    typeof navigator !== "undefined" && Array.isArray(navigator.languages) ? navigator.languages : [];
+  for (const tag of languages) {
     try {
       const base = new Intl.Locale(tag.toLowerCase()).language;
       const match = locales.find((l) => l.toLowerCase() === base);
@@ -3305,7 +3443,7 @@ export function setLocale(locale: Locale) {
   try {
     localStorage.setItem(STORAGE_KEY, locale);
   } catch {}
-  document.documentElement.lang = { "zh-TW": "zh-TW", en: "en", es: "es" }[locale];
+  syncDocument(locale);
   for (const notify of listeners) notify();
 }
 
