@@ -5,10 +5,14 @@ import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
 import { fail } from "@socrates/lib";
 import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 
-const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+export const STT_MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 const SAMPLE_RATE = 22050;
 const WHISPER_SILENCE_THRESHOLD_SECONDS = 2.5;
 const ZH_TRADITIONAL_PROMPT = "以下是台灣課堂的語音逐字稿，請以台灣繁體中文輸出。";
+
+export function sttAudioAccepted(size: number): boolean {
+  return size > 0 && size <= STT_MAX_AUDIO_BYTES;
+}
 
 export function sttBindingInput(audio: string, lang: Lang): Record<string, unknown> {
   const input: Record<string, unknown> = {
@@ -135,7 +139,7 @@ export function registerDialogueVoice(implementer: DialogueImplementer) {
     const ports = context.dialoguePorts;
     await requireDialogueCaller(context);
     const audio = input.audio;
-    if (audio.size === 0 || audio.size > MAX_AUDIO_BYTES) fail(422, "validation");
+    if (!sttAudioAccepted(audio.size)) fail(422, "validation");
     if (ports.llm.LLM_PROVIDER === "mock") return { text: mockTranscript() };
     if (!ports.llm.AI) fail(502, "llm_unavailable");
     const bytes = new Uint8Array(await audio.arrayBuffer());
