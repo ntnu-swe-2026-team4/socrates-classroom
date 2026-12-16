@@ -19,6 +19,7 @@ import {
   modeMenu,
   modeSkillReply,
 } from "../src/extensions/socrates-mode/modes";
+import { createSetModeTool } from "../src/extensions/socrates-mode";
 
 const LANGS = LANGUAGES.map(({ lang }) => lang);
 
@@ -448,5 +449,37 @@ describe("missing mode telemetry", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("set_mode records a transcript fact", () => {
+  interface AdmitSink {
+    admit: (entry: { kind: string; data: unknown }) => Promise<void>;
+  }
+
+  function sinkOf(admits: Array<{ kind: string; data: unknown }>): AdmitSink {
+    return {
+      admit: async (entry) => {
+        admits.push(entry);
+      },
+    };
+  }
+
+  it("admits an app.socrates_mode entry with the declared mode on every call", async () => {
+    const admits: Array<{ kind: string; data: unknown }> = [];
+    const tool = createSetModeTool(() => "zh", sinkOf(admits));
+    await tool.execute({ mode: "probing" }, undefined as never, undefined as never);
+    await tool.execute({ mode: "challenging" }, undefined as never, undefined as never);
+    expect(admits).toEqual([
+      { kind: "app.socrates_mode", data: { mode: "probing" } },
+      { kind: "app.socrates_mode", data: { mode: "challenging" } },
+    ]);
+  });
+
+  it("still returns the mode skill reply so the conversation flows unchanged", async () => {
+    const tool = createSetModeTool(() => "zh", sinkOf([]));
+    const result = await tool.execute({ mode: "summarizing" }, undefined as never, undefined as never);
+    const text = result?.output?.[0];
+    expect(text && text.type === "text" && typeof text.text === "string" && text.text.length > 0).toBe(true);
   });
 });
