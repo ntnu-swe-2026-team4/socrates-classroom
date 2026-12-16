@@ -2146,6 +2146,7 @@ function ComicLanding() {
                 </button>
               </div>
               <form
+                data-landing="join-code"
                 className="flex w-full max-w-xs items-stretch"
                 onSubmit={(event) => {
                   event.preventDefault();

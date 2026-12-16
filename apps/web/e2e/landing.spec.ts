@@ -35,12 +35,43 @@ test("landing tells the story and routes guests to the trial", async ({ page }) 
 
 test("landing join-code box navigates to the join page", async ({ page }) => {
   await goto(page, "/");
-  const codeInput = page.getByLabel(uiText("join_code_label"));
-  await codeInput.scrollIntoViewIfNeeded();
+  const footerForm = page.locator("form[data-landing='join-code']");
+  const codeInput = footerForm.getByRole("textbox", { name: uiText("join_code_label") });
   await expect(codeInput).toBeVisible();
   await codeInput.fill("demo-phil");
-  await page.getByRole("button", { name: uiText("login_code_go") }).click();
+  await footerForm.getByRole("button", { name: uiText("login_code_go") }).click();
   await expect(page).toHaveURL(/\/join\/demo-phil$/);
+});
+
+test("header join-code entry navigates to the join page without scrolling (#746)", async ({ page }) => {
+  await goto(page, "/");
+  const headerCell = page.locator("[data-header-join]");
+  const headerInput = page.getByRole("textbox", { name: uiText("landing_code_label") });
+  await expect(headerInput).toBeVisible();
+  await expect(headerInput).toHaveAttribute("placeholder", uiText("join_code_placeholder"));
+  await expect(headerInput.locator("xpath=ancestor::header")).toBeVisible();
+  await headerInput.fill("demo-phil");
+  await headerCell.getByRole("button", { name: uiText("login_code_go") }).click();
+  await expect(page).toHaveURL(/\/join\/demo-phil$/);
+});
+
+test("header join entry hands over to the trial and login links once the hero scrolls away (#746)", async ({
+  page,
+}) => {
+  await goto(page, "/");
+  const headerInput = page.getByRole("textbox", { name: uiText("landing_code_label") });
+  const headerTry = page.locator("[data-header-cta]").getByRole("link", { name: uiText("guest_try_short") });
+  await expect(headerInput).toBeVisible();
+  await expect(headerTry).toBeHidden();
+
+  await page.mouse.move(320, 400);
+  await page.mouse.wheel(0, 2000);
+  await expect(headerInput).toBeHidden();
+  await expect(headerTry).toBeVisible();
+
+  await page.mouse.wheel(0, -2000);
+  await expect(headerTry).toBeHidden();
+  await expect(headerInput).toBeVisible();
 });
 
 test("language switch updates html lang, document title, and story copy in every locale", async ({ page }) => {
