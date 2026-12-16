@@ -105,7 +105,7 @@ beforeAll(async () => {
 });
 
 describe("classroom / topic decoupling (#135)", () => {
-  it("a classroom can exist with no activity: empty topic set, no current, join code unusable", async () => {
+  it("#569 previews an empty classroom without inventing a topic or activity", async () => {
     const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const room = rooms.find((entry) => str(entry, "id") === classroomId);
     expect(room !== undefined && field(room, "current") === null).toBe(true);
@@ -127,8 +127,82 @@ describe("classroom / topic decoupling (#135)", () => {
       "classroom join_code row",
     );
     const preview = await call(`/api/join/${code.join_code}`);
-    expect(preview.status).toBe(404);
-    expect(str(await preview.json(), "code")).toBe("join_code_invalid");
+    expect(preview.status).toBe(200);
+    expect(await preview.json()).toEqual({ code: code.join_code, classroomName: "空班", topic: null });
+    const invalid = await call("/api/join/missing-code");
+    expect(invalid.status).toBe(404);
+    expect(str(await invalid.json(), "code")).toBe("join_code_invalid");
+  });
+
+  it("#569 sends the teacher to their own empty classroom without adding a student", async () => {
+    const { classroomId: id, code } = await createClassroom(teacher, "開課前");
+    const response = await call("/api/join", jsonInit({ code, tosAccepted: true }, teacher));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ kind: "classroom_only", classroomId: id, activityId: null });
+    expect(await all(env.DB, "SELECT user_id FROM members WHERE classroom_id = $id", { id })).toEqual([]);
+  });
+
+  it("#569 requires sign-in and consent before enrolling anyone in a classroom with no live activity", async () => {
+    const { classroomId: id, code } = await createClassroom(teacher, "先入班");
+    const student = await login("student-a@socrates.tw");
+    const guest = await call("/api/join", jsonInit({ code, name: "Visitor", tosAccepted: true }));
+    expect(guest.status).toBe(401);
+    expect(str(await guest.json(), "code")).toBe("unauthorized");
+    expect(guest.headers.get("Set-Cookie")).toBeNull();
+    const refused = await call("/api/join", jsonInit({ code, tosAccepted: false }, student));
+    expect(refused.status).toBe(422);
+    expect(str(await refused.json(), "code")).toBe("tos_required");
+    expect(await all(env.DB, "SELECT user_id FROM members WHERE classroom_id = $id", { id })).toEqual([]);
+
+    const join = () => call("/api/join", jsonInit({ code, tosAccepted: true }, student));
+    for (const response of await Promise.all([join(), join()])) {
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toMatchObject({
+        kind: "classroom_only",
+        classroomId: id,
+        user: { id: "u_fx_student_a" },
+        activityId: null,
+      });
+      expect(result).not.toHaveProperty("participantId");
+    }
+    expect(await all(env.DB, "SELECT user_id FROM members WHERE classroom_id = $id", { id })).toEqual([
+      { user_id: "u_fx_student_a" },
+    ]);
+    expect(await all(env.DB, "SELECT id FROM activities WHERE classroom_id = $id", { id })).toEqual([]);
+    const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
+    expect(rooms).toContainEqual(expect.objectContaining({ id, role: "student", current: null }));
+
+    const test = await startActivity(teacher, id, systemTopic, "test");
+    expect(await (await call(`/api/join/${code}`)).json()).toMatchObject({ topic: null });
+    expect(await (await join()).json()).toMatchObject({ kind: "classroom_only", classroomId: id, activityId: null });
+    expect(
+      await all(env.DB, "SELECT id FROM activity_participants WHERE activity_id = $aid AND user_id = $uid", {
+        aid: test.activityId,
+        uid: "u_fx_student_a",
+      }),
+    ).toEqual([]);
+    const live = await startActivity(teacher, id, systemTopic);
+    expect(await (await join()).json()).toMatchObject({
+      kind: "member",
+      activityId: live.activityId,
+      participantId: expect.any(String),
+    });
+  });
+
+  it("#569 treats a broken current activity reference as invalid, not an empty enrollment window", async () => {
+    const { classroomId: id, code } = await createClassroom(teacher, "活動異常");
+    const test = await startActivity(teacher, id, systemTopic, "test");
+    for (const activityId of [test.activityId, "missing-activity"]) {
+      await run(env.DB, "UPDATE classrooms SET current_activity_id = $activityId WHERE id = $id", { activityId, id });
+      const preview = await call(`/api/join/${code}`);
+      expect(preview.status).toBe(404);
+      expect(str(await preview.json(), "code")).toBe("join_code_invalid");
+      const enrolled = await call("/api/join", jsonInit({ code, tosAccepted: true }, otherTeacher));
+      expect(enrolled.status).toBe(404);
+      expect(str(await enrolled.json(), "code")).toBe("join_code_invalid");
+    }
+    expect(await all(env.DB, "SELECT user_id FROM members WHERE classroom_id = $id", { id })).toEqual([]);
   });
 
   it("topics created inside a classroom belong to it and stay out of the personal pool", async () => {

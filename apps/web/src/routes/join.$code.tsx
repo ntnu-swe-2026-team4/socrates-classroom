@@ -50,10 +50,11 @@ function JoinPage() {
   }
 
   const topic = info.data?.topic;
-  const ready = (signedIn || name.trim().length > 0) && tos && !submitting;
+  const guest = asGuest && Boolean(topic) && !signedIn;
+  const ready = (signedIn || (guest && name.trim().length > 0)) && tos && !submitting;
 
   async function start() {
-    if (!topic) return;
+    if (!info.data || !ready) return;
     setSubmitting(true);
     setFailed(null);
     try {
@@ -62,7 +63,7 @@ function JoinPage() {
         name: signedIn ? undefined : name.trim(),
         tosAccepted: tos,
       });
-      persistActivityId(joined.activityId);
+      if (joined.activityId !== null) persistActivityId(joined.activityId);
       if (joined.kind === "guest") {
         queryClient.setQueryData(meQueryOptions.queryKey, null);
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
@@ -75,6 +76,10 @@ function JoinPage() {
       }
       queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
       await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+      if (joined.activityId === null) {
+        await navigate({ to: "/classrooms/$classroomId", params: { classroomId: joined.classroomId } });
+        return;
+      }
       if (joined.kind === "member" && draft) {
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, q: draft } });
         return;
@@ -85,6 +90,12 @@ function JoinPage() {
       );
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
+      if (code === "unauthorized") {
+        setAsGuest(false);
+        setTos(false);
+        await Promise.all([me.refetch(), info.refetch()]);
+        return;
+      }
       setFailed(
         code === "name_taken"
           ? signedIn
@@ -104,13 +115,13 @@ function JoinPage() {
       <PageHeader
         width="max-w-xl"
         eyebrow={t("hero_chip_join")}
-        title={info.isPending || topic ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
+        title={!info.isError ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
       />
       <div className="mx-auto w-full max-w-xl px-4 py-4 md:px-6">
         <Card className="p-4">
-          {info.isPending ? (
+          {info.isPending || (me.isPending && !info.isError) ? (
             <Pending label={t("common_loading")} />
-          ) : info.isError || !topic ? (
+          ) : info.isError || topic === undefined ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">
                 {info.error instanceof ApiError && info.error.code === "rate_limited"
@@ -121,14 +132,20 @@ function JoinPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              <div>
-                <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
-                <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
-                <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
-                  {topic.summary ?? topic.statement}
+              {topic ? (
+                <div>
+                  <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
+                  <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
+                  <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+                    {topic.summary ?? topic.statement}
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
+                </div>
+              ) : (
+                <p role="status" className="text-[15px] text-ink-soft">
+                  {t("join_no_activity")}
                 </p>
-                <TopicTranslationNotice status={topic.translationStatus} />
-              </div>
+              )}
               {failed && (
                 <p role="alert" className="text-[13px] text-flag">
                   {failed}
@@ -166,9 +183,9 @@ function JoinPage() {
                     {t("login_switch_account")}
                   </button>
                 </div>
-              ) : !asGuest ? (
+              ) : !guest ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-[13px] text-ink-soft">{t("join_choose")}</p>
+                  {topic && <p className="text-[13px] text-ink-soft">{t("join_choose")}</p>}
                   <Link
                     to="/login"
                     search={{ next: returnPath }}
@@ -176,23 +193,27 @@ function JoinPage() {
                   >
                     <UserRound className="size-5 shrink-0 text-ember" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] text-ink">{t("join_option_account")}</span>
+                      <span className="block text-[14px] text-ink">
+                        {t(topic ? "join_option_account" : "login_title")}
+                      </span>
                       <span className="block text-[12px] text-ink-faint">{t("join_option_account_hint")}</span>
                     </span>
                     <ChevronRight className="size-4 text-ink-faint" />
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setAsGuest(true)}
-                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-line-strong bg-paper px-3 py-3 text-left transition-colors hover:border-ember"
-                  >
-                    <Ghost className="size-5 shrink-0 text-ink-soft" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] text-ink">{t("join_option_guest")}</span>
-                      <span className="block text-[12px] text-ink-faint">{t("join_option_guest_hint")}</span>
-                    </span>
-                    <ChevronRight className="size-4 text-ink-faint" />
-                  </button>
+                  {topic && (
+                    <button
+                      type="button"
+                      onClick={() => setAsGuest(true)}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-line-strong bg-paper px-3 py-3 text-left transition-colors hover:border-ember"
+                    >
+                      <Ghost className="size-5 shrink-0 text-ink-soft" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] text-ink">{t("join_option_guest")}</span>
+                        <span className="block text-[12px] text-ink-faint">{t("join_option_guest_hint")}</span>
+                      </span>
+                      <ChevronRight className="size-4 text-ink-faint" />
+                    </button>
+                  )}
                 </div>
               ) : (
                 <>
@@ -214,7 +235,7 @@ function JoinPage() {
                   </Field>
                 </>
               )}
-              {(account || asGuest) && !teacherNotice && (
+              {(account || guest) && !teacherNotice && (
                 <>
                   <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
                   <LegalLinks
@@ -222,7 +243,7 @@ function JoinPage() {
                     linkClassName="underline underline-offset-2 hover:text-ink"
                   />
                   <Button size="lg" disabled={!ready} onClick={() => void start()}>
-                    {submitting ? <Spinner /> : t("join_start")}
+                    {submitting ? <Spinner /> : t(topic ? "join_start" : "room_invite_accept_classroom")}
                   </Button>
                 </>
               )}
