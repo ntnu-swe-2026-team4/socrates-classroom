@@ -335,6 +335,16 @@ export const classroomContract = {
         })
         .input(ClassroomContentInputSchema.extend({ id: z.string(), requestKey: z.string().optional() }))
         .output(ContentItemSchema),
+      seen: userOc(noLimit("own community write"))
+        .route({
+          method: "POST",
+          path: "/classrooms/{id}/announcements/{itemId}/seen",
+          successStatus: 204,
+          summary: "Mark classroom announcements read through the displayed item",
+          tags: ["community"],
+        })
+        .input(z.object({ id: z.string(), itemId: z.string() }))
+        .output(z.void()),
       remove: userOc(noLimit("own community write"))
         .route({
           method: "DELETE",

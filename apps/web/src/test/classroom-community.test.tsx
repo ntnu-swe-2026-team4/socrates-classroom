@@ -274,6 +274,43 @@ test("#791: teachers can preview translations and identify fallback without chan
   expect(screen.queryByText("校園手機")).toBeNull();
 });
 
+test("#555: only a displayed announcement can be acknowledged and failed updates can be retried", async () => {
+  let unread = true;
+  let attempts = 0;
+  const { router } = mount("/classrooms/room?tab=announcements", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([unread ? { ...room, unreadAnnouncementId: "post" } : room]);
+    }
+    if (url.pathname.endsWith("/announcements")) return Response.json(page([post("Read the case before class")]));
+    if (url.pathname.endsWith("/announcements/post/seen") && init?.method === "POST") {
+      attempts++;
+      if (attempts === 1) return Response.json({ code: "internal" }, { status: 500 });
+      unread = false;
+      return new Response(null, { status: 204 });
+    }
+  });
+  expect(await screen.findByText("Read the case before class")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Announcements.*Unread/ })).toBeTruthy();
+  expect(attempts).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as read" })).toBeNull());
+  expect(screen.queryByRole("link", { name: /Announcements.*Unread/ })).toBeNull();
+  expect(attempts).toBe(2);
+  expect(router.state.location.search).toMatchObject({ tab: "announcements" });
+});
+
+test("#555: a stale feed cannot acknowledge a newer announcement", async () => {
+  mount("/classrooms/room?tab=announcements", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, unreadAnnouncementId: "next" }]);
+    if (url.pathname.endsWith("/announcements")) return Response.json(page([post("Older announcement")]));
+  });
+  expect(await screen.findByText("Older announcement")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Announcements.*Unread/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Mark as read" })).toBeNull();
+});
+
 test("deep-links to announcements and hides publishing controls for students", async () => {
   const { router } = mount("/classrooms/room?tab=announcements", (url) => {
     if (url.pathname.endsWith("/announcements")) return Response.json(page([post("Read the case before class")]));

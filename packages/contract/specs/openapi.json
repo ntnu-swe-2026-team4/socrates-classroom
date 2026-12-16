@@ -1556,6 +1556,9 @@
           "teacherName": {
             "type": "string"
           },
+          "unreadAnnouncementId": {
+            "type": "string"
+          },
           "url": {
             "type": ["string", "null"]
           }
@@ -9910,6 +9913,52 @@
           }
         ],
         "summary": "Delete an announcement",
+        "tags": ["community"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/classrooms/{id}/announcements/{itemId}/seen": {
+      "post": {
+        "operationId": "community.announcements.seen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Mark classroom announcements read through the displayed item",
         "tags": ["community"],
         "x-socrates-auth": "user"
       }
