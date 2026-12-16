@@ -344,6 +344,10 @@ test("teacher visiting their own join link is not enrolled as a student (#772)",
   await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
 
   const teacher = await openSessionAs(browser, request, "teacher", `/join/${classroom.code}`);
+  await expect(teacher.page.getByRole("heading", { name: topic.title })).toBeVisible();
+  const startButton = teacher.page.getByRole("button", { name: uiText("join_start") });
+  await teacher.page.getByText(uiText("join_tos")).click();
+  await startButton.click();
   await expect(teacher.page.getByRole("heading", { name: uiText("join_teacher_title") })).toBeVisible();
   await teacher.page.getByRole("button", { name: uiText("join_teacher_goto") }).click();
   await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
