@@ -7,12 +7,13 @@ const LABELS = {
   ready: "Report ready",
   partial: "Partial report saved",
   failed: "Report failed",
+  unreadable: "Unreadable saved report",
 };
 
 const wfPhase = (v) => (v.wfAlive.includes(v.episode) ? "Current run live" : "No live run");
 
 export const state = (v) => ({
-  Report: LABELS[v.status] ?? v.status,
+  Report: v.status === "unreadable" && v.retryEp > 0 ? "Checking for a competing repair" : (LABELS[v.status] ?? v.status),
   Workflow: wfPhase(v),
 });
 
@@ -27,8 +28,18 @@ export const colors = { waiting: "yellow", working: "blue", settled: "teal" };
 export const step = (action, from, to) => {
   const again = from.status !== "none";
   switch (action) {
+    case "ObserveUnreadable":
+      return "the teacher requests recovery of an unreadable report";
+    case "RepairUnreadable":
+      return "a concurrent repair restores the report";
+    case "RetryUnreadable":
+      if (to.launch === "interrupted") return "the launch stops after the reservation";
+      if (to.launch === "lostAck") return "the workflow starts and its acknowledgement is lost";
+      return to.wfAlive.includes(to.episode)
+        ? "the report is still unreadable, so a new run starts"
+        : "the report is still unreadable and the new run fails to launch";
     case "TeacherFinish":
-      if (to.launch === "interrupted") return "the report reservation survives an interrupted launch";
+      if (to.launch === "interrupted") return "the launch stops after the reservation";
       if (to.launch === "lostAck") return "the workflow starts and its acknowledgement is lost";
       return to.wfAlive.includes(to.episode)
         ? again
@@ -36,7 +47,7 @@ export const step = (action, from, to) => {
           : "the teacher finishes the activity"
         : `${again ? "the teacher regenerates, but the workflow fails to launch" : "the teacher finishes, but the workflow fails to launch"}`;
     case "ReclaimExpired":
-      return "an authorized read reclaims an expired report reservation";
+      return "an authorized read reclaims the expired launch";
     case "WfProgress":
       return "the current run advances generation progress";
     case "WfMarkGenerating":
@@ -46,7 +57,7 @@ export const step = (action, from, to) => {
     case "WfFail":
       return "the run fails and marks the report";
     case "WfSuperseded":
-      return "the run no longer owns a writable reservation";
+      return "the workflow no longer owns a writable reservation";
     default:
       return null;
   }

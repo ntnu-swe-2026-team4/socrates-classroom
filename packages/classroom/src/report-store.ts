@@ -4,6 +4,7 @@ import {
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   type StoredStudentReports,
+  type StoredTeacherReport,
 } from "@socrates/contract";
 import { z } from "zod";
 import { type Db, batch, one, run } from "@socrates/lib";
@@ -96,6 +97,31 @@ export async function reclaimExpiredLaunch(
   return (result.meta.changes ?? 0) > 0;
 }
 
+interface StoredReportColumns {
+  teacher_report: string | null;
+  student_reports: string | null;
+}
+
+function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
+  if (raw === null) return undefined;
+  try {
+    const parsed = codec.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function storedReportsOf(row: StoredReportColumns): {
+  teacher: StoredTeacherReport | undefined;
+  students: StoredStudentReports | undefined;
+} {
+  return {
+    teacher: storedReport(row.teacher_report, StoredTeacherReportCodec),
+    students: storedReport(row.student_reports, StoredStudentReportsCodec),
+  };
+}
+
 export async function beginReportRun(db: Db, activityId: string, at: string): Promise<ReportRunBegin> {
   const row = await one<{ run_episode: number }>(
     db,
@@ -112,12 +138,34 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
 }
 
 export async function beginReportRetry(db: Db, activityId: string, at: string): Promise<ReportRetryBegin> {
-  const params = { id: activityId, at };
+  const terminal = await one<
+    StoredReportColumns & { status: "ready" | "partial"; run_episode: number; updated_at: string }
+  >(
+    db,
+    `SELECT status, run_episode, updated_at, teacher_report, student_reports FROM reports
+     WHERE activity_id = $id AND status IN ('ready', 'partial')`,
+    { id: activityId },
+  );
+  if (terminal) {
+    const { teacher, students } = storedReportsOf(terminal);
+    if (teacher !== undefined && students !== undefined) return { status: "unchanged", current: terminal.status };
+  }
+  const params = {
+    id: activityId,
+    at,
+    corruptStatus: terminal?.status ?? null,
+    episode: terminal?.run_episode ?? null,
+    observedAt: terminal?.updated_at ?? null,
+    observedTeacher: terminal?.teacher_report ?? null,
+    observedStudents: terminal?.student_reports ?? null,
+  };
   const [reset, created, current] = await batch<{ status: ReportStatus; run_episode: number }>(db, [
     {
       sql: `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
             teacher_report = NULL, student_reports = NULL, failure_code = NULL, progress = 0, updated_at = $at
-            WHERE activity_id = $id AND status = 'failed'`,
+            WHERE activity_id = $id AND ((status = 'failed' AND $corruptStatus IS NULL) OR
+              (status = $corruptStatus AND run_episode = $episode AND updated_at = $observedAt
+               AND teacher_report IS $observedTeacher AND student_reports IS $observedStudents))`,
       params,
     },
     {
