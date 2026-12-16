@@ -40,7 +40,7 @@ function devSecretWarning(): Plugin {
         warn(
           parseDotenv(readFileSync(devVarsPath, "utf8")),
           ".dev.vars",
-          ' (it wholesale replaces the .env files — see docs/guides/deployment.md "Secrets")',
+          " (it wholesale replaces the .env files — see .agents/skills/dev-deploy/SKILL.md)",
         );
         return;
       }

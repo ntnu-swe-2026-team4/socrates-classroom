@@ -27,7 +27,7 @@ body:
     id: evidence
     attributes:
       label: 驗證來源
-      description: 上游文件或實測的連結。依 docs/AGENTS.md，訓練記憶不算。
+      description: 上游官方文件或實測的連結。訓練記憶不算。
     validations:
       required: true
   - type: textarea

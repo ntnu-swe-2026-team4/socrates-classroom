@@ -7,7 +7,6 @@ import {
   type ParticipantKindValue,
 } from "@socrates/contract";
 import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { startReport } from "../report-launch";
@@ -215,7 +214,6 @@ export function registerActivity(implementer: ClassroomImplementer) {
 
   const finish = implementer.activity.finish.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "activity-finish", 6);
     const user = requireUserOf(context);
     const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");

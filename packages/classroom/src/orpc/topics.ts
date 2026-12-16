@@ -1,7 +1,6 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
 import { ApiError, TopicGenSchema, type Lang } from "@socrates/contract";
 import { fail, newId } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { topicGenInput } from "../prompts/inputs";
 import {
@@ -94,7 +93,6 @@ export function registerTopics(implementer: ClassroomImplementer) {
 
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "topics-generate", 10);
     const user = requireUserOf(context);
     if (ports.llm.LLM_PROVIDER === "mock") {
       context.resHeaders.set("X-Socrates-Fallback", "mock");

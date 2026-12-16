@@ -382,7 +382,7 @@ export async function buildOpenapi(): Promise<Record<string, unknown>> {
       summary: "Auto-generated structural SSOT for every `/api/*` REST endpoint",
       description:
         "Generated from the oRPC contract in `packages/contract/src/orpc/contract/*` via `@orpc/openapi`'s `OpenAPIGenerator` and Zod 4 `z.toJSONSchema()` (JSON Schema 2020-12). " +
-        "Semantic rules — auth/cookie/CSRF semantics, rate limits, error wording, lifecycle invariants — live in `docs/reference/api-contract.md`. " +
+        "Auth/cookie/CSRF semantics and rate limits live in the contract handlers (`packages/*/src/orpc/*`) and `packages/lib`; error codes in `packages/contract/src/orpc/errors.ts`. " +
         "Every route answers failures with the `ApiErrorEnvelope` (`{ message, code }`); per-route error codes are listed there.",
     },
     servers: [{ url: "/", description: "Same-origin (single Worker, no CORS)" }],

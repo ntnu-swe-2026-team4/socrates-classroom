@@ -21,12 +21,8 @@ Authoritative runbook for managing issues and the organization kanban board for 
 - **Organization**: `ntnu-swe-2026-team4`
 - **Repository**: `ntnu-swe-2026-team4/socrates-classroom`
 - **Project**: `ntnu-swe-team4-kanban` — Number `2`, URL `https://github.com/orgs/ntnu-swe-2026-team4/projects/2`
-- **Enabled built-in workflows**:
-  - `Auto-add sub-issues to project`
-  - `Item added to project`
-  - `Pull request linked to issue` (does **not** reliably transition items to `In review` — ready-for-review PRs frequently remain in `In progress`, and issues whose PR merged without closing them stay stuck in `In review`; explicitly sync `In review` / `Ready` when opening or merging PRs)
-  - `Pull request merged` / `Item closed` / `Auto-close issue` → moves item to `Done` (requires closing keyword such as `Closes #NN` in PR body, not just the PR title)
-- **Saved views**: `Backlog` (#1, board), `Priority board` (#2, board), `Team items` (#3, table), `Roadmap` (#4, roadmap), `My items` (#5, table `assignee:@me`), `Types` (#7, board), `Overview` (#8, table `-Status:Done`), `View 10` (#10, table `-Status:Done`).
+- **Automation caveats** (the two behaviors the built-in workflows get wrong): a linked PR does **not** reliably transition the item to `In review` — sync it explicitly when opening or merging; `Done` via merge/close requires a closing keyword (`Closes #NN`) in the PR body, not just the title.
+- **Saved views**: `Backlog` (#1, board), `Priority board` (#2, board), `Team items` (#3, table), `Roadmap` (#4, roadmap), `My items` (#5, table `assignee:@me`), `Types` (#7, board), `Overview` (#8, table `-Status:Done`), `By Catagories` (#10, table — the typo is the live view's real name).
 - **Enforcement reality**: GitHub issue fields have no native `required` flag, and CI (`ci.yml`) does not enforce board fields. Run `board.ts audit` during triage to catch drift.
 
 ## 2. Issue Types (Org-Level)
@@ -35,13 +31,13 @@ Types are defined at the organization level (not per-repo). Never infer conventi
 
 | Type              | Definition                                               | Evidence when done                                                                     |
 | ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Decision`        | 需要拍板定案的決策                                       | Decision recorded in `docs/decisions/README.md` or owning spec/architecture doc        |
-| `Bug`             | 預期外的行為或實作缺陷                                   | Behavior restored to `docs/reference/features.md` / `docs/reference/api-contract.md`   |
+| `Decision`        | 需要拍板定案的決策                                       | Decision recorded in the linked issue thread or the owning skill/AGENTS.md        |
+| `Bug`             | 預期外的行為或實作缺陷                                   | Behavior restored and covered by a behavior-locking test   |
 | `Request`         | 尚未整理的需求                                           | Converted into a formal type (or closed) before leaving `Backlog`                      |
-| `Feature`         | 新的產品能力                                             | New row added to `docs/reference/features.md`                                          |
-| `User Story`      | 從使用者角度敘述的行為要求                               | Existing row behavior updated in `docs/reference/features.md`                          |
-| `User Flow`       | 從使用者的一系列使用流程來敘述的要求                     | End-to-end flow traceable in `docs/reference/features.md` & `architecture/frontend.md` |
-| `Technical Story` | 從程式碼或維運角度描述的行為要求                         | `docs/reference/api-contract.md`, `AGENTS.md` boundary, or behavior-preserving tests   |
+| `Feature`         | 新的產品能力                                             | Feature merged and testable on the deployed app                                          |
+| `User Story`      | 從使用者角度敘述的行為要求                               | Behavior change merged and testable                          |
+| `User Flow`       | 從使用者的一系列使用流程來敘述的要求                     | End-to-end flow exercised across the affected routes |
+| `Technical Story` | 從程式碼或維運角度描述的行為要求                         | `packages/contract` specs updated, `AGENTS.md` boundary, or behavior-preserving tests   |
 | `Chore`           | 不改變使用者可見行為、也不改動程式邏輯的非決策型工作     | The fix itself (docs, config, VCS hygiene) without changing contracts                  |
 | `Epic`            | 涉及多項任務的進度追蹤與安排                             | All child issues closed (or closing criteria met)                                      |
 
@@ -50,13 +46,13 @@ Types are defined at the organization level (not per-repo). Never infer conventi
 Evaluate top-to-bottom and stop at the first match:
 
 1. Needs a decision before implementation can start → `Decision`
-2. Unexpected behavior or deviation from `docs/reference/features.md` / `docs/reference/api-contract.md` → `Bug`
+2. Unexpected behavior or deviation from the implemented contract → `Bug`
 3. Unrefined / raw requirement → `Request`
-4. New product capability (new row in `docs/reference/features.md`) → `Feature`
+4. New product capability → `Feature`
 5. User-observable behavior change within an existing capability → `User Story`
 6. Cross-page or cross-role end-to-end flow acceptance → `User Flow`
 7. Code-level or operational requirement (including new CI/deploy behaviors) → `Technical Story`
-8. Non-decision maintenance with no behavior/logic change that the team needs visibility on (docs/SSOT fixes, dependency bumps) → `Chore`
+8. Non-decision maintenance with no behavior/logic change that the team needs visibility on (skill or AGENTS fixes, dependency bumps) → `Chore`
 9. Delivery-batch progress container for multiple tasks → `Epic`
 
 ### Type Rules
