@@ -1,24 +1,18 @@
 import { z } from "zod";
-import { AdminActionSchema, CalendarEventSchema, ERROR_CODES, TopicSchema } from "./index";
+import { CalendarEventSchema, ERROR_CODES, TopicSchema } from "./index";
+import { stringCursorPage } from "./community";
 
-function stringCursorPage<T extends z.ZodType>(item: T) {
-  return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
-}
+export {
+  AdminActionPageSchema,
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  MembersPageSchema,
+  RosterMemberSchema,
+} from "./index";
 
 export const ProviderRefSchema = z.object({ id: z.string(), name: z.string() });
 export const ModelRefSchema = z.object({ id: z.string(), name: z.string() });
-
-export const RosterMemberSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  joinedAt: z.string(),
-});
-
-export const MembersPageSchema = z.object({
-  teacher: z.object({ id: z.string(), name: z.string() }),
-  items: z.array(RosterMemberSchema),
-  nextCursor: z.string().nullable(),
-});
 
 export const ListedActivitySchema = z.object({
   id: z.string(),
@@ -42,23 +36,6 @@ export const ContentItemSchema = z.object({
 });
 
 export const ContentPageSchema = stringCursorPage(ContentItemSchema);
-
-export const ClassroomInviteMetadataSchema = z.object({
-  id: z.string(),
-  classroomId: z.string(),
-  activityId: z.string().nullable(),
-  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
-  createdAt: z.string(),
-  expiresAt: z.string(),
-  revokedAt: z.string().nullable(),
-});
-
-export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({
-  token: z.string(),
-  url: z.string(),
-});
-
-export const ClassroomInviteMetadataPageSchema = stringCursorPage(ClassroomInviteMetadataSchema);
 
 export const ClassroomInvitePreviewSchema = z.object({
   classroomId: z.string(),
@@ -100,11 +77,6 @@ export const AdminTeacherKeyToggleSchema = z.object({
   provider: z.string(),
   disabled: z.boolean(),
   disabledAt: z.string().nullable(),
-});
-
-export const AdminActionPageSchema = z.object({
-  items: z.array(AdminActionSchema),
-  nextCursor: z.number().int().nullable(),
 });
 
 export const TopicTranslationBackfillResultSchema = z.object({

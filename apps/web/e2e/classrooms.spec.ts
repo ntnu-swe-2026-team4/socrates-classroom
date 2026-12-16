@@ -1,0 +1,245 @@
+import { createClassroom, createTopic } from "./utils/api";
+import { expect, test } from "./utils/fixtures";
+import { uiText } from "./utils/i18n";
+import { uniqueName } from "./utils/isolation";
+import { closeSession, openSessionAs } from "./utils/server";
+
+const TAB_LABELS = () => [
+  uiText("room_tab_topics"),
+  uiText("room_tab_announcements"),
+  uiText("room_tab_board"),
+  uiText("room_tab_calendar"),
+  uiText("room_tab_members"),
+];
+
+test("five classroom channels render for the teacher", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("tabs"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await expect(tabs).toBeVisible();
+  for (const label of TAB_LABELS()) await expect(tabs.getByText(label)).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("teacher creates a classroom through the dialog and sees its invite code", async ({ browser, request }) => {
+  const teacher = await openSessionAs(browser, request, "teacher", "/classrooms?view=teaching");
+  const name = uniqueName("開課");
+  await teacher.page.getByRole("button", { name: uiText("nav_setup") }).click();
+  await teacher.page.getByLabel(uiText("setup_class_label")).fill(name);
+  await teacher.page.getByRole("button", { name: uiText("setup_create") }).click();
+  await expect(teacher.page).toHaveURL(/\/classrooms\/c_/);
+  await expect(teacher.page.getByRole("heading", { name })).toBeVisible();
+  await expect(teacher.page.getByRole("button", { name: uiText("classroom_code_copy") })).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("teacher adds a custom topic and it appears in the classroom library", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const topicTitle = `圓形監獄與監視 ${uniqueName("t")}`;
+  await teacher.page.getByRole("button", { name: uiText("classroom_add_topic") }).click();
+  await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
+  await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("被全面監視的社會還有正義嗎？");
+  await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
+  await expect(teacher.page.getByText(topicTitle).first()).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("AI topic generation produces candidates from the mock LLM (#629)", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("ai-topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("classroom_add_topic") }).click();
+  await teacher.page.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
+  const generate = teacher.page.getByRole("button", { name: uiText("setup_topic_generate") });
+  await teacher.page.getByPlaceholder(uiText("setup_topic_direction")).fill("友誼與誠實的兩難");
+  await generate.click();
+  await expect(generate).toBeEnabled({ timeout: 60_000 });
+
+  const candidate = teacher.page.getByRole("button", { name: /友誼與誠實的兩難（提案 1）/ });
+  await expect(candidate).toBeVisible({ timeout: 15_000 });
+  await candidate.click();
+  const addGenerated = teacher.page.getByRole("button", { name: uiText("setup_topic_add") });
+  await expect(addGenerated).toBeVisible();
+  await addGenerated.click();
+  await expect(teacher.page.getByText(/友誼與誠實的兩難（提案 1）/).first()).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("teacher starts a live activity from a picked topic and enters the live board", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("start-live"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "在場直播題",
+    statement: "直播中的討論",
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
+  await teacher.page
+    .getByRole("button", { name: uiText("nav_live") })
+    .first()
+    .click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
+  await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("test-mode activity creates capped, all-or-nothing slots (#776)", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("slots"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "測試模式題",
+    statement: "測試模式的討論",
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  await teacher.page.getByText(uiText("classroom_mode_test")).click();
+  await expect(teacher.page.getByText(uiText("classroom_mode_test_hint"))).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("classroom_start_test") }).click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByText(uiText("live_test_badge"), { exact: true })).toBeVisible();
+  await expect(teacher.page.getByText(uiText("live_slots_empty"))).toBeVisible();
+
+  const countInput = teacher.page.getByLabel(uiText("live_slots_count"));
+  await countInput.fill("7");
+  await expect(teacher.page.getByRole("alert").filter({ hasText: "1 到 6" })).toBeVisible();
+  await expect(teacher.page.getByRole("button", { name: uiText("live_slots_create") })).toBeDisabled();
+
+  await countInput.fill("6");
+  await teacher.page.getByRole("button", { name: uiText("live_slots_create") }).click();
+  await expect(teacher.page.getByText(uiText("live_slots_cap", { max: 6 }))).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByRole("link", { name: /開啟.*的對話/ })).toHaveCount(6);
+  await expect(teacher.page.getByRole("button", { name: uiText("live_slots_create") })).toBeDisabled();
+  await closeSession(teacher);
+});
+
+test("teacher mints and revokes a classroom invite in the members tab", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("invites"));
+  await createTopic(teacherApi, classroom.classroomId, { title: "邀請題", statement: "主題" });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=members`);
+  const mintButton = teacher.page.getByRole("button", { name: uiText("classroom_activity_invite") });
+  await expect(mintButton).toBeVisible();
+  await mintButton.click();
+  const joinLink = teacher.page.getByText(/\/join\//).first();
+  await expect(joinLink).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(uiText("room_invite_once"))).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("room_invite_revoke") }).click();
+  const confirmDialog = teacher.page.getByRole("alertdialog");
+  await expect(confirmDialog).toContainText(uiText("room_invite_revoke_title"));
+  await confirmDialog.getByRole("button", { name: uiText("room_invite_revoke") }).click();
+  await expect(teacher.page.getByText(uiText("room_invite_revoked"))).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("announcements posted by the teacher appear in the community feed", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("announce"));
+  const teacher = await openSessionAs(
+    browser,
+    request,
+    "teacher",
+    `/classrooms/${classroom.classroomId}?tab=announcements`,
+  );
+  const body = `本週暫停一次討論 ${uniqueName("a")}`;
+  await teacher.page.getByLabel(uiText("room_announce_placeholder")).fill(body);
+  await teacher.page.getByRole("button", { name: uiText("room_announce_publish") }).click();
+  await expect(teacher.page.getByText(body)).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("discussion board supports posting and threaded replies (#490)", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("board"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=board`);
+  const post = `如果正義就是強者的利益呢？ ${uniqueName("p")}`;
+  await teacher.page.getByLabel(uiText("room_board_placeholder")).fill(post);
+  await teacher.page.getByRole("button", { name: uiText("room_board_post") }).click();
+  await expect(teacher.page.getByText(post)).toBeVisible({ timeout: 15_000 });
+
+  await teacher.page
+    .getByRole("button", { name: uiText("room_board_reply") })
+    .first()
+    .click();
+  const reply = "可是弱者也有遵守規則的理由。";
+  await teacher.page.getByLabel(uiText("room_board_reply_placeholder")).fill(reply);
+  await teacher.page.getByRole("button", { name: uiText("room_send") }).click();
+  await expect(teacher.page.getByText(reply)).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("calendar supports creating and deleting a scheduled event", async ({ browser, request, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("calendar"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=calendar`);
+  const eventTitle = `公民課辯論 ${uniqueName("e")}`;
+  await teacher.page.getByRole("button", { name: uiText("calendar_add") }).click();
+  const dialog = teacher.page.getByRole("dialog");
+  await dialog.getByLabel(uiText("calendar_event_title")).fill(eventTitle);
+  await dialog.getByRole("button", { name: uiText("common_save") }).click();
+  await expect(teacher.page.getByText(eventTitle).first()).toBeVisible({ timeout: 15_000 });
+
+  await teacher.page.getByRole("button", { name: `${uiText("room_delete")} · ${eventTitle}` }).click();
+  const confirmDialog = teacher.page.getByRole("alertdialog");
+  await confirmDialog.getByRole("button", { name: uiText("room_delete") }).click();
+  await expect(teacher.page.getByText(eventTitle)).toHaveCount(0);
+  await closeSession(teacher);
+});
+
+test("a topic scheduled from the calendar starts as the classroom's current activity (#792)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("sched"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, { title: "排定題", statement: "排定的討論" });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page
+    .getByRole("listitem")
+    .filter({ hasText: topic.title })
+    .getByRole("button", { name: uiText("calendar_schedule_discussion") })
+    .click();
+  await expect(teacher.page).toHaveURL(/tab=calendar/);
+  const dialog = teacher.page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(uiText("calendar_event_note")).fill("準時開始");
+  await dialog.getByRole("button", { name: uiText("common_save") }).click();
+  await expect(teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") }).click();
+  await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
+  await teacher.page.getByRole("link", { name: uiText("room_tab_topics") }).click();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("an empty classroom can go back from copying a topic without losing keyboard focus (#781)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("onboard"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  try {
+    const copy = teacher.page.getByRole("button", { name: uiText("classroom_copy_from") });
+    await expect(teacher.page.getByRole("heading", { name: uiText("first_topic_title") })).toBeVisible();
+    await copy.press("Enter");
+    await expect(teacher.page.getByRole("heading", { name: uiText("classroom_copy_from") })).toBeFocused();
+    await teacher.page.getByRole("button", { name: uiText("common_back") }).press("Enter");
+    await expect(copy).toBeFocused();
+    await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
+    await expect(teacher.page.getByRole("navigation", { name: uiText("room_tabs") })).toBeVisible();
+  } finally {
+    await closeSession(teacher);
+  }
+});

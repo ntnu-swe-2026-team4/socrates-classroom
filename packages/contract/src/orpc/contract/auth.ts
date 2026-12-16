@@ -68,13 +68,13 @@ import {
   ModelRefSchema,
   ProviderRefSchema,
 } from "../../http-schemas";
-import { adminOc, devOc, exemptSessionOc, publicOc, userOc } from "../base";
+import { adminOc, devOc, exemptSessionOc, noLimit, perIp, perUser, publicOc, userOc } from "../base";
 
 const providerParam = z.object({ provider: z.string().min(1).max(32) });
 
 export const authContract = {
   dev: {
-    accounts: devOc
+    accounts: devOc(noLimit("dev-only"))
       .route({
         method: "GET",
         path: "/dev/accounts",
@@ -83,7 +83,7 @@ export const authContract = {
         successDescription: "Fixture accounts",
       })
       .output(DevAccountsSchema),
-    login: devOc
+    login: devOc(noLimit("dev-only"))
       .route({
         method: "POST",
         path: "/dev/login",
@@ -95,7 +95,7 @@ export const authContract = {
       .output(UserSchema),
   },
   auth: {
-    login: publicOc
+    login: publicOc(perIp("login", 30))
       .route({
         method: "POST",
         path: "/auth/login",
@@ -105,7 +105,7 @@ export const authContract = {
       })
       .input(LoginInputSchema)
       .output(UserSchema),
-    register: publicOc
+    register: publicOc(perIp("register", 10))
       .route({
         method: "POST",
         path: "/auth/register",
@@ -115,7 +115,7 @@ export const authContract = {
       })
       .input(RegisterInputSchema)
       .output(UserSchema),
-    signup: publicOc
+    signup: publicOc(perIp("register", 10))
       .route({
         method: "POST",
         path: "/auth/signup",
@@ -125,7 +125,7 @@ export const authContract = {
       })
       .input(SignupInputSchema)
       .output(UserSchema),
-    logout: exemptSessionOc
+    logout: exemptSessionOc(noLimit("session-scoped idempotent sign-out"))
       .route({
         method: "POST",
         path: "/auth/logout",
@@ -134,7 +134,7 @@ export const authContract = {
         tags: ["auth"],
       })
       .output(z.void()),
-    providers: publicOc
+    providers: publicOc(noLimit("public config read"))
       .route({
         method: "GET",
         path: "/auth/providers",
@@ -143,7 +143,7 @@ export const authContract = {
         successDescription: "Configured providers",
       })
       .output(OAuthProvidersSchema),
-    emailVerify: publicOc
+    emailVerify: publicOc(perIp("email-verify", 30))
       .route({
         method: "POST",
         path: "/auth/email/verify",
@@ -153,7 +153,7 @@ export const authContract = {
       })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
-    emailVerifyResend: exemptSessionOc
+    emailVerifyResend: exemptSessionOc(perIp("email-verify-resend", 5))
       .route({
         method: "POST",
         path: "/auth/email/verify/resend",
@@ -162,7 +162,7 @@ export const authContract = {
         tags: ["auth"],
       })
       .output(z.void()),
-    passwordForgot: publicOc
+    passwordForgot: publicOc(perIp("password-forgot", 5))
       .route({
         method: "POST",
         path: "/auth/password/forgot",
@@ -172,7 +172,7 @@ export const authContract = {
       })
       .input(PasswordForgotInputSchema)
       .output(z.void()),
-    passwordReset: publicOc
+    passwordReset: publicOc(perIp("password-reset", 10))
       .route({
         method: "POST",
         path: "/auth/password/reset",
@@ -182,7 +182,7 @@ export const authContract = {
       })
       .input(PasswordResetInputSchema)
       .output(z.void()),
-    emailChangeVerify: publicOc
+    emailChangeVerify: publicOc(perIp("email-change-verify", 10))
       .route({
         method: "POST",
         path: "/auth/email/change/verify",
@@ -192,7 +192,7 @@ export const authContract = {
       })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
-    reauthPassword: userOc
+    reauthPassword: userOc(perIp("reauth", 10))
       .route({
         method: "POST",
         path: "/auth/reauth/password",
@@ -202,7 +202,7 @@ export const authContract = {
       })
       .input(ReauthPasswordInputSchema)
       .output(ReauthResultSchema),
-    reauthOauthStart: userOc
+    reauthOauthStart: userOc(perIp("oauth", 30))
       .route({
         method: "POST",
         path: "/auth/reauth/oauth/{provider}/start",
@@ -214,10 +214,10 @@ export const authContract = {
       .output(OAuthStartResultSchema),
   },
   me: {
-    get: exemptSessionOc
+    get: exemptSessionOc(noLimit("session identity read"))
       .route({ method: "GET", path: "/me", summary: "Current session user", tags: ["profile"] })
       .output(UserSchema.nullable()),
-    update: userOc
+    update: userOc(perUser("profile-update", 30))
       .route({
         method: "PATCH",
         path: "/me",
@@ -227,7 +227,7 @@ export const authContract = {
       })
       .input(ProfileUpdateInputSchema)
       .output(ProfileSchema),
-    profile: userOc
+    profile: userOc(noLimit("own profile read"))
       .route({
         method: "GET",
         path: "/me/profile",
@@ -237,7 +237,7 @@ export const authContract = {
       })
       .output(ProfileSchema),
     preferences: {
-      get: userOc
+      get: userOc(noLimit("own preferences read"))
         .route({
           method: "GET",
           path: "/me/preferences",
@@ -246,7 +246,7 @@ export const authContract = {
           successDescription: "Stored preferences, missing keys were never set",
         })
         .output(PreferencesSchema),
-      update: userOc
+      update: userOc(perUser("preferences-update", 15))
         .route({
           method: "PATCH",
           path: "/me/preferences",
@@ -258,7 +258,7 @@ export const authContract = {
         .output(PreferencesSchema),
     },
     avatar: {
-      upload: userOc
+      upload: userOc(perIp("avatar-upload", 20))
         .route({
           method: "POST",
           path: "/me/avatar",
@@ -268,7 +268,7 @@ export const authContract = {
         })
         .input(z.instanceof(File))
         .output(ProfileSchema),
-      remove: userOc
+      remove: userOc(perIp("avatar-remove", 20))
         .route({
           method: "DELETE",
           path: "/me/avatar",
@@ -278,7 +278,7 @@ export const authContract = {
         })
         .output(z.void()),
     },
-    password: userOc
+    password: userOc(perIp("password-change", 5))
       .route({
         method: "POST",
         path: "/me/password",
@@ -288,7 +288,7 @@ export const authContract = {
       })
       .input(PasswordChangeInputSchema)
       .output(z.void()),
-    emailChange: userOc
+    emailChange: userOc(perIp("email-change", 10))
       .route({
         method: "POST",
         path: "/me/email/change",
@@ -298,7 +298,7 @@ export const authContract = {
       })
       .input(EmailChangeInputSchema)
       .output(z.void()),
-    emailChangeCancel: exemptSessionOc
+    emailChangeCancel: exemptSessionOc(perIp("email-change-cancel", 10))
       .route({
         method: "POST",
         path: "/me/email/change/cancel",
@@ -309,7 +309,7 @@ export const authContract = {
       .input(EmailChangeCancelInputSchema)
       .output(z.void()),
     identities: {
-      get: userOc
+      get: userOc(noLimit("own identities read"))
         .route({
           method: "GET",
           path: "/me/identities",
@@ -318,7 +318,7 @@ export const authContract = {
           successDescription: "Identity summary",
         })
         .output(IdentitySummarySchema),
-      oauthStart: userOc
+      oauthStart: userOc(perIp("oauth", 30))
         .route({
           method: "POST",
           path: "/me/identities/oauth/{provider}/start",
@@ -328,7 +328,7 @@ export const authContract = {
         })
         .input(providerParam.extend(OAuthStartInputSchema.shape))
         .output(OAuthStartResultSchema),
-      bindEmail: userOc
+      bindEmail: userOc(perIp("identity-bind", 10))
         .route({
           method: "POST",
           path: "/me/identities/email",
@@ -338,7 +338,7 @@ export const authContract = {
         })
         .input(BindEmailInputSchema)
         .output(BindEmailResultSchema),
-      unbind: userOc
+      unbind: userOc(perIp("identity-unbind", 10))
         .route({
           method: "DELETE",
           path: "/me/identities/{method}",
@@ -351,7 +351,7 @@ export const authContract = {
     },
   },
   avatars: {
-    get: userOc
+    get: userOc(noLimit("public avatar read"))
       .route({
         method: "GET",
         path: "/avatars/{userId}/{version}",
@@ -363,7 +363,7 @@ export const authContract = {
       .output(z.instanceof(ReadableStream<Uint8Array>)),
   },
   notifications: {
-    list: exemptSessionOc
+    list: exemptSessionOc(noLimit("own feed read"))
       .route({
         method: "GET",
         path: "/notifications",
@@ -372,7 +372,7 @@ export const authContract = {
         successDescription: "Feed",
       })
       .output(NotificationFeedSchema),
-    seen: userOc
+    seen: userOc(noLimit("idempotent own-feed write"))
       .route({
         method: "POST",
         path: "/notifications/seen",
@@ -381,7 +381,7 @@ export const authContract = {
         tags: ["notification"],
       })
       .output(z.void()),
-    adminCreate: adminOc
+    adminCreate: adminOc(perIp("admin-create-notification", 30))
       .route({
         method: "POST",
         path: "/admin/notifications",
@@ -394,7 +394,7 @@ export const authContract = {
       .output(NotificationSchema),
   },
   teacherKeys: {
-    list: userOc
+    list: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/settings/keys",
@@ -402,10 +402,10 @@ export const authContract = {
         tags: ["teacher-keys"],
       })
       .output(z.array(TeacherKeyStatusSchema)),
-    providers: userOc
+    providers: userOc(noLimit("read-only"))
       .route({ method: "GET", path: "/settings/keys/providers", summary: "Keyable providers", tags: ["teacher-keys"] })
       .output(z.array(ProviderRefSchema)),
-    providerModels: userOc
+    providerModels: userOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/settings/keys/providers/{provider}/models",
@@ -414,7 +414,7 @@ export const authContract = {
       })
       .input(providerParam)
       .output(z.array(ModelRefSchema)),
-    order: userOc
+    order: userOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/order",
@@ -424,7 +424,7 @@ export const authContract = {
       })
       .input(z.object({ providers: z.array(z.string()).max(50) }))
       .output(KeyOrderEchoSchema),
-    providerModelsOrder: userOc
+    providerModelsOrder: userOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}/models/order",
@@ -434,7 +434,7 @@ export const authContract = {
       })
       .input(AdminKeyModelOrderInputSchema.extend({ provider: z.string() }))
       .output(ModelOrderEchoSchema),
-    modelUpsert: userOc
+    modelUpsert: userOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}/models",
@@ -444,7 +444,7 @@ export const authContract = {
       })
       .input(AdminKeyModelInputSchema.extend({ provider: z.string() }))
       .output(TeacherKeyModelEchoSchema),
-    modelRemove: userOc
+    modelRemove: userOc(noLimit("own teacher-key write"))
       .route({
         method: "DELETE",
         path: "/settings/keys/{provider}/models/{model}",
@@ -454,7 +454,7 @@ export const authContract = {
       })
       .input(providerParam.extend({ model: z.string() }))
       .output(z.void()),
-    upsert: userOc
+    upsert: userOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}",
@@ -464,7 +464,7 @@ export const authContract = {
       })
       .input(AdminKeyUpdateInputSchema.and(z.object({ provider: z.string() })))
       .output(TeacherKeyEchoSchema),
-    remove: userOc
+    remove: userOc(noLimit("own teacher-key write"))
       .route({
         method: "DELETE",
         path: "/settings/keys/{provider}",
@@ -476,7 +476,7 @@ export const authContract = {
       .output(z.void()),
   },
   platform: {
-    overview: adminOc
+    overview: adminOc(noLimit("admin read-only"))
       .route({
         method: "GET",
         path: "/admin/overview",
@@ -485,7 +485,7 @@ export const authContract = {
         successDescription: "Overview",
       })
       .output(AdminOverviewSchema),
-    actions: adminOc
+    actions: adminOc(noLimit("admin read-only"))
       .route({
         method: "GET",
         path: "/admin/actions",
@@ -504,10 +504,10 @@ export const authContract = {
       )
       .output(AdminActionPageSchema),
     users: {
-      list: adminOc
+      list: adminOc(noLimit("admin read-only"))
         .route({ method: "GET", path: "/admin/users", summary: "All users", tags: ["admin"] })
         .output(z.array(AdminUserSchema)),
-      create: adminOc
+      create: adminOc(perIp("admin-create-user", 30))
         .route({
           method: "POST",
           path: "/admin/users",
@@ -518,7 +518,7 @@ export const authContract = {
         })
         .input(AdminUserCreateInputSchema)
         .output(AdminUserSchema),
-      update: adminOc
+      update: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PATCH",
           path: "/admin/users/{id}",
@@ -530,7 +530,7 @@ export const authContract = {
         .output(AdminUserSchema),
     },
     settings: {
-      get: adminOc
+      get: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/settings",
@@ -539,7 +539,7 @@ export const authContract = {
           successDescription: "Settings",
         })
         .output(AdminSettingsSchema),
-      update: adminOc
+      update: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PUT",
           path: "/admin/settings",
@@ -551,7 +551,7 @@ export const authContract = {
         .output(AdminSettingsSchema),
     },
     teacherKeys: {
-      list: adminOc
+      list: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/teacher-keys",
@@ -559,7 +559,7 @@ export const authContract = {
           tags: ["admin-keys"],
         })
         .output(z.array(AdminTeacherKeyStatusSchema)),
-      setDisabled: adminOc
+      setDisabled: adminOc(perIp("admin-teacher-key-toggle", 30))
         .route({
           method: "PATCH",
           path: "/admin/teacher-keys/{userId}/{provider}",
@@ -569,7 +569,7 @@ export const authContract = {
         })
         .input(AdminTeacherKeyDisableInputSchema.extend({ userId: z.string(), provider: z.string() }))
         .output(AdminTeacherKeyToggleSchema),
-      platformChain: adminOc
+      platformChain: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/platform-chain",
@@ -580,7 +580,7 @@ export const authContract = {
         .output(AdminProviderChainSchema),
     },
     keys: {
-      list: adminOc
+      list: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/keys",
@@ -588,10 +588,10 @@ export const authContract = {
           tags: ["admin-keys"],
         })
         .output(z.array(AdminKeyStatusSchema)),
-      providers: adminOc
+      providers: adminOc(noLimit("admin read-only"))
         .route({ method: "GET", path: "/admin/keys/providers", summary: "Keyable providers", tags: ["admin-keys"] })
         .output(z.array(ProviderRefSchema)),
-      providerModels: adminOc
+      providerModels: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/keys/providers/{provider}/models",
@@ -600,7 +600,7 @@ export const authContract = {
         })
         .input(providerParam)
         .output(z.array(ModelRefSchema)),
-      create: adminOc
+      create: adminOc(perIp("admin-create-key", 30))
         .route({
           method: "POST",
           path: "/admin/keys",
@@ -611,7 +611,7 @@ export const authContract = {
         })
         .input(AdminKeyCreateInputSchema)
         .output(AdminKeyStatusSchema),
-      order: adminOc
+      order: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PUT",
           path: "/admin/keys/order",
@@ -621,7 +621,7 @@ export const authContract = {
         })
         .input(AdminKeyOrderInputSchema)
         .output(AdminKeyOrderEchoSchema),
-      update: adminOc
+      update: adminOc(perIp("admin-update-key", 30))
         .route({
           method: "PUT",
           path: "/admin/keys/{id}",
@@ -631,7 +631,7 @@ export const authContract = {
         })
         .input(AdminKeyUpdateInputSchema.and(z.object({ id: z.string() })))
         .output(AdminKeyStatusSchema),
-      remove: adminOc
+      remove: adminOc(noLimit("admin-gated write"))
         .route({
           method: "DELETE",
           path: "/admin/keys/{id}",
@@ -641,7 +641,7 @@ export const authContract = {
         })
         .input(z.object({ id: z.string() }))
         .output(z.void()),
-      modelsOrder: adminOc
+      modelsOrder: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PUT",
           path: "/admin/keys/{id}/models/order",
@@ -651,7 +651,7 @@ export const authContract = {
         })
         .input(AdminKeyModelOrderInputSchema.extend({ id: z.string() }))
         .output(ModelOrderEchoSchema),
-      modelUpsert: adminOc
+      modelUpsert: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PUT",
           path: "/admin/keys/{id}/models",
@@ -661,7 +661,7 @@ export const authContract = {
         })
         .input(AdminKeyModelInputSchema.extend({ id: z.string() }))
         .output(AdminKeyModelEchoSchema),
-      zdr: adminOc
+      zdr: adminOc(perIp("admin-zdr-approve", 30))
         .route({
           method: "POST",
           path: "/admin/keys/{id}/zdr",
@@ -671,7 +671,7 @@ export const authContract = {
         })
         .input(AdminKeyZdrInputSchema.extend({ id: z.string() }))
         .output(AdminKeyStatusSchema),
-      modelRemove: adminOc
+      modelRemove: adminOc(noLimit("admin-gated write"))
         .route({
           method: "DELETE",
           path: "/admin/keys/{id}/models/{model}",
@@ -683,7 +683,7 @@ export const authContract = {
         .output(z.void()),
     },
     usage: {
-      series: adminOc
+      series: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/usage/series",
@@ -693,7 +693,7 @@ export const authContract = {
         })
         .input(AdminUsageSeriesQuerySchema)
         .output(UsageSeriesSchema),
-      breakdown: adminOc
+      breakdown: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/usage/breakdown",
@@ -703,7 +703,7 @@ export const authContract = {
         })
         .input(AdminUsageBreakdownQuerySchema)
         .output(UsageBreakdownSchema),
-      totals: adminOc
+      totals: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/usage/totals",
@@ -713,7 +713,7 @@ export const authContract = {
         })
         .input(AdminUsageTotalsQuerySchema)
         .output(UsageTotalsSchema),
-      detail: adminOc
+      detail: adminOc(noLimit("admin read-only"))
         .route({
           method: "GET",
           path: "/admin/usage/detail",
@@ -727,7 +727,7 @@ export const authContract = {
   },
   settings: {
     usage: {
-      series: userOc
+      series: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/settings/usage/series",
@@ -737,7 +737,7 @@ export const authContract = {
         })
         .input(UsageSeriesQuerySchema)
         .output(UsageSeriesSchema),
-      breakdown: userOc
+      breakdown: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/settings/usage/breakdown",
@@ -747,7 +747,7 @@ export const authContract = {
         })
         .input(UsageBreakdownQuerySchema)
         .output(UsageBreakdownSchema),
-      totals: userOc
+      totals: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/settings/usage/totals",
@@ -757,7 +757,7 @@ export const authContract = {
         })
         .input(UsageTotalsQuerySchema)
         .output(UsageTotalsSchema),
-      detail: userOc
+      detail: userOc(noLimit("read-only"))
         .route({
           method: "GET",
           path: "/settings/usage/detail",

@@ -226,7 +226,6 @@ function ClassroomInvites({ id }: { id: string }) {
     activities.data?.pages
       .flatMap((page) => page.items)
       .filter((activity) => activity.mode === "live" && !activity.finishedAt) ?? [];
-  const entries = invites.data?.pages.flatMap((page) => page.items) ?? [];
   const activityId = picked ?? openActivities[0]?.id;
   const validActivity = openActivities.some((activity) => activity.id === activityId);
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
@@ -246,6 +245,8 @@ function ClassroomInvites({ id }: { id: string }) {
     create.isSuccess && create.data.scope === scope && (scope === "classroom" || create.data.activityId === activityId)
       ? create.data
       : null;
+  const listed = invites.data?.pages.flatMap((page) => page.items) ?? [];
+  const entries = created && !listed.some((invite) => invite.id === created.id) ? [created, ...listed] : listed;
   const revoke = useMutation({
     mutationFn: (inviteId: string) => orpc.classroomInvites.revoke({ id, inviteId }),
     onSuccess: (_, inviteId) => {
