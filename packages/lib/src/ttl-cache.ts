@@ -31,17 +31,11 @@ export class TtlCache<V> {
 
   set(key: string, value: V): void {
     this.#entries.delete(key);
-    const now = this.#now();
-    if (this.#entries.size >= this.#maxEntries) {
-      for (const [existingKey, entry] of this.#entries) {
-        if (entry.expiresAt <= now) this.#entries.delete(existingKey);
-      }
-    }
     while (this.#entries.size >= this.#maxEntries) {
       const oldest = this.#entries.keys().next();
       if (oldest.done) break;
       this.#entries.delete(oldest.value);
     }
-    this.#entries.set(key, { value, expiresAt: now + this.#ttlMs });
+    this.#entries.set(key, { value, expiresAt: this.#now() + this.#ttlMs });
   }
 }

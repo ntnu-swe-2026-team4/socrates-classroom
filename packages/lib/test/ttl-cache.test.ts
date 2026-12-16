@@ -53,7 +53,7 @@ describe("TtlCache", () => {
     expect(cache.get("k")).toBe("new");
   });
 
-  test("set evicts already-expired entries first when at capacity", () => {
+  test("capacity eviction drops the least-recently-set entry even when it has already expired", () => {
     const clock = fakeClock();
     const cache = new TtlCache<string>(1_000, 2, clock.now);
     cache.set("a", "1");
