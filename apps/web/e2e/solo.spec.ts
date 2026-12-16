@@ -34,6 +34,31 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   await context.close();
 });
 
+for (const { locale, question, reply } of [
+  { locale: "ja", question: "正義とは何ですか？", reply: "直感ではどう判断しますか？その理由は何ですか？" },
+  { locale: "es", question: "¿Qué es la justicia?", reply: "¿Cuál es tu primera impresión y por qué?" },
+] as const) {
+  test(`guest dialogue answers in ${locale} after connecting (#786)`, async ({ browser }) => {
+    const context = await browser.newContext({ locale });
+    try {
+      const page = await context.newPage();
+      const connected = page.waitForEvent("websocket", (socket) =>
+        new URL(socket.url()).pathname.includes("/agents/solo-chat/"),
+      );
+      await goto(page, "/try");
+      await connected;
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      const composer = page.getByRole("textbox", { name: uiTextIn(locale, "dlg_input_placeholder") });
+      await expect(composer).toBeEnabled();
+      await composer.fill(question);
+      await composer.press("Enter");
+      await expect(page.getByText(reply)).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
   await sendAndAwaitReply(page, GUEST_MESSAGE);

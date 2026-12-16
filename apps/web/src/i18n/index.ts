@@ -60,7 +60,7 @@ function navigatorLocale(): Locale | undefined {
   try {
     for (const tag of navigator.languages) {
       const base = new Intl.Locale(tag.toLowerCase()).language;
-      const match = localeOfTag(base);
+      const match = LANGUAGES.find((language) => language.lang === base)?.locale;
       if (match !== undefined) return match;
     }
   } catch {}

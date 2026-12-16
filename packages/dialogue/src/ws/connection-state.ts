@@ -1,3 +1,4 @@
+import { LANGUAGES, type Lang } from "@socrates/contract";
 import { ROOT_SESSION } from "agents/harness/pi";
 
 export interface GuestIdentity {
@@ -40,6 +41,16 @@ export function identityExpired(identity: SocketIdentity, now: number): boolean 
 
 export function bindBtw(session: string): SessionBinding {
   return { kind: "btw", session };
+}
+
+export function parseSocketLang(value: string | null): Lang | undefined {
+  if (!value) return undefined;
+  try {
+    const primary = new Intl.Locale(value).language;
+    return LANGUAGES.find(({ lang }) => lang === primary)?.lang;
+  } catch {
+    return undefined;
+  }
 }
 
 export function parseSocketIdentity(value: unknown): SocketIdentity | null {

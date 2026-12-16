@@ -4,11 +4,12 @@ import { type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } fr
 import { Lifecycle, type LifecycleJobContext } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { PRINCIPAL_HEADER, parsePrincipal, normalizeLang, run, nowIso } from "@socrates/lib";
+import { PRINCIPAL_HEADER, parsePrincipal, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import { forkBtw } from "./extensions/btw";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
+import { parseSocketLang } from "./ws/connection-state";
 import { parseSoloThreadName } from "./thread-name";
 import {
   createDialogueCore,
@@ -103,9 +104,9 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    const lang = new URL(request.url).searchParams.get("lang");
-    if (!lang || !/^(zh|en|es)\b/i.test(lang) || !this.canSubmit(identity)) return;
-    await this.ctx.storage.put(STUDENT_LANG_KEY, normalizeLang(lang));
+    if (!this.canSubmit(identity)) return;
+    const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
+    if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
