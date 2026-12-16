@@ -1,7 +1,8 @@
-import { all } from "@socrates/lib/d1";
+import { all, one } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
 import { quotaWindowKindOf, quotaWindowOf } from "./gateway/quota-window";
 import type { QuotaWindowKind } from "@socrates/contract";
+import type { LlmTrafficClass } from "./endpoint/contract";
 import type { LlmEnv } from "./env";
 
 export function attestationCutoff(now: Date = new Date()): string {
@@ -78,7 +79,11 @@ interface TeacherMemberRow {
   avg_cost: number | null;
 }
 
-export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
+export async function teacherMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  groupId: string | null = null,
+): Promise<KeyedMember[]> {
   const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
   if (!teacherId) return [];
   const credential = `teacher:${teacherId}`;
@@ -98,9 +103,12 @@ export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): P
                ) recent) AS avg_cost
        FROM teacher_key_models m
        JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
-       WHERE m.user_id = $uid AND k.disabled_at IS NULL
-       ORDER BY k.sort_order, m.sort_order`,
-      { uid: teacherId, monthStart },
+       LEFT JOIN teacher_group_members g ON g.group_id = $groupId AND g.user_id = m.user_id
+         AND g.provider_id = m.provider_id AND g.model = m.model
+       WHERE m.user_id = $uid AND k.disabled_at IS NULL AND ($groupId IS NULL OR g.group_id IS NOT NULL)
+       ORDER BY g.sort_order, CASE WHEN $groupId IS NULL THEN k.sort_order END,
+                CASE WHEN $groupId IS NULL THEN m.sort_order END, m.provider_id, m.model`,
+      { uid: teacherId, monthStart, groupId },
     ),
     reservesOf(env, credential),
   ]);
@@ -127,6 +135,33 @@ export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): P
         ? {}
         : { legHeadroomUsd: Math.max(0, row.spend_cap_monthly - row.leg_month_spend) }),
     }));
+}
+
+interface BindingRow {
+  group_id: string;
+}
+
+export async function boundGroupMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[] | null> {
+  if (!teacherId) return null;
+  const binding = await one<BindingRow>(
+    env.DB,
+    "SELECT group_id FROM teacher_group_bindings WHERE user_id = $uid AND traffic_class = $tc",
+    { uid: teacherId, tc: trafficClass },
+  );
+  if (!binding) return null;
+  return teacherMembersOf(env, teacherId, binding.group_id);
+}
+
+export async function teacherChainMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return (await boundGroupMembersOf(env, teacherId, trafficClass)) ?? (await teacherMembersOf(env, teacherId));
 }
 
 interface AdminMemberRow {
@@ -252,6 +287,10 @@ export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   return members;
 }
 
-export async function keyedMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
-  return [...(await teacherMembersOf(env, teacherId)), ...(await adminMembersOf(env))];
+export async function keyedMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return [...(await teacherChainMembersOf(env, teacherId, trafficClass)), ...(await adminMembersOf(env))];
 }

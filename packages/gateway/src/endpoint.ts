@@ -1,7 +1,13 @@
 import { one } from "@socrates/lib/d1";
 import { attestationCutoff, keyedMembersOf } from "./credentials";
 import { createEndpoint, PROVIDER_ENV_NAMES } from "./endpoint/adapter";
-import type { LlmCredentialRef, LlmEndpoint, LlmEndpointPorts, LlmUsageSample } from "./endpoint/contract";
+import type {
+  LlmCredentialRef,
+  LlmEndpoint,
+  LlmEndpointPorts,
+  LlmTrafficClass,
+  LlmUsageSample,
+} from "./endpoint/contract";
 import type { LlmEnv } from "./env";
 import {
   ADMIN_CREDENTIAL_PREFIX,
@@ -21,7 +27,8 @@ const sharedByEnv = new WeakMap<LlmEnv, LlmEndpoint>();
 export function portsOf(env: LlmEnv, classifierOwner?: () => Promise<string | null>): LlmEndpointPorts {
   const common = {
     ledger: env.RoutingLedger ?? null,
-    keyedMembersOf: (teacherId: string | null) => keyedMembersOf(env, teacherId),
+    keyedMembersOf: (teacherId: string | null, trafficClass: LlmTrafficClass) =>
+      keyedMembersOf(env, teacherId, trafficClass),
     recordKeyedUsage: (decided: LlmCredentialRef, sample: LlmUsageSample) => recordKeyedUsage(env, decided, sample),
     keyOf: async (ref: LlmCredentialRef) => {
       if (isTeacherCredential(ref.credential)) {

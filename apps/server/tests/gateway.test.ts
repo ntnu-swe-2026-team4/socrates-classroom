@@ -1252,7 +1252,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const { getRouter } = await import("@socrates/gateway/gateway/router");
 
-    const members = await keyedMembersOf(env, "u_chain");
+    const members = await keyedMembersOf(env, "u_chain", "interactive");
     expect(members.map((member) => member.credential)).toEqual(["teacher:u_chain", "admin:ak_a"]);
 
     const router = getRouter(ledgerEnv());
@@ -1434,7 +1434,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
 
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const member = must(
-      (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_res"),
+      (await keyedMembersOf(env, null, "interactive")).find((entry) => entry.credential === "admin:ak_476_res"),
       "member",
     );
     expect(member.estimatedCostUsd).toBeCloseTo(0.25);
@@ -1472,7 +1472,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
 
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const member = must(
-      (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_starve"),
+      (await keyedMembersOf(env, null, "interactive")).find((entry) => entry.credential === "admin:ak_476_starve"),
       "member",
     );
     expect(member.estimatedCostUsd).toBeCloseTo(0.25);
@@ -1505,7 +1505,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
 
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const { getRouter } = await import("@socrates/gateway/gateway/router");
-    const members = await keyedMembersOf(env, null);
+    const members = await keyedMembersOf(env, null, "interactive");
     vi.useRealTimers();
     const router = getRouter(ledgerEnv());
     const canServe = (entry: { provider: string; model: string }): boolean =>
@@ -1550,7 +1550,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     );
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const member = must(
-      (await keyedMembersOf(env, "u_476")).find((entry) => entry.credential === "teacher:u_476"),
+      (await keyedMembersOf(env, "u_476", "interactive")).find((entry) => entry.credential === "teacher:u_476"),
       "teacher member",
     );
     expect(member.rpmLimit).toBe(2);
@@ -1599,7 +1599,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     );
     await seedUsage("teacher_key_usage", "u_476", "glm-4.6", 0.05, daysAgoIso(0));
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
-    const members = await keyedMembersOf(env, "u_476");
+    const members = await keyedMembersOf(env, "u_476", "interactive");
     expect(members.map((member) => member.model)).toEqual(["glm-5.3"]);
   });
 

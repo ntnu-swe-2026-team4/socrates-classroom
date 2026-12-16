@@ -231,6 +231,11 @@ export const teacherKeysOptions = queryOptions({
   queryFn: () => client.teacherKeys.list(),
 });
 
+export const routingOptions = queryOptions({
+  queryKey: ["routing"],
+  queryFn: () => client.routing.settings(),
+});
+
 export const keyProvidersOptions = queryOptions({
   queryKey: ["keyProviders"],
   queryFn: () => client.teacherKeys.providers(),
