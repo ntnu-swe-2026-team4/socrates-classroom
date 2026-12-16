@@ -20,6 +20,8 @@ const calls = vi.hoisted(() => ({
     monthlyQuotaUsd: null,
   }),
   listTeacherKeys: vi.fn(),
+  upsertTeacherKey: vi.fn(),
+  listKeyProviders: vi.fn(),
 }));
 
 vi.mock("@/api/client", async (importOriginal) => ({
@@ -27,15 +29,22 @@ vi.mock("@/api/client", async (importOriginal) => ({
   client: {
     teacherKeys: {
       list: calls.listTeacherKeys,
-      providers: vi.fn().mockResolvedValue([]),
+      providers: calls.listKeyProviders,
       remove: calls.deleteTeacherKey,
       modelRemove: calls.deleteTeacherKeyModel,
       order: calls.orderTeacherKeys,
       providerModelsOrder: calls.orderTeacherKeyModels,
-      upsert: (input: { provider: string; maxConcurrency?: number | null; monthlyQuotaUsd?: number | null }) =>
-        "monthlyQuotaUsd" in input
-          ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
-          : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
+      upsert: (input: {
+        provider: string;
+        key?: string;
+        maxConcurrency?: number | null;
+        monthlyQuotaUsd?: number | null;
+      }) =>
+        "key" in input
+          ? calls.upsertTeacherKey(input)
+          : "monthlyQuotaUsd" in input
+            ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
+            : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
     },
   },
 }));
@@ -78,6 +87,8 @@ beforeEach(() => {
   calls.orderTeacherKeyModels.mockClear();
   calls.putTeacherKeyProviderLimit.mockClear();
   calls.putTeacherKeyMonthlyQuota.mockClear();
+  calls.upsertTeacherKey.mockClear();
+  calls.listKeyProviders.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -256,6 +267,21 @@ test("a failed order save rolls the visual order back and reports the error", as
   fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, key: "ArrowDown" });
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
   expect(sortIds()).toEqual(["openrouter", "deepseek", "kimi"]);
+});
+
+test("saving a rejected key in the add-provider sheet shows the localized validation copy", async () => {
+  calls.listKeyProviders.mockResolvedValue([{ id: "deepseek", name: "DeepSeek" }]);
+  calls.upsertTeacherKey.mockRejectedValueOnce(new ApiError("validation", "provider rejected the key"));
+  renderKeys();
+  await screen.findAllByRole("button", { name: /Drag to reorder/ });
+  fireEvent.click(screen.getByRole("button", { name: "+ Add a provider" }));
+  fireEvent.click(await screen.findByRole("button", { name: "DeepSeek" }));
+  const input = await screen.findByLabelText("API key");
+  fireEvent.change(input, { target: { value: "bad-key" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save key" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("The submitted data is invalid");
+  expect(alert.textContent).not.toContain("provider rejected the key");
 });
 
 test("model entries reorder through the same handle semantics", async () => {

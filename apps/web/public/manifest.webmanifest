@@ -1,0 +1,15 @@
+{
+  "name": "Enji · 蘇格拉底式對話教室",
+  "short_name": "Enji",
+  "description": "語音提問、即時詰問、班級立場報告——一場全班都能參與的思辨活動。",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0b0b0b",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/app-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
