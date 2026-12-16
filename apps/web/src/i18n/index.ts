@@ -23,6 +23,7 @@ const messages = {
   "zh-TW": {
     api_err_account_disabled: "這個帳號已停用，請聯絡管理員。",
     api_err_activity_finished: "活動已結束，無法繼續對話。",
+    api_err_activity_running: "你開設的班級還有進行中的活動，請先結束活動再刪除帳號。",
     api_err_byok_model_no_tools: "這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。",
     api_err_byok_provider_invalid: "不支援這個 provider。",
     api_err_cancel_token_invalid: "取消信箱變更的連結無效或已過期。",
@@ -419,6 +420,32 @@ const messages = {
     identity_err_provider_already_linked: "你已經綁定這個登入方式了。",
     identity_err_reauth_identity_mismatch: "驗證回來的帳號和目前登入的帳號不同，請再試一次。",
     identity_err_reauth_required: "請先再驗證一次身分。",
+    delete_title: "刪除帳號",
+    delete_desc:
+      "刪除後會立即登出所有裝置，且無法復原：帳號、所有對話紀錄、單人提問、自備金鑰與頭像都會刪除，你開設的班級也會一併刪除；已完成的匿名化報告屬教室資料，會以代號保留。詳細說明見",
+    delete_link: "資料刪除說明頁",
+    delete_submit: "刪除帳號",
+    delete_confirm_title: "永久刪除這個帳號？",
+    delete_confirm_body:
+      "所有對話、單人提問紀錄、自備金鑰與你開設的班級都會刪除，無法復原。系統會先要求身分再驗證（上方或下方表單），確認後立即生效。",
+    delete_confirm_submit: "永久刪除",
+    delete_err_reauth: "請先完成身分再驗證，再刪除帳號。",
+    delete_err_activity_running: "你開設的班級還有進行中的活動，請先結束活動再刪除帳號。",
+    delete_err_generic: "無法刪除帳號，請再試一次。",
+    datadeletion_title: "資料刪除說明",
+    datadeletion_intro:
+      "本頁說明如何刪除你在本平台的帳號與資料，作為 Facebook 登入要求的 Data Deletion Instructions URL。",
+    datadeletion_how_title: "如何刪除",
+    datadeletion_how_steps:
+      "登入後開啟「設定」頁的「帳號」區塊，使用最下方的「刪除帳號」卡片：先完成身分再驗證（密碼或任一已綁 SSO），於確認對話框按下「永久刪除」即立即生效，並登出所有裝置。",
+    datadeletion_removed_title: "會刪除的資料",
+    datadeletion_removed_body:
+      "帳號本身、全部登入方式（含 Facebook 連結）、所有對話紀錄（含 Durable Object transcript）、單人提問紀錄、自備 API keys、頭像，以及你開設的班級與其活動與成員關係。",
+    datadeletion_retained_title: "會保留的資料",
+    datadeletion_retained_body:
+      "已完成活動的匿名化報告屬教室資料，會以代號（pseudonym）保留，刪除後不再與任何身分連結；你參與過的活動參與紀錄與你在班級布告欄留下的公告、發文會與帳號脫鉤（user_id／author_id 清空）。",
+    datadeletion_contact_title: "無法登入時",
+    datadeletion_contact_body: "若無法登入或對刪除流程有疑問，請聯絡邀請你加入的教師，由教師透過管理管道處理。",
     settings_title: "設定",
     settings_lang: "介面語言",
     settings_viewpoint: "教室視角",
@@ -1226,6 +1253,8 @@ const messages = {
   en: {
     api_err_account_disabled: "This account is disabled. Contact an administrator.",
     api_err_activity_finished: "This activity has finished.",
+    api_err_activity_running:
+      "A classroom you own still has a running activity. Finish it before deleting your account.",
     api_err_byok_model_no_tools:
       "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.",
     api_err_byok_provider_invalid: "This provider is not supported.",
@@ -1611,6 +1640,34 @@ const messages = {
     identity_err_provider_already_linked: "You have already linked this sign-in method.",
     identity_err_reauth_identity_mismatch: "The account you verified with is not the account that is signed in.",
     identity_err_reauth_required: "Confirm your identity again first.",
+    delete_title: "Delete account",
+    delete_desc:
+      "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are removed, and classrooms you own are deleted with it. Pseudonymized reports of finished activities are classroom data and remain. Details on the",
+    delete_link: "data deletion instructions page",
+    delete_submit: "Delete account",
+    delete_confirm_title: "Permanently delete this account?",
+    delete_confirm_body:
+      "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box above), then the deletion takes effect immediately.",
+    delete_confirm_submit: "Delete permanently",
+    delete_err_reauth: "Confirm your identity again before deleting the account.",
+    delete_err_activity_running:
+      "A classroom you own still has a running activity. Finish it before deleting your account.",
+    delete_err_generic: "Could not delete the account. Please try again.",
+    datadeletion_title: "Data deletion instructions",
+    datadeletion_intro:
+      "This page explains how to delete your account and data on this platform, as the Data Deletion Instructions URL required for Facebook Login.",
+    datadeletion_how_title: "How to delete",
+    datadeletion_how_steps:
+      "Sign in and open the Account section in Settings. Use the Delete account card at the bottom: confirm your identity again (password or any linked SSO), then confirm the dialog — the deletion takes effect immediately and signs out every device.",
+    datadeletion_removed_title: "What is deleted",
+    datadeletion_removed_body:
+      "The account itself, all sign-in methods (including the Facebook link), all conversation records (including Durable Object transcripts), solo threads, BYOK API keys, the avatar, and any classroom you own together with its activities and memberships.",
+    datadeletion_retained_title: "What is retained",
+    datadeletion_retained_body:
+      "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records and the announcements and posts you left on a classroom's board are detached from the account (user_id/author_id cleared).",
+    datadeletion_contact_title: "If you cannot sign in",
+    datadeletion_contact_body:
+      "If you cannot sign in or have questions about deletion, contact the teacher who invited you so they can handle it through the administration channels.",
     settings_title: "Settings",
     settings_lang: "Language",
     settings_viewpoint: "Classroom viewpoint",
@@ -2491,6 +2548,8 @@ const messages = {
   es: {
     api_err_account_disabled: "Esta cuenta está deshabilitada. Contacta a un administrador.",
     api_err_activity_finished: "Esta actividad ha terminado.",
+    api_err_activity_running:
+      "Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
     api_err_byok_model_no_tools:
       "Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.",
     api_err_byok_provider_invalid: "Este proveedor no es compatible.",
@@ -2885,6 +2944,34 @@ const messages = {
     identity_err_provider_already_linked: "Ya has vinculado este método de acceso.",
     identity_err_reauth_identity_mismatch: "La cuenta con la que te verificaste no es la cuenta actual.",
     identity_err_reauth_required: "Confirma tu identidad de nuevo primero.",
+    delete_title: "Eliminar cuenta",
+    delete_desc:
+      "Al eliminar, se cierra la sesión en todos los dispositivos de inmediato y no se puede deshacer: se eliminan la cuenta, todos los registros de conversación, los hilos individuales, las claves propias y el avatar, y las aulas que administras se eliminan con ella. Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan. Detalles en la",
+    delete_link: "página de instrucciones de eliminación de datos",
+    delete_submit: "Eliminar cuenta",
+    delete_confirm_title: "¿Eliminar esta cuenta permanentemente?",
+    delete_confirm_body:
+      "Se eliminarán todas las conversaciones, los hilos individuales, las claves propias y las aulas que administras, sin posibilidad de recuperación. Primero se requiere una nueva verificación de identidad (recuadro superior); la eliminación surte efecto de inmediato.",
+    delete_confirm_submit: "Eliminar permanentemente",
+    delete_err_reauth: "Confirma tu identidad de nuevo antes de eliminar la cuenta.",
+    delete_err_activity_running:
+      "Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
+    delete_err_generic: "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+    datadeletion_title: "Instrucciones para eliminar datos",
+    datadeletion_intro:
+      "Esta página explica cómo eliminar tu cuenta y tus datos en esta plataforma, como la URL de Data Deletion Instructions requerida para el inicio de sesión con Facebook.",
+    datadeletion_how_title: "Cómo eliminar",
+    datadeletion_how_steps:
+      "Inicia sesión y abre la sección Cuenta en Ajustes. Usa la tarjeta Eliminar cuenta al final: verifica tu identidad de nuevo (contraseña o cualquier SSO vinculado) y confirma el diálogo; la eliminación surte efecto de inmediato y cierra la sesión en todos los dispositivos.",
+    datadeletion_removed_title: "Qué se elimina",
+    datadeletion_removed_body:
+      "La cuenta en sí, todos los métodos de acceso (incluido el vínculo de Facebook), todos los registros de conversación (incluidos los transcripts de Durable Object), los hilos individuales, las claves API propias, el avatar y cualquier aula que administras junto con sus actividades y membresías.",
+    datadeletion_retained_title: "Qué se conserva",
+    datadeletion_retained_body:
+      "Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan bajo un seudónimo que ya no está vinculado a ninguna identidad; los registros de participación y los anuncios y publicaciones que dejaste en el tablero de un aula se desvinculan de la cuenta (user_id/author_id vaciados).",
+    datadeletion_contact_title: "Si no puedes iniciar sesión",
+    datadeletion_contact_body:
+      "Si no puedes iniciar sesión o tienes dudas sobre la eliminación, contacta al docente que te invitó para que lo gestione por los canales de administración.",
     settings_title: "Ajustes",
     settings_lang: "Idioma",
     settings_viewpoint: "Perspectiva del aula",

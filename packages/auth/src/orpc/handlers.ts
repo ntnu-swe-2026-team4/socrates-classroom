@@ -320,6 +320,47 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     return undefined;
   });
 
+  const meDelete = implementer.me.delete.handler(async ({ context }) => {
+    const ports = context.authPorts;
+    const user = userOf(context);
+    await requireReauthIn(context, ports);
+    const running = await one(
+      ports.db,
+      `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
+       WHERE c.teacher_id = $id AND a.finished_at IS NULL LIMIT 1`,
+      { id: user.id },
+    );
+    if (running !== null) fail(409, "activity_running");
+    const chatThreads = await all<{ activity_id: string; id: string }>(
+      ports.db,
+      `SELECT p.activity_id, p.id FROM activity_participants p
+       JOIN activities a ON a.id = p.activity_id
+       JOIN classrooms c ON c.id = a.classroom_id
+       WHERE p.user_id = $id OR c.teacher_id = $id`,
+      { id: user.id },
+    );
+    const soloThreads = await all<{ id: string }>(ports.db, "SELECT id FROM solo_threads WHERE user_id = $id", {
+      id: user.id,
+    });
+    const classrooms = await all<{ id: string }>(
+      ports.db,
+      `SELECT id FROM classrooms WHERE teacher_id = $id OR EXISTS (
+         SELECT 1 FROM members m WHERE m.classroom_id = classrooms.id AND m.user_id = $id
+       )`,
+      { id: user.id },
+    );
+    await run(ports.db, "DELETE FROM users WHERE id = $id", { id: user.id });
+    await ports.deleteUserData(user.id, {
+      chatThreads: chatThreads.map((thread) => ({ activityId: thread.activity_id, participantId: thread.id })),
+      soloThreads: soloThreads.map((thread) => thread.id),
+      classrooms: classrooms.map((classroom) => classroom.id),
+    });
+    const sink = sinkOf(context);
+    endSession(sink);
+    endReauth(sink);
+    return undefined;
+  });
+
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
@@ -871,6 +912,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     me: {
       get: meGet,
       update: meUpdate,
+      delete: meDelete,
       profile: meProfile,
       preferences: { get: prefsGet, update: prefsUpdate },
       avatar: { upload: avatarUpload, remove: avatarRemove },

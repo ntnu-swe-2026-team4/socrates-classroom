@@ -41,6 +41,7 @@ export const ERROR_CODES = [
   "name_taken",
   "account_disabled",
   "activity_finished",
+  "activity_running",
   "llm_unavailable",
   "byok_provider_invalid",
   "byok_model_no_tools",

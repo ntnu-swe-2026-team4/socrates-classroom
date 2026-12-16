@@ -5,6 +5,7 @@ import { meOf, meQueryOptions } from "@/api/me";
 import { speak, stopSpeech } from "@/lib/speech";
 import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
@@ -186,6 +187,7 @@ function SettingsPage() {
               <ProfileCard />
               <PasswordCard />
               <LoginMethods />
+              <DeleteAccountCard />
             </>
           )}
           {section === "general" && (

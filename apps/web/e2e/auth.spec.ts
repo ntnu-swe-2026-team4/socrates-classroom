@@ -1,7 +1,24 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "@playwright/test";
 import { closeSession, fixtureAccount, fixturePassword, openSessionAs } from "./utils/server";
-import { uiText } from "./utils/i18n";
+import { uiText, uiTextPattern } from "./utils/i18n";
+import { E2E_SECRETS } from "./utils/env";
+
+async function emailVerifyToken(userId: string, email: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const b64url = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
+  const sign = async (payload: string, secret: string): Promise<string> => {
+    const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+      "sign",
+    ]);
+    return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(payload))));
+  };
+  const purposeSecret = await sign("socrates:email_verify", E2E_SECRETS.AUTH_SECRET);
+  const payload = b64url(
+    encoder.encode(JSON.stringify({ purpose: "email_verify", uid: userId, exp: Date.now() + 600_000 })),
+  );
+  return `${payload}.${await sign(`${payload}.email_verify\n${email}`, purposeSecret)}`;
+}
 
 test("fixture teacher signs in through the real form and lands on home", async ({ page, request }) => {
   const teacher = await fixtureAccount(request, "teacher");
@@ -80,4 +97,53 @@ test("logout from the account menu clears the session", async ({ browser, reques
   await goto(student.page, "/home");
   await expect(student.page).toHaveURL(/\/login/);
   await closeSession(student);
+});
+
+test("self-service account deletion requires reauth, then deletes and signs out (#233)", async ({
+  browser,
+  request,
+}) => {
+  const email = `delete-${Date.now()}@socrates.tw`;
+  const password = "delete-e2e-pass-1";
+  const signup = await request.post("/api/auth/signup", {
+    data: { email, password, name: "刪除樣本", tosAccepted: true },
+  });
+  expect(signup.status(), await signup.text()).toBe(200);
+  const { id } = await signup.json();
+  const verify = await request.post("/api/auth/email/verify", {
+    data: { token: await emailVerifyToken(id, email) },
+  });
+  expect(verify.status(), await verify.text()).toBe(204);
+
+  const context = await browser.newContext();
+  const login = await context.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status(), await login.text()).toBe(200);
+  const tourSeen = await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
+  expect(tourSeen.status()).toBe(200);
+  const page = await context.newPage();
+
+  await goto(page, "/settings?section=account");
+  const deleteButton = page.getByRole("button", { name: uiText("delete_submit") });
+  await expect(deleteButton).toBeVisible();
+
+  await deleteButton.click();
+  const confirmDialog = page.getByRole("alertdialog", { name: uiText("delete_confirm_title") });
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: uiText("delete_confirm_submit") }).click();
+  await expect(page.getByRole("alert").first()).toContainText(uiText("delete_err_reauth"));
+  await expect(confirmDialog).toBeHidden();
+
+  await page.getByLabel(uiText("identity_reauth_password")).fill(password);
+  await page.getByRole("button", { name: uiText("identity_reauth_submit") }).click();
+  await expect(page.getByText(uiTextPattern("identity_reauth_until"))).toBeVisible();
+
+  await deleteButton.click();
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: uiText("delete_confirm_submit") }).click();
+  await expect(page).toHaveURL(/\/data-deletion$/);
+  await expect(page.getByRole("heading", { name: uiText("datadeletion_title") })).toBeVisible();
+
+  await goto(page, "/home");
+  await expect(page).toHaveURL(/\/login/);
+  await context.close();
 });

@@ -423,3 +423,29 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
   }
   return { messages, violations };
 }
+
+export async function abortAllSessions(harness: PiHarness): Promise<void> {
+  for (const info of await harness.sessions.list()) {
+    await harness
+      .session(info.id)
+      .abort()
+      .catch(() => undefined);
+  }
+}
+
+export async function destroyDialogueData(ctx: DurableObjectState, harness: PiHarness): Promise<void> {
+  await harness.dispose();
+  await ctx.storage.deleteAll();
+  await ctx.storage.deleteAlarm();
+  setTimeout(() => ctx.abort("dialogue data destroyed", { retryAlarm: false }), 0);
+}
+
+export async function destroyDialogueOf(
+  ctx: DurableObjectState,
+  sockets: { disconnectAll(): Promise<void> },
+  harness: PiHarness,
+): Promise<void> {
+  await sockets.disconnectAll();
+  await abortAllSessions(harness);
+  await destroyDialogueData(ctx, harness);
+}

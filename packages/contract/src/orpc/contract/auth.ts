@@ -278,6 +278,16 @@ export const authContract = {
         })
         .output(z.void()),
     },
+    delete: userOc(perUser("account-delete", 5))
+      .route({
+        method: "DELETE",
+        path: "/me",
+        successStatus: 204,
+        summary: "Delete the account (reauth protected, irreversible)",
+        tags: ["profile"],
+        successDescription: "Account deleted and session cleared",
+      })
+      .output(z.void()),
     password: userOc(perUser("password-change", 5))
       .route({
         method: "POST",

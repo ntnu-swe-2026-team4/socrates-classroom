@@ -71,6 +71,11 @@ const M: Record<ErrorCode, Entry> = {
     en: "This activity has finished.",
     es: "Esta actividad ha terminado.",
   },
+  activity_running: {
+    zh: "你開的班級還有進行中的活動，請先結束活動再刪除帳號。",
+    en: "A classroom you own still has a running activity. Finish it before deleting your account.",
+    es: "Un aula tuya todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
+  },
   llm_unavailable: {
     zh: "蘇格拉底暫時無法回應，請再試一次。",
     en: "Socrates cannot respond right now. Try again.",
