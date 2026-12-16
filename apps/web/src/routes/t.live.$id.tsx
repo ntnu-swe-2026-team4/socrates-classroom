@@ -28,6 +28,7 @@ import {
   Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
+import { LiveHive } from "@/components/LiveHive";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
@@ -169,13 +170,16 @@ function LivePage() {
               )}
             </div>
           ) : board.data ? (
-            <LiveBoard
-              key={id}
-              snapshot={board.data}
-              sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
-              retrying={board.isFetching}
-              onRetry={() => void board.refetch()}
-            />
+            <>
+              <LiveHive key={id} snapshot={board.data} />
+              <LiveBoard
+                key={`${id}-roster`}
+                snapshot={board.data}
+                sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
+                retrying={board.isFetching}
+                onRetry={() => void board.refetch()}
+              />
+            </>
           ) : (
             <Card className="p-5 text-sm text-ink-soft">
               {board.isError ? (
