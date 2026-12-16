@@ -497,7 +497,7 @@ test("#571: the live page offers a way back to its classroom", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
         "/api/activities/activity-1": liveActivity,

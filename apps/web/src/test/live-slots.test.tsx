@@ -4,12 +4,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { activitySlotsOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 
-const listActivitySlots = vi.fn();
+const activitySlots = vi.fn();
 
 vi.mock("@/api", () => ({
   ApiError: class ApiError extends Error {},
-  api: {
-    listActivitySlots: (...args: unknown[]) => listActivitySlots(...args),
+  client: {
+    activity: {
+      slots: (...args: unknown[]) => activitySlots(...args),
+    },
   },
 }));
 
@@ -18,7 +20,7 @@ setLocale("en");
 beforeEach(() => {
   vi.useFakeTimers();
   let calls = 0;
-  listActivitySlots.mockReset().mockImplementation(() => {
+  activitySlots.mockReset().mockImplementation(() => {
     calls += 1;
     return Promise.resolve({ maxSlots: 6, slots: [], calls });
   });
@@ -57,36 +59,36 @@ async function mount(poll: boolean) {
 
 test("polls the test-dialogue slots while the activity runs", async () => {
   await mount(true);
-  expect(listActivitySlots).toHaveBeenCalledTimes(1);
+  expect(activitySlots).toHaveBeenCalledTimes(1);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5_000);
   });
-  expect(listActivitySlots).toHaveBeenCalledTimes(2);
+  expect(activitySlots).toHaveBeenCalledTimes(2);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5_000);
   });
-  expect(listActivitySlots).toHaveBeenCalledTimes(3);
+  expect(activitySlots).toHaveBeenCalledTimes(3);
 });
 
 test("does not poll after the activity finishes", async () => {
   await mount(false);
-  expect(listActivitySlots).toHaveBeenCalledTimes(1);
+  expect(activitySlots).toHaveBeenCalledTimes(1);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(15_000);
   });
-  expect(listActivitySlots).toHaveBeenCalledTimes(1);
+  expect(activitySlots).toHaveBeenCalledTimes(1);
 });
 
 test("stops polling the moment the activity finishes mid-session", async () => {
   const { rerender } = await mount(true);
-  expect(listActivitySlots).toHaveBeenCalledTimes(1);
+  expect(activitySlots).toHaveBeenCalledTimes(1);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5_000);
   });
-  expect(listActivitySlots).toHaveBeenCalledTimes(2);
+  expect(activitySlots).toHaveBeenCalledTimes(2);
   rerender(false);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(20_000);
   });
-  expect(listActivitySlots).toHaveBeenCalledTimes(2);
+  expect(activitySlots).toHaveBeenCalledTimes(2);
 });

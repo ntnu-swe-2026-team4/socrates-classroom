@@ -219,3 +219,39 @@ test("a topic scheduled from the calendar starts as the classroom's current acti
   await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
   await closeSession(teacher);
 });
+
+test("the teacher demo path: start a live activity from the topic list lands on its panel with a way back (#571)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("walkthrough"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const topicTitle = `無知之幕 ${uniqueName("w")}`;
+  await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
+  await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("正義的原則能在無知之幕後達成嗎？");
+
+  await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
+  await expect(teacher.page.getByText(uiText("setup_topic_added"))).toBeVisible();
+
+  const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
+  await teacher.page.getByRole("button", { name: topicTitle }).click();
+  await expect(start).toBeDisabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
+
+  await teacher.page.getByLabel(`${uiText("setup_axis_name")} 1`).fill("自由 ↔ 平等");
+  await teacher.page.getByLabel(`${uiText("setup_axis_left")} 1`).fill("自由");
+  await teacher.page.getByLabel(`${uiText("setup_axis_right")} 1`).fill("平等");
+  await expect(start).toBeEnabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeHidden();
+
+  await start.click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_title") })).toBeVisible();
+
+  const back = teacher.page.getByRole("link", { name: uiText("classroom_back_to_room") });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  await closeSession(teacher);
+});

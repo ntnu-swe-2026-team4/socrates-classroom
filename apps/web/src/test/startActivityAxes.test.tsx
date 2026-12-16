@@ -91,7 +91,7 @@ afterEach(cleanup);
 
 describe("StartActivity: the picked topic's axes", () => {
   it("opens canonical axes and starts the existing topic when those axes are unchanged", async () => {
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     listClassroomTopics.mockResolvedValue([
       {
         ...withAxes,
@@ -114,7 +114,7 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("sends the language selected for replacement axes", async () => {
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     fireEvent.change(await screen.findByRole("combobox", { name: "Value axes language" }), { target: { value: "es" } });
@@ -145,7 +145,7 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("unchanged axes start the topic itself, with no copy", async () => {
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toHaveProperty("value", "Justice");
@@ -162,7 +162,7 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("sends edited axes in the start request and keeps them after a failed start", async () => {
-    startActivity.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(started);
+    startActivity.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     const start = screen.getByRole("button", { name: "Start activity" });
@@ -201,7 +201,7 @@ describe("StartActivity: the picked topic's axes", () => {
 describe("StartActivity when the model sets the axes (report.axes = ai)", () => {
   it("shows no axes editor and starts any topic as it is, with no copy", async () => {
     config.mockResolvedValue({ reportAxes: "ai" });
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     const start = screen.getByRole("button", { name: "Start activity" });
@@ -224,7 +224,7 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
 describe("StartActivity when the backend lets the teacher choose (report axes = both)", () => {
   it("offers the choice, set by the teacher first; choosing AI hides the axes and starts the topic as it is", async () => {
     config.mockResolvedValue({ reportAxes: "both" });
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     expect(await screen.findByRole("radio", { name: "Set by me" })).toHaveProperty("checked", true);
@@ -392,7 +392,7 @@ describe("StartActivity: the locked start button explains itself", () => {
 describe("StartActivity: a started activity always opens its panel", () => {
   it("navigates to the live panel for a test activity", async () => {
     config.mockResolvedValue({ reportAxes: "teacher" });
-    startActivity.mockResolvedValue({ ...started, mode: "test" as const });
+    startActivity.mockResolvedValue({ status: 201, body: { ...started, mode: "test" as const } });
     renderStart(new QueryClient({ defaultOptions: { queries: { retry: false } } }), true);
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Test mode (only you can see this activity)" }));

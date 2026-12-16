@@ -464,7 +464,7 @@ export function StartActivity({
         queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey }),
         invalidateTopics(queryClient, classroomId),
       ]);
-      await navigate({ to: "/t/live/$id", params: { id: started.activityId } });
+      await navigate({ to: "/t/live/$id", params: { id: started.body.activityId } });
     },
     onError: async (error) => {
       if (isAxesPolicyError(error)) await config.refetch();

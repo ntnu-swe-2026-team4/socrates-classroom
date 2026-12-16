@@ -422,7 +422,8 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     axes: [],
   };
   let event: Record<string, unknown> | undefined;
-  const { fetch, router } = mount("/classrooms/room", (url, init) => {
+  let startBody: unknown;
+  const { router } = mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -436,6 +437,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
       return Response.json(page(event ? [event] : []));
     }
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
+      startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       event = { ...event, activity: { id: "activity", finishedAt: null } };
       return Response.json(
         { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
@@ -451,10 +453,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
   expect((await screen.findByRole("heading", { name: "Live dashboard" })).textContent).toBe("Live dashboard");
   expect(router.state.location.pathname).toBe("/t/live/activity");
-  const starts = fetch.mock.calls.filter(
-    ([url, init]) => String(url).endsWith("/activities") && init?.method === "POST",
-  );
-  expect(JSON.parse(String(must(starts[0], "start request")[1]?.body))).toMatchObject({
+  expect(startBody).toMatchObject({
     topicId: "ethics",
     calendarEventId: "event",
     mode: "live",
