@@ -353,6 +353,27 @@ export async function submitOnGroup(
 }
 
 const FAUX_VIOLATION_PATTERN = /python|排序|數學|程式/;
+const FAUX_DIAGRAM_PATTERN = /示意圖|diagram/i;
+const FAUX_DIAGRAM_SVG_ZH = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">',
+  "  <title>兩種立場的對比</title>",
+  '  <rect x="40" y="40" width="240" height="120" fill="none" stroke="#334155" rx="8"/>',
+  '  <text x="160" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">立場 A</text>',
+  '  <rect x="360" y="40" width="240" height="120" fill="none" stroke="#334155" rx="8"/>',
+  '  <text x="480" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">立場 B</text>',
+  '  <line x1="280" y1="100" x2="360" y2="100" stroke="#334155"/>',
+  "</svg>",
+].join("\n");
+const FAUX_DIAGRAM_SVG_EN = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">',
+  "  <title>Contrast of two positions</title>",
+  '  <rect x="40" y="40" width="240" height="120" fill="none" stroke="#334155" rx="8"/>',
+  '  <text x="160" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">Position A</text>',
+  '  <rect x="360" y="40" width="240" height="120" fill="none" stroke="#334155" rx="8"/>',
+  '  <text x="480" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">Position B</text>',
+  '  <line x1="280" y1="100" x2="360" y2="100" stroke="#334155"/>',
+  "</svg>",
+].join("\n");
 
 export async function fauxSocraticReply(
   langOf: (() => Lang | Promise<Lang>) | undefined,
@@ -364,6 +385,18 @@ export async function fauxSocraticReply(
     return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
       stopReason: "toolUse",
     });
+  }
+  if (FAUX_DIAGRAM_PATTERN.test(said)) {
+    const lang = await (langOf?.() ?? "zh");
+    return lang === "en"
+      ? fauxAssistantMessage([
+          fauxText(
+            `You said "${said}". The diagram below contrasts the two positions.\n\n\`\`\`svg\n${FAUX_DIAGRAM_SVG_EN}\n\`\`\``,
+          ),
+        ])
+      : fauxAssistantMessage([
+          fauxText(`你提到「${said}」。下面的示意圖對比兩種立場。\n\n\`\`\`svg\n${FAUX_DIAGRAM_SVG_ZH}\n\`\`\``),
+        ]);
   }
   if (/我說完了|I'm done/.test(said)) {
     return fauxAssistantMessage([fauxToolCall("propose_conclusion", {})], { stopReason: "toolUse" });

@@ -24,6 +24,23 @@ test("#434: an assistant turn renders the diagram from a complete svg fence, san
   expect(svg?.querySelector("rect")?.getAttribute("onclick")).toBeNull();
 });
 
+test("#434: hyphenated svg presentation attributes survive the React render boundary", () => {
+  const reply = [
+    "先看這張圖。",
+    "```svg",
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><title>對比</title>',
+    '<rect x="10" y="10" width="80" height="40" stroke-width="3" fill="none"/><text x="100" y="80" font-family="sans-serif" font-size="16" text-anchor="middle">A</text></svg>',
+    "```",
+  ].join("\n");
+  const { container } = render(<Turn speaker="assistant" text={reply} />);
+  const rect = container.querySelector("rect");
+  const text = container.querySelector("text");
+  expect(rect?.getAttribute("stroke-width")).toBe("3");
+  expect(text?.getAttribute("font-family")).toBe("sans-serif");
+  expect(text?.getAttribute("font-size")).toBe("16");
+  expect(text?.getAttribute("text-anchor")).toBe("middle");
+});
+
 test("#434: an assistant turn without a fence stays plain prose", () => {
   const { container } = render(<Turn speaker="assistant" text="我不同意，因為你說的「決定」還沒有邊界。" />);
   expect(container.querySelector("svg")).toBeNull();

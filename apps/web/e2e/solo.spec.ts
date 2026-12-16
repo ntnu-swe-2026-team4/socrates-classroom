@@ -37,6 +37,17 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   await context.close();
 });
 
+test("guest trial renders an svg diagram attached to the faux reply (#434)", async ({ page }) => {
+  await goto(page, "/try");
+  const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled();
+  await composer.fill("請畫一張示意圖");
+  await composer.press("Enter");
+  await expect(page.getByText("下面的示意圖對比兩種立場。")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("img", { name: "兩種立場的對比" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("```svg")).toHaveCount(0);
+});
+
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
   await sendAndAwaitReply(page, GUEST_MESSAGE);

@@ -9,7 +9,7 @@ export function Diagram({ diagram }: { diagram: SanitizedDiagram }) {
       {createElement(
         "svg",
         {
-          ...diagram.root.attrs,
+          ...propsOf(diagram.root.attrs),
           className: "h-auto w-full",
           role: "img",
           "aria-label": diagram.label ?? t("dlg_diagram_alt"),
@@ -24,6 +24,14 @@ function childNodesOf(element: DiagramElement): ReactNode[] {
   return element.children.map((child) =>
     child.kind === "text"
       ? child.text
-      : createElement(child.tag, { key: child.at, ...child.attrs }, ...childNodesOf(child)),
+      : createElement(child.tag, { key: child.at, ...propsOf(child.attrs) }, ...childNodesOf(child)),
   );
+}
+
+function propsOf(attrs: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(attrs).map(([name, value]) => [reactAttrNameOf(name), value]));
+}
+
+function reactAttrNameOf(name: string): string {
+  return name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
