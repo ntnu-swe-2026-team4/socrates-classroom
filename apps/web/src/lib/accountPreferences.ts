@@ -7,7 +7,7 @@ import {
   TERM_HISTORY_LIMIT,
   type TermQuery,
 } from "@socrates/contract";
-import { api } from "@/api";
+import { client } from "@/api";
 import { storedTermHistory, writeTermHistory } from "@/api/local";
 import { adoptChangelogSeen, compareSemver, seenChangelogVersion } from "@/lib/changelog";
 import { companion, storedCompanionPreferences } from "@/lib/companion";
@@ -154,7 +154,7 @@ export function adoptAccountPreferences(userId: string, account: Preferences): b
     for (const key of PREFERENCE_KEYS) adoptKey(key, userId, account, ownsBrowser, writeBack);
   });
   writeLocalSetting(PREFERENCES_OWNER_KEY, userId);
-  connectPreferences(userId, (patch) => api.updatePreferences(patch));
+  connectPreferences(userId, (patch) => client.me.preferences.update(patch));
   if (Object.keys(writeBack).length > 0) pushPreference(writeBack);
   return true;
 }

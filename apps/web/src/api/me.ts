@@ -1,11 +1,11 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { api } from "@/api";
+import { ProfileSchema, sanitizePreferences, type User } from "@socrates/contract";
+import { client } from "@/api";
 import { bootstrapPreferences } from "@/lib/bootstrapPreferences";
-import type { User } from "@socrates/contract";
 
 export const meQueryOptions = queryOptions({
   queryKey: ["me"],
-  queryFn: () => api.me(),
+  queryFn: () => client.me.get(),
   staleTime: Infinity,
 });
 
@@ -14,7 +14,8 @@ export function preferencesQueryOptions(userId: string) {
     queryKey: ["me", "preferences", userId],
     queryFn: () => {
       const bootstrapped = bootstrapPreferences(userId);
-      return bootstrapped ? Promise.resolve(bootstrapped) : api.preferences();
+      if (bootstrapped) return Promise.resolve(bootstrapped);
+      return client.me.preferences.get().then((stored) => sanitizePreferences(stored).preferences);
     },
     staleTime: Infinity,
     retry: false,
@@ -23,7 +24,7 @@ export function preferencesQueryOptions(userId: string) {
 
 export const profileQueryOptions = queryOptions({
   queryKey: ["me", "profile"],
-  queryFn: () => api.meProfile(),
+  queryFn: () => client.me.profile().then((data) => ProfileSchema.parse(data)),
   staleTime: Infinity,
 });
 

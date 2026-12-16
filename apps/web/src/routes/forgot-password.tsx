@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PASSWORD_RESET_TTL_MINUTES } from "@socrates/contract";
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@/api";
+import { client } from "@/api";
 import { Button, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
 
@@ -18,7 +18,7 @@ function ForgotPasswordPage() {
     if (state === "busy") return;
     setState("busy");
     try {
-      await api.requestPasswordReset(email.trim());
+      await client.auth.passwordForgot({ email: email.trim() });
       setState("sent");
     } catch {
       setState("error");

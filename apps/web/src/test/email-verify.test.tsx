@@ -1,3 +1,4 @@
+import { fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,9 +25,10 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
+      const path = fetchPath(input);
       if (path === "/api/me") return Response.json(null);
-      sent.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
+      const resolved = await fetchInit(input, init);
+      sent.push({ path, body: resolved.json ?? null });
       return answer(path);
     }),
   );

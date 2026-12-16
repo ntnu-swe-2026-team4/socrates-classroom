@@ -1,8 +1,7 @@
 import type { IdentityEnv } from "@socrates/auth/env";
 import type { ClassroomEnv } from "@socrates/classroom/env";
 import type { DialogueEnv } from "@socrates/dialogue/env";
-import type { RateLimiterBindings, RequestVars } from "@socrates/lib/http";
-import type { Context } from "hono";
+import type { RateLimiterBindings } from "@socrates/lib/http";
 
 export type { EmailAddress, EmailMessageBuilder, SendEmailBinding } from "@socrates/lib/mail-types";
 
@@ -19,9 +18,3 @@ export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiter
   ENVIRONMENT?: string;
   SEED_TOKEN?: string;
 }
-
-export interface AppEnv extends RequestVars {
-  Bindings: Env;
-}
-
-export type Ctx = Context<AppEnv>;

@@ -1,4 +1,5 @@
 import { sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
+import { one } from "@socrates/lib/d1";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
 import { TtlCache } from "@socrates/lib/ttl-cache";
 import type { Env } from "./env";
@@ -84,6 +85,10 @@ interface PreferenceSnapshot {
 
 const prefsCache = new TtlCache<PreferenceSnapshot>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 
+export function invalidatePreferencesCache(userId: string): void {
+  prefsCache.delete(userId);
+}
+
 function canonicalPayload(userId: string, stored: string | null): BootstrapPayload {
   return {
     userId,
@@ -101,9 +106,11 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
     if (cached && cached.preferences_updated_at === session.preferencesUpdatedAt) {
       return canonicalPayload(userId, cached.preferences);
     }
-    const row = await env.DB.prepare("SELECT preferences, preferences_updated_at FROM users WHERE id = $id")
-      .bind(userId)
-      .first<PreferenceSnapshot>();
+    const row = await one<PreferenceSnapshot>(
+      env.DB,
+      "SELECT preferences, preferences_updated_at FROM users WHERE id = $id",
+      { id: userId },
+    );
     if (!row) return null;
     prefsCache.set(userId, row);
     return canonicalPayload(userId, row.preferences);

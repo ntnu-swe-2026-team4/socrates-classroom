@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { GripVertical, ShieldCheck } from "lucide-react";
 import type { AdminKeyStatus, AdminTeacherKeyStatus } from "@socrates/contract";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import {
   adminKeyProviderModelsOptions,
   adminKeysOptions,
@@ -24,7 +25,7 @@ import {
   Truncate,
 } from "@/components/ui";
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
-import { useFormatDate, useT } from "@/i18n";
+import { useFormatDate, useT, type Translate } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
 import { providerKind, type ProviderKind } from "@/lib/providers";
 
@@ -46,7 +47,7 @@ const parseQuotaDraft = (draft: string): number | null | "invalid" => {
   return Number.isFinite(value) && value > 0 && value <= 100000 ? value : "invalid";
 };
 
-function errorText(error: unknown, t: (key: "admin_providers_conflict" | "common_error") => string): string {
+function errorText(t: Translate, error: unknown): string {
   return error instanceof ApiError && error.code === "conflict" ? t("admin_providers_conflict") : t("common_error");
 }
 
@@ -79,7 +80,8 @@ function AdminKeysSection() {
 
   const approveZdr = useMutation({
     mutationFn: (input: { id: string; retentionSource: string; verifiedAt: string }) =>
-      api.approveAdminKeyZdr(input.id, {
+      client.platform.keys.zdr({
+        id: input.id,
         retentionSource: input.retentionSource,
         verifiedAt: input.verifiedAt,
       }),
@@ -95,11 +97,11 @@ function AdminKeysSection() {
   const sort = useSortableOrder({
     ids: list.map((entry) => entry.id),
     save: async (ids) => {
-      await api.orderAdminKeys(ids);
+      await client.platform.keys.order({ keys: ids });
       setError(null);
       await invalidate();
     },
-    onError: setError,
+    onError: (error: unknown) => setError(apiErrorMessage(t, error)),
   });
   const byId = useMemo(() => new Map(list.map((entry) => [entry.id, entry])), [list]);
 
@@ -150,7 +152,7 @@ function AdminKeysSection() {
                     approveZdr.reset();
                     setZdr({ target, draft: target.zdr.status === "approved" ? target.zdr.retentionSource : "" });
                   }}
-                  onError={setError}
+                  onError={(error: unknown) => setError(apiErrorMessage(t, error))}
                 />
               );
             })}
@@ -204,7 +206,7 @@ function AdminKeysSection() {
           </p>
           {approveZdr.isError && (
             <p role="alert" className="text-[13px] text-flag">
-              {errorText(approveZdr.error, t)}
+              {errorText(t, approveZdr.error)}
             </p>
           )}
         </FormDialog>
@@ -226,7 +228,7 @@ function AdminKeyRow({
   handleProps: SortHandleProps;
   onToggle: () => void;
   onZdr: (entry: AdminKeyStatus) => void;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }) {
   const t = useT();
   return (
@@ -295,7 +297,7 @@ function AdminKeyEditor({
   onZdr,
 }: {
   entry: AdminKeyStatus;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
   onZdr: (entry: AdminKeyStatus) => void;
 }) {
   const t = useT();
@@ -314,7 +316,7 @@ function AdminKeyEditor({
   const sort = useSortableOrder({
     ids: entry.models.map((modelRow) => modelRow.model),
     save: async (models) => {
-      await api.orderAdminKeyModels(entry.id, models);
+      await client.platform.keys.modelsOrder({ id: entry.id, models });
       await refresh();
     },
     onError,
@@ -340,13 +342,13 @@ function AdminKeyEditor({
       await action();
       await refresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : String(err));
+      onError(err);
     }
   };
 
   const addModel = (model: string) =>
     run(async () => {
-      await api.putAdminKeyModel(entry.id, model);
+      await client.platform.keys.modelUpsert({ id: entry.id, model });
       setSearch("");
     });
 
@@ -356,7 +358,7 @@ function AdminKeyEditor({
     const parsed = parseLimitDraft(session.draft);
     if (parsed === "invalid") return;
     run(async () => {
-      await api.putAdminKeyModel(entry.id, session.model, parsed);
+      await client.platform.keys.modelUpsert({ id: entry.id, model: session.model, maxConcurrency: parsed });
       setLimitEdit(null);
     });
   };
@@ -367,7 +369,7 @@ function AdminKeyEditor({
     const parsed = parseQuotaDraft(session.draft);
     if (parsed === "invalid") return;
     run(async () => {
-      await api.updateAdminKey(entry.id, { monthlyQuotaUsd: parsed });
+      await client.platform.keys.update({ id: entry.id, monthlyQuotaUsd: parsed });
       setQuotaEdit(null);
     });
   };
@@ -375,7 +377,7 @@ function AdminKeyEditor({
   const replaceKey = () =>
     run(async () => {
       if (!keyDraft) return;
-      await api.updateAdminKey(entry.id, { key: keyDraft });
+      await client.platform.keys.update({ id: entry.id, key: keyDraft });
       setKeyDraft("");
     });
 
@@ -383,8 +385,8 @@ function AdminKeyEditor({
     run(async () => {
       const target = confirmTarget;
       setConfirmTarget(null);
-      if (target?.kind === "provider") await api.deleteAdminKey(entry.id);
-      else if (target?.kind === "model") await api.deleteAdminKeyModel(entry.id, target.model);
+      if (target?.kind === "provider") await client.platform.keys.remove({ id: entry.id });
+      else if (target?.kind === "model") await client.platform.keys.modelRemove({ id: entry.id, model: target.model });
     });
 
   return (
@@ -643,7 +645,8 @@ function AdminKeySheet({
   const [key, setKey] = useState("");
   const [quota, setQuota] = useState("");
   const createKey = useMutation({
-    mutationFn: (input: { provider: string; key: string; monthlyQuotaUsd: number | null }) => api.createAdminKey(input),
+    mutationFn: (input: { provider: string; key: string; monthlyQuotaUsd: number | null }) =>
+      client.platform.keys.create(input),
     onSuccess: (echo) => onSaved(echo.id),
   });
 
@@ -791,7 +794,7 @@ function AdminKeySheet({
             ) : null}
             {createKey.isError ? (
               <p role="alert" className="text-[13px] text-flag">
-                {errorText(createKey.error, t)}
+                {errorText(t, createKey.error)}
               </p>
             ) : null}
             <div className="flex items-center gap-2">
@@ -864,7 +867,11 @@ function TeacherKeysSurvey() {
   const [target, setTarget] = useState<AdminTeacherKeyStatus | null>(null);
   const toggle = useMutation({
     mutationFn: (target: AdminTeacherKeyStatus) =>
-      api.setAdminTeacherKeyDisabled(target.userId, target.provider, !target.disabled),
+      client.platform.teacherKeys.setDisabled({
+        userId: target.userId,
+        provider: target.provider,
+        disabled: !target.disabled,
+      }),
     onSuccess: async () => {
       setTarget(null);
       await queryClient.invalidateQueries({ queryKey: adminTeacherKeysOptions.queryKey });

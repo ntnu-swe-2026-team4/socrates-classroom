@@ -293,6 +293,17 @@ it("notifies authorized classroom sockets and closes a removed member’s connec
   const changed = read();
   expect((await request(`/classrooms/${classroomId}/posts`, owner, "POST", { body: "event" })).status).toBe(201);
   expect(await changed).toEqual({ type: "classroom.changed", resource: "posts" });
+  const activityStarted = read();
+  expect(
+    (
+      await request(`/classrooms/${classroomId}/activities`, owner, "POST", {
+        topicId,
+        mode: "live",
+        reportAxes: "ai",
+      })
+    ).status,
+  ).toBe(201);
+  expect(await activityStarted).toEqual({ type: "classroom.changed", resource: "activities" });
   const closed = new Promise<number>((resolve) => socket.addEventListener("close", (event) => resolve(event.code)));
   expect((await request(`/classrooms/${classroomId}/members/${student.userId}`, owner, "DELETE")).status).toBe(204);
   expect(await closed).toBe(1008);

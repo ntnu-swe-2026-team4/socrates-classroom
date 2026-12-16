@@ -17,9 +17,7 @@
     "./ttl-cache": "./src/ttl-cache.ts"
   },
   "dependencies": {
-    "@hono/zod-validator": "catalog:",
     "@socrates/contract": "workspace:*",
-    "hono": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

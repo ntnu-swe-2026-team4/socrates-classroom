@@ -474,7 +474,7 @@ body {
   --color-paper-shade: var(--color-ht-hover);
   --color-ink: var(--color-ht-ink);
   --color-ink-soft: var(--color-ht-soft);
-  --color-ink-faint: color-mix(in srgb, var(--color-ht-soft) 72%, var(--color-ht-surface));
+  --color-ink-faint: color-mix(in srgb, var(--color-ht-soft) 80%, var(--color-ht-surface));
   --color-line: var(--color-ht-line);
   --color-line-strong: var(--color-ht-line);
   --color-ember: var(--color-ht-ink);

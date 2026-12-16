@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { devAccountsOptions } from "@/api/queries";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { api, ApiError, type DevAccount } from "@/api";
+import { ApiError, devLogin, type DevAccount } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { DotField } from "@/components/DotField";
 import { Button, Card, PageHeader, cn, Truncate } from "@/components/ui";
@@ -23,7 +23,7 @@ function DevAccountsPage() {
   const accounts = useQuery(devAccountsOptions);
 
   const login = useMutation({
-    mutationFn: (account: DevAccount) => api.devLogin(account.email),
+    mutationFn: (account: DevAccount) => devLogin(account.email),
     onSuccess: async (user, account) => {
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, user);

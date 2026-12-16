@@ -37,7 +37,7 @@ const json = { "Content-Type": "application/json" };
 test.each(["dev", "production"])(
   "OAuth state cookie on localhost HTTP respects the %s environment",
   async (environment) => {
-    const response = await createApp().fetch(
+    const response = await createApp()(
       new Request("http://localhost:5187/api/auth/oauth/google/start"),
       scopedEnv({ ENVIRONMENT: environment }),
     );
