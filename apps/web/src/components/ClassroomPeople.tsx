@@ -219,7 +219,7 @@ function ClassroomInvites({ id }: { id: string }) {
   const options = classroomInvitesOptions(id);
   const invites = useInfiniteQuery(options);
   const activities = useInfiniteQuery({
-    ...classroomActivitiesOptions(id, apiLangOf(locale)),
+    ...classroomActivitiesOptions(id, apiLangOf(locale), { pollReports: false }),
     enabled: scope !== "classroom",
   });
   const openActivities =

@@ -333,3 +333,64 @@ it("notifies authorized classroom sockets and closes a removed member’s connec
   expect((await request(`/classrooms/${classroomId}/members/${student.userId}`, owner, "DELETE")).status).toBe(204);
   expect(await closed).toBe(1008);
 });
+
+it("#435: history returns only in-flight percentages for each visible finished activity", async () => {
+  const { classroomId, activityId, code } = await classroomWithActivity(owner, "Report progress", topicId);
+  const student = await registerStudent(code, "Report reader");
+  const second = await startActivity(owner, classroomId, topicId);
+  const active = await startActivity(owner, classroomId, topicId);
+  const hidden = await startActivity(owner, classroomId, topicId, "test");
+  const history = `/classrooms/${classroomId}/activities`;
+  const at = new Date().toISOString();
+  await run(env.DB, "UPDATE activities SET finished_at = $at WHERE classroom_id = $cid AND id IS NOT $active", {
+    at,
+    cid: classroomId,
+    active: active.activityId,
+  });
+  const read = async (cookie: string) => {
+    const result = await request(history, cookie);
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(JSON.stringify(body)).not.toContain("private-analysis");
+    return z.object({ items: z.array(idSchema.extend({ reportProgress: z.number().optional() })) }).parse(body).items;
+  };
+  expect(await read(owner)).toContainEqual({ id: activityId, reportProgress: 0 });
+  await run(
+    env.DB,
+    `INSERT INTO reports (activity_id, status, progress, started_at, created_at, updated_at) VALUES
+       ($id, 'generating', 64, $at, $at, $at),
+       ($second, 'pending', 0, NULL, $at, $at),
+       ($hidden, 'generating', 27, $at, $at, $at)`,
+    { id: activityId, second: second.activityId, hidden: hidden.activityId, at },
+  );
+  const visible = [
+    { id: activityId, reportProgress: 64 },
+    { id: second.activityId, reportProgress: 0 },
+    { id: active.activityId },
+  ];
+  const teacherRows = await read(owner);
+  expect(teacherRows).toEqual(expect.arrayContaining([...visible, { id: hidden.activityId, reportProgress: 27 }]));
+  const studentRows = await read(student.cookie);
+  expect(studentRows).toHaveLength(visible.length);
+  expect(studentRows).toEqual(expect.arrayContaining(visible));
+  await run(
+    env.DB,
+    `UPDATE reports SET status = 'ready', teacher_report = 'private-analysis', student_reports = 'private-analysis'
+     WHERE activity_id = $id`,
+    { id: activityId },
+  );
+  const old = "2020-01-01T00:00:00.000Z";
+  await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id: second.activityId, old });
+  await run(env.DB, "UPDATE reports SET updated_at = $old WHERE activity_id = $id", { id: second.activityId, old });
+  expect(await read(student.cookie)).toEqual(
+    expect.arrayContaining([{ id: activityId }, { id: second.activityId }, { id: active.activityId }]),
+  );
+  expect(await read(owner)).toContainEqual({ id: activityId });
+  for (const status of ["partial", "failed"]) {
+    await run(env.DB, "UPDATE reports SET status = $status WHERE activity_id = $id", { id: activityId, status });
+    expect(await read(student.cookie)).toContainEqual({ id: activityId });
+  }
+  expect(await one(env.DB, "SELECT status FROM reports WHERE activity_id = $id", { id: second.activityId })).toEqual({
+    status: "pending",
+  });
+});

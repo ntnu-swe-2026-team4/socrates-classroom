@@ -35,7 +35,7 @@ import {
 } from "@/components/ClassroomTopics";
 import { TopicEditorDialog } from "@/components/TopicEditor";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Card, ConfirmDialog, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, ProgressBar, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -339,6 +339,17 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
                   {activity.mode === "test" && <span>{t("room_activity_test")}</span>}
                   <span>{t(activity.finishedAt ? "classroom_finished" : "classroom_running")}</span>
                 </div>
+                {!history.isError && activity.finishedAt && activity.reportProgress !== undefined && (
+                  <div className="mt-3 space-y-2">
+                    <p role="status" className="text-sm text-ink-soft">
+                      {t("report_generating")}
+                    </p>
+                    <ProgressBar
+                      value={activity.reportProgress}
+                      label={t("report_progress", { n: activity.reportProgress })}
+                    />
+                  </div>
+                )}
               </div>
               {activity.finishedAt ? (
                 <div className="flex flex-wrap gap-2">

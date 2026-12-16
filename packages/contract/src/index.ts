@@ -375,12 +375,14 @@ export type FinishActivityResult = z.infer<typeof FinishActivityResultSchema>;
 const ReportReadyTeacherSchema = TeacherReportSchema.extend({ classReport: ClassReportSchema });
 const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.null() });
 
+export const ReportProgressSchema = z.number().int().min(0).max(100);
+
 export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("pending") }),
   z.object({
     status: z.literal("generating"),
     startedAt: z.iso.datetime(),
-    progress: z.number().int().min(0).max(100),
+    progress: ReportProgressSchema,
   }),
   z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
   z.object({

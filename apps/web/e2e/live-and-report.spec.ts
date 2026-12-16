@@ -531,6 +531,82 @@ test("report page shows a generation progress bar while generating (#435)", asyn
   await closeSessions([teacher]);
 });
 
+test("classroom history shows report progress for teacher and student until completion (#435)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("card-progress"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "教室報告進度",
+    statement: "一個公平的決定需要哪些條件？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "每個人都要有表達意見的機會。");
+  await finishActivity(teacherApi, started.activityId);
+  await waitForReportReady(teacherApi, started.activityId);
+
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  const isHistory = (url: URL) => url.pathname === `/api/classrooms/${classroom.classroomId}/activities`;
+  const reportPath = `/api/activities/${started.activityId}/report`;
+  try {
+    for (const { page } of [teacher, student]) {
+      const reportRequests: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === reportPath) reportRequests.push(request.url());
+      });
+      const at = new Date().toISOString();
+      await page.route(isHistory, (route) =>
+        route.fulfill({
+          json: {
+            items: [
+              {
+                id: started.activityId,
+                mode: "live",
+                topicTitle: topic.title,
+                translationStatus: "ready",
+                createdAt: at,
+                finishedAt: at,
+                reportProgress: 64,
+              },
+            ],
+            nextCursor: null,
+          },
+        }),
+      );
+      await goto(page, `/classrooms/${classroom.classroomId}`);
+      const viewReport = page.getByRole("link", { name: uiText("classroom_view_report"), exact: true });
+      await expect(viewReport).toHaveAttribute("href", `/report/${started.activityId}`);
+      const bar = page.getByRole("progressbar");
+      await expect(bar).toHaveAccessibleName(uiText("report_progress", { n: 64 }));
+      await expect(bar).toHaveAttribute("aria-valuenow", "64");
+      await expect(page.getByRole("status").filter({ hasText: uiText("report_generating") })).toHaveText(
+        uiText("report_generating"),
+      );
+      const [complete] = await Promise.all([
+        page.waitForResponse((response) => isHistory(new URL(response.url()))),
+        page.unroute(isHistory),
+      ]);
+      expect(complete.ok()).toBe(true);
+      await expect(bar).toHaveCount(0);
+      await expect(viewReport).toBeEnabled();
+      expect(reportRequests).toEqual([]);
+    }
+  } finally {
+    await closeSessions([teacher, student]);
+  }
+});
+
 test("student report view renders after the teacher finishes (#638)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("student-report"));
   const topic = await createTopic(teacherApi, classroom.classroomId, {

@@ -45,6 +45,7 @@ import {
   TeacherStudentEntrySchema,
   TtsInputSchema,
 } from "../src/index";
+import { ListedActivitySchema } from "../src/http-schemas";
 import { withLifecycle } from "../src/lifecycle";
 
 describe("withLifecycle", () => {
@@ -426,6 +427,20 @@ describe("report response schemas", () => {
         positions: [],
       }).engagement,
     ).toEqual({ visibility: "hidden" });
+  });
+
+  it("#435: activity history accepts percentages only on finished activities", () => {
+    const at = "2026-12-01T00:00:00.000Z";
+    const finished = { id: "a", mode: "live", topicTitle: "Justice", createdAt: at, finishedAt: at };
+    expect(ListedActivitySchema.parse(finished)).toEqual(finished);
+    for (const reportProgress of [0, 64, 100]) {
+      const entry = { ...finished, reportProgress };
+      expect(ListedActivitySchema.parse(entry)).toEqual(entry);
+      expect(ListedActivitySchema.safeParse({ ...entry, finishedAt: null }).success).toBe(false);
+    }
+    for (const reportProgress of [-1, 0.5, 101]) {
+      expect(ListedActivitySchema.safeParse({ ...finished, reportProgress }).success).toBe(false);
+    }
   });
 
   it("ReportStatusResponseSchema rejects illegal state combinations", () => {

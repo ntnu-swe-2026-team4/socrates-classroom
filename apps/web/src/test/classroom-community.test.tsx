@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -699,6 +699,165 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   expect(parseJoinTarget("   ")).toBeNull();
   expect(parseJoinTarget("join/x/abc")).toBeNull();
   expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
+});
+
+async function advanceReportTimer(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function historyEntry(id: string, reportProgress?: number) {
+  return {
+    id,
+    mode: "live",
+    topicTitle: id,
+    translationStatus: "ready",
+    createdAt: timestamp,
+    finishedAt: timestamp,
+    reportProgress,
+  };
+}
+
+function mountClassroomProgress(role: "teacher" | "student", history: (url: URL) => Response) {
+  const current = {
+    activityId: "Active",
+    topicId: "topic",
+    topicTitle: "Live debate",
+    topicStatement: "What is justice?",
+    mode: "live",
+    translationStatus: "ready",
+    createdAt: timestamp,
+  };
+  const pages: string[] = [];
+  const reports: string[] = [];
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, currentActivities: [current] }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics" || url.pathname === "/api/classrooms/room/topics") return Response.json([]);
+    if (url.pathname === "/api/classrooms/room/activities") {
+      pages.push(url.searchParams.get("cursor") ?? "");
+      return history(url);
+    }
+    if (url.pathname.endsWith("/report")) {
+      reports.push(url.pathname);
+      return Response.json({ status: "pending" });
+    }
+  });
+  return { pages, reports };
+}
+
+test.each(["teacher", "student"] as const)(
+  "#435: the %s sees simultaneous reports advance in history without fetching report contents",
+  async (role) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let first: number | undefined = 0;
+    let second: number | undefined = 64;
+    const { pages, reports } = mountClassroomProgress(role, () =>
+      Response.json(page([historyEntry("Justice", first), historyEntry("Duty", second), historyEntry("Past")])),
+    );
+    expect(await screen.findByRole("heading", { name: "Live debate" })).toBeTruthy();
+    const justice = within(must((await screen.findByText("Justice")).closest("li"), "Justice row"));
+    const duty = within(must(screen.getByText("Duty").closest("li"), "Duty row"));
+    expect(justice.getByRole("progressbar", { name: "0% generated" }).getAttribute("aria-valuenow")).toBe("0");
+    const bar = duty.getByRole("progressbar", { name: "64% generated" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("64");
+    expect(duty.getByRole("status").textContent).toBe("Generating the report — check back in a moment…");
+    expect(bar.closest('[aria-live], [role="status"]')).toBeNull();
+    expect(duty.getByText("64% generated").closest('[aria-live], [role="status"]')).toBeNull();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(2);
+    first = 100;
+    second = undefined;
+    await advanceReportTimer(4_000);
+    expect((await justice.findByRole("progressbar", { name: "100% generated" })).getAttribute("aria-valuenow")).toBe(
+      "100",
+    );
+    expect(duty.queryByRole("progressbar")).toBeNull();
+    expect(duty.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/Duty");
+    first = undefined;
+    await advanceReportTimer(4_000);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    try {
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await advanceReportTimer(20_000);
+      expect(pages).toEqual(["", "", ""]);
+      expect(reports).toEqual([]);
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  },
+);
+
+test.each([
+  [403, "forbidden"],
+  [404, "not_found"],
+] as const)("#435: a %i removes stale history progress and stops polling", async (status, code) => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let available = true;
+  const { pages, reports } = mountClassroomProgress("student", () =>
+    available
+      ? Response.json(page([historyEntry("Justice", 25)]))
+      : Response.json({ code, message: "Activity history unavailable" }, { status }),
+  );
+  expect(await screen.findByRole("progressbar", { name: "25% generated" })).toBeTruthy();
+  available = false;
+  await advanceReportTimer(4_000);
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  await advanceReportTimer(20_000);
+  expect(pages).toHaveLength(2);
+  expect(reports).toEqual([]);
+});
+
+test("#435: title translation polling resumes at its own interval when report progress ends", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let progress: number | undefined = 75;
+  const { pages, reports } = mountClassroomProgress("student", () =>
+    Response.json(page([{ ...historyEntry("Duty", progress), translationStatus: "pending" }])),
+  );
+  expect(await screen.findByRole("progressbar", { name: "75% generated" })).toBeTruthy();
+  progress = undefined;
+  await advanceReportTimer(4_000);
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  await advanceReportTimer(14_999);
+  expect(pages).toHaveLength(2);
+  await advanceReportTimer(1);
+  expect(pages).toHaveLength(3);
+  expect(reports).toEqual([]);
+});
+
+test("#435: report progress on a later page keeps that activity in sync", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let progress: number | undefined = 39;
+  const { pages, reports } = mountClassroomProgress("student", (url) =>
+    Response.json(
+      url.searchParams.has("cursor")
+        ? page([historyEntry("Earlier", progress)])
+        : { items: [historyEntry("Recent")], nextCursor: "older" },
+    ),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  expect(await screen.findByRole("progressbar", { name: "39% generated" })).toBeTruthy();
+  progress = undefined;
+  await advanceReportTimer(4_000);
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  await advanceReportTimer(20_000);
+  expect(pages).toEqual(["", "older", "", "older"]);
+  expect(reports).toEqual([]);
+});
+
+test("#435: active activities and finished reports do not start report polling", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const { pages, reports } = mountClassroomProgress("student", () =>
+    Response.json(page([{ ...historyEntry("Active"), finishedAt: null }, historyEntry("Ready")])),
+  );
+  expect(await screen.findByText("Ready")).toBeTruthy();
+  await advanceReportTimer(20_000);
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(pages).toHaveLength(1);
+  expect(reports).toEqual([]);
 });
 
 test("#679: after an activity ends a student can reopen their dialogue from the classroom, a teacher cannot", async () => {
