@@ -116,12 +116,30 @@ export async function enforceIpLimitByHeader(
   if (!(await allowIpByEnv(limiter, ip, scope, limit))) fail(429, "rate_limited");
 }
 
+export type CallerIdentifierResolver = () => Promise<string | undefined>;
+
+type NonCallerPolicy = Exclude<RateLimitPolicy, { readonly kind: "perCaller" }>;
+
+export function enforceRestRateLimit(
+  limiter: RateLimiterBindings,
+  principal: { kind: string; user?: { id: string } },
+  connectingIp: string | undefined,
+  policy: RateLimitPolicy,
+  resolveCallerIdentifier: CallerIdentifierResolver,
+): Promise<void>;
+export function enforceRestRateLimit(
+  limiter: RateLimiterBindings,
+  principal: { kind: string; user?: { id: string } },
+  connectingIp: string | undefined,
+  policy: NonCallerPolicy,
+  resolveCallerIdentifier?: CallerIdentifierResolver,
+): Promise<void>;
 export async function enforceRestRateLimit(
   limiter: RateLimiterBindings,
   principal: { kind: string; user?: { id: string } },
   connectingIp: string | undefined,
   policy: RateLimitPolicy,
-  resolveCallerIdentifier?: () => Promise<string | undefined>,
+  resolveCallerIdentifier?: CallerIdentifierResolver,
 ): Promise<void> {
   if (policy.kind === "none") return;
   if (policy.kind === "perIp") {
@@ -129,7 +147,10 @@ export async function enforceRestRateLimit(
     return;
   }
   if (policy.kind === "perCaller") {
-    const identifier = resolveCallerIdentifier ? await resolveCallerIdentifier() : undefined;
+    if (!resolveCallerIdentifier) {
+      throw new Error(`perCaller rate limit "${policy.name}" was enforced without a caller identifier resolver`);
+    }
+    const identifier = await resolveCallerIdentifier();
     if (!identifier) return;
     if (!(await allowIdentifierByEnv(limiter, policy.name, identifier, policy.limit, RATE_LIMIT_WINDOW_MS)))
       fail(429, "rate_limited");
