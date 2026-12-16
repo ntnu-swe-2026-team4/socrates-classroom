@@ -1,9 +1,9 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
-import { setLocale } from "@/i18n";
+import { clientFrames, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
+import { dictionaries, locales, setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
 
 type AgentOptions = {
@@ -208,6 +208,44 @@ test("#804: once the dialogue has entries the intro makes way for the transcript
   expect(screen.getByText("我會拉桿")).toBeTruthy();
   expect(screen.getByText("為什麼？")).toBeTruthy();
 });
+
+test.each(locales)(
+  "#805: the %s guest trial offers three prompts and sends the selected one once",
+  {
+    timeout: 15000,
+  },
+  async (locale) => {
+    setLocale(locale);
+    const t = dictionaries[locale];
+    mount("/try", tryHandler);
+    await screen.findByText(t.guest_trial_statement);
+    const prompts = [t.chat_suggest_1, t.chat_suggest_2, t.chat_suggest_3];
+    for (const name of prompts) expect(screen.getByRole("button", { name })).toBeTruthy();
+    const submissions = () =>
+      clientFrames(socket.send.mock.calls.map(([raw]) => String(raw)))
+        .filter((frame) => frame.method === "submit")
+        .map((frame) => frame.params.input);
+    expect(submissions()).toEqual([]);
+    act(() => {
+      socket.options?.onOpen?.({ target: socket });
+      socket.options?.onMessage?.({ data: JSON.stringify(helloFrame()) });
+      socket.options?.onMessage?.({ data: JSON.stringify(viewFrame([])) });
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.chat_suggest_2 }));
+    await waitFor(() => expect(submissions()).toEqual([t.chat_suggest_2]));
+    act(() => {
+      socket.options?.onMessage?.({
+        data: JSON.stringify(
+          viewFrame([entryFixture({ id: 1, kind: "pi.user", text: t.chat_suggest_2 })], undefined, 1),
+        ),
+      });
+    });
+    await waitFor(() => expect(screen.queryByText(t.guest_trial_statement)).toBeNull());
+    for (const name of prompts) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByText(t.chat_suggest_2)).toBeTruthy();
+    expect(submissions()).toEqual([t.chat_suggest_2]);
+  },
+);
 
 test("#804: the guest trial keeps its own Socrates greeting instead of topic material", {
   timeout: 15000,
