@@ -22,6 +22,7 @@ describe("Router.pick lease hygiene", () => {
     const shard: LlmLedgerShard = {
       reserve: async () => ({ index: 7, lease: "lease-orphan" }),
       admit: async () => [true],
+      reservesOf: async () => ({}),
       release: async (lease) => {
         released.push(lease);
       },
@@ -39,6 +40,7 @@ describe("Router.pick lease hygiene", () => {
     const shard: LlmLedgerShard = {
       reserve: async () => ({ index: 0, lease: "lease-good" }),
       admit: async () => [true],
+      reservesOf: async () => ({}),
       release: async (lease) => {
         released.push(lease);
       },
