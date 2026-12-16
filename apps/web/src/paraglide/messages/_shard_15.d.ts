@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "View site" |
+*
+*/
+export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask" |
+*
+*/
+export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
+/**
+* | output |
+* | --- |
 * | "Classrooms" |
 *
 */
@@ -321,21 +335,9 @@ export const privacy_collect_usage: __ParaglideOptionalMessage<Privacy_Collect_U
 *
 */
 export const privacy_collect_voice: __ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
-*
-*/
-export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
-*
-*/
-export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Nav_Back_To_SiteInputs = {};
+export type Nav_ChatInputs = {};
 export type Nav_ClassroomsInputs = {};
 export type Nav_Classrooms_EnrolledInputs = {};
 export type Nav_Classrooms_ManageInputs = {};
@@ -382,5 +384,3 @@ export type Privacy_Collect_SsoInputs = {};
 export type Privacy_Collect_TitleInputs = {};
 export type Privacy_Collect_UsageInputs = {};
 export type Privacy_Collect_VoiceInputs = {};
-export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };
-export type Privacy_Delete_ClassroomInputs = {};

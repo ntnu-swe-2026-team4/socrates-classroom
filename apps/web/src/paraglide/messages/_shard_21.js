@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Search_ModelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Search models…" |
+**/
+const settings_keys_search_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_search_model", () => /** @type {LocalizedString} */ (`搜尋模型…`), () => /** @type {LocalizedString} */ (`Search models…`), () => /** @type {LocalizedString} */ (`Buscar modelos…`), () => /** @type {LocalizedString} */ (`モデルを検索…`)));
+export { settings_keys_search_model as "settings_keys_search_model" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_Spend_CapInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model cap {n} USD/mo" |
+**/
+const settings_keys_spend_cap = /** @type {__ParaglideMessage<Settings_Keys_Spend_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_spend_cap", i => /** @type {LocalizedString} */ (`模型上限 ${i?.n} USD／月`), i => /** @type {LocalizedString} */ (`Model cap ${i?.n} USD/mo`), i => /** @type {LocalizedString} */ (`Límite del modelo ${i?.n} USD/mes`), i => /** @type {LocalizedString} */ (`モデル上限 ${i?.n} USD／月`)));
+export { settings_keys_spend_cap as "settings_keys_spend_cap" };
+
 /** @typedef {{}} Settings_Keys_Spend_Cap_EditInputs */
 
 /**
@@ -507,23 +527,3 @@ export { settings_routing_save as "settings_routing_save" };
 **/
 const settings_routing_strategy_order = /** @type {__ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_strategy_order", () => /** @type {LocalizedString} */ (`order：依序嘗試`), () => /** @type {LocalizedString} */ (`order: try in sequence`), () => /** @type {LocalizedString} */ (`order: probar en secuencia`), () => /** @type {LocalizedString} */ (`order：順番に試す`)));
 export { settings_routing_strategy_order as "settings_routing_strategy_order" };
-
-/** @typedef {{}} Settings_Routing_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Routing groups" |
-**/
-const settings_routing_title = /** @type {__ParaglideOptionalMessage<Settings_Routing_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_title", () => /** @type {LocalizedString} */ (`Routing groups（模型路由群組）`), () => /** @type {LocalizedString} */ (`Routing groups`), () => /** @type {LocalizedString} */ (`Grupos de enrutamiento`), () => /** @type {LocalizedString} */ (`ルーティンググループ`)));
-export { settings_routing_title as "settings_routing_title" };
-
-/** @typedef {{}} Settings_SoundInputs */
-
-/**
-* | output |
-* | --- |
-* | "Interface sounds" |
-**/
-const settings_sound = /** @type {__ParaglideOptionalMessage<Settings_SoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound", () => /** @type {LocalizedString} */ (`介面音效`), () => /** @type {LocalizedString} */ (`Interface sounds`), () => /** @type {LocalizedString} */ (`Sonidos de interfaz`), () => /** @type {LocalizedString} */ (`インターフェース音`)));
-export { settings_sound as "settings_sound" };

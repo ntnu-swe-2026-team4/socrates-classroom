@@ -614,6 +614,8 @@
   "live_health_platform": "El servicio de IA de la plataforma está respondiendo de forma inestable ({providers}); las respuestas de los estudiantes pueden retrasarse o fallar.",
   "live_health_retry": "Se espera recuperación después de {time}",
   "live_health_teacher_key": "Tu clave de IA ({providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.",
+  "live_hive_hint": "Cada punto es un estudiante; cuando cambia su estado el punto vuela a la nueva celda y el centro muestra el total de la clase.",
+  "live_hive_title": "Colmena de la clase",
   "live_last_at": "Habló a las {time}",
   "live_last_just_now": "Habló hace un momento",
   "live_last_minutes": "Habló hace {n} min",

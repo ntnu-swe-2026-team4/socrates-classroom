@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Resent" |
+*
+*/
+export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email first" |
+*
+*/
+export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Wrong address? Log out and register again with the correct email." |
 *
 */
@@ -255,6 +269,8 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_Gate_SentInputs = {};
+export type Verify_Gate_TitleInputs = {};
 export type Verify_Gate_Wrong_EmailInputs = {};
 export type Verify_HintInputs = {};
 export type Verify_InvalidInputs = {};

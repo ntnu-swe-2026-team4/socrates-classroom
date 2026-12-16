@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Routing groups" |
+*
+*/
+export const settings_routing_title: __ParaglideOptionalMessage<Settings_Routing_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Interface sounds" |
+*
+*/
+export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
+/**
+* | output |
+* | --- |
 * | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
 *
 */
@@ -321,21 +335,9 @@ export const setup_copy: __ParaglideOptionalMessage<Setup_CopyInputs>;
 *
 */
 export const setup_create: __ParaglideOptionalMessage<Setup_CreateInputs>;
-/**
-* | output |
-* | --- |
-* | "New class" |
-*
-*/
-export const setup_title: __ParaglideOptionalMessage<Setup_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add to topics" |
-*
-*/
-export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_TitleInputs = {};
+export type Settings_SoundInputs = {};
 export type Settings_Sound_HintInputs = {};
 export type Settings_Sound_OffInputs = {};
 export type Settings_Sound_OnInputs = {};
@@ -382,5 +384,3 @@ export type Setup_Class_PlaceholderInputs = {};
 export type Setup_CopiedInputs = {};
 export type Setup_CopyInputs = {};
 export type Setup_CreateInputs = {};
-export type Setup_TitleInputs = {};
-export type Setup_Topic_AddInputs = {};

@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Nav_Back_To_SiteInputs */
+
+/**
+* | output |
+* | --- |
+* | "View site" |
+**/
+const nav_back_to_site = /** @type {__ParaglideOptionalMessage<Nav_Back_To_SiteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_back_to_site", () => /** @type {LocalizedString} */ (`檢視網站`), () => /** @type {LocalizedString} */ (`View site`), () => /** @type {LocalizedString} */ (`Ver sitio`), () => /** @type {LocalizedString} */ (`サイトを見る`)));
+export { nav_back_to_site as "nav_back_to_site" };
+
+/** @typedef {{}} Nav_ChatInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ask" |
+**/
+const nav_chat = /** @type {__ParaglideOptionalMessage<Nav_ChatInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_chat", () => /** @type {LocalizedString} */ (`提問`), () => /** @type {LocalizedString} */ (`Ask`), () => /** @type {LocalizedString} */ (`Preguntar`), () => /** @type {LocalizedString} */ (`問い`)));
+export { nav_chat as "nav_chat" };
+
 /** @typedef {{}} Nav_ClassroomsInputs */
 
 /**
@@ -507,23 +527,3 @@ export { privacy_collect_usage as "privacy_collect_usage" };
 **/
 const privacy_collect_voice = /** @type {__ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_voice", () => /** @type {LocalizedString} */ (`語音：按住說話的錄音會即時送出語音辨識，轉寫後不保留錄音；朗讀功能會把回覆文字送出合成語音。`), () => /** @type {LocalizedString} */ (`Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for speech synthesis.`), () => /** @type {LocalizedString} */ (`Voz: la grabación de hablar pulsando un botón se envía en tiempo real para el reconocimiento de voz y no se conserva tras la transcripción; la lectura en voz alta envía el texto de la respuesta para sintetizar el audio.`), () => /** @type {LocalizedString} */ (`音声：押して話す録音はリアルタイムで音声認識に送信され、文字起こし後に録音は保持されません。読み上げ機能は返信テキストを音声合成に送信します。`)));
 export { privacy_collect_voice as "privacy_collect_voice" };
-
-/** @typedef {{ email: NonNullable<unknown> }} Privacy_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
-**/
-const privacy_delete_body = /** @type {__ParaglideMessage<Privacy_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("privacy_delete_body", i => /** @type {LocalizedString} */ (`刪除帳號與相關個人資料：登入後前往「設定」→「帳號」區塊的「刪除帳號」卡片，完成身分再驗證並確認後立即刪除（詳細步驟見 /data-deletion）。若無法登入，請來信 ${i?.email}，我們會於確認身分後在合理期間內刪除。`), i => /** @type {LocalizedString} */ (`To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and confirm — deletion takes effect immediately (see /data-deletion for step-by-step instructions). If you cannot sign in, email ${i?.email}; we will verify your identity and delete within a reasonable period.`), i => /** @type {LocalizedString} */ (`Para eliminar tu cuenta y los datos personales asociados: inicia sesión y abre la tarjeta Eliminar cuenta en la sección Cuenta de Ajustes, completa la reverificación de identidad y confirma — la eliminación surte efecto de inmediato (consulta /data-deletion para los pasos detallados). Si no puedes iniciar sesión, escribe a ${i?.email}; verificaremos tu identidad y eliminaremos en un plazo razonable.`), i => /** @type {LocalizedString} */ (`アカウントと関連する個人データの削除：ログイン後、「設定」→「アカウント」セクションの「アカウント削除」カードを開き、本人再認証を完了して確認すると即座に削除されます（詳しい手順は /data-deletion を参照）。ログインできない場合は ${i?.email} までご連絡ください。本人確認のうえ、合理的な期間内に削除します。`)));
-export { privacy_delete_body as "privacy_delete_body" };
-
-/** @typedef {{}} Privacy_Delete_ClassroomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
-**/
-const privacy_delete_classroom = /** @type {__ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_classroom", () => /** @type {LocalizedString} */ (`教室內的對話與報告：請向授課老師提出，或來信申請。`), () => /** @type {LocalizedString} */ (`Conversations and reports inside a classroom: ask the teacher, or request by email.`), () => /** @type {LocalizedString} */ (`Conversaciones e informes dentro de un aula: pídelo al docente o solicítalo por correo.`), () => /** @type {LocalizedString} */ (`教室内の会話とレポート：担当教師に申し出るか、メールで申請してください。`)));
-export { privacy_delete_classroom as "privacy_delete_classroom" };

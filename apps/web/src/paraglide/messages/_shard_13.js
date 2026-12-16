@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Legend_SilentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Joined but has not sent a message yet." |
+**/
+const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
+export { live_legend_silent as "live_legend_silent" };
+
+/** @typedef {{}} Live_Legend_ToggleInputs */
+
+/**
+* | output |
+* | --- |
+* | "How is status decided?" |
+**/
+const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
+export { live_legend_toggle as "live_legend_toggle" };
+
 /** @typedef {{}} Live_Legend_UnknownInputs */
 
 /**
@@ -507,23 +527,3 @@ export { live_title as "live_title" };
 **/
 const live_tone_confused = /** @type {__ParaglideOptionalMessage<Live_Tone_ConfusedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_confused", () => /** @type {LocalizedString} */ (`困惑`), () => /** @type {LocalizedString} */ (`Confused`), () => /** @type {LocalizedString} */ (`Confundido`), () => /** @type {LocalizedString} */ (`困惑`)));
 export { live_tone_confused as "live_tone_confused" };
-
-/** @typedef {{}} Live_Tone_DismissiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dismissive" |
-**/
-const live_tone_dismissive = /** @type {__ParaglideOptionalMessage<Live_Tone_DismissiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_dismissive", () => /** @type {LocalizedString} */ (`敷衍`), () => /** @type {LocalizedString} */ (`Dismissive`), () => /** @type {LocalizedString} */ (`Displicente`), () => /** @type {LocalizedString} */ (`おざなり`)));
-export { live_tone_dismissive as "live_tone_dismissive" };
-
-/** @typedef {{}} Live_Tone_EngagedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Engaged" |
-**/
-const live_tone_engaged = /** @type {__ParaglideOptionalMessage<Live_Tone_EngagedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_engaged", () => /** @type {LocalizedString} */ (`投入`), () => /** @type {LocalizedString} */ (`Engaged`), () => /** @type {LocalizedString} */ (`Implicado`), () => /** @type {LocalizedString} */ (`没入`)));
-export { live_tone_engaged as "live_tone_engaged" };

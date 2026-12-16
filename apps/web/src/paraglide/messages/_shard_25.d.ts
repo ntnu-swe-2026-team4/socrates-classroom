@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Edit topic" |
+*
+*/
+export const topic_edit_title: __ParaglideOptionalMessage<Topic_Edit_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic title" |
+*
+*/
+export const topic_edit_title_label: __ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Translation failed. Untranslated text appears in the original language." |
 *
 */
@@ -321,21 +335,9 @@ export const usage_metric_tokens: __ParaglideOptionalMessage<Usage_Metric_Tokens
 *
 */
 export const usage_metric_tokens_in: __ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>;
-/**
-* | output |
-* | --- |
-* | "Output tokens" |
-*
-*/
-export const usage_metric_tokens_out: __ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>;
-/**
-* | output |
-* | --- |
-* | "Total tokens" |
-*
-*/
-export const usage_metric_tokens_total: __ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Edit_TitleInputs = {};
+export type Topic_Edit_Title_LabelInputs = {};
 export type Topic_Translation_FailedInputs = {};
 export type Topic_Translation_OriginalInputs = {};
 export type Topic_Translation_PendingInputs = {};
@@ -382,5 +384,3 @@ export type Usage_Metric_LabelInputs = {};
 export type Usage_Metric_RequestsInputs = {};
 export type Usage_Metric_TokensInputs = {};
 export type Usage_Metric_Tokens_InInputs = {};
-export type Usage_Metric_Tokens_OutInputs = {};
-export type Usage_Metric_Tokens_TotalInputs = {};

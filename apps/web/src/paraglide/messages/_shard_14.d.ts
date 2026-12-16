@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Dismissive" |
+*
+*/
+export const live_tone_dismissive: __ParaglideOptionalMessage<Live_Tone_DismissiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Engaged" |
+*
+*/
+export const live_tone_engaged: __ParaglideOptionalMessage<Live_Tone_EngagedInputs>;
+/**
+* | output |
+* | --- |
 * | "Steady" |
 *
 */
@@ -321,21 +335,9 @@ export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
 *
 */
 export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "View site" |
-*
-*/
-export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
-/**
-* | output |
-* | --- |
-* | "Ask" |
-*
-*/
-export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Tone_DismissiveInputs = {};
+export type Live_Tone_EngagedInputs = {};
 export type Live_Tone_NeutralInputs = {};
 export type Live_Tone_NoneInputs = {};
 export type Live_UnavailableInputs = {};
@@ -382,5 +384,3 @@ export type Logout_Guest_ConfirmInputs = {};
 export type Logout_Guest_TitleInputs = {};
 export type Menu_OpenInputs = {};
 export type Nav_ActivityInputs = {};
-export type Nav_Back_To_SiteInputs = {};
-export type Nav_ChatInputs = {};

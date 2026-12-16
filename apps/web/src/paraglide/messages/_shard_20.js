@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete provider" |
+**/
+const settings_keys_delete = /** @type {__ParaglideOptionalMessage<Settings_Keys_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_delete", () => /** @type {LocalizedString} */ (`刪除 provider`), () => /** @type {LocalizedString} */ (`Delete provider`), () => /** @type {LocalizedString} */ (`Eliminar proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを削除`)));
+export { settings_keys_delete as "settings_keys_delete" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Delete_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "“{name}” will be removed from the priority order." |
+**/
+const settings_keys_delete_body = /** @type {__ParaglideMessage<Settings_Keys_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_delete_body", i => /** @type {LocalizedString} */ (`「${i?.name}」會從使用順序中移除。`), i => /** @type {LocalizedString} */ (`“${i?.name}” will be removed from the priority order.`), i => /** @type {LocalizedString} */ (`«${i?.name}» se quitará del orden de prioridad.`), i => /** @type {LocalizedString} */ (`「${i?.name}」が優先順位から削除されます。`)));
+export { settings_keys_delete_body as "settings_keys_delete_body" };
+
 /** @typedef {{}} Settings_Keys_Delete_TitleInputs */
 
 /**
@@ -507,23 +527,3 @@ export { settings_keys_save as "settings_keys_save" };
 **/
 const settings_keys_saving = /** @type {__ParaglideOptionalMessage<Settings_Keys_SavingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_saving", () => /** @type {LocalizedString} */ (`儲存中…`), () => /** @type {LocalizedString} */ (`Saving…`), () => /** @type {LocalizedString} */ (`Guardando…`), () => /** @type {LocalizedString} */ (`保存中…`)));
 export { settings_keys_saving as "settings_keys_saving" };
-
-/** @typedef {{}} Settings_Keys_Search_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Search models…" |
-**/
-const settings_keys_search_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_search_model", () => /** @type {LocalizedString} */ (`搜尋模型…`), () => /** @type {LocalizedString} */ (`Search models…`), () => /** @type {LocalizedString} */ (`Buscar modelos…`), () => /** @type {LocalizedString} */ (`モデルを検索…`)));
-export { settings_keys_search_model as "settings_keys_search_model" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_Spend_CapInputs */
-
-/**
-* | output |
-* | --- |
-* | "Model cap {n} USD/mo" |
-**/
-const settings_keys_spend_cap = /** @type {__ParaglideMessage<Settings_Keys_Spend_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_spend_cap", i => /** @type {LocalizedString} */ (`模型上限 ${i?.n} USD／月`), i => /** @type {LocalizedString} */ (`Model cap ${i?.n} USD/mo`), i => /** @type {LocalizedString} */ (`Límite del modelo ${i?.n} USD/mes`), i => /** @type {LocalizedString} */ (`モデル上限 ${i?.n} USD／月`)));
-export { settings_keys_spend_cap as "settings_keys_spend_cap" };

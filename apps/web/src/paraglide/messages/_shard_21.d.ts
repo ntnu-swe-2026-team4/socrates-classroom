@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Search models…" |
+*
+*/
+export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model cap {n} USD/mo" |
+*
+*/
+export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
+/**
+* | output |
+* | --- |
 * | "Monthly model spend cap (USD)" |
 *
 */
@@ -321,21 +335,9 @@ export const settings_routing_save: __ParaglideOptionalMessage<Settings_Routing_
 *
 */
 export const settings_routing_strategy_order: __ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>;
-/**
-* | output |
-* | --- |
-* | "Routing groups" |
-*
-*/
-export const settings_routing_title: __ParaglideOptionalMessage<Settings_Routing_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Interface sounds" |
-*
-*/
-export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Search_ModelInputs = {};
+export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Spend_Cap_EditInputs = {};
 export type Settings_Keys_Spend_Cap_InvalidInputs = {};
 export type Settings_Keys_Spend_Cap_NoneInputs = {};
@@ -382,5 +384,3 @@ export type Settings_Routing_Remove_MemberInputs = {};
 export type Settings_Routing_RenameInputs = {};
 export type Settings_Routing_SaveInputs = {};
 export type Settings_Routing_Strategy_OrderInputs = {};
-export type Settings_Routing_TitleInputs = {};
-export type Settings_SoundInputs = {};

@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Verify important judgements with your teacher or the original sources." |
+*
+*/
+export const terms_ai_verify: __ParaglideOptionalMessage<Terms_Ai_VerifyInputs>;
+/**
+* | output |
+* | --- |
+* | "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Contin..." |
+*
+*/
+export const terms_changes_body: __ParaglideOptionalMessage<Terms_Changes_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Changes to these terms" |
 *
 */
@@ -321,21 +335,9 @@ export const topic_edit_saved: __ParaglideOptionalMessage<Topic_Edit_SavedInputs
 *
 */
 export const topic_edit_summary: __ParaglideOptionalMessage<Topic_Edit_SummaryInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_title: __ParaglideOptionalMessage<Topic_Edit_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Topic title" |
-*
-*/
-export const topic_edit_title_label: __ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Terms_Ai_VerifyInputs = {};
+export type Terms_Changes_BodyInputs = {};
 export type Terms_Changes_TitleInputs = {};
 export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
 export type Terms_Contact_TitleInputs = {};
@@ -382,5 +384,3 @@ export type Topic_Edit_Same_LanguageInputs = {};
 export type Topic_Edit_SaveInputs = {};
 export type Topic_Edit_SavedInputs = {};
 export type Topic_Edit_SummaryInputs = {};
-export type Topic_Edit_TitleInputs = {};
-export type Topic_Edit_Title_LabelInputs = {};

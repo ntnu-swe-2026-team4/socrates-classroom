@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_Gate_SentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Resent" |
+**/
+const verify_gate_sent = /** @type {__ParaglideOptionalMessage<Verify_Gate_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_sent", () => /** @type {LocalizedString} */ (`已重新寄送`), () => /** @type {LocalizedString} */ (`Resent`), () => /** @type {LocalizedString} */ (`Reenviado`), () => /** @type {LocalizedString} */ (`再送しました`)));
+export { verify_gate_sent as "verify_gate_sent" };
+
+/** @typedef {{}} Verify_Gate_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verify your email first" |
+**/
+const verify_gate_title = /** @type {__ParaglideOptionalMessage<Verify_Gate_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_title", () => /** @type {LocalizedString} */ (`請先驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email first`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero`), () => /** @type {LocalizedString} */ (`先にメールアドレスを検証してください`)));
+export { verify_gate_title as "verify_gate_title" };
+
 /** @typedef {{}} Verify_Gate_Wrong_EmailInputs */
 
 /**

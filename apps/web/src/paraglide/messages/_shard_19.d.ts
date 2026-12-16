@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Leave classroom" |
+*
+*/
+export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
+/**
+* | output |
+* | --- |
+* | "You'll need an invite code to rejoin. Your posts stay." |
+*
+*/
+export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Leave this classroom?" |
 *
 */
@@ -321,21 +335,9 @@ export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMess
 *
 */
 export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete provider" |
-*
-*/
-export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "“{name}” will be removed from the priority order." |
-*
-*/
-export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_LeaveInputs = {};
+export type Room_Leave_BodyInputs = {};
 export type Room_Leave_TitleInputs = {};
 export type Room_Load_MoreInputs = {};
 export type Room_LoadingInputs = {};
@@ -382,5 +384,3 @@ export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNulla
 export type Settings_Keys_Confirm_RemoveInputs = {};
 export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
 export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
-export type Settings_Keys_DeleteInputs = {};
-export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };

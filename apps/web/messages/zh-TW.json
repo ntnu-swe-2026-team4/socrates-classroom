@@ -614,6 +614,8 @@
   "live_health_platform": "平台 AI 服務目前回應不穩定（{providers}），學生的蘇格拉底回覆可能延遲或失敗。",
   "live_health_retry": "預計 {time} 起恢復",
   "live_health_teacher_key": "你設定的 AI 金鑰（{providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。",
+  "live_hive_hint": "每個光點是一位學生；狀態改變時，光點會飛往新蜂格，中心是全班人數。",
+  "live_hive_title": "全班狀態蜂巢",
   "live_last_at": "{time} 發言",
   "live_last_just_now": "剛剛發言",
   "live_last_minutes": "{n} 分鐘前發言",

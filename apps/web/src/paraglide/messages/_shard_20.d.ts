@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete provider" |
+*
+*/
+export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "“{name}” will be removed from the priority order." |
+*
+*/
+export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this entry?" |
 *
 */
@@ -321,21 +335,9 @@ export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveIn
 *
 */
 export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
-/**
-* | output |
-* | --- |
-* | "Search models…" |
-*
-*/
-export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Model cap {n} USD/mo" |
-*
-*/
-export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_DeleteInputs = {};
+export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_Delete_TitleInputs = {};
 export type Settings_Keys_DescInputs = {};
 export type Settings_Keys_DragInputs = {};
@@ -382,5 +384,3 @@ export type Settings_Keys_Rpm_NoneInputs = {};
 export type Settings_Keys_Rpm_SaveInputs = {};
 export type Settings_Keys_SaveInputs = {};
 export type Settings_Keys_SavingInputs = {};
-export type Settings_Keys_Search_ModelInputs = {};
-export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };

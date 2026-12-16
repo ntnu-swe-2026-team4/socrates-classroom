@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "New class" |
+*
+*/
+export const setup_title: __ParaglideOptionalMessage<Setup_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add to topics" |
+*
+*/
+export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
+/**
+* | output |
+* | --- |
 * | "Added to the topic set" |
 *
 */
@@ -321,21 +335,9 @@ export const terms_ai_body: __ParaglideOptionalMessage<Terms_Ai_BodyInputs>;
 *
 */
 export const terms_ai_title: __ParaglideOptionalMessage<Terms_Ai_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify important judgements with your teacher or the original sources." |
-*
-*/
-export const terms_ai_verify: __ParaglideOptionalMessage<Terms_Ai_VerifyInputs>;
-/**
-* | output |
-* | --- |
-* | "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Contin..." |
-*
-*/
-export const terms_changes_body: __ParaglideOptionalMessage<Terms_Changes_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_TitleInputs = {};
+export type Setup_Topic_AddInputs = {};
 export type Setup_Topic_AddedInputs = {};
 export type Setup_Topic_AiInputs = {};
 export type Setup_Topic_CustomInputs = {};
@@ -382,5 +384,3 @@ export type Term_PanelInputs = {};
 export type Term_RetryInputs = {};
 export type Terms_Ai_BodyInputs = {};
 export type Terms_Ai_TitleInputs = {};
-export type Terms_Ai_VerifyInputs = {};
-export type Terms_Changes_BodyInputs = {};

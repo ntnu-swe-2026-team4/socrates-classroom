@@ -428,6 +428,26 @@ export { live_health_retry as "live_health_retry" };
 const live_health_teacher_key = /** @type {__ParaglideMessage<Live_Health_Teacher_KeyInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_teacher_key", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。`)));
 export { live_health_teacher_key as "live_health_teacher_key" };
 
+/** @typedef {{}} Live_Hive_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Each dot is one student; when a status changes its dot drifts to the new cell, and the centre holds the class total." |
+**/
+const live_hive_hint = /** @type {__ParaglideOptionalMessage<Live_Hive_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_hive_hint", () => /** @type {LocalizedString} */ (`每個光點是一位學生；狀態改變時，光點會飛往新蜂格，中心是全班人數。`), () => /** @type {LocalizedString} */ (`Each dot is one student; when a status changes its dot drifts to the new cell, and the centre holds the class total.`), () => /** @type {LocalizedString} */ (`Cada punto es un estudiante; cuando cambia su estado el punto vuela a la nueva celda y el centro muestra el total de la clase.`), () => /** @type {LocalizedString} */ (`各ドットは一人の学生です。状態が変わるとドットが新しい巣穴へ移動し、中心にはクラスの人数が表示されます。`)));
+export { live_hive_hint as "live_hive_hint" };
+
+/** @typedef {{}} Live_Hive_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class hive" |
+**/
+const live_hive_title = /** @type {__ParaglideOptionalMessage<Live_Hive_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_hive_title", () => /** @type {LocalizedString} */ (`全班狀態蜂巢`), () => /** @type {LocalizedString} */ (`Class hive`), () => /** @type {LocalizedString} */ (`Colmena de la clase`), () => /** @type {LocalizedString} */ (`クラスの蜂の巣`)));
+export { live_hive_title as "live_hive_title" };
+
 /** @typedef {{ time: NonNullable<unknown> }} Live_Last_AtInputs */
 
 /**
@@ -507,23 +527,3 @@ export { live_legend_idle as "live_legend_idle" };
 **/
 const live_legend_proposed = /** @type {__ParaglideOptionalMessage<Live_Legend_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_proposed", () => /** @type {LocalizedString} */ (`對話已提議結束，等學生確認。`), () => /** @type {LocalizedString} */ (`The dialogue proposed to end and is waiting for the student to confirm.`), () => /** @type {LocalizedString} */ (`El diálogo propuso terminar y espera la confirmación del estudiante.`), () => /** @type {LocalizedString} */ (`対話側が終了を提案しており、学生の確認待ちです。`)));
 export { live_legend_proposed as "live_legend_proposed" };
-
-/** @typedef {{}} Live_Legend_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-**/
-const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
-export { live_legend_silent as "live_legend_silent" };
-
-/** @typedef {{}} Live_Legend_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-**/
-const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
-export { live_legend_toggle as "live_legend_toggle" };

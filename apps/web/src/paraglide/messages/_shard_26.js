@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Metric_Tokens_OutInputs */
+
+/**
+* | output |
+* | --- |
+* | "Output tokens" |
+**/
+const usage_metric_tokens_out = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_out", () => /** @type {LocalizedString} */ (`輸出 tokens`), () => /** @type {LocalizedString} */ (`Output tokens`), () => /** @type {LocalizedString} */ (`Tokens de salida`), () => /** @type {LocalizedString} */ (`出力トークン`)));
+export { usage_metric_tokens_out as "usage_metric_tokens_out" };
+
+/** @typedef {{}} Usage_Metric_Tokens_TotalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Total tokens" |
+**/
+const usage_metric_tokens_total = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_total", () => /** @type {LocalizedString} */ (`總 tokens`), () => /** @type {LocalizedString} */ (`Total tokens`), () => /** @type {LocalizedString} */ (`Tokens totales`), () => /** @type {LocalizedString} */ (`合計トークン`)));
+export { usage_metric_tokens_total as "usage_metric_tokens_total" };
+
 /** @typedef {{}} Usage_MonthInputs */
 
 /**
@@ -507,23 +527,3 @@ export { verify_gate_logout as "verify_gate_logout" };
 **/
 const verify_gate_resend = /** @type {__ParaglideOptionalMessage<Verify_Gate_ResendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_resend", () => /** @type {LocalizedString} */ (`重新寄送驗證信`), () => /** @type {LocalizedString} */ (`Resend verification email`), () => /** @type {LocalizedString} */ (`Reenviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを再送`)));
 export { verify_gate_resend as "verify_gate_resend" };
-
-/** @typedef {{}} Verify_Gate_SentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resent" |
-**/
-const verify_gate_sent = /** @type {__ParaglideOptionalMessage<Verify_Gate_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_sent", () => /** @type {LocalizedString} */ (`已重新寄送`), () => /** @type {LocalizedString} */ (`Resent`), () => /** @type {LocalizedString} */ (`Reenviado`), () => /** @type {LocalizedString} */ (`再送しました`)));
-export { verify_gate_sent as "verify_gate_sent" };
-
-/** @typedef {{}} Verify_Gate_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify your email first" |
-**/
-const verify_gate_title = /** @type {__ParaglideOptionalMessage<Verify_Gate_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_title", () => /** @type {LocalizedString} */ (`請先驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email first`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero`), () => /** @type {LocalizedString} */ (`先にメールアドレスを検証してください`)));
-export { verify_gate_title as "verify_gate_title" };

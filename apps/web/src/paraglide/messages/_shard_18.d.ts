@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Line {turns}" |
+*
+*/
+export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
+/**
+* | output |
+* | --- |
+* | "Not yet stated" |
+*
+*/
+export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
+/**
+* | output |
+* | --- |
 * | "Violations" |
 *
 */
@@ -321,21 +335,9 @@ export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
 *
 */
 export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Leave classroom" |
-*
-*/
-export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
-/**
-* | output |
-* | --- |
-* | "You'll need an invite code to rejoin. Your posts stay." |
-*
-*/
-export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
+export type Report_UnstatedInputs = {};
 export type Report_ViolationsInputs = {};
 export type Reset_DoneInputs = {};
 export type Reset_InvalidInputs = {};
@@ -382,5 +384,3 @@ export type Room_Invite_RevokedInputs = {};
 export type Room_Invite_ScopeInputs = {};
 export type Room_InvitesInputs = {};
 export type Room_Invites_EmptyInputs = {};
-export type Room_LeaveInputs = {};
-export type Room_Leave_BodyInputs = {};

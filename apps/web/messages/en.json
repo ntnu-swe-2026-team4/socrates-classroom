@@ -614,6 +614,8 @@
   "live_health_platform": "The platform AI service is responding unreliably ({providers}); student replies may be delayed or fail.",
   "live_health_retry": "Expected to recover after {time}",
   "live_health_teacher_key": "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.",
+  "live_hive_hint": "Each dot is one student; when a status changes its dot drifts to the new cell, and the centre holds the class total.",
+  "live_hive_title": "Class hive",
   "live_last_at": "Spoke at {time}",
   "live_last_just_now": "Spoke just now",
   "live_last_minutes": "Spoke {n} min ago",

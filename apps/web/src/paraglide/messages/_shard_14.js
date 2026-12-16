@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Tone_DismissiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dismissive" |
+**/
+const live_tone_dismissive = /** @type {__ParaglideOptionalMessage<Live_Tone_DismissiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_dismissive", () => /** @type {LocalizedString} */ (`敷衍`), () => /** @type {LocalizedString} */ (`Dismissive`), () => /** @type {LocalizedString} */ (`Displicente`), () => /** @type {LocalizedString} */ (`おざなり`)));
+export { live_tone_dismissive as "live_tone_dismissive" };
+
+/** @typedef {{}} Live_Tone_EngagedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Engaged" |
+**/
+const live_tone_engaged = /** @type {__ParaglideOptionalMessage<Live_Tone_EngagedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_engaged", () => /** @type {LocalizedString} */ (`投入`), () => /** @type {LocalizedString} */ (`Engaged`), () => /** @type {LocalizedString} */ (`Implicado`), () => /** @type {LocalizedString} */ (`没入`)));
+export { live_tone_engaged as "live_tone_engaged" };
+
 /** @typedef {{}} Live_Tone_NeutralInputs */
 
 /**
@@ -511,23 +531,3 @@ export { menu_open as "menu_open" };
 **/
 const nav_activity = /** @type {__ParaglideOptionalMessage<Nav_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
 export { nav_activity as "nav_activity" };
-
-/** @typedef {{}} Nav_Back_To_SiteInputs */
-
-/**
-* | output |
-* | --- |
-* | "View site" |
-**/
-const nav_back_to_site = /** @type {__ParaglideOptionalMessage<Nav_Back_To_SiteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_back_to_site", () => /** @type {LocalizedString} */ (`檢視網站`), () => /** @type {LocalizedString} */ (`View site`), () => /** @type {LocalizedString} */ (`Ver sitio`), () => /** @type {LocalizedString} */ (`サイトを見る`)));
-export { nav_back_to_site as "nav_back_to_site" };
-
-/** @typedef {{}} Nav_ChatInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ask" |
-**/
-const nav_chat = /** @type {__ParaglideOptionalMessage<Nav_ChatInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_chat", () => /** @type {LocalizedString} */ (`提問`), () => /** @type {LocalizedString} */ (`Ask`), () => /** @type {LocalizedString} */ (`Preguntar`), () => /** @type {LocalizedString} */ (`問い`)));
-export { nav_chat as "nav_chat" };

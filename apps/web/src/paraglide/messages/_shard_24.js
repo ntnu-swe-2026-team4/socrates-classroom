@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Terms_Ai_VerifyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verify important judgements with your teacher or the original sources." |
+**/
+const terms_ai_verify = /** @type {__ParaglideOptionalMessage<Terms_Ai_VerifyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_ai_verify", () => /** @type {LocalizedString} */ (`重要判斷請與任課老師或原始資料核對。`), () => /** @type {LocalizedString} */ (`Verify important judgements with your teacher or the original sources.`), () => /** @type {LocalizedString} */ (`Contrasta los juicios importantes con tu docente o con las fuentes originales.`), () => /** @type {LocalizedString} */ (`重要な判断は担当教師または一次資料と照らし合わせてください。`)));
+export { terms_ai_verify as "terms_ai_verify" };
+
+/** @typedef {{}} Terms_Changes_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Contin..." |
+**/
+const terms_changes_body = /** @type {__ParaglideOptionalMessage<Terms_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_changes_body", () => /** @type {LocalizedString} */ (`本條款如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。變更後你繼續使用本服務，即視為同意修改後的條款；不同意時請停止使用，並可依隱私權政策申請刪除資料。`), () => /** @type {LocalizedString} */ (`When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Continuing to use the service after a change means you accept the updated terms; if you do not accept them, stop using the service and request data deletion as described in the Privacy Policy.`), () => /** @type {LocalizedString} */ (`Si estos términos cambian, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Si sigues usando el servicio después de un cambio, se entiende que aceptas los términos actualizados; si no los aceptas, deja de usar el servicio y solicita la eliminación de tus datos como se describe en la Política de privacidad.`), () => /** @type {LocalizedString} */ (`本規約に変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。変更後も本サービスの利用を続けることは、変更後の規約に同意したものとみなされます。同意しない場合は利用を停止し、プライバシーポリシーに従ってデータ削除を申請できます。`)));
+export { terms_changes_body as "terms_changes_body" };
+
 /** @typedef {{}} Terms_Changes_TitleInputs */
 
 /**
@@ -507,23 +527,3 @@ export { topic_edit_saved as "topic_edit_saved" };
 **/
 const topic_edit_summary = /** @type {__ParaglideOptionalMessage<Topic_Edit_SummaryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_summary", () => /** @type {LocalizedString} */ (`摘要（選填）`), () => /** @type {LocalizedString} */ (`Summary (optional)`), () => /** @type {LocalizedString} */ (`Resumen (opcional)`), () => /** @type {LocalizedString} */ (`概要（任意）`)));
 export { topic_edit_summary as "topic_edit_summary" };
-
-/** @typedef {{}} Topic_Edit_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-**/
-const topic_edit_title = /** @type {__ParaglideOptionalMessage<Topic_Edit_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_title", () => /** @type {LocalizedString} */ (`編輯題目`), () => /** @type {LocalizedString} */ (`Edit topic`), () => /** @type {LocalizedString} */ (`Editar tema`), () => /** @type {LocalizedString} */ (`トピックを編集`)));
-export { topic_edit_title as "topic_edit_title" };
-
-/** @typedef {{}} Topic_Edit_Title_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Topic title" |
-**/
-const topic_edit_title_label = /** @type {__ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_title_label", () => /** @type {LocalizedString} */ (`題目標題`), () => /** @type {LocalizedString} */ (`Topic title`), () => /** @type {LocalizedString} */ (`Título del tema`), () => /** @type {LocalizedString} */ (`トピックのタイトル`)));
-export { topic_edit_title_label as "topic_edit_title_label" };

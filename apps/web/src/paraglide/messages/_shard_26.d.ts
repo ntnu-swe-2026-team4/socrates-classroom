@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Output tokens" |
+*
+*/
+export const usage_metric_tokens_out: __ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>;
+/**
+* | output |
+* | --- |
+* | "Total tokens" |
+*
+*/
+export const usage_metric_tokens_total: __ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>;
+/**
+* | output |
+* | --- |
 * | "This month" |
 *
 */
@@ -321,21 +335,9 @@ export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutIn
 *
 */
 export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
-/**
-* | output |
-* | --- |
-* | "Resent" |
-*
-*/
-export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify your email first" |
-*
-*/
-export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Metric_Tokens_OutInputs = {};
+export type Usage_Metric_Tokens_TotalInputs = {};
 export type Usage_MonthInputs = {};
 export type Usage_Month_EmptyInputs = {};
 export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
@@ -382,5 +384,3 @@ export type Verify_Gate_FailedInputs = {};
 export type Verify_Gate_HintInputs = {};
 export type Verify_Gate_LogoutInputs = {};
 export type Verify_Gate_ResendInputs = {};
-export type Verify_Gate_SentInputs = {};
-export type Verify_Gate_TitleInputs = {};

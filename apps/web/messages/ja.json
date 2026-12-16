@@ -614,6 +614,8 @@
   "live_health_platform": "プラットフォームの AI サービスが不安定な応答になっています（{providers}）。学生のソクラテスからの返答が遅れたり失敗したりする可能性があります。",
   "live_health_retry": "{time} からの回復見込み",
   "live_health_teacher_key": "設定した AI キー（{providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。",
+  "live_hive_hint": "各ドットは一人の学生です。状態が変わるとドットが新しい巣穴へ移動し、中心にはクラスの人数が表示されます。",
+  "live_hive_title": "クラスの蜂の巣",
   "live_last_at": "{time} に発言",
   "live_last_just_now": "たった今発言",
   "live_last_minutes": "{n} 分前に発言",
