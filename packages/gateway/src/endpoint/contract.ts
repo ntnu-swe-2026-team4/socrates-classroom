@@ -98,7 +98,10 @@ export type LlmEndpointMode =
 
 export type LlmEndpointPorts = LlmEndpointMode & {
   readonly ledger?: LlmLedgerNamespace | null;
-  readonly keyedMembersOf: (teacherId: string | null) => Promise<readonly LlmKeyedMember[]>;
+  readonly keyedMembersOf: (
+    teacherId: string | null,
+    trafficClass: LlmTrafficClass,
+  ) => Promise<readonly LlmKeyedMember[]>;
   readonly keyOf: (ref: LlmCredentialRef) => Promise<string | null>;
   readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
   readonly envSecretOf: (name: string) => string | undefined;

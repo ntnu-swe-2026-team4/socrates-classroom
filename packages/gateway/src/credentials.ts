@@ -1,5 +1,6 @@
-import { all } from "@socrates/lib/d1";
+import { all, one } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
+import type { LlmTrafficClass } from "./endpoint/contract";
 import type { LlmEnv } from "./env";
 
 export interface DecidedCredential {
@@ -35,14 +36,55 @@ export async function teacherMembersOf(env: LlmEnv, teacherId: string | null): P
      ORDER BY k.sort_order, m.sort_order`,
     { uid: teacherId },
   );
-  return rows.map((row) => ({
+  return rows.map(keyedMemberOf(`teacher:${teacherId}`, fallbackConcurrency));
+}
+
+interface BindingRow {
+  group_id: string;
+}
+
+const boundMembersSql = `
+  SELECT m.provider_id, m.model, m.max_concurrency, k.max_concurrency AS provider_max_concurrency
+  FROM teacher_group_members g
+  JOIN teacher_key_models m ON m.user_id = $uid AND m.provider_id = g.provider_id AND m.model = g.model
+  JOIN teacher_keys k ON k.user_id = m.user_id AND k.provider_id = m.provider_id
+  WHERE g.group_id = $gid AND k.disabled_at IS NULL
+  ORDER BY g.sort_order, m.provider_id, m.model`;
+
+const keyedMemberOf =
+  (credential: string, fallbackConcurrency: number) =>
+  (row: TeacherMemberRow): KeyedMember => ({
     provider: row.provider_id,
     model: row.model,
-    credential: `teacher:${teacherId}`,
+    credential,
     maxConcurrency: row.max_concurrency ?? fallbackConcurrency,
     providerMaxConcurrency: row.provider_max_concurrency,
     priority: 0,
-  }));
+  });
+
+export async function boundGroupMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[] | null> {
+  const fallbackConcurrency = gatewayConfig.teacherChain.maxConcurrency;
+  if (!teacherId) return null;
+  const binding = await one<BindingRow>(
+    env.DB,
+    "SELECT group_id FROM teacher_group_bindings WHERE user_id = $uid AND traffic_class = $tc",
+    { uid: teacherId, tc: trafficClass },
+  );
+  if (!binding) return null;
+  const rows = await all<TeacherMemberRow>(env.DB, boundMembersSql, { uid: teacherId, gid: binding.group_id });
+  return rows.map(keyedMemberOf(`teacher:${teacherId}`, fallbackConcurrency));
+}
+
+export async function teacherChainMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return (await boundGroupMembersOf(env, teacherId, trafficClass)) ?? (await teacherMembersOf(env, teacherId));
 }
 
 interface AdminMemberRow {
@@ -90,6 +132,10 @@ export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
     }));
 }
 
-export async function keyedMembersOf(env: LlmEnv, teacherId: string | null): Promise<KeyedMember[]> {
-  return [...(await teacherMembersOf(env, teacherId)), ...(await adminMembersOf(env))];
+export async function keyedMembersOf(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+): Promise<KeyedMember[]> {
+  return [...(await teacherChainMembersOf(env, teacherId, trafficClass)), ...(await adminMembersOf(env))];
 }

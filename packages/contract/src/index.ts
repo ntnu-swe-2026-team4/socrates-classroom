@@ -775,6 +775,61 @@ export const TeacherKeyModelEchoSchema = z.object({
 });
 export type TeacherKeyModelEcho = z.infer<typeof TeacherKeyModelEchoSchema>;
 
+export const ROUTING_STRATEGIES = ["order"] as const;
+export const RoutingStrategySchema = z.enum(ROUTING_STRATEGIES);
+export type RoutingStrategy = z.infer<typeof RoutingStrategySchema>;
+export const RoutingTrafficClassSchema = z.enum(["interactive", "judgment", "batch"]);
+export type RoutingTrafficClass = z.infer<typeof RoutingTrafficClassSchema>;
+export const RoutingGroupMemberSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  sortOrder: z.number(),
+});
+export type RoutingGroupMember = z.infer<typeof RoutingGroupMemberSchema>;
+export const RoutingGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  strategy: RoutingStrategySchema,
+  sortOrder: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  members: z.array(RoutingGroupMemberSchema),
+});
+export type RoutingGroup = z.infer<typeof RoutingGroupSchema>;
+export const RoutingBindingsSchema = z.object({
+  interactive: z.string().nullable(),
+  judgment: z.string().nullable(),
+  batch: z.string().nullable(),
+});
+export type RoutingBindings = z.infer<typeof RoutingBindingsSchema>;
+export const RoutingSettingsSchema = z.object({
+  groups: z.array(RoutingGroupSchema),
+  bindings: RoutingBindingsSchema,
+});
+export type RoutingSettings = z.infer<typeof RoutingSettingsSchema>;
+export const RoutingGroupInputSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export type RoutingGroupInput = z.infer<typeof RoutingGroupInputSchema>;
+export const RoutingGroupUpdateInputSchema = z.object({ name: z.string().trim().min(1).max(80).optional() });
+export type RoutingGroupUpdateInput = z.infer<typeof RoutingGroupUpdateInputSchema>;
+export const RoutingMemberInputSchema = z.object({
+  provider: z.string().min(1).max(100),
+  model: z.string().min(1).max(200),
+});
+export const RoutingMembersInputSchema = z
+  .object({ members: z.array(RoutingMemberInputSchema).max(200) })
+  .refine(
+    (input) =>
+      new Set(input.members.map((member) => `${member.provider}\u0000${member.model}`)).size === input.members.length,
+    { message: "duplicate member" },
+  );
+export type RoutingMembersInput = z.infer<typeof RoutingMembersInputSchema>;
+export const RoutingBindingsInputSchema = z.object({
+  interactive: z.string().nullable(),
+  judgment: z.string().nullable(),
+  batch: z.string().nullable(),
+});
+export type RoutingBindingsInput = z.infer<typeof RoutingBindingsInputSchema>;
+
 export const ZdrVerificationSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("unverified") }),
   z.strictObject({

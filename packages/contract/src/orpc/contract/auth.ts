@@ -45,6 +45,13 @@ import {
   ReauthPasswordInputSchema,
   ReauthResultSchema,
   RegisterInputSchema,
+  RoutingBindingsInputSchema,
+  RoutingBindingsSchema,
+  RoutingGroupInputSchema,
+  RoutingGroupSchema,
+  RoutingGroupUpdateInputSchema,
+  RoutingMembersInputSchema,
+  RoutingSettingsSchema,
   SignupInputSchema,
   TeacherKeyEchoSchema,
   TeacherKeyModelEchoSchema,
@@ -474,6 +481,67 @@ export const authContract = {
       })
       .input(providerParam)
       .output(z.void()),
+  },
+  routing: {
+    settings: userOc(noLimit("read-only"))
+      .route({
+        method: "GET",
+        path: "/settings/routing",
+        summary: "Own routing groups and traffic class bindings",
+        tags: ["routing"],
+        successDescription: "Routing groups with members and bindings",
+      })
+      .output(RoutingSettingsSchema),
+    groupCreate: userOc(noLimit("own routing write"))
+      .route({
+        method: "POST",
+        path: "/settings/routing/groups",
+        summary: "Create a routing group (order strategy)",
+        tags: ["routing"],
+        successDescription: "Created group",
+      })
+      .input(RoutingGroupInputSchema)
+      .output(RoutingGroupSchema),
+    groupRename: userOc(noLimit("own routing write"))
+      .route({
+        method: "PUT",
+        path: "/settings/routing/groups/{id}",
+        summary: "Rename a routing group",
+        tags: ["routing"],
+        successDescription: "Updated group",
+      })
+      .input(RoutingGroupUpdateInputSchema.extend({ id: z.string() }))
+      .output(RoutingGroupSchema),
+    groupDelete: userOc(noLimit("own routing write"))
+      .route({
+        method: "DELETE",
+        path: "/settings/routing/groups/{id}",
+        successStatus: 204,
+        summary: "Delete a routing group (members and bindings cascade)",
+        tags: ["routing"],
+      })
+      .input(z.object({ id: z.string() }))
+      .output(z.void()),
+    groupMembers: userOc(noLimit("own routing write"))
+      .route({
+        method: "PUT",
+        path: "/settings/routing/groups/{id}/members",
+        summary: "Replace a routing group's members in order",
+        tags: ["routing"],
+        successDescription: "Group with applied member order",
+      })
+      .input(RoutingMembersInputSchema.extend({ id: z.string() }))
+      .output(RoutingGroupSchema),
+    bindings: userOc(noLimit("own routing write"))
+      .route({
+        method: "PUT",
+        path: "/settings/routing/bindings",
+        summary: "Bind groups to traffic classes (null falls back to the key chain)",
+        tags: ["routing"],
+        successDescription: "Applied bindings",
+      })
+      .input(RoutingBindingsInputSchema)
+      .output(RoutingBindingsSchema),
   },
   platform: {
     overview: adminOc(noLimit("admin read-only"))

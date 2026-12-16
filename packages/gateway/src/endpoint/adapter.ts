@@ -181,7 +181,7 @@ type PickAvailability =
   | { kind: "none" };
 
 async function pickOf(context: GroupContext, scope: GroupScope): Promise<PickAvailability> {
-  const members = scope.platformOnly ? [] : await context.ports.keyedMembersOf(scope.teacherId);
+  const members = scope.platformOnly ? [] : await context.ports.keyedMembersOf(scope.teacherId, scope.trafficClass);
   const canServe = (entry: { provider: string; model: string }): boolean =>
     entry.provider !== GROUP_PROVIDER_ID && context.models.getModel(entry.provider, entry.model) !== undefined;
   const decision = await context.router.pick(scope.trafficClass, canServe, members);
@@ -503,7 +503,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     groupOf: (teacherId, trafficClass, options) =>
       ensureGroupModel(groupModelIdOf(teacherId, trafficClass, options)) ?? bundle.default,
     capacityOf: async (teacherId, trafficClass) => {
-      const members = await ports.keyedMembersOf(teacherId);
+      const members = await ports.keyedMembersOf(teacherId, trafficClass);
       return router.budget(trafficClass, members);
     },
   };
