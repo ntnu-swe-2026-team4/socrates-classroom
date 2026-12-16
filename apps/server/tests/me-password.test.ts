@@ -122,6 +122,24 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
     expect(str(await res.json(), "code")).toBe("email_unverified");
   });
 
+  test("POST /me/password is rate limited per user, not per IP (#821)", async () => {
+    const a = await signup("password-1", `password-limit-a-${crypto.randomUUID()}@socrates.tw`);
+    await verifyEmailOf(a.id);
+    const attempt = (session: string, currentPassword: string, ip: string): Promise<Response> =>
+      call("/api/me/password", {
+        method: "POST",
+        headers: { ...json, Cookie: session, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ currentPassword, newPassword: "password-9" }),
+      });
+    for (let i = 0; i < 5; i += 1) expect((await attempt(a.session, "wrong-pass-9", "203.0.113.93")).status).toBe(401);
+    const limited = await attempt(a.session, "password-1", "203.0.113.93");
+    expect(limited.status).toBe(429);
+    expect(str(await limited.json(), "code")).toBe("rate_limited");
+    const b = await signup("password-1", `password-limit-b-${crypto.randomUUID()}@socrates.tw`);
+    await verifyEmailOf(b.id);
+    expect((await attempt(b.session, "password-1", "203.0.113.93")).status).toBe(204);
+  });
+
   test("a session is required", async () => {
     const res = await call("/api/me/password", {
       method: "POST",

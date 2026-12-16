@@ -258,7 +258,7 @@ export const authContract = {
         .output(PreferencesSchema),
     },
     avatar: {
-      upload: userOc(perIp("avatar-upload", 20))
+      upload: userOc(perUser("avatar-upload", 20))
         .route({
           method: "POST",
           path: "/me/avatar",
@@ -268,7 +268,7 @@ export const authContract = {
         })
         .input(z.instanceof(File))
         .output(ProfileSchema),
-      remove: userOc(perIp("avatar-remove", 20))
+      remove: userOc(perUser("avatar-remove", 20))
         .route({
           method: "DELETE",
           path: "/me/avatar",
@@ -278,7 +278,7 @@ export const authContract = {
         })
         .output(z.void()),
     },
-    password: userOc(perIp("password-change", 5))
+    password: userOc(perUser("password-change", 5))
       .route({
         method: "POST",
         path: "/me/password",
@@ -288,7 +288,7 @@ export const authContract = {
       })
       .input(PasswordChangeInputSchema)
       .output(z.void()),
-    emailChange: userOc(perIp("email-change", 10))
+    emailChange: userOc(perUser("email-change", 10))
       .route({
         method: "POST",
         path: "/me/email/change",
@@ -328,7 +328,7 @@ export const authContract = {
         })
         .input(providerParam.extend(OAuthStartInputSchema.shape))
         .output(OAuthStartResultSchema),
-      bindEmail: userOc(perIp("identity-bind", 10))
+      bindEmail: userOc(perUser("identity-bind", 10))
         .route({
           method: "POST",
           path: "/me/identities/email",
@@ -338,7 +338,7 @@ export const authContract = {
         })
         .input(BindEmailInputSchema)
         .output(BindEmailResultSchema),
-      unbind: userOc(perIp("identity-unbind", 10))
+      unbind: userOc(perUser("identity-unbind", 10))
         .route({
           method: "DELETE",
           path: "/me/identities/{method}",

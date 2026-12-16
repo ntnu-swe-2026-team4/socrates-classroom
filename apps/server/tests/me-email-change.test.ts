@@ -366,4 +366,33 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     expect(row?.email).toBe(oldEmail);
     expect(row?.pending_email).toBe(newEmail);
   });
+
+  test("POST /me/email/change is rate limited per user, not per IP (#821)", async () => {
+    const { request } = mailbox();
+    const a = await signupAt(`email-limit-a-${crypto.randomUUID()}@socrates.tw`);
+    const reauthA = await reauthOf(a.session);
+    for (let i = 0; i < 10; i += 1) {
+      const res = await request("/api/me/email/change", {
+        method: "POST",
+        headers: { ...json, Cookie: `${a.session}; ${reauthA}`, "CF-Connecting-IP": "203.0.113.94" },
+        body: JSON.stringify({ email: `email-limit-a-${i}@socrates.tw` }),
+      });
+      expect(res.status).toBe(204);
+    }
+    const limited = await request("/api/me/email/change", {
+      method: "POST",
+      headers: { ...json, Cookie: `${a.session}; ${reauthA}`, "CF-Connecting-IP": "203.0.113.94" },
+      body: JSON.stringify({ email: "email-limit-a-over@socrates.tw" }),
+    });
+    expect(limited.status).toBe(429);
+    expect(str(await limited.json(), "code")).toBe("rate_limited");
+
+    const b = await signupAt(`email-limit-b-${crypto.randomUUID()}@socrates.tw`);
+    const other = await request("/api/me/email/change", {
+      method: "POST",
+      headers: { ...json, Cookie: `${b.session}; ${await reauthOf(b.session)}`, "CF-Connecting-IP": "203.0.113.94" },
+      body: JSON.stringify({ email: `email-limit-b-${crypto.randomUUID()}@socrates.tw` }),
+    });
+    expect(other.status).toBe(204);
+  });
 });
