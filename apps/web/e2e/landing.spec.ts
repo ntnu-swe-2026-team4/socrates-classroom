@@ -43,6 +43,15 @@ test("landing join-code box navigates to the join page", async ({ page }) => {
   await expect(page).toHaveURL(/\/join\/demo-phil$/);
 });
 
+test("browser language order respects Traditional Chinese before Japanese (#786)", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { configurable: true, value: ["zh-Hant", "ja-JP"] });
+  });
+  await goto(page, "/login");
+  await expect(page.getByLabel(uiText("login_email"))).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+});
+
 test("language switch updates html lang, document title, and story copy in every locale", async ({ page }) => {
   await goto(page, "/");
   for (const lang of LANGS) {
