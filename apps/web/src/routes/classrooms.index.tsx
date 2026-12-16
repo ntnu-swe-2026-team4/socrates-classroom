@@ -182,6 +182,9 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
         <p className="mt-0.5 truncate text-[12.5px] text-ink-soft">
           <Truncate text={room.role === "teacher" ? t("classroom_you_teach") : room.teacherName} kind="body" />
         </p>
+        {room.unreadAnnouncementId && (
+          <p className="mt-2 text-sm font-semibold text-ember-deep">{t("room_announce_unread")}</p>
+        )}
       </div>
       <div className="flex flex-1 flex-col px-5 pt-3 pb-4">
         <p className="line-clamp-2 min-h-10 text-[13.5px] leading-relaxed text-ink">

@@ -183,7 +183,14 @@ function ClassroomView({
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="min-w-0 break-words">{t(channel.label)}</span>
+                  <span className="min-w-0 break-words">
+                    {t(channel.label)}
+                    {entry === "announcements" && room.unreadAnnouncementId && (
+                      <span className="mt-1 block text-xs font-semibold text-ember-deep">
+                        {t("room_announce_unread")}
+                      </span>
+                    )}
+                  </span>
                 </Link>
               );
             })}
@@ -215,7 +222,14 @@ function ClassroomView({
             </div>
           )}
           {tab === "announcements" && (
-            <ClassroomFeed key={tab} id={room.id} viewerId={viewerId} teacher={teacher} kind="announcements" />
+            <ClassroomFeed
+              key={tab}
+              id={room.id}
+              viewerId={viewerId}
+              teacher={teacher}
+              kind="announcements"
+              unreadId={room.unreadAnnouncementId}
+            />
           )}
           {tab === "board" && (
             <ClassroomFeed key={tab} id={room.id} viewerId={viewerId} teacher={teacher} kind="posts" />
