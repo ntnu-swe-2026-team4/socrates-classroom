@@ -606,6 +606,131 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
 });
 
+async function advanceReportTimer(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function mountClassroomProgress(role: "teacher" | "student", report: () => Response, active = false) {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-1",
+    topicTitle: "Trolley",
+    topicStatement: "Pull the lever?",
+    status: active ? "active" : "finished",
+    finishedAt: active ? null : timestamp,
+  };
+  const reports: string[] = [];
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, current }]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics" || url.pathname === "/api/classrooms/room/topics") return Response.json([]);
+    if (url.pathname === "/api/classrooms/room/activities") {
+      const past = { mode: "live", createdAt: timestamp, finishedAt: timestamp };
+      return Response.json(
+        page([
+          { ...past, id: "a", topicTitle: "Justice" },
+          { ...past, id: "b", topicTitle: "Duty" },
+        ]),
+      );
+    }
+    if (url.pathname.endsWith("/report")) {
+      reports.push(url.pathname);
+      return report();
+    }
+  });
+  return reports;
+}
+
+test.each(["teacher", "student"] as const)(
+  "#435: the %s sees progress for the finished current activity only",
+  async (role) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let response: unknown = { status: "pending" };
+    const reports = mountClassroomProgress(role, () => Response.json(response));
+    expect(await screen.findByText("Duty")).toBeTruthy();
+    expect((await screen.findByRole("progressbar", { name: "0% generated" })).getAttribute("aria-valuenow")).toBe("0");
+    expect(screen.getByText("Generating the report — check back in a moment…")).toBeTruthy();
+    response = { status: "generating", progress: 64, startedAt: timestamp };
+    await advanceReportTimer(4_000);
+    const bar = await screen.findByRole("progressbar", { name: "64% generated" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("64");
+    expect(bar.closest('[aria-live="polite"]')).toBeTruthy();
+    response = { status: "failed", error: { code: "generation_failed" } };
+    await advanceReportTimer(4_000);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    expect(screen.getByRole("button", { name: "View report" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Regenerate report" })).toBeNull();
+    await advanceReportTimer(20_000);
+    expect(reports).toEqual(Array(3).fill("/api/activities/act-now/report"));
+  },
+);
+
+test.each([
+  [403, "forbidden"],
+  [404, "not_found"],
+] as const)("#435: a %i removes stale progress and stops polling for the student", async (status, code) => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let available = true;
+  const reports = mountClassroomProgress("student", () =>
+    available
+      ? Response.json({ status: "generating", progress: 25, startedAt: timestamp })
+      : Response.json({ code }, { status }),
+  );
+  expect(await screen.findByRole("progressbar", { name: "25% generated" })).toBeTruthy();
+  available = false;
+  await advanceReportTimer(4_000);
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  await advanceReportTimer(20_000);
+  expect(reports).toHaveLength(2);
+  expect(screen.queryByText("25% generated")).toBeNull();
+});
+
+test.each(["ready", "partial"] as const)(
+  "#435: a %s student report ends progress polling even while its translation is pending",
+  async (status) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let done = false;
+    const reports = mountClassroomProgress("student", () =>
+      Response.json(
+        done
+          ? {
+              status,
+              ...(status === "partial" ? { missing: ["class_report"] } : {}),
+              report: {
+                role: "student",
+                topicTitle: "Trolley",
+                translationStatus: "pending",
+                participantName: "Private name",
+                pseudonym: "S1",
+                analysis: null,
+                indicators: null,
+                engagement: { visibility: "hidden" },
+                violations: [],
+                positions: [],
+              },
+            }
+          : { status: "generating", progress: 75, startedAt: timestamp },
+      ),
+    );
+    expect(await screen.findByRole("progressbar", { name: "75% generated" })).toBeTruthy();
+    done = true;
+    await advanceReportTimer(4_000);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    await advanceReportTimer(30_000);
+    expect(reports).toHaveLength(2);
+    expect(screen.queryByText("Private name")).toBeNull();
+  },
+);
+
+test("#435: the classroom does not request reports while its current activity is live", async () => {
+  const reports = mountClassroomProgress("student", () => Response.json({ status: "pending" }), true);
+  expect(await screen.findByText("Duty")).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(reports).toEqual([]);
+});
+
 test("#679: after an activity ends a student can reopen their dialogue from the classroom, a teacher cannot", async () => {
   const ended = {
     activityId: "act-now",

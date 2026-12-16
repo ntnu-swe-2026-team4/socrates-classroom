@@ -16,7 +16,13 @@ import {
 } from "lucide-react";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomActivitiesScopeOptions, classroomsOptions } from "@/api/queries";
+import {
+  classroomActivitiesOptions,
+  classroomActivitiesScopeOptions,
+  classroomsOptions,
+  liveActivityUnavailable,
+  reportOptions,
+} from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
@@ -28,7 +34,7 @@ import {
   useClassroomTopics,
 } from "@/components/ClassroomTopics";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ProgressBar, SectionTitle, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 
 const channels = {
@@ -374,6 +380,24 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
   );
 }
 
+function CurrentReportProgress({ activityId }: { activityId: string }) {
+  const { locale, t } = useI18n();
+  const report = useQuery({
+    ...reportOptions(activityId, apiLangOf(locale)),
+    enabled: ({ state }) =>
+      !liveActivityUnavailable(state.error) && state.data?.status !== "ready" && state.data?.status !== "partial",
+    retry: false,
+  });
+  if (report.isError || (report.data?.status !== "pending" && report.data?.status !== "generating")) return null;
+  const progress = report.data.status === "generating" ? report.data.progress : 0;
+  return (
+    <div aria-live="polite" className="mt-4 space-y-2">
+      <p className="text-sm text-ink-soft">{t("report_generating")}</p>
+      <ProgressBar value={progress} label={t("report_progress", { n: progress })} />
+    </div>
+  );
+}
+
 function CurrentTopic({ room }: { room: ClassroomSummary }) {
   const t = useT();
   const navigate = useNavigate();
@@ -390,6 +414,7 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
               {current.topicStatement}
             </p>
             <TopicTranslationNotice status={current.translationStatus} />
+            {current.status === "finished" && <CurrentReportProgress activityId={current.activityId} />}
             <div className="mt-6 flex flex-wrap gap-2">
               {teacher ? (
                 <>

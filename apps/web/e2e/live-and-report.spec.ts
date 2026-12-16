@@ -3,6 +3,7 @@ import { createClassroom, createTopic, finishActivity, startActivity, waitForRep
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
+import { goto } from "./utils/navigate";
 import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/server";
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
@@ -205,6 +206,53 @@ test("report page shows a generation progress bar while generating (#435)", asyn
   await teacher.page.reload();
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await closeSessions([teacher]);
+});
+
+test("classroom cards show report progress for teacher and student until completion (#435)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("card-progress"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "教室報告進度",
+    statement: "一個公平的決定需要哪些條件？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "每個人都要有表達意見的機會。");
+  await finishActivity(teacherApi, started.activityId);
+  await waitForReportReady(teacherApi, started.activityId);
+
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  const reportPath = `/api/activities/${started.activityId}/report`;
+  for (const { page } of [teacher, student]) {
+    await page.route(reportPath, (route) =>
+      route.fulfill({ json: { status: "generating", startedAt: new Date().toISOString(), progress: 64 } }),
+    );
+    await goto(page, `/classrooms/${classroom.classroomId}`);
+    const viewReport = page.getByRole("button", { name: uiText("classroom_view_report"), exact: true });
+    await expect(viewReport).toBeEnabled();
+    const bar = page.getByRole("progressbar");
+    await expect(bar).toHaveAccessibleName(uiText("report_progress", { n: 64 }));
+    await expect(bar).toHaveAttribute("aria-valuenow", "64");
+    await expect(page.getByText(uiText("report_generating"))).toBeVisible();
+    await page.unroute(reportPath);
+    const complete = await page.waitForResponse(reportPath);
+    expect(complete.ok()).toBe(true);
+    await expect(bar).toHaveCount(0);
+    await expect(viewReport).toBeEnabled();
+  }
+  await closeSessions([teacher, student]);
 });
 
 test("student report view renders after the teacher finishes (#638)", async ({ browser, request, teacherApi }) => {
