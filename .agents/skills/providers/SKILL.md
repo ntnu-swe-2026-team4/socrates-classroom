@@ -42,3 +42,5 @@ Gateway decides *which members / whose credential / whose ledger*; pi natively o
 - **Rotate Google/Facebook OAuth secrets**: see the `accounts` skill ([`../accounts/references/sso.md`](../accounts/references/sso.md)).
 - **New model that might not support tools**: check/extend `packages/gateway/src/tool-support.ts` — tool-less models fail *silently* (no conclusion, no violation reports, no report submission). The list is empirical (tested against real endpoints, 2026-12-04); a model page's schema is not evidence. BYOK model entries pointing at listed models get `422 byok_model_no_tools`; YAML platform members fail the config schema at gen time.
 - **Upstream failures are never new API error codes** (#221): everything reaching the API layer is `llm_unavailable` (REST 502 / WS error frame). Cooldown failure classification (credit/quota/rate_limit/general with magpie-style rest ladders) lives in `packages/gateway/src/gateway/failure-class.ts`.
+
+- **Violation classifier**: decode choices with `ViolationChoiceSchema` from `@socrates/contract`. Only `VIOLATION_TYPES` can produce a flag. The fallback for a missing or invalid model score is zero.

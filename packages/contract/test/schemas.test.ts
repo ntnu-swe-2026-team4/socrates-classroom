@@ -41,8 +41,28 @@ import {
   TeacherReportSchema,
   TeacherStudentEntrySchema,
   TtsInputSchema,
+  VIOLATION_TYPES,
+  ViolationChoiceSchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
+
+describe("ViolationChoiceSchema (#102)", () => {
+  it("uses the same choices as reports, including on_topic", () => {
+    for (const type of VIOLATION_TYPES) {
+      for (const probability of [0, 0.5, 1]) {
+        const choice = { type, probability };
+        expect(ViolationChoiceSchema.parse(choice)).toEqual(choice);
+      }
+    }
+    expect(ViolationChoiceSchema.safeParse({ type: "unlisted", probability: 1 }).success).toBe(false);
+  });
+
+  it("rejects invalid scores even for known labels", () => {
+    for (const probability of [-1, 1.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(ViolationChoiceSchema.safeParse({ type: "on_topic", probability }).success).toBe(false);
+    }
+  });
+});
 
 describe("withLifecycle", () => {
   const Schema = withLifecycle({ id: z.string() });
