@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogIn, RotateCcw } from "lucide-react";
-import { api } from "@/api";
+import { client } from "@/api";
 import { meOf } from "@/api/me";
 import { guestSoloOptions } from "@/api/queries";
 import { ChatLayout } from "@/components/ChatLayout";
@@ -22,7 +22,7 @@ function GuestTrialPage() {
   const queryClient = useQueryClient();
   const session = useQuery(guestSoloOptions);
   const restart = useMutation({
-    mutationFn: () => api.startGuestSolo({ fresh: true }),
+    mutationFn: () => client.solo.guest.start({ fresh: true }),
     onSuccess: (next) => {
       queryClient.setQueryData(guestSoloOptions.queryKey, next);
     },

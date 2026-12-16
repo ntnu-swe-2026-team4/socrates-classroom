@@ -2,17 +2,17 @@ import { useRef, useState } from "react";
 import { activityOptions, classroomsOptions, reportOptions, reportScopeOptions } from "@/api/queries";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  api,
-  type Engagement,
-  type EngagementVisibility,
-  type ReportPosition,
-  type ReportStatusResponse,
-  type StudentAnalysis,
-  type ViolationSlice,
+import type {
+  Engagement,
+  EngagementVisibility,
+  ReportPosition,
+  ReportStatusResponse,
+  StudentAnalysis,
+  ViolationSlice,
 } from "@/api";
 import { meOf } from "@/api/me";
-import { ApiError } from "@/api";
+import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
@@ -55,7 +55,7 @@ function ReportPage() {
   if (report.isError) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
-        <p>{report.error instanceof ApiError ? report.error.message : t("common_error")}</p>
+        <p>{apiErrorMessage(t, report.error)}</p>
         <button
           type="button"
           onClick={() => report.refetch()}
@@ -317,7 +317,7 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationKey: ["engagement-visibility", activityId],
-    mutationFn: (next: EngagementVisibility) => api.setEngagementVisibility(activityId, next),
+    mutationFn: (next: EngagementVisibility) => client.activity.setEngagementVisibility({ id: activityId, ...next }),
     onSuccess: (saved) =>
       queryClient.setQueriesData<ReportStatusResponse>(
         { queryKey: reportScopeOptions(activityId).queryKey },

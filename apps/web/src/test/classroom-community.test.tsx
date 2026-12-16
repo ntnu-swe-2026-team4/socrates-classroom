@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { must } from "./helpers";
+import { fetchMockOf, must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
 import { activityOptions, classroomActivitiesOptions } from "@/api/queries";
@@ -47,13 +47,14 @@ function mount(
   respond: (url: URL, init?: RequestInit) => Response | undefined,
   user: typeof student | null = student,
 ) {
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), "http://localhost");
-    if (url.pathname === "/api/me") return Response.json(user);
-    if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
-    if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
-    return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
-  });
+  const fetch = vi.fn(
+    fetchMockOf(async (url, init) => {
+      if (url.pathname === "/api/me") return Response.json(user);
+      if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
+      if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
+      return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -83,8 +84,8 @@ afterEach(() => {
 });
 
 test("#791: activity history caches each requested language separately", async () => {
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const lang = new Headers(init.headers).get("Accept-Language");
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const lang = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language");
     return Response.json(page([{ id: "past", topicTitle: lang === "es" ? "Justicia" : "Justice" }]));
   });
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -96,8 +97,8 @@ test("#791: activity history caches each requested language separately", async (
 
 test("#791: switching back to a pending language immediately checks for a completed title and statement", async () => {
   let ready = false;
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const es = new Headers(init.headers).get("Accept-Language") === "es";
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const es = new Headers(input instanceof Request ? input.headers : init?.headers).get("Accept-Language") === "es";
     const topic = es
       ? { title: "Justicia", statement: "¿Es justo?", translationStatus: "ready" }
       : ready
@@ -309,7 +310,8 @@ test("retries the same draft with the original idempotency key and reloads after
   mount("/classrooms/room?tab=board", (url, init) => {
     if (!url.pathname.endsWith("/posts")) return undefined;
     if (init?.method === "POST") {
-      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+      keys.push(typeof body === "object" && body !== null && "requestKey" in body ? String(body.requestKey) : null);
       if (keys.length === 1) return Response.json({ code: "internal_error" }, { status: 503 });
       const created = { ...post("My argument"), id: "created" };
       items = [created, ...items];
@@ -397,20 +399,22 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     axes: [],
   };
   let event: Record<string, unknown> | undefined;
-  const { fetch } = mount("/classrooms/room", (url, init) => {
+  let startBody: unknown;
+  mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
     if (url.pathname.endsWith("/topics")) return Response.json([topic]);
     if (url.pathname.endsWith("/calendar-events")) {
       if (init?.method === "POST") {
-        const input = JSON.parse(String(init.body));
+        const input = JSON.parse(typeof init.body === "string" ? init.body : "{}");
         event = { ...input, id: "event", classroomId: "room", activity: null, endsAt: null };
         return Response.json(event, { status: 201 });
       }
       return Response.json(page(event ? [event] : []));
     }
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
+      startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       event = { ...event, activity: { id: "activity", finishedAt: null } };
       return Response.json(
         { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
@@ -426,10 +430,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
   const dashboard = await screen.findByRole("link", { name: "Live dashboard" });
   expect(dashboard.getAttribute("href")).toBe("/t/live/activity");
-  const starts = fetch.mock.calls.filter(
-    ([url, init]) => String(url).endsWith("/activities") && init?.method === "POST",
-  );
-  expect(JSON.parse(String(must(starts[0], "start request")[1]?.body))).toMatchObject({
+  expect(startBody).toMatchObject({
     topicId: "ethics",
     calendarEventId: "event",
     mode: "live",
@@ -686,38 +687,42 @@ test.each([
   expect(screen.queryByText("25% generated")).toBeNull();
 });
 
-test("#435: a completed student report ends progress polling even while its translation is pending", async () => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  let done = false;
-  const reports = mountClassroomProgress("student", () =>
-    Response.json(
-      done
-        ? {
-            status: "ready",
-            report: {
-              role: "student",
-              topicTitle: "Trolley",
-              translationStatus: "pending",
-              participantName: "Private name",
-              pseudonym: "S1",
-              analysis: null,
-              indicators: null,
-              engagement: { visibility: "hidden" },
-              violations: [],
-              positions: [],
-            },
-          }
-        : { status: "generating", progress: 75, startedAt: timestamp },
-    ),
-  );
-  expect(await screen.findByRole("progressbar", { name: "75% generated" })).toBeTruthy();
-  done = true;
-  await advanceReportTimer(4_000);
-  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
-  await advanceReportTimer(30_000);
-  expect(reports).toHaveLength(2);
-  expect(screen.queryByText("Private name")).toBeNull();
-});
+test.each(["ready", "partial"] as const)(
+  "#435: a %s student report ends progress polling even while its translation is pending",
+  async (status) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let done = false;
+    const reports = mountClassroomProgress("student", () =>
+      Response.json(
+        done
+          ? {
+              status,
+              ...(status === "partial" ? { missing: ["class_report"] } : {}),
+              report: {
+                role: "student",
+                topicTitle: "Trolley",
+                translationStatus: "pending",
+                participantName: "Private name",
+                pseudonym: "S1",
+                analysis: null,
+                indicators: null,
+                engagement: { visibility: "hidden" },
+                violations: [],
+                positions: [],
+              },
+            }
+          : { status: "generating", progress: 75, startedAt: timestamp },
+      ),
+    );
+    expect(await screen.findByRole("progressbar", { name: "75% generated" })).toBeTruthy();
+    done = true;
+    await advanceReportTimer(4_000);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+    await advanceReportTimer(30_000);
+    expect(reports).toHaveLength(2);
+    expect(screen.queryByText("Private name")).toBeNull();
+  },
+);
 
 test("#435: the classroom does not request reports while its current activity is live", async () => {
   const reports = mountClassroomProgress("student", () => Response.json({ status: "pending" }), true);

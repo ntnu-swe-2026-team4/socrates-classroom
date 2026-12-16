@@ -7,10 +7,11 @@ import type { ClassroomSummary } from "@socrates/contract";
 
 import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
-import { api, ApiError } from "@/api";
+import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Field, FormDialog, Input, PageHeader, cn } from "@/components/ui";
+import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
 import {
@@ -62,7 +63,7 @@ function ClassroomsPage() {
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 
   const create = useMutation({
-    mutationFn: () => api.createClassroom(name.trim()),
+    mutationFn: () => client.classrooms.create({ name: name.trim() }),
     onSuccess: async (created) => {
       setName("");
       setCreating(false);
@@ -158,7 +159,7 @@ function ClassroomsPage() {
         </Field>
         {create.isError && (
           <p role="alert" className="text-[13px] text-flag">
-            {create.error instanceof ApiError ? create.error.message : t("common_error")}
+            {apiErrorMessage(t, create.error)}
           </p>
         )}
       </FormDialog>
@@ -175,9 +176,11 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       className="group flex flex-col overflow-hidden comic-lift rounded-3xl border border-line bg-card hover:border-ember-deep"
     >
       <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-5 pt-5 pb-4">
-        <h3 className="truncate font-serif text-[19px] leading-snug text-ink">{room.name}</h3>
+        <h3 className="truncate font-serif text-[19px] leading-snug text-ink">
+          <Truncate text={room.name} kind="title" />
+        </h3>
         <p className="mt-0.5 truncate text-[12.5px] text-ink-soft">
-          {room.role === "teacher" ? t("classroom_you_teach") : room.teacherName}
+          <Truncate text={room.role === "teacher" ? t("classroom_you_teach") : room.teacherName} kind="body" />
         </p>
       </div>
       <div className="flex flex-1 flex-col px-5 pt-3 pb-4">

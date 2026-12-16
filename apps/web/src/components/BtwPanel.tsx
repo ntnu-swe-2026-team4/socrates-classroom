@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { MessageCircleQuestionMark, PanelRight, RotateCcw, Send } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
-import { cn } from "@/components/ui";
+import { cn, Truncate } from "@/components/ui";
 import { useBtw } from "@/hooks/useBtw";
 import type { DialogueAgent } from "@/hooks/useDialogue";
 import { useT } from "@/i18n";
@@ -83,7 +83,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
             {t("btw_new_topic")}
           </button>
           <span className="min-w-0 flex-1 truncate text-right font-serif text-[15px] font-semibold text-ink">
-            {t("btw_panel")}
+            <Truncate text={t("btw_panel")} kind="title" />
           </span>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ember-wash text-ember">
             <MessageCircleQuestionMark size={16} strokeWidth={1.6} />

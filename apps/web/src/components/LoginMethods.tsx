@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
 import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
-import { Button, Card, cn, ConfirmDialog, Field, Input } from "@/components/ui";
+import { Button, Card, cn, ConfirmDialog, Field, Input, Truncate } from "@/components/ui";
 import { useFormatDate, useT, type MessageKey, type Translate } from "@/i18n";
 
 const RETURN_TO = "/settings?section=account";
@@ -18,10 +19,6 @@ const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
 export function providerLabel(t: Translate, provider: string): string {
   const known = OAUTH_PROVIDERS.find((entry) => entry === provider);
   return known === undefined ? provider : t(PROVIDER_LABELS[known]);
-}
-
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
 }
 
 export function LoginMethods() {
@@ -64,7 +61,7 @@ export function LoginMethods() {
     try {
       await action();
     } catch (caught) {
-      setError(errorText(caught, t("identity_err_generic")));
+      setError(apiErrorMessage(t, caught, "identity_err_generic"));
       if (caught instanceof ApiError && caught.code === "reauth_required") {
         await queryClient.invalidateQueries({ queryKey: identitiesOptions.queryKey });
       }
@@ -80,16 +77,16 @@ export function LoginMethods() {
 
   const reauthWithPassword = () =>
     run("reauth-password", async () => {
-      await api.reauthWithPassword(password);
+      await client.auth.reauthPassword({ password });
       setPassword("");
       await refresh();
     });
 
   const reauthWithProvider = (provider: OAuthProvider) =>
-    run(`reauth-${provider}`, () => redirectTo(() => api.startOAuthReauth(provider, RETURN_TO)));
+    run(`reauth-${provider}`, () => redirectTo(() => client.auth.reauthOauthStart({ provider, returnTo: RETURN_TO })));
 
   const startBind = (provider: OAuthProvider) =>
-    run(`bind-${provider}`, () => redirectTo(() => api.startIdentityBind(provider, RETURN_TO)));
+    run(`bind-${provider}`, () => redirectTo(() => client.me.identities.oauthStart({ provider, returnTo: RETURN_TO })));
 
   const submitBindEmail = () =>
     run("bind-email", async () => {
@@ -97,7 +94,7 @@ export function LoginMethods() {
         setError(t("identity_password_mismatch"));
         return;
       }
-      await api.bindEmail({ email: bindEmail.trim(), password: bindPassword });
+      await client.me.identities.bindEmail({ email: bindEmail.trim(), password: bindPassword });
       setBindEmail("");
       setBindPassword("");
       setBindConfirm("");
@@ -107,20 +104,20 @@ export function LoginMethods() {
   const submitUnbind = () =>
     run("unbind", async () => {
       if (confirmUnbind === null) return;
-      await api.unbindIdentity(confirmUnbind);
+      await client.me.identities.unbind({ method: confirmUnbind });
       setConfirmUnbind(null);
       await refresh();
     });
 
   const resendVerification = () =>
     run("resend", async () => {
-      await api.resendEmailVerification();
+      await client.auth.emailVerifyResend();
       setResent(true);
     });
 
   const submitChangeEmail = () =>
     run("change-email", async () => {
-      await api.requestEmailChange({ email: changeEmail.trim() });
+      await client.me.emailChange({ email: changeEmail.trim() });
       setChangeEmail("");
       setChangeOpen(false);
       setChangeRequested(true);
@@ -129,7 +126,7 @@ export function LoginMethods() {
 
   const cancelPendingEmail = () =>
     run("cancel-email", async () => {
-      await api.cancelEmailChange({});
+      await client.me.emailChangeCancel({});
       setChangeRequested(false);
       await refresh();
     });
@@ -148,7 +145,7 @@ export function LoginMethods() {
         <p className="text-[13px] text-ink-faint">{t("identity_loading")}</p>
       ) : identities.isError ? (
         <p role="alert" className="text-[13px] text-flag">
-          {errorText(identities.error, t("identity_err_generic"))}
+          {apiErrorMessage(t, identities.error, "identity_err_generic")}
         </p>
       ) : (
         <>
@@ -298,7 +295,7 @@ export function LoginMethods() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[13.5px] font-semibold text-ink">{t("identity_email")}</span>
                 <span className="truncate text-[12.5px] text-ink-soft">
-                  {email ? email.email : t("identity_not_linked")}
+                  <Truncate text={email ? email.email : t("identity_not_linked")} kind="body" />
                 </span>
               </div>
               {email && (
@@ -359,9 +356,14 @@ export function LoginMethods() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[13.5px] font-semibold text-ink">{t(PROVIDER_LABELS[provider])}</span>
                     <span className="truncate text-[12.5px] text-ink-soft">
-                      {identity
-                        ? (identity.email ?? t("identity_linked_at", { date: formatDate(identity.linkedAt) }))
-                        : t("identity_not_linked")}
+                      <Truncate
+                        text={
+                          identity
+                            ? (identity.email ?? t("identity_linked_at", { date: formatDate(identity.linkedAt) }))
+                            : t("identity_not_linked")
+                        }
+                        kind="body"
+                      />
                     </span>
                   </div>
                   {identity ? (

@@ -1,6 +1,5 @@
 import type { R2Bucket } from "@cloudflare/workers-types";
-import type { MailPath, RateLimitEnv, RequestVars, SessionEnv } from "@socrates/lib";
-import type { Context } from "hono";
+import type { MailPath, SessionEnv } from "@socrates/lib";
 
 export interface IdentityEnv extends SessionEnv, MailPath {
   AVATARS: R2Bucket;
@@ -11,9 +10,3 @@ export interface IdentityEnv extends SessionEnv, MailPath {
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
 }
-
-export interface AppEnv extends RequestVars {
-  Bindings: IdentityEnv & RateLimitEnv["Bindings"];
-}
-
-export type Ctx = Context<AppEnv>;

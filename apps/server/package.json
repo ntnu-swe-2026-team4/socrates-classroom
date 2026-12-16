@@ -7,18 +7,20 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "gen-config": "node scripts/gen-config.mjs",
-    "build:types": "rm -rf dist/types && tsc -p tsconfig.types.json",
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "@orpc/client": "^1.17.3",
+    "@orpc/contract": "^1.17.3",
+    "@orpc/openapi": "^1.17.3",
+    "@orpc/server": "^1.17.3",
     "@socrates/auth": "workspace:*",
     "@socrates/classroom": "workspace:*",
     "@socrates/contract": "workspace:*",
     "@socrates/dialogue": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
-    "agents": "catalog:",
-    "hono": "catalog:"
+    "agents": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-beta.v.9",
@@ -28,7 +30,6 @@
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
     "@earendil-works/pi-schema": "catalog:",
-    "@hono/zod-validator": "catalog:",
     "@socrates/agent": "workspace:*",
     "cf": "1.0.0-beta.26",
     "typescript": "catalog:",

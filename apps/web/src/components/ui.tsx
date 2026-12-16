@@ -1,5 +1,5 @@
 import type React from "react";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
+import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
 
 export function cn(...inputs: Parameters<typeof clsx>) {
   return twMerge(clsx(inputs));
@@ -31,6 +32,28 @@ export const buttonStyles = cva(
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
+
+export function Truncate({ text, kind, className }: { text: string; kind: EllipsisKind; className?: string }) {
+  const [fitted, setFitted] = useState<string | null>(null);
+  const attach = useCallback(
+    (host: HTMLSpanElement | null) => {
+      const full = host?.firstElementChild;
+      if (!host || !(full instanceof HTMLElement)) return;
+      return observeEllipsis(host, full, text, kind, setFitted);
+    },
+    [text, kind],
+  );
+  return (
+    <span ref={attach} title={fitted === null ? undefined : text} className={cn("relative block truncate", className)}>
+      <span className={fitted === null ? undefined : "opacity-0"}>{text}</span>
+      {fitted !== null && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 truncate select-none">
+          {fitted}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export const POPUP_SURFACE = "ht-theme shadow-[3px_3px_0_var(--color-ht-shade)]";
 
@@ -179,7 +202,7 @@ export function Wordmark({ sub }: { sub?: boolean }) {
   const { t } = useI18n();
   return (
     <span className="font-serif leading-none">
-      <span className="text-lg font-semibold tracking-wide text-ink">{t("app_name")}</span>
+      <span className="text-lg font-semibold tracking-wide text-ink">{t("brand_name")}</span>
       {sub && <span className="ml-2 hidden text-[12.5px] text-ink-faint sm:inline">{t("app_sub")}</span>}
     </span>
   );

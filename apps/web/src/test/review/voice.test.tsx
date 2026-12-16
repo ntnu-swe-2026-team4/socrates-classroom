@@ -4,7 +4,7 @@ import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { fakeStream } from "../helpers";
 
 const calls = vi.hoisted(() => ({ stt: vi.fn<(audio: Blob) => Promise<string>>() }));
-vi.mock("@/api", () => ({ api: { stt: calls.stt } }));
+vi.mock("@/api/voice", () => ({ stt: calls.stt, tts: vi.fn(async () => undefined) }));
 vi.mock("@/lib/vadSegmenter", () => ({
   createVadSegmenter: () => Promise.reject(new Error("voice activity detection is not available in jsdom")),
 }));

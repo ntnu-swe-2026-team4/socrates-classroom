@@ -5,10 +5,27 @@ import BTW_RAW from "../src/prompts/btw.md?raw";
 import { lookupInput, violationToolReply } from "../src/prompts/assemble";
 import { DIALOGUE_PROFILES } from "../src/profiles";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
+import { MODE_ROOTS, MODE_SKILLS } from "../src/extensions/socrates-mode/modes";
 import { EMOTION_QUESTION } from "../src/extensions/avatar/index";
 import { VIOLATION_QUESTIONS } from "../src/extensions/judgment/classify";
 
 const LANGS = ["zh", "en", "es"] as const;
+
+describe("socrates mode stack (#717): the prompt assets are pinned byte-for-byte", () => {
+  for (const lang of LANGS) {
+    it(`mode-stack root prompt in ${lang}`, () => {
+      expect(MODE_ROOTS[lang]).toMatchSnapshot();
+    });
+  }
+
+  for (const mode of Object.keys(MODE_SKILLS) as Array<keyof typeof MODE_SKILLS>) {
+    for (const lang of LANGS) {
+      it(`${mode} skill in ${lang}`, () => {
+        expect(MODE_SKILLS[mode][lang]).toMatchSnapshot();
+      });
+    }
+  }
+});
 
 describe("prompts (#161): what the report models receive is pinned", () => {
   for (const lang of LANGS) {

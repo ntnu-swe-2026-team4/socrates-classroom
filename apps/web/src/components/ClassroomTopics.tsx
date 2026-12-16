@@ -9,9 +9,9 @@ import {
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ActivityMode, ActivityStarted, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
-import { ApiError, api } from "@/api";
+import { ApiError, client } from "@/api";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
-import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
 
@@ -136,12 +136,13 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   const sourceLang = customSourceLang ?? language;
   const axesLang = source === "custom" ? (customAxesLang ?? sourceLang) : (generatedAxesLang ?? language);
   const setAxesLang = source === "custom" ? setCustomAxesLang : setGeneratedAxesLang;
-  const generated = useMutation({ mutationFn: () => api.generateTopics(direction) });
+  const generated = useMutation({ mutationFn: () => client.topics.generate({ direction }) });
   const candidate = generated.data?.find(({ id }) => id === candidateId);
   const create = useMutation({
     mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) => {
       const topicAxes = policy === "ai" ? [] : axesOf(axes);
-      return api.createClassroomTopic(classroomId, {
+      return client.classrooms.createTopic({
+        id: classroomId,
         ...input,
         axes: topicAxes,
         ...(topicAxes.length > 0 ? { axesLang } : {}),
@@ -289,7 +290,7 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   const others = (rooms.data ?? []).filter((room) => room.role === "teacher" && room.id !== classroomId);
   const otherTopics = useQuery(classroomTopicsOptions(sourceClassroom || null, lang));
   const copy = useMutation({
-    mutationFn: (topicId: string) => api.copyTopic(topicId, classroomId),
+    mutationFn: (topicId: string) => client.topics.copy({ id: topicId, classroomId }),
     onSuccess: async () => {
       await invalidateTopics(queryClient, classroomId);
     },
@@ -308,7 +309,9 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
               {(system.data ?? []).map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <p className="truncate font-serif text-[14px] text-ink">
+                      <Truncate text={topic.title} kind="title" />
+                    </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
@@ -341,7 +344,9 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
               {otherTopics.data?.map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[14px] text-ink">{topic.title}</p>
+                    <p className="truncate font-serif text-[14px] text-ink">
+                      <Truncate text={topic.title} kind="title" />
+                    </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
                   <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
@@ -399,15 +404,15 @@ export function StartActivity({
     mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) => {
       const edited = axesOf(axes);
       const topicAxes = teacherAxes && JSON.stringify(edited) !== JSON.stringify(sourceAxes) ? edited : undefined;
-      return api.startActivity(
-        classroomId,
-        input.topicId,
-        input.mode,
-        input.reportAxes,
+      return client.classrooms.startActivity({
+        id: classroomId,
+        topicId: input.topicId,
+        mode: input.mode,
+        reportAxes: input.reportAxes,
         topicAxes,
-        scheduled?.id,
-        topicAxes ? axesLang : undefined,
-      );
+        ...(scheduled?.id && { calendarEventId: scheduled.id }),
+        ...(topicAxes ? { axesLang } : {}),
+      });
     },
     onSuccess: async (started) => {
       setPicked(null);
@@ -417,7 +422,7 @@ export function StartActivity({
         queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
         invalidateTopics(queryClient, classroomId),
       ]);
-      onStarted(started);
+      onStarted(started.body);
     },
     onError: async (error) => {
       if (isAxesPolicyError(error)) await config.refetch();

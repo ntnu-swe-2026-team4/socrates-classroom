@@ -11,7 +11,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
 import { ACTIVITY_SLOT_MAX } from "@socrates/contract";
-import { ApiError, api } from "@/api";
+import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
 import {
   Button,
@@ -25,6 +25,7 @@ import {
   SectionTitle,
   Spinner,
   cn,
+  Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveBoard } from "@/components/LiveBoard";
@@ -60,7 +61,7 @@ function LivePage() {
   const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
-    mutationFn: () => api.finishActivity(id),
+    mutationFn: () => client.activity.finish({ id }),
   });
 
   async function finishAndReport() {
@@ -199,7 +200,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
   const [badInput, setBadInput] = useState(false);
   const slots = useQuery(activitySlotsOptions(activityId));
   const create = useMutation({
-    mutationFn: (n: number) => api.createActivitySlots(activityId, n),
+    mutationFn: (n: number) => client.activity.createSlots({ id: activityId, count: n }),
     onSuccess: (data) => {
       queryClient.setQueryData(activitySlotsOptions(activityId).queryKey, data);
       setCountInput("1");
@@ -235,9 +236,16 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
-                    {slot.concludedAt ? `${t("live_status_concluded")} · ` : ""}
-                    {slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance")}
-                    {slot.lastUtterance ? ` · ${slot.lastUtterance}` : ""}
+                    <Truncate
+                      text={[
+                        slot.concludedAt ? t("live_status_concluded") : null,
+                        slot.rounds > 0 ? t("live_slot_rounds", { n: slot.rounds }) : t("live_slot_no_utterance"),
+                        slot.lastUtterance,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      kind="body"
+                    />
                   </span>
                 </span>
                 <Link

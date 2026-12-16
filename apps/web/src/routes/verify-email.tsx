@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { identitiesOptions } from "@/api/queries";
 import { Button, buttonStyles } from "@/components/ui";
@@ -48,10 +48,10 @@ function VerifyEmailPage() {
     if (!mode || !token || state === "busy") return;
     setState("busy");
     try {
-      if (mode === "change") await api.verifyEmailChange(token);
-      else if (mode === "cancel") await api.cancelEmailChange({ token });
+      if (mode === "change") await client.auth.emailChangeVerify({ token });
+      else if (mode === "cancel") await client.me.emailChangeCancel({ token });
       else {
-        await api.verifyEmail(token);
+        await client.auth.emailVerify({ token });
         await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
         await queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey });
       }
