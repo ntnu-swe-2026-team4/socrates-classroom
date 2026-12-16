@@ -5,7 +5,7 @@ import { subscribeToClassroom } from "@/api/classroom-events";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { setLocale } from "@/i18n";
 import { dayKey, eventsByDay, monthDays } from "@/lib/calendar";
-import { must } from "./helpers";
+import { fetchMockOf, fetchUrl, must } from "./helpers";
 
 afterEach(() => {
   cleanup();
@@ -79,7 +79,11 @@ test("an event crossing midnight appears only on the local days it overlaps", ()
   expect(days.has("2026-12-02")).toBe(false);
 });
 
-function calendarServer(initial: string[] = []) {
+function calendarServer(
+  initial: string[] = [],
+  created: Array<Record<string, unknown>> = [],
+  patched: Array<Record<string, unknown>> = [],
+) {
   const makeEvent = (title: string, id: string, startsAt = new Date().toISOString()) => ({
     id,
     title,
@@ -93,36 +97,39 @@ function calendarServer(initial: string[] = []) {
     updatedAt: startsAt,
   });
   let events = initial.map((title, i) => makeEvent(title, String(i)));
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), "http://localhost");
-    const path = "/api/classrooms/room/calendar-events";
-    if (url.pathname === path && init?.method === "POST") {
-      const body = JSON.parse(String(init.body));
-      const event = { ...makeEvent(body.title, "created", body.startsAt), note: body.note };
-      events.push(event);
-      return Response.json(event, { status: 201 });
-    }
-    if (url.pathname === `${path}/0` && init?.method === "PATCH") {
-      const body = JSON.parse(String(init.body));
-      const [previous, ...remaining] = events;
-      const event = { ...previous, ...body };
-      events = [event, ...remaining];
-      return Response.json(event);
-    }
-    if (url.pathname.startsWith(`${path}/`) && init?.method === "DELETE") {
-      events = events.filter((event) => event.id !== url.pathname.slice(path.length + 1));
-      return new Response(null, { status: 204 });
-    }
-    if (url.pathname === path && init?.method === "GET") {
-      const from = url.searchParams.get("from") ?? "";
-      const to = url.searchParams.get("to") ?? "";
-      const items = events.filter((event) => from <= event.startsAt && event.startsAt < to);
-      return url.searchParams.get("cursor") === "second"
-        ? Response.json({ items: items.slice(1), nextCursor: null })
-        : Response.json({ items: items.slice(0, 1), nextCursor: items.length > 1 ? "second" : null });
-    }
-    return new Response(null, { status: 404 });
-  });
+  const fetch = vi.fn(
+    fetchMockOf(async (url, init) => {
+      const path = "/api/classrooms/room/calendar-events";
+      if (url.pathname === path && init.method === "POST") {
+        const body = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+        created.push(body);
+        const event = { ...makeEvent(body.title, "created", body.startsAt), note: body.note };
+        events.push(event);
+        return Response.json(event, { status: 201 });
+      }
+      if (url.pathname === `${path}/0` && init.method === "PATCH") {
+        const body = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+        patched.push(body);
+        const [previous, ...remaining] = events;
+        const event = { ...previous, ...body };
+        events = [event, ...remaining];
+        return Response.json(event);
+      }
+      if (url.pathname.startsWith(`${path}/`) && init.method === "DELETE") {
+        events = events.filter((event) => event.id !== url.pathname.slice(path.length + 1));
+        return new Response(null, { status: 204 });
+      }
+      if (url.pathname === path && init.method === "GET") {
+        const from = url.searchParams.get("from") ?? "";
+        const to = url.searchParams.get("to") ?? "";
+        const items = events.filter((event) => from <= event.startsAt && event.startsAt < to);
+        return url.searchParams.get("cursor") === "second"
+          ? Response.json({ items: items.slice(1), nextCursor: null })
+          : Response.json({ items: items.slice(0, 1), nextCursor: items.length > 1 ? "second" : null });
+      }
+      return new Response(null, { status: 404 });
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
@@ -142,7 +149,8 @@ test("switching month keeps the grid on screen while the next month loads", asyn
 });
 
 test("a teacher creates an API event in another month", async () => {
-  const fetch = calendarServer();
+  const created: Array<Record<string, unknown>> = [];
+  calendarServer([], created);
   const today = new Date();
   const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 3);
   mount(true);
@@ -152,9 +160,12 @@ test("a teacher creates an API event in another month", async () => {
   fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:30" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await screen.findAllByText("Essay due");
-  const request = fetch.mock.calls.find(([, init]) => init?.method === "POST");
   const startsAt = new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 3, 14, 30).toISOString();
-  expect(JSON.parse(String(request?.[1]?.body))).toEqual({ title: "Essay due", startsAt, note: "" });
+  expect(must(created.at(-1), "create call")).toEqual({
+    title: "Essay due",
+    startsAt,
+    note: "",
+  });
 });
 
 test("a teacher deletes a shared event after confirming", async () => {
@@ -163,9 +174,7 @@ test("a teacher deletes a shared event after confirming", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Delete · Field trip/ }));
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(screen.queryByText("Field trip")).toBeNull());
-  expect(
-    fetch.mock.calls.some(([path, init]) => String(path).endsWith("/calendar-events/0") && init?.method === "DELETE"),
-  ).toBe(true);
+  expect(fetch.mock.calls.some(([path]) => fetchUrl(path).endsWith("/calendar-events/0"))).toBe(true);
 });
 
 test("a student sees every page for the current local month", async () => {
@@ -174,7 +183,7 @@ test("a student sees every page for the current local month", async () => {
   await screen.findAllByText("Field trip");
   await screen.findAllByText("Essay due");
   const today = new Date();
-  const queries = fetch.mock.calls.map(([input]) => new URL(String(input), "http://localhost").searchParams);
+  const queries = fetch.mock.calls.map(([input]) => new URL(fetchUrl(input), "http://localhost").searchParams);
   expect(queries.map((query) => query.get("cursor"))).toEqual([null, "second"]);
   for (const query of queries) {
     expect(query.get("from")).toBe(new Date(today.getFullYear(), today.getMonth(), 1).toISOString());
@@ -243,14 +252,14 @@ test("week view fetches seven local days starting Monday", async () => {
   const followingMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
   const [weeklyRequest] = fetch.mock.calls.slice(-1);
   if (weeklyRequest === undefined) throw new Error("weekly fetch missing");
-  const query = new URL(String(weeklyRequest[0]), "http://localhost").searchParams;
+  const query = new URL(fetchUrl(must(weeklyRequest, "weekly request")[0]), "http://localhost").searchParams;
   expect(query.get("from")).toBe(monday.toISOString());
   expect(query.get("to")).toBe(followingMonday.toISOString());
   fireEvent.click(screen.getByRole("button", { name: "Next week" }));
   await waitFor(() => {
     const [request] = fetch.mock.calls.slice(-1);
     if (request === undefined) throw new Error("next week fetch missing");
-    expect(new URL(String(request[0]), "http://localhost").searchParams.get("from")).toBe(
+    expect(new URL(fetchUrl(request[0]), "http://localhost").searchParams.get("from")).toBe(
       followingMonday.toISOString(),
     );
   });
@@ -258,13 +267,14 @@ test("week view fetches seven local days starting Monday", async () => {
 });
 
 test("editing an event patches only fields the teacher changed", async () => {
-  const fetch = calendarServer(["Class trip"]);
+  const patched: Array<Record<string, unknown>> = [];
+  calendarServer(["Class trip"], [], patched);
+
   mount(true);
   fireEvent.click(await screen.findByRole("button", { name: /Edit · Class trip/ }));
   expect(screen.getByLabelText<HTMLInputElement>("Event title").value).toBe("Class trip");
   fireEvent.change(screen.getByLabelText("Event title"), { target: { value: "Museum trip" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await screen.findAllByText("Museum trip");
-  const request = fetch.mock.calls.find(([, init]) => init?.method === "PATCH");
-  expect(JSON.parse(String(request?.[1]?.body))).toEqual({ title: "Museum trip" });
+  expect(must(patched.at(-1), "patch call")).toEqual({ title: "Museum trip" });
 });

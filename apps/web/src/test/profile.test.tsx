@@ -1,7 +1,8 @@
+import { fetchInit, fetchPath } from "./helpers";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { api } from "@/api";
+import { client } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
@@ -45,12 +46,20 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://localhost").pathname;
-      if (path === "/api/me/profile" && (!init || init.method === undefined || init.method === "GET")) {
+      const path = fetchPath(input);
+      const resolved = await fetchInit(input, init);
+      if (path === "/api/me/profile" && resolved.method === "GET") {
         return Response.json(server);
       }
-      if (path === "/api/me" && init?.method === "PATCH") {
-        const body: { name?: string; avatar?: string | null } = JSON.parse(String(init.body));
+      if (path === "/api/me" && resolved.method === "PATCH") {
+        const body: { name?: string; avatar?: string | null } = {};
+        const record: unknown = resolved.json;
+        if (typeof record === "object" && record !== null) {
+          const name = Reflect.get(record, "name");
+          if (typeof name === "string") body.name = name;
+          const avatar: unknown = Reflect.get(record, "avatar");
+          if (typeof avatar === "string" || avatar === null) body.avatar = avatar;
+        }
         server = { ...server, name: body.name ?? server.name, avatar: body.avatar ?? server.avatar };
         return Response.json(server);
       }
@@ -137,20 +146,25 @@ test("crop windows are centred by default and follow the focus point when zoomed
 test("uploading an avatar sends the image bytes in the request body", async () => {
   const sent: { path: string; method?: string; body?: BodyInit | null; type: string | null }[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    sent.push({
-      path: new URL(String(input), "http://localhost").pathname,
-      method: init?.method,
-      body: init?.body,
-      type: new Headers(init?.headers).get("Content-Type"),
-    });
-    return Response.json({ ...server, avatar: "image:0123456789abcdef" });
+    const path = fetchPath(input);
+    if (path === "/api/me/avatar") {
+      const raw = input instanceof Request ? await input.arrayBuffer() : (init?.body ?? new ArrayBuffer(0));
+      const type =
+        input instanceof Request ? input.headers.get("Content-Type") : new Headers(init?.headers).get("Content-Type");
+      sent.push({ path, method: "POST", body: raw, type });
+      return Response.json({ ...server, avatar: "image:0123456789abcdef" });
+    }
+    throw new Error(`Unexpected request: ${path}`);
   });
   const image = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0xff, 0xd9])], { type: "image/jpeg" });
 
-  const profile = await api.uploadAvatar(image);
+  const profile = await client.me.avatar.upload(new File([image], "avatar.jpg", { type: "image/jpeg" }));
 
   expect(profile.avatar).toBe("image:0123456789abcdef");
-  expect(sent).toEqual([{ path: "/api/me/avatar", method: "POST", body: image, type: "image/jpeg" }]);
+  expect(sent[0]).toMatchObject({ path: "/api/me/avatar", method: "POST", type: "image/jpeg" });
+  const raw = sent[0]?.body;
+  if (!(raw instanceof ArrayBuffer)) throw new Error("avatar bytes missing");
+  expect(new Uint8Array(raw).slice(0, 2)).toEqual(new Uint8Array([0xff, 0xd8]));
 });
 
 test("an uploaded avatar is read from the address the server serves it at", () => {

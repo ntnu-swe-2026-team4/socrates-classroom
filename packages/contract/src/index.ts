@@ -17,42 +17,21 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export const LANGUAGES = [
-  { lang: "zh", locale: "zh-TW", label: "繁體中文", short: "中", promptName: "Traditional Chinese (繁體中文)" },
-  { lang: "en", locale: "en", label: "English", short: "EN", promptName: "English" },
-  { lang: "es", locale: "es", label: "Español", short: "ES", promptName: "Spanish (Español)" },
-  { lang: "ja", locale: "ja", label: "日本語", short: "JA", promptName: "Japanese (日本語)" },
-] as const;
-
-export type Lang = (typeof LANGUAGES)[number]["lang"];
-export type Locale = (typeof LANGUAGES)[number]["locale"];
-export const LANG_CODES = LANGUAGES.map((language) => language.lang);
-export const LangSchema = z.enum(LANG_CODES);
-export const LANG_NAMES = Object.fromEntries(LANGUAGES.map(({ lang, promptName }) => [lang, promptName])) as Record<
-  Lang,
-  string
->;
-export function coerceLang(value: unknown): Lang {
-  const parsed = LangSchema.safeParse(value);
-  return parsed.success ? parsed.data : LANGUAGES[0].lang;
-}
-export const LOCALES = LANGUAGES.map((language) => language.locale);
-export const LANG_OF_LOCALE = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [locale, lang])) as Record<
-  Locale,
-  Lang
->;
-export const LOCALE_OF_LANG = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [lang, locale])) as Record<
-  Lang,
-  Locale
->;
-
-export const UserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  isAdmin: z.boolean(),
-  emailVerified: z.boolean(),
-});
-export type User = z.infer<typeof UserSchema>;
+import { LangSchema, UserSchema } from "./orpc/contract-base";
+import type { ErrorCode } from "./orpc/contract-base";
+export {
+  coerceLang,
+  ERROR_CODES,
+  LANG_CODES,
+  LANG_NAMES,
+  LANGUAGES,
+  LangSchema,
+  LOCALES,
+  LANG_OF_LOCALE,
+  LOCALE_OF_LANG,
+  UserSchema,
+} from "./orpc/contract-base";
+export type { ErrorCode, Lang, Locale, User } from "./orpc/contract-base";
 
 export const OAUTH_PROVIDERS = ["google", "facebook"] as const;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
@@ -375,6 +354,7 @@ export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
 
 export const LoginInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
 export const DevLoginInputSchema = z.object({ email: emailField });
+export type DevLoginInput = z.infer<typeof DevLoginInputSchema>;
 export const RegisterInputSchema = z.object({
   code: z.string().min(4).max(32),
   email: emailField,
@@ -1031,6 +1011,11 @@ export const AdminActionSchema = z.object({
 });
 export type AdminAction = z.infer<typeof AdminActionSchema>;
 
+export const AdminActionPageSchema = z.object({
+  items: z.array(AdminActionSchema),
+  nextCursor: z.number().int().nullable(),
+});
+
 export const AdminActionsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.coerce.number().int().min(0).optional(),
@@ -1047,50 +1032,6 @@ export const ViolationChoiceSchema = z.object({
 export const SttResultSchema = z.object({ text: z.string() });
 export type SttResult = z.infer<typeof SttResultSchema>;
 
-export const ERROR_CODES = [
-  "unauthorized",
-  "forbidden",
-  "not_found",
-  "conflict",
-  "validation",
-  "rate_limited",
-  "internal_error",
-  "join_code_invalid",
-  "invite_invalid",
-  "invite_revoked",
-  "invite_expired",
-  "tos_required",
-  "name_taken",
-  "account_disabled",
-  "activity_finished",
-  "llm_unavailable",
-  "byok_provider_invalid",
-  "byok_model_no_tools",
-  "oauth_unavailable",
-  "oauth_state_invalid",
-  "oauth_email_unverified",
-  "oauth_failed",
-  "email_taken",
-  "email_unverified",
-  "reset_token_invalid",
-  "verify_token_invalid",
-  "email_not_set",
-  "topic_axes_required",
-  "report_axes_not_allowed",
-  "reauth_required",
-  "invalid_credentials",
-  "password_not_set",
-  "identity_taken",
-  "provider_already_linked",
-  "email_already_linked",
-  "identity_not_found",
-  "last_login_method",
-  "last_verified_method",
-  "reauth_identity_mismatch",
-  "cancel_token_invalid",
-] as const;
-export type ErrorCode = (typeof ERROR_CODES)[number];
-
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -1103,6 +1044,8 @@ export class ApiError extends Error {
 
 export * from "./reports";
 export * from "./conclusion";
+export type { RateLimitPolicy } from "./orpc/contract-base";
+export { noLimit, perIp, perUser } from "./orpc/contract-base";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,
@@ -1166,4 +1109,14 @@ export {
   type ClassroomEventResource,
   type ClassroomInviteScope,
   type CalendarEvent,
+  type CalendarEventCreateInput,
+  type CalendarEventUpdateInput,
+} from "./community";
+export {
+  ClassroomInviteCreatedSchema,
+  ClassroomInviteMetadataPageSchema,
+  ClassroomInviteMetadataSchema,
+  MembersPageSchema,
+  RosterMemberSchema,
+  stringCursorPage,
 } from "./community";

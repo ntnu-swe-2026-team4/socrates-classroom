@@ -1,5 +1,10 @@
 {
-  "plugins": ["./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit", "./plugins/no-comments.ts"],
+  "plugins": [
+    "./node_modules/biome-plugin-tanstack-query/rules/recommended-strict.grit",
+    "./plugins/no-comments.ts",
+    "./plugins/no-scattered-rate-limit-enforcers.grit",
+    "./plugins/no-use-effect.grit"
+  ],
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
@@ -23,8 +28,8 @@
       "!.playwright-cli",
       "!apps/web/src/paraglide",
       "!apps/web/project.inlang/cache",
-      "!packages/classroom/src/prompts/*.md",
-      "!packages/dialogue/src/prompts/*.md"
+      "!packages/classroom/src/prompts/**/*.md",
+      "!packages/dialogue/src/prompts/**/*.md"
     ]
   },
   "formatter": {
@@ -59,7 +64,18 @@
         "noUnusedImports": "error"
       },
       "style": {
-        "noNonNullAssertion": "error"
+        "noNonNullAssertion": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@socrates/lib/http": {
+                "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
+              }
+            }
+          }
+        }
       },
       "complexity": {
         "noVoid": "off"
@@ -101,6 +117,10 @@
                   },
                   "rehype-raw": {
                     "message": "react-markdown only — raw HTML in markdown is a stated boundary (AGENTS.md)"
+                  },
+                  "@socrates/lib/http": {
+                    "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                    "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
                   }
                 },
                 "patterns": [
@@ -128,7 +148,7 @@
                       "**/packages/classroom/**",
                       "**/packages/dialogue/**"
                     ],
-                    "message": "the frontend contract channel is @socrates/contract and @server/* (dist/types) only — never import backend packages or server source (R6)"
+                    "message": "the frontend contract channel is @socrates/contract only — never import backend packages or server source (R6)"
                   }
                 ]
               }
@@ -145,6 +165,12 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "@socrates/lib/http": {
+                    "importNames": ["enforceIpLimitByHeader", "enforceUserLimitById"],
+                    "message": "import the RestMeta builders (perIp/perUser/noLimit) from @socrates/contract instead and declare the policy on the procedure; enforceRestRateLimit in packages/lib/src/http.ts applies it"
+                  }
+                },
                 "patterns": [
                   {
                     "group": ["../../../**", "**/packages/**", "**/apps/**"],
@@ -180,21 +206,36 @@
     {
       "includes": [
         "packages/contract/specs/gen-specs.ts",
-        "packages/contract/src/index.ts",
         "packages/contract/test/arbitraries.ts",
         "packages/contract/test/stored-property.test.ts",
         "packages/contract/test/ws-property.test.ts",
         "packages/contract/test/http-property.test.ts",
+        "packages/contract/src/orpc/contract-base.ts",
         "packages/classroom/src/services/system-topics.ts",
-        "apps/web/src/i18n/index.ts",
-        "apps/web/src/test/i18n.test.ts",
-        "apps/web/src/test/stanceConstellation.test.tsx",
-        "apps/web/src/test/thinkingHexagon.test.tsx"
+        "apps/web/src/i18n/index.ts"
       ],
       "linter": {
         "rules": {
           "nursery": {
             "noUnsafeTypeAssertion": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["plugins/*.grit"],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": ["apps/web/e2e/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noPlaywrightWaitForTimeout": "error",
+            "noPlaywrightNetworkidle": "error",
+            "noPlaywrightPagePause": "error"
           }
         }
       }
@@ -218,7 +259,6 @@
         "packages/dialogue/test/**",
         "packages/agent/test/profiles.test.ts",
         "packages/gateway/test/ai-run.test.ts",
-        "apps/web/src/api/http.ts",
         "apps/web/src/hooks/useSubscription.ts",
         "apps/web/src/lib/voiceInput.ts",
         "apps/server/tests/helpers.ts",

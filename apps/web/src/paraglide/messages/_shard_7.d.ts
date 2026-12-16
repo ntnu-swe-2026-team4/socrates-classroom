@@ -2,248 +2,248 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "That conflicts with the current state." |
+* | "Student" |
 *
 */
-export const error_conflict: __ParaglideOptionalMessage<Error_ConflictInputs>;
+export const dev_role_student: __ParaglideOptionalMessage<Dev_Role_StudentInputs>;
 /**
 * | output |
 * | --- |
-* | "This account already has an email sign-in method. Change the email or password instead." |
+* | "Teacher" |
 *
 */
-export const error_email_already_linked: __ParaglideOptionalMessage<Error_Email_Already_LinkedInputs>;
+export const dev_role_teacher: __ParaglideOptionalMessage<Dev_Role_TeacherInputs>;
 /**
 * | output |
 * | --- |
-* | "This account has no email to verify." |
+* | "Open as this identity" |
 *
 */
-export const error_email_not_set: __ParaglideOptionalMessage<Error_Email_Not_SetInputs>;
+export const dev_switch: __ParaglideOptionalMessage<Dev_SwitchInputs>;
 /**
 * | output |
 * | --- |
-* | "This email is already registered. Please sign in instead." |
+* | "Switching…" |
 *
 */
-export const error_email_taken: __ParaglideOptionalMessage<Error_Email_TakenInputs>;
+export const dev_switching: __ParaglideOptionalMessage<Dev_SwitchingInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify your email first: we sent you a verification link; click it to continue." |
+* | "Dev console" |
 *
 */
-export const error_email_unverified: __ParaglideOptionalMessage<Error_Email_UnverifiedInputs>;
+export const dev_title: __ParaglideOptionalMessage<Dev_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "You are not allowed to do that." |
+* | "This page is only served when ENVIRONMENT=dev." |
 *
 */
-export const error_forbidden: __ParaglideOptionalMessage<Error_ForbiddenInputs>;
+export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "This sign-in method is not on your account." |
+* | "End discussion" |
 *
 */
-export const error_identity_not_found: __ParaglideOptionalMessage<Error_Identity_Not_FoundInputs>;
+export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
 /**
 * | output |
 * | --- |
-* | "That account is already linked to another user." |
+* | "The discussion has reached a natural close. You can end it now." |
 *
 */
-export const error_identity_taken: __ParaglideOptionalMessage<Error_Identity_TakenInputs>;
+export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Something went wrong on the server." |
+* | "The discussion has ended; the dialogue is closed." |
 *
 */
-export const error_internal_error: __ParaglideOptionalMessage<Error_Internal_ErrorInputs>;
+export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
 /**
 * | output |
 * | --- |
-* | "That password is not correct." |
+* | "Connecting…" |
 *
 */
-export const error_invalid_credentials: __ParaglideOptionalMessage<Error_Invalid_CredentialsInputs>;
+export const dlg_connecting: __ParaglideOptionalMessage<Dlg_ConnectingInputs>;
 /**
 * | output |
 * | --- |
-* | "This activity invite link has expired." |
+* | "The activity has ended; the dialogue is closed." |
 *
 */
-export const error_invite_expired: __ParaglideOptionalMessage<Error_Invite_ExpiredInputs>;
+export const dlg_err_finished: __ParaglideOptionalMessage<Dlg_Err_FinishedInputs>;
 /**
 * | output |
 * | --- |
-* | "This activity invite link is not valid." |
+* | "This session has expired. Reload the page to continue." |
 *
 */
-export const error_invite_invalid: __ParaglideOptionalMessage<Error_Invite_InvalidInputs>;
+export const dlg_err_reload: __ParaglideOptionalMessage<Dlg_Err_ReloadInputs>;
 /**
 * | output |
 * | --- |
-* | "This activity invite link has been revoked." |
+* | "The response was interrupted. Please try again." |
 *
 */
-export const error_invite_revoked: __ParaglideOptionalMessage<Error_Invite_RevokedInputs>;
+export const dlg_error: __ParaglideOptionalMessage<Dlg_ErrorInputs>;
 /**
 * | output |
 * | --- |
-* | "This invite link is not valid." |
+* | "Hold to talk" |
 *
 */
-export const error_join_code_invalid: __ParaglideOptionalMessage<Error_Join_Code_InvalidInputs>;
+export const dlg_hold_to_talk: __ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>;
 /**
 * | output |
 * | --- |
-* | "This is your last sign-in method, so it cannot be removed." |
+* | "or type…" |
 *
 */
-export const error_last_login_method: __ParaglideOptionalMessage<Error_Last_Login_MethodInputs>;
+export const dlg_input_placeholder: __ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "This is the account's last verified sign-in method. Verify your email before removing it." |
+* | "Listening…" |
 *
 */
-export const error_last_verified_method: __ParaglideOptionalMessage<Error_Last_Verified_MethodInputs>;
+export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
 /**
 * | output |
 * | --- |
-* | "Socrates cannot respond right now. Try again." |
+* | "Load earlier messages" |
 *
 */
-export const error_llm_unavailable: __ParaglideOptionalMessage<Error_Llm_UnavailableInputs>;
+export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
 /**
 * | output |
 * | --- |
-* | "That name is already taken in this classroom." |
+* | "Load missing messages" |
 *
 */
-export const error_name_taken: __ParaglideOptionalMessage<Error_Name_TakenInputs>;
+export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
 /**
 * | output |
 * | --- |
-* | "Not found." |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
 *
 */
-export const error_not_found: __ParaglideOptionalMessage<Error_Not_FoundInputs>;
+export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
 /**
 * | output |
 * | --- |
-* | "This account's email is not verified." |
+* | "Connection lost — the conversation resumes once it reconnects" |
 *
 */
-export const error_oauth_email_unverified: __ParaglideOptionalMessage<Error_Oauth_Email_UnverifiedInputs>;
+export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
 /**
 * | output |
 * | --- |
-* | "Third-party sign-in failed. Please try again." |
+* | "Reconnect" |
 *
 */
-export const error_oauth_failed: __ParaglideOptionalMessage<Error_Oauth_FailedInputs>;
+export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
 /**
 * | output |
 * | --- |
-* | "The sign-in request expired. Please try again." |
+* | "Replay" |
 *
 */
-export const error_oauth_state_invalid: __ParaglideOptionalMessage<Error_Oauth_State_InvalidInputs>;
+export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
 /**
 * | output |
 * | --- |
-* | "This sign-in method is not available right now." |
+* | "Retry" |
 *
 */
-export const error_oauth_unavailable: __ParaglideOptionalMessage<Error_Oauth_UnavailableInputs>;
+export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
 /**
 * | output |
 * | --- |
-* | "This account has no password. Verify with a linked sign-in method instead." |
+* | "Socrates" |
 *
 */
-export const error_password_not_set: __ParaglideOptionalMessage<Error_Password_Not_SetInputs>;
+export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
 /**
 * | output |
 * | --- |
-* | "You have already linked this sign-in method." |
+* | "Speaking…" |
 *
 */
-export const error_provider_already_linked: __ParaglideOptionalMessage<Error_Provider_Already_LinkedInputs>;
+export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
 /**
 * | output |
 * | --- |
-* | "Too many requests. Please slow down." |
+* | "Writing the reply…" |
 *
 */
-export const error_rate_limited: __ParaglideOptionalMessage<Error_Rate_LimitedInputs>;
+export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
 /**
 * | output |
 * | --- |
-* | "The account you verified with is not the account that is signed in. Try again." |
+* | "Tap to interrupt" |
 *
 */
-export const error_reauth_identity_mismatch: __ParaglideOptionalMessage<Error_Reauth_Identity_MismatchInputs>;
+export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
 /**
 * | output |
 * | --- |
-* | "Confirm your identity again before changing sign-in methods." |
+* | "Type instead" |
 *
 */
-export const error_reauth_required: __ParaglideOptionalMessage<Error_Reauth_RequiredInputs>;
+export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
 /**
 * | output |
 * | --- |
-* | "Only the other way of setting the value axes is allowed right now." |
+* | "Thinking…" |
 *
 */
-export const error_report_axes_not_allowed: __ParaglideOptionalMessage<Error_Report_Axes_Not_AllowedInputs>;
+export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
 /**
 * | output |
 * | --- |
-* | "This password reset link is invalid or has expired. Please request a new one." |
+* | "Dialogue" |
 *
 */
-export const error_reset_token_invalid: __ParaglideOptionalMessage<Error_Reset_Token_InvalidInputs>;
+export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "This topic has no value axes yet. Set 1 to 3 first." |
+* | "Classroom dialogue" |
 *
 */
-export const error_topic_axes_required: __ParaglideOptionalMessage<Error_Topic_Axes_RequiredInputs>;
+export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
 /**
 * | output |
 * | --- |
-* | "You must accept the Terms of Service to continue." |
+* | "Transcribing…" |
 *
 */
-export const error_tos_required: __ParaglideOptionalMessage<Error_Tos_RequiredInputs>;
+export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
 /**
 * | output |
 * | --- |
-* | "Please sign in first." |
+* | "Audio playback failed." |
 *
 */
-export const error_unauthorized: __ParaglideOptionalMessage<Error_UnauthorizedInputs>;
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "The submitted data is invalid." |
+* | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
-export const error_validation: __ParaglideOptionalMessage<Error_ValidationInputs>;
+export const dlg_tts_skipped: __ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>;
 /**
 * | output |
 * | --- |
-* | "This email verification link is invalid or has expired." |
+* | "Voice mode" |
 *
 */
-export const error_verify_token_invalid: __ParaglideOptionalMessage<Error_Verify_Token_InvalidInputs>;
+export const dlg_voice_mode: __ParaglideOptionalMessage<Dlg_Voice_ModeInputs>;
 /**
 * | output |
 * | --- |
@@ -336,41 +336,41 @@ export const guest_expired_notice: __ParaglideOptionalMessage<Guest_Expired_Noti
 */
 export const guest_leave_activity: __ParaglideOptionalMessage<Guest_Leave_ActivityInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Error_ConflictInputs = {};
-export type Error_Email_Already_LinkedInputs = {};
-export type Error_Email_Not_SetInputs = {};
-export type Error_Email_TakenInputs = {};
-export type Error_Email_UnverifiedInputs = {};
-export type Error_ForbiddenInputs = {};
-export type Error_Identity_Not_FoundInputs = {};
-export type Error_Identity_TakenInputs = {};
-export type Error_Internal_ErrorInputs = {};
-export type Error_Invalid_CredentialsInputs = {};
-export type Error_Invite_ExpiredInputs = {};
-export type Error_Invite_InvalidInputs = {};
-export type Error_Invite_RevokedInputs = {};
-export type Error_Join_Code_InvalidInputs = {};
-export type Error_Last_Login_MethodInputs = {};
-export type Error_Last_Verified_MethodInputs = {};
-export type Error_Llm_UnavailableInputs = {};
-export type Error_Name_TakenInputs = {};
-export type Error_Not_FoundInputs = {};
-export type Error_Oauth_Email_UnverifiedInputs = {};
-export type Error_Oauth_FailedInputs = {};
-export type Error_Oauth_State_InvalidInputs = {};
-export type Error_Oauth_UnavailableInputs = {};
-export type Error_Password_Not_SetInputs = {};
-export type Error_Provider_Already_LinkedInputs = {};
-export type Error_Rate_LimitedInputs = {};
-export type Error_Reauth_Identity_MismatchInputs = {};
-export type Error_Reauth_RequiredInputs = {};
-export type Error_Report_Axes_Not_AllowedInputs = {};
-export type Error_Reset_Token_InvalidInputs = {};
-export type Error_Topic_Axes_RequiredInputs = {};
-export type Error_Tos_RequiredInputs = {};
-export type Error_UnauthorizedInputs = {};
-export type Error_ValidationInputs = {};
-export type Error_Verify_Token_InvalidInputs = {};
+export type Dev_Role_StudentInputs = {};
+export type Dev_Role_TeacherInputs = {};
+export type Dev_SwitchInputs = {};
+export type Dev_SwitchingInputs = {};
+export type Dev_TitleInputs = {};
+export type Dev_UnavailableInputs = {};
+export type Dlg_ConcludeInputs = {};
+export type Dlg_Conclude_HintInputs = {};
+export type Dlg_ConcludedInputs = {};
+export type Dlg_ConnectingInputs = {};
+export type Dlg_Err_FinishedInputs = {};
+export type Dlg_Err_ReloadInputs = {};
+export type Dlg_ErrorInputs = {};
+export type Dlg_Hold_To_TalkInputs = {};
+export type Dlg_Input_PlaceholderInputs = {};
+export type Dlg_ListeningInputs = {};
+export type Dlg_Load_EarlierInputs = {};
+export type Dlg_Load_MissingInputs = {};
+export type Dlg_Not_ParticipatedInputs = {};
+export type Dlg_OfflineInputs = {};
+export type Dlg_ReconnectInputs = {};
+export type Dlg_ReplayInputs = {};
+export type Dlg_RetryInputs = {};
+export type Dlg_SocratesInputs = {};
+export type Dlg_SpeakingInputs = {};
+export type Dlg_StreamingInputs = {};
+export type Dlg_Tap_To_InterruptInputs = {};
+export type Dlg_Text_ModeInputs = {};
+export type Dlg_ThinkingInputs = {};
+export type Dlg_TitleInputs = {};
+export type Dlg_Topic_EyebrowInputs = {};
+export type Dlg_TranscribingInputs = {};
+export type Dlg_Tts_FailedInputs = {};
+export type Dlg_Tts_SkippedInputs = {};
+export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
 export type Forgot_HintInputs = {};
 export type Forgot_SentInputs = { minutes: NonNullable<unknown> };

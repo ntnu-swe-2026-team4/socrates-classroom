@@ -111,7 +111,10 @@ export class Router {
       if (outcome.kind === "failed") return { ...head, kind: "routed-untracked" };
       if (outcome.value === null) continue;
       const candidate = group[outcome.value.index];
-      if (!candidate) return null;
+      if (!candidate) {
+        await this.release({ ...head, kind: "leased", lease: outcome.value.lease });
+        return null;
+      }
       return { ...candidate, kind: "leased", lease: outcome.value.lease };
     }
     return null;

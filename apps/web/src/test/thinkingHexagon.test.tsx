@@ -14,7 +14,7 @@ import {
   spoke,
 } from "@/lib/thinking";
 
-const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) as { [K in MessageKey]: string };
+const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) satisfies { [K in MessageKey]: string };
 const zh = (key: MessageKey) => catalog[key];
 const goalRow = (code: string) => {
   const row = document.querySelector(`[data-thinking-goal="${code}"]`);

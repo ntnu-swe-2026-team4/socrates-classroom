@@ -1,9 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { Hono } from "hono";
 import { beforeAll, describe, expect, inject, it } from "vitest";
-import type { Lang } from "@socrates/contract";
-import type { SessionLookup } from "@socrates/lib/http";
+
 import { b64url } from "@socrates/lib/crypto";
 import { all, run } from "@socrates/lib/d1";
 import { fetchPage, pageBounds } from "@socrates/lib/pagination";
@@ -11,6 +9,7 @@ import {
   DUMMY_HASH,
   type AccountTokenPurpose,
   hashPassword,
+  headersCookieSink,
   issueReauth,
   lookupParticipant,
   lookupSession,
@@ -28,11 +27,6 @@ import {
 const SECRET = "test-session-secret";
 const expiredExp = Date.now();
 const liveExp = Date.now() + 60_000;
-
-interface TestCtx {
-  Bindings: { DB: D1Database; AUTH_SECRET: string; ENVIRONMENT?: string };
-  Variables: { session: SessionLookup; lang: Lang };
-}
 
 async function hmac(payload: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -77,19 +71,13 @@ describe("cookie transport for local development", () => {
     ["http://localhost.example.com", "dev", true],
     ["https://example.com", "production", true],
   ] as const)("%s in %s sets Secure=%s for all identity cookies", async (origin, environment, secure) => {
-    const app = new Hono<TestCtx>();
-    app.get("/issue", async (c) => {
-      await resumeSession(c, { id: "test-user", name: "Test", isAdmin: false, emailVerified: true }, 1);
-      await startParticipantSession(c, "activity", "participant");
-      await issueReauth(c, "test-user", 1, Date.now() + 60_000);
-      return c.text("ok");
-    });
-    const response = await app.request(
-      `${origin}/issue`,
-      {},
-      { DB: env.DB, AUTH_SECRET: SECRET, ENVIRONMENT: environment },
-    );
-    const cookies = response.headers.getSetCookie();
+    const headers = new Headers();
+    const sink = headersCookieSink(headers);
+    const scope = { env: { AUTH_SECRET: SECRET, ENVIRONMENT: environment }, req: { url: origin } };
+    await resumeSession(scope, sink, { id: "test-user", name: "Test", isAdmin: false, emailVerified: true }, 1);
+    await startParticipantSession(scope, sink, "activity", "participant");
+    await issueReauth(scope, sink, "test-user", 1, Date.now() + 60_000);
+    const cookies = headers.getSetCookie();
     expect(cookies).toHaveLength(3);
     for (const cookie of cookies) {
       expect(/; Secure(?:;|$)/.test(cookie)).toBe(secure);
@@ -212,10 +200,12 @@ describe("unified token parsing (#589): two segments only, exp <= now is expired
   it("lookupParticipant applies the same segment and expiry rules", async () => {
     const envCtx = { AUTH_SECRET: SECRET };
     const token = await sealed({ aid: "a1", pid: "p1", exp: liveExp });
-    expect(await lookupParticipant(envCtx, token)).toEqual({ activityId: "a1", participantId: "p1" });
-    expect(await lookupParticipant(envCtx, `${token}.junk`)).toBeNull();
-    expect(await lookupParticipant(envCtx, await sealed({ aid: "a1", pid: "p1", exp: expiredExp }))).toBeNull();
-    expect(await lookupParticipant(envCtx, undefined)).toBeNull();
+    expect(await lookupParticipant({ env: envCtx }, token)).toEqual({ activityId: "a1", participantId: "p1" });
+    expect(await lookupParticipant({ env: envCtx }, `${token}.junk`)).toBeNull();
+    expect(
+      await lookupParticipant({ env: envCtx }, await sealed({ aid: "a1", pid: "p1", exp: expiredExp })),
+    ).toBeNull();
+    expect(await lookupParticipant({ env: envCtx }, undefined)).toBeNull();
   });
 
   it("lookupSession treats exp == now as expired and a valid token as ok", async () => {
@@ -236,51 +226,44 @@ describe("unified token parsing (#589): two segments only, exp <= now is expired
   });
 
   it("readReauth enforces segments, expiry, and signature on the reauth cookie", async () => {
-    const app = new Hono<TestCtx>();
-    app.get("/", async (c) => c.json(await readReauth(c)));
-    const call = async (token: string) =>
-      await app.request(
-        "http://localhost/",
-        { headers: { Cookie: `socrates_reauth=${token}` } },
-        { AUTH_SECRET: SECRET },
-      );
+    const call = async (token: string) => await readReauth({ env: { AUTH_SECRET: SECRET } }, token);
 
     const purposeKey = await hmac(`socrates:reauth`, SECRET);
     const good = await sealed({ purpose: "reauth", uid: "u_1", ver: 3, exp: liveExp }, purposeKey);
-    expect(await (await call(good)).json()).toEqual({ uid: "u_1", ver: 3, exp: liveExp });
+    expect(await call(good)).toEqual({ uid: "u_1", ver: 3, exp: liveExp });
 
     const expired = await sealed({ purpose: "reauth", uid: "u_1", ver: 3, exp: expiredExp }, purposeKey);
-    expect(await (await call(expired)).json()).toBeNull();
-    expect(await (await call(`${good}.junk`)).json()).toBeNull();
+    expect(await call(expired)).toBeNull();
+    expect(await call(`${good}.junk`)).toBeNull();
     const forged = await sealed({ purpose: "reauth", uid: "u_1", ver: 3, exp: liveExp }, "attacker");
-    expect(await (await call(forged)).json()).toBeNull();
+    expect(await call(forged)).toBeNull();
   });
 });
 
 describe("startSession refuses missing accounts (#588)", () => {
-  const app = new Hono<TestCtx>();
-  let lastUser: { id: string; name: string; isAdmin: boolean; emailVerified: boolean } | null = null;
-  app.post("/", async (c) => {
-    if (!lastUser) return c.json({ kind: "no_user" }, 500);
-    const result = await startSession(c, lastUser);
-    return c.json(result, result.kind === "started" ? 200 : 409);
-  });
-
   it("mints a session for an existing account", async () => {
     const id = await seedUser();
-    lastUser = { id, name: "狀態測試", isAdmin: false, emailVerified: false };
-    const res = await app.request("http://localhost/", { method: "POST" }, { DB: env.DB, AUTH_SECRET: SECRET });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ kind: "started", version: 0 });
-    expect(res.headers.get("set-cookie")).toContain("socrates_session=");
+    const headers = new Headers();
+    const result = await startSession(
+      env.DB,
+      { env: { AUTH_SECRET: SECRET }, req: { url: "http://localhost/" } },
+      headersCookieSink(headers),
+      { id, name: "狀態測試", isAdmin: false, emailVerified: false },
+    );
+    expect(result).toMatchObject({ kind: "started", version: 0 });
+    expect(headers.getSetCookie().join(";")).toContain("socrates_session=");
   });
 
   it("fails explicitly without minting a cookie when the user does not exist", async () => {
-    lastUser = { id: "u_ghost", name: "ghost", isAdmin: false, emailVerified: false };
-    const res = await app.request("http://localhost/", { method: "POST" }, { DB: env.DB, AUTH_SECRET: SECRET });
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ kind: "user_missing" });
-    expect(res.headers.get("set-cookie")).toBeNull();
+    const headers = new Headers();
+    const result = await startSession(
+      env.DB,
+      { env: { AUTH_SECRET: SECRET }, req: { url: "http://localhost/" } },
+      headersCookieSink(headers),
+      { id: "u_ghost", name: "ghost", isAdmin: false, emailVerified: false },
+    );
+    expect(result).toEqual({ kind: "user_missing" });
+    expect(headers.getSetCookie()).toEqual([]);
   });
 });
 

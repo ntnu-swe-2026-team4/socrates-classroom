@@ -208,322 +208,322 @@ export { admin_topic_title as "admin_topic_title" };
 const admin_topic_translations = /** @type {__ParaglideOptionalMessage<Admin_Topic_TranslationsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_translations", () => /** @type {LocalizedString} */ (`翻譯狀態`), () => /** @type {LocalizedString} */ (`Translation status`), () => /** @type {LocalizedString} */ (`Estado de traducción`), () => /** @type {LocalizedString} */ (`翻訳ステータス`)));
 export { admin_topic_translations as "admin_topic_translations" };
 
-/** @typedef {{}} App_MarkInputs */
+/** @typedef {{}} Api_Err_Account_DisabledInputs */
 
 /**
 * | output |
 * | --- |
-* | "詰" |
+* | "This account is disabled. Contact an administrator." |
 **/
-const app_mark = /** @type {__ParaglideOptionalMessage<App_MarkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("app_mark", () => /** @type {LocalizedString} */ (`詰`), () => /** @type {LocalizedString} */ (`詰`), () => /** @type {LocalizedString} */ (`詰`), () => /** @type {LocalizedString} */ (`詰`)));
-export { app_mark as "app_mark" };
+const api_err_account_disabled = /** @type {__ParaglideOptionalMessage<Api_Err_Account_DisabledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_account_disabled", () => /** @type {LocalizedString} */ (`這個帳號已停用，請聯絡管理員。`), () => /** @type {LocalizedString} */ (`This account is disabled. Contact an administrator.`), () => /** @type {LocalizedString} */ (`Esta cuenta está deshabilitada. Contacta a un administrador.`), () => /** @type {LocalizedString} */ (`このアカウントは停止されています。管理者に連絡してください。`)));
+export { api_err_account_disabled as "api_err_account_disabled" };
 
-/** @typedef {{}} App_SubInputs */
+/** @typedef {{}} Api_Err_Activity_FinishedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Socratic Dialogue Classroom" |
+* | "This activity has finished." |
 **/
-const app_sub = /** @type {__ParaglideOptionalMessage<App_SubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("app_sub", () => /** @type {LocalizedString} */ (`蘇格拉底式對話教室`), () => /** @type {LocalizedString} */ (`Socratic Dialogue Classroom`), () => /** @type {LocalizedString} */ (`Aula de diálogo socrático`), () => /** @type {LocalizedString} */ (`ソクラテス式問答教室`)));
-export { app_sub as "app_sub" };
+const api_err_activity_finished = /** @type {__ParaglideOptionalMessage<Api_Err_Activity_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_activity_finished", () => /** @type {LocalizedString} */ (`活動已結束，無法繼續對話。`), () => /** @type {LocalizedString} */ (`This activity has finished.`), () => /** @type {LocalizedString} */ (`Esta actividad ha terminado.`), () => /** @type {LocalizedString} */ (`このアクティビティは終了しました。`)));
+export { api_err_activity_finished as "api_err_activity_finished" };
 
-/** @typedef {{}} Brand_NameInputs */
+/** @typedef {{}} Api_Err_Byok_Model_No_ToolsInputs */
 
 /**
 * | output |
 * | --- |
-* | "Enji" |
+* | "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model." |
 **/
-const brand_name = /** @type {__ParaglideOptionalMessage<Brand_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("brand_name", () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`)));
-export { brand_name as "brand_name" };
+const api_err_byok_model_no_tools = /** @type {__ParaglideOptionalMessage<Api_Err_Byok_Model_No_ToolsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_byok_model_no_tools", () => /** @type {LocalizedString} */ (`這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。`), () => /** @type {LocalizedString} */ (`This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.`), () => /** @type {LocalizedString} */ (`Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.`), () => /** @type {LocalizedString} */ (`このモデルはツールを呼び出せないため、議論の終了・違反報告・レポート生成が機能しません。別のモデルを選んでください。`)));
+export { api_err_byok_model_no_tools as "api_err_byok_model_no_tools" };
 
-/** @typedef {{}} Btw_BubbleInputs */
+/** @typedef {{}} Api_Err_Byok_Provider_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "AI" |
+* | "This provider is not supported." |
 **/
-const btw_bubble = /** @type {__ParaglideOptionalMessage<Btw_BubbleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_bubble", () => /** @type {LocalizedString} */ (`助`), () => /** @type {LocalizedString} */ (`AI`), () => /** @type {LocalizedString} */ (`IA`), () => /** @type {LocalizedString} */ (`AI`)));
-export { btw_bubble as "btw_bubble" };
+const api_err_byok_provider_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Byok_Provider_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_byok_provider_invalid", () => /** @type {LocalizedString} */ (`不支援這個 provider。`), () => /** @type {LocalizedString} */ (`This provider is not supported.`), () => /** @type {LocalizedString} */ (`Este proveedor no es compatible.`), () => /** @type {LocalizedString} */ (`このプロバイダーはサポートされていません。`)));
+export { api_err_byok_provider_invalid as "api_err_byok_provider_invalid" };
 
-/** @typedef {{}} Btw_CloseInputs */
+/** @typedef {{}} Api_Err_Cancel_Token_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "Close side questions" |
+* | "This email-change cancellation link is invalid or has expired." |
 **/
-const btw_close = /** @type {__ParaglideOptionalMessage<Btw_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_close", () => /** @type {LocalizedString} */ (`關閉順帶一問`), () => /** @type {LocalizedString} */ (`Close side questions`), () => /** @type {LocalizedString} */ (`Cerrar preguntas de paso`), () => /** @type {LocalizedString} */ (`脇質問を閉じる`)));
-export { btw_close as "btw_close" };
+const api_err_cancel_token_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Cancel_Token_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_cancel_token_invalid", () => /** @type {LocalizedString} */ (`取消信箱變更的連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This email-change cancellation link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace para cancelar el cambio de correo no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`メール変更キャンセルのリンクは無効か、有効期限が切れています。`)));
+export { api_err_cancel_token_invalid as "api_err_cancel_token_invalid" };
 
-/** @typedef {{}} Btw_ConnectingInputs */
+/** @typedef {{}} Api_Err_ConflictInputs */
 
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "That conflicts with the current state." |
 **/
-const btw_connecting = /** @type {__ParaglideOptionalMessage<Btw_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
-export { btw_connecting as "btw_connecting" };
+const api_err_conflict = /** @type {__ParaglideOptionalMessage<Api_Err_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_conflict", () => /** @type {LocalizedString} */ (`這個動作和目前的狀態衝突。`), () => /** @type {LocalizedString} */ (`That conflicts with the current state.`), () => /** @type {LocalizedString} */ (`Eso entra en conflicto con el estado actual.`), () => /** @type {LocalizedString} */ (`この操作は現在の状態と競合します。`)));
+export { api_err_conflict as "api_err_conflict" };
 
-/** @typedef {{}} Btw_Err_NothingInputs */
+/** @typedef {{}} Api_Err_Email_Already_LinkedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Say something to Socrates first, then ask on the side." |
+* | "This account already has an email sign-in method. Change the email or password instead." |
 **/
-const btw_err_nothing = /** @type {__ParaglideOptionalMessage<Btw_Err_NothingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_err_nothing", () => /** @type {LocalizedString} */ (`先和蘇格拉底說一句話，才能順帶一問。`), () => /** @type {LocalizedString} */ (`Say something to Socrates first, then ask on the side.`), () => /** @type {LocalizedString} */ (`Primero dile algo a Sócrates y luego pregunta de paso.`), () => /** @type {LocalizedString} */ (`まずソクラテスに一言話してから、脇で質問してください。`)));
-export { btw_err_nothing as "btw_err_nothing" };
+const api_err_email_already_linked = /** @type {__ParaglideOptionalMessage<Api_Err_Email_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_already_linked", () => /** @type {LocalizedString} */ (`這個帳號已經有 Email 登入方式，請改用變更信箱或密碼。`), () => /** @type {LocalizedString} */ (`This account already has an email sign-in method. Change the email or password instead.`), () => /** @type {LocalizedString} */ (`Esta cuenta ya tiene acceso con email. Cambia el correo o la contraseña.`), () => /** @type {LocalizedString} */ (`このアカウントには既にメールのサインイン方法があります。メールまたはパスワードの変更をご利用ください。`)));
+export { api_err_email_already_linked as "api_err_email_already_linked" };
 
-/** @typedef {{}} Btw_HintInputs */
+/** @typedef {{}} Api_Err_Email_Not_SetInputs */
 
 /**
 * | output |
 * | --- |
-* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+* | "This account has no email to verify." |
 **/
-const btw_hint = /** @type {__ParaglideOptionalMessage<Btw_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_hint", () => /** @type {LocalizedString} */ (`暫時離開蘇格拉底，問個定義或背景，例如「電車難題是什麼？」。蘇格拉底看不到這裡的對話，也不會列入報告。`), () => /** @type {LocalizedString} */ (`Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part of your report.`), () => /** @type {LocalizedString} */ (`Apártate un momento de Sócrates para preguntar una definición o un contexto, p. ej. «¿Qué es el dilema del tranvía?». Sócrates no ve esta conversación y no forma parte de tu informe.`), () => /** @type {LocalizedString} */ (`ソクラテスから離れて、定義や背景を質問できます（例：「トロッコ問題とは？」）。ここでのやり取りはソクラテスには見えず、レポートにも含まれません。`)));
-export { btw_hint as "btw_hint" };
+const api_err_email_not_set = /** @type {__ParaglideOptionalMessage<Api_Err_Email_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有 email，不需要驗證。`), () => /** @type {LocalizedString} */ (`This account has no email to verify.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene un correo que verificar.`), () => /** @type {LocalizedString} */ (`このアカウントには検証すべきメールアドレスがありません。`)));
+export { api_err_email_not_set as "api_err_email_not_set" };
 
-/** @typedef {{}} Btw_New_TopicInputs */
+/** @typedef {{}} Api_Err_Email_TakenInputs */
 
 /**
 * | output |
 * | --- |
-* | "New topic" |
+* | "This email is already registered. Please sign in instead." |
 **/
-const btw_new_topic = /** @type {__ParaglideOptionalMessage<Btw_New_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_new_topic", () => /** @type {LocalizedString} */ (`新話題`), () => /** @type {LocalizedString} */ (`New topic`), () => /** @type {LocalizedString} */ (`Nuevo tema`), () => /** @type {LocalizedString} */ (`新しい話題`)));
-export { btw_new_topic as "btw_new_topic" };
+const api_err_email_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Email_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_taken", () => /** @type {LocalizedString} */ (`這個信箱已經註冊過了，請直接登入。`), () => /** @type {LocalizedString} */ (`This email is already registered. Please sign in instead.`), () => /** @type {LocalizedString} */ (`Este correo ya está registrado. Inicia sesión.`), () => /** @type {LocalizedString} */ (`このメールアドレスは既に登録済みです。サインインしてください。`)));
+export { api_err_email_taken as "api_err_email_taken" };
 
-/** @typedef {{}} Btw_PanelInputs */
+/** @typedef {{}} Api_Err_Email_UnverifiedInputs */
 
 /**
 * | output |
 * | --- |
-* | "By the way" |
+* | "Verify your email first: we sent you a verification link; click it to continue." |
 **/
-const btw_panel = /** @type {__ParaglideOptionalMessage<Btw_PanelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_panel", () => /** @type {LocalizedString} */ (`順帶一問`), () => /** @type {LocalizedString} */ (`By the way`), () => /** @type {LocalizedString} */ (`Por cierto`), () => /** @type {LocalizedString} */ (`脇質問`)));
-export { btw_panel as "btw_panel" };
+const api_err_email_unverified = /** @type {__ParaglideOptionalMessage<Api_Err_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_unverified", () => /** @type {LocalizedString} */ (`請先驗證信箱：我們已寄出驗證信，點擊信中的連結後即可繼續使用。`), () => /** @type {LocalizedString} */ (`Verify your email first: we sent you a verification link; click it to continue.`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero: te enviamos un enlace de verificación; ábrelo para continuar.`), () => /** @type {LocalizedString} */ (`まずメールアドレスを検証してください：検証リンクを送信済みです。リンクを開くと続行できます。`)));
+export { api_err_email_unverified as "api_err_email_unverified" };
 
-/** @typedef {{}} Btw_PlaceholderInputs */
+/** @typedef {{}} Api_Err_ForbiddenInputs */
 
 /**
 * | output |
 * | --- |
-* | "Ask a side question…" |
+* | "You are not allowed to do that." |
 **/
-const btw_placeholder = /** @type {__ParaglideOptionalMessage<Btw_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_placeholder", () => /** @type {LocalizedString} */ (`想順帶問什麼？`), () => /** @type {LocalizedString} */ (`Ask a side question…`), () => /** @type {LocalizedString} */ (`¿Qué quieres preguntar de paso?`), () => /** @type {LocalizedString} */ (`脇で何を質問しますか？`)));
-export { btw_placeholder as "btw_placeholder" };
+const api_err_forbidden = /** @type {__ParaglideOptionalMessage<Api_Err_ForbiddenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_forbidden", () => /** @type {LocalizedString} */ (`你沒有權限執行這個動作。`), () => /** @type {LocalizedString} */ (`You are not allowed to do that.`), () => /** @type {LocalizedString} */ (`No tienes permiso para hacer eso.`), () => /** @type {LocalizedString} */ (`その操作を行う権限がありません。`)));
+export { api_err_forbidden as "api_err_forbidden" };
 
-/** @typedef {{}} Btw_Slash_HintInputs */
+/** @typedef {{}} Api_Err_Identity_Not_FoundInputs */
 
 /**
 * | output |
 * | --- |
-* | "Type /btw and a question to ask on the side" |
+* | "This sign-in method is not on your account." |
 **/
-const btw_slash_hint = /** @type {__ParaglideOptionalMessage<Btw_Slash_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_slash_hint", () => /** @type {LocalizedString} */ (`輸入 /btw 加問題，可直接順帶一問`), () => /** @type {LocalizedString} */ (`Type /btw and a question to ask on the side`), () => /** @type {LocalizedString} */ (`Escribe /btw y una pregunta para preguntar de paso`), () => /** @type {LocalizedString} */ (`/btw と質問を入力すると、そのまま脇質問できます`)));
-export { btw_slash_hint as "btw_slash_hint" };
+const api_err_identity_not_found = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_not_found", () => /** @type {LocalizedString} */ (`這個登入方式不在你的帳號上。`), () => /** @type {LocalizedString} */ (`This sign-in method is not on your account.`), () => /** @type {LocalizedString} */ (`Este método de acceso no está en tu cuenta.`), () => /** @type {LocalizedString} */ (`そのサインイン方法はあなたのアカウントに登録されていません。`)));
+export { api_err_identity_not_found as "api_err_identity_not_found" };
 
-/** @typedef {{}} Bubble_MeInputs */
+/** @typedef {{}} Api_Err_Identity_TakenInputs */
 
 /**
 * | output |
 * | --- |
-* | "Me" |
+* | "That account is already linked to another user." |
 **/
-const bubble_me = /** @type {__ParaglideOptionalMessage<Bubble_MeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_me", () => /** @type {LocalizedString} */ (`我`), () => /** @type {LocalizedString} */ (`Me`), () => /** @type {LocalizedString} */ (`Yo`), () => /** @type {LocalizedString} */ (`自分`)));
-export { bubble_me as "bubble_me" };
+const api_err_identity_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
+export { api_err_identity_taken as "api_err_identity_taken" };
 
-/** @typedef {{}} Bubble_SocratesInputs */
+/** @typedef {{}} Api_Err_Internal_ErrorInputs */
 
 /**
 * | output |
 * | --- |
-* | "S" |
+* | "Something went wrong on the server." |
 **/
-const bubble_socrates = /** @type {__ParaglideOptionalMessage<Bubble_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_socrates", () => /** @type {LocalizedString} */ (`蘇`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`ソ`)));
-export { bubble_socrates as "bubble_socrates" };
+const api_err_internal_error = /** @type {__ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_internal_error", () => /** @type {LocalizedString} */ (`伺服器發生錯誤，請稍後再試。`), () => /** @type {LocalizedString} */ (`Something went wrong on the server.`), () => /** @type {LocalizedString} */ (`Algo falló en el servidor.`), () => /** @type {LocalizedString} */ (`サーバーで問題が発生しました。後ほどお試しください。`)));
+export { api_err_internal_error as "api_err_internal_error" };
 
-/** @typedef {{}} Calendar_AddInputs */
+/** @typedef {{}} Api_Err_Invalid_CredentialsInputs */
 
 /**
 * | output |
 * | --- |
-* | "New event" |
+* | "That password is not correct." |
 **/
-const calendar_add = /** @type {__ParaglideOptionalMessage<Calendar_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_add", () => /** @type {LocalizedString} */ (`新增事件`), () => /** @type {LocalizedString} */ (`New event`), () => /** @type {LocalizedString} */ (`Nuevo evento`), () => /** @type {LocalizedString} */ (`予定を追加`)));
-export { calendar_add as "calendar_add" };
+const api_err_invalid_credentials = /** @type {__ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invalid_credentials", () => /** @type {LocalizedString} */ (`密碼不正確。`), () => /** @type {LocalizedString} */ (`That password is not correct.`), () => /** @type {LocalizedString} */ (`Esa contraseña no es correcta.`), () => /** @type {LocalizedString} */ (`パスワードが正しくありません。`)));
+export { api_err_invalid_credentials as "api_err_invalid_credentials" };
 
-/** @typedef {{}} Calendar_Classroom_BusyInputs */
+/** @typedef {{}} Api_Err_Invite_ExpiredInputs */
 
 /**
 * | output |
 * | --- |
-* | "End the current classroom activity first." |
+* | "This activity invite link has expired." |
 **/
-const calendar_classroom_busy = /** @type {__ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_classroom_busy", () => /** @type {LocalizedString} */ (`請先結束目前的教室活動。`), () => /** @type {LocalizedString} */ (`End the current classroom activity first.`), () => /** @type {LocalizedString} */ (`Finaliza primero la actividad actual del aula.`), () => /** @type {LocalizedString} */ (`先に現在のクラスルームのアクティビティを終了してください。`)));
-export { calendar_classroom_busy as "calendar_classroom_busy" };
+const api_err_invite_expired = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_expired", () => /** @type {LocalizedString} */ (`這個活動邀請連結已過期。`), () => /** @type {LocalizedString} */ (`This activity invite link has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad ha caducado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは有効期限が切れています。`)));
+export { api_err_invite_expired as "api_err_invite_expired" };
 
-/** @typedef {{ n: NonNullable<unknown> }} Calendar_CountInputs */
+/** @typedef {{}} Api_Err_Invite_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "{n} events" |
+* | "This activity invite link is not valid." |
 **/
-const calendar_count = /** @type {__ParaglideMessage<Calendar_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("calendar_count", i => /** @type {LocalizedString} */ (`${i?.n} 個事件`), i => /** @type {LocalizedString} */ (`${i?.n} events`), i => /** @type {LocalizedString} */ (`${i?.n} eventos`), i => /** @type {LocalizedString} */ (`${i?.n} 件の予定`)));
-export { calendar_count as "calendar_count" };
+const api_err_invite_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_invalid", () => /** @type {LocalizedString} */ (`活動邀請連結無效。`), () => /** @type {LocalizedString} */ (`This activity invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad no es válido.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは無効です。`)));
+export { api_err_invite_invalid as "api_err_invite_invalid" };
 
-/** @typedef {{}} Calendar_Day_EmptyInputs */
+/** @typedef {{}} Api_Err_Invite_RevokedInputs */
 
 /**
 * | output |
 * | --- |
-* | "No events on this day." |
+* | "This activity invite link has been revoked." |
 **/
-const calendar_day_empty = /** @type {__ParaglideOptionalMessage<Calendar_Day_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_day_empty", () => /** @type {LocalizedString} */ (`這一天沒有事件。`), () => /** @type {LocalizedString} */ (`No events on this day.`), () => /** @type {LocalizedString} */ (`No hay eventos este día.`), () => /** @type {LocalizedString} */ (`この日の予定はありません。`)));
-export { calendar_day_empty as "calendar_day_empty" };
+const api_err_invite_revoked = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_RevokedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_revoked", () => /** @type {LocalizedString} */ (`這個活動邀請連結已被撤回。`), () => /** @type {LocalizedString} */ (`This activity invite link has been revoked.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad fue revocado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは取り消されました。`)));
+export { api_err_invite_revoked as "api_err_invite_revoked" };
 
-/** @typedef {{}} Calendar_Delete_ConfirmInputs */
+/** @typedef {{}} Api_Err_Join_Code_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "Delete this event?" |
+* | "This invite link is not valid." |
 **/
-const calendar_delete_confirm = /** @type {__ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_delete_confirm", () => /** @type {LocalizedString} */ (`確定要刪除這個事件嗎？`), () => /** @type {LocalizedString} */ (`Delete this event?`), () => /** @type {LocalizedString} */ (`¿Eliminar este evento?`), () => /** @type {LocalizedString} */ (`この予定を削除しますか？`)));
-export { calendar_delete_confirm as "calendar_delete_confirm" };
+const api_err_join_code_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Join_Code_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_join_code_invalid", () => /** @type {LocalizedString} */ (`邀請連結無效。`), () => /** @type {LocalizedString} */ (`This invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación no es válido.`), () => /** @type {LocalizedString} */ (`この招待リンクは無効です。`)));
+export { api_err_join_code_invalid as "api_err_join_code_invalid" };
 
-/** @typedef {{}} Calendar_EditInputs */
+/** @typedef {{}} Api_Err_Last_Login_MethodInputs */
 
 /**
 * | output |
 * | --- |
-* | "Edit" |
+* | "This is your last sign-in method, so it cannot be removed." |
 **/
-const calendar_edit = /** @type {__ParaglideOptionalMessage<Calendar_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit", () => /** @type {LocalizedString} */ (`編輯`), () => /** @type {LocalizedString} */ (`Edit`), () => /** @type {LocalizedString} */ (`Editar`), () => /** @type {LocalizedString} */ (`編集`)));
-export { calendar_edit as "calendar_edit" };
+const api_err_last_login_method = /** @type {__ParaglideOptionalMessage<Api_Err_Last_Login_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_last_login_method", () => /** @type {LocalizedString} */ (`這是最後一種登入方式，不能解除綁定。`), () => /** @type {LocalizedString} */ (`This is your last sign-in method, so it cannot be removed.`), () => /** @type {LocalizedString} */ (`Este es tu último método de acceso, así que no se puede quitar.`), () => /** @type {LocalizedString} */ (`最後のサインイン方法のため、削除できません。`)));
+export { api_err_last_login_method as "api_err_last_login_method" };
 
-/** @typedef {{}} Calendar_Edit_EventInputs */
+/** @typedef {{}} Api_Err_Last_Verified_MethodInputs */
 
 /**
 * | output |
 * | --- |
-* | "Edit event" |
+* | "This is the account's last verified sign-in method. Verify your email before removing it." |
 **/
-const calendar_edit_event = /** @type {__ParaglideOptionalMessage<Calendar_Edit_EventInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit_event", () => /** @type {LocalizedString} */ (`編輯事件`), () => /** @type {LocalizedString} */ (`Edit event`), () => /** @type {LocalizedString} */ (`Editar evento`), () => /** @type {LocalizedString} */ (`予定を編集`)));
-export { calendar_edit_event as "calendar_edit_event" };
+const api_err_last_verified_method = /** @type {__ParaglideOptionalMessage<Api_Err_Last_Verified_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_last_verified_method", () => /** @type {LocalizedString} */ (`這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。`), () => /** @type {LocalizedString} */ (`This is the account's last verified sign-in method. Verify your email before removing it.`), () => /** @type {LocalizedString} */ (`Es el último método de acceso verificado de la cuenta. Verifica tu correo antes de quitarlo.`), () => /** @type {LocalizedString} */ (`アカウントで最後に検証済みのサインイン方法です。削除する前にメールアドレスを検証してください。`)));
+export { api_err_last_verified_method as "api_err_last_verified_method" };
 
-/** @typedef {{}} Calendar_Event_DateInputs */
+/** @typedef {{}} Api_Err_Llm_UnavailableInputs */
 
 /**
 * | output |
 * | --- |
-* | "Date" |
+* | "Socrates cannot respond right now. Try again." |
 **/
-const calendar_event_date = /** @type {__ParaglideOptionalMessage<Calendar_Event_DateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_date", () => /** @type {LocalizedString} */ (`日期`), () => /** @type {LocalizedString} */ (`Date`), () => /** @type {LocalizedString} */ (`Fecha`), () => /** @type {LocalizedString} */ (`日付`)));
-export { calendar_event_date as "calendar_event_date" };
+const api_err_llm_unavailable = /** @type {__ParaglideOptionalMessage<Api_Err_Llm_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_llm_unavailable", () => /** @type {LocalizedString} */ (`蘇格拉底暫時無法回應，請再試一次。`), () => /** @type {LocalizedString} */ (`Socrates cannot respond right now. Try again.`), () => /** @type {LocalizedString} */ (`Sócrates no puede responder ahora. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`ソクラテスは現在応答できません。もう一度お試しください。`)));
+export { api_err_llm_unavailable as "api_err_llm_unavailable" };
 
-/** @typedef {{}} Calendar_Event_EndInputs */
+/** @typedef {{}} Api_Err_Name_TakenInputs */
 
 /**
 * | output |
 * | --- |
-* | "End date and time (optional)" |
+* | "That name is already taken in this classroom." |
 **/
-const calendar_event_end = /** @type {__ParaglideOptionalMessage<Calendar_Event_EndInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_end", () => /** @type {LocalizedString} */ (`結束時間（選填）`), () => /** @type {LocalizedString} */ (`End date and time (optional)`), () => /** @type {LocalizedString} */ (`Fecha y hora de fin (opcional)`), () => /** @type {LocalizedString} */ (`終了日時（任意）`)));
-export { calendar_event_end as "calendar_event_end" };
+const api_err_name_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Name_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_name_taken", () => /** @type {LocalizedString} */ (`這個名字已經有人使用了。`), () => /** @type {LocalizedString} */ (`That name is already taken in this classroom.`), () => /** @type {LocalizedString} */ (`Ese nombre ya está en uso en esta clase.`), () => /** @type {LocalizedString} */ (`その名前はこの教室で既に使われています。`)));
+export { api_err_name_taken as "api_err_name_taken" };
 
-/** @typedef {{}} Calendar_Event_NoteInputs */
+/** @typedef {{}} Api_Err_Not_FoundInputs */
 
 /**
 * | output |
 * | --- |
-* | "Notes (optional)" |
+* | "Not found." |
 **/
-const calendar_event_note = /** @type {__ParaglideOptionalMessage<Calendar_Event_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_note", () => /** @type {LocalizedString} */ (`說明（選填）`), () => /** @type {LocalizedString} */ (`Notes (optional)`), () => /** @type {LocalizedString} */ (`Notas (opcional)`), () => /** @type {LocalizedString} */ (`メモ（任意）`)));
-export { calendar_event_note as "calendar_event_note" };
+const api_err_not_found = /** @type {__ParaglideOptionalMessage<Api_Err_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_not_found", () => /** @type {LocalizedString} */ (`找不到資料。`), () => /** @type {LocalizedString} */ (`Not found.`), () => /** @type {LocalizedString} */ (`No encontrado.`), () => /** @type {LocalizedString} */ (`見つかりません。`)));
+export { api_err_not_found as "api_err_not_found" };
 
-/** @typedef {{}} Calendar_Event_TimeInputs */
+/** @typedef {{}} Api_Err_Oauth_Email_UnverifiedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Time" |
+* | "This account's email is not verified." |
 **/
-const calendar_event_time = /** @type {__ParaglideOptionalMessage<Calendar_Event_TimeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_time", () => /** @type {LocalizedString} */ (`時間`), () => /** @type {LocalizedString} */ (`Time`), () => /** @type {LocalizedString} */ (`Hora`), () => /** @type {LocalizedString} */ (`時刻`)));
-export { calendar_event_time as "calendar_event_time" };
+const api_err_oauth_email_unverified = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_email_unverified", () => /** @type {LocalizedString} */ (`這個帳號的信箱尚未驗證，無法登入。`), () => /** @type {LocalizedString} */ (`This account's email is not verified.`), () => /** @type {LocalizedString} */ (`El correo de esta cuenta no está verificado.`), () => /** @type {LocalizedString} */ (`このアカウントのメールアドレスは検証されていません。`)));
+export { api_err_oauth_email_unverified as "api_err_oauth_email_unverified" };
 
-/** @typedef {{}} Calendar_Event_TitleInputs */
+/** @typedef {{}} Api_Err_Oauth_FailedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Event title" |
+* | "Third-party sign-in failed. Please try again." |
 **/
-const calendar_event_title = /** @type {__ParaglideOptionalMessage<Calendar_Event_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_title", () => /** @type {LocalizedString} */ (`事件標題`), () => /** @type {LocalizedString} */ (`Event title`), () => /** @type {LocalizedString} */ (`Título del evento`), () => /** @type {LocalizedString} */ (`予定タイトル`)));
-export { calendar_event_title as "calendar_event_title" };
+const api_err_oauth_failed = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_failed", () => /** @type {LocalizedString} */ (`第三方登入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Third-party sign-in failed. Please try again.`), () => /** @type {LocalizedString} */ (`El inicio de sesión externo falló. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`外部サービスでのサインインに失敗しました。もう一度お試しください。`)));
+export { api_err_oauth_failed as "api_err_oauth_failed" };
 
-/** @typedef {{}} Calendar_Invalid_EndInputs */
+/** @typedef {{}} Api_Err_Oauth_State_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "The event must end after it starts." |
+* | "The sign-in request expired. Please try again." |
 **/
-const calendar_invalid_end = /** @type {__ParaglideOptionalMessage<Calendar_Invalid_EndInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_invalid_end", () => /** @type {LocalizedString} */ (`結束時間須晚於開始時間。`), () => /** @type {LocalizedString} */ (`The event must end after it starts.`), () => /** @type {LocalizedString} */ (`El evento debe terminar después de empezar.`), () => /** @type {LocalizedString} */ (`終了日時は開始より後である必要があります。`)));
-export { calendar_invalid_end as "calendar_invalid_end" };
+const api_err_oauth_state_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_State_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_state_invalid", () => /** @type {LocalizedString} */ (`登入請求已失效，請重新登入。`), () => /** @type {LocalizedString} */ (`The sign-in request expired. Please try again.`), () => /** @type {LocalizedString} */ (`La solicitud de inicio de sesión caducó. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`サインイン要求の有効期限が切れました。もう一度お試しください。`)));
+export { api_err_oauth_state_invalid as "api_err_oauth_state_invalid" };
 
-/** @typedef {{}} Calendar_MonthInputs */
+/** @typedef {{}} Api_Err_Oauth_UnavailableInputs */
 
 /**
 * | output |
 * | --- |
-* | "Month" |
+* | "This sign-in method is not available right now." |
 **/
-const calendar_month = /** @type {__ParaglideOptionalMessage<Calendar_MonthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_month", () => /** @type {LocalizedString} */ (`月視圖`), () => /** @type {LocalizedString} */ (`Month`), () => /** @type {LocalizedString} */ (`Mes`), () => /** @type {LocalizedString} */ (`月`)));
-export { calendar_month as "calendar_month" };
+const api_err_oauth_unavailable = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_unavailable", () => /** @type {LocalizedString} */ (`這個登入方式目前無法使用。`), () => /** @type {LocalizedString} */ (`This sign-in method is not available right now.`), () => /** @type {LocalizedString} */ (`Este método de inicio de sesión no está disponible ahora.`), () => /** @type {LocalizedString} */ (`このサインイン方法は現在使用できません。`)));
+export { api_err_oauth_unavailable as "api_err_oauth_unavailable" };
 
-/** @typedef {{}} Calendar_NextInputs */
+/** @typedef {{}} Api_Err_Password_Not_SetInputs */
 
 /**
 * | output |
 * | --- |
-* | "Next month" |
+* | "This account has no password. Verify with a linked sign-in method instead." |
 **/
-const calendar_next = /** @type {__ParaglideOptionalMessage<Calendar_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_next", () => /** @type {LocalizedString} */ (`下個月`), () => /** @type {LocalizedString} */ (`Next month`), () => /** @type {LocalizedString} */ (`Mes siguiente`), () => /** @type {LocalizedString} */ (`次の月`)));
-export { calendar_next as "calendar_next" };
+const api_err_password_not_set = /** @type {__ParaglideOptionalMessage<Api_Err_Password_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_password_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有密碼，請改用已綁定的登入方式驗證。`), () => /** @type {LocalizedString} */ (`This account has no password. Verify with a linked sign-in method instead.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.`), () => /** @type {LocalizedString} */ (`このアカウントにはパスワードが設定されていません。紐付けたサインイン方法で本人確認してください。`)));
+export { api_err_password_not_set as "api_err_password_not_set" };
 
-/** @typedef {{}} Calendar_Next_WeekInputs */
+/** @typedef {{}} Api_Err_Provider_Already_LinkedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Next week" |
+* | "You have already linked this sign-in method." |
 **/
-const calendar_next_week = /** @type {__ParaglideOptionalMessage<Calendar_Next_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_next_week", () => /** @type {LocalizedString} */ (`下一週`), () => /** @type {LocalizedString} */ (`Next week`), () => /** @type {LocalizedString} */ (`Semana siguiente`), () => /** @type {LocalizedString} */ (`次の週`)));
-export { calendar_next_week as "calendar_next_week" };
+const api_err_provider_already_linked = /** @type {__ParaglideOptionalMessage<Api_Err_Provider_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_provider_already_linked", () => /** @type {LocalizedString} */ (`你已經綁定這個登入方式了。`), () => /** @type {LocalizedString} */ (`You have already linked this sign-in method.`), () => /** @type {LocalizedString} */ (`Ya has vinculado este método de acceso.`), () => /** @type {LocalizedString} */ (`このサインイン方法は既に紐付けています。`)));
+export { api_err_provider_already_linked as "api_err_provider_already_linked" };
 
-/** @typedef {{}} Calendar_PrevInputs */
+/** @typedef {{}} Api_Err_Rate_LimitedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Previous month" |
+* | "Too many requests. Please slow down." |
 **/
-const calendar_prev = /** @type {__ParaglideOptionalMessage<Calendar_PrevInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_prev", () => /** @type {LocalizedString} */ (`上個月`), () => /** @type {LocalizedString} */ (`Previous month`), () => /** @type {LocalizedString} */ (`Mes anterior`), () => /** @type {LocalizedString} */ (`前の月`)));
-export { calendar_prev as "calendar_prev" };
+const api_err_rate_limited = /** @type {__ParaglideOptionalMessage<Api_Err_Rate_LimitedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_rate_limited", () => /** @type {LocalizedString} */ (`送得太頻繁了，請稍後再試。`), () => /** @type {LocalizedString} */ (`Too many requests. Please slow down.`), () => /** @type {LocalizedString} */ (`Demasiadas solicitudes. inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`リクエストが多すぎます。少し間を置いてください。`)));
+export { api_err_rate_limited as "api_err_rate_limited" };
 
-/** @typedef {{}} Calendar_Prev_WeekInputs */
+/** @typedef {{}} Api_Err_Reauth_Identity_MismatchInputs */
 
 /**
 * | output |
 * | --- |
-* | "Previous week" |
+* | "The account you verified with is not the account that is signed in. Try again." |
 **/
-const calendar_prev_week = /** @type {__ParaglideOptionalMessage<Calendar_Prev_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_prev_week", () => /** @type {LocalizedString} */ (`上一週`), () => /** @type {LocalizedString} */ (`Previous week`), () => /** @type {LocalizedString} */ (`Semana anterior`), () => /** @type {LocalizedString} */ (`前の週`)));
-export { calendar_prev_week as "calendar_prev_week" };
+const api_err_reauth_identity_mismatch = /** @type {__ParaglideOptionalMessage<Api_Err_Reauth_Identity_MismatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_reauth_identity_mismatch", () => /** @type {LocalizedString} */ (`驗證回來的帳號和目前登入的帳號不同，請再試一次。`), () => /** @type {LocalizedString} */ (`The account you verified with is not the account that is signed in. Try again.`), () => /** @type {LocalizedString} */ (`La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`本人確認で確認されたアカウントが、サインイン中のアカウントと異なります。もう一度お試しください。`)));
+export { api_err_reauth_identity_mismatch as "api_err_reauth_identity_mismatch" };

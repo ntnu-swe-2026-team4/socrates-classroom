@@ -7,8 +7,9 @@ type RuntimeLocale = typeof import("@/paraglide/runtime").locales[number];
 type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const LOCALES_PARITY: AssertEqual<Locale, RuntimeLocale> = true;
 
-export const locales = LANGUAGES.map((language) => language.locale) as readonly Locale[];
+export const locales: readonly Locale[] = LANGUAGES.map((language) => language.locale);
 export const LANGS = LANGUAGES.map(({ locale: code, label, short }) => ({ code, label, short }));
+export const LANG_SHORT = Object.fromEntries(LANGS.map(({ code, short }) => [code, short])) as Record<Locale, string>;
 export type { Locale };
 
 export function apiLangOf(locale: Locale): Lang {
@@ -35,6 +36,7 @@ export function documentTitle(locale: Locale): string {
 }
 
 function syncDocument(locale: Locale) {
+  if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
   document.title = documentTitle(locale);
 }
@@ -68,6 +70,7 @@ function navigatorLocale(): Locale | undefined {
 const listeners = new Set<() => void>();
 
 function readInitial(): Locale {
+  if (typeof document === "undefined") return "zh-TW";
   const fromCookie = extractLocaleFromCookie();
   if (fromCookie !== undefined) return fromCookie;
   const fromLegacy = legacyStoredLocale();

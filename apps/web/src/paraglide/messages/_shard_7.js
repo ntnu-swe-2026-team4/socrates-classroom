@@ -48,355 +48,355 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Error_ConflictInputs */
+/** @typedef {{}} Dev_Role_StudentInputs */
 
 /**
 * | output |
 * | --- |
-* | "That conflicts with the current state." |
+* | "Student" |
 **/
-const error_conflict = /** @type {__ParaglideOptionalMessage<Error_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_conflict", () => /** @type {LocalizedString} */ (`這個動作和目前的狀態衝突。`), () => /** @type {LocalizedString} */ (`That conflicts with the current state.`), () => /** @type {LocalizedString} */ (`Eso entra en conflicto con el estado actual.`), () => /** @type {LocalizedString} */ (`この操作は現在の状態と競合します。`)));
-export { error_conflict as "error_conflict" };
+const dev_role_student = /** @type {__ParaglideOptionalMessage<Dev_Role_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_student", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Student`), () => /** @type {LocalizedString} */ (`Estudiante`), () => /** @type {LocalizedString} */ (`学生`)));
+export { dev_role_student as "dev_role_student" };
 
-/** @typedef {{}} Error_Email_Already_LinkedInputs */
+/** @typedef {{}} Dev_Role_TeacherInputs */
 
 /**
 * | output |
 * | --- |
-* | "This account already has an email sign-in method. Change the email or password instead." |
+* | "Teacher" |
 **/
-const error_email_already_linked = /** @type {__ParaglideOptionalMessage<Error_Email_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_email_already_linked", () => /** @type {LocalizedString} */ (`這個帳號已經有 Email 登入方式，請改用變更信箱或密碼。`), () => /** @type {LocalizedString} */ (`This account already has an email sign-in method. Change the email or password instead.`), () => /** @type {LocalizedString} */ (`Esta cuenta ya tiene acceso con email. Cambia el correo o la contraseña.`), () => /** @type {LocalizedString} */ (`このアカウントには既にメールのサインイン方法があります。メールまたはパスワードの変更をご利用ください。`)));
-export { error_email_already_linked as "error_email_already_linked" };
+const dev_role_teacher = /** @type {__ParaglideOptionalMessage<Dev_Role_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_teacher", () => /** @type {LocalizedString} */ (`老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
+export { dev_role_teacher as "dev_role_teacher" };
 
-/** @typedef {{}} Error_Email_Not_SetInputs */
+/** @typedef {{}} Dev_SwitchInputs */
 
 /**
 * | output |
 * | --- |
-* | "This account has no email to verify." |
+* | "Open as this identity" |
 **/
-const error_email_not_set = /** @type {__ParaglideOptionalMessage<Error_Email_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_email_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有 email，不需要驗證。`), () => /** @type {LocalizedString} */ (`This account has no email to verify.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene un correo que verificar.`), () => /** @type {LocalizedString} */ (`このアカウントには検証すべきメールアドレスがありません。`)));
-export { error_email_not_set as "error_email_not_set" };
+const dev_switch = /** @type {__ParaglideOptionalMessage<Dev_SwitchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switch", () => /** @type {LocalizedString} */ (`以此身分開啟`), () => /** @type {LocalizedString} */ (`Open as this identity`), () => /** @type {LocalizedString} */ (`Abrir como esta identidad`), () => /** @type {LocalizedString} */ (`この人物で開く`)));
+export { dev_switch as "dev_switch" };
 
-/** @typedef {{}} Error_Email_TakenInputs */
+/** @typedef {{}} Dev_SwitchingInputs */
 
 /**
 * | output |
 * | --- |
-* | "This email is already registered. Please sign in instead." |
+* | "Switching…" |
 **/
-const error_email_taken = /** @type {__ParaglideOptionalMessage<Error_Email_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_email_taken", () => /** @type {LocalizedString} */ (`這個信箱已經註冊過了，請直接登入。`), () => /** @type {LocalizedString} */ (`This email is already registered. Please sign in instead.`), () => /** @type {LocalizedString} */ (`Este correo ya está registrado. Inicia sesión.`), () => /** @type {LocalizedString} */ (`このメールアドレスは既に登録済みです。サインインしてください。`)));
-export { error_email_taken as "error_email_taken" };
+const dev_switching = /** @type {__ParaglideOptionalMessage<Dev_SwitchingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switching", () => /** @type {LocalizedString} */ (`切換中…`), () => /** @type {LocalizedString} */ (`Switching…`), () => /** @type {LocalizedString} */ (`Cambiando…`), () => /** @type {LocalizedString} */ (`切り替え中…`)));
+export { dev_switching as "dev_switching" };
 
-/** @typedef {{}} Error_Email_UnverifiedInputs */
+/** @typedef {{}} Dev_TitleInputs */
 
 /**
 * | output |
 * | --- |
-* | "Verify your email first: we sent you a verification link; click it to continue." |
+* | "Dev console" |
 **/
-const error_email_unverified = /** @type {__ParaglideOptionalMessage<Error_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_email_unverified", () => /** @type {LocalizedString} */ (`請先驗證信箱：我們已寄出驗證信，點擊信中的連結後即可繼續使用。`), () => /** @type {LocalizedString} */ (`Verify your email first: we sent you a verification link; click it to continue.`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero: te enviamos un enlace de verificación; ábrelo para continuar.`), () => /** @type {LocalizedString} */ (`まずメールアドレスを検証してください：検証リンクを送信済みです。リンクを開くと続行できます。`)));
-export { error_email_unverified as "error_email_unverified" };
+const dev_title = /** @type {__ParaglideOptionalMessage<Dev_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_title", () => /** @type {LocalizedString} */ (`開發操作台`), () => /** @type {LocalizedString} */ (`Dev console`), () => /** @type {LocalizedString} */ (`Consola de desarrollo`), () => /** @type {LocalizedString} */ (`開発コンソール`)));
+export { dev_title as "dev_title" };
 
-/** @typedef {{}} Error_ForbiddenInputs */
+/** @typedef {{}} Dev_UnavailableInputs */
 
 /**
 * | output |
 * | --- |
-* | "You are not allowed to do that." |
+* | "This page is only served when ENVIRONMENT=dev." |
 **/
-const error_forbidden = /** @type {__ParaglideOptionalMessage<Error_ForbiddenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_forbidden", () => /** @type {LocalizedString} */ (`你沒有權限執行這個動作。`), () => /** @type {LocalizedString} */ (`You are not allowed to do that.`), () => /** @type {LocalizedString} */ (`No tienes permiso para hacer eso.`), () => /** @type {LocalizedString} */ (`その操作を行う権限がありません。`)));
-export { error_forbidden as "error_forbidden" };
+const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
+export { dev_unavailable as "dev_unavailable" };
 
-/** @typedef {{}} Error_Identity_Not_FoundInputs */
+/** @typedef {{}} Dlg_ConcludeInputs */
 
 /**
 * | output |
 * | --- |
-* | "This sign-in method is not on your account." |
+* | "End discussion" |
 **/
-const error_identity_not_found = /** @type {__ParaglideOptionalMessage<Error_Identity_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_identity_not_found", () => /** @type {LocalizedString} */ (`這個登入方式不在你的帳號上。`), () => /** @type {LocalizedString} */ (`This sign-in method is not on your account.`), () => /** @type {LocalizedString} */ (`Este método de acceso no está en tu cuenta.`), () => /** @type {LocalizedString} */ (`そのサインイン方法はあなたのアカウントに登録されていません。`)));
-export { error_identity_not_found as "error_identity_not_found" };
+const dlg_conclude = /** @type {__ParaglideOptionalMessage<Dlg_ConcludeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude", () => /** @type {LocalizedString} */ (`結束討論`), () => /** @type {LocalizedString} */ (`End discussion`), () => /** @type {LocalizedString} */ (`Terminar la discusión`), () => /** @type {LocalizedString} */ (`議論を終える`)));
+export { dlg_conclude as "dlg_conclude" };
 
-/** @typedef {{}} Error_Identity_TakenInputs */
+/** @typedef {{}} Dlg_Conclude_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "That account is already linked to another user." |
+* | "The discussion has reached a natural close. You can end it now." |
 **/
-const error_identity_taken = /** @type {__ParaglideOptionalMessage<Error_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
-export { error_identity_taken as "error_identity_taken" };
+const dlg_conclude_hint = /** @type {__ParaglideOptionalMessage<Dlg_Conclude_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude_hint", () => /** @type {LocalizedString} */ (`討論已告一段落，可以結束這次討論。`), () => /** @type {LocalizedString} */ (`The discussion has reached a natural close. You can end it now.`), () => /** @type {LocalizedString} */ (`La discusión ha llegado a un cierre. Puedes terminarla ahora.`), () => /** @type {LocalizedString} */ (`議論は自然な終わりに達しました。今終了できます。`)));
+export { dlg_conclude_hint as "dlg_conclude_hint" };
 
-/** @typedef {{}} Error_Internal_ErrorInputs */
+/** @typedef {{}} Dlg_ConcludedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Something went wrong on the server." |
+* | "The discussion has ended; the dialogue is closed." |
 **/
-const error_internal_error = /** @type {__ParaglideOptionalMessage<Error_Internal_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_internal_error", () => /** @type {LocalizedString} */ (`伺服器發生錯誤，請稍後再試。`), () => /** @type {LocalizedString} */ (`Something went wrong on the server.`), () => /** @type {LocalizedString} */ (`Algo falló en el servidor.`), () => /** @type {LocalizedString} */ (`サーバーで問題が発生しました。後ほどお試しください。`)));
-export { error_internal_error as "error_internal_error" };
+const dlg_concluded = /** @type {__ParaglideOptionalMessage<Dlg_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_concluded", () => /** @type {LocalizedString} */ (`討論已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The discussion has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La discusión ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`議論は終了し、対話は閉じられました。`)));
+export { dlg_concluded as "dlg_concluded" };
 
-/** @typedef {{}} Error_Invalid_CredentialsInputs */
+/** @typedef {{}} Dlg_ConnectingInputs */
 
 /**
 * | output |
 * | --- |
-* | "That password is not correct." |
+* | "Connecting…" |
 **/
-const error_invalid_credentials = /** @type {__ParaglideOptionalMessage<Error_Invalid_CredentialsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_invalid_credentials", () => /** @type {LocalizedString} */ (`密碼不正確。`), () => /** @type {LocalizedString} */ (`That password is not correct.`), () => /** @type {LocalizedString} */ (`Esa contraseña no es correcta.`), () => /** @type {LocalizedString} */ (`パスワードが正しくありません。`)));
-export { error_invalid_credentials as "error_invalid_credentials" };
+const dlg_connecting = /** @type {__ParaglideOptionalMessage<Dlg_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
+export { dlg_connecting as "dlg_connecting" };
 
-/** @typedef {{}} Error_Invite_ExpiredInputs */
+/** @typedef {{}} Dlg_Err_FinishedInputs */
 
 /**
 * | output |
 * | --- |
-* | "This activity invite link has expired." |
+* | "The activity has ended; the dialogue is closed." |
 **/
-const error_invite_expired = /** @type {__ParaglideOptionalMessage<Error_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_invite_expired", () => /** @type {LocalizedString} */ (`這個活動邀請連結已過期。`), () => /** @type {LocalizedString} */ (`This activity invite link has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad ha caducado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは有効期限が切れています。`)));
-export { error_invite_expired as "error_invite_expired" };
+const dlg_err_finished = /** @type {__ParaglideOptionalMessage<Dlg_Err_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_finished", () => /** @type {LocalizedString} */ (`活動已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The activity has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La actividad ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`アクティビティが終了したため、対話は閉じられました。`)));
+export { dlg_err_finished as "dlg_err_finished" };
 
-/** @typedef {{}} Error_Invite_InvalidInputs */
+/** @typedef {{}} Dlg_Err_ReloadInputs */
 
 /**
 * | output |
 * | --- |
-* | "This activity invite link is not valid." |
+* | "This session has expired. Reload the page to continue." |
 **/
-const error_invite_invalid = /** @type {__ParaglideOptionalMessage<Error_Invite_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_invite_invalid", () => /** @type {LocalizedString} */ (`活動邀請連結無效。`), () => /** @type {LocalizedString} */ (`This activity invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad no es válido.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは無効です。`)));
-export { error_invite_invalid as "error_invite_invalid" };
+const dlg_err_reload = /** @type {__ParaglideOptionalMessage<Dlg_Err_ReloadInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_reload", () => /** @type {LocalizedString} */ (`連線階段已過期，請重新載入頁面。`), () => /** @type {LocalizedString} */ (`This session has expired. Reload the page to continue.`), () => /** @type {LocalizedString} */ (`Esta sesión ha expirado. Recarga la página para continuar.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。ページを再読み込みして続行してください。`)));
+export { dlg_err_reload as "dlg_err_reload" };
 
-/** @typedef {{}} Error_Invite_RevokedInputs */
+/** @typedef {{}} Dlg_ErrorInputs */
 
 /**
 * | output |
 * | --- |
-* | "This activity invite link has been revoked." |
+* | "The response was interrupted. Please try again." |
 **/
-const error_invite_revoked = /** @type {__ParaglideOptionalMessage<Error_Invite_RevokedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_invite_revoked", () => /** @type {LocalizedString} */ (`這個活動邀請連結已被撤回。`), () => /** @type {LocalizedString} */ (`This activity invite link has been revoked.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad fue revocado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは取り消されました。`)));
-export { error_invite_revoked as "error_invite_revoked" };
+const dlg_error = /** @type {__ParaglideOptionalMessage<Dlg_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_error", () => /** @type {LocalizedString} */ (`回應中斷了，請再試一次。`), () => /** @type {LocalizedString} */ (`The response was interrupted. Please try again.`), () => /** @type {LocalizedString} */ (`La respuesta se interrumpió. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`応答が途切れました。もう一度お試しください。`)));
+export { dlg_error as "dlg_error" };
 
-/** @typedef {{}} Error_Join_Code_InvalidInputs */
+/** @typedef {{}} Dlg_Hold_To_TalkInputs */
 
 /**
 * | output |
 * | --- |
-* | "This invite link is not valid." |
+* | "Hold to talk" |
 **/
-const error_join_code_invalid = /** @type {__ParaglideOptionalMessage<Error_Join_Code_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_join_code_invalid", () => /** @type {LocalizedString} */ (`邀請連結無效。`), () => /** @type {LocalizedString} */ (`This invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación no es válido.`), () => /** @type {LocalizedString} */ (`この招待リンクは無効です。`)));
-export { error_join_code_invalid as "error_join_code_invalid" };
+const dlg_hold_to_talk = /** @type {__ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_hold_to_talk", () => /** @type {LocalizedString} */ (`按住說話`), () => /** @type {LocalizedString} */ (`Hold to talk`), () => /** @type {LocalizedString} */ (`Mantén para hablar`), () => /** @type {LocalizedString} */ (`押して話す`)));
+export { dlg_hold_to_talk as "dlg_hold_to_talk" };
 
-/** @typedef {{}} Error_Last_Login_MethodInputs */
+/** @typedef {{}} Dlg_Input_PlaceholderInputs */
 
 /**
 * | output |
 * | --- |
-* | "This is your last sign-in method, so it cannot be removed." |
+* | "or type…" |
 **/
-const error_last_login_method = /** @type {__ParaglideOptionalMessage<Error_Last_Login_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_last_login_method", () => /** @type {LocalizedString} */ (`這是最後一種登入方式，不能解除綁定。`), () => /** @type {LocalizedString} */ (`This is your last sign-in method, so it cannot be removed.`), () => /** @type {LocalizedString} */ (`Este es tu último método de acceso, así que no se puede quitar.`), () => /** @type {LocalizedString} */ (`最後のサインイン方法のため、削除できません。`)));
-export { error_last_login_method as "error_last_login_method" };
+const dlg_input_placeholder = /** @type {__ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_input_placeholder", () => /** @type {LocalizedString} */ (`或輸入文字…`), () => /** @type {LocalizedString} */ (`or type…`), () => /** @type {LocalizedString} */ (`o escribe…`), () => /** @type {LocalizedString} */ (`または入力…`)));
+export { dlg_input_placeholder as "dlg_input_placeholder" };
 
-/** @typedef {{}} Error_Last_Verified_MethodInputs */
+/** @typedef {{}} Dlg_ListeningInputs */
 
 /**
 * | output |
 * | --- |
-* | "This is the account's last verified sign-in method. Verify your email before removing it." |
+* | "Listening…" |
 **/
-const error_last_verified_method = /** @type {__ParaglideOptionalMessage<Error_Last_Verified_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_last_verified_method", () => /** @type {LocalizedString} */ (`這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。`), () => /** @type {LocalizedString} */ (`This is the account's last verified sign-in method. Verify your email before removing it.`), () => /** @type {LocalizedString} */ (`Es el último método de acceso verificado de la cuenta. Verifica tu correo antes de quitarlo.`), () => /** @type {LocalizedString} */ (`アカウントで最後に検証済みのサインイン方法です。削除する前にメールアドレスを検証してください。`)));
-export { error_last_verified_method as "error_last_verified_method" };
+const dlg_listening = /** @type {__ParaglideOptionalMessage<Dlg_ListeningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_listening", () => /** @type {LocalizedString} */ (`聆聽中…`), () => /** @type {LocalizedString} */ (`Listening…`), () => /** @type {LocalizedString} */ (`Escuchando…`), () => /** @type {LocalizedString} */ (`聴き取り中…`)));
+export { dlg_listening as "dlg_listening" };
 
-/** @typedef {{}} Error_Llm_UnavailableInputs */
+/** @typedef {{}} Dlg_Load_EarlierInputs */
 
 /**
 * | output |
 * | --- |
-* | "Socrates cannot respond right now. Try again." |
+* | "Load earlier messages" |
 **/
-const error_llm_unavailable = /** @type {__ParaglideOptionalMessage<Error_Llm_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_llm_unavailable", () => /** @type {LocalizedString} */ (`蘇格拉底暫時無法回應，請再試一次。`), () => /** @type {LocalizedString} */ (`Socrates cannot respond right now. Try again.`), () => /** @type {LocalizedString} */ (`Sócrates no puede responder ahora. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`ソクラテスは現在応答できません。もう一度お試しください。`)));
-export { error_llm_unavailable as "error_llm_unavailable" };
+const dlg_load_earlier = /** @type {__ParaglideOptionalMessage<Dlg_Load_EarlierInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_earlier", () => /** @type {LocalizedString} */ (`載入較早的對話`), () => /** @type {LocalizedString} */ (`Load earlier messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes anteriores`), () => /** @type {LocalizedString} */ (`前のメッセージを読み込む`)));
+export { dlg_load_earlier as "dlg_load_earlier" };
 
-/** @typedef {{}} Error_Name_TakenInputs */
+/** @typedef {{}} Dlg_Load_MissingInputs */
 
 /**
 * | output |
 * | --- |
-* | "That name is already taken in this classroom." |
+* | "Load missing messages" |
 **/
-const error_name_taken = /** @type {__ParaglideOptionalMessage<Error_Name_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_name_taken", () => /** @type {LocalizedString} */ (`這個名字已經有人使用了。`), () => /** @type {LocalizedString} */ (`That name is already taken in this classroom.`), () => /** @type {LocalizedString} */ (`Ese nombre ya está en uso en esta clase.`), () => /** @type {LocalizedString} */ (`その名前はこの教室で既に使われています。`)));
-export { error_name_taken as "error_name_taken" };
+const dlg_load_missing = /** @type {__ParaglideOptionalMessage<Dlg_Load_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_missing", () => /** @type {LocalizedString} */ (`載入缺漏的訊息`), () => /** @type {LocalizedString} */ (`Load missing messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes faltantes`), () => /** @type {LocalizedString} */ (`欠けているメッセージを読み込む`)));
+export { dlg_load_missing as "dlg_load_missing" };
 
-/** @typedef {{}} Error_Not_FoundInputs */
+/** @typedef {{}} Dlg_Not_ParticipatedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Not found." |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
 **/
-const error_not_found = /** @type {__ParaglideOptionalMessage<Error_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_not_found", () => /** @type {LocalizedString} */ (`找不到資料。`), () => /** @type {LocalizedString} */ (`Not found.`), () => /** @type {LocalizedString} */ (`No encontrado.`), () => /** @type {LocalizedString} */ (`見つかりません。`)));
-export { error_not_found as "error_not_found" };
+const dlg_not_participated = /** @type {__ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_not_participated", () => /** @type {LocalizedString} */ (`你沒有參與這次活動，沒有對話可以回顧。`), () => /** @type {LocalizedString} */ (`You didn't take part in this activity, so there is no dialogue to review.`), () => /** @type {LocalizedString} */ (`No participaste en esta actividad, así que no hay diálogo que revisar.`), () => /** @type {LocalizedString} */ (`このアクティビティには参加していないため、振り返る対話はありません。`)));
+export { dlg_not_participated as "dlg_not_participated" };
 
-/** @typedef {{}} Error_Oauth_Email_UnverifiedInputs */
+/** @typedef {{}} Dlg_OfflineInputs */
 
 /**
 * | output |
 * | --- |
-* | "This account's email is not verified." |
+* | "Connection lost — the conversation resumes once it reconnects" |
 **/
-const error_oauth_email_unverified = /** @type {__ParaglideOptionalMessage<Error_Oauth_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_oauth_email_unverified", () => /** @type {LocalizedString} */ (`這個帳號的信箱尚未驗證，無法登入。`), () => /** @type {LocalizedString} */ (`This account's email is not verified.`), () => /** @type {LocalizedString} */ (`El correo de esta cuenta no está verificado.`), () => /** @type {LocalizedString} */ (`このアカウントのメールアドレスは検証されていません。`)));
-export { error_oauth_email_unverified as "error_oauth_email_unverified" };
+const dlg_offline = /** @type {__ParaglideOptionalMessage<Dlg_OfflineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_offline", () => /** @type {LocalizedString} */ (`連線中斷，重新連接後即可繼續對話`), () => /** @type {LocalizedString} */ (`Connection lost — the conversation resumes once it reconnects`), () => /** @type {LocalizedString} */ (`Conexión perdida — la conversación continúa al reconectar`), () => /** @type {LocalizedString} */ (`接続が切れました——再接続すると対話は続きます`)));
+export { dlg_offline as "dlg_offline" };
 
-/** @typedef {{}} Error_Oauth_FailedInputs */
+/** @typedef {{}} Dlg_ReconnectInputs */
 
 /**
 * | output |
 * | --- |
-* | "Third-party sign-in failed. Please try again." |
+* | "Reconnect" |
 **/
-const error_oauth_failed = /** @type {__ParaglideOptionalMessage<Error_Oauth_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_oauth_failed", () => /** @type {LocalizedString} */ (`第三方登入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Third-party sign-in failed. Please try again.`), () => /** @type {LocalizedString} */ (`El inicio de sesión externo falló. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`外部サービスでのサインインに失敗しました。もう一度お試しください。`)));
-export { error_oauth_failed as "error_oauth_failed" };
+const dlg_reconnect = /** @type {__ParaglideOptionalMessage<Dlg_ReconnectInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_reconnect", () => /** @type {LocalizedString} */ (`重新連線`), () => /** @type {LocalizedString} */ (`Reconnect`), () => /** @type {LocalizedString} */ (`Reconectar`), () => /** @type {LocalizedString} */ (`再接続`)));
+export { dlg_reconnect as "dlg_reconnect" };
 
-/** @typedef {{}} Error_Oauth_State_InvalidInputs */
+/** @typedef {{}} Dlg_ReplayInputs */
 
 /**
 * | output |
 * | --- |
-* | "The sign-in request expired. Please try again." |
+* | "Replay" |
 **/
-const error_oauth_state_invalid = /** @type {__ParaglideOptionalMessage<Error_Oauth_State_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_oauth_state_invalid", () => /** @type {LocalizedString} */ (`登入請求已失效，請重新登入。`), () => /** @type {LocalizedString} */ (`The sign-in request expired. Please try again.`), () => /** @type {LocalizedString} */ (`La solicitud de inicio de sesión caducó. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`サインイン要求の有効期限が切れました。もう一度お試しください。`)));
-export { error_oauth_state_invalid as "error_oauth_state_invalid" };
+const dlg_replay = /** @type {__ParaglideOptionalMessage<Dlg_ReplayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_replay", () => /** @type {LocalizedString} */ (`重播`), () => /** @type {LocalizedString} */ (`Replay`), () => /** @type {LocalizedString} */ (`Reproducir`), () => /** @type {LocalizedString} */ (`再生`)));
+export { dlg_replay as "dlg_replay" };
 
-/** @typedef {{}} Error_Oauth_UnavailableInputs */
+/** @typedef {{}} Dlg_RetryInputs */
 
 /**
 * | output |
 * | --- |
-* | "This sign-in method is not available right now." |
+* | "Retry" |
 **/
-const error_oauth_unavailable = /** @type {__ParaglideOptionalMessage<Error_Oauth_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_oauth_unavailable", () => /** @type {LocalizedString} */ (`這個登入方式目前無法使用。`), () => /** @type {LocalizedString} */ (`This sign-in method is not available right now.`), () => /** @type {LocalizedString} */ (`Este método de inicio de sesión no está disponible ahora.`), () => /** @type {LocalizedString} */ (`このサインイン方法は現在使用できません。`)));
-export { error_oauth_unavailable as "error_oauth_unavailable" };
+const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { dlg_retry as "dlg_retry" };
 
-/** @typedef {{}} Error_Password_Not_SetInputs */
+/** @typedef {{}} Dlg_SocratesInputs */
 
 /**
 * | output |
 * | --- |
-* | "This account has no password. Verify with a linked sign-in method instead." |
+* | "Socrates" |
 **/
-const error_password_not_set = /** @type {__ParaglideOptionalMessage<Error_Password_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_password_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有密碼，請改用已綁定的登入方式驗證。`), () => /** @type {LocalizedString} */ (`This account has no password. Verify with a linked sign-in method instead.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.`), () => /** @type {LocalizedString} */ (`このアカウントにはパスワードが設定されていません。紐付けたサインイン方法で本人確認してください。`)));
-export { error_password_not_set as "error_password_not_set" };
+const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
+export { dlg_socrates as "dlg_socrates" };
 
-/** @typedef {{}} Error_Provider_Already_LinkedInputs */
+/** @typedef {{}} Dlg_SpeakingInputs */
 
 /**
 * | output |
 * | --- |
-* | "You have already linked this sign-in method." |
+* | "Speaking…" |
 **/
-const error_provider_already_linked = /** @type {__ParaglideOptionalMessage<Error_Provider_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_provider_already_linked", () => /** @type {LocalizedString} */ (`你已經綁定這個登入方式了。`), () => /** @type {LocalizedString} */ (`You have already linked this sign-in method.`), () => /** @type {LocalizedString} */ (`Ya has vinculado este método de acceso.`), () => /** @type {LocalizedString} */ (`このサインイン方法は既に紐付けています。`)));
-export { error_provider_already_linked as "error_provider_already_linked" };
+const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
+export { dlg_speaking as "dlg_speaking" };
 
-/** @typedef {{}} Error_Rate_LimitedInputs */
+/** @typedef {{}} Dlg_StreamingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Too many requests. Please slow down." |
+* | "Writing the reply…" |
 **/
-const error_rate_limited = /** @type {__ParaglideOptionalMessage<Error_Rate_LimitedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_rate_limited", () => /** @type {LocalizedString} */ (`送得太頻繁了，請稍後再試。`), () => /** @type {LocalizedString} */ (`Too many requests. Please slow down.`), () => /** @type {LocalizedString} */ (`Demasiadas solicitudes. inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`リクエストが多すぎます。少し間を置いてください。`)));
-export { error_rate_limited as "error_rate_limited" };
+const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
+export { dlg_streaming as "dlg_streaming" };
 
-/** @typedef {{}} Error_Reauth_Identity_MismatchInputs */
+/** @typedef {{}} Dlg_Tap_To_InterruptInputs */
 
 /**
 * | output |
 * | --- |
-* | "The account you verified with is not the account that is signed in. Try again." |
+* | "Tap to interrupt" |
 **/
-const error_reauth_identity_mismatch = /** @type {__ParaglideOptionalMessage<Error_Reauth_Identity_MismatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_reauth_identity_mismatch", () => /** @type {LocalizedString} */ (`驗證回來的帳號和目前登入的帳號不同，請再試一次。`), () => /** @type {LocalizedString} */ (`The account you verified with is not the account that is signed in. Try again.`), () => /** @type {LocalizedString} */ (`La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`本人確認で確認されたアカウントが、サインイン中のアカウントと異なります。もう一度お試しください。`)));
-export { error_reauth_identity_mismatch as "error_reauth_identity_mismatch" };
+const dlg_tap_to_interrupt = /** @type {__ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tap_to_interrupt", () => /** @type {LocalizedString} */ (`輕觸可打斷`), () => /** @type {LocalizedString} */ (`Tap to interrupt`), () => /** @type {LocalizedString} */ (`Toca para interrumpir`), () => /** @type {LocalizedString} */ (`タップで遮る`)));
+export { dlg_tap_to_interrupt as "dlg_tap_to_interrupt" };
 
-/** @typedef {{}} Error_Reauth_RequiredInputs */
+/** @typedef {{}} Dlg_Text_ModeInputs */
 
 /**
 * | output |
 * | --- |
-* | "Confirm your identity again before changing sign-in methods." |
+* | "Type instead" |
 **/
-const error_reauth_required = /** @type {__ParaglideOptionalMessage<Error_Reauth_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_reauth_required", () => /** @type {LocalizedString} */ (`請先再次驗證身分，才能變更登入方式。`), () => /** @type {LocalizedString} */ (`Confirm your identity again before changing sign-in methods.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo antes de cambiar los métodos de acceso.`), () => /** @type {LocalizedString} */ (`サインイン方法を変更する前に、もう一度本人確認してください。`)));
-export { error_reauth_required as "error_reauth_required" };
+const dlg_text_mode = /** @type {__ParaglideOptionalMessage<Dlg_Text_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_text_mode", () => /** @type {LocalizedString} */ (`改用文字輸入`), () => /** @type {LocalizedString} */ (`Type instead`), () => /** @type {LocalizedString} */ (`Escribir en su lugar`), () => /** @type {LocalizedString} */ (`入力に切り替える`)));
+export { dlg_text_mode as "dlg_text_mode" };
 
-/** @typedef {{}} Error_Report_Axes_Not_AllowedInputs */
+/** @typedef {{}} Dlg_ThinkingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Only the other way of setting the value axes is allowed right now." |
+* | "Thinking…" |
 **/
-const error_report_axes_not_allowed = /** @type {__ParaglideOptionalMessage<Error_Report_Axes_Not_AllowedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_report_axes_not_allowed", () => /** @type {LocalizedString} */ (`目前只允許另一種價值軸設定方式。`), () => /** @type {LocalizedString} */ (`Only the other way of setting the value axes is allowed right now.`), () => /** @type {LocalizedString} */ (`Ahora solo se permite la otra forma de definir los ejes de valor.`), () => /** @type {LocalizedString} */ (`現在は別の価値軸の設定方法のみが許可されています。`)));
-export { error_report_axes_not_allowed as "error_report_axes_not_allowed" };
+const dlg_thinking = /** @type {__ParaglideOptionalMessage<Dlg_ThinkingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_thinking", () => /** @type {LocalizedString} */ (`思考中…`), () => /** @type {LocalizedString} */ (`Thinking…`), () => /** @type {LocalizedString} */ (`Pensando…`), () => /** @type {LocalizedString} */ (`考えています…`)));
+export { dlg_thinking as "dlg_thinking" };
 
-/** @typedef {{}} Error_Reset_Token_InvalidInputs */
+/** @typedef {{}} Dlg_TitleInputs */
 
 /**
 * | output |
 * | --- |
-* | "This password reset link is invalid or has expired. Please request a new one." |
+* | "Dialogue" |
 **/
-const error_reset_token_invalid = /** @type {__ParaglideOptionalMessage<Error_Reset_Token_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_reset_token_invalid", () => /** @type {LocalizedString} */ (`重設密碼的連結無效或已過期，請重新申請。`), () => /** @type {LocalizedString} */ (`This password reset link is invalid or has expired. Please request a new one.`), () => /** @type {LocalizedString} */ (`Este enlace para restablecer la contraseña no es válido o ha caducado. Solicita uno nuevo.`), () => /** @type {LocalizedString} */ (`パスワード再設定のリンクは無効か、有効期限が切れています。もう一度申請してください。`)));
-export { error_reset_token_invalid as "error_reset_token_invalid" };
+const dlg_title = /** @type {__ParaglideOptionalMessage<Dlg_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_title", () => /** @type {LocalizedString} */ (`對話`), () => /** @type {LocalizedString} */ (`Dialogue`), () => /** @type {LocalizedString} */ (`Diálogo`), () => /** @type {LocalizedString} */ (`対話`)));
+export { dlg_title as "dlg_title" };
 
-/** @typedef {{}} Error_Topic_Axes_RequiredInputs */
+/** @typedef {{}} Dlg_Topic_EyebrowInputs */
 
 /**
 * | output |
 * | --- |
-* | "This topic has no value axes yet. Set 1 to 3 first." |
+* | "Classroom dialogue" |
 **/
-const error_topic_axes_required = /** @type {__ParaglideOptionalMessage<Error_Topic_Axes_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_topic_axes_required", () => /** @type {LocalizedString} */ (`這個題目還沒有價值軸，請先設定 1 到 3 條。`), () => /** @type {LocalizedString} */ (`This topic has no value axes yet. Set 1 to 3 first.`), () => /** @type {LocalizedString} */ (`Este tema aún no tiene ejes de valor. Define de 1 a 3 primero.`), () => /** @type {LocalizedString} */ (`この題材にはまだ価値軸がありません。先に1〜3本設定してください。`)));
-export { error_topic_axes_required as "error_topic_axes_required" };
+const dlg_topic_eyebrow = /** @type {__ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_topic_eyebrow", () => /** @type {LocalizedString} */ (`課堂對話`), () => /** @type {LocalizedString} */ (`Classroom dialogue`), () => /** @type {LocalizedString} */ (`Diálogo de clase`), () => /** @type {LocalizedString} */ (`教室の対話`)));
+export { dlg_topic_eyebrow as "dlg_topic_eyebrow" };
 
-/** @typedef {{}} Error_Tos_RequiredInputs */
+/** @typedef {{}} Dlg_TranscribingInputs */
 
 /**
 * | output |
 * | --- |
-* | "You must accept the Terms of Service to continue." |
+* | "Transcribing…" |
 **/
-const error_tos_required = /** @type {__ParaglideOptionalMessage<Error_Tos_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_tos_required", () => /** @type {LocalizedString} */ (`需要同意使用條款才能進入。`), () => /** @type {LocalizedString} */ (`You must accept the Terms of Service to continue.`), () => /** @type {LocalizedString} */ (`Debes aceptar los Términos de Servicio para continuar.`), () => /** @type {LocalizedString} */ (`続行するには利用規約に同意する必要があります。`)));
-export { error_tos_required as "error_tos_required" };
+const dlg_transcribing = /** @type {__ParaglideOptionalMessage<Dlg_TranscribingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_transcribing", () => /** @type {LocalizedString} */ (`轉成文字中…`), () => /** @type {LocalizedString} */ (`Transcribing…`), () => /** @type {LocalizedString} */ (`Transcribiendo…`), () => /** @type {LocalizedString} */ (`文字起こし中…`)));
+export { dlg_transcribing as "dlg_transcribing" };
 
-/** @typedef {{}} Error_UnauthorizedInputs */
+/** @typedef {{}} Dlg_Tts_FailedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Please sign in first." |
+* | "Audio playback failed." |
 **/
-const error_unauthorized = /** @type {__ParaglideOptionalMessage<Error_UnauthorizedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_unauthorized", () => /** @type {LocalizedString} */ (`請先登入。`), () => /** @type {LocalizedString} */ (`Please sign in first.`), () => /** @type {LocalizedString} */ (`Inicia sesión primero.`), () => /** @type {LocalizedString} */ (`先にサインインしてください。`)));
-export { error_unauthorized as "error_unauthorized" };
+const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
+export { dlg_tts_failed as "dlg_tts_failed" };
 
-/** @typedef {{}} Error_ValidationInputs */
+/** @typedef {{}} Dlg_Tts_SkippedInputs */
 
 /**
 * | output |
 * | --- |
-* | "The submitted data is invalid." |
+* | "Something else is being read aloud, so this reply wasn’t spoken." |
 **/
-const error_validation = /** @type {__ParaglideOptionalMessage<Error_ValidationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_validation", () => /** @type {LocalizedString} */ (`送出的資料不正確。`), () => /** @type {LocalizedString} */ (`The submitted data is invalid.`), () => /** @type {LocalizedString} */ (`Los datos enviados no son válidos.`), () => /** @type {LocalizedString} */ (`送信されたデータが不正です。`)));
-export { error_validation as "error_validation" };
+const dlg_tts_skipped = /** @type {__ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_skipped", () => /** @type {LocalizedString} */ (`正在朗讀其他內容，這則回覆先不唸。`), () => /** @type {LocalizedString} */ (`Something else is being read aloud, so this reply wasn’t spoken.`), () => /** @type {LocalizedString} */ (`Se está leyendo otra cosa, así que esta respuesta no se leyó.`), () => /** @type {LocalizedString} */ (`別の内容を読み上げ中のため、この返答は読み上げませんでした。`)));
+export { dlg_tts_skipped as "dlg_tts_skipped" };
 
-/** @typedef {{}} Error_Verify_Token_InvalidInputs */
+/** @typedef {{}} Dlg_Voice_ModeInputs */
 
 /**
 * | output |
 * | --- |
-* | "This email verification link is invalid or has expired." |
+* | "Voice mode" |
 **/
-const error_verify_token_invalid = /** @type {__ParaglideOptionalMessage<Error_Verify_Token_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_verify_token_invalid", () => /** @type {LocalizedString} */ (`驗證信箱的連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This email verification link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de verificación no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`メール検証のリンクは無効か、有効期限が切れています。`)));
-export { error_verify_token_invalid as "error_verify_token_invalid" };
+const dlg_voice_mode = /** @type {__ParaglideOptionalMessage<Dlg_Voice_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_voice_mode", () => /** @type {LocalizedString} */ (`語音模式`), () => /** @type {LocalizedString} */ (`Voice mode`), () => /** @type {LocalizedString} */ (`Modo de voz`), () => /** @type {LocalizedString} */ (`音声モード`)));
+export { dlg_voice_mode as "dlg_voice_mode" };
 
 /** @typedef {{}} Eyebrow_TeacherInputs */
 

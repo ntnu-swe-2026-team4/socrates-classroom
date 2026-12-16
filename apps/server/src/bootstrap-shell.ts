@@ -1,4 +1,5 @@
 import { coerceLang, sanitizePreferences, type BootstrapPayload } from "@socrates/contract";
+import { one } from "@socrates/lib/d1";
 import { normalizeLang } from "@socrates/lib/http";
 import { shellFailureHtml } from "@socrates/lib/messages";
 import { cookieValue, lookupSession, SESSION_COOKIE } from "@socrates/lib/session";
@@ -27,9 +28,9 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
     const token = cookieValue(request.headers.get("Cookie") ?? "", SESSION_COOKIE);
     const session = await lookupSession(env, token);
     if (session.kind !== "ok" || !session.session.user.emailVerified) return null;
-    const row = await env.DB.prepare("SELECT preferences FROM users WHERE id = $id")
-      .bind(session.session.user.id)
-      .first<{ preferences: string | null }>();
+    const row = await one<{ preferences: string | null }>(env.DB, "SELECT preferences FROM users WHERE id = $id", {
+      id: session.session.user.id,
+    });
     if (!row) return null;
     try {
       return {

@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
-import { LANGS, useI18n, type MessageKey } from "@/i18n";
+import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { createFrameLoop } from "@/lib/frameLoop";
@@ -1630,7 +1630,7 @@ function LanguageMenu() {
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`${t("settings_lang")}: ${LANGS.find((lang) => lang.code === locale)?.label}`}
+        aria-label={`${t("settings_lang")}: ${LANGS.find((lang) => lang.code === locale)?.label} · ${LANG_SHORT[locale]}`}
         aria-expanded={expanded}
         aria-controls={menuId}
         onClick={pinned ? popover.close : popover.pin}
@@ -1659,7 +1659,7 @@ function LanguageMenu() {
               type="button"
               lang={lang.code}
               title={lang.label}
-              aria-label={lang.label}
+              aria-label={`${lang.label} · ${LANG_SHORT[lang.code]}`}
               aria-pressed={locale === lang.code}
               onClick={() => {
                 chooseLocale(lang.code);

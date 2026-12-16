@@ -48,6 +48,414 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Comic_7Inputs */
+
+/**
+* | output |
+* | --- |
+* | "And pointed to no answer at all." |
+**/
+const comic_7 = /** @type {__ParaglideOptionalMessage<Comic_7Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_7", () => /** @type {LocalizedString} */ (`卻沒有伸手指向任何答案。`), () => /** @type {LocalizedString} */ (`And pointed to no answer at all.`), () => /** @type {LocalizedString} */ (`Y no señaló ninguna respuesta.`), () => /** @type {LocalizedString} */ (`しかし、どの答えも指し示しませんでした。`)));
+export { comic_7 as "comic_7" };
+
+/** @typedef {{}} Comic_8Inputs */
+
+/**
+* | output |
+* | --- |
+* | "With one question after another, he walks you up to your own answer." |
+**/
+const comic_8 = /** @type {__ParaglideOptionalMessage<Comic_8Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8", () => /** @type {LocalizedString} */ (`他只用一個又一個提問，陪你走到自己的答案面前。`), () => /** @type {LocalizedString} */ (`With one question after another, he walks you up to your own answer.`), () => /** @type {LocalizedString} */ (`Con una pregunta tras otra, te acompaña hasta tu propia respuesta.`), () => /** @type {LocalizedString} */ (`問いを重ねるごとに、彼はあなたを自分自身の答えへと導いていきます。`)));
+export { comic_8 as "comic_8" };
+
+/** @typedef {{}} Comic_8_QuoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "“When you say ‘justice’, what do you mean?”" |
+**/
+const comic_8_quote = /** @type {__ParaglideOptionalMessage<Comic_8_QuoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8_quote", () => /** @type {LocalizedString} */ (`「你說的『正義』，是什麼意思？」`), () => /** @type {LocalizedString} */ (`“When you say ‘justice’, what do you mean?”`), () => /** @type {LocalizedString} */ (`«Cuando dices “justicia”, ¿a qué te refieres?»`), () => /** @type {LocalizedString} */ (`「あなたの言う『正義』とは、どういう意味ですか？」`)));
+export { comic_8_quote as "comic_8_quote" };
+
+/** @typedef {{}} Comic_BandInputs */
+
+/**
+* | output |
+* | --- |
+* | "Twenty-four centuries later" |
+**/
+const comic_band = /** @type {__ParaglideOptionalMessage<Comic_BandInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_band", () => /** @type {LocalizedString} */ (`兩千四百年後`), () => /** @type {LocalizedString} */ (`Twenty-four centuries later`), () => /** @type {LocalizedString} */ (`Veinticuatro siglos después`), () => /** @type {LocalizedString} */ (`24世紀後`)));
+export { comic_band as "comic_band" };
+
+/** @typedef {{}} Comic_DesertInputs */
+
+/**
+* | output |
+* | --- |
+* | "A group of engineers set out across the desert, toward the statue half-buried in the sand." |
+**/
+const comic_desert = /** @type {__ParaglideOptionalMessage<Comic_DesertInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_desert", () => /** @type {LocalizedString} */ (`一群工程師走進沙漠，朝著那尊半埋在沙裡的雕像前進。`), () => /** @type {LocalizedString} */ (`A group of engineers set out across the desert, toward the statue half-buried in the sand.`), () => /** @type {LocalizedString} */ (`Un grupo de ingenieros cruzó el desierto hacia la estatua medio enterrada en la arena.`), () => /** @type {LocalizedString} */ (`エンジニアたちが砂漠を越え、砂に半分埋もれた像を目指して進んでいきます。`)));
+export { comic_desert as "comic_desert" };
+
+/** @typedef {{}} Comic_Eyes_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click to change the eye colour" |
+**/
+const comic_eyes_label = /** @type {__ParaglideOptionalMessage<Comic_Eyes_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_eyes_label", () => /** @type {LocalizedString} */ (`點一下換瞳孔顏色`), () => /** @type {LocalizedString} */ (`Click to change the eye colour`), () => /** @type {LocalizedString} */ (`Haz clic para cambiar el color de los ojos`), () => /** @type {LocalizedString} */ (`クリックで目の色を変える`)));
+export { comic_eyes_label as "comic_eyes_label" };
+
+/** @typedef {{}} Comic_HoldInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hold to ask" |
+**/
+const comic_hold = /** @type {__ParaglideOptionalMessage<Comic_HoldInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold", () => /** @type {LocalizedString} */ (`按住
+提問`), () => /** @type {LocalizedString} */ (`Hold
+to ask`), () => /** @type {LocalizedString} */ (`Mantén
+para preguntar`), () => /** @type {LocalizedString} */ (`押して
+問う`)));
+export { comic_hold as "comic_hold" };
+
+/** @typedef {{}} Comic_Hold_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Press and hold to ask, and hear what he says" |
+**/
+const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住提問，聽聽他怎麼說`), () => /** @type {LocalizedString} */ (`Press and hold to ask, and hear what he says`), () => /** @type {LocalizedString} */ (`Mantén para preguntar y escucha su respuesta`), () => /** @type {LocalizedString} */ (`押して問う——彼の答えが聞けます`)));
+export { comic_hold_label as "comic_hold_label" };
+
+/** @typedef {{}} Comic_Next_LineInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click for the next line" |
+**/
+const comic_next_line = /** @type {__ParaglideOptionalMessage<Comic_Next_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_next_line", () => /** @type {LocalizedString} */ (`點一下看下一句`), () => /** @type {LocalizedString} */ (`Click for the next line`), () => /** @type {LocalizedString} */ (`Haz clic para ver la siguiente`), () => /** @type {LocalizedString} */ (`クリックで次のセリフ`)));
+export { comic_next_line as "comic_next_line" };
+
+/** @typedef {{}} Comic_Q1Inputs */
+
+/**
+* | output |
+* | --- |
+* | "What is justice?" |
+**/
+const comic_q1 = /** @type {__ParaglideOptionalMessage<Comic_Q1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1", () => /** @type {LocalizedString} */ (`什麼是正義？`), () => /** @type {LocalizedString} */ (`What is justice?`), () => /** @type {LocalizedString} */ (`¿Qué es la justicia?`), () => /** @type {LocalizedString} */ (`正義とは何か？`)));
+export { comic_q1 as "comic_q1" };
+
+/** @typedef {{}} Comic_Q1bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Who decides what is fair?" |
+**/
+const comic_q1b = /** @type {__ParaglideOptionalMessage<Comic_Q1bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1b", () => /** @type {LocalizedString} */ (`誰來決定什麼才公平？`), () => /** @type {LocalizedString} */ (`Who decides what is fair?`), () => /** @type {LocalizedString} */ (`¿Quién decide qué es justo?`), () => /** @type {LocalizedString} */ (`何が公平かは誰が決めるのか？`)));
+export { comic_q1b as "comic_q1b" };
+
+/** @typedef {{}} Comic_Q1cInputs */
+
+/**
+* | output |
+* | --- |
+* | "Is the law always right?" |
+**/
+const comic_q1c = /** @type {__ParaglideOptionalMessage<Comic_Q1cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1c", () => /** @type {LocalizedString} */ (`法律一定是對的嗎？`), () => /** @type {LocalizedString} */ (`Is the law always right?`), () => /** @type {LocalizedString} */ (`¿La ley siempre tiene razón?`), () => /** @type {LocalizedString} */ (`法は常に正しいのか？`)));
+export { comic_q1c as "comic_q1c" };
+
+/** @typedef {{}} Comic_Q2Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Whom should I trust?" |
+**/
+const comic_q2 = /** @type {__ParaglideOptionalMessage<Comic_Q2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2", () => /** @type {LocalizedString} */ (`我該相信誰？`), () => /** @type {LocalizedString} */ (`Whom should I trust?`), () => /** @type {LocalizedString} */ (`¿En quién debo confiar?`), () => /** @type {LocalizedString} */ (`誰を信じるべきか？`)));
+export { comic_q2 as "comic_q2" };
+
+/** @typedef {{}} Comic_Q2bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Is the majority always right?" |
+**/
+const comic_q2b = /** @type {__ParaglideOptionalMessage<Comic_Q2bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2b", () => /** @type {LocalizedString} */ (`多數人說的就是真的嗎？`), () => /** @type {LocalizedString} */ (`Is the majority always right?`), () => /** @type {LocalizedString} */ (`¿La mayoría siempre acierta?`), () => /** @type {LocalizedString} */ (`多数派が言うことが真なのか？`)));
+export { comic_q2b as "comic_q2b" };
+
+/** @typedef {{}} Comic_Q2cInputs */
+
+/**
+* | output |
+* | --- |
+* | "How do I know that I know?" |
+**/
+const comic_q2c = /** @type {__ParaglideOptionalMessage<Comic_Q2cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2c", () => /** @type {LocalizedString} */ (`我怎麼知道我真的知道？`), () => /** @type {LocalizedString} */ (`How do I know that I know?`), () => /** @type {LocalizedString} */ (`¿Cómo sé que de verdad sé?`), () => /** @type {LocalizedString} */ (`自分が知っていると、どうやって知るのか？`)));
+export { comic_q2c as "comic_q2c" };
+
+/** @typedef {{}} Comic_Q3Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Can an AI think?" |
+**/
+const comic_q3 = /** @type {__ParaglideOptionalMessage<Comic_Q3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3", () => /** @type {LocalizedString} */ (`AI 會思考嗎？`), () => /** @type {LocalizedString} */ (`Can an AI think?`), () => /** @type {LocalizedString} */ (`¿Puede pensar una IA?`), () => /** @type {LocalizedString} */ (`AI は思考できるのか？`)));
+export { comic_q3 as "comic_q3" };
+
+/** @typedef {{}} Comic_Q3bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Can a machine know pain?" |
+**/
+const comic_q3b = /** @type {__ParaglideOptionalMessage<Comic_Q3bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3b", () => /** @type {LocalizedString} */ (`機器懂什麼是痛嗎？`), () => /** @type {LocalizedString} */ (`Can a machine know pain?`), () => /** @type {LocalizedString} */ (`¿Una máquina conoce el dolor?`), () => /** @type {LocalizedString} */ (`機械は痛みを理解できるのか？`)));
+export { comic_q3b as "comic_q3b" };
+
+/** @typedef {{}} Comic_Q3cInputs */
+
+/**
+* | output |
+* | --- |
+* | "Whose answer is it, then?" |
+**/
+const comic_q3c = /** @type {__ParaglideOptionalMessage<Comic_Q3cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3c", () => /** @type {LocalizedString} */ (`答案算是誰想出來的？`), () => /** @type {LocalizedString} */ (`Whose answer is it, then?`), () => /** @type {LocalizedString} */ (`¿De quién es la respuesta?`), () => /** @type {LocalizedString} */ (`その答えは誰のものなのか？`)));
+export { comic_q3c as "comic_q3c" };
+
+/** @typedef {{}} Comic_RevivedInputs */
+
+/**
+* | output |
+* | --- |
+* | "He is awake." |
+**/
+const comic_revived = /** @type {__ParaglideOptionalMessage<Comic_RevivedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_revived", () => /** @type {LocalizedString} */ (`他醒了。`), () => /** @type {LocalizedString} */ (`He is awake.`), () => /** @type {LocalizedString} */ (`Ha despertado.`), () => /** @type {LocalizedString} */ (`彼は目を覚ましました。`)));
+export { comic_revived as "comic_revived" };
+
+/** @typedef {{}} Comic_ScrollInputs */
+
+/**
+* | output |
+* | --- |
+* | "Scroll" |
+**/
+const comic_scroll = /** @type {__ParaglideOptionalMessage<Comic_ScrollInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_scroll", () => /** @type {LocalizedString} */ (`向下捲動`), () => /** @type {LocalizedString} */ (`Scroll`), () => /** @type {LocalizedString} */ (`Desplázate`), () => /** @type {LocalizedString} */ (`スクロール`)));
+export { comic_scroll as "comic_scroll" };
+
+/** @typedef {{}} Comic_SkipInputs */
+
+/**
+* | output |
+* | --- |
+* | "Skip to the end" |
+**/
+const comic_skip = /** @type {__ParaglideOptionalMessage<Comic_SkipInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_skip", () => /** @type {LocalizedString} */ (`跳到結尾`), () => /** @type {LocalizedString} */ (`Skip to the end`), () => /** @type {LocalizedString} */ (`Saltar al final`), () => /** @type {LocalizedString} */ (`最後までスキップ`)));
+export { comic_skip as "comic_skip" };
+
+/** @typedef {{}} Comic_SpinInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hold to spin" |
+**/
+const comic_spin = /** @type {__ParaglideOptionalMessage<Comic_SpinInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin", () => /** @type {LocalizedString} */ (`按住
+轉動`), () => /** @type {LocalizedString} */ (`Hold
+to spin`), () => /** @type {LocalizedString} */ (`Mantén
+para girar`), () => /** @type {LocalizedString} */ (`押して
+回す`)));
+export { comic_spin as "comic_spin" };
+
+/** @typedef {{}} Comic_Spin_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Press and hold to spin the tornado along with him" |
+**/
+const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住轉動，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Press and hold to spin the tornado along with him`), () => /** @type {LocalizedString} */ (`Mantén para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押して回す——竜巻も一緒に回ります`)));
+export { comic_spin_label as "comic_spin_label" };
+
+/** @typedef {{}} Common_BackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back" |
+**/
+const common_back = /** @type {__ParaglideOptionalMessage<Common_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_back", () => /** @type {LocalizedString} */ (`返回`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Volver`), () => /** @type {LocalizedString} */ (`戻る`)));
+export { common_back as "common_back" };
+
+/** @typedef {{}} Common_BusyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Working…" |
+**/
+const common_busy = /** @type {__ParaglideOptionalMessage<Common_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_busy", () => /** @type {LocalizedString} */ (`處理中…`), () => /** @type {LocalizedString} */ (`Working…`), () => /** @type {LocalizedString} */ (`Procesando…`), () => /** @type {LocalizedString} */ (`処理中…`)));
+export { common_busy as "common_busy" };
+
+/** @typedef {{}} Common_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+**/
+const common_cancel = /** @type {__ParaglideOptionalMessage<Common_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
+export { common_cancel as "common_cancel" };
+
+/** @typedef {{}} Common_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Something went wrong" |
+**/
+const common_error = /** @type {__ParaglideOptionalMessage<Common_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_error", () => /** @type {LocalizedString} */ (`出了點問題`), () => /** @type {LocalizedString} */ (`Something went wrong`), () => /** @type {LocalizedString} */ (`Algo salió mal`), () => /** @type {LocalizedString} */ (`問題が発生しました`)));
+export { common_error as "common_error" };
+
+/** @typedef {{}} Common_Not_FoundInputs */
+
+/**
+* | output |
+* | --- |
+* | "Page not found" |
+**/
+const common_not_found = /** @type {__ParaglideOptionalMessage<Common_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_not_found", () => /** @type {LocalizedString} */ (`找不到這個頁面`), () => /** @type {LocalizedString} */ (`Page not found`), () => /** @type {LocalizedString} */ (`No se encontró la página`), () => /** @type {LocalizedString} */ (`ページが見つかりません`)));
+export { common_not_found as "common_not_found" };
+
+/** @typedef {{}} Common_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save" |
+**/
+const common_save = /** @type {__ParaglideOptionalMessage<Common_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_save", () => /** @type {LocalizedString} */ (`儲存`), () => /** @type {LocalizedString} */ (`Save`), () => /** @type {LocalizedString} */ (`Guardar`), () => /** @type {LocalizedString} */ (`保存`)));
+export { common_save as "common_save" };
+
+/** @typedef {{}} Common_SendInputs */
+
+/**
+* | output |
+* | --- |
+* | "Send" |
+**/
+const common_send = /** @type {__ParaglideOptionalMessage<Common_SendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_send", () => /** @type {LocalizedString} */ (`送出`), () => /** @type {LocalizedString} */ (`Send`), () => /** @type {LocalizedString} */ (`Enviar`), () => /** @type {LocalizedString} */ (`送信`)));
+export { common_send as "common_send" };
+
+/** @typedef {{}} Companion_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model failed to load" |
+**/
+const companion_error = /** @type {__ParaglideOptionalMessage<Companion_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_error", () => /** @type {LocalizedString} */ (`模型載入失敗`), () => /** @type {LocalizedString} */ (`Model failed to load`), () => /** @type {LocalizedString} */ (`Error al cargar el modelo`), () => /** @type {LocalizedString} */ (`モデルの読み込みに失敗しました`)));
+export { companion_error as "companion_error" };
+
+/** @typedef {{}} Companion_HideInputs */
+
+/**
+* | output |
+* | --- |
+* | "Minimise Socrates" |
+**/
+const companion_hide = /** @type {__ParaglideOptionalMessage<Companion_HideInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_hide", () => /** @type {LocalizedString} */ (`收合蘇格拉底`), () => /** @type {LocalizedString} */ (`Minimise Socrates`), () => /** @type {LocalizedString} */ (`Minimizar a Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスを最小化`)));
+export { companion_hide as "companion_hide" };
+
+/** @typedef {{}} Companion_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const companion_loading = /** @type {__ParaglideOptionalMessage<Companion_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { companion_loading as "companion_loading" };
+
+/** @typedef {{}} Companion_MoveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Socrates: drag up or down to move (the up and down arrow keys also work)" |
+**/
+const companion_move = /** @type {__ParaglideOptionalMessage<Companion_MoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_move", () => /** @type {LocalizedString} */ (`蘇格拉底：上下拖曳調整位置（也可以用上下方向鍵）`), () => /** @type {LocalizedString} */ (`Socrates: drag up or down to move (the up and down arrow keys also work)`), () => /** @type {LocalizedString} */ (`Sócrates: arrastra hacia arriba o abajo para mover (también con las flechas)`), () => /** @type {LocalizedString} */ (`ソクラテス：上下にドラッグして移動（上下矢印キーでも操作できます）`)));
+export { companion_move as "companion_move" };
+
+/** @typedef {{}} Companion_PreparingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Preparing voice…" |
+**/
+const companion_preparing = /** @type {__ParaglideOptionalMessage<Companion_PreparingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_preparing", () => /** @type {LocalizedString} */ (`準備語音…`), () => /** @type {LocalizedString} */ (`Preparing voice…`), () => /** @type {LocalizedString} */ (`Preparando la voz…`), () => /** @type {LocalizedString} */ (`音声を準備中…`)));
+export { companion_preparing as "companion_preparing" };
+
+/** @typedef {{}} Companion_RotateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Drag sideways to turn" |
+**/
+const companion_rotate = /** @type {__ParaglideOptionalMessage<Companion_RotateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_rotate", () => /** @type {LocalizedString} */ (`左右拖曳可以轉動`), () => /** @type {LocalizedString} */ (`Drag sideways to turn`), () => /** @type {LocalizedString} */ (`Arrastra hacia los lados para girar`), () => /** @type {LocalizedString} */ (`左右にドラッグして回転`)));
+export { companion_rotate as "companion_rotate" };
+
+/** @typedef {{}} Companion_ShowInputs */
+
+/**
+* | output |
+* | --- |
+* | "Show Socrates" |
+**/
+const companion_show = /** @type {__ParaglideOptionalMessage<Companion_ShowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_show", () => /** @type {LocalizedString} */ (`顯示蘇格拉底`), () => /** @type {LocalizedString} */ (`Show Socrates`), () => /** @type {LocalizedString} */ (`Mostrar a Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスを表示`)));
+export { companion_show as "companion_show" };
+
+/** @typedef {{}} Companion_SpeakingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Reading aloud" |
+**/
+const companion_speaking = /** @type {__ParaglideOptionalMessage<Companion_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_speaking", () => /** @type {LocalizedString} */ (`正在朗讀`), () => /** @type {LocalizedString} */ (`Reading aloud`), () => /** @type {LocalizedString} */ (`Leyendo en voz alta`), () => /** @type {LocalizedString} */ (`読み上げ中`)));
+export { companion_speaking as "companion_speaking" };
+
+/** @typedef {{}} Companion_Stop_SpeakingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Stop reading" |
+**/
+const companion_stop_speaking = /** @type {__ParaglideOptionalMessage<Companion_Stop_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_stop_speaking", () => /** @type {LocalizedString} */ (`停止朗讀`), () => /** @type {LocalizedString} */ (`Stop reading`), () => /** @type {LocalizedString} */ (`Detener lectura`), () => /** @type {LocalizedString} */ (`読み上げを停止`)));
+export { companion_stop_speaking as "companion_stop_speaking" };
+
+/** @typedef {{}} Dev_Admin_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "The admin account opens /admin to manage accounts and system notices." |
+**/
+const dev_admin_hint = /** @type {__ParaglideOptionalMessage<Dev_Admin_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_admin_hint", () => /** @type {LocalizedString} */ (`管理員帳號可開啟 /admin 管理帳號與系統通知。`), () => /** @type {LocalizedString} */ (`The admin account opens /admin to manage accounts and system notices.`), () => /** @type {LocalizedString} */ (`La cuenta de administración abre /admin para gestionar cuentas y avisos del sistema.`), () => /** @type {LocalizedString} */ (`管理者アカウントは /admin を開いてアカウントとシステム通知を管理できます。`)));
+export { dev_admin_hint as "dev_admin_hint" };
+
 /** @typedef {{}} Dev_ClassroomsInputs */
 
 /**
@@ -127,403 +535,3 @@ export { dev_password as "dev_password" };
 **/
 const dev_role_admin = /** @type {__ParaglideOptionalMessage<Dev_Role_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_admin", () => /** @type {LocalizedString} */ (`管理員`), () => /** @type {LocalizedString} */ (`Admin`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`管理者`)));
 export { dev_role_admin as "dev_role_admin" };
-
-/** @typedef {{}} Dev_Role_StudentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Student" |
-**/
-const dev_role_student = /** @type {__ParaglideOptionalMessage<Dev_Role_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_student", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Student`), () => /** @type {LocalizedString} */ (`Estudiante`), () => /** @type {LocalizedString} */ (`学生`)));
-export { dev_role_student as "dev_role_student" };
-
-/** @typedef {{}} Dev_Role_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-**/
-const dev_role_teacher = /** @type {__ParaglideOptionalMessage<Dev_Role_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_teacher", () => /** @type {LocalizedString} */ (`老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
-export { dev_role_teacher as "dev_role_teacher" };
-
-/** @typedef {{}} Dev_SwitchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open as this identity" |
-**/
-const dev_switch = /** @type {__ParaglideOptionalMessage<Dev_SwitchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switch", () => /** @type {LocalizedString} */ (`以此身分開啟`), () => /** @type {LocalizedString} */ (`Open as this identity`), () => /** @type {LocalizedString} */ (`Abrir como esta identidad`), () => /** @type {LocalizedString} */ (`この人物で開く`)));
-export { dev_switch as "dev_switch" };
-
-/** @typedef {{}} Dev_SwitchingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Switching…" |
-**/
-const dev_switching = /** @type {__ParaglideOptionalMessage<Dev_SwitchingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switching", () => /** @type {LocalizedString} */ (`切換中…`), () => /** @type {LocalizedString} */ (`Switching…`), () => /** @type {LocalizedString} */ (`Cambiando…`), () => /** @type {LocalizedString} */ (`切り替え中…`)));
-export { dev_switching as "dev_switching" };
-
-/** @typedef {{}} Dev_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dev console" |
-**/
-const dev_title = /** @type {__ParaglideOptionalMessage<Dev_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_title", () => /** @type {LocalizedString} */ (`開發操作台`), () => /** @type {LocalizedString} */ (`Dev console`), () => /** @type {LocalizedString} */ (`Consola de desarrollo`), () => /** @type {LocalizedString} */ (`開発コンソール`)));
-export { dev_title as "dev_title" };
-
-/** @typedef {{}} Dev_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "This page is only served when ENVIRONMENT=dev." |
-**/
-const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
-export { dev_unavailable as "dev_unavailable" };
-
-/** @typedef {{}} Dlg_ConcludeInputs */
-
-/**
-* | output |
-* | --- |
-* | "End discussion" |
-**/
-const dlg_conclude = /** @type {__ParaglideOptionalMessage<Dlg_ConcludeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude", () => /** @type {LocalizedString} */ (`結束討論`), () => /** @type {LocalizedString} */ (`End discussion`), () => /** @type {LocalizedString} */ (`Terminar la discusión`), () => /** @type {LocalizedString} */ (`議論を終える`)));
-export { dlg_conclude as "dlg_conclude" };
-
-/** @typedef {{}} Dlg_Conclude_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The discussion has reached a natural close. You can end it now." |
-**/
-const dlg_conclude_hint = /** @type {__ParaglideOptionalMessage<Dlg_Conclude_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude_hint", () => /** @type {LocalizedString} */ (`討論已告一段落，可以結束這次討論。`), () => /** @type {LocalizedString} */ (`The discussion has reached a natural close. You can end it now.`), () => /** @type {LocalizedString} */ (`La discusión ha llegado a un cierre. Puedes terminarla ahora.`), () => /** @type {LocalizedString} */ (`議論は自然な終わりに達しました。今終了できます。`)));
-export { dlg_conclude_hint as "dlg_conclude_hint" };
-
-/** @typedef {{}} Dlg_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The discussion has ended; the dialogue is closed." |
-**/
-const dlg_concluded = /** @type {__ParaglideOptionalMessage<Dlg_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_concluded", () => /** @type {LocalizedString} */ (`討論已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The discussion has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La discusión ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`議論は終了し、対話は閉じられました。`)));
-export { dlg_concluded as "dlg_concluded" };
-
-/** @typedef {{}} Dlg_ConnectingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Connecting…" |
-**/
-const dlg_connecting = /** @type {__ParaglideOptionalMessage<Dlg_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
-export { dlg_connecting as "dlg_connecting" };
-
-/** @typedef {{}} Dlg_Err_FinishedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The activity has ended; the dialogue is closed." |
-**/
-const dlg_err_finished = /** @type {__ParaglideOptionalMessage<Dlg_Err_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_finished", () => /** @type {LocalizedString} */ (`活動已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The activity has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La actividad ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`アクティビティが終了したため、対話は閉じられました。`)));
-export { dlg_err_finished as "dlg_err_finished" };
-
-/** @typedef {{}} Dlg_Err_ReloadInputs */
-
-/**
-* | output |
-* | --- |
-* | "This session has expired. Reload the page to continue." |
-**/
-const dlg_err_reload = /** @type {__ParaglideOptionalMessage<Dlg_Err_ReloadInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_reload", () => /** @type {LocalizedString} */ (`連線階段已過期，請重新載入頁面。`), () => /** @type {LocalizedString} */ (`This session has expired. Reload the page to continue.`), () => /** @type {LocalizedString} */ (`Esta sesión ha expirado. Recarga la página para continuar.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。ページを再読み込みして続行してください。`)));
-export { dlg_err_reload as "dlg_err_reload" };
-
-/** @typedef {{}} Dlg_ErrorInputs */
-
-/**
-* | output |
-* | --- |
-* | "The response was interrupted. Please try again." |
-**/
-const dlg_error = /** @type {__ParaglideOptionalMessage<Dlg_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_error", () => /** @type {LocalizedString} */ (`回應中斷了，請再試一次。`), () => /** @type {LocalizedString} */ (`The response was interrupted. Please try again.`), () => /** @type {LocalizedString} */ (`La respuesta se interrumpió. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`応答が途切れました。もう一度お試しください。`)));
-export { dlg_error as "dlg_error" };
-
-/** @typedef {{}} Dlg_Hold_To_TalkInputs */
-
-/**
-* | output |
-* | --- |
-* | "Hold to talk" |
-**/
-const dlg_hold_to_talk = /** @type {__ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_hold_to_talk", () => /** @type {LocalizedString} */ (`按住說話`), () => /** @type {LocalizedString} */ (`Hold to talk`), () => /** @type {LocalizedString} */ (`Mantén para hablar`), () => /** @type {LocalizedString} */ (`押して話す`)));
-export { dlg_hold_to_talk as "dlg_hold_to_talk" };
-
-/** @typedef {{}} Dlg_Input_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "or type…" |
-**/
-const dlg_input_placeholder = /** @type {__ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_input_placeholder", () => /** @type {LocalizedString} */ (`或輸入文字…`), () => /** @type {LocalizedString} */ (`or type…`), () => /** @type {LocalizedString} */ (`o escribe…`), () => /** @type {LocalizedString} */ (`または入力…`)));
-export { dlg_input_placeholder as "dlg_input_placeholder" };
-
-/** @typedef {{}} Dlg_ListeningInputs */
-
-/**
-* | output |
-* | --- |
-* | "Listening…" |
-**/
-const dlg_listening = /** @type {__ParaglideOptionalMessage<Dlg_ListeningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_listening", () => /** @type {LocalizedString} */ (`聆聽中…`), () => /** @type {LocalizedString} */ (`Listening…`), () => /** @type {LocalizedString} */ (`Escuchando…`), () => /** @type {LocalizedString} */ (`聴き取り中…`)));
-export { dlg_listening as "dlg_listening" };
-
-/** @typedef {{}} Dlg_Load_EarlierInputs */
-
-/**
-* | output |
-* | --- |
-* | "Load earlier messages" |
-**/
-const dlg_load_earlier = /** @type {__ParaglideOptionalMessage<Dlg_Load_EarlierInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_earlier", () => /** @type {LocalizedString} */ (`載入較早的對話`), () => /** @type {LocalizedString} */ (`Load earlier messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes anteriores`), () => /** @type {LocalizedString} */ (`前のメッセージを読み込む`)));
-export { dlg_load_earlier as "dlg_load_earlier" };
-
-/** @typedef {{}} Dlg_Load_MissingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Load missing messages" |
-**/
-const dlg_load_missing = /** @type {__ParaglideOptionalMessage<Dlg_Load_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_missing", () => /** @type {LocalizedString} */ (`載入缺漏的訊息`), () => /** @type {LocalizedString} */ (`Load missing messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes faltantes`), () => /** @type {LocalizedString} */ (`欠けているメッセージを読み込む`)));
-export { dlg_load_missing as "dlg_load_missing" };
-
-/** @typedef {{}} Dlg_Not_ParticipatedInputs */
-
-/**
-* | output |
-* | --- |
-* | "You didn't take part in this activity, so there is no dialogue to review." |
-**/
-const dlg_not_participated = /** @type {__ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_not_participated", () => /** @type {LocalizedString} */ (`你沒有參與這次活動，沒有對話可以回顧。`), () => /** @type {LocalizedString} */ (`You didn't take part in this activity, so there is no dialogue to review.`), () => /** @type {LocalizedString} */ (`No participaste en esta actividad, así que no hay diálogo que revisar.`), () => /** @type {LocalizedString} */ (`このアクティビティには参加していないため、振り返る対話はありません。`)));
-export { dlg_not_participated as "dlg_not_participated" };
-
-/** @typedef {{}} Dlg_OfflineInputs */
-
-/**
-* | output |
-* | --- |
-* | "Connection lost — the conversation resumes once it reconnects" |
-**/
-const dlg_offline = /** @type {__ParaglideOptionalMessage<Dlg_OfflineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_offline", () => /** @type {LocalizedString} */ (`連線中斷，重新連接後即可繼續對話`), () => /** @type {LocalizedString} */ (`Connection lost — the conversation resumes once it reconnects`), () => /** @type {LocalizedString} */ (`Conexión perdida — la conversación continúa al reconectar`), () => /** @type {LocalizedString} */ (`接続が切れました——再接続すると対話は続きます`)));
-export { dlg_offline as "dlg_offline" };
-
-/** @typedef {{}} Dlg_ReconnectInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reconnect" |
-**/
-const dlg_reconnect = /** @type {__ParaglideOptionalMessage<Dlg_ReconnectInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_reconnect", () => /** @type {LocalizedString} */ (`重新連線`), () => /** @type {LocalizedString} */ (`Reconnect`), () => /** @type {LocalizedString} */ (`Reconectar`), () => /** @type {LocalizedString} */ (`再接続`)));
-export { dlg_reconnect as "dlg_reconnect" };
-
-/** @typedef {{}} Dlg_ReplayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Replay" |
-**/
-const dlg_replay = /** @type {__ParaglideOptionalMessage<Dlg_ReplayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_replay", () => /** @type {LocalizedString} */ (`重播`), () => /** @type {LocalizedString} */ (`Replay`), () => /** @type {LocalizedString} */ (`Reproducir`), () => /** @type {LocalizedString} */ (`再生`)));
-export { dlg_replay as "dlg_replay" };
-
-/** @typedef {{}} Dlg_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retry" |
-**/
-const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
-export { dlg_retry as "dlg_retry" };
-
-/** @typedef {{}} Dlg_SocratesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates" |
-**/
-const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
-export { dlg_socrates as "dlg_socrates" };
-
-/** @typedef {{}} Dlg_SpeakingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-**/
-const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
-export { dlg_speaking as "dlg_speaking" };
-
-/** @typedef {{}} Dlg_StreamingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-**/
-const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
-export { dlg_streaming as "dlg_streaming" };
-
-/** @typedef {{}} Dlg_Tap_To_InterruptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Tap to interrupt" |
-**/
-const dlg_tap_to_interrupt = /** @type {__ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tap_to_interrupt", () => /** @type {LocalizedString} */ (`輕觸可打斷`), () => /** @type {LocalizedString} */ (`Tap to interrupt`), () => /** @type {LocalizedString} */ (`Toca para interrumpir`), () => /** @type {LocalizedString} */ (`タップで遮る`)));
-export { dlg_tap_to_interrupt as "dlg_tap_to_interrupt" };
-
-/** @typedef {{}} Dlg_Text_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Type instead" |
-**/
-const dlg_text_mode = /** @type {__ParaglideOptionalMessage<Dlg_Text_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_text_mode", () => /** @type {LocalizedString} */ (`改用文字輸入`), () => /** @type {LocalizedString} */ (`Type instead`), () => /** @type {LocalizedString} */ (`Escribir en su lugar`), () => /** @type {LocalizedString} */ (`入力に切り替える`)));
-export { dlg_text_mode as "dlg_text_mode" };
-
-/** @typedef {{}} Dlg_ThinkingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Thinking…" |
-**/
-const dlg_thinking = /** @type {__ParaglideOptionalMessage<Dlg_ThinkingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_thinking", () => /** @type {LocalizedString} */ (`思考中…`), () => /** @type {LocalizedString} */ (`Thinking…`), () => /** @type {LocalizedString} */ (`Pensando…`), () => /** @type {LocalizedString} */ (`考えています…`)));
-export { dlg_thinking as "dlg_thinking" };
-
-/** @typedef {{}} Dlg_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-**/
-const dlg_title = /** @type {__ParaglideOptionalMessage<Dlg_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_title", () => /** @type {LocalizedString} */ (`對話`), () => /** @type {LocalizedString} */ (`Dialogue`), () => /** @type {LocalizedString} */ (`Diálogo`), () => /** @type {LocalizedString} */ (`対話`)));
-export { dlg_title as "dlg_title" };
-
-/** @typedef {{}} Dlg_Topic_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classroom dialogue" |
-**/
-const dlg_topic_eyebrow = /** @type {__ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_topic_eyebrow", () => /** @type {LocalizedString} */ (`課堂對話`), () => /** @type {LocalizedString} */ (`Classroom dialogue`), () => /** @type {LocalizedString} */ (`Diálogo de clase`), () => /** @type {LocalizedString} */ (`教室の対話`)));
-export { dlg_topic_eyebrow as "dlg_topic_eyebrow" };
-
-/** @typedef {{}} Dlg_TranscribingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Transcribing…" |
-**/
-const dlg_transcribing = /** @type {__ParaglideOptionalMessage<Dlg_TranscribingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_transcribing", () => /** @type {LocalizedString} */ (`轉成文字中…`), () => /** @type {LocalizedString} */ (`Transcribing…`), () => /** @type {LocalizedString} */ (`Transcribiendo…`), () => /** @type {LocalizedString} */ (`文字起こし中…`)));
-export { dlg_transcribing as "dlg_transcribing" };
-
-/** @typedef {{}} Dlg_Tts_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-**/
-const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
-export { dlg_tts_failed as "dlg_tts_failed" };
-
-/** @typedef {{}} Dlg_Tts_SkippedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Something else is being read aloud, so this reply wasn’t spoken." |
-**/
-const dlg_tts_skipped = /** @type {__ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_skipped", () => /** @type {LocalizedString} */ (`正在朗讀其他內容，這則回覆先不唸。`), () => /** @type {LocalizedString} */ (`Something else is being read aloud, so this reply wasn’t spoken.`), () => /** @type {LocalizedString} */ (`Se está leyendo otra cosa, así que esta respuesta no se leyó.`), () => /** @type {LocalizedString} */ (`別の内容を読み上げ中のため、この返答は読み上げませんでした。`)));
-export { dlg_tts_skipped as "dlg_tts_skipped" };
-
-/** @typedef {{}} Dlg_Voice_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice mode" |
-**/
-const dlg_voice_mode = /** @type {__ParaglideOptionalMessage<Dlg_Voice_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_voice_mode", () => /** @type {LocalizedString} */ (`語音模式`), () => /** @type {LocalizedString} */ (`Voice mode`), () => /** @type {LocalizedString} */ (`Modo de voz`), () => /** @type {LocalizedString} */ (`音声モード`)));
-export { dlg_voice_mode as "dlg_voice_mode" };
-
-/** @typedef {{}} Error_Account_DisabledInputs */
-
-/**
-* | output |
-* | --- |
-* | "This account is disabled. Contact an administrator." |
-**/
-const error_account_disabled = /** @type {__ParaglideOptionalMessage<Error_Account_DisabledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_account_disabled", () => /** @type {LocalizedString} */ (`這個帳號已停用，請聯絡管理員。`), () => /** @type {LocalizedString} */ (`This account is disabled. Contact an administrator.`), () => /** @type {LocalizedString} */ (`Esta cuenta está deshabilitada. Contacta a un administrador.`), () => /** @type {LocalizedString} */ (`このアカウントは停止されています。管理者に連絡してください。`)));
-export { error_account_disabled as "error_account_disabled" };
-
-/** @typedef {{}} Error_Activity_FinishedInputs */
-
-/**
-* | output |
-* | --- |
-* | "This activity has finished." |
-**/
-const error_activity_finished = /** @type {__ParaglideOptionalMessage<Error_Activity_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_activity_finished", () => /** @type {LocalizedString} */ (`活動已結束，無法繼續對話。`), () => /** @type {LocalizedString} */ (`This activity has finished.`), () => /** @type {LocalizedString} */ (`Esta actividad ha terminado.`), () => /** @type {LocalizedString} */ (`このアクティビティは終了しました。`)));
-export { error_activity_finished as "error_activity_finished" };
-
-/** @typedef {{}} Error_Byok_Model_No_ToolsInputs */
-
-/**
-* | output |
-* | --- |
-* | "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model." |
-**/
-const error_byok_model_no_tools = /** @type {__ParaglideOptionalMessage<Error_Byok_Model_No_ToolsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_byok_model_no_tools", () => /** @type {LocalizedString} */ (`這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。`), () => /** @type {LocalizedString} */ (`This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.`), () => /** @type {LocalizedString} */ (`Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.`), () => /** @type {LocalizedString} */ (`このモデルはツールを呼び出せないため、議論の終了・違反報告・レポート生成が機能しません。別のモデルを選んでください。`)));
-export { error_byok_model_no_tools as "error_byok_model_no_tools" };
-
-/** @typedef {{}} Error_Byok_Provider_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "This provider is not supported." |
-**/
-const error_byok_provider_invalid = /** @type {__ParaglideOptionalMessage<Error_Byok_Provider_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_byok_provider_invalid", () => /** @type {LocalizedString} */ (`不支援這個 provider。`), () => /** @type {LocalizedString} */ (`This provider is not supported.`), () => /** @type {LocalizedString} */ (`Este proveedor no es compatible.`), () => /** @type {LocalizedString} */ (`このプロバイダーはサポートされていません。`)));
-export { error_byok_provider_invalid as "error_byok_provider_invalid" };
-
-/** @typedef {{}} Error_Cancel_Token_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "This email-change cancellation link is invalid or has expired." |
-**/
-const error_cancel_token_invalid = /** @type {__ParaglideOptionalMessage<Error_Cancel_Token_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("error_cancel_token_invalid", () => /** @type {LocalizedString} */ (`取消信箱變更的連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This email-change cancellation link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace para cancelar el cambio de correo no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`メール変更キャンセルのリンクは無効か、有効期限が切れています。`)));
-export { error_cancel_token_invalid as "error_cancel_token_invalid" };

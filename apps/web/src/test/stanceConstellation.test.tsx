@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { setLocale, type MessageKey } from "@/i18n";
 import type { StanceAxis } from "@/lib/stance";
 
-const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) as { [K in MessageKey]: string };
+const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) satisfies { [K in MessageKey]: string };
 const zh = (key: MessageKey) => catalog[key];
 
 const axis = (name: string, positions: Record<string, number>): StanceAxis => ({

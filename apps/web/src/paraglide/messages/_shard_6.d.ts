@@ -2,6 +2,286 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "And pointed to no answer at all." |
+*
+*/
+export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
+/**
+* | output |
+* | --- |
+* | "With one question after another, he walks you up to your own answer." |
+*
+*/
+export const comic_8: __ParaglideOptionalMessage<Comic_8Inputs>;
+/**
+* | output |
+* | --- |
+* | "“When you say ‘justice’, what do you mean?”" |
+*
+*/
+export const comic_8_quote: __ParaglideOptionalMessage<Comic_8_QuoteInputs>;
+/**
+* | output |
+* | --- |
+* | "Twenty-four centuries later" |
+*
+*/
+export const comic_band: __ParaglideOptionalMessage<Comic_BandInputs>;
+/**
+* | output |
+* | --- |
+* | "A group of engineers set out across the desert, toward the statue half-buried in the sand." |
+*
+*/
+export const comic_desert: __ParaglideOptionalMessage<Comic_DesertInputs>;
+/**
+* | output |
+* | --- |
+* | "Click to change the eye colour" |
+*
+*/
+export const comic_eyes_label: __ParaglideOptionalMessage<Comic_Eyes_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to ask" |
+*
+*/
+export const comic_hold: __ParaglideOptionalMessage<Comic_HoldInputs>;
+/**
+* | output |
+* | --- |
+* | "Press and hold to ask, and hear what he says" |
+*
+*/
+export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Click for the next line" |
+*
+*/
+export const comic_next_line: __ParaglideOptionalMessage<Comic_Next_LineInputs>;
+/**
+* | output |
+* | --- |
+* | "What is justice?" |
+*
+*/
+export const comic_q1: __ParaglideOptionalMessage<Comic_Q1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Who decides what is fair?" |
+*
+*/
+export const comic_q1b: __ParaglideOptionalMessage<Comic_Q1bInputs>;
+/**
+* | output |
+* | --- |
+* | "Is the law always right?" |
+*
+*/
+export const comic_q1c: __ParaglideOptionalMessage<Comic_Q1cInputs>;
+/**
+* | output |
+* | --- |
+* | "Whom should I trust?" |
+*
+*/
+export const comic_q2: __ParaglideOptionalMessage<Comic_Q2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Is the majority always right?" |
+*
+*/
+export const comic_q2b: __ParaglideOptionalMessage<Comic_Q2bInputs>;
+/**
+* | output |
+* | --- |
+* | "How do I know that I know?" |
+*
+*/
+export const comic_q2c: __ParaglideOptionalMessage<Comic_Q2cInputs>;
+/**
+* | output |
+* | --- |
+* | "Can an AI think?" |
+*
+*/
+export const comic_q3: __ParaglideOptionalMessage<Comic_Q3Inputs>;
+/**
+* | output |
+* | --- |
+* | "Can a machine know pain?" |
+*
+*/
+export const comic_q3b: __ParaglideOptionalMessage<Comic_Q3bInputs>;
+/**
+* | output |
+* | --- |
+* | "Whose answer is it, then?" |
+*
+*/
+export const comic_q3c: __ParaglideOptionalMessage<Comic_Q3cInputs>;
+/**
+* | output |
+* | --- |
+* | "He is awake." |
+*
+*/
+export const comic_revived: __ParaglideOptionalMessage<Comic_RevivedInputs>;
+/**
+* | output |
+* | --- |
+* | "Scroll" |
+*
+*/
+export const comic_scroll: __ParaglideOptionalMessage<Comic_ScrollInputs>;
+/**
+* | output |
+* | --- |
+* | "Skip to the end" |
+*
+*/
+export const comic_skip: __ParaglideOptionalMessage<Comic_SkipInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to spin" |
+*
+*/
+export const comic_spin: __ParaglideOptionalMessage<Comic_SpinInputs>;
+/**
+* | output |
+* | --- |
+* | "Press and hold to spin the tornado along with him" |
+*
+*/
+export const comic_spin_label: __ParaglideOptionalMessage<Comic_Spin_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+*/
+export const common_back: __ParaglideOptionalMessage<Common_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Working…" |
+*
+*/
+export const common_busy: __ParaglideOptionalMessage<Common_BusyInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const common_cancel: __ParaglideOptionalMessage<Common_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "Something went wrong" |
+*
+*/
+export const common_error: __ParaglideOptionalMessage<Common_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Page not found" |
+*
+*/
+export const common_not_found: __ParaglideOptionalMessage<Common_Not_FoundInputs>;
+/**
+* | output |
+* | --- |
+* | "Save" |
+*
+*/
+export const common_save: __ParaglideOptionalMessage<Common_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Send" |
+*
+*/
+export const common_send: __ParaglideOptionalMessage<Common_SendInputs>;
+/**
+* | output |
+* | --- |
+* | "Model failed to load" |
+*
+*/
+export const companion_error: __ParaglideOptionalMessage<Companion_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Minimise Socrates" |
+*
+*/
+export const companion_hide: __ParaglideOptionalMessage<Companion_HideInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+*
+*/
+export const companion_loading: __ParaglideOptionalMessage<Companion_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates: drag up or down to move (the up and down arrow keys also work)" |
+*
+*/
+export const companion_move: __ParaglideOptionalMessage<Companion_MoveInputs>;
+/**
+* | output |
+* | --- |
+* | "Preparing voice…" |
+*
+*/
+export const companion_preparing: __ParaglideOptionalMessage<Companion_PreparingInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag sideways to turn" |
+*
+*/
+export const companion_rotate: __ParaglideOptionalMessage<Companion_RotateInputs>;
+/**
+* | output |
+* | --- |
+* | "Show Socrates" |
+*
+*/
+export const companion_show: __ParaglideOptionalMessage<Companion_ShowInputs>;
+/**
+* | output |
+* | --- |
+* | "Reading aloud" |
+*
+*/
+export const companion_speaking: __ParaglideOptionalMessage<Companion_SpeakingInputs>;
+/**
+* | output |
+* | --- |
+* | "Stop reading" |
+*
+*/
+export const companion_stop_speaking: __ParaglideOptionalMessage<Companion_Stop_SpeakingInputs>;
+/**
+* | output |
+* | --- |
+* | "The admin account opens /admin to manage accounts and system notices." |
+*
+*/
+export const dev_admin_hint: __ParaglideOptionalMessage<Dev_Admin_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Classrooms" |
 *
 */
@@ -55,287 +335,47 @@ export const dev_password: __ParaglideMessage<Dev_PasswordInputs>;
 *
 */
 export const dev_role_admin: __ParaglideOptionalMessage<Dev_Role_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Student" |
-*
-*/
-export const dev_role_student: __ParaglideOptionalMessage<Dev_Role_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const dev_role_teacher: __ParaglideOptionalMessage<Dev_Role_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "Open as this identity" |
-*
-*/
-export const dev_switch: __ParaglideOptionalMessage<Dev_SwitchInputs>;
-/**
-* | output |
-* | --- |
-* | "Switching…" |
-*
-*/
-export const dev_switching: __ParaglideOptionalMessage<Dev_SwitchingInputs>;
-/**
-* | output |
-* | --- |
-* | "Dev console" |
-*
-*/
-export const dev_title: __ParaglideOptionalMessage<Dev_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This page is only served when ENVIRONMENT=dev." |
-*
-*/
-export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
-/**
-* | output |
-* | --- |
-* | "End discussion" |
-*
-*/
-export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
-/**
-* | output |
-* | --- |
-* | "The discussion has reached a natural close. You can end it now." |
-*
-*/
-export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "The discussion has ended; the dialogue is closed." |
-*
-*/
-export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Connecting…" |
-*
-*/
-export const dlg_connecting: __ParaglideOptionalMessage<Dlg_ConnectingInputs>;
-/**
-* | output |
-* | --- |
-* | "The activity has ended; the dialogue is closed." |
-*
-*/
-export const dlg_err_finished: __ParaglideOptionalMessage<Dlg_Err_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "This session has expired. Reload the page to continue." |
-*
-*/
-export const dlg_err_reload: __ParaglideOptionalMessage<Dlg_Err_ReloadInputs>;
-/**
-* | output |
-* | --- |
-* | "The response was interrupted. Please try again." |
-*
-*/
-export const dlg_error: __ParaglideOptionalMessage<Dlg_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Hold to talk" |
-*
-*/
-export const dlg_hold_to_talk: __ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>;
-/**
-* | output |
-* | --- |
-* | "or type…" |
-*
-*/
-export const dlg_input_placeholder: __ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Listening…" |
-*
-*/
-export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
-/**
-* | output |
-* | --- |
-* | "Load earlier messages" |
-*
-*/
-export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
-/**
-* | output |
-* | --- |
-* | "Load missing messages" |
-*
-*/
-export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "You didn't take part in this activity, so there is no dialogue to review." |
-*
-*/
-export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
-/**
-* | output |
-* | --- |
-* | "Connection lost — the conversation resumes once it reconnects" |
-*
-*/
-export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
-/**
-* | output |
-* | --- |
-* | "Reconnect" |
-*
-*/
-export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
-/**
-* | output |
-* | --- |
-* | "Replay" |
-*
-*/
-export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates" |
-*
-*/
-export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-*
-*/
-export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-*
-*/
-export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
-/**
-* | output |
-* | --- |
-* | "Tap to interrupt" |
-*
-*/
-export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
-/**
-* | output |
-* | --- |
-* | "Type instead" |
-*
-*/
-export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking…" |
-*
-*/
-export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-*
-*/
-export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom dialogue" |
-*
-*/
-export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Transcribing…" |
-*
-*/
-export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-*
-*/
-export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Something else is being read aloud, so this reply wasn’t spoken." |
-*
-*/
-export const dlg_tts_skipped: __ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice mode" |
-*
-*/
-export const dlg_voice_mode: __ParaglideOptionalMessage<Dlg_Voice_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "This account is disabled. Contact an administrator." |
-*
-*/
-export const error_account_disabled: __ParaglideOptionalMessage<Error_Account_DisabledInputs>;
-/**
-* | output |
-* | --- |
-* | "This activity has finished." |
-*
-*/
-export const error_activity_finished: __ParaglideOptionalMessage<Error_Activity_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model." |
-*
-*/
-export const error_byok_model_no_tools: __ParaglideOptionalMessage<Error_Byok_Model_No_ToolsInputs>;
-/**
-* | output |
-* | --- |
-* | "This provider is not supported." |
-*
-*/
-export const error_byok_provider_invalid: __ParaglideOptionalMessage<Error_Byok_Provider_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "This email-change cancellation link is invalid or has expired." |
-*
-*/
-export const error_cancel_token_invalid: __ParaglideOptionalMessage<Error_Cancel_Token_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_7Inputs = {};
+export type Comic_8Inputs = {};
+export type Comic_8_QuoteInputs = {};
+export type Comic_BandInputs = {};
+export type Comic_DesertInputs = {};
+export type Comic_Eyes_LabelInputs = {};
+export type Comic_HoldInputs = {};
+export type Comic_Hold_LabelInputs = {};
+export type Comic_Next_LineInputs = {};
+export type Comic_Q1Inputs = {};
+export type Comic_Q1bInputs = {};
+export type Comic_Q1cInputs = {};
+export type Comic_Q2Inputs = {};
+export type Comic_Q2bInputs = {};
+export type Comic_Q2cInputs = {};
+export type Comic_Q3Inputs = {};
+export type Comic_Q3bInputs = {};
+export type Comic_Q3cInputs = {};
+export type Comic_RevivedInputs = {};
+export type Comic_ScrollInputs = {};
+export type Comic_SkipInputs = {};
+export type Comic_SpinInputs = {};
+export type Comic_Spin_LabelInputs = {};
+export type Common_BackInputs = {};
+export type Common_BusyInputs = {};
+export type Common_CancelInputs = {};
+export type Common_ErrorInputs = {};
+export type Common_Not_FoundInputs = {};
+export type Common_SaveInputs = {};
+export type Common_SendInputs = {};
+export type Companion_ErrorInputs = {};
+export type Companion_HideInputs = {};
+export type Companion_LoadingInputs = {};
+export type Companion_MoveInputs = {};
+export type Companion_PreparingInputs = {};
+export type Companion_RotateInputs = {};
+export type Companion_ShowInputs = {};
+export type Companion_SpeakingInputs = {};
+export type Companion_Stop_SpeakingInputs = {};
+export type Dev_Admin_HintInputs = {};
 export type Dev_ClassroomsInputs = {};
 export type Dev_EyebrowInputs = {};
 export type Dev_IntroInputs = {};
@@ -344,43 +384,3 @@ export type Dev_No_ClassroomsInputs = {};
 export type Dev_Not_SeededInputs = {};
 export type Dev_PasswordInputs = { password: NonNullable<unknown> };
 export type Dev_Role_AdminInputs = {};
-export type Dev_Role_StudentInputs = {};
-export type Dev_Role_TeacherInputs = {};
-export type Dev_SwitchInputs = {};
-export type Dev_SwitchingInputs = {};
-export type Dev_TitleInputs = {};
-export type Dev_UnavailableInputs = {};
-export type Dlg_ConcludeInputs = {};
-export type Dlg_Conclude_HintInputs = {};
-export type Dlg_ConcludedInputs = {};
-export type Dlg_ConnectingInputs = {};
-export type Dlg_Err_FinishedInputs = {};
-export type Dlg_Err_ReloadInputs = {};
-export type Dlg_ErrorInputs = {};
-export type Dlg_Hold_To_TalkInputs = {};
-export type Dlg_Input_PlaceholderInputs = {};
-export type Dlg_ListeningInputs = {};
-export type Dlg_Load_EarlierInputs = {};
-export type Dlg_Load_MissingInputs = {};
-export type Dlg_Not_ParticipatedInputs = {};
-export type Dlg_OfflineInputs = {};
-export type Dlg_ReconnectInputs = {};
-export type Dlg_ReplayInputs = {};
-export type Dlg_RetryInputs = {};
-export type Dlg_SocratesInputs = {};
-export type Dlg_SpeakingInputs = {};
-export type Dlg_StreamingInputs = {};
-export type Dlg_Tap_To_InterruptInputs = {};
-export type Dlg_Text_ModeInputs = {};
-export type Dlg_ThinkingInputs = {};
-export type Dlg_TitleInputs = {};
-export type Dlg_Topic_EyebrowInputs = {};
-export type Dlg_TranscribingInputs = {};
-export type Dlg_Tts_FailedInputs = {};
-export type Dlg_Tts_SkippedInputs = {};
-export type Dlg_Voice_ModeInputs = {};
-export type Error_Account_DisabledInputs = {};
-export type Error_Activity_FinishedInputs = {};
-export type Error_Byok_Model_No_ToolsInputs = {};
-export type Error_Byok_Provider_InvalidInputs = {};
-export type Error_Cancel_Token_InvalidInputs = {};

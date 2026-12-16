@@ -7,7 +7,7 @@ import {
   type AdminSystemTopicInput,
   type Lang,
 } from "@socrates/contract";
-import { api } from "@/api";
+import { client } from "@/api";
 import { adminSystemTopicsOptions, topicsScopeOptions } from "@/api/queries";
 import { Button, Card, ConfirmDialog, Field, FormDialog, Input, Spinner, cn } from "@/components/ui";
 import { apiLangOf, LANGS, useT } from "@/i18n";
@@ -79,7 +79,7 @@ function SystemTopicEditor({
   const [axesSourceLang, setAxesSourceLang] = useState<Lang | undefined>(topic?.axesSourceLang ?? undefined);
   const save = useMutation({
     mutationFn: (input: AdminSystemTopicInput) =>
-      topic ? api.updateAdminSystemTopic(topic.id, input) : api.createAdminSystemTopic(input),
+      topic ? client.admin.topics.update({ id: topic.id, ...input }) : client.admin.topics.create(input),
     onSuccess: onSave,
   });
   const input = AdminSystemTopicInputSchema.safeParse({
@@ -301,7 +301,7 @@ export function AdminSystemTopics() {
     ]);
   };
   const retry = useMutation({
-    mutationFn: (id: string) => api.retryAdminSystemTopic(id),
+    mutationFn: (id: string) => client.admin.topics.retry({ id }),
     onMutate: () => setNotice(null),
     onSuccess: async ({ queued }) => {
       setNotice(queued > 0 ? "retried" : "retry_not_needed");
@@ -309,7 +309,7 @@ export function AdminSystemTopics() {
     },
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api.deleteAdminSystemTopic(id),
+    mutationFn: (id: string) => client.admin.topics.remove({ id }),
     onSuccess: async () => {
       setDeleting(null);
       setNotice("removed");

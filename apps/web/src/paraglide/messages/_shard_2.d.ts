@@ -114,227 +114,227 @@ export const admin_topic_translations: __ParaglideOptionalMessage<Admin_Topic_Tr
 /**
 * | output |
 * | --- |
-* | "詰" |
+* | "This account is disabled. Contact an administrator." |
 *
 */
-export const app_mark: __ParaglideOptionalMessage<App_MarkInputs>;
+export const api_err_account_disabled: __ParaglideOptionalMessage<Api_Err_Account_DisabledInputs>;
 /**
 * | output |
 * | --- |
-* | "Socratic Dialogue Classroom" |
+* | "This activity has finished." |
 *
 */
-export const app_sub: __ParaglideOptionalMessage<App_SubInputs>;
+export const api_err_activity_finished: __ParaglideOptionalMessage<Api_Err_Activity_FinishedInputs>;
 /**
 * | output |
 * | --- |
-* | "Enji" |
+* | "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model." |
 *
 */
-export const brand_name: __ParaglideOptionalMessage<Brand_NameInputs>;
+export const api_err_byok_model_no_tools: __ParaglideOptionalMessage<Api_Err_Byok_Model_No_ToolsInputs>;
 /**
 * | output |
 * | --- |
-* | "AI" |
+* | "This provider is not supported." |
 *
 */
-export const btw_bubble: __ParaglideOptionalMessage<Btw_BubbleInputs>;
+export const api_err_byok_provider_invalid: __ParaglideOptionalMessage<Api_Err_Byok_Provider_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Close side questions" |
+* | "This email-change cancellation link is invalid or has expired." |
 *
 */
-export const btw_close: __ParaglideOptionalMessage<Btw_CloseInputs>;
+export const api_err_cancel_token_invalid: __ParaglideOptionalMessage<Api_Err_Cancel_Token_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "That conflicts with the current state." |
 *
 */
-export const btw_connecting: __ParaglideOptionalMessage<Btw_ConnectingInputs>;
+export const api_err_conflict: __ParaglideOptionalMessage<Api_Err_ConflictInputs>;
 /**
 * | output |
 * | --- |
-* | "Say something to Socrates first, then ask on the side." |
+* | "This account already has an email sign-in method. Change the email or password instead." |
 *
 */
-export const btw_err_nothing: __ParaglideOptionalMessage<Btw_Err_NothingInputs>;
+export const api_err_email_already_linked: __ParaglideOptionalMessage<Api_Err_Email_Already_LinkedInputs>;
 /**
 * | output |
 * | --- |
-* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+* | "This account has no email to verify." |
 *
 */
-export const btw_hint: __ParaglideOptionalMessage<Btw_HintInputs>;
+export const api_err_email_not_set: __ParaglideOptionalMessage<Api_Err_Email_Not_SetInputs>;
 /**
 * | output |
 * | --- |
-* | "New topic" |
+* | "This email is already registered. Please sign in instead." |
 *
 */
-export const btw_new_topic: __ParaglideOptionalMessage<Btw_New_TopicInputs>;
+export const api_err_email_taken: __ParaglideOptionalMessage<Api_Err_Email_TakenInputs>;
 /**
 * | output |
 * | --- |
-* | "By the way" |
+* | "Verify your email first: we sent you a verification link; click it to continue." |
 *
 */
-export const btw_panel: __ParaglideOptionalMessage<Btw_PanelInputs>;
+export const api_err_email_unverified: __ParaglideOptionalMessage<Api_Err_Email_UnverifiedInputs>;
 /**
 * | output |
 * | --- |
-* | "Ask a side question…" |
+* | "You are not allowed to do that." |
 *
 */
-export const btw_placeholder: __ParaglideOptionalMessage<Btw_PlaceholderInputs>;
+export const api_err_forbidden: __ParaglideOptionalMessage<Api_Err_ForbiddenInputs>;
 /**
 * | output |
 * | --- |
-* | "Type /btw and a question to ask on the side" |
+* | "This sign-in method is not on your account." |
 *
 */
-export const btw_slash_hint: __ParaglideOptionalMessage<Btw_Slash_HintInputs>;
+export const api_err_identity_not_found: __ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>;
 /**
 * | output |
 * | --- |
-* | "Me" |
+* | "That account is already linked to another user." |
 *
 */
-export const bubble_me: __ParaglideOptionalMessage<Bubble_MeInputs>;
+export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>;
 /**
 * | output |
 * | --- |
-* | "S" |
+* | "Something went wrong on the server." |
 *
 */
-export const bubble_socrates: __ParaglideOptionalMessage<Bubble_SocratesInputs>;
+export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
 /**
 * | output |
 * | --- |
-* | "New event" |
+* | "That password is not correct." |
 *
 */
-export const calendar_add: __ParaglideOptionalMessage<Calendar_AddInputs>;
+export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
 /**
 * | output |
 * | --- |
-* | "End the current classroom activity first." |
+* | "This activity invite link has expired." |
 *
 */
-export const calendar_classroom_busy: __ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>;
+export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} events" |
+* | "This activity invite link is not valid." |
 *
 */
-export const calendar_count: __ParaglideMessage<Calendar_CountInputs>;
+export const api_err_invite_invalid: __ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "No events on this day." |
+* | "This activity invite link has been revoked." |
 *
 */
-export const calendar_day_empty: __ParaglideOptionalMessage<Calendar_Day_EmptyInputs>;
+export const api_err_invite_revoked: __ParaglideOptionalMessage<Api_Err_Invite_RevokedInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this event?" |
+* | "This invite link is not valid." |
 *
 */
-export const calendar_delete_confirm: __ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>;
+export const api_err_join_code_invalid: __ParaglideOptionalMessage<Api_Err_Join_Code_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit" |
+* | "This is your last sign-in method, so it cannot be removed." |
 *
 */
-export const calendar_edit: __ParaglideOptionalMessage<Calendar_EditInputs>;
+export const api_err_last_login_method: __ParaglideOptionalMessage<Api_Err_Last_Login_MethodInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit event" |
+* | "This is the account's last verified sign-in method. Verify your email before removing it." |
 *
 */
-export const calendar_edit_event: __ParaglideOptionalMessage<Calendar_Edit_EventInputs>;
+export const api_err_last_verified_method: __ParaglideOptionalMessage<Api_Err_Last_Verified_MethodInputs>;
 /**
 * | output |
 * | --- |
-* | "Date" |
+* | "Socrates cannot respond right now. Try again." |
 *
 */
-export const calendar_event_date: __ParaglideOptionalMessage<Calendar_Event_DateInputs>;
+export const api_err_llm_unavailable: __ParaglideOptionalMessage<Api_Err_Llm_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "End date and time (optional)" |
+* | "That name is already taken in this classroom." |
 *
 */
-export const calendar_event_end: __ParaglideOptionalMessage<Calendar_Event_EndInputs>;
+export const api_err_name_taken: __ParaglideOptionalMessage<Api_Err_Name_TakenInputs>;
 /**
 * | output |
 * | --- |
-* | "Notes (optional)" |
+* | "Not found." |
 *
 */
-export const calendar_event_note: __ParaglideOptionalMessage<Calendar_Event_NoteInputs>;
+export const api_err_not_found: __ParaglideOptionalMessage<Api_Err_Not_FoundInputs>;
 /**
 * | output |
 * | --- |
-* | "Time" |
+* | "This account's email is not verified." |
 *
 */
-export const calendar_event_time: __ParaglideOptionalMessage<Calendar_Event_TimeInputs>;
+export const api_err_oauth_email_unverified: __ParaglideOptionalMessage<Api_Err_Oauth_Email_UnverifiedInputs>;
 /**
 * | output |
 * | --- |
-* | "Event title" |
+* | "Third-party sign-in failed. Please try again." |
 *
 */
-export const calendar_event_title: __ParaglideOptionalMessage<Calendar_Event_TitleInputs>;
+export const api_err_oauth_failed: __ParaglideOptionalMessage<Api_Err_Oauth_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "The event must end after it starts." |
+* | "The sign-in request expired. Please try again." |
 *
 */
-export const calendar_invalid_end: __ParaglideOptionalMessage<Calendar_Invalid_EndInputs>;
+export const api_err_oauth_state_invalid: __ParaglideOptionalMessage<Api_Err_Oauth_State_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Month" |
+* | "This sign-in method is not available right now." |
 *
 */
-export const calendar_month: __ParaglideOptionalMessage<Calendar_MonthInputs>;
+export const api_err_oauth_unavailable: __ParaglideOptionalMessage<Api_Err_Oauth_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "Next month" |
+* | "This account has no password. Verify with a linked sign-in method instead." |
 *
 */
-export const calendar_next: __ParaglideOptionalMessage<Calendar_NextInputs>;
+export const api_err_password_not_set: __ParaglideOptionalMessage<Api_Err_Password_Not_SetInputs>;
 /**
 * | output |
 * | --- |
-* | "Next week" |
+* | "You have already linked this sign-in method." |
 *
 */
-export const calendar_next_week: __ParaglideOptionalMessage<Calendar_Next_WeekInputs>;
+export const api_err_provider_already_linked: __ParaglideOptionalMessage<Api_Err_Provider_Already_LinkedInputs>;
 /**
 * | output |
 * | --- |
-* | "Previous month" |
+* | "Too many requests. Please slow down." |
 *
 */
-export const calendar_prev: __ParaglideOptionalMessage<Calendar_PrevInputs>;
+export const api_err_rate_limited: __ParaglideOptionalMessage<Api_Err_Rate_LimitedInputs>;
 /**
 * | output |
 * | --- |
-* | "Previous week" |
+* | "The account you verified with is not the account that is signed in. Try again." |
 *
 */
-export const calendar_prev_week: __ParaglideOptionalMessage<Calendar_Prev_WeekInputs>;
+export const api_err_reauth_identity_mismatch: __ParaglideOptionalMessage<Api_Err_Reauth_Identity_MismatchInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Admin_Topic_RemovedInputs = {};
 export type Admin_Topic_RetriedInputs = {};
@@ -352,35 +352,35 @@ export type Admin_Topic_Status_UnqueuedInputs = {};
 export type Admin_Topic_SummaryInputs = {};
 export type Admin_Topic_TitleInputs = {};
 export type Admin_Topic_TranslationsInputs = {};
-export type App_MarkInputs = {};
-export type App_SubInputs = {};
-export type Brand_NameInputs = {};
-export type Btw_BubbleInputs = {};
-export type Btw_CloseInputs = {};
-export type Btw_ConnectingInputs = {};
-export type Btw_Err_NothingInputs = {};
-export type Btw_HintInputs = {};
-export type Btw_New_TopicInputs = {};
-export type Btw_PanelInputs = {};
-export type Btw_PlaceholderInputs = {};
-export type Btw_Slash_HintInputs = {};
-export type Bubble_MeInputs = {};
-export type Bubble_SocratesInputs = {};
-export type Calendar_AddInputs = {};
-export type Calendar_Classroom_BusyInputs = {};
-export type Calendar_CountInputs = { n: NonNullable<unknown> };
-export type Calendar_Day_EmptyInputs = {};
-export type Calendar_Delete_ConfirmInputs = {};
-export type Calendar_EditInputs = {};
-export type Calendar_Edit_EventInputs = {};
-export type Calendar_Event_DateInputs = {};
-export type Calendar_Event_EndInputs = {};
-export type Calendar_Event_NoteInputs = {};
-export type Calendar_Event_TimeInputs = {};
-export type Calendar_Event_TitleInputs = {};
-export type Calendar_Invalid_EndInputs = {};
-export type Calendar_MonthInputs = {};
-export type Calendar_NextInputs = {};
-export type Calendar_Next_WeekInputs = {};
-export type Calendar_PrevInputs = {};
-export type Calendar_Prev_WeekInputs = {};
+export type Api_Err_Account_DisabledInputs = {};
+export type Api_Err_Activity_FinishedInputs = {};
+export type Api_Err_Byok_Model_No_ToolsInputs = {};
+export type Api_Err_Byok_Provider_InvalidInputs = {};
+export type Api_Err_Cancel_Token_InvalidInputs = {};
+export type Api_Err_ConflictInputs = {};
+export type Api_Err_Email_Already_LinkedInputs = {};
+export type Api_Err_Email_Not_SetInputs = {};
+export type Api_Err_Email_TakenInputs = {};
+export type Api_Err_Email_UnverifiedInputs = {};
+export type Api_Err_ForbiddenInputs = {};
+export type Api_Err_Identity_Not_FoundInputs = {};
+export type Api_Err_Identity_TakenInputs = {};
+export type Api_Err_Internal_ErrorInputs = {};
+export type Api_Err_Invalid_CredentialsInputs = {};
+export type Api_Err_Invite_ExpiredInputs = {};
+export type Api_Err_Invite_InvalidInputs = {};
+export type Api_Err_Invite_RevokedInputs = {};
+export type Api_Err_Join_Code_InvalidInputs = {};
+export type Api_Err_Last_Login_MethodInputs = {};
+export type Api_Err_Last_Verified_MethodInputs = {};
+export type Api_Err_Llm_UnavailableInputs = {};
+export type Api_Err_Name_TakenInputs = {};
+export type Api_Err_Not_FoundInputs = {};
+export type Api_Err_Oauth_Email_UnverifiedInputs = {};
+export type Api_Err_Oauth_FailedInputs = {};
+export type Api_Err_Oauth_State_InvalidInputs = {};
+export type Api_Err_Oauth_UnavailableInputs = {};
+export type Api_Err_Password_Not_SetInputs = {};
+export type Api_Err_Provider_Already_LinkedInputs = {};
+export type Api_Err_Rate_LimitedInputs = {};
+export type Api_Err_Reauth_Identity_MismatchInputs = {};

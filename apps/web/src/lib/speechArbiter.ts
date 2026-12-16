@@ -1,4 +1,4 @@
-import { api } from "@/api";
+import { tts } from "@/api";
 import { companion, getCompanion, type SpeechSource } from "@/lib/companion";
 import { TTS_MAX_CHARS } from "@socrates/contract";
 
@@ -49,7 +49,7 @@ export const defaultSpeechEnv: SpeechEnv = (() => {
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("socrates-speech");
   return {
     request: (text, onAmplitude, signal, onStart) =>
-      api.tts(text, onAmplitude, signal, { volume: getCompanion().volume, onStart }),
+      tts(text, onAmplitude, signal, { volume: getCompanion().volume, onStart }),
     muted: () => getCompanion().muted,
     setSpeakingSource: (source) => companion.setSpeakingSource(source),
     setPlaying: () => companion.setSpeechPlaying(),

@@ -9,10 +9,9 @@ const calls = vi.hoisted(() => ({
   adminActions: vi.fn(),
 }));
 
-vi.mock("@/api", () => ({
-  api: {
-    adminActions: calls.adminActions,
-  },
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  client: { platform: { actions: calls.adminActions } },
 }));
 
 const action: AdminAction = {
@@ -36,10 +35,12 @@ function renderLog() {
 
 beforeEach(() => {
   setLocale("en");
-  calls.adminActions.mockImplementation((_filters?: unknown, cursor?: number) => {
-    if (cursor === undefined) return Promise.resolve({ items: [action], nextCursor: 5 });
-    return Promise.resolve({ items: [{ ...action, id: 6, action: "admin_key.delete" }], nextCursor: null });
-  });
+  calls.adminActions.mockImplementation(
+    (input?: { cursor?: number; since?: string; until?: string; target?: string }) => {
+      if (input?.cursor === undefined) return Promise.resolve({ items: [action], nextCursor: 5 });
+      return Promise.resolve({ items: [{ ...action, id: 6, action: "admin_key.delete" }], nextCursor: null });
+    },
+  );
 });
 
 afterEach(() => {
@@ -54,8 +55,8 @@ test("renders actions with target, actor, and change summary, paginating by curs
 
   fireEvent.click(screen.getByText("Load more"));
   await waitFor(() => expect(screen.getByText("admin_key.delete")).toBeTruthy());
-  expect(calls.adminActions.mock.calls[1]?.[1]).toBe(5);
-  expect(calls.adminActions.mock.calls[1]?.[0]).toEqual({});
+  expect(calls.adminActions.mock.calls[1]?.[0]?.cursor).toBe(5);
+  expect(calls.adminActions.mock.calls[1]?.[0]).toEqual({ cursor: 5 });
 });
 
 test("filters convert local time to ISO and pass the target prefix", async () => {
