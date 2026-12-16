@@ -11,19 +11,20 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `aebf9d01c`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
+`aebf9d01c` (PR #860 rebased onto main). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `finish` handler: no report-path guard on a finished activity, so a retry re-enters `startReport` | `packages/classroom/src/orpc/activity.ts` (`finish`) |
+| `finish` handler re-enters `startReport` on any non-ready report; `POST /activities/:id/report/retry` (`retryReport`) resets only a `failed` row (or inserts a missing row for a finished activity) — a strict subset of the finish reset, so one model action covers both | `packages/classroom/src/orpc/activity.ts` (`finish`, `retry`) |
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
-| CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`) |
-| `startReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failPendingReport` compensates (terminal `failed` write at the new episode) and the error rethrows | `packages/classroom/src/report-launch.ts` (`startReport`) |
-| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
+| `beginReportRetry` single D1 `batch()`: CAS reset `WHERE status='failed'` (`run_episode+1`, `failure_code` cleared), conditional `INSERT … WHERE finished_at IS NOT NULL … ON CONFLICT DO NOTHING`, then read — only the writer launches the workflow; a non-failed row answers `generating`/settled with no second run | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
+| CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
+| `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`) and rethrows; a lost acknowledgement leaves the live run owning the row (no compensation) | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
+| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
 Each atomic model step is one indivisible D1 effect in the code: the
 `beginReportRun` upsert, one CAS `UPDATE`, one superseded exit, or one
@@ -72,8 +73,10 @@ below).
   step. This rules out "nothing happens forever" as a spurious liveness
   counterexample without assuming fairness for any specific action.
 - The `create()`-failure compensation is modeled as one atomic step with the
-  failed launch: `failPendingReport`'s CAS always succeeds there because
-  nothing else in the model can act between the upsert and `create`.
+  failed launch: `failReportLaunch`'s CAS always succeeds there because
+  nothing else in the model can act between the upsert and `create`. The
+  lost-acknowledgement path (the instance did start) is modeled as a
+  `pending` row with a live workflow and no terminal write.
 - D1 is not modeled failing mid-write; the model covers ordering and CAS
   logic, not storage unavailability.
 - Generation AI calls, retries/backoff timing, deadlines (`ReportExecution`),

@@ -3,17 +3,19 @@ name: providers
 description: >-
   LLM provider policy for Socrates Classroom: ZDR admission rules, the 3-layer
   chain (teacher BYOK -> admin BYOK -> platform), provider pricing/ZDR
-  verification tables, Clef judgment constraints, tool-support list, and the
-  add-a-provider / rotate-a-key runbooks. Use when touching
+  verification tables, the voice pipeline upgrade path, Clef judgment
+  constraints, tool-support list, and the add-a-provider / rotate-a-key
+  runbooks. Use when touching
   `apps/server/providers.config.yaml`, `packages/gateway`, teacher/admin BYOK,
-  judgment models, or anything provider- or ZDR-related.
+  judgment models, voice input/output models, or anything provider- or
+  ZDR-related.
 ---
 
 # Providers & ZDR policy
 
 Single config point: `apps/server/providers.config.yaml` → build-time compiled to `packages/gateway/src/gateway/config.gen.ts` (`pnpm --filter @socrates/server run gen-config`; CI fails on drift; never edit `config.gen.ts` by hand). Code contains zero model ids. Mechanism SSOT is the code: `packages/gateway/src/endpoint/` (`createEndpoint` single exit), `gateway/ledger.ts`, `gateway/failure-class.ts`, `gateway/tool-support.ts`.
 
-Detailed external-world tables (pricing, ZDR evidence, verification dates, Clef constraints, cooldown classification, upstream failure codes, sources): [`./references/provider-specs.md`](./references/provider-specs.md).
+Detailed external-world tables (pricing, ZDR evidence, verification dates, the voice pipeline upgrade path, Clef constraints, cooldown classification, upstream failure codes, sources): [`./references/provider-specs.md`](./references/provider-specs.md).
 
 ## ZDR admission rules (hard)
 

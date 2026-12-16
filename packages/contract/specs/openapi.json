@@ -2056,6 +2056,17 @@
         "required": ["expiresAt"],
         "type": "object"
       },
+      "ReportRetryResult": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": ["started", "generating", "ready", "partial"],
+            "type": "string"
+          }
+        },
+        "required": ["status"],
+        "type": "object"
+      },
       "ReportStatusResponse": {
         "oneOf": [
           {
@@ -2092,7 +2103,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "code": {
-                    "enum": ["generation_failed", "corrupted_report"],
+                    "enum": ["generation_failed", "generation_timeout", "corrupted_report"],
                     "type": "string"
                   }
                 },
@@ -4927,6 +4938,51 @@
         "summary": "Report status: 5-state discriminated union (async generation)",
         "tags": ["report"],
         "x-socrates-auth": "session"
+      }
+    },
+    "/api/activities/{id}/report/retry": {
+      "post": {
+        "operationId": "activity.retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRetryResult"
+                }
+              }
+            },
+            "description": "Report regeneration accepted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+        "tags": ["report"],
+        "x-socrates-auth": "user"
       }
     },
     "/api/activities/{id}/slots": {

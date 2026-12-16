@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ReportExecution, reportTimeoutCode } from "../src/report-execution";
+import { ReportExecution, reportFailureCode, reportTimeoutCode } from "../src/report-execution";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -163,5 +163,32 @@ describe("report execution budget", () => {
     expect(active).toBe(0);
     await expect(execution.call(async () => "another charge")).rejects.toBe(reason);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("report failure classification (#672)", () => {
+  it("maps every timeout code, wrapped or bare, to generation_timeout", () => {
+    for (const code of [
+      "report_call_timeout",
+      "report_deadline_exceeded",
+      "report_step_timeout",
+      "report_provider_stall",
+      "report_cleanup_timeout",
+    ] as const) {
+      expect(reportFailureCode(new Error(code))).toBe("generation_timeout");
+      expect(reportFailureCode(new Error(`NonRetryableError: ${code}`))).toBe("generation_timeout");
+    }
+    expect(reportTimeoutCode(new Error("WorkflowTimeoutError: Execution timed out after 123ms"))).toBe(
+      "report_step_timeout",
+    );
+    expect(reportFailureCode(new Error("WorkflowTimeoutError: Execution timed out after 123ms"))).toBe(
+      "generation_timeout",
+    );
+  });
+
+  it("maps non-timeout failures to generation_failed", () => {
+    expect(reportFailureCode(new Error("report_model_request_failed"))).toBe("generation_failed");
+    expect(reportFailureCode(new Error("faux_report_generate_failure"))).toBe("generation_failed");
+    expect(reportFailureCode("not an error")).toBe("generation_failed");
   });
 });
