@@ -7,17 +7,18 @@ import { closeSession, openSessionAs } from "./utils/server";
 
 const GUEST_MESSAGE = "我認為應該拉桿，五條生命明顯多於一條。";
 
-test("guest trial streams a Socratic reply over WebSocket with at least 4 frames (#762)", async ({ page }) => {
-  const frames = watchDialogueFrames(page);
+test("guest trial streams a Socratic reply over WebSocket with at least 4 frames (#762)", async ({
+  page,
+  browserName,
+}) => {
+  const counter = watchDialogueFrames(page, GUEST_MESSAGE, browserName);
   await goto(page, "/try");
   const banner = page.getByRole("status").filter({ hasText: uiText("guest_trial_banner") });
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
 
-  const counter = await frames;
-  const before = counter.received();
   await sendAndAwaitReply(page, GUEST_MESSAGE);
-  expect(counter.received() - before).toBeGreaterThanOrEqual(4);
+  expect(counter.received()).toBeGreaterThanOrEqual(4);
 });
 
 test("guest trial language anchors the faux reply per request locale (#578)", async ({ browser }) => {
