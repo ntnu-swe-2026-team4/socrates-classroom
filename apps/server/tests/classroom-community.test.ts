@@ -157,6 +157,47 @@ it("restricts classroom announcements and hides test activities from students", 
   );
 });
 
+it("#555 keeps delayed announcements unread even after a newer read marker outlives a deletion", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Delayed notices", topicId);
+  const reader = await registerStudent(code, "Notice reader");
+  const path = `/classrooms/${classroomId}/announcements`;
+  const notice = idSchema.extend({ createdAt: z.string() });
+  async function post(body: string, key?: string) {
+    const response = await request(path, owner, "POST", { body }, key);
+    expect(response.status).toBe(201);
+    return notice.parse(await response.json());
+  }
+  async function expectUnread(id: string) {
+    const rooms = await request("/classrooms", reader.cookie);
+    expect(await rooms.json()).toContainEqual(expect.objectContaining({ id: classroomId, unreadAnnouncementId: id }));
+  }
+  const first = await post("On screen");
+  await run(env.DB, "UPDATE classroom_announcements SET created_at = $at WHERE id = $id", {
+    id: first.id,
+    at: "2099-12-31T23:59:59.999Z",
+  });
+  expect(pageSchema.parse(await (await request(path, reader.cookie)).json()).items).toEqual([{ id: first.id }]);
+
+  const key = crypto.randomUUID();
+  const second = await post("Delayed", key);
+  expect(second.createdAt).toBe("2100-01-01T00:00:00.000Z");
+  expect(await post("Delayed", key)).toEqual(second);
+  expect((await request(`${path}/${first.id}/seen`, reader.cookie, "POST")).status).toBe(204);
+  await expectUnread(second.id);
+
+  const page = pageSchema.parse(await (await request(`${path}?limit=1`, reader.cookie)).json());
+  expect(page.items).toEqual([{ id: second.id }]);
+  const cursor = encodeURIComponent(must(page.nextCursor, "announcements cursor"));
+  const last = await request(`${path}?limit=1&cursor=${cursor}`, reader.cookie);
+  expect(pageSchema.parse(await last.json())).toEqual({ items: [{ id: first.id }], nextCursor: null });
+
+  expect((await request(`${path}/${second.id}/seen`, reader.cookie, "POST")).status).toBe(204);
+  expect((await request(`${path}/${second.id}`, owner, "DELETE")).status).toBe(204);
+  const third = await post("After deletion");
+  expect(third.createdAt).toBe("2100-01-01T00:00:00.001Z");
+  await expectUnread(third.id);
+});
+
 it("#555 keeps announcement watermarks private to the member and classroom and never moves them backwards", async () => {
   const { classroomId, code } = await classroomWithActivity(owner, "Room notices", topicId);
   const reader = await registerStudent(code, "First reader");

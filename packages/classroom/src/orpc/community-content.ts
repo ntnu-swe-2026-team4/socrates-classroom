@@ -19,6 +19,17 @@ const parentExists = `($parent IS NULL OR EXISTS (
   SELECT 1 FROM classroom_posts p WHERE p.classroom_id = $cid AND p.id = $parent AND p.parent_id IS NULL
 ))`;
 
+const announcementCreatedAt = `(
+  SELECT CASE WHEN latest >= $at THEN strftime('%Y-%m-%dT%H:%M:%fZ', latest, '+0.001 seconds') ELSE $at END
+  FROM (
+    SELECT MAX(stamp) AS latest FROM (
+      SELECT MAX(created_at) AS stamp FROM classroom_announcements WHERE classroom_id = $cid
+      UNION ALL
+      SELECT MAX(announcement_seen_at) FROM members WHERE classroom_id = $cid
+    )
+  )
+)`;
+
 interface ContentRow {
   id: string;
   body: string;
@@ -101,9 +112,10 @@ async function createContent(
   const params = { cid, uid: user.id, parent, body, id, at: nowIso(), canMember: resource === "posts" ? 1 : 0 };
   const parentColumn = resource === "posts" ? ", parent_id" : "";
   const parentValue = resource === "posts" ? ", $parent" : "";
+  const createdAt = resource === "announcements" ? announcementCreatedAt : "$at";
   const eligible = `${mayWrite} AND ${parentExists}`;
   const insert = `INSERT INTO ${tables[resource]} (id, classroom_id, author_id, body, created_at ${parentColumn})
-    SELECT $id, $cid, $uid, $body, $at ${parentValue} WHERE ${eligible}`;
+    SELECT $id, $cid, $uid, $body, ${createdAt} ${parentValue} WHERE ${eligible}`;
 
   let contentId = id;
   if (dedupeKey !== undefined) {
