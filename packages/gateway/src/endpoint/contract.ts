@@ -44,7 +44,7 @@ export interface LlmOneShotModels {
 export interface LlmUsageSample {
   readonly provider: string;
   readonly model: string;
-  readonly usage: Usage;
+  readonly usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
 }
 
 export interface LlmOneShot {
@@ -111,7 +111,16 @@ export interface LlmLedgerNamespace {
 }
 
 export type LlmEndpointMode =
-  | { readonly mode: "live"; readonly ai: Ai }
+  | {
+      readonly mode: "live";
+      readonly ai: Ai;
+      readonly classifierOwner?: () => Promise<string | null>;
+      readonly recordPlatformUsage: (
+        teacherId: string | null,
+        trafficClass: LlmTrafficClass,
+        sample: LlmUsageSample,
+      ) => Promise<void>;
+    }
   | { readonly mode: "mock"; readonly ai?: Ai | null; readonly fauxTokensPerSecond?: number };
 
 export type LlmEndpointPorts = LlmEndpointMode & {
@@ -121,5 +130,6 @@ export type LlmEndpointPorts = LlmEndpointMode & {
   readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
   readonly envSecretOf: (name: string) => string | undefined;
   readonly settleDeadlineMs?: number;
+  readonly usageDeadlineMs?: number;
   readonly streamProviderStallMs?: number;
 };

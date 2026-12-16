@@ -328,6 +328,7 @@ describe("platform Workers AI fallback chain (#709: a status counts only for the
       keyedMembersOf: async () => [],
       keyOf: async () => null,
       recordKeyedUsage: async () => {},
+      recordPlatformUsage: async () => {},
       envSecretOf: () => undefined,
     });
     const observed: string[] = [];
