@@ -27,6 +27,7 @@ import {
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { LiveHive } from "@/components/LiveHive";
+import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
@@ -150,6 +151,7 @@ function LivePage() {
             </div>
           ) : board.data ? (
             <>
+              <LiveHiveWall key={`${id}-wall`} snapshot={board.data} />
               <LiveHive key={id} snapshot={board.data} />
               <LiveBoard
                 key={`${id}-roster`}
