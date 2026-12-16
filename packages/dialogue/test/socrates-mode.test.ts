@@ -81,6 +81,68 @@ describe("socratic mode registry", () => {
   });
 });
 
+describe("socratic modes keep the debate on topic (#910)", () => {
+  const rules = {
+    zh: {
+      flow: "對話流程",
+      special: "特殊情況",
+      background: /哲學概念或名詞.*thinking.*現實世界事實.*lookup/,
+      anchor: /追問與挑戰.*本辯題.*當前案例.*一個條件/,
+      switchTopic: "學生想討論別的議題",
+      redirect: /不跟著換題.*不呼叫 `report_violation`.*回到剛才的/s,
+      variants: "使用案例變體時",
+      reject: /另一個經典思想實驗.*不只一個條件.*不是變體/,
+    },
+    en: {
+      flow: "Flow",
+      special: "Special situations",
+      background: /thinking.*philosophical concept or term.*real-world fact.*lookup/,
+      anchor: /follow-up question and challenge.*debate topic.*current case.*one condition/,
+      switchTopic: "The student wants to discuss another subject",
+      redirect: /do not switch subjects.*do not call `report_violation`.*return to the previous/s,
+      variants: "When using case variants",
+      reject: /another classic thought experiment.*more than one condition.*not a variant/,
+    },
+    es: {
+      flow: "Flujo",
+      special: "Situaciones especiales",
+      background: /thinking.*concepto o término filosófico.*hecho del mundo real.*lookup/,
+      anchor: /repregunta y cada desafío.*tema de debate.*caso actual.*una sola condición/,
+      switchTopic: "El estudiante quiere tratar otro tema",
+      redirect: /no cambies de tema.*no llames a `report_violation`.*vuelve a la pregunta/s,
+      variants: "Cuándo usar variantes del caso",
+      reject: /otro experimento mental clásico.*más de una condición.*no es una variante/,
+    },
+  };
+
+  for (const lang of LANGS) {
+    const rule = rules[lang];
+    const sections = MODE_ROOTS[lang].split(/^## /m);
+
+    it(`keeps probing and challenging tied to the current case in ${lang}`, () => {
+      const flow = sections.find((part) => part.startsWith(rule.flow));
+      expect(flow).toBeDefined();
+      expect(flow).toMatch(rule.anchor);
+    });
+
+    it(`redirects a topic switch without reporting it and preserves background questions in ${lang}`, () => {
+      const special = sections.find((part) => part.startsWith(rule.special));
+      const redirect = special?.split(/^### /m).find((part) => part.startsWith(rule.switchTopic));
+      expect(redirect).toBeDefined();
+      expect(redirect).toMatch(rule.redirect);
+      expect(redirect).toMatch(rule.background);
+    });
+
+    it(`rejects a different thought experiment as a variant in the challenging reply in ${lang}`, () => {
+      const reply = modeSkillReply("challenging", lang);
+      const variants = reply.split(/^### /m).find((part) => part.startsWith(rule.variants));
+      expect(variants).toBeDefined();
+      expect(variants).toMatch(rule.reject);
+      expect(variants).toContain(rule.switchTopic);
+    });
+  }
+});
+
 describe("set_mode tool reply: the load mechanism", () => {
   for (const lang of LANGS) {
     it(`loads the declared mode's full skill plus the menu of the others in ${lang}`, () => {
