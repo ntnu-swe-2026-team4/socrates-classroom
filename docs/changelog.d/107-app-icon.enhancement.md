@@ -1,0 +1,1 @@
+- App icon 落地：瀏覽器分頁、手機主畫面與 Web manifest 改用真正上傳的 Enji「詰」字標誌圖示（favicon.ico、SVG、PNG、apple-touch-icon、maskable 變體），不再依賴內嵌 data URI 或瀏覽器自行以字型描繪文字

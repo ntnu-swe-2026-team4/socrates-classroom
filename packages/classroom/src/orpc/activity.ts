@@ -9,7 +9,7 @@ import {
 import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
 import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
-import { startReport } from "../report-launch";
+import { retryReport, startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { insertSlots, slotNames } from "../services/activity-slots";
@@ -237,6 +237,24 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return { status: 202 as const, body: { status: result } };
   });
 
+  const retry = implementer.activity.retry.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    if (classroom.teacher_id !== user.id) fail(403, "forbidden");
+    if (!activity.finished_at) fail(409, "conflict");
+    const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(ports.db, activity.topic_id)).axes : null;
+    const result = await retryReport(ports.llm, {
+      activityId: activity.id,
+      ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
+    });
+    if (result === "started") {
+      context.resHeaders.set("Location", `/api/activities/${activity.id}/report`);
+      context.resHeaders.set("Retry-After", REPORT_RETRY_AFTER_SECONDS);
+    }
+    return { status: 202 as const, body: { status: result } };
+  });
+
   const setEngagementVisibility = implementer.activity.setEngagementVisibility.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -325,18 +343,31 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const row = await one<{
       status: string;
       started_at: string | null;
+      failure_code: string | null;
       teacher_report: string | null;
       student_reports: string | null;
-    }>(ports.db, "SELECT status, started_at, teacher_report, student_reports FROM reports WHERE activity_id = $id", {
-      id: activity.id,
-    });
+    }>(
+      ports.db,
+      "SELECT status, started_at, failure_code, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      { id: activity.id },
+    );
     if (!row || row.status === "pending") return { status: "pending" as const };
     if (row.status === "generating") {
       return row.started_at
         ? { status: "generating" as const, startedAt: row.started_at }
         : { status: "pending" as const };
     }
-    if (row.status === "failed") return { status: "failed" as const, error: { code: "generation_failed" as const } };
+    if (row.status === "failed") {
+      return {
+        status: "failed" as const,
+        error: {
+          code:
+            row.failure_code === "generation_timeout"
+              ? ("generation_timeout" as const)
+              : ("generation_failed" as const),
+        },
+      };
+    }
     const topic = await activityTopicTitle(translationContextOf(context), activity.topic_id);
     const reportContext = { ...topic, engagementVisibility: engagementVisibilityOf(activity) };
     const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
@@ -369,5 +400,5 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return { status: "ready" as const, report: toApiStudentReport(own.id, students, reportContext) };
   });
 
-  return { info, live, slots, createSlots, finish, setEngagementVisibility, report, mine };
+  return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, report, mine };
 }

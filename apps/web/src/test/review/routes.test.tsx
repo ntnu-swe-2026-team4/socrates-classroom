@@ -1787,12 +1787,16 @@ test("#638: report failed shows student guidance without the teacher button for 
   }
 });
 
-test("#638: report failed shows the teacher refinish button for the classroom owner", async () => {
+test("#672: report failed shows the teacher regenerate button for the classroom owner", async () => {
   stubFailedReport({ rooms: [roomSummary("teacher")] });
   const dispose = await mountRoute("/report/activity-1");
   try {
-    expect(await screen.findByRole("button", { name: "Back to the session — finish again to retry" })).toBeTruthy();
-    expect(screen.getByText("Report generation failed — finish the activity again to retry.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Regenerate report" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Report generation failed — the model's response could not be parsed, or something else went wrong.",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText("Report generation failed — ask your teacher to run it again.")).toBeNull();
   } finally {
     dispose();

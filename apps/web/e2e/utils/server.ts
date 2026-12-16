@@ -1,4 +1,4 @@
-import { DevAccountsSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
+import { DevAccountsSchema, PreferencesSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { joinByCode } from "./api";
 import { goto } from "./navigate";
@@ -89,12 +89,17 @@ export async function openSessionFor(
   const lang = options.locale === "en" ? "en" : options.locale === "es" ? "es" : "zh";
   const normalized = await context.request.patch("/api/me", { data: { lang } });
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
-  const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
-  if (options.preferences) preferencePatches.unshift(options.preferences);
-  for (const patch of preferencePatches) {
-    if (options.tour === true && "tourSeen" in patch) continue;
+  const patchPreferences = async (patch: Record<string, unknown>) => {
     const aligned = await context.request.patch("/api/me/preferences", { data: patch });
     expect([200, 201, 404], `PATCH /api/me/preferences ${JSON.stringify(patch)}`).toContain(aligned.status());
+  };
+  if (options.preferences && !(options.tour === true && "tourSeen" in options.preferences)) {
+    await patchPreferences(options.preferences);
+  }
+  if (options.tour !== true) {
+    const current = await context.request.get("/api/me/preferences");
+    expect(current.status(), "GET /api/me/preferences").toBe(200);
+    if (PreferencesSchema.parse(await current.json()).tourSeen !== true) await patchPreferences({ tourSeen: true });
   }
   if (options.joinClassroom) {
     const joined = await joinByCode(context.request, options.joinClassroom.code);

@@ -50,6 +50,7 @@ export function createClassroomRouter() {
         slots: activity.slots,
         createSlots: activity.createSlots,
         finish: activity.finish,
+        retry: activity.retry,
         setEngagementVisibility: activity.setEngagementVisibility,
         report: activity.report,
       },
