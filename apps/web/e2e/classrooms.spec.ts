@@ -110,6 +110,45 @@ test("teacher starts a live activity from a picked topic and enters the live boa
   await closeSession(teacher);
 });
 
+test("value axes are configured only in the start-activity flow, prefilled from the topic (#447)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("axes"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "軸單一入口題",
+    statement: "在開活動流程設定軸",
+    axes: [{ name: "正義", left: "規則", right: "結果" }],
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+
+  await teacher.page.getByLabel(uiText("setup_topic_title")).fill(`無軸新增題 ${uniqueName("t")}`);
+  await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("新增議題不再設定價值軸");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` })).toHaveCount(0);
+  await expect(teacher.page.getByRole("button", { name: uiText("setup_axis_add") })).toHaveCount(0);
+
+  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  const ask = teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` });
+  await expect(ask).toHaveValue("正義");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_left")} 1` })).toHaveValue("規則");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_right")} 1` })).toHaveValue("結果");
+
+  const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
+  await teacher.page.getByRole("button", { name: `${uiText("setup_axis_remove")} 1` }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(start).toBeDisabled();
+
+  await teacher.page.getByRole("button", { name: uiText("setup_axis_add") }).click();
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` }).fill("公平");
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_left")} 1` }).fill("相同");
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_right")} 1` }).fill("因人而異");
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
+  await closeSession(teacher);
+});
+
 test("test-mode activity creates capped, all-or-nothing slots (#776)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("slots"));
   const topic = await createTopic(teacherApi, classroom.classroomId, {
