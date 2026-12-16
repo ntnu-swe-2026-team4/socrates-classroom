@@ -7,6 +7,7 @@ import {
 } from "@socrates/contract";
 import { z } from "zod";
 import { type Db, batch, one, run } from "@socrates/lib";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 
 export const REPORT_STATUSES = ["generating", "pending", "ready", "partial", "failed"] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
@@ -49,6 +50,29 @@ export function isTerminalReportStatus(status: string): status is Exclude<Report
 export interface CompletedReportData {
   topicTitle: string;
   students: StoredStudentReports;
+}
+
+export function reportLaunchExpired(finishedAt: string | null, reservedAt: string | null, at: string): boolean {
+  if (!finishedAt) return false;
+  const since = Math.max(Date.parse(finishedAt), Date.parse(reservedAt ?? finishedAt));
+  return Date.parse(at) - since >= gatewayConfig.report.runTimeoutMs;
+}
+
+export async function reclaimExpiredLaunch(
+  db: Db,
+  activity: { id: string; finished_at: string | null },
+  reservation: { run_episode: number; updated_at: string } | null,
+  at: string,
+): Promise<boolean> {
+  if (!reportLaunchExpired(activity.finished_at, reservation?.updated_at ?? null, at)) return false;
+  if (!reservation) return true;
+  const result = await run(
+    db,
+    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', updated_at = $at
+     WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode AND updated_at = $reserved`,
+    { id: activity.id, episode: reservation.run_episode, reserved: reservation.updated_at, at },
+  );
+  return (result.meta.changes ?? 0) > 0;
 }
 
 export async function beginReportRun(db: Db, activityId: string, at: string): Promise<ReportRunBegin> {

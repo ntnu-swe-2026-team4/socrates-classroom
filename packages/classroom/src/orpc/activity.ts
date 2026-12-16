@@ -11,6 +11,7 @@ import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { retryReport, startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
+import { reclaimExpiredLaunch } from "../report-store";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
@@ -342,16 +343,23 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (!isTeacher && !owned.length) await classroomAccess(ports.db, classroom.id, user);
     const row = await one<{
       status: string;
+      run_episode: number;
+      updated_at: string;
       started_at: string | null;
       failure_code: string | null;
       teacher_report: string | null;
       student_reports: string | null;
     }>(
       ports.db,
-      "SELECT status, started_at, failure_code, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      "SELECT status, run_episode, updated_at, started_at, failure_code, teacher_report, student_reports FROM reports WHERE activity_id = $id",
       { id: activity.id },
     );
-    if (!row || row.status === "pending") return { status: "pending" as const };
+    if (!row || row.status === "pending") {
+      if (await reclaimExpiredLaunch(ports.db, activity, row, nowIso())) {
+        return { status: "failed" as const, error: { code: "generation_failed" as const } };
+      }
+      return { status: "pending" as const };
+    }
     if (row.status === "generating") {
       return row.started_at
         ? { status: "generating" as const, startedAt: row.started_at }

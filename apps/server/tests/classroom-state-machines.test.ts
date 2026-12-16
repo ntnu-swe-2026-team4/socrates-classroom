@@ -13,6 +13,7 @@ import {
   isReportStatusTransition,
   isTerminalReportStatus,
   markReportGenerating,
+  reclaimExpiredLaunch,
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
 import { retryReport, startReport } from "@socrates/classroom/report-launch";
@@ -84,6 +85,27 @@ async function finishActivity(activityId: string, ip: string): Promise<void> {
   });
   expect(finish.status).toBe(202);
 }
+
+describe("expired launch recovery (#737)", () => {
+  it("keeps newer reservations and workflows that started before cleanup", async () => {
+    const { activityId: id } = await classroomWithActivity(teacherCookie, "回收競爭");
+    const old = "2020-01-01T00:00:00.000Z";
+    const activity = { id, finished_at: old };
+    await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id, old });
+    await beginReportRun(env.DB, id, old);
+    const first = { run_episode: 1, updated_at: old };
+    expect(await reclaimExpiredLaunch(dbThatResetsBeforeReportWrite(env.DB, id), activity, first, nowIso())).toBe(
+      false,
+    );
+    expect(await reportRow(id)).toMatchObject({ status: "pending", run_episode: 2 });
+    const second = { run_episode: 2, updated_at: old };
+    expect(await reclaimExpiredLaunch(env.DB, activity, second, nowIso())).toBe(false);
+    await run(env.DB, "UPDATE reports SET updated_at = $old WHERE activity_id = $id", { id, old });
+    await markReportGenerating(env.DB, id, 2, old);
+    expect(await reclaimExpiredLaunch(env.DB, activity, second, nowIso())).toBe(false);
+    expect(await reportRow(id)).toMatchObject({ status: "generating", run_episode: 2 });
+  });
+});
 
 describe("reports.status transition table", () => {
   const legal = new Set([
