@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Activity, useCallback, useState } from "react";
 import type { ClassroomSummary, Lang, Topic } from "@socrates/contract";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -8,8 +8,10 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   Copy,
+  ChevronRight,
   Megaphone,
   MessageSquare,
+  PenLine,
   QrCode,
   SquareActivity,
   Users,
@@ -23,6 +25,7 @@ import { ClassroomPeople } from "@/components/ClassroomPeople";
 import {
   AddTopic,
   CopyTopic,
+  CopyTopicPicker,
   StartActivity,
   TopicLanguageSelect,
   useClassroomTopics,
@@ -105,6 +108,10 @@ function ClassroomView({
   const client = useQueryClient();
   const teacher = room.role === "teacher";
   const [scheduledTopic, setScheduledTopic] = useState<Topic | null>(null);
+  const [skippedSetup, setSkippedSetup] = useState(false);
+  const history = useHistoryForRoom(room, tab === "topics");
+  const checkEmpty = tab === "topics" && teacher && !room.current && !skippedSetup;
+  const topics = useClassroomTopics(checkEmpty ? room.id : null);
   const connect = useCallback(
     (node: HTMLDivElement | null) => {
       if (node) return subscribeToClassroom(client, room.id);
@@ -113,16 +120,52 @@ function ClassroomView({
   );
   const ChannelIcon = channels[tab].icon;
 
+  const back = (
+    <Link
+      to="/classrooms"
+      activeOptions={{ exact: true }}
+      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {t("nav_classrooms")}
+    </Link>
+  );
+  if (checkEmpty && !topics.data?.length && !history.data?.pages.some((page) => page.items.length)) {
+    return (
+      <div ref={connect} className="mx-auto min-h-full w-full max-w-2xl px-4 pt-18 pb-12 sm:px-6 md:pt-8">
+        {back}
+        <h1 className="mt-4 break-words font-serif text-xl text-ink-soft">{room.name}</h1>
+        <PanelState
+          pending={topics.isPending || history.isPending}
+          error={topics.isError || history.isError}
+          retry={() => {
+            if (topics.isError) void topics.refetch();
+            if (history.isError) void history.refetch();
+          }}
+        />
+        {topics.data && history.data && (
+          <Activity mode={topics.isError || history.isError ? "hidden" : "visible"}>
+            <FirstTopic classroomId={room.id} onSkip={() => setSkippedSetup(true)} />
+          </Activity>
+        )}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <Link
+            to="/classrooms/$classroomId"
+            params={{ classroomId: room.id }}
+            search={{ tab: "members" }}
+            className={buttonStyles({ variant: "ghost", size: "sm" })}
+          >
+            <Users className="size-4" aria-hidden />
+            {t("room_tab_members")}
+          </Link>
+          {room.code && room.url && <HeaderInviteCode classroomId={room.id} code={room.code} showQrLink />}
+        </div>
+      </div>
+    );
+  }
   return (
     <div ref={connect} className="mx-auto min-h-full w-full max-w-6xl px-4 pt-18 pb-12 sm:px-6 md:pt-8">
-      <Link
-        to="/classrooms"
-        activeOptions={{ exact: true }}
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("nav_classrooms")}
-      </Link>
+      {back}
       <header className="mt-3 min-w-0 border-y border-line py-5 sm:py-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -195,24 +238,18 @@ function ClassroomView({
             {t(channels[tab].label)}
           </h2>
           {tab === "topics" && (
-            <div className="space-y-6">
-              <CurrentTopic room={room} />
-              <ActivityHistory room={room} />
-              {teacher && <NewActivity room={room} />}
-              {teacher && (
-                <Topics
-                  room={room}
-                  onSchedule={(topic) => {
-                    setScheduledTopic(topic);
-                    void navigate({
-                      to: "/classrooms/$classroomId",
-                      params: { classroomId: room.id },
-                      search: { tab: "calendar" },
-                    });
-                  }}
-                />
-              )}
-            </div>
+            <TopicWorkspace
+              room={room}
+              history={history}
+              onSchedule={(topic) => {
+                setScheduledTopic(topic);
+                void navigate({
+                  to: "/classrooms/$classroomId",
+                  params: { classroomId: room.id },
+                  search: { tab: "calendar" },
+                });
+              }}
+            />
           )}
           {tab === "announcements" && (
             <ClassroomFeed key={tab} id={room.id} viewerId={viewerId} teacher={teacher} kind="announcements" />
@@ -299,11 +336,14 @@ function HeaderInviteCode({
   );
 }
 
-function ActivityHistory({ room }: { room: ClassroomSummary }) {
-  const { t, locale } = useI18n();
+function useHistoryForRoom(room: ClassroomSummary, enabled: boolean) {
+  const { locale } = useI18n();
+  return useInfiniteQuery({ ...classroomActivitiesOptions(room.id, apiLangOf(locale)), enabled });
+}
+
+function ActivityHistory({ room, history }: { room: ClassroomSummary; history: ReturnType<typeof useHistoryForRoom> }) {
+  const t = useT();
   const formatDate = useFormatDate();
-  const options = classroomActivitiesOptions(room.id, apiLangOf(locale));
-  const history = useInfiniteQuery(options);
   const teacher = room.role === "teacher";
   const activities =
     history.data?.pages
@@ -445,6 +485,95 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
 }
 
 type TopicsProps = { room: ClassroomSummary; onSchedule: (topic: Topic) => void };
+
+function TopicWorkspace({
+  room,
+  onSchedule,
+  history,
+}: TopicsProps & { history: ReturnType<typeof useHistoryForRoom> }) {
+  const teacher = room.role === "teacher";
+  return (
+    <div className="space-y-6">
+      <CurrentTopic room={room} />
+      <ActivityHistory room={room} history={history} />
+      {teacher && <NewActivity room={room} />}
+      {teacher && <Topics room={room} onSchedule={onSchedule} />}
+    </div>
+  );
+}
+
+const firstTopicOptions = [
+  { action: "add", icon: PenLine, label: "classroom_add_topic", hint: "first_topic_add" },
+  { action: "copy", icon: Copy, label: "classroom_copy_from", hint: "first_topic_copy" },
+] as const;
+
+type FirstTopicAction = (typeof firstTopicOptions)[number]["action"];
+
+function focusStep(node: HTMLElement | null) {
+  node?.focus();
+}
+
+function FirstTopic({ classroomId, onSkip }: { classroomId: string; onSkip: () => void }) {
+  const t = useT();
+  const [step, setStep] = useState<
+    { kind: "choose"; previous?: FirstTopicAction } | { kind: "edit"; action: FirstTopicAction }
+  >({ kind: "choose" });
+  return (
+    <section className="py-4 sm:py-8">
+      <p className="mb-2 text-sm font-medium text-ember">
+        {t("first_topic_step", { n: step.kind === "choose" ? 1 : 2 })}
+      </p>
+      {step.kind === "choose" ? (
+        <>
+          <h2 className="mb-6 font-serif text-2xl text-ink">{t("first_topic_title")}</h2>
+          <div className="grid gap-3">
+            {firstTopicOptions.map(({ action, icon: Icon, label, hint }) => (
+              <button
+                key={action}
+                type="button"
+                ref={step.previous === action ? focusStep : undefined}
+                onClick={() => setStep({ kind: "edit", action })}
+                className="flex cursor-pointer items-center gap-4 rounded-xl border border-line bg-card p-4 text-left hover:border-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember sm:p-5"
+              >
+                <Icon className="size-5 shrink-0 text-ember" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-ink">{t(label)}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{t(hint)}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-ink-soft" aria-hidden />
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" className="mt-4 whitespace-normal" onClick={onSkip}>
+            {t("first_topic_skip")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 tabIndex={-1} ref={focusStep} className="font-serif text-2xl text-ink">
+              {t(step.action === "add" ? "classroom_add_topic" : "classroom_copy_from")}
+            </h2>
+            <Button variant="ghost" onClick={() => setStep({ kind: "choose", previous: step.action })}>
+              <ArrowLeft className="size-4" aria-hidden />
+              {t("common_back")}
+            </Button>
+          </div>
+          {step.action === "copy" && (
+            <Card className="p-4 sm:p-5">
+              <CopyTopicPicker classroomId={classroomId} />
+            </Card>
+          )}
+        </>
+      )}
+      <Activity mode={step.kind === "edit" && step.action === "add" ? "visible" : "hidden"}>
+        <Card className="p-4 sm:p-5">
+          <AddTopic classroomId={classroomId} />
+        </Card>
+      </Activity>
+    </section>
+  );
+}
 
 function TopicPreview({ room, onSchedule }: TopicsProps) {
   const { t, locale } = useI18n();

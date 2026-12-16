@@ -15,6 +15,7 @@ const TAB_LABELS = () => [
 test("five classroom channels render for the teacher", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("tabs"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
   const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
   await expect(tabs).toBeVisible();
   for (const label of TAB_LABELS()) await expect(tabs.getByText(label)).toBeVisible();
@@ -41,6 +42,7 @@ test("teacher adds a custom topic and it appears in the classroom library", asyn
   const classroom = await createClassroom(teacherApi, uniqueName("topic"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
   const topicTitle = `圓形監獄與監視 ${uniqueName("t")}`;
+  await teacher.page.getByRole("button", { name: uiText("classroom_add_topic") }).click();
   await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
   await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("被全面監視的社會還有正義嗎？");
   await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
@@ -51,6 +53,7 @@ test("teacher adds a custom topic and it appears in the classroom library", asyn
 test("AI topic generation produces candidates from the mock LLM (#629)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("ai-topic"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("classroom_add_topic") }).click();
   await teacher.page.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
   const generate = teacher.page.getByRole("button", { name: uiText("setup_topic_generate") });
   await teacher.page.getByPlaceholder(uiText("setup_topic_direction")).fill("友誼與誠實的兩難");
@@ -218,4 +221,25 @@ test("a topic scheduled from the calendar starts as the classroom's current acti
   });
   await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
   await closeSession(teacher);
+});
+
+test("an empty classroom can go back from copying a topic without losing keyboard focus (#781)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("onboard"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  try {
+    const copy = teacher.page.getByRole("button", { name: uiText("classroom_copy_from") });
+    await expect(teacher.page.getByRole("heading", { name: uiText("first_topic_title") })).toBeVisible();
+    await copy.press("Enter");
+    await expect(teacher.page.getByRole("heading", { name: uiText("classroom_copy_from") })).toBeFocused();
+    await teacher.page.getByRole("button", { name: uiText("common_back") }).press("Enter");
+    await expect(copy).toBeFocused();
+    await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
+    await expect(teacher.page.getByRole("navigation", { name: uiText("room_tabs") })).toBeVisible();
+  } finally {
+    await closeSession(teacher);
+  }
 });
