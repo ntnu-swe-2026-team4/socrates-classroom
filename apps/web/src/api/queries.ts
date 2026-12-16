@@ -15,12 +15,19 @@ import type {
 } from "@socrates/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { api, ApiError, type AdminActionFilters } from "@/api";
+import { ApiError, client } from "@/api";
+import { ActivityLiveSchema, GuestSoloSessionSchema, ReportStatusResponseSchema } from "@socrates/contract";
 import { readTermHistory } from "./local";
+
+export interface AdminActionFilters {
+  since?: string;
+  until?: string;
+  target?: string;
+}
 
 export const clientConfigOptions = queryOptions({
   queryKey: ["config"],
-  queryFn: () => api.config(),
+  queryFn: () => client.config.get(),
 });
 
 export const classroomsScopeOptions = queryOptions({ queryKey: ["classrooms"] });
@@ -54,7 +61,7 @@ const topicPagesPolling = translationPolling((data: { pages: { items: Translatio
 export function classroomsOptions(lang: Lang) {
   return queryOptions({
     queryKey: [...classroomsScopeOptions.queryKey, lang],
-    queryFn: () => api.listClassrooms(lang),
+    queryFn: () => client.classrooms.list({}, { context: { lang } }),
     ...translationPolling((rooms: ClassroomSummary[]) => rooms.map((room) => room.current)),
   });
 }
@@ -64,7 +71,7 @@ export const topicsScopeOptions = queryOptions({ queryKey: ["topics"] });
 export function topicsOptions(lang: Lang) {
   return queryOptions({
     queryKey: [...topicsScopeOptions.queryKey, lang],
-    queryFn: () => api.listTopics(lang),
+    queryFn: () => client.topics.list({}, { context: { lang } }),
     ...topicListPolling,
   });
 }
@@ -76,7 +83,7 @@ export function classroomTopicsScopeOptions(classroomId: string | null) {
 export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
   return queryOptions({
     queryKey: [...classroomTopicsScopeOptions(classroomId).queryKey, lang],
-    queryFn: () => api.listClassroomTopics(classroomId ?? "", lang),
+    queryFn: () => client.classrooms.topics({ id: classroomId ?? "" }, { context: { lang } }),
     enabled: classroomId !== null,
     ...topicListPolling,
   });
@@ -85,7 +92,7 @@ export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
 export function activityOptions(activityId: string, lang: Lang, participantId?: string) {
   return queryOptions({
     queryKey: ["activity", activityId, participantId ?? null, lang],
-    queryFn: () => api.activityInfo(activityId, participantId, lang),
+    queryFn: () => client.activity.info({ id: activityId, participantId }, { context: { lang } }),
     ...translationPolling((data: { topic: Topic }) => [data.topic], Infinity),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -95,7 +102,7 @@ export function activityOptions(activityId: string, lang: Lang, participantId?: 
 export function teacherActivityOptions(activityId: string, lang: Lang) {
   return queryOptions({
     queryKey: ["activity", activityId, "teacher", lang],
-    queryFn: () => api.activityInfo(activityId, undefined, lang),
+    queryFn: () => client.activity.info({ id: activityId, participantId: undefined }, { context: { lang } }),
     ...topicPolling,
   });
 }
@@ -114,7 +121,7 @@ export function liveActivityUnavailable(error: unknown): boolean {
 export function activityLiveOptions(activityId: string) {
   return queryOptions({
     queryKey: ["activity-live", activityId],
-    queryFn: ({ signal }) => api.activityLive(activityId, signal),
+    queryFn: async ({ signal }) => ActivityLiveSchema.parse(await client.activity.live({ id: activityId }, { signal })),
     gcTime: 0,
     retry: (count, error) => count < 1 && !liveActivityUnavailable(error),
     refetchInterval: ({ state }) => {
@@ -132,13 +139,13 @@ export function activityLiveOptions(activityId: string) {
 export function activitySlotsOptions(activityId: string) {
   return queryOptions({
     queryKey: ["activity-slots", activityId],
-    queryFn: () => api.listActivitySlots(activityId),
+    queryFn: () => client.activity.slots({ id: activityId }),
   });
 }
 
 export const guestSoloOptions = queryOptions({
   queryKey: ["guestSolo"],
-  queryFn: () => api.startGuestSolo(),
+  queryFn: () => client.solo.guest.start({}).then((data) => GuestSoloSessionSchema.parse(data)),
   staleTime: Infinity,
   retry: 1,
 });
@@ -146,14 +153,14 @@ export const guestSoloOptions = queryOptions({
 export function soloThreadsOptions(userId: string) {
   return queryOptions({
     queryKey: ["soloThreads", userId],
-    queryFn: () => api.listSoloThreads(),
+    queryFn: () => client.solo.threads.list(),
   });
 }
 
 export function soloThreadOptions(userId: string, id: string) {
   return queryOptions({
     queryKey: [...soloThreadsOptions(userId).queryKey, id],
-    queryFn: () => api.getSoloThread(id),
+    queryFn: () => client.solo.threads.find({ id }),
     retry: (failureCount, error) => failureCount < 1 && !(error instanceof ApiError && error.code === "not_found"),
   });
 }
@@ -168,7 +175,8 @@ export function reportOptions(id: string, lang: Lang) {
   );
   return queryOptions({
     queryKey: [...reportScopeOptions(id).queryKey, lang],
-    queryFn: () => api.report(id, lang),
+    queryFn: () =>
+      client.activity.report({ id }, { context: { lang } }).then((data) => ReportStatusResponseSchema.parse(data)),
     staleTime: (query) => (query.state.data?.status === "failed" ? 0 : polling.staleTime(query)),
     refetchInterval: (query) =>
       query.state.data?.status === "pending" || query.state.data?.status === "generating"
@@ -180,7 +188,7 @@ export function reportOptions(id: string, lang: Lang) {
 export function joinOptions(code: string, lang: Lang) {
   return queryOptions({
     queryKey: ["join", code, lang],
-    queryFn: () => api.joinByCode(code, lang),
+    queryFn: () => client.join.info({ code }, { context: { lang } }),
     ...topicPolling,
   });
 }
@@ -188,7 +196,7 @@ export function joinOptions(code: string, lang: Lang) {
 export function inviteOptions(token: string, lang: Lang) {
   return queryOptions({
     queryKey: ["invite", token, lang],
-    queryFn: () => api.inviteInfo(token, lang),
+    queryFn: () => client.invites.preview({ token }, { context: { lang } }),
     retry: false,
     ...topicPolling,
   });
@@ -196,19 +204,19 @@ export function inviteOptions(token: string, lang: Lang) {
 
 export const teacherKeysOptions = queryOptions({
   queryKey: ["teacherKeys"],
-  queryFn: () => api.listTeacherKeys(),
+  queryFn: () => client.teacherKeys.list(),
 });
 
 export const keyProvidersOptions = queryOptions({
   queryKey: ["keyProviders"],
-  queryFn: () => api.listKeyProviders(),
+  queryFn: () => client.teacherKeys.providers(),
   staleTime: Infinity,
 });
 
 export function keyProviderModelsOptions(provider: string) {
   return queryOptions({
     queryKey: ["keyProviderModels", provider],
-    queryFn: () => api.listKeyProviderModels(provider),
+    queryFn: () => client.teacherKeys.providerModels({ provider }),
     staleTime: Infinity,
   });
 }
@@ -216,7 +224,7 @@ export function keyProviderModelsOptions(provider: string) {
 export function adminKeyProviderModelsOptions(provider: string) {
   return queryOptions({
     queryKey: ["adminKeyProviderModels", provider],
-    queryFn: () => api.adminKeyProviderModels(provider),
+    queryFn: () => client.platform.keys.providerModels({ provider }),
     staleTime: Infinity,
   });
 }
@@ -224,7 +232,13 @@ export function adminKeyProviderModelsOptions(provider: string) {
 export function adminActionsOptions(filters: AdminActionFilters = {}) {
   return infiniteQueryOptions({
     queryKey: ["admin-actions", filters],
-    queryFn: ({ pageParam }) => api.adminActions(filters, pageParam === 0 ? undefined : pageParam),
+    queryFn: ({ pageParam }) =>
+      client.platform.actions({
+        cursor: pageParam === 0 ? undefined : pageParam,
+        since: filters.since,
+        until: filters.until,
+        target: filters.target,
+      }),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
@@ -232,17 +246,17 @@ export function adminActionsOptions(filters: AdminActionFilters = {}) {
 
 export const adminUsersOptions = queryOptions({
   queryKey: ["admin-users"],
-  queryFn: () => api.listAdminUsers(),
+  queryFn: () => client.platform.users.list(),
 });
 
 export const adminOverviewOptions = queryOptions({
   queryKey: ["admin-overview"],
-  queryFn: () => api.adminOverview(),
+  queryFn: () => client.platform.overview(),
 });
 
 export const adminSystemTopicsOptions = queryOptions({
   queryKey: ["admin-system-topics"],
-  queryFn: () => api.listAdminSystemTopics(),
+  queryFn: () => client.admin.topics.list(),
   refetchInterval: ({ state }) =>
     !state.error && state.data?.some((topic) => Object.values(topic.translationStatuses).includes("pending"))
       ? TRANSLATION_REFRESH_MS
@@ -251,34 +265,34 @@ export const adminSystemTopicsOptions = queryOptions({
 
 export const adminKeysOptions = queryOptions({
   queryKey: ["admin-keys"],
-  queryFn: () => api.listAdminKeys(),
+  queryFn: () => client.platform.keys.list(),
 });
 
 export const adminTeacherKeysOptions = queryOptions({
   queryKey: ["admin-teacher-keys"],
-  queryFn: () => api.adminTeacherKeys(),
+  queryFn: () => client.platform.teacherKeys.list(),
 });
 
 export const adminPlatformChainOptions = queryOptions({
   queryKey: ["admin-platform-chain"],
-  queryFn: () => api.adminPlatformChain(),
+  queryFn: () => client.platform.teacherKeys.platformChain(),
   staleTime: Infinity,
 });
 
 export const authProvidersOptions = queryOptions({
   queryKey: ["authProviders"],
-  queryFn: () => api.authProviders(),
+  queryFn: () => client.auth.providers(),
   staleTime: Infinity,
 });
 
 export const identitiesOptions = queryOptions({
   queryKey: ["identities"],
-  queryFn: () => api.identities(),
+  queryFn: () => client.me.identities.get(),
 });
 
 export const notificationsOptions = queryOptions({
   queryKey: ["notifications"],
-  queryFn: () => api.notifications(),
+  queryFn: () => client.notifications.list(),
 });
 
 export function accountNotificationsOptions(userId: string) {
@@ -291,7 +305,7 @@ export function accountNotificationsOptions(userId: string) {
 
 export const devAccountsOptions = queryOptions({
   queryKey: ["dev-accounts"],
-  queryFn: () => api.devAccounts(),
+  queryFn: () => client.dev.accounts(),
   retry: false,
   staleTime: Infinity,
 });
@@ -325,7 +339,7 @@ export function classroomAnnouncementsOptions(id: string) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["classroom", id, "announcements"],
-    queryFn: ({ pageParam }) => api.classroom.announcements(id, pageParam || undefined),
+    queryFn: ({ pageParam }) => client.community.announcements.list({ id, cursor: pageParam || undefined }),
   });
 }
 
@@ -333,7 +347,7 @@ export function classroomPostsOptions(id: string) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["classroom", id, "posts"],
-    queryFn: ({ pageParam }) => api.classroom.posts(id, pageParam || undefined),
+    queryFn: ({ pageParam }) => client.community.posts.list({ id, cursor: pageParam || undefined }),
   });
 }
 
@@ -341,7 +355,7 @@ export function classroomRepliesOptions(id: string, postId: string) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: [...classroomPostsOptions(id).queryKey, postId],
-    queryFn: ({ pageParam }) => api.classroom.replies(id, postId, pageParam || undefined),
+    queryFn: ({ pageParam }) => client.community.posts.replies.list({ id, postId, cursor: pageParam || undefined }),
   });
 }
 
@@ -349,7 +363,7 @@ export function classroomMembersOptions(id: string) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["classroom", id, "members"],
-    queryFn: ({ pageParam }) => api.classroom.members(id, pageParam || undefined),
+    queryFn: ({ pageParam }) => client.community.members({ id, cursor: pageParam || undefined }),
   });
 }
 
@@ -361,7 +375,8 @@ export function classroomActivitiesOptions(id: string, lang: Lang) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: [...classroomActivitiesScopeOptions(id).queryKey, lang],
-    queryFn: ({ pageParam }: { pageParam: string }) => api.classroom.activities(id, lang, pageParam || undefined),
+    queryFn: ({ pageParam }: { pageParam: string }) =>
+      client.community.activities({ id, cursor: pageParam || undefined }, { context: { lang } }),
     ...topicPagesPolling,
   });
 }
@@ -381,7 +396,7 @@ export function classroomCalendarOptions(id: string, rangeStart: Date, rangeEnd:
       const events: CalendarEvent[] = [];
       let cursor: string | undefined;
       do {
-        const page = await api.classroom.calendar(id, { from, to, cursor }, signal);
+        const page = await client.calendar.list({ id, from, to, cursor }, { signal });
         for (const event of page.items) events.push(event);
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
@@ -394,14 +409,14 @@ export function classroomInvitesOptions(id: string) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["classroom", id, "invites"],
-    queryFn: ({ pageParam }) => api.classroom.invites(id, pageParam || undefined),
+    queryFn: ({ pageParam }) => client.classroomInvites.list({ id, cursor: pageParam || undefined }),
   });
 }
 
 export function scopedInviteOptions(token: string, lang: Lang) {
   return queryOptions({
     queryKey: ["scopedInvite", token, lang],
-    queryFn: () => api.classroom.previewInvite(token, lang),
+    queryFn: () => client.classroomInvites.preview({ token }, { context: { lang } }),
     retry: false,
     ...topicPolling,
   });
@@ -411,7 +426,8 @@ export function myReportsOptions(userId: string, lang: Lang) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["myReports", userId, lang],
-    queryFn: ({ pageParam }: { pageParam: string }) => api.classroom.myReports(lang, pageParam || undefined),
+    queryFn: ({ pageParam }: { pageParam: string }) =>
+      client.reports.mine({ cursor: pageParam || undefined }, { context: { lang } }),
     ...topicPagesPolling,
   });
 }
@@ -419,28 +435,28 @@ export function myReportsOptions(userId: string, lang: Lang) {
 export function usageSeriesOptions(query: UsageSeriesQuery) {
   return queryOptions({
     queryKey: ["usage-series", query],
-    queryFn: () => api.usageSeries(query),
+    queryFn: () => client.settings.usage.series(query),
   });
 }
 
 export function usageBreakdownOptions(query: UsageBreakdownQuery) {
   return queryOptions({
     queryKey: ["usage-breakdown", query],
-    queryFn: () => api.usageBreakdown(query),
+    queryFn: () => client.settings.usage.breakdown(query),
   });
 }
 
 export function usageTotalsOptions(query: UsageTotalsQuery) {
   return queryOptions({
     queryKey: ["usage-totals", query],
-    queryFn: () => api.usageTotals(query),
+    queryFn: () => client.settings.usage.totals(query),
   });
 }
 
 export function usageDetailOptions(query: UsageDetailQuery) {
   return infiniteQueryOptions({
     queryKey: ["usage-detail", query],
-    queryFn: ({ pageParam }) => api.usageDetail({ ...query, cursor: pageParam }),
+    queryFn: ({ pageParam }) => client.settings.usage.detail({ ...query, cursor: pageParam }),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -449,28 +465,28 @@ export function usageDetailOptions(query: UsageDetailQuery) {
 export function adminUsageSeriesOptions(query: AdminUsageSeriesQuery) {
   return queryOptions({
     queryKey: ["admin-usage-series", query],
-    queryFn: () => api.adminUsageSeries(query),
+    queryFn: () => client.platform.usage.series(query),
   });
 }
 
 export function adminUsageBreakdownOptions(query: AdminUsageBreakdownQuery) {
   return queryOptions({
     queryKey: ["admin-usage-breakdown", query],
-    queryFn: () => api.adminUsageBreakdown(query),
+    queryFn: () => client.platform.usage.breakdown(query),
   });
 }
 
 export function adminUsageTotalsOptions(query: AdminUsageTotalsQuery) {
   return queryOptions({
     queryKey: ["admin-usage-totals", query],
-    queryFn: () => api.adminUsageTotals(query),
+    queryFn: () => client.platform.usage.totals(query),
   });
 }
 
 export function adminUsageDetailOptions(query: AdminUsageDetailQuery) {
   return infiniteQueryOptions({
     queryKey: ["admin-usage-detail", query],
-    queryFn: ({ pageParam }) => api.adminUsageDetail({ ...query, cursor: pageParam }),
+    queryFn: ({ pageParam }) => client.platform.usage.detail({ ...query, cursor: pageParam }),
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor,
   });

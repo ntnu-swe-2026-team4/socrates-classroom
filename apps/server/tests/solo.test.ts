@@ -31,7 +31,7 @@ function cookieOf(response: Response): string {
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
   const url = path.startsWith("http") ? path : `https://example.com${path}`;
-  return createApp().fetch(new Request(url, init), env);
+  return createApp()(new Request(url, init), env);
 }
 
 async function connectSolo(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {

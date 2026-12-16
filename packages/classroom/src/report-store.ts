@@ -111,13 +111,16 @@ export async function beginReportRetry(db: Db, activityId: string, at: string): 
     corruptStatus: terminal?.status ?? null,
     episode: terminal?.run_episode ?? null,
     observedAt: terminal?.updated_at ?? null,
+    observedTeacher: terminal?.teacher_report ?? null,
+    observedStudents: terminal?.student_reports ?? null,
   };
   const [reset, created, current] = await batch<{ status: ReportStatus; run_episode: number }>(db, [
     {
       sql: `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
             teacher_report = NULL, student_reports = NULL, failure_code = NULL, updated_at = $at
             WHERE activity_id = $id AND ((status = 'failed' AND $corruptStatus IS NULL) OR
-              (status = $corruptStatus AND run_episode = $episode AND updated_at = $observedAt))`,
+              (status = $corruptStatus AND run_episode = $episode AND updated_at = $observedAt
+               AND teacher_report IS $observedTeacher AND student_reports IS $observedStudents))`,
       params,
     },
     {

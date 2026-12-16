@@ -1006,12 +1006,13 @@ describe("report retry (#672)", () => {
         headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
       }),
     ]);
-    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 202]);
-    const startedRes = first.status === 202 ? first : second;
-    expect(await startedRes.json()).toEqual({ status: "started" });
+    expect([first.status, second.status]).toEqual([202, 202]);
+    const bodies = await Promise.all([first.json(), second.json()]);
+    const startedIndex = bodies.findIndex((body) => str(body, "status") === "started");
+    expect(startedIndex).toBeGreaterThanOrEqual(0);
+    const startedRes = startedIndex === 0 ? first : second;
     expect(startedRes.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
-    const settledRes = first.status === 202 ? second : first;
-    const settledBody = await settledRes.json();
+    const settledBody = bodies[startedIndex === 0 ? 1 : 0];
     expect(["generating", "ready"]).toContain(str(settledBody, "status"));
 
     const row = await one<{ run_episode: number }>(env.DB, "SELECT run_episode FROM reports WHERE activity_id = $id", {

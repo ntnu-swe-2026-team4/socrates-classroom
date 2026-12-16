@@ -58,7 +58,7 @@ beforeAll(async () => {
   activityId = created.activityId;
 });
 
-describe("R6 REST layer (Hono, real Worker entry)", () => {
+describe("R6 REST layer (real Worker entry)", () => {
   test("API cache policy marks successful, rejected, and unknown API responses private", async () => {
     const me = await call("/api/me", { headers: { Cookie: teacher } });
     expect(me.status).toBe(200);
@@ -1182,7 +1182,7 @@ describe("uniqueViolationColumns (real D1 error envelope)", () => {
   });
 });
 describe("zValidator migration (#264): envelope and guard ordering parity", () => {
-  test("malformed JSON body → 422 validation, not hono's raw 400", async () => {
+  test("malformed JSON body → 422 validation, not a raw 400", async () => {
     const res = await call("/api/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

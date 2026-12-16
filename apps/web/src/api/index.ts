@@ -1,8 +1,11 @@
-import { httpApi, type Api } from "./http";
+import { ApiError, client } from "./client";
 
-export const api: Api = httpApi;
-export { ApiError } from "./http";
-export type { Api } from "./http";
+export { ApiError, client };
+export { devLogin, login, logout, signup } from "./session";
+export { stt, tts, type TtsPlayback } from "./voice";
+export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
+export type { TermQuery } from "./local";
+export type { AdminActionFilters } from "./queries";
 export type {
   ActivityInfo,
   ActivityInvite,
@@ -36,6 +39,3 @@ export type {
   User,
   ViolationSlice,
 } from "@socrates/contract";
-export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
-export type { AdminActionFilters } from "./http";
-export type { TermQuery } from "./local";

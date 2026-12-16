@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const calls = vi.hoisted(() => ({ stt: vi.fn<(audio: Blob) => Promise<string>>() }));
-vi.mock("@/api", () => ({ api: { stt: calls.stt } }));
+vi.mock("@/api/voice", () => ({ stt: calls.stt, tts: vi.fn(async () => undefined) }));
 
 class Recorder {
   static latest: Recorder;

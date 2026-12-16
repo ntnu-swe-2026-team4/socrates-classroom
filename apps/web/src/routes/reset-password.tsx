@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { api, ApiError } from "@/api";
+import { ApiError, client } from "@/api";
 import { Button, buttonStyles, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
 
@@ -24,7 +24,7 @@ function ResetPasswordPage() {
     if (state === "busy") return;
     setState("busy");
     try {
-      await api.resetPassword(token, password);
+      await client.auth.passwordReset({ token, password });
       setState("done");
       void navigate({ to: "/reset-password", hash: "", replace: true });
     } catch (error) {

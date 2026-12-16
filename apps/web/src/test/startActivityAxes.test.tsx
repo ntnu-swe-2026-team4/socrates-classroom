@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Topic } from "@socrates/contract";
 import { AddTopic, StartActivity } from "@/components/ClassroomTopics";
-import { ApiError } from "@/api/http";
+import { ApiError } from "@/api";
 import { clientConfigOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 
@@ -14,15 +14,19 @@ const startActivity = vi.fn();
 const config = vi.fn();
 const createClassroomTopic = vi.fn();
 
-vi.mock("@/api", async (importOriginal) => ({
-  ApiError: (await importOriginal<typeof import("@/api")>()).ApiError,
-  api: {
-    createClassroomTopic: (...args: unknown[]) => createClassroomTopic(...args),
-    config: (...args: unknown[]) => config(...args),
-    listClassroomTopics: (...args: unknown[]) => listClassroomTopics(...args),
-    listTopics: (...args: unknown[]) => listTopics(...args),
-    copyTopic: (...args: unknown[]) => copyTopic(...args),
-    startActivity: (...args: unknown[]) => startActivity(...args),
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  client: {
+    config: { get: (...args: unknown[]) => config(...args) },
+    classrooms: {
+      createTopic: (...args: unknown[]) => createClassroomTopic(...args),
+      topics: (...args: unknown[]) => listClassroomTopics(...args),
+      startActivity: (...args: unknown[]) => startActivity(...args),
+    },
+    topics: {
+      list: (...args: unknown[]) => listTopics(...args),
+      copy: (...args: unknown[]) => copyTopic(...args),
+    },
   },
 }));
 
@@ -73,7 +77,13 @@ describe("StartActivity: the picked topic's axes", () => {
     expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toHaveProperty("value", "正義");
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_axes", "live", "teacher", undefined, undefined, undefined);
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes: undefined,
+    });
   });
 
   it("sends the language selected for replacement axes", async () => {
@@ -86,21 +96,20 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Resultados" } });
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     await waitFor(() =>
-      expect(startActivity).toHaveBeenCalledWith(
-        "c1",
-        "t_axes",
-        "live",
-        "teacher",
-        [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
-        undefined,
-        "es",
-      ),
+      expect(startActivity).toHaveBeenCalledWith({
+        id: "c1",
+        topicId: "t_axes",
+        mode: "live",
+        reportAxes: "teacher",
+        topicAxes: [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
+        axesLang: "es",
+      }),
     );
   });
 
   it("loads a different topic projection when the interface language changes", async () => {
-    listClassroomTopics.mockImplementation((_classroomId: unknown, language: unknown) =>
-      Promise.resolve([{ ...withAxes, title: language === "es" ? "Tema localizado" : withAxes.title }]),
+    listClassroomTopics.mockImplementation((_input: unknown, options?: { context?: { lang?: string } }) =>
+      Promise.resolve([{ ...withAxes, title: options?.context?.lang === "es" ? "Tema localizado" : withAxes.title }]),
     );
     renderStart();
     await screen.findByRole("button", { name: /Topic with axes/ });
@@ -116,7 +125,13 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_axes", "live", "teacher", undefined, undefined, undefined);
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes: undefined,
+    });
   });
 
   it("sends edited axes in the start request and keeps them after a failed start", async () => {
@@ -135,17 +150,14 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledTimes(2);
-    expect(startActivity).toHaveBeenNthCalledWith(
-      1,
-      "c1",
-      "t_legacy",
-      "live",
-      "teacher",
-      [{ name: "Q", left: "L", right: "R" }],
-      undefined,
-      "en",
-    );
+    expect(startActivity).toHaveBeenNthCalledWith(1, {
+      id: "c1",
+      topicId: "t_legacy",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes: [{ name: "Q", left: "L", right: "R" }],
+      axesLang: "en",
+    });
     expect(startActivity.mock.calls[1]).toEqual(startActivity.mock.calls[0]);
   });
 
@@ -171,7 +183,13 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined, undefined, undefined);
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_legacy",
+      mode: "live",
+      reportAxes: "ai",
+      topicAxes: undefined,
+    });
   });
 });
 
@@ -192,7 +210,13 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     fireEvent.click(start);
     await waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(copyTopic).not.toHaveBeenCalled();
-    expect(startActivity).toHaveBeenCalledWith("c1", "t_legacy", "live", "ai", undefined, undefined, undefined);
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_legacy",
+      mode: "live",
+      reportAxes: "ai",
+      topicAxes: undefined,
+    });
   });
 
   it("refreshes the policy after a rejection and retains unsaved axes", async () => {
@@ -244,7 +268,8 @@ it("saves the selected source language and original axes with a custom classroom
   fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Resultados" } });
   fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
   await waitFor(() =>
-    expect(createClassroomTopic).toHaveBeenCalledWith("c1", {
+    expect(createClassroomTopic).toHaveBeenCalledWith({
+      id: "c1",
       title: "Equidad",
       statement: "¿Qué es justo?",
       prompts: [],

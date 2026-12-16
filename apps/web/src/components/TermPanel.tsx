@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { termHistoryOptions } from "@/api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, PanelRight, Search, TextSearch } from "lucide-react";
-import { api, type TermExplanation } from "@/api";
+import { client, recordTerm, type TermExplanation } from "@/api";
 import { readTermHistory } from "@/api/local";
 import { Markdown } from "@/components/Markdown";
 import { Spinner, cn, Truncate } from "@/components/ui";
@@ -55,7 +55,10 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
     inFlight.current.add(trimmed);
     setStack((prev) => [...prev, { id: ++entrySeq.current, term: trimmed, status: "loading" }]);
     try {
-      const explanation = await api.lookupTerm(trimmed);
+      const explanation = await client.lookup.explain({ term: trimmed }).then((data) => {
+        recordTerm(data.term);
+        return data;
+      });
       setStack((prev) => {
         const next = [...prev];
         const index = next.findLastIndex((entry) => entry.term === trimmed);
