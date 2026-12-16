@@ -683,3 +683,105 @@ body {
     opacity: 0;
   }
 }
+
+[data-wall-stage] text {
+  text-anchor: middle;
+}
+[data-wall-stage] .wall-cell-label {
+  font-size: 11px;
+  fill: #cbb26a;
+}
+[data-wall-stage] .wall-cell-count {
+  font-size: 26px;
+  font-weight: 700;
+  fill: #f2e6c0;
+  font-variant-numeric: tabular-nums;
+}
+[data-wall-stage] .wall-total-label {
+  font-size: 12px;
+  fill: #cbb26a;
+}
+[data-wall-stage] .wall-total-count {
+  font-size: 48px;
+  font-weight: 700;
+  fill: #f2e6c0;
+  font-variant-numeric: tabular-nums;
+}
+[data-wall-stage] .wall-undeclared-label {
+  font-size: 10px;
+  fill: #8fa08a;
+}
+[data-wall-stage] .wall-undeclared-count {
+  font-size: 16px;
+  font-weight: 700;
+  fill: #8fa08a;
+  font-variant-numeric: tabular-nums;
+}
+[data-wall-stage] .wall-cell-pulse {
+  fill: #e8d27c;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-wall-stage] .wall-bee circle {
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-wall-stage] .wall-bee {
+    transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: wall-bee-in 700ms ease-out;
+  }
+  [data-wall-stage] .wall-bee[data-status="active"] .wall-bee-core {
+    animation: wall-core-breathe 2.4s ease-in-out infinite;
+  }
+  [data-wall-stage] .wall-bee[data-status="idle"] {
+    opacity: 0.55;
+  }
+  [data-wall-stage] .wall-bee[data-status="not_started"] .wall-bee-core {
+    fill: none;
+    stroke: #7a8f9a;
+    stroke-width: 1.2;
+  }
+  [data-wall-stage] .wall-bee[data-status="concluded"]::after {
+    content: "";
+  }
+  [data-wall-stage] .wall-cell-count,
+  [data-wall-stage] .wall-total-count,
+  [data-wall-stage] .wall-undeclared-count {
+    animation: wall-count-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  [data-wall-stage] .wall-cell-pulse {
+    animation: wall-cell-pulse 900ms ease-out;
+  }
+}
+
+@keyframes wall-bee-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wall-count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+@keyframes wall-cell-pulse {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wall-core-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
