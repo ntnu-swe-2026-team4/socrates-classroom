@@ -1,40 +1,41 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const DOCS_DIR = join(REPO_ROOT, "docs");
-const IGNORED_DIRS = new Set([".agents", ".claude", ".cloudflare", ".git", ".playwright-cli", "dist", "node_modules"]);
+const SKILLS_DIR = join(REPO_ROOT, ".agents/skills");
+const IGNORED_DIRS = new Set([
+  ".agents/.standing",
+  ".claude",
+  ".cloudflare",
+  ".git",
+  ".playwright-cli",
+  ".turbo",
+  "dist",
+  "node_modules",
+]);
+const BINARY_EXTENSIONS = new Set([
+  ".gif",
+  ".glb",
+  ".ico",
+  ".jpg",
+  ".jpeg",
+  ".onnx",
+  ".pdf",
+  ".png",
+  ".ttf",
+  ".wasm",
+  ".webp",
+  ".woff",
+  ".woff2",
+  ".zip",
+]);
+const AGENTS_LINE_LIMIT = 120;
+const WORKFLOW_STEP_NAME_MAX = 50;
+const WORKFLOW_STEP_NAME_RE = /^\s*-\s+name:\s*(.*)$/;
 
-const RETIRED_PATH_PATTERNS: Array<{ label: string; re: RegExp }> = [
-  { label: "packages/shared", re: /\bpackages\/shared\b/ },
-  { label: "@socrates/shared", re: /@socrates\/shared\b/ },
-  { label: "packages/llm", re: /\bpackages\/llm\b/ },
-  { label: "packages/kernel", re: /\bpackages\/kernel\b/ },
-  { label: "packages/identity", re: /\bpackages\/identity\b/ },
-  { label: "apps/worker", re: /\bapps\/worker\b/ },
-  { label: "apps/server/src/prompts", re: /\bapps\/server\/src\/prompts\b/ },
-  { label: "apps/server/src/llm/", re: /\bapps\/server\/src\/llm\// },
-  { label: "apps/server/src/identity/", re: /\bapps\/server\/src\/identity\// },
-  { label: "apps/server/src/dialogue/", re: /\bapps\/server\/src\/dialogue\// },
-  { label: "apps/server/src/classroom/", re: /\bapps\/server\/src\/classroom\// },
-  { label: "apps/server/src/do/", re: /\bapps\/server\/src\/do\// },
-  { label: "apps/server/src/pi/", re: /\bapps\/server\/src\/pi\// },
-  { label: "apps/server/src/gateway/", re: /\bapps\/server\/src\/gateway\// },
-  { label: "apps/server/src/oauth.ts", re: /\bapps\/server\/src\/oauth\.ts\b/ },
-  { label: "google-oauth.md", re: /\bgoogle-oauth\.md\b/ },
-  { label: "docs/roadmap.md", re: /\bdocs\/roadmap\.md\b/ },
-  { label: "docs/feature.md", re: /\bdocs\/feature\.md\b/ },
-  { label: "docs/architecture.md", re: /\bdocs\/architecture\.md\b/ },
-  { label: "docs/frontend.md", re: /\bdocs\/frontend\.md\b/ },
-  { label: "docs/accounts.md", re: /\bdocs\/accounts\.md\b/ },
-  { label: "docs/pi.md", re: /\bdocs\/pi\.md\b/ },
-  { label: "docs/providers.md", re: /\bdocs\/providers\.md\b/ },
-  { label: "docs/api-contract.md", re: /\bdocs\/api-contract\.md\b/ },
-  { label: "docs/development.md", re: /\bdocs\/development\.md\b/ },
-  { label: "docs/cf.md", re: /\bdocs\/cf\.md\b/ },
-  { label: "docs/oauth.md", re: /\bdocs\/oauth\.md\b/ },
-];
+const RETIRED_DOCS_PATH_RE = /(?<![\w./\\-])docs\/(?!changelog)[A-Za-z0-9_.\\-]+/;
 
 const HAN_RE = /\p{Script=Han}/u;
 const EXTERNAL_TARGET_RE = /^(?:https?:|mailto:|tel:)/i;
@@ -110,146 +111,189 @@ function findAgentsFiles(dir: string, acc: string[] = []): string[] {
   return acc.sort((a, b) => a.localeCompare(b));
 }
 
-function listManagedDocs(dir: string = DOCS_DIR, acc: string[] = []): string[] {
+function listTrackedTextFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const fullPath = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "changelog.d") continue;
-      listManagedDocs(fullPath, acc);
-    } else if (entry.isFile() && entry.name.endsWith(".md")) {
-      const relToDocs = relative(DOCS_DIR, fullPath).replace(/\\/g, "/");
-      if (relToDocs === "AGENTS.md" || relToDocs === "README.md") continue;
-      acc.push(relToDocs);
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      listTrackedTextFiles(fullPath, acc);
+    } else if (entry.isFile()) {
+      if (BINARY_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")))) continue;
+      if (entry.name === "pnpm-lock.yaml") continue;
+      acc.push(fullPath);
     }
   }
   return acc.sort((a, b) => a.localeCompare(b));
 }
 
-function listChangelogFragments(): string[] {
-  const fragmentsDir = join(DOCS_DIR, "changelog.d");
-  if (!existsSync(fragmentsDir)) return [];
-  return readdirSync(fragmentsDir)
-    .filter((name) => name.endsWith(".md") && !name.startsWith("."))
-    .sort((a, b) => a.localeCompare(b))
-    .map((name) => join(fragmentsDir, name));
-}
-
-function parseSsotMapEntries(docsAgentsPath: string): string[] {
-  const content = readFileSync(docsAgentsPath, "utf8");
-  const entries: string[] = [];
-  let inSsotSection = false;
-
-  for (const { text } of stripFencedCodeBlocks(content)) {
-    if (/^##\s+SSOT map\b/i.test(text)) {
-      inSsotSection = true;
-      continue;
-    }
-    if (inSsotSection && /^##\s+/.test(text)) {
-      break;
-    }
-    if (!inSsotSection || !text.trim().startsWith("|")) continue;
-    const cells = text
-      .split("|")
-      .slice(1, -1)
-      .map((cell) => cell.trim());
-    if (cells.length < 2) continue;
-    const sourceCell = cells[1] ?? "";
-    const match = /^`([^`]+)`$/.exec(sourceCell);
-    if (match?.[1]) {
-      entries.push(match[1]);
+function listSkillFiles(dir: string, acc: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      listSkillFiles(fullPath, acc);
+    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+      acc.push(fullPath);
     }
   }
+  return acc.sort((a, b) => a.localeCompare(b));
+}
 
-  return entries;
+function parseFrontmatter(content: string): Map<string, string> | null {
+  if (!content.startsWith("---")) return null;
+  const end = content.indexOf("\n---", 3);
+  if (end < 0) return null;
+  const fields = new Map<string, string>();
+  let currentKey: string | null = null;
+  let folded: string[] = [];
+  const flush = (): void => {
+    if (currentKey !== null) fields.set(currentKey, folded.join(" ").trim());
+    folded = [];
+  };
+  for (const rawLine of content.slice(4, end).split("\n")) {
+    const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(rawLine.trim());
+    if (match?.[1] && match[2] !== undefined) {
+      flush();
+      currentKey = match[1];
+      const value = match[2].trim();
+      if (value === "" || /^>[-+]?\s*$/.test(value) || /^\|[-+]?\s*$/.test(value)) {
+        folded = [];
+      } else {
+        folded = [value];
+        flush();
+        currentKey = null;
+      }
+    } else if (currentKey !== null && rawLine.trim() !== "" && rawLine.startsWith("  ")) {
+      folded.push(rawLine.trim());
+    }
+  }
+  flush();
+  return fields;
+}
+
+function checkWorkflowStepNames(errors: string[]): number {
+  const workflowsDir = join(REPO_ROOT, ".github/workflows");
+  let count = 0;
+  for (const entry of readdirSync(workflowsDir).sort()) {
+    if (!entry.endsWith(".yml") && !entry.endsWith(".yaml")) continue;
+    const filePath = join(workflowsDir, entry);
+    const lines = readFileSync(filePath, "utf8").replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const match = WORKFLOW_STEP_NAME_RE.exec(lines[i] ?? "");
+      const name = (match?.[1] ?? "").trim();
+      if (!match) continue;
+      if (name.length === 0 || name.startsWith("|") || name.startsWith(">")) {
+        errors.push(
+          `${rel(filePath)}:${i + 1}: workflow step name must be a single-line imperative title — empty names and multiline block scalars (| or >) are rejected so verbose prose cannot bypass the length checks; document rationale in skills or PR descriptions`,
+        );
+        continue;
+      }
+      count += 1;
+      const commentLike =
+        name.length > WORKFLOW_STEP_NAME_MAX || name.includes("(") || name.includes(")") || name.includes(";");
+      if (!commentLike) continue;
+      errors.push(
+        `${rel(filePath)}:${i + 1}: workflow step name "${name}" is comment-like — keep step names as short imperative titles of at most ${WORKFLOW_STEP_NAME_MAX} characters without parentheses or semicolons; document rationale in skills or PR descriptions`,
+      );
+    }
+  }
+  return count;
 }
 
 function rel(filePath: string): string {
   return relative(REPO_ROOT, filePath).replace(/\\/g, "/");
 }
 
+function listGithubMarkdownFiles(): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith(".md")) files.push(fullPath);
+    }
+  };
+  walk(join(REPO_ROOT, ".github"));
+  return files;
+}
+
 function main(): void {
   const errors: string[] = [];
   const headingCache = new Map<string, Set<string>>();
 
-  const docsAgentsPath = join(DOCS_DIR, "AGENTS.md");
-  const docsReadmePath = join(DOCS_DIR, "README.md");
-  const readmePath = join(REPO_ROOT, "README.md");
-  const contributingPath = join(REPO_ROOT, "CONTRIBUTING.md");
-  const managedDocs = listManagedDocs();
   const agentsFiles = findAgentsFiles(REPO_ROOT);
 
-  const ssotEntries = parseSsotMapEntries(docsAgentsPath);
-  if (ssotEntries.length === 0) {
-    errors.push("docs/AGENTS.md: failed to parse any entries under '## SSOT map'");
-  }
-  const registeredDocs = new Set<string>();
-  for (const entry of ssotEntries) {
-    if (entry.includes("*")) continue;
-    const resolved = resolve(DOCS_DIR, entry);
-    if (!existsSync(resolved)) {
-      errors.push(`docs/AGENTS.md: SSOT map entry "${entry}" does not exist on disk`);
-      continue;
+  const docsEntries: string[] = [];
+  const walkDocs = (dir: string): void => {
+    if (dir === join(DOCS_DIR, "changelog.d")) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "changelog.d") docsEntries.push(`${rel(fullPath)}/`);
+        walkDocs(fullPath);
+      } else if (entry.isFile() && entry.name !== "changelog.md") {
+        docsEntries.push(rel(fullPath));
+      }
     }
-    const relToDocs = relative(DOCS_DIR, resolved).replace(/\\/g, "/");
-    if (!relToDocs.startsWith("..")) {
-      registeredDocs.add(relToDocs);
-    }
-  }
-  for (const docRel of managedDocs) {
-    if (!registeredDocs.has(docRel)) {
-      errors.push(`docs/${docRel}: orphan doc not registered in docs/AGENTS.md SSOT map`);
-    }
+  };
+  if (existsSync(DOCS_DIR)) walkDocs(DOCS_DIR);
+  for (const entry of docsEntries) {
+    errors.push(
+      `${entry}: docs/ holds only changelog.md and changelog.d/ — agent context lives in nested AGENTS.md and .agents/skills/, generated specs in packages/contract/specs/`,
+    );
   }
 
-  const docsReadmeContent = readFileSync(docsReadmePath, "utf8");
-  for (const docRel of managedDocs) {
-    if (!docsReadmeContent.includes(`./${docRel}`)) {
-      errors.push(`docs/README.md: missing link to ./${docRel}`);
-    }
-  }
-
-  const readmeContent = readFileSync(readmePath, "utf8");
-  if (!readmeContent.includes("docs/README.md")) {
-    errors.push("README.md: missing link to docs/README.md");
-  }
-
-  for (const agentsPath of agentsFiles) {
-    const lines = readFileSync(agentsPath, "utf8").replace(/\r\n/g, "\n").split("\n");
+  const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}/`));
+  const workflowStepCount = checkWorkflowStepNames(errors);
+  for (const filePath of textFiles) {
+    if (statSync(filePath).isFile() === false) continue;
+    const content = readFileSync(filePath, "utf8");
+    const lines = content.replace(/\r\n/g, "\n").split("\n");
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
-      if (HAN_RE.test(line)) {
-        errors.push(`${rel(agentsPath)}:${i + 1}: AGENTS.md must be English-only`);
+      const match = RETIRED_DOCS_PATH_RE.exec(line);
+      if (match) {
+        errors.push(
+          `${rel(filePath)}:${i + 1}: retired path "${match[0]}" — docs/ is retired; point at the owning code, nested AGENTS.md, or .agents/skills/`,
+        );
       }
     }
   }
 
-  const changelogFragments = listChangelogFragments();
+  const skillMarkdownFiles = listSkillFiles(SKILLS_DIR);
+  const githubMarkdownFiles = listGithubMarkdownFiles();
   const markdownFilesToCheck = Array.from(
     new Set([
-      readmePath,
-      contributingPath,
-      docsReadmePath,
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
       ...agentsFiles,
-      ...managedDocs.map((docRel) => join(DOCS_DIR, docRel)),
-      ...changelogFragments,
+      ...skillMarkdownFiles,
+      ...githubMarkdownFiles,
     ]),
-  ).sort((a, b) => a.localeCompare(b));
+  )
+    .filter((filePath) => existsSync(filePath))
+    .sort((a, b) => a.localeCompare(b));
 
   for (const filePath of markdownFilesToCheck) {
+    const githubDir = join(REPO_ROOT, ".github") + sep;
+    const baseDir = filePath.startsWith(githubDir) ? REPO_ROOT : dirname(filePath);
     const content = readFileSync(filePath, "utf8");
     const visibleLines = stripFencedCodeBlocks(content);
-    const isHistoryChangelog =
-      filePath === join(DOCS_DIR, "changelog.md") || filePath.startsWith(`${join(DOCS_DIR, "changelog.d")}/`);
+
+    const slugCounts = new Map<string, number>();
+    for (const { text } of visibleLines) {
+      const match = HEADING_RE.exec(text);
+      if (!match) continue;
+      const base = slugifyGithubHeading(match[1] ?? "");
+      if (!base) continue;
+      const seen = (slugCounts.get(base) ?? 0) + 1;
+      slugCounts.set(base, seen);
+      if (seen === 2) {
+        errors.push(`${rel(filePath)}: duplicate heading "#${base}" — stale merges duplicate sections; keep one`);
+      }
+    }
 
     for (const { lineNumber, text } of visibleLines) {
-      if (!isHistoryChangelog) {
-        for (const { label, re } of RETIRED_PATH_PATTERNS) {
-          if (re.test(text)) {
-            errors.push(`${rel(filePath)}:${lineNumber}: retired path "${label}"`);
-          }
-        }
-      }
-
       for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
         const rawTarget = (match[1] ?? "").trim().replace(/^<|>$/g, "");
         if (!rawTarget || EXTERNAL_TARGET_RE.test(rawTarget)) continue;
@@ -259,7 +303,7 @@ function main(): void {
         const pathPart = hashIdx >= 0 ? targetWithoutTitle.slice(0, hashIdx) : targetWithoutTitle;
         const anchorPart = hashIdx >= 0 ? targetWithoutTitle.slice(hashIdx + 1) : "";
 
-        const targetPath = pathPart ? resolve(dirname(filePath), pathPart) : filePath;
+        const targetPath = pathPart ? resolve(baseDir, pathPart) : filePath;
         if (!existsSync(targetPath)) {
           errors.push(`${rel(filePath)}:${lineNumber}: broken relative link "${rawTarget}"`);
           continue;
@@ -276,6 +320,76 @@ function main(): void {
     }
   }
 
+  for (const skillDir of readdirSync(SKILLS_DIR, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const skillPath = join(SKILLS_DIR, skillDir.name, "SKILL.md");
+    if (!existsSync(skillPath)) {
+      errors.push(`.agents/skills/${skillDir.name}: missing SKILL.md`);
+      continue;
+    }
+    const frontmatter = parseFrontmatter(readFileSync(skillPath, "utf8"));
+    if (frontmatter === null) {
+      errors.push(`.agents/skills/${skillDir.name}/SKILL.md: missing YAML frontmatter`);
+      continue;
+    }
+    const name = frontmatter.get("name");
+    const description = frontmatter.get("description");
+    if (!name) {
+      errors.push(`.agents/skills/${skillDir.name}/SKILL.md: frontmatter missing "name"`);
+    } else if (name !== skillDir.name) {
+      errors.push(
+        `.agents/skills/${skillDir.name}/SKILL.md: frontmatter name "${name}" does not match the directory name`,
+      );
+    }
+    const descriptionBody = (description ?? "").replace(/^>-\s*/, "");
+    if (!descriptionBody || descriptionBody.length < 10) {
+      errors.push(
+        `.agents/skills/${skillDir.name}/SKILL.md: frontmatter needs a trigger "description" (what it covers + when to use it)`,
+      );
+    }
+  }
+
+  for (const agentsPath of agentsFiles) {
+    const lines = readFileSync(agentsPath, "utf8").replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (HAN_RE.test(line)) {
+        errors.push(`${rel(agentsPath)}:${i + 1}: AGENTS.md must be English-only`);
+      }
+    }
+    if (lines.length > AGENTS_LINE_LIMIT) {
+      errors.push(
+        `${rel(agentsPath)}: ${lines.length} lines exceeds the ${AGENTS_LINE_LIMIT}-line budget — move detail into a skill reference or the code it describes`,
+      );
+    }
+  }
+
+  const skillNames = readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const mentionFiles = Array.from(
+    new Set([
+      ...agentsFiles,
+      join(REPO_ROOT, "README.md"),
+      join(REPO_ROOT, "CONTRIBUTING.md"),
+      join(REPO_ROOT, ".github", "PULL_REQUEST_TEMPLATE.md"),
+      ...skillMarkdownFiles,
+    ]),
+  ).filter((filePath) => existsSync(filePath));
+  const mentions = mentionFiles.map((filePath) => ({ filePath, text: readFileSync(filePath, "utf8") }));
+  for (const name of skillNames) {
+    const ownDir = join(SKILLS_DIR, name) + sep;
+    const linked = mentions.some(
+      ({ filePath, text }) =>
+        !filePath.startsWith(ownDir) && (text.includes(`.agents/skills/${name}`) || text.includes(`\`${name}\``)),
+    );
+    if (!linked) {
+      errors.push(
+        `${rel(join(SKILLS_DIR, name))}: orphan skill — no inbound mention anywhere; link it from the owning layer's AGENTS.md or .github/PULL_REQUEST_TEMPLATE.md, or delete the unused skill`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     process.stderr.write(`docs:check failed with ${errors.length} issue(s):\n`);
     for (const error of errors) {
@@ -285,7 +399,7 @@ function main(): void {
   }
 
   process.stdout.write(
-    `docs:check ok (${managedDocs.length} docs, ${agentsFiles.length} AGENTS.md files, ${markdownFilesToCheck.length} markdown files verified)\n`,
+    `docs:check ok (docs/ clean, ${textFiles.length} files scanned for retired paths, ${workflowStepCount} workflow step names checked, ${markdownFilesToCheck.length} markdown files link/heading-checked, all ${skillNames.length} skills linked, ${skillMarkdownFiles.length} skill files, ${agentsFiles.length} AGENTS.md files)`,
   );
 }
 

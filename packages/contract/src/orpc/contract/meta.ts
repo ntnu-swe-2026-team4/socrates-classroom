@@ -1,9 +1,9 @@
 import { ClientConfigSchema } from "../../index";
-import { publicOc } from "../base";
+import { noLimit, publicOc } from "../base";
 
 export const metaContract = {
   config: {
-    get: publicOc
+    get: publicOc(noLimit("public config read"))
       .route({
         method: "GET",
         path: "/config",
