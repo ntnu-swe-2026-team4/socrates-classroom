@@ -80,11 +80,6 @@ test("teacher starts a live activity from a picked topic and enters the live boa
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
   await teacher.page.getByRole("button", { name: topic.title }).first().click();
   await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
-  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
-  await teacher.page
-    .getByRole("button", { name: uiText("nav_live") })
-    .first()
-    .click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
@@ -212,7 +207,9 @@ test("a topic scheduled from the calendar starts as the classroom's current acti
   await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
   await teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") }).click();
   await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
-  await teacher.page.getByRole("link", { name: uiText("room_tab_topics") }).click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await teacher.page.getByRole("link", { name: uiText("classroom_back_to_room") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
   await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible({
     timeout: 15_000,
   });
