@@ -2,7 +2,6 @@ import type { RestContext } from "@socrates/contract/orpc";
 import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { BindingModelSchema } from "@socrates/gateway/gateway/gateway-schema";
 import { fail } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { requireDialogueCaller, type DialogueImplementer } from "./ports";
 
 const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
@@ -100,7 +99,6 @@ export function registerDialogueVoice(implementer: DialogueImplementer) {
   const stt = implementer.voice.stt.handler(async ({ input, context }) => {
     const ports = context.dialoguePorts;
     await requireDialogueCaller(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "stt", 20);
     const audio = input.audio;
     if (audio.size === 0 || audio.size > MAX_AUDIO_BYTES) fail(422, "validation");
     if (ports.llm.LLM_PROVIDER === "mock") return { text: mockTranscript() };
@@ -129,7 +127,6 @@ export function registerDialogueVoice(implementer: DialogueImplementer) {
   const tts = implementer.voice.tts.handler(async ({ input, context }) => {
     const ports = context.dialoguePorts;
     await requireDialogueCaller(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "tts", 30);
     const speech = cleanSpeechText(input.text);
     if (!speech) fail(502, "llm_unavailable");
     const ttsLang = input.lang;

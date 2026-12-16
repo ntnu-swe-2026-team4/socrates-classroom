@@ -1,6 +1,5 @@
 import type { GuestSoloSession, SoloThread } from "@socrates/contract";
 import { GUEST_SOLO_COOKIE, all, cookieValue, fail, lookupGuestSolo, newId, nowIso, one, run } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { headersCookieSink, startGuestSoloSession } from "@socrates/lib/session";
 import { requireUserOf, type DialogueImplementer } from "./ports";
 
@@ -41,7 +40,6 @@ export function registerDialogueSolo(implementer: DialogueImplementer) {
 
   const start = implementer.solo.guest.start.handler(async ({ input, context }) => {
     const ports = context.dialoguePorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "guest-solo", 20);
     const held = await lookupGuestSolo(
       { env: { AUTH_SECRET: ports.authSecret } },
       cookieValue(context.cookieHeader, GUEST_SOLO_COOKIE),

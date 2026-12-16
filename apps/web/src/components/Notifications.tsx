@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, X } from "lucide-react";
-import { ApiError, client } from "@/api";
+import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { accountNotificationsOptions, notificationsOptions } from "@/api/queries";
 import {
   Button,
@@ -59,7 +60,7 @@ export function NotificationComposer() {
           </Button>
           {post.isError && (
             <p role="alert" className="text-[13px] text-flag">
-              {post.error instanceof ApiError ? post.error.message : t("common_error")}
+              {apiErrorMessage(t, post.error)}
             </p>
           )}
         </div>

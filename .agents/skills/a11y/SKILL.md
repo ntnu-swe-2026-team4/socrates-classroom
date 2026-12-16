@@ -48,7 +48,7 @@ The static scanner cannot see computed styles or focus behavior. When a URL or r
 
 ```bash
 # Pa11y (axe + htmlcs runners). Use --runner axe for axe-core rules.
-npx --yes pa11y --standard WCAG2AA <url>
+npx --yes pa11y --runner axe --standard WCAG2AA <url>
 
 # or the axe CLI directly
 npx --yes @axe-core/cli <url>

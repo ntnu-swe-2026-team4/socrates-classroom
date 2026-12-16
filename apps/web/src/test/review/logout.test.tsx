@@ -74,7 +74,7 @@ test("S01: successful logout removes private reports from the shared client", as
         </AppShell>
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Teacher" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(calls.navigate).toHaveBeenCalled());
     expect(client.getQueryData(reportOptions("activity-1", "en").queryKey)).toBeUndefined();

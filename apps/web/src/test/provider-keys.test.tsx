@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ApiError } from "@/api";
 import { ProviderKeys } from "@/components/ProviderKeys";
 import { setLocale } from "@/i18n";
 import type { TeacherKeyStatus } from "@socrates/contract";
@@ -253,7 +254,7 @@ test("a failed order save rolls the visual order back and reports the error", as
   await renderOrderedKeys();
   calls.orderTeacherKeys.mockRejectedValueOnce(new Error("order rejected"));
   fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, key: "ArrowDown" });
-  expect((await screen.findByRole("alert")).textContent).toContain("order rejected");
+  expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
   expect(sortIds()).toEqual(["openrouter", "deepseek", "kimi"]);
 });
 
@@ -280,4 +281,12 @@ test("model entries reorder through the same handle semantics", async () => {
       models: ["z-ai/glm-4.6", "z-ai/glm-4.7-flash"],
     }),
   );
+});
+
+test("an ApiError from order save renders the translated copy, never the raw server message", async () => {
+  calls.orderTeacherKeys.mockRejectedValueOnce(new ApiError("rate_limited", "RAW-SERVER-THROTTLE-TEXT"));
+  await renderOrderedKeys();
+  fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, key: "ArrowDown" });
+  await waitFor(() => expect(screen.getByText("Too many requests. Please slow down.")).toBeTruthy());
+  expect(screen.queryByText(/RAW-SERVER-THROTTLE-TEXT/)).toBeNull();
 });
