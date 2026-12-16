@@ -677,11 +677,10 @@ body {
 [data-wall-stage] .wall-orb-body {
   stroke: var(--color-comic-ink);
 }
-[data-wall-stage] .wall-orb-flag {
+[data-wall-stage] .wall-orb-flag,
+[data-wall-stage] .wall-orb-concluded {
   fill: none;
   stroke: var(--color-comic-ink);
-  stroke-width: 1.4;
-  stroke-dasharray: 2.6 2.3;
 }
 [data-wall-bee][data-tone="engaged"] .wall-orb-body {
   fill: var(--color-comic-ochre);
@@ -698,14 +697,12 @@ body {
 [data-wall-bee][data-tone="none"] .wall-orb-body {
   fill: var(--color-comic-paper);
 }
-[data-wall-bee][data-status="not_started"] {
-  opacity: 0.52;
+[data-wall-bee][data-status="not_started"] .wall-orb-body {
+  fill: transparent;
 }
-[data-wall-bee][data-status="idle"] {
-  opacity: 0.8;
-}
-[data-wall-bee][data-status="unknown"] {
-  opacity: 0.68;
+[data-wall-bee][data-status="idle"] .wall-orb-body,
+[data-wall-bee][data-status="unknown"] .wall-orb-body {
+  fill-opacity: 0.8;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -740,6 +737,6 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.4;
+    opacity: 0.72;
   }
 }
