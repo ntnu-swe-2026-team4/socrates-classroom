@@ -1262,9 +1262,10 @@ export const AdminActionsQuerySchema = z.object({
 });
 
 export const ViolationChoiceSchema = z.object({
-  type: z.string(),
+  type: z.enum(VIOLATION_TYPES),
   probability: z.number().min(0).max(1),
 });
+export type ViolationChoice = z.infer<typeof ViolationChoiceSchema>;
 
 export const SttResultSchema = z.object({ text: z.string() });
 export type SttResult = z.infer<typeof SttResultSchema>;

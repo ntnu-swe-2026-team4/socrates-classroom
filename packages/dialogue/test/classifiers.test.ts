@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { VIOLATION_TYPES, ViolationChoiceSchema } from "@socrates/contract";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
 import { topicBlock } from "../src/prompts/assemble";
 import { createEmotionClassifier, emotionOf } from "../src/extensions/avatar/index";
@@ -17,6 +18,17 @@ function clefRun(answer: unknown, mode: "ok" | "throw" = "ok"): ClassifierRun {
 }
 
 describe("Clef choice decoders (classifiers.emotion / classifiers.violation)", () => {
+  it("#102 agrees with the shared violation schema on the configured choices and unknown labels", async () => {
+    for (const choice of [...VIOLATION_TYPES, "unlisted"]) {
+      const classify = createClefViolationClassifier(
+        clefRun({ answers: { violation: { choice, probabilities: { [choice]: 0.6 } } } }),
+      );
+      const result = await classify("Let's discuss this.");
+      const parsed = ViolationChoiceSchema.safeParse({ type: choice, probability: 0.6 });
+      expect(result).toEqual(parsed.success ? parsed.data : null);
+    }
+  });
+
   it("judgment: answers.violation decodes to type + probability", async () => {
     const classify = createClefViolationClassifier(
       clefRun({ answers: { violation: { choice: "coding", probabilities: { coding: 0.9 } } } }),
