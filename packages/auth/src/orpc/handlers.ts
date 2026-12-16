@@ -34,7 +34,9 @@ import {
   startSession,
   toUser,
   uniqueViolationColumns,
+  userProfileOf,
   verifyPassword,
+  type UserProfileRow,
 } from "@socrates/lib";
 import { allowIdentifierByEnv, clearIdentifierLimitByEnv, failLimitedByEnv } from "@socrates/lib/http";
 import {
@@ -92,13 +94,6 @@ interface ResetAccountRow {
   disabled_at: string | null;
 }
 
-interface ProfileRow {
-  name: string;
-  email: string | null;
-  lang: Lang;
-  avatar: string | null;
-}
-
 interface UserRow {
   id: string;
   name: string;
@@ -119,10 +114,8 @@ function userOf(context: RestContext): User {
   return user;
 }
 
-async function profileRowOf(ports: AuthPorts, userId: string): Promise<ProfileRow> {
-  const row = await one<ProfileRow>(ports.db, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
-    id: userId,
-  });
+async function profileRowOf(ports: AuthPorts, userId: string): Promise<UserProfileRow> {
+  const row = await userProfileOf(ports.db, userId);
   if (!row) fail(404, "not_found");
   return row;
 }
@@ -321,11 +314,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ name: string; email: string | null; lang: Lang }>(
-      ports.db,
-      "SELECT name, email, lang FROM users WHERE id = $id",
-      { id: user.id },
-    );
+    const row = await userProfileOf(ports.db, user.id);
     if (!row) fail(404, "not_found");
     if (row.email === null) fail(409, "email_not_set");
     await requireReauthIn(context, ports);

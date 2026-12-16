@@ -1,4 +1,4 @@
-import { fail, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
+import { fail, memberOfClassroom, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { headersCookieSink } from "@socrates/lib/session";
 import {
@@ -10,7 +10,6 @@ import {
   participantOf,
   resolveInvite,
   type InviteRow,
-  type MemberRow,
 } from "../services/members";
 import { heldParticipantOf, requireUserOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
@@ -100,11 +99,7 @@ export function registerInvites(implementer: ClassroomImplementer) {
 
     const at = nowIso();
     if (user) {
-      const member = await one<MemberRow>(
-        ports.db,
-        "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid",
-        { cid: activity.classroom_id, uid: user.id },
-      );
+      const member = await memberOfClassroom(ports.db, activity.classroom_id, user.id);
       const participant = await ensureParticipant(ports.db, activity.id, user, at, member ? "member" : "guest");
       await startParticipantSession(
         { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },

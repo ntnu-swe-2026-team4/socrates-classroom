@@ -9,6 +9,7 @@ import {
   type Profile,
   type User,
 } from "@socrates/contract";
+import type { UserProfileRow } from "@socrates/lib";
 import { perIp, type RestContext } from "@socrates/contract/orpc";
 import {
   REAUTH_COOKIE,
@@ -66,14 +67,7 @@ export const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 export const FORGOT_EMAIL_SCOPE = "password-forgot-email";
 export const FORGOT_EMAIL_COOLDOWN_MS = 5 * 60_000;
 
-interface ProfileRow {
-  name: string;
-  email: string | null;
-  lang: Lang;
-  avatar: string | null;
-}
-
-export function profileOf(row: ProfileRow): Profile {
+export function profileOf(row: UserProfileRow): Profile {
   return {
     name: row.name,
     email: row.email,
