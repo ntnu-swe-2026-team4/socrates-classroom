@@ -993,6 +993,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1011,6 +1012,7 @@ describe("activity-live single status derivation", () => {
       lastActiveAt: 1_400,
       concludedAt: null,
       conclusionProposed: false,
+      mode: null,
       tone: "confused",
       flags: [
         { id: "5", type: "coding" },
@@ -1024,6 +1026,7 @@ describe("activity-live single status derivation", () => {
       conclusionProposed: false,
       flags: [],
       tone: null,
+      mode: null,
     });
   });
 
@@ -1039,6 +1042,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1069,6 +1073,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1090,6 +1095,7 @@ describe("activity-live single status derivation", () => {
         { id: "5", type: "math" },
       ],
       tone: null,
+      mode: null,
     });
   });
 
@@ -1132,6 +1138,7 @@ describe("activity-live single status derivation", () => {
       conclusionProposed: false,
       flags: null,
       tone: null,
+      mode: null,
     });
     for (const [size, limit] of [
       [6, 4],
@@ -1177,6 +1184,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: null,
       tone: null,
+      mode: null,
     });
     expect(
       rows(
@@ -1196,6 +1204,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: [],
       tone: null,
+      mode: null,
     });
   });
 
@@ -1246,6 +1255,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: [{ id: "2", type: "coding" }],
       tone: "confused",
+      mode: null,
     });
   });
 });
