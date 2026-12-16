@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { afterEach, beforeAll, describe, expect, inject, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
 import { IdentitySummarySchema } from "@socrates/contract";
 import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache, verifyGoogleIdToken } from "@socrates/auth/oauth";
-import { call, cookieOf, field, must, str, verifyUserEmail } from "./helpers";
+import { call, cookieOf, field, must, stepClock, str, verifyUserEmail } from "./helpers";
 import { run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
@@ -229,14 +229,12 @@ describe("google JWKS cache (#603)", () => {
   test("an expired cache is refreshed before the next verification", async () => {
     const publicJwk = await crypto.subtle.exportKey("jwk", signingKey.publicKey);
     const jwks = mockJwks(publicJwk);
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     await verifyGoogleIdToken(await idToken(validClaims("id-jwks-exp")("nonce-exp")), CLIENT_ID, "nonce-exp");
     expect(jwks.fetches()).toBe(1);
 
-    now += 61_000;
+    clock.advance(61_000);
     await verifyGoogleIdToken(await idToken(validClaims("id-jwks-exp")("nonce-exp2")), CLIENT_ID, "nonce-exp2");
     expect(jwks.fetches()).toBe(2);
   });

@@ -1,5 +1,5 @@
-import { fakeEnv, must, scopedEnv, symbolValue } from "./helpers";
-import { afterEach, describe, expect, inject, it, onTestFinished, vi } from "vitest";
+import { fakeEnv, must, scopedEnv, stepClock, symbolValue } from "./helpers";
+import { afterEach, describe, expect, inject, it } from "vitest";
 import { env } from "cloudflare:workers";
 import {
   evictAllDurableObjects,
@@ -325,9 +325,7 @@ describe("rest persistence (#473: the rest survives a DO restart; ok clears the 
   const candidate = [{ key, maxConcurrency: 1 }];
 
   it("a restarted shard hydrates the rest from storage and admits again only past expiry", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const first = ledgerShard("teacher:t_persist");
     for (let i = 0; i < 5; i += 1) {
@@ -337,21 +335,19 @@ describe("rest persistence (#473: the rest survives a DO restart; ok clears the 
     expect(await first.status(key)).toMatchObject({ cooldown: true, failureClass: "general" });
 
     await evictAllDurableObjects();
-    now += 30_000;
+    clock.advance(30_000);
 
     const restarted = ledgerShard("teacher:t_persist");
     expect(await restarted.reserve(candidate, 60_000)).toBeNull();
     expect(await restarted.status(key)).toMatchObject({ cooldown: true });
 
-    now += 31_000;
+    clock.advance(31_000);
     expect(await restarted.reserve(candidate, 60_000)).not.toBeNull();
     expect(await restarted.status(key)).toMatchObject({ cooldown: false });
   });
 
   it("an ok settle after a restart deletes the snapshot instead of keeping a stale rest", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const first = ledgerShard("teacher:t_persist_ok");
     for (let i = 0; i < 5; i += 1) {
@@ -361,7 +357,7 @@ describe("rest persistence (#473: the rest survives a DO restart; ok clears the 
     await evictAllDurableObjects();
 
     const restarted = ledgerShard("teacher:t_persist_ok");
-    now += 61_000;
+    clock.advance(61_000);
     const { lease } = must(await restarted.reserve(candidate, 60_000), "post-rest reservation");
     await restarted.settle(lease, "ok");
     await evictAllDurableObjects();
@@ -460,9 +456,7 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
   }
 
   it("an upstream 429 settles rate_limit and the Retry-After rest expires on the server's word", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const ports = livePorts();
@@ -475,7 +469,7 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     const stub = ledgerShard("teacher:t_live");
     expect(await stub.status(key)).toMatchObject({ cooldown: true, failureClass: "rate_limit" });
 
-    now += 3_100;
+    clock.advance(3_100);
     expect(await stub.status(key)).toMatchObject({ cooldown: false });
   }, 20_000);
 
@@ -1045,16 +1039,14 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("an expired lease is reclaimed by the alarm sweeper after a caller crash", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_crash" };
     const candidate = [{ key, maxConcurrency: 1 }];
     const stub = ledgerShard("teacher:t_crash");
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
     expect(await stub.reserve(candidate, 60_000)).toBeNull();
-    now += 60_000;
+    clock.advance(60_000);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0 });
     expect(await runDurableObjectAlarm(stub)).toBe(false);
@@ -1062,9 +1054,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("a settle after the TTL sweep still records the verdict: the failure reaches cooldown (#590)", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_late" };
     const candidate = [{ key, maxConcurrency: 1 }];
@@ -1074,7 +1064,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
       await stub.settle(lease, "general");
     }
     const { lease } = must(await stub.reserve(candidate, 60_000), "swept reservation");
-    now += 60_000;
+    clock.advance(60_000);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stub.status(key)).toMatchObject({ inFlight: 0, leases: 0, cooldown: false });
 
@@ -1108,9 +1098,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
   });
 
   it("only swept leases linger, as tombstones bounded by age and a hard cap (#590)", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const key = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:t_tomb" };
     const candidate = [{ key, maxConcurrency: 1000 }];
@@ -1123,7 +1111,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     }
     expect(await stub.status(key)).toMatchObject({ leases: LEDGER_TOMBSTONE_CAP + 6, tombstones: 0 });
 
-    now += 60_000;
+    clock.advance(60_000);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP });
 
@@ -1133,7 +1121,7 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
     await stub.settle(swept[LEDGER_TOMBSTONE_CAP - 1]?.lease ?? "missing", "general");
     expect(await stub.status(key)).toMatchObject({ leases: 0, tombstones: LEDGER_TOMBSTONE_CAP - 1 });
 
-    now += LEDGER_TOMBSTONE_TTL_MS + 1;
+    clock.advance(LEDGER_TOMBSTONE_TTL_MS + 1);
     expect(await runDurableObjectAlarm(stub)).toBe(false);
     expect(await stub.reserve(candidate, 60_000)).not.toBeNull();
     expect(await stub.status(key)).toMatchObject({ leases: 1, tombstones: 0 });

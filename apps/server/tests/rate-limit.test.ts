@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
-import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
+import { beforeAll, describe, expect, inject, it } from "vitest";
 import { ApiError } from "@socrates/contract";
 import { fail, sha256Hex, withIdentifierGateByEnv, type GateVerdict } from "@socrates/lib";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
 import type { Env } from "../src/env";
-import { call, callWith, must, str } from "./helpers";
+import { call, callWith, must, stepClock, str } from "./helpers";
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, inject("d1Migrations"));
@@ -39,14 +39,12 @@ describe("RateLimiter DO (#157)", () => {
   });
 
   it("drops hits once the window has passed", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const stub = limiter(keyOf("stt"));
     expect(await stub.allow(1, 10_000)).toBe(true);
     expect(await stub.allow(1, 10_000)).toBe(false);
-    now += 10_000;
+    clock.advance(10_000);
     expect(await stub.allow(1, 10_000)).toBe(true);
   });
 
@@ -119,9 +117,7 @@ async function seedAccount(password = "correct-pass-1"): Promise<{ id: string; e
 
 describe("per-identifier lockout (#393)", () => {
   it("supports gate, release, clear, and window expiry per key on a single DO shard", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const stub = limiter(keyOf("shard"));
     const k1 = `k1-${crypto.randomUUID()}`;
@@ -142,7 +138,7 @@ describe("per-identifier lockout (#393)", () => {
     const expiringKey = `expiring-${crypto.randomUUID()}`;
     await stub.gate(expiringKey, 1, 10_000);
     expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("blocked");
-    now += 10_000;
+    clock.advance(10_000);
     expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("allowed");
   });
 
