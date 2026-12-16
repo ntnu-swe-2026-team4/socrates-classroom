@@ -17,6 +17,7 @@ const student = (id: string, over: Partial<StudentLive> = {}): StudentLive => ({
   conclusionProposed: false,
   flags: null,
   tone: null,
+  mode: null,
   ...over,
 });
 
