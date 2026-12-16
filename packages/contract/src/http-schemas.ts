@@ -8,11 +8,11 @@ export {
   ClassroomInviteMetadataPageSchema,
   ClassroomInviteMetadataSchema,
   MembersPageSchema,
+  ModelRefSchema,
   RosterMemberSchema,
 } from "./index";
 
 export const ProviderRefSchema = z.object({ id: z.string(), name: z.string() });
-export const ModelRefSchema = z.object({ id: z.string(), name: z.string() });
 
 export const ListedActivitySchema = z.object({
   id: z.string(),

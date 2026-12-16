@@ -11,6 +11,7 @@ import {
   adminTeacherKeysOptions,
   keyProvidersOptions,
 } from "@/api/queries";
+import { ModelPicker } from "@/components/ModelPicker";
 import { ProviderIcon } from "@/components/ProviderKeys";
 import {
   Button,
@@ -303,7 +304,6 @@ function AdminKeyEditor({
   const t = useT();
   const queryClient = useQueryClient();
   const models = useQuery(adminKeyProviderModelsOptions(entry.provider));
-  const [search, setSearch] = useState("");
   const [limitEdit, setLimitEdit] = useState<LimitEdit | null>(null);
   const [quotaEdit, setQuotaEdit] = useState<QuotaEdit | null>(null);
   const [keyDraft, setKeyDraft] = useState("");
@@ -325,17 +325,6 @@ function AdminKeyEditor({
 
   const catalog = models.data ?? [];
   const owned = new Set(entry.models.map((modelRow) => modelRow.model));
-  const results =
-    search === ""
-      ? []
-      : catalog
-          .filter(
-            (model) =>
-              !owned.has(model.id) &&
-              (model.id.toLowerCase().includes(search.toLowerCase()) ||
-                model.name.toLowerCase().includes(search.toLowerCase())),
-          )
-          .slice(0, 24);
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -349,7 +338,6 @@ function AdminKeyEditor({
   const addModel = (model: string) =>
     run(async () => {
       await client.platform.keys.modelUpsert({ id: entry.id, model });
-      setSearch("");
     });
 
   const saveLimit = () => {
@@ -487,36 +475,7 @@ function AdminKeyEditor({
         })}
       </ul>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-ink-soft">{t("settings_keys_add_model")}</span>
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("settings_keys_search_model")}
-          aria-label={t("settings_keys_search_model")}
-          className="rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-[13px] text-ink"
-        />
-        {search !== "" && results.length === 0 ? (
-          <p className="text-[12.5px] text-ink-faint">{t("settings_keys_no_model")}</p>
-        ) : null}
-        {results.length > 0 ? (
-          <ul className="max-h-56 overflow-y-auto rounded-lg border border-line bg-paper">
-            {results.map((model) => (
-              <li key={model.id}>
-                <button
-                  type="button"
-                  onClick={() => addModel(model.id)}
-                  className="flex w-full cursor-pointer flex-col items-start gap-0.5 border-b border-line px-3 py-1.5 text-left last:border-b-0 hover:bg-paper-deep"
-                >
-                  <span className="font-mono text-[13px] text-ink">{model.id}</span>
-                  <span className="text-[11.5px] text-ink-faint">{model.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+      <ModelPicker catalog={catalog} owned={owned} onPick={addModel} />
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-44 flex-1 flex-col gap-1">

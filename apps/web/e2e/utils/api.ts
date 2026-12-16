@@ -18,6 +18,7 @@ import {
   InviteJoinedSchema,
   JoinResultSchema,
   MembersPageSchema,
+  ModelRefSchema,
   type ReportStatusResponse,
   ReportStatusResponseSchema,
   SoloThreadSchema,
@@ -251,4 +252,13 @@ export async function usageTotals(request: APIRequestContext, scope: "teacher" |
   const path = scope === "admin" ? "/api/admin/usage/totals" : "/api/settings/usage/totals";
   const body = await pageOf(await request.get(path), [200], `usage totals (${scope})`);
   return UsageTotalsSchema.parse(body);
+}
+
+export async function keyProviderModels(request: APIRequestContext, provider: string) {
+  const body = await pageOf(
+    await request.get(`/api/settings/keys/providers/${encodeURIComponent(provider)}/models`),
+    [200],
+    "key provider models",
+  );
+  return parseArray(ModelRefSchema, body);
 }

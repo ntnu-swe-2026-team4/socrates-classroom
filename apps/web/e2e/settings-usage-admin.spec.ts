@@ -1,6 +1,6 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
-import { adminActions, createClassroom, createTopic, startActivity, usageTotals } from "./utils/api";
+import { adminActions, createClassroom, createTopic, keyProviderModels, startActivity, usageTotals } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -100,6 +100,78 @@ test("BYOK key form never hints at a sk- prefixed key (#660)", async ({ browser,
   const sheetText = await sheet.textContent();
   expect(sheetText).not.toMatch(/sk-[A-Za-z0-9]{8,}/);
   await closeSession(teacher);
+});
+
+test("BYOK model picker pre-lists the whole provider catalog before search input (#768)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const catalog = await keyProviderModels(teacherApi, "openrouter");
+  expect(catalog.length).toBeGreaterThan(1);
+  const first = catalog[0];
+  const last = catalog[catalog.length - 1];
+  if (!first || !last) throw new Error("openrouter catalog must have models");
+  const engineAccounts: Record<string, string> = {
+    chromium: "chen@socrates.tw",
+    firefox: "student-d@socrates.tw",
+    webkit: "student-e@socrates.tw",
+  };
+  const email = engineAccounts[browser.browserType().name()] ?? "chen@socrates.tw";
+  const teacher = await openSessionAsEmail(browser, request, email, "/home");
+  const api = teacher.context.request;
+  await api.delete("/api/settings/keys/openrouter");
+  const page = teacher.page;
+  await goto(page, "/settings?section=keys");
+  try {
+    await page.getByRole("button", { name: uiText("settings_keys_add_provider") }).click();
+    const sheet = page.getByRole("dialog", { name: uiText("settings_keys_add_title") });
+    await sheet.getByLabel(uiText("settings_keys_find")).fill("openrouter");
+    await sheet
+      .getByRole("button", { name: /openrouter/i })
+      .first()
+      .click();
+    await sheet.getByLabel(uiText("settings_keys_key")).fill("e2e-model-picker-fake-key");
+    await sheet.getByRole("button", { name: uiText("settings_keys_save") }).click();
+
+    const search = page.getByLabel(uiText("settings_keys_search_model"));
+    const picker = search.locator("xpath=ancestor::div[1]").getByRole("list");
+    const firstButton = page.getByRole("button", { name: `${first.id} ${first.name}` });
+    await expect(firstButton).toBeVisible();
+    await expect(page.getByRole("button", { name: `${last.id} ${last.name}` })).toBeVisible();
+    await expect(picker.getByRole("button")).toHaveCount(catalog.length);
+
+    const target = [...catalog]
+      .reverse()
+      .find((model) =>
+        catalog.every(
+          (other) =>
+            other.id === model.id ||
+            !(
+              other.id.toLowerCase().includes(model.id.toLowerCase()) ||
+              other.name.toLowerCase().includes(model.id.toLowerCase())
+            ),
+        ),
+      );
+    if (!target) throw new Error("openrouter catalog has no uniquely filterable model");
+    await search.fill(target.id);
+    await expect(picker.getByRole("button")).toHaveCount(1);
+    const targetButton = page.getByRole("button", { name: `${target.id} ${target.name}` });
+    await expect(targetButton).toBeVisible();
+
+    await targetButton.click();
+    await expect(page.getByText(uiText("settings_keys_one_model"))).toBeVisible();
+    await expect(search).toHaveValue("");
+    await expect(picker.getByRole("button")).toHaveCount(catalog.length - 1);
+    await expect(targetButton).toBeHidden();
+
+    await page.getByRole("button", { name: uiText("settings_keys_delete") }).click();
+    await page.getByRole("button", { name: uiText("settings_keys_confirm_remove"), exact: true }).click();
+    await expect(page.getByText(uiText("settings_keys_empty"))).toBeVisible();
+  } finally {
+    await api.delete("/api/settings/keys/openrouter");
+    await closeSession(teacher);
+  }
 });
 
 test("settings tour can be replayed from the general section (#489)", async ({ browser, request }) => {
