@@ -11,7 +11,7 @@ type BlurHandler = (event: FocusEvent<HTMLButtonElement>) => void;
 export interface SortableOrderOptions {
   ids: string[];
   save: (ids: string[]) => Promise<void>;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }
 
 export interface SortHandleProps {
@@ -135,7 +135,7 @@ export function useSortableOrder({ ids, save, onError }: SortableOrderOptions) {
       })
       .catch((error: unknown) => {
         if (seq.current === mine) setPending(null);
-        onError(error instanceof Error ? error.message : String(error));
+        onError(error);
       });
   };
 

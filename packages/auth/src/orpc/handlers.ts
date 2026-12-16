@@ -36,13 +36,7 @@ import {
   uniqueViolationColumns,
   verifyPassword,
 } from "@socrates/lib";
-import {
-  allowIdentifierByEnv,
-  clearIdentifierLimitByEnv,
-  enforceIpLimitByHeader,
-  enforceUserLimitById,
-  failLimitedByEnv,
-} from "@socrates/lib/http";
+import { allowIdentifierByEnv, clearIdentifierLimitByEnv, failLimitedByEnv } from "@socrates/lib/http";
 import {
   HAS_EMAIL_LOGIN_METHOD,
   LACKS_EMAIL_LOGIN_METHOD,
@@ -190,7 +184,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const prefsUpdate = implementer.me.preferences.update.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceUserLimitById(ports.rateLimiter, user.id, "preferences-update", 15);
     const { preferences: canonical } = sanitizePreferences(input);
     const updated = await one<{ preferences: string | null }>(
       ports.db,
@@ -236,7 +229,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const meUpdate = implementer.me.update.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceUserLimitById(ports.rateLimiter, user.id, "profile-update", 30);
     const sets: string[] = [];
     const params: Record<string, unknown> = { id: user.id };
     if (input.name !== undefined) {
@@ -258,7 +250,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const avatarUpload = implementer.me.avatar.upload.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "avatar-upload", 20);
     const bytes = new Uint8Array(await input.arrayBuffer());
     if (bytes.length === 0 || bytes.length > AVATAR_MAX_BYTES || !isJpeg(bytes)) fail(422, "validation");
     const version = await avatarVersionOf(bytes);
@@ -281,7 +272,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const avatarRemove = implementer.me.avatar.remove.handler(async ({ context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "avatar-remove", 20);
     const row = await one<{ avatar: string | null }>(ports.db, "SELECT avatar FROM users WHERE id = $id", {
       id: user.id,
     });
@@ -306,7 +296,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const mePassword = implementer.me.password.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "password-change", 5);
     const row = await one<{ password_hash: string | null }>(
       ports.db,
       "SELECT password_hash FROM users WHERE id = $id",
@@ -332,7 +321,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "email-change", 10);
     const row = await one<{ name: string; email: string | null; lang: Lang }>(
       ports.db,
       "SELECT name, email, lang FROM users WHERE id = $id",
@@ -344,7 +332,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     if (input.email === row.email) return undefined;
     const claimed = await one<{ id: string }>(
       ports.db,
-      "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id != $id",
+      "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id IS NOT $id",
       { email: input.email, cutoff: pendingEmailCutoff(), id: user.id },
     );
     if (claimed) fail(409, "email_taken");
@@ -396,7 +384,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const emailChangeCancel = implementer.me.emailChangeCancel.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "email-change-cancel", 10);
     if (input.token) {
       const claims = await openAccountToken({ env: ports.llm }, "email_change_cancel", input.token, async (uid) => {
         const row = await one<{ email: string | null; pending_email: string | null }>(
@@ -426,7 +413,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const emailChangeVerify = implementer.auth.emailChangeVerify.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "email-change-verify", 10);
     const claims = await openAccountToken({ env: ports.llm }, "email_change_verify", input.token, async (uid) => {
       const row = await one<{
         email: string | null;
@@ -457,7 +443,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const login = implementer.auth.login.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "login", 30);
     return failLimitedByEnv(
       ports.rateLimiter,
       async () => {
@@ -486,7 +471,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const register = implementer.auth.register.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "register", 10);
     if (!input.tosAccepted) fail(422, "tos_required");
     const classroom = await one<{ id: string; current_activity_id: string | null }>(
       ports.db,
@@ -562,7 +546,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const signup = implementer.auth.signup.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "register", 10);
     if (!input.tosAccepted) fail(422, "tos_required");
     if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     const hash = await hashPassword(input.password);
@@ -597,7 +580,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const emailVerify = implementer.auth.emailVerify.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "email-verify", 30);
     const claims = await openAccountToken({ env: ports.llm }, "email_verify", input.token, async (uid) => {
       const row = await one<{
         id: string;
@@ -622,7 +604,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const emailVerifyResend = implementer.auth.emailVerifyResend.handler(async ({ context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "email-verify-resend", 5);
     const row = await one<{ email: string | null; lang: Lang; email_verified_at: string | null }>(
       ports.db,
       "SELECT email, lang, email_verified_at FROM users WHERE id = $id",
@@ -645,7 +626,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const reauthPassword = implementer.auth.reauthPassword.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "reauth", 10);
     const version = principalVersionOf(context);
     if (version === null) fail(401, "unauthorized");
     const row = await one<{ password_hash: string | null }>(
@@ -662,7 +642,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const reauthOauthStart = implementer.auth.reauthOauthStart.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "oauth", 30);
     const version = principalVersionOf(context);
     if (version === null) fail(401, "unauthorized");
     if (!isOAuthProvider(input.provider)) fail(404, "not_found");
@@ -688,7 +667,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const oauthStart = implementer.me.identities.oauthStart.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "oauth", 30);
     const { version } = await requireReauthIn(context, ports);
     if (!isOAuthProvider(input.provider)) fail(404, "not_found");
     if (await identityPresence(ports.db, user.id, input.provider)) fail(409, "provider_already_linked");
@@ -747,7 +725,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const bindEmail = implementer.me.identities.bindEmail.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "identity-bind", 10);
     await requireReauthIn(context, ports);
     const row = await one<{ email: string | null; password_hash: string | null; lang: Lang }>(
       ports.db,
@@ -777,7 +754,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const unbind = implementer.me.identities.unbind.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "identity-unbind", 10);
     const { exp } = await requireReauthIn(context, ports);
     const method = input.method;
     if (method !== "email" && !isOAuthProvider(method)) fail(404, "not_found");
@@ -813,7 +789,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const passwordForgot = implementer.auth.passwordForgot.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "password-forgot", 5);
     const row = await one<ResetAccountRow>(
       ports.db,
       "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE email = $email",
@@ -854,7 +829,6 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
 
   const passwordReset = implementer.auth.passwordReset.handler(async ({ input, context }) => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "password-reset", 10);
     const claims = await openAccountToken({ env: ports.llm }, "password_reset", input.token, async (uid) => {
       const row = await one<ResetAccountRow>(
         ports.db,

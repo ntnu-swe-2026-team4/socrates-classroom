@@ -7,7 +7,7 @@
 
 以蘇格拉底式反詰問為核心的課堂思辨平台：讓大班課堂的每位學生都能與 AI 蘇格拉底一對一語音／文字對話，老師開班發議題、檢視逐人思辨分析與全班立場星圖。
 
-**[線上體驗](https://socrates.g36maid.dev/)** · **[操作指南](https://ntnu-swe-2026-team4.github.io/enji-info-site/)** · **[文件地圖](#文件地圖)**
+**[線上體驗](https://socrates.g36maid.dev/)** · **[操作指南](https://ntnu-swe-2026-team4.github.io/enji-info-site/)**
 
 ## 關於專案
 
@@ -29,7 +29,7 @@
 
 ## 架構摘要
 
-整個系統打包為**單一 Cloudflare Worker**（oRPC REST API + React SPA Static Assets + Durable Objects）：應用資料存於 **D1**（SQLite）與 **R2**（頭像），每條對話執行緒各自跑在獨立的 **Durable Object** 上，由 **Pi Durable（`PiHarness`）** 託管 transcript、重試與崩潰恢復，並透過 WebSocket（view + chord ops）同步前端；報告生成由 `ReportRunner` Durable Object 以 alarm 非同步驅動，模型請求經 `providers.config.yaml` 定義的 ZDR gateway 路由。完整設計見 [`docs/architecture/overview.md`](docs/architecture/overview.md)。
+整個系統打包為**單一 Cloudflare Worker**（oRPC REST API + React SPA Static Assets + Durable Objects）：應用資料存於 **D1**（SQLite）與 **R2**（頭像），每條對話執行緒各自跑在獨立的 **Durable Object** 上，由 **Pi Durable（`PiHarness`）** 託管 transcript、重試與崩潰恢復，並透過 WebSocket（view + chord ops）同步前端；報告生成由 `ReportRunner` Durable Object 以 alarm 非同步驅動，模型請求經 `providers.config.yaml` 定義的 ZDR gateway 路由。架構慣例與邊界見巢狀的 [`AGENTS.md`](AGENTS.md) 檔案。
 
 ## 技術棧
 
@@ -50,24 +50,25 @@ pnpm dev
 
 啟動後開啟 `http://localhost:5173`（自動套用本地 D1 migrations，預設使用離線 `mock` LLM，不需要 Cloudflare 帳號或設定檔即可瀏覽 landing 與 UI）。若要測試登入、註冊或帳號切換，需先建立 `apps/web/.env.local` 並設定 `AUTH_SECRET`（未設定時所有發 session 的端點會回 500）。
 
-完整的本地開發設定（`.env.local` secrets、示範資料 seed、常用指令、真實 LLM／語音、pre-commit hooks）見 [`docs/guides/development.md`](docs/guides/development.md)。
+完整的本地開發設定（`.env.local` secrets、示範資料 seed、真實 LLM／語音、pre-commit hooks）見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
 ## 部署
 
-專案以 Cloudflare `cf` CLI 建置單一產物並部署（`cf build` → `cf d1 migrations apply` → `cf deploy --prebuilt`）；推送 `main` 時由 GitHub Actions（[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)）自動部署至遠端 dev server，正式站由 Release PR（[`.github/workflows/release.yml`](.github/workflows/release.yml)）建立 SemVer tag 並經核准部署。詳細步驟、secrets 注入與自訂網域設定見 [`docs/guides/deployment.md`](docs/guides/deployment.md#建置與部署)。
+專案以 Cloudflare `cf` CLI 建置單一產物並部署（`cf build` → `cf d1 migrations apply` → `cf deploy --prebuilt`）；推送 `main` 時由 GitHub Actions（[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)）自動部署至遠端 dev server，正式站由 Release PR（[`.github/workflows/release.yml`](.github/workflows/release.yml)）建立 SemVer tag 並經核准部署。詳細步驟、secrets 注入與自訂網域設定見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
 ## 文件地圖
 
-完整文件導覽見 [`docs/README.md`](docs/README.md)（治理與 SSOT 規則見 [`docs/AGENTS.md`](docs/AGENTS.md)）：
+本 repo 不維護獨立的 `docs/` 樹——上下文收斂為三層：巢狀 [`AGENTS.md`](AGENTS.md)（always-on 慣例與邊界）、[`.agents/skills/`](.agents/skills/)（lazy-load 迴轉手冊與查證表格）、[`docs/changelog.md`](docs/changelog.md)（版本紀錄）。repo-local skills：
 
-| 分類                     | 入口與主要文件                                                                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Guides（指南）**       | [`development.md`](docs/guides/development.md)（本地開發）・[`deployment.md`](docs/guides/deployment.md)（cf CLI 與 CI/CD）・[`sso.md`](docs/guides/sso.md)（Google／Facebook SSO）                                            |
-| **Architecture（架構）** | [`overview.md`](docs/architecture/overview.md)（系統總覽與 7-package DAG）・[`frontend.md`](docs/architecture/frontend.md)・[`accounts.md`](docs/architecture/accounts.md)・[`pi-durable.md`](docs/architecture/pi-durable.md) |
-| **Reference（規格）**    | [`features.md`](docs/reference/features.md)（功能總覽）・[`api-contract.md`](docs/reference/api-contract.md)（API／WS 契約）・[`providers.md`](docs/reference/providers.md)（LLM Providers 與 BYOK）                           |
-| **Decisions（決策）**    | [`decisions/README.md`](docs/decisions/README.md)（ADR 總覽）・[`scale-design-v2.md`](docs/decisions/scale-design-v2.md)・[`provider-benchmarks.md`](docs/decisions/provider-benchmarks.md)                                    |
-| **Releases & Planning**  | [`docs/changelog.md`](docs/changelog.md)（版本紀錄）・[GitHub Issues](https://github.com/ntnu-swe-2026-team4/socrates-classroom/issues)（規劃與追蹤）                                                                          |
+| Skill                                                  | 涵蓋                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| [`pi-durable`](.agents/skills/pi-durable/SKILL.md)     | 對話引擎（PiHarness）、版本配對鎖、extensions、測試陷阱    |
+| [`providers`](.agents/skills/providers/SKILL.md)       | LLM provider 與 ZDR 政策、價格查證表、BYOK                 |
+| [`accounts`](.agents/skills/accounts/SKILL.md)         | 帳號與權限模型、SSO 設定                                   |
+| [`dev-deploy`](.agents/skills/dev-deploy/SKILL.md)     | 本地開發、secrets、cf CLI、CI/CD、Cloudflare Access / SaaS |
+| [`scale-design`](.agents/skills/scale-design/SKILL.md) | 10k 併發擴展設計（D9–D13）、provider 評測數據              |
+| [`web-assets`](.agents/skills/web-assets/SKILL.md)     | 字型/PDF、3D 頭像、VAD、語音路徑決策                       |
 
 ## 參與貢獻
 
-請先閱讀 [`CONTRIBUTING.md`](CONTRIBUTING.md)（issue-first 討論流程、issue 欄位與 PR 規範、文件同步義務）以及 [`docs/guides/development.md`](docs/guides/development.md)。
+請先閱讀 [`CONTRIBUTING.md`](CONTRIBUTING.md)（issue-first 討論流程、issue 欄位與 PR 規範）與巢狀 [`AGENTS.md`](AGENTS.md)。

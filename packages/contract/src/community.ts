@@ -64,3 +64,36 @@ export type ClassroomInviteScope = z.infer<typeof ClassroomInviteCreateSchema>["
 export type ClassroomEventResource = "announcements" | "posts" | "members" | "activities" | "calendar";
 
 export type ClassroomEvent = { type: "ready" } | { type: "classroom.changed"; resource: ClassroomEventResource };
+
+export function stringCursorPage<T extends z.ZodType>(item: T) {
+  return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+}
+
+export const RosterMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  joinedAt: z.string(),
+});
+
+export const MembersPageSchema = z.object({
+  teacher: z.object({ id: z.string(), name: z.string() }),
+  items: z.array(RosterMemberSchema),
+  nextCursor: z.string().nullable(),
+});
+
+export const ClassroomInviteMetadataSchema = z.object({
+  id: z.string(),
+  classroomId: z.string(),
+  activityId: z.string().nullable(),
+  scope: z.enum(["classroom", "activity_guest", "classroom_activity"]),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  revokedAt: z.string().nullable(),
+});
+
+export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend({
+  token: z.string(),
+  url: z.string(),
+});
+
+export const ClassroomInviteMetadataPageSchema = stringCursorPage(ClassroomInviteMetadataSchema);
