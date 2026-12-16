@@ -11,27 +11,25 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `f65a2d1dda`)
+## What is covered (sync commit `aebf9d01c`)
 
 Last confirmed that the verification describes the code at commit
-`f65a2d1dda` (the verified implementation in this branch). Diff these files against the
+`aebf9d01c` (PR #860 rebased onto main). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `finish` handler: no report-path guard on a finished activity, so a retry re-enters `startReport` | `packages/classroom/src/orpc/activity.ts` (`finish`) |
+| `finish` handler re-enters `startReport` on any non-ready report; `POST /activities/:id/report/retry` (`retryReport`) resets only a `failed` row (or inserts a missing row for a finished activity) — a strict subset of the finish reset, so one model action covers both | `packages/classroom/src/orpc/activity.ts` (`finish`, `retry`) |
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
-| CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`) |
-| `startReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failPendingReport` compensates (terminal `failed` write at the new episode) and the error rethrows | `packages/classroom/src/report-launch.ts` (`startReport`) |
-| The request can stop after reserving a run. An authorized read can fail a pending reservation once its full budget has elapsed. The update matches the activity, episode, pending status and reservation timestamp. | `packages/classroom/src/orpc/activity.ts` and `packages/classroom/src/report-store.ts` (`reclaimExpiredLaunch`) |
-| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
+| `beginReportRetry` single D1 `batch()`: CAS reset `WHERE status='failed'` (`run_episode+1`, `failure_code` cleared), conditional `INSERT … WHERE finished_at IS NOT NULL … ON CONFLICT DO NOTHING`, then read — only the writer launches the workflow; a non-failed row answers `generating`/settled with no second run | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
+| CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
+| `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`) and rethrows; a lost acknowledgement leaves the live run owning the row (no compensation) | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
+| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
-`TeacherFinish` combines a reservation with its launch outcome. A successful
-create leaves a live workflow. A rejected create writes `failed` immediately.
-An interruption before creation or compensation leaves a reservation without
-a live workflow. `ReclaimExpired` represents an authorized read after the
-budget has elapsed. It can also win against a slow workflow that is still
-pending. The next workflow write must then lose its status check.
+Each atomic model step is one indivisible D1 effect in the code: the
+`beginReportRun` upsert, one CAS `UPDATE`, one superseded exit, or one
+`startReport` outcome (terminate + `create` resolved together — between them
+nothing else in the model can change `status` or `run_episode`).
 
 ## Properties (plain English, with the harm if broken)
 
@@ -45,9 +43,6 @@ pending. The next workflow write must then lose its status check.
   (`ready`/`partial`/`failed`) at most once, and a superseded run never writes
   terminal status. Harm: partial results clobber a finished report, or `failed`
   flips back and forth while students poll.
-- **CreateFailureCompensated** (safety) requires a rejected workflow creation
-  to leave its episode failed immediately. Otherwise a teacher would have to
-  wait for the read timeout even when the launch rejection is known.
 - **EventuallyTerminal** (liveness): the report eventually reaches
   `ready`, `partial`, or `failed` instead of being stuck queued or generating.
   Harm: the teacher polls a 202 + `Retry-After` report that never arrives.
@@ -61,9 +56,10 @@ compensation — the teacher's only escape was calling `finish` again. The
 shortest counterexample was: finish → workflow fails to launch → retry →
 fails to launch → retries exhausted, queued forever. Commit `fae86f3e1` fixed
 it by rolling the row back with `failPendingReport` when `create()` throws;
-`CreateFailureCompensated` checks this immediate recovery. An interruption
-that prevents the compensating write instead relies on a later authorized
-read. Disabling that read breaks `EventuallyTerminal`.
+the model's `TeacherFinish` mirrors that compensation and the property now
+passes untouched. This is the regression test: if the compensation is ever
+removed, the property breaks again with the same path (see the first recipe
+below).
 
 ## Bounds and assumptions
 
@@ -76,15 +72,11 @@ read. Disabling that read breaks `EventuallyTerminal`.
 - Weak fairness `WF_vars(Next)`: the environment eventually takes some enabled
   step. This rules out "nothing happens forever" as a spurious liveness
   counterexample without assuming fairness for any specific action.
-- After a lost launch, liveness assumes an authorized reader eventually
-  observes the expired reservation. Without a later read or retry, there
-  is no background cleanup. Elapsed time is abstracted by enabling
-  `ReclaimExpired`. The model explores every ordering of expiry and workflow
-  writes. It treats the episode as a reservation identity.
-- The model starts with the first reservation. Missing rows are reported
-  without any database write. Worker tests cover the missing row, timestamp
-  and status guards. `packages/classroom/test/report-launch-expiry.test.ts`
-  checks the precise timeout boundary and invalid dates.
+- The `create()`-failure compensation is modeled as one atomic step with the
+  failed launch: `failReportLaunch`'s CAS always succeeds there because
+  nothing else in the model can act between the upsert and `create`. The
+  lost-acknowledgement path (the instance did start) is modeled as a
+  `pending` row with a live workflow and no terminal write.
 - D1 is not modeled failing mid-write; the model covers ordering and CAS
   logic, not storage unavailability.
 - Generation AI calls, retries/backoff timing, deadlines (`ReportExecution`),
@@ -115,16 +107,11 @@ read. Disabling that read breaks `EventuallyTerminal`.
 Copy the model to scratch folders and break it; TLC must catch each break with
 a short path. Restore the untouched model afterwards.
 
-- *Remove the create-failure compensation*. Make `TeacherFinish` always
-  write `pending`. A rejected launch violates `CreateFailureCompensated`.
-- *Lose the expiry path*. Remove the `ReclaimExpired(e)` alternative from
-  `Next`. An interrupted reservation can remain pending forever, violating
-  `EventuallyTerminal`.
-- *Remove the episode check from expiry*. Delete `e = episode` from
-  `ReclaimExpired`. A stale poll can now fail a new run and violate
-  `NoStaleWrite`.
-- *Remove the pending check from expiry*. A second terminal write or an
-  overwrite of a ready report violates `OneTerminalWrite` or `ReadyTerminal`.
+- *Remove the create-failure compensation*: in `TeacherFinish`, change
+  `status'` back to plain `"pending"` (models dropping the
+  `failPendingReport` catch from `startReport`). Expect
+  `EventuallyTerminal` violated: failed launches stack until retries are
+  exhausted, then the row stutters in `pending` forever.
 - *Remove the CAS guard*: delete the `e = episode /\` conjunct from
   `WfSucceed` (models dropping `AND run_episode = $episode` from
   `completeReport`). Expect `NoStaleWrite` violated in 3 steps: two finishes,
@@ -133,9 +120,11 @@ a short path. Restore the untouched model afterwards.
   `TeacherFinish` (models dropping `WHERE reports.status <> 'ready'` from
   `beginReportRun`). Expect `ReadyTerminal` violated: ready is reset to
   `pending` by a regenerate.
-- *Lose the terminal-write dedupe*. Remove the status guard from
-  `WfSucceed` and set `wfAlive' = wfAlive`. A repeated completion violates
-  `OneTerminalWrite`.
+- *Lose the terminal-write dedupe*: in `WfSucceed`, drop both the
+  `status \in CasFrom` guard and the `wfAlive' = wfAlive \ {e}` line (models a
+  retried persist whose WHERE clause was lost). Expect `OneTerminalWrite`
+  violated with two terminal writes in episode 1 (drop `NoStaleWrite` from a
+  scratch cfg copy if it fires first).
 
 ## When the code changes
 

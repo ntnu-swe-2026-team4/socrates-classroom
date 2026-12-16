@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { activityOptions, classroomsOptions, reportOptions, reportScopeOptions } from "@/api/queries";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   Engagement,
@@ -33,7 +33,6 @@ export const Route = createFileRoute("/report/$id")({
 function ReportPage() {
   const { t, locale } = useI18n();
   const { id } = Route.useParams();
-  const navigate = useNavigate();
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -44,6 +43,18 @@ function ReportPage() {
   const failed = report.data?.status === "failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
   const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: failed });
+  const queryClient = useQueryClient();
+  const retry = useMutation({
+    mutationFn: async () => (await client.activity.retry({ id })).body,
+    onSuccess: async (result) => {
+      if (result.status === "started" || result.status === "generating") {
+        queryClient.setQueryData<ReportStatusResponse>(reportOptions(id, apiLangOf(locale)).queryKey, {
+          status: "pending",
+        });
+      }
+      await queryClient.invalidateQueries({ queryKey: reportScopeOptions(id).queryKey });
+    },
+  });
 
   if (report.isPending || (failed && (activity.isPending || rooms.isPending))) {
     return (
@@ -70,18 +81,25 @@ function ReportPage() {
     const isTeacher =
       activity.data != null &&
       rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
+    const failureCode = report.data?.status === "failed" ? report.data.error.code : null;
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
         {isTeacher ? (
           <>
-            <p>{t("report_failed_teacher")}</p>
+            <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
             <button
               type="button"
-              onClick={() => void navigate({ to: "/t/live/$id", params: { id } })}
-              className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember"
+              disabled={retry.isPending}
+              onClick={() => retry.mutate()}
+              className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {t("report_refinish")}
+              {t("report_regenerate")}
             </button>
+            {retry.isError && (
+              <p role="alert" className="text-[13px] text-flag">
+                {apiErrorMessage(t, retry.error)}
+              </p>
+            )}
           </>
         ) : (
           <p>{t("report_failed_student")}</p>

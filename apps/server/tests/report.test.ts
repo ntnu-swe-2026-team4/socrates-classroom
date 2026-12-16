@@ -161,9 +161,12 @@ describe("interrupted report launch (#737)", () => {
     expect(await read()).toEqual({ status: "pending" });
     await run(env.DB, "UPDATE reports SET updated_at = $old WHERE activity_id = $id", { id, old });
     expect(await read()).toEqual({ status: "failed", error: { code: "generation_failed" } });
-    expect(await one(env.DB, "SELECT status, run_episode FROM reports WHERE activity_id = $id", { id })).toEqual({
+    expect(
+      await one(env.DB, "SELECT status, run_episode, failure_code FROM reports WHERE activity_id = $id", { id }),
+    ).toEqual({
       status: "failed",
       run_episode: 2,
+      failure_code: "generation_failed",
     });
   });
 });
@@ -372,6 +375,25 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
     expect(settled.status).toBe("failed");
     if (settled.status !== "failed") throw new Error("unreachable");
     expect(settled.error.code).toBe("generation_failed");
+
+    const retry = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.21" },
+    });
+    expect(retry.status).toBe(202);
+    expect(await retry.json()).toEqual({ status: "started" });
+    expect(retry.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    expect(retry.headers.get("Retry-After")).toBe("4");
+
+    const retried = await waitForReportSettled(created.activityId, teacherCookie, {
+      timeout: 50_000,
+      interval: 1_000,
+    });
+    expect(retried.status, JSON.stringify(retried.body)).toBe(200);
+    const rerun = ReportStatusResponseSchema.parse(retried.body);
+    expect(rerun.status).toBe("failed");
+    if (rerun.status !== "failed") throw new Error("unreachable");
+    expect(rerun.error.code).toBe("generation_failed");
   }, 90_000);
 
   it("class-report failure with student analyses stored → partial per §7 (200, classReport null, positions empty)", async () => {
@@ -930,4 +952,98 @@ describe("stored report read-back validation", () => {
     if (settled.status !== "failed") throw new Error("unreachable");
     expect(settled.error.code).toBe("corrupted_report");
   });
+});
+
+describe("report retry (#672)", () => {
+  it("the failed union distinguishes timeout from other failures; legacy rows fall back to generation_failed", async () => {
+    const created = await classroomWithActivity(teacherCookie, "失敗原因班");
+    const at = new Date().toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, failure_code, created_at, updated_at)
+       VALUES ($id, 'failed', 1, 'generation_timeout', $at, $at)`,
+      { id: created.activityId, at },
+    );
+    const timeoutRes = await call(`/api/activities/${created.activityId}/report`, {
+      headers: { Cookie: teacherCookie },
+    });
+    const timeoutBody = ReportStatusResponseSchema.parse(await timeoutRes.json());
+    if (timeoutBody.status !== "failed") throw new Error("unreachable");
+    expect(timeoutBody.error.code).toBe("generation_timeout");
+
+    await run(env.DB, "UPDATE reports SET failure_code = NULL WHERE activity_id = $id", { id: created.activityId });
+    const legacyRes = await call(`/api/activities/${created.activityId}/report`, {
+      headers: { Cookie: teacherCookie },
+    });
+    const legacyBody = ReportStatusResponseSchema.parse(await legacyRes.json());
+    if (legacyBody.status !== "failed") throw new Error("unreachable");
+    expect(legacyBody.error.code).toBe("generation_failed");
+  });
+
+  it("retry is teacher-only and refuses unfinished activities", async () => {
+    const created = await classroomWithActivity(teacherCookie, "重試守衛班");
+    const joined = await registerStudent(created.code, "小重");
+    const unfinished = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.24" },
+    });
+    expect(unfinished.status).toBe(409);
+    expect(str(await unfinished.json(), "code")).toBe("conflict");
+
+    const finishedAt = new Date().toISOString();
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", {
+      id: created.activityId,
+      at: finishedAt,
+    });
+    const forbidden = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: joined.cookie, "CF-Connecting-IP": "198.51.100.24" },
+    });
+    expect(forbidden.status).toBe(403);
+    expect(str(await forbidden.json(), "code")).toBe("forbidden");
+  });
+
+  it("concurrent retries start exactly one new run and report the settled state otherwise", async () => {
+    const created = await classroomWithActivity(teacherCookie, "併發重試班");
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", {
+      id: created.activityId,
+      at: new Date().toISOString(),
+    });
+    const at = new Date().toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, failure_code, created_at, updated_at)
+       VALUES ($id, 'failed', 1, 'generation_failed', $at, $at)`,
+      { id: created.activityId, at },
+    );
+
+    const [first, second] = await Promise.all([
+      call(`/api/activities/${created.activityId}/report/retry`, {
+        method: "POST",
+        headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
+      }),
+      call(`/api/activities/${created.activityId}/report/retry`, {
+        method: "POST",
+        headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
+      }),
+    ]);
+    expect([first.status, second.status]).toEqual([202, 202]);
+    const bodies = await Promise.all([first.json(), second.json()]);
+    const startedIndex = bodies.findIndex((body) => str(body, "status") === "started");
+    expect(startedIndex).toBeGreaterThanOrEqual(0);
+    const startedRes = startedIndex === 0 ? first : second;
+    expect(startedRes.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    const settledBody = bodies[startedIndex === 0 ? 1 : 0];
+    expect(["generating", "ready"]).toContain(str(settledBody, "status"));
+
+    const row = await one<{ run_episode: number }>(env.DB, "SELECT run_episode FROM reports WHERE activity_id = $id", {
+      id: created.activityId,
+    });
+    expect(row?.run_episode).toBe(2);
+
+    const { body } = await waitForReportSettled(created.activityId, teacherCookie, { timeout: 60_000 });
+    const outcome = ReportStatusResponseSchema.parse(body);
+    expect(outcome.status).toBe("ready");
+    expect(startedRes.headers.get("Retry-After")).toBe("4");
+  }, 90_000);
 });

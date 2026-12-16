@@ -28,14 +28,11 @@ export const step = (action, from, to) => {
   const again = from.status !== "none";
   switch (action) {
     case "TeacherFinish":
-      if (to.launch === "interrupted") return "the report reservation survives an interrupted launch";
       return to.wfAlive.includes(to.episode)
         ? again
           ? "the teacher regenerates the report"
           : "the teacher finishes the activity"
         : `${again ? "the teacher regenerates, but the workflow fails to launch" : "the teacher finishes, but the workflow fails to launch"}`;
-    case "ReclaimExpired":
-      return "an authorized read reclaims an expired report reservation";
     case "WfMarkGenerating":
       return "the run starts generating";
     case "WfSucceed":
@@ -43,7 +40,7 @@ export const step = (action, from, to) => {
     case "WfFail":
       return "the run fails and marks the report";
     case "WfSuperseded":
-      return "the run no longer owns a writable reservation";
+      return "a newer run takes over, the old run gives up";
     default:
       return null;
   }
