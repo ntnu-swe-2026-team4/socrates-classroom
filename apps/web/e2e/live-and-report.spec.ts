@@ -107,9 +107,7 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toContainText(uiText("live_last_never"));
   await expect(row.getByText(uiText("live_tone_none"))).toHaveCount(1);
   await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
-  await expect(
-    teacher.page.getByRole("heading", { name: uiText("live_wall_title") }),
-  ).toBeVisible();
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_wall_title") })).toBeVisible();
   await expect(wallItem(uiText("live_wall_undeclared"), 1)).toBeVisible();
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
