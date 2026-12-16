@@ -6,9 +6,9 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
 import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
-import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
+import { completeReport, failPendingReport, isTerminalReportStatus, markReportGenerating } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
-import { ReportExecution, ReportTimeoutError, reportTimeoutCode } from "./report-execution";
+import { ReportExecution, ReportTimeoutError, reportFailureCode, reportTimeoutCode } from "./report-execution";
 import {
   type PersistedJudgments,
   type RawTranscript,
@@ -61,11 +61,20 @@ function isSuperseded(error: unknown): boolean {
   );
 }
 
-async function assertCurrentRun(deps: ReportPipelineDeps, activityId: string, episode: number): Promise<void> {
-  const row = await one<{ run_episode: number }>(deps.db, "SELECT run_episode FROM reports WHERE activity_id = $id", {
-    id: activityId,
-  });
-  if (row && row.run_episode > episode) throw new NonRetryableError("report_run_superseded");
+async function assertCurrentRun(
+  deps: ReportPipelineDeps,
+  activityId: string,
+  episode: number,
+  phase: "work" | "finalize",
+): Promise<void> {
+  const row = await one<{ run_episode: number; status: string }>(
+    deps.db,
+    "SELECT run_episode, status FROM reports WHERE activity_id = $id",
+    { id: activityId },
+  );
+  if (!row || row.run_episode !== episode || (phase === "work" && isTerminalReportStatus(row.status))) {
+    throw new NonRetryableError("report_run_superseded");
+  }
 }
 
 export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkflowParams> {
@@ -90,7 +99,9 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     );
     const deps = { ...this.deps, execution };
     try {
-      await this.runSetupStep(step, "verify-current", execution, () => assertCurrentRun(deps, activityId, episode));
+      await this.runSetupStep(step, "verify-current", execution, () =>
+        assertCurrentRun(deps, activityId, episode, "work"),
+      );
       await this.runSetupStep(step, "mark-generating", execution, () =>
         markReportGenerating(deps.db, activityId, episode, nowIso()),
       );
@@ -198,8 +209,8 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         code: stopped.kind === "cleanup_timeout" ? "report_cleanup_timeout" : (code ?? "generation_failed"),
       });
       await this.tracedStep(step, "mark-failed", reportStepConfig("finalize"), async () => {
-        const written = await failPendingReport(this.deps.db, activityId, episode, nowIso());
-        if (!written) await assertCurrentRun(this.deps, activityId, episode);
+        const written = await failPendingReport(this.deps.db, activityId, episode, reportFailureCode(error), nowIso());
+        if (!written) await assertCurrentRun(this.deps, activityId, episode, "finalize");
       });
       throw error;
     } finally {
@@ -229,7 +240,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
   ): Promise<T> {
     return this.tracedStep(step, name, reportStepConfig(), async () => {
       const remaining = execution.assertActive();
-      await assertCurrentRun(this.deps, activityId, episode);
+      await assertCurrentRun(this.deps, activityId, episode, "work");
       const budget = Math.min(remaining, gatewayConfig.report.stepTimeoutMs);
       const code = remaining <= gatewayConfig.report.stepTimeoutMs ? "report_deadline_exceeded" : "report_step_timeout";
       const timer = setTimeout(() => execution.cancel(new ReportTimeoutError(code)), budget);
@@ -305,7 +316,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         },
         nowIso(),
       );
-      if (!written) await assertCurrentRun(this.deps, activityId, episode);
+      if (!written) await assertCurrentRun(this.deps, activityId, episode, "finalize");
     });
   }
 }
