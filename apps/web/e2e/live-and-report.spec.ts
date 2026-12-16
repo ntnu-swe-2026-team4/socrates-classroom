@@ -115,6 +115,44 @@ test("live board follows a student from silent to active to flagged to concluded
   await closeSessions([teacher, student]);
 });
 
+test("dialogue keeps the topic statement visible after the first turn (#771)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("statement"));
+  const prompts = ["你覺得正義是什麼？", "誰來決定處罰？"];
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "命題回看",
+    statement: "懲罰的正義取決於什麼？",
+    prompts,
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled({ timeout: 30_000 });
+
+  const statement = student.page.getByText("懲罰的正義取決於什麼？");
+  await expect(statement).toBeVisible();
+  for (const prompt of prompts) {
+    await expect(student.page.getByRole("button", { name: prompt })).toBeVisible();
+  }
+
+  await sendAndAwaitReply(student.page, "我認為懲罰必須與過錯對等。");
+  await expect(statement).toBeVisible();
+  for (const prompt of prompts) {
+    await expect(student.page.getByRole("button", { name: prompt })).toBeHidden();
+  }
+
+  await closeSessions([student]);
+});
+
 test("teacher can finish a live activity and read the async class report (#674, #638)", async ({
   browser,
   request,
