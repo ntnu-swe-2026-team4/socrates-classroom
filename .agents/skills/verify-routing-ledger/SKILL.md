@@ -100,6 +100,10 @@ now releases immediately (also `fae86f3e1`).
 
 ## Bounds and assumptions
 
+Key discovery can fall back to platform candidates before a reservation.
+The selected candidate still follows the same reserve, settle and expiry
+rules. The model starts at reservation and omits candidate discovery.
+
 - One `LedgerKey` (provider|model|credential) on one shard; shard fan-out and
   cross-key aggregation are out of scope.
 - At most 5 leases per behavior (`MaxLeases = 5`), concurrency 2

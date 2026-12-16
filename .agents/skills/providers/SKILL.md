@@ -44,3 +44,4 @@ Gateway decides *which members / whose credential / whose ledger*; pi natively o
 - **Upstream failures are never new API error codes** (#221): everything reaching the API layer is `llm_unavailable` (REST 502 / WS error frame). Cooldown failure classification (credit/quota/rate_limit/general with magpie-style rest ladders) lives in `packages/gateway/src/gateway/failure-class.ts`.
 
 - **Violation classifier**: decode choices with `ViolationChoiceSchema` from `@socrates/contract`. Only `VIOLATION_TYPES` can produce a flag. The fallback for a missing or invalid model score is zero.
+- **Failure to load the keyed candidate list**: discovery falls back to available platform bindings for dialogue, classification and capacity. Re-read candidates on the next request. A failed key read after selecting a keyed member still fails that call to preserve attribution.

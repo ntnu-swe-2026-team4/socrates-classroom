@@ -26,6 +26,48 @@ function portsWithKeyedLegs(legs: readonly LlmKeyedMember[]): {
   };
 }
 
+describe("keyed member discovery", () => {
+  it.each(["interactive", "judgment"] as const)(
+    "uses the platform for a failed %s lookup and retries on the next turn",
+    async (trafficClass) => {
+      const { ports, keyedMembersOf, keyOf, recordKeyedUsage } = portsWithKeyedLegs([
+        {
+          provider: "byok-test",
+          model: "byok-model",
+          credential: "teacher:u_teacher",
+          maxConcurrency: 4,
+          providerMaxConcurrency: null,
+          priority: 0,
+          rpmLimit: null,
+          estimatedCostUsd: 0,
+        },
+      ]);
+      keyedMembersOf.mockRejectedValueOnce(new Error("D1 unavailable"));
+      const endpoint = createEndpoint(ports);
+      const byok = fauxProvider({ provider: "byok-test", models: [{ id: "byok-model" }] });
+      byok.setResponses([fauxAssistantMessage("recovered")]);
+      registerTestProvider(endpoint, byok.provider);
+      endpoint.faux?.setResponses([fauxAssistantMessage("fallback")]);
+      const model = endpoint.groupOf("u_teacher", trafficClass);
+      const turn = () =>
+        endpoint.models.completeSimple(model, {
+          messages: [{ role: "user", content: "hi", timestamp: Date.now() }],
+        });
+      expect((await turn()).content).toEqual([{ type: "text", text: "fallback" }]);
+      expect(keyOf).not.toHaveBeenCalled();
+      expect(recordKeyedUsage).not.toHaveBeenCalled();
+      expect((await turn()).content).toEqual([{ type: "text", text: "recovered" }]);
+      expect(keyOf).toHaveBeenCalledWith({ provider: "byok-test", credential: "teacher:u_teacher" });
+    },
+  );
+
+  it("does not advertise keyed capacity when the pool lookup fails", async () => {
+    const { ports, keyedMembersOf } = portsWithKeyedLegs([]);
+    keyedMembersOf.mockRejectedValueOnce(new Error("D1 unavailable"));
+    await expect(createEndpoint(ports).capacityOf("u_teacher", "batch")).resolves.toBe(0);
+  });
+});
+
 describe("platform-only gateway scope (guest BYOK guardrail)", () => {
   it("encodes and parses platform-only group model ids ignoring any teacherId", () => {
     expect(groupModelIdOf(null, "interactive", { platformOnly: true })).toBe("platform:interactive");
