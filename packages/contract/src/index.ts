@@ -293,13 +293,17 @@ export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
 export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
 
-export const REPORT_FAILURE_CODES = ["generation_failed", "corrupted_report"] as const;
+export const REPORT_FAILURE_CODES = ["generation_failed", "generation_timeout", "corrupted_report"] as const;
 export const ReportFailureCodeSchema = z.enum(REPORT_FAILURE_CODES);
 export type ReportFailureCode = (typeof REPORT_FAILURE_CODES)[number];
 
 export const REPORT_MISSING_PARTS = ["class_report"] as const;
 export const ReportMissingPartSchema = z.enum(REPORT_MISSING_PARTS);
 export type ReportMissingPart = (typeof REPORT_MISSING_PARTS)[number];
+
+export const REPORT_RETRY_RESULTS = ["started", "generating", "ready", "partial"] as const;
+export const ReportRetryResultSchema = z.object({ status: z.enum(REPORT_RETRY_RESULTS) });
+export type ReportRetryResult = z.infer<typeof ReportRetryResultSchema>;
 
 export const FinishActivityResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("started") }),
