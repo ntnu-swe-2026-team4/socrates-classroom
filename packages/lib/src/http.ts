@@ -121,10 +121,18 @@ export async function enforceRestRateLimit(
   principal: { kind: string; user?: { id: string } },
   connectingIp: string | undefined,
   policy: RateLimitPolicy,
+  resolveCallerIdentifier?: () => Promise<string | undefined>,
 ): Promise<void> {
   if (policy.kind === "none") return;
   if (policy.kind === "perIp") {
     await enforceIpLimitByHeader(limiter, connectingIp, policy.name, policy.limit);
+    return;
+  }
+  if (policy.kind === "perCaller") {
+    const identifier = resolveCallerIdentifier ? await resolveCallerIdentifier() : undefined;
+    if (!identifier) return;
+    if (!(await allowIdentifierByEnv(limiter, policy.name, identifier, policy.limit, RATE_LIMIT_WINDOW_MS)))
+      fail(429, "rate_limited");
     return;
   }
   if (principal.kind !== "ok" || !principal.user) return;

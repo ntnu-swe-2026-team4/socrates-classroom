@@ -10,7 +10,7 @@ import {
   TermExplanationSchema,
   TtsInputSchema,
 } from "../../index";
-import { noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
+import { noLimit, perCaller, perIp, publicOc, sessionOc, userOc } from "../base";
 
 export const dialogueContract = {
   solo: {
@@ -99,7 +99,7 @@ export const dialogueContract = {
       .output(TermExplanationSchema),
   },
   voice: {
-    stt: sessionOc(perIp("stt", 20))
+    stt: sessionOc(perCaller("stt", 20))
       .route({
         method: "POST",
         path: "/stt",

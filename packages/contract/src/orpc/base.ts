@@ -7,7 +7,7 @@ export { HTTP_ERROR_STATUS, isErrorCode } from "./errors";
 export type RestClient<T extends AnyContractRouter> = ContractRouterClient<T>;
 
 export type { RateLimitPolicy } from "./contract-base";
-export { noLimit, perIp, perUser } from "./contract-base";
+export { noLimit, perCaller, perIp, perUser } from "./contract-base";
 
 export interface RestMeta {
   readonly gate: "exempt" | "verified";
@@ -20,7 +20,7 @@ const HTTP_AUTHS: readonly HttpAuth[] = ["public", "session", "user", "admin", "
 export function isRateLimitPolicy(value: unknown): value is RateLimitPolicy {
   if (typeof value !== "object" || value === null) return false;
   const kind = Reflect.get(value, "kind");
-  if (kind === "perIp" || kind === "perUser") {
+  if (kind === "perIp" || kind === "perUser" || kind === "perCaller") {
     const name = Reflect.get(value, "name");
     const limit = Reflect.get(value, "limit");
     return typeof name === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) && typeof limit === "number" && limit >= 1;

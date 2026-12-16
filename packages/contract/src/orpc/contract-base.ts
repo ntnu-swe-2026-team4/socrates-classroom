@@ -5,10 +5,12 @@ export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 export type RateLimitPolicy =
   | { readonly kind: "perIp"; readonly name: string; readonly limit: number }
   | { readonly kind: "perUser"; readonly name: string; readonly limit: number }
+  | { readonly kind: "perCaller"; readonly name: string; readonly limit: number }
   | { readonly kind: "none"; readonly reason: string };
 
 export const perIp = (name: string, limit: number): RateLimitPolicy => ({ kind: "perIp", name, limit });
 export const perUser = (name: string, limit: number): RateLimitPolicy => ({ kind: "perUser", name, limit });
+export const perCaller = (name: string, limit: number): RateLimitPolicy => ({ kind: "perCaller", name, limit });
 export const noLimit = (reason: string): RateLimitPolicy => ({ kind: "none", reason });
 
 export const LangSchema = z.enum(["zh", "en", "es"]);

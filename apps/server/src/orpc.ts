@@ -8,6 +8,7 @@ import { createClassroomRouter } from "@socrates/classroom/orpc/router";
 import { ApiError } from "@socrates/contract";
 import { isRestMeta, type RestContext, type RestMeta } from "@socrates/contract/orpc";
 import type { DialogueContext, DialoguePorts } from "@socrates/dialogue/orpc/ports";
+import { dialogueCallerIdentifierOf } from "@socrates/dialogue/orpc/ports";
 import { createDialogueRouter } from "@socrates/dialogue/orpc/router";
 import { fail } from "@socrates/lib";
 import { enforceRestRateLimit } from "@socrates/lib/http";
@@ -97,6 +98,7 @@ const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
           context.principal,
           context.connectingIp,
           meta.rateLimit,
+          () => dialogueCallerIdentifierOf(context),
         );
       }
       return next();
