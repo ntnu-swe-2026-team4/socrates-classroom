@@ -93,7 +93,7 @@ describe("scripts/install-playwright-deps.sh", () => {
       cachedDebs: ["libfoo.deb", "libbar.deb"],
     });
     expect(result.calls).toEqual([
-      expect.stringMatching(/^sudo dpkg --unpack .*libbar\.deb.*libfoo\.deb$/),
+      expect.stringMatching(/^sudo dpkg --auto-deconfigure --unpack .*libbar\.deb.*libfoo\.deb$/),
       "sudo dpkg --configure -a",
     ]);
     expect(result.cacheFiles).toEqual(["libbar.deb", "libfoo.deb"]);
@@ -134,9 +134,13 @@ describe("scripts/install-playwright-deps.sh", () => {
       archivedDebs: ["fresh.deb"],
       sudoFails: true,
     });
-    expect(result.calls[0]).toMatch(/^sudo dpkg --unpack .*broken\.deb$/);
-    expect(result.calls.slice(1, 3)).toEqual(result.prepareCalls);
-    expect(result.calls[3]).toBe("pnpm exec playwright install-deps chromium");
+    expect(result.calls[0]).toMatch(/^sudo dpkg --auto-deconfigure --unpack .*broken\.deb$/);
+    expect(result.calls.slice(1, 5)).toEqual([
+      "sudo apt-get update",
+      "sudo apt-get install -y --fix-broken",
+      ...result.prepareCalls,
+    ]);
+    expect(result.calls[5]).toBe("pnpm exec playwright install-deps chromium");
     expect(result.cacheFiles).toEqual(["fresh.deb"]);
   });
 

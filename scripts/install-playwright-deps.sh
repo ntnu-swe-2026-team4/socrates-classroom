@@ -13,11 +13,13 @@ shopt -u nullglob
 
 if [ "$deps_cache_hit" = "true" ] && [ "${#cached_debs[@]}" -gt 0 ]; then
   echo "Installing ${#cached_debs[@]} cached Playwright system packages with dpkg"
-  if sudo dpkg --unpack "${cached_debs[@]}" && sudo dpkg --configure -a; then
+  if sudo dpkg --auto-deconfigure --unpack "${cached_debs[@]}" && sudo dpkg --configure -a; then
     exit 0
   fi
   echo "Cached Playwright system packages failed to install; falling back to install-deps" >&2
   browser_cache_hit=true
+  sudo apt-get update
+  sudo apt-get install -y --fix-broken
 fi
 
 sudo rm -f /etc/apt/apt.conf.d/docker-clean
