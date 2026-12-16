@@ -76,6 +76,7 @@ function controlledEndpoint(
           observed.settlements += 1;
           observed.verdicts.push(verdict);
         },
+        snapshot: async () => [],
       }),
     },
   });

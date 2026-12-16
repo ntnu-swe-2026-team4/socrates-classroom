@@ -8,6 +8,7 @@ import {
   AdminKeyStatusSchema,
   AdminKeyUpdateInputSchema,
   AdminKeyZdrInputSchema,
+  AdminHealthSchema,
   AdminOverviewSchema,
   AdminProviderChainSchema,
   AdminSettingsSchema,
@@ -485,6 +486,15 @@ export const authContract = {
         successDescription: "Overview",
       })
       .output(AdminOverviewSchema),
+    health: adminOc(noLimit("admin read-only"))
+      .route({
+        method: "GET",
+        path: "/admin/health",
+        summary: "AI dependency health and D1 storage usage",
+        tags: ["admin"],
+        successDescription: "System health",
+      })
+      .output(AdminHealthSchema),
     actions: adminOc(noLimit("admin read-only"))
       .route({
         method: "GET",

@@ -13,7 +13,8 @@
     "./mail-types": "./src/mail-types.ts",
     "./messages": "./src/messages.ts",
     "./pagination": "./src/pagination.ts",
-    "./session": "./src/session.ts"
+    "./session": "./src/session.ts",
+    "./storage-health": "./src/storage-health.ts"
   },
   "dependencies": {
     "@socrates/contract": "workspace:*",

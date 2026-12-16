@@ -8,3 +8,4 @@ export * from "./messages";
 export * from "./pagination";
 export * from "./principal";
 export * from "./session";
+export * from "./storage-health";

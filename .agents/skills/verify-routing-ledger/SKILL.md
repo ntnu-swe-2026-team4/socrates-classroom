@@ -13,11 +13,17 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `278ef7266`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
+`278ef7266` (PR #879 code commit). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
+
+The #879 observability layer (`RoutingLedger.snapshot()`,
+`GatewayLedger.knownKeys()`, `Router.health()`) is a read-only add-on: it
+introduces no new protocol transitions (reserve/release/settle/sweep/
+tombstone/cooldown are byte-identical to the previously synced commit), so the
+model was re-run unchanged and passes.
 
 | Modeled behavior | Code |
 | --- | --- |

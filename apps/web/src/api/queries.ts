@@ -254,6 +254,12 @@ export const adminOverviewOptions = queryOptions({
   queryFn: () => client.platform.overview(),
 });
 
+export const adminHealthOptions = queryOptions({
+  queryKey: ["admin-health"],
+  queryFn: () => client.platform.health(),
+  refetchInterval: 30_000,
+});
+
 export const adminSystemTopicsOptions = queryOptions({
   queryKey: ["admin-system-topics"],
   queryFn: () => client.admin.topics.list(),
