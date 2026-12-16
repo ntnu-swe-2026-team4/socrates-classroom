@@ -178,6 +178,27 @@ describe("SPA shell bootstrap injection", () => {
     expect(await res.text()).toContain("重新整理");
   });
 
+  test("a preferences write invalidates the cached shell payload immediately (#725 regression)", async () => {
+    const { id, session } = await signup("bootstrap-invalidate@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.11",
+    });
+    const payloadOf = async (res: Response): Promise<unknown> => {
+      const html = await res.text();
+      return JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+    };
+    expect(await payloadOf(await navigate(session))).toEqual({ userId: id, preferences: { theme: "dark" } });
+    const patched = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers: { ...json, Cookie: session, "CF-Connecting-IP": "198.51.100.11" },
+      body: JSON.stringify({ theme: "light", tourSeen: false }),
+    });
+    expect(patched.status).toBe(200);
+    expect(await payloadOf(await navigate(session))).toEqual({
+      userId: id,
+      preferences: { theme: "light", tourSeen: false },
+    });
+  });
+
   test("the shell failure retry page follows Accept-Language across the three product locales", async () => {
     const broken = {
       fetch: async (): Promise<Response> => {

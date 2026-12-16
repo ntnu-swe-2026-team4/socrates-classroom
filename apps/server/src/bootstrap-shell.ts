@@ -80,6 +80,10 @@ export function bootstrapScript(payload: BootstrapPayload): string {
 
 const prefsCache = new TtlCache<string | null>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 
+export function invalidatePreferencesCache(userId: string): void {
+  prefsCache.delete(userId);
+}
+
 function canonicalPayload(userId: string, stored: string | null): BootstrapPayload {
   return {
     userId,

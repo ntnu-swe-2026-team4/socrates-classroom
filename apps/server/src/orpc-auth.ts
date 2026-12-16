@@ -9,6 +9,7 @@ import type { RestContext } from "@socrates/contract/orpc";
 import { all, one, run } from "@socrates/lib/d1";
 import { fail } from "@socrates/lib/http";
 import { startSession } from "@socrates/lib/session";
+import { invalidatePreferencesCache } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { revokeUserSessions } from "./revocation";
 import { FIXTURE_ACCOUNTS, FIXTURE_PASSWORD } from "./seed";
@@ -28,6 +29,7 @@ export function authPortsOf(env: Env): AuthPorts {
     ensureParticipant: (activityId, participant, now) => ensureParticipant(env.DB, activityId, participant, now),
     reportAxesPolicyOf,
     setReportAxesPolicy,
+    invalidatePreferences: (userId) => invalidatePreferencesCache(userId),
   };
 }
 

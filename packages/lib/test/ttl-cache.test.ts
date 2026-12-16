@@ -112,4 +112,35 @@ describe("TtlCache", () => {
     expect(cache.get("b")).toBe("x");
     expect(cache.get("c")).toBeUndefined();
   });
+
+  test("delete removes the entry so the next read misses", () => {
+    const clock = fakeClock();
+    const cache = new TtlCache<string>(1_000, 10, clock.now);
+    cache.set("k", "v");
+    cache.delete("k");
+    expect(cache.get("k")).toBeUndefined();
+  });
+
+  test("delete of a missing key is a harmless no-op", () => {
+    const clock = fakeClock();
+    const cache = new TtlCache<string>(1_000, 2, clock.now);
+    cache.set("a", "1");
+    cache.set("b", "2");
+    cache.delete("missing");
+    cache.set("c", "3");
+    expect(cache.get("a")).toBeUndefined();
+    expect(cache.get("b")).toBe("2");
+    expect(cache.get("c")).toBe("3");
+  });
+
+  test("a re-set key after delete is fresh again", () => {
+    const clock = fakeClock();
+    const cache = new TtlCache<string>(1_000, 10, clock.now);
+    cache.set("k", "old");
+    clock.advance(900);
+    cache.delete("k");
+    cache.set("k", "new");
+    clock.advance(900);
+    expect(cache.get("k")).toBe("new");
+  });
 });
