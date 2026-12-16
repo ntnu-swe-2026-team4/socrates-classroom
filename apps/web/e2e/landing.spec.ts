@@ -84,3 +84,26 @@ test("every locale keeps the guest trial copy on the landing end panel", async (
     await expect(page.getByText(uiTextIn(locale, "story_end_title"))).toBeVisible();
   }
 });
+
+test("landing app icon links and manifest resolve as real assets (#107)", async ({ page, request }) => {
+  await goto(page, "/");
+  const iconHrefs = await page
+    .locator("link[rel='icon']")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const manifestHref = await page.locator("link[rel='manifest']").getAttribute("href");
+  expect(iconHrefs).toEqual(["/favicon.ico", "/icons/app-icon.svg"]);
+  expect(manifestHref).toBe("/manifest.webmanifest");
+
+  for (const href of [...iconHrefs, manifestHref]) {
+    const response = await request.get(new URL(href ?? "", page.url()).toString());
+    expect(response.status(), `GET ${href}`).toBe(200);
+  }
+  const manifest = await (await request.get(new URL(manifestHref ?? "", page.url()).toString())).json();
+  expect(manifest.short_name).toBe("Enji");
+  expect(Array.isArray(manifest.icons)).toBe(true);
+  expect(manifest.icons.length).toBeGreaterThan(0);
+  for (const icon of manifest.icons) {
+    const response = await request.get(new URL(icon.src, page.url()).toString());
+    expect(response.status(), `GET ${icon.src}`).toBe(200);
+  }
+});
