@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import cfConfig from "../../cloudflare.config";
+import { aiBindingFor, default as cfConfig } from "../../cloudflare.config";
 
 const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
 
@@ -127,5 +127,23 @@ describe("cloudflare config shape", () => {
     expect(local.env.DB).toMatchObject({ name: "socrates", id: "722c35f0-eceb-4ce4-9fea-a265852d71ac" });
     expect(local.env.ENVIRONMENT).toMatchObject({ type: "text", value: "dev" });
     expect(local.env.LLM_PROVIDER).toMatchObject({ type: "text", value: "mock" });
+  });
+
+  it("omits the unsimulatable AI binding from offline local dev so pnpm dev and CI e2e need zero Cloudflare credentials (#745)", () => {
+    expect(cfConfig({ isPreview: false, mode: "development" }).worker.env.AI).toBeUndefined();
+  });
+
+  it("keeps the AI binding on every deployed mode and on remote-AI local dev", () => {
+    expect(cfConfig({ isPreview: false, mode: "production" }).worker.env.AI).toBeDefined();
+    expect(cfConfig({ isPreview: false, mode: "dev" }).worker.env.AI).toBeDefined();
+    expect(aiBindingFor(false, false)).toMatchObject({ type: "ai" });
+    expect(aiBindingFor(false, true)).toMatchObject({ type: "ai", dev: { remote: true } });
+  });
+
+  it("aiBindingFor is a pure offline-dev truth table", () => {
+    expect(aiBindingFor(true, false)).toBeNull();
+    expect(aiBindingFor(true, true)).toMatchObject({ type: "ai", dev: { remote: true } });
+    expect(aiBindingFor(false, false)).toMatchObject({ type: "ai" });
+    expect(aiBindingFor(false, true)).toMatchObject({ type: "ai", dev: { remote: true } });
   });
 });

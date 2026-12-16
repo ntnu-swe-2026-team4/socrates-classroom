@@ -20,6 +20,11 @@ const TARGETS = {
   },
 } as const;
 
+export function aiBindingFor(isLocalDev: boolean, remoteAi: boolean) {
+  if (isLocalDev && !remoteAi) return null;
+  return remoteAi ? bindings.ai({ dev: { remote: true } }) : bindings.ai({});
+}
+
 export default defineConfig(({ mode, isPreview }) => {
   const isLocalDev = mode === "development";
   const target = mode === "dev" ? TARGETS.dev : TARGETS.production;
@@ -37,6 +42,7 @@ export default defineConfig(({ mode, isPreview }) => {
   const text = (key: string, fallback: string) => bindings.text(local[key] ?? fallback);
   const googleClientId = local.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID ?? "";
   const facebookAppId = local.FACEBOOK_APP_ID ?? process.env.FACEBOOK_APP_ID ?? "";
+  const ai = aiBindingFor(isLocalDev, remoteAi);
 
   return {
     worker: {
@@ -54,7 +60,7 @@ export default defineConfig(({ mode, isPreview }) => {
         ASSETS: bindings.assets(),
         DB: bindings.d1({ name: target.d1Name, id: target.d1Id }),
         AVATARS: bindings.r2({ name: target.r2Name }),
-        ...(traceLocal ? {} : { AI: bindings.ai(remoteAi ? { dev: { remote: true } } : {}) }),
+        ...(ai ? { AI: ai } : {}),
         Chat: bindings.durableObject({ worker: target.workerName, exportName: "Chat" }),
         SoloChat: bindings.durableObject({ worker: target.workerName, exportName: "SoloChat" }),
         ClassroomEvents: bindings.durableObject({ worker: target.workerName, exportName: "ClassroomEvents" }),

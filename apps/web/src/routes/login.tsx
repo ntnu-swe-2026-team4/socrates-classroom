@@ -11,7 +11,7 @@ import { ApiError, login, signup, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { cn, Spinner, Truncate } from "@/components/ui";
-import { locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
@@ -325,7 +325,7 @@ function LoginPage() {
         <div className="relative flex flex-wrap items-center gap-3 max-lg:has-[[data-notice-center]]:pr-13">
           <Link
             to="/"
-            aria-label={t("brand_name")}
+            aria-label={`${t("app_mark")} ${t("brand_name")} · ${t("login_back_to_story")}`}
             title={t("login_back_to_story")}
             className={cn(BOX, "inline-flex h-10 items-center bg-comic-paper", FOCUS)}
           >
@@ -343,6 +343,7 @@ function LoginPage() {
                 key={code}
                 type="button"
                 lang={code}
+                aria-label={`${LANGS.find((lang) => lang.code === code)?.label} · ${LANG_SHORT[code]}`}
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(

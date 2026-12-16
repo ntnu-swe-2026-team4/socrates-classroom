@@ -5,7 +5,6 @@ import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gate
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { supportsTools } from "@socrates/gateway/tool-support";
 import { all, batchWithAdminAction, fail, newId, nowIso, one, uniqueViolationColumns } from "@socrates/lib";
-import { enforceIpLimitByHeader } from "@socrates/lib/http";
 import { patched } from "../patch";
 import { requireAdminOf, type AuthImplementer, type AuthPorts } from "./ports";
 
@@ -170,7 +169,6 @@ export function registerAdminKeys(implementer: AuthImplementer) {
   const teacherKeysSetDisabled = implementer.platform.teacherKeys.setDisabled.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-teacher-key-toggle", 30);
     const { userId, provider, disabled } = input;
     const target = await one<{ last4: string; disabled_by: string | null; disabled_at: string | null }>(
       ports.db,
@@ -311,7 +309,6 @@ export function registerAdminKeys(implementer: AuthImplementer) {
   const keysCreate = implementer.platform.keys.create.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
     const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-create-key", 30);
     if (!keyableProvider(input.provider)) fail(422, "byok_provider_invalid");
     const enc = await encryptKey(ports.llm, input.key);
     const id = newId("ak_");
@@ -386,7 +383,6 @@ export function registerAdminKeys(implementer: AuthImplementer) {
 
   const keysUpdate = implementer.platform.keys.update.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-update-key", 30);
     const actor = requireAdminOf(context);
     const target = await loadAdminKey(ports.db, input.id);
     if (!target) fail(404, "not_found");
@@ -539,7 +535,6 @@ export function registerAdminKeys(implementer: AuthImplementer) {
 
   const keysZdr = implementer.platform.keys.zdr.handler(async ({ input, context }): Promise<AdminKeyStatus> => {
     const ports = context.authPorts;
-    await enforceIpLimitByHeader(ports.rateLimiter, context.connectingIp, "admin-zdr-approve", 30);
     const actor = requireAdminOf(context);
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");

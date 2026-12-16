@@ -23,7 +23,6 @@ react-view-transitions/
     ├── implementation.md         # Step-by-step implementation workflow
     ├── patterns.md               # Real-world patterns and events API
     ├── troubleshooting.md        # Symptom-driven debugging
-    ├── nextjs.md                 # Next.js-specific patterns
     └── css-recipes.md            # Copy-paste CSS animations
 ```
 

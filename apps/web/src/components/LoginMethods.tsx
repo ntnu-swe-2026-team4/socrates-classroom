@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
 import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
 import { Button, Card, cn, ConfirmDialog, Field, Input, Truncate } from "@/components/ui";
@@ -18,10 +19,6 @@ const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
 export function providerLabel(t: Translate, provider: string): string {
   const known = OAUTH_PROVIDERS.find((entry) => entry === provider);
   return known === undefined ? provider : t(PROVIDER_LABELS[known]);
-}
-
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
 }
 
 export function LoginMethods() {
@@ -64,7 +61,7 @@ export function LoginMethods() {
     try {
       await action();
     } catch (caught) {
-      setError(errorText(caught, t("identity_err_generic")));
+      setError(apiErrorMessage(t, caught, "identity_err_generic"));
       if (caught instanceof ApiError && caught.code === "reauth_required") {
         await queryClient.invalidateQueries({ queryKey: identitiesOptions.queryKey });
       }
@@ -148,7 +145,7 @@ export function LoginMethods() {
         <p className="text-[13px] text-ink-faint">{t("identity_loading")}</p>
       ) : identities.isError ? (
         <p role="alert" className="text-[13px] text-flag">
-          {errorText(identities.error, t("identity_err_generic"))}
+          {apiErrorMessage(t, identities.error, "identity_err_generic")}
         </p>
       ) : (
         <>

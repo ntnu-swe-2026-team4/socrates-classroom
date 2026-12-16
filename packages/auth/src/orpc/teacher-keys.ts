@@ -212,7 +212,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
     );
     const last = await one<{ n: number }>(
       ports.db,
-      "SELECT COALESCE(MAX(sort_order), -1) AS n FROM teacher_keys WHERE user_id = $uid AND provider_id != $pid",
+      "SELECT COALESCE(MAX(sort_order), -1) AS n FROM teacher_keys WHERE user_id = $uid AND provider_id IS NOT $pid",
       { uid: user.id, pid: input.provider },
     );
     const order = existing?.sort_order ?? (last?.n ?? -1) + 1;

@@ -278,7 +278,7 @@ test("non-admins do not see the manage-site link", () => {
 test("the account button opens the compact sheet with settings and sign out, no language switcher", async () => {
   const client = mountShell();
   try {
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Teacher" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
@@ -325,7 +325,7 @@ test("a logged-out user on an inner route sees the login link instead of the ava
   const client = mountShell(null, "/report/activity-1");
   try {
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Teacher" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Notifications" })).toBeNull();
   } finally {
     client.clear();
