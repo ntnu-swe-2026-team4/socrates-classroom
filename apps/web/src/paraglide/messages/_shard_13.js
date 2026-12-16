@@ -108,6 +108,66 @@ export { live_load_failed as "live_load_failed" };
 const live_loading = /** @type {__ParaglideOptionalMessage<Live_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_loading", () => /** @type {LocalizedString} */ (`正在載入學生名單…`), () => /** @type {LocalizedString} */ (`Loading the student roster…`), () => /** @type {LocalizedString} */ (`Cargando la lista de estudiantes…`), () => /** @type {LocalizedString} */ (`学生名簿を読み込み中…`)));
 export { live_loading as "live_loading" };
 
+/** @typedef {{}} Live_Mode_ChallengingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Challenging" |
+**/
+const live_mode_challenging = /** @type {__ParaglideOptionalMessage<Live_Mode_ChallengingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_challenging", () => /** @type {LocalizedString} */ (`懷疑`), () => /** @type {LocalizedString} */ (`Challenging`), () => /** @type {LocalizedString} */ (`Cuestionar`), () => /** @type {LocalizedString} */ (`疑問視`)));
+export { live_mode_challenging as "live_mode_challenging" };
+
+/** @typedef {{}} Live_Mode_ConfirmingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Confirming" |
+**/
+const live_mode_confirming = /** @type {__ParaglideOptionalMessage<Live_Mode_ConfirmingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_confirming", () => /** @type {LocalizedString} */ (`確認`), () => /** @type {LocalizedString} */ (`Confirming`), () => /** @type {LocalizedString} */ (`Confirmar`), () => /** @type {LocalizedString} */ (`確認`)));
+export { live_mode_confirming as "live_mode_confirming" };
+
+/** @typedef {{}} Live_Mode_LookupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Lookup" |
+**/
+const live_mode_lookup = /** @type {__ParaglideOptionalMessage<Live_Mode_LookupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_lookup", () => /** @type {LocalizedString} */ (`查證`), () => /** @type {LocalizedString} */ (`Lookup`), () => /** @type {LocalizedString} */ (`Verificar`), () => /** @type {LocalizedString} */ (`検証`)));
+export { live_mode_lookup as "live_mode_lookup" };
+
+/** @typedef {{}} Live_Mode_ProbingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Probing" |
+**/
+const live_mode_probing = /** @type {__ParaglideOptionalMessage<Live_Mode_ProbingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_probing", () => /** @type {LocalizedString} */ (`追問`), () => /** @type {LocalizedString} */ (`Probing`), () => /** @type {LocalizedString} */ (`Sondear`), () => /** @type {LocalizedString} */ (`問い返し`)));
+export { live_mode_probing as "live_mode_probing" };
+
+/** @typedef {{}} Live_Mode_SummarizingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Summarizing" |
+**/
+const live_mode_summarizing = /** @type {__ParaglideOptionalMessage<Live_Mode_SummarizingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_summarizing", () => /** @type {LocalizedString} */ (`總結`), () => /** @type {LocalizedString} */ (`Summarizing`), () => /** @type {LocalizedString} */ (`Resumir`), () => /** @type {LocalizedString} */ (`要約`)));
+export { live_mode_summarizing as "live_mode_summarizing" };
+
+/** @typedef {{}} Live_Mode_ThinkingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Thinking" |
+**/
+const live_mode_thinking = /** @type {__ParaglideOptionalMessage<Live_Mode_ThinkingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_mode_thinking", () => /** @type {LocalizedString} */ (`陪想`), () => /** @type {LocalizedString} */ (`Thinking`), () => /** @type {LocalizedString} */ (`Pensar`), () => /** @type {LocalizedString} */ (`一緒に考える`)));
+export { live_mode_thinking as "live_mode_thinking" };
+
 /** @typedef {{ n: NonNullable<unknown> }} Live_New_FlagsInputs */
 
 /**
@@ -467,63 +527,3 @@ export { live_status_idle as "live_status_idle" };
 **/
 const live_status_proposed = /** @type {__ParaglideOptionalMessage<Live_Status_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_proposed", () => /** @type {LocalizedString} */ (`已提議結束`), () => /** @type {LocalizedString} */ (`Proposed to end`), () => /** @type {LocalizedString} */ (`Fin propuesto`), () => /** @type {LocalizedString} */ (`終了の提案あり`)));
 export { live_status_proposed as "live_status_proposed" };
-
-/** @typedef {{}} Live_Status_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not started" |
-**/
-const live_status_silent = /** @type {__ParaglideOptionalMessage<Live_Status_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_silent", () => /** @type {LocalizedString} */ (`還沒開口`), () => /** @type {LocalizedString} */ (`Not started`), () => /** @type {LocalizedString} */ (`Sin empezar`), () => /** @type {LocalizedString} */ (`未発言`)));
-export { live_status_silent as "live_status_silent" };
-
-/** @typedef {{}} Live_Status_UnknownInputs */
-
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-**/
-const live_status_unknown = /** @type {__ParaglideOptionalMessage<Live_Status_UnknownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_unknown", () => /** @type {LocalizedString} */ (`同步中`), () => /** @type {LocalizedString} */ (`Syncing`), () => /** @type {LocalizedString} */ (`Sincronizando`), () => /** @type {LocalizedString} */ (`同期中`)));
-export { live_status_unknown as "live_status_unknown" };
-
-/** @typedef {{}} Live_Test_BadgeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test mode" |
-**/
-const live_test_badge = /** @type {__ParaglideOptionalMessage<Live_Test_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_test_badge", () => /** @type {LocalizedString} */ (`測試模式`), () => /** @type {LocalizedString} */ (`Test mode`), () => /** @type {LocalizedString} */ (`Modo de prueba`), () => /** @type {LocalizedString} */ (`テストモード`)));
-export { live_test_badge as "live_test_badge" };
-
-/** @typedef {{}} Live_Test_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
-**/
-const live_test_body = /** @type {__ParaglideOptionalMessage<Live_Test_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_test_body", () => /** @type {LocalizedString} */ (`只有你看得到這個活動。每一條測試對話都是獨立、互不干擾的完整對話；結束活動時照常產生報告。`), () => /** @type {LocalizedString} */ (`Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report.`), () => /** @type {LocalizedString} */ (`Solo tú puedes ver esta actividad. Cada diálogo de prueba es una conversación completa e independiente; al finalizar la actividad se genera el informe igual que siempre.`), () => /** @type {LocalizedString} */ (`このアクティビティはあなたにしか見えません。各テスト対話は独立した完全な会話です。終了時は通常どおりレポートが生成されます。`)));
-export { live_test_body as "live_test_body" };
-
-/** @typedef {{}} Live_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Live dashboard" |
-**/
-const live_title = /** @type {__ParaglideOptionalMessage<Live_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_title", () => /** @type {LocalizedString} */ (`即時面板`), () => /** @type {LocalizedString} */ (`Live dashboard`), () => /** @type {LocalizedString} */ (`Panel en vivo`), () => /** @type {LocalizedString} */ (`ライブパネル`)));
-export { live_title as "live_title" };
-
-/** @typedef {{}} Live_Tone_ConfusedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confused" |
-**/
-const live_tone_confused = /** @type {__ParaglideOptionalMessage<Live_Tone_ConfusedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_confused", () => /** @type {LocalizedString} */ (`困惑`), () => /** @type {LocalizedString} */ (`Confused`), () => /** @type {LocalizedString} */ (`Confundido`), () => /** @type {LocalizedString} */ (`困惑`)));
-export { live_tone_confused as "live_tone_confused" };

@@ -48,6 +48,96 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close" |
+**/
+const settings_keys_close = /** @type {__ParaglideOptionalMessage<Settings_Keys_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_close", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Close`), () => /** @type {LocalizedString} */ (`Cerrar`), () => /** @type {LocalizedString} */ (`閉じる`)));
+export { settings_keys_close as "settings_keys_close" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_ConcurrencyInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} at once" |
+**/
+const settings_keys_concurrency = /** @type {__ParaglideMessage<Settings_Keys_ConcurrencyInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_concurrency", i => /** @type {LocalizedString} */ (`同時 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} at once`), i => /** @type {LocalizedString} */ (`${i?.n} a la vez`), i => /** @type {LocalizedString} */ (`同時 ${i?.n}`)));
+export { settings_keys_concurrency as "settings_keys_concurrency" };
+
+/** @typedef {{}} Settings_Keys_Concurrency_DefaultInputs */
+
+/**
+* | output |
+* | --- |
+* | "Follow default" |
+**/
+const settings_keys_concurrency_default = /** @type {__ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_concurrency_default", () => /** @type {LocalizedString} */ (`跟隨預設`), () => /** @type {LocalizedString} */ (`Follow default`), () => /** @type {LocalizedString} */ (`Seguir el valor por defecto`), () => /** @type {LocalizedString} */ (`デフォルトに従う`)));
+export { settings_keys_concurrency_default as "settings_keys_concurrency_default" };
+
+/** @typedef {{}} Settings_Keys_Concurrency_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save concurrency limit" |
+**/
+const settings_keys_concurrency_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_concurrency_save", () => /** @type {LocalizedString} */ (`儲存併發上限`), () => /** @type {LocalizedString} */ (`Save concurrency limit`), () => /** @type {LocalizedString} */ (`Guardar límite de concurrencia`), () => /** @type {LocalizedString} */ (`同時実行上限を保存`)));
+export { settings_keys_concurrency_save as "settings_keys_concurrency_save" };
+
+/** @typedef {{}} Settings_Keys_Confirm_Delete_Provider_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
+**/
+const settings_keys_confirm_delete_provider_message = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_delete_provider_message", () => /** @type {LocalizedString} */ (`將刪除這把 key 與其全部模型腳位——排序與併發設定一併消失，key 需重貼。`), () => /** @type {LocalizedString} */ (`This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again.`), () => /** @type {LocalizedString} */ (`Se eliminan la clave y todas sus patas de modelo — su orden y su simultaneidad desaparecen con ellas, y la clave hay que pegarla de nuevo.`), () => /** @type {LocalizedString} */ (`このキーと、その上のすべてのモデルエントリーを削除します——順序と同時実行の設定も失われ、キーは再入力が必要です。`)));
+export { settings_keys_confirm_delete_provider_message as "settings_keys_confirm_delete_provider_message" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Confirm_Delete_Provider_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove {name}?" |
+**/
+const settings_keys_confirm_delete_provider_title = /** @type {__ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_confirm_delete_provider_title", i => /** @type {LocalizedString} */ (`移除 ${i?.name}？`), i => /** @type {LocalizedString} */ (`Remove ${i?.name}?`), i => /** @type {LocalizedString} */ (`¿Quitar ${i?.name}?`), i => /** @type {LocalizedString} */ (`${i?.name} を削除しますか？`)));
+export { settings_keys_confirm_delete_provider_title as "settings_keys_confirm_delete_provider_title" };
+
+/** @typedef {{}} Settings_Keys_Confirm_RemoveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove" |
+**/
+const settings_keys_confirm_remove = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_remove", () => /** @type {LocalizedString} */ (`移除`), () => /** @type {LocalizedString} */ (`Remove`), () => /** @type {LocalizedString} */ (`Quitar`), () => /** @type {LocalizedString} */ (`削除`)));
+export { settings_keys_confirm_remove as "settings_keys_confirm_remove" };
+
+/** @typedef {{}} Settings_Keys_Confirm_Remove_Model_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "This model entry is removed from your chain; you can add it back later." |
+**/
+const settings_keys_confirm_remove_model_message = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_remove_model_message", () => /** @type {LocalizedString} */ (`此模型腳位將從老師鏈中移除；之後可重新加入。`), () => /** @type {LocalizedString} */ (`This model entry is removed from your chain; you can add it back later.`), () => /** @type {LocalizedString} */ (`Esta pata de modelo se quita de tu cadena; puedes volver a añadirla más tarde.`), () => /** @type {LocalizedString} */ (`このモデルエントリーはあなたのチェーンから削除されます。後で再追加できます。`)));
+export { settings_keys_confirm_remove_model_message as "settings_keys_confirm_remove_model_message" };
+
+/** @typedef {{ model: NonNullable<unknown> }} Settings_Keys_Confirm_Remove_Model_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove model {model}?" |
+**/
+const settings_keys_confirm_remove_model_title = /** @type {__ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_confirm_remove_model_title", i => /** @type {LocalizedString} */ (`移除模型 ${i?.model}？`), i => /** @type {LocalizedString} */ (`Remove model ${i?.model}?`), i => /** @type {LocalizedString} */ (`¿Quitar el modelo ${i?.model}?`), i => /** @type {LocalizedString} */ (`モデル ${i?.model} を削除しますか？`)));
+export { settings_keys_confirm_remove_model_title as "settings_keys_confirm_remove_model_title" };
+
 /** @typedef {{}} Settings_Keys_DeleteInputs */
 
 /**
@@ -437,93 +527,3 @@ export { settings_keys_replace as "settings_keys_replace" };
 **/
 const settings_keys_replace_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_replace_key", () => /** @type {LocalizedString} */ (`更換 key`), () => /** @type {LocalizedString} */ (`Replace key`), () => /** @type {LocalizedString} */ (`Reemplazar clave`), () => /** @type {LocalizedString} */ (`キーを変更`)));
 export { settings_keys_replace_key as "settings_keys_replace_key" };
-
-/** @typedef {{}} Settings_Keys_ResponsibilityInputs */
-
-/**
-* | output |
-* | --- |
-* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
-**/
-const settings_keys_responsibility = /** @type {__ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_responsibility", () => /** @type {LocalizedString} */ (`你選擇的 provider 之資料處理慣例（留存、訓練用途）由你自行確認並承擔；平台僅保證自身鏈路的零資料留存。`), () => /** @type {LocalizedString} */ (`You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own chain.`), () => /** @type {LocalizedString} */ (`Tú eres responsable de las prácticas de datos (retención, uso en entrenamiento) de los proveedores que elijas; la plataforma solo garantiza cero retención en su propia cadena.`), () => /** @type {LocalizedString} */ (`選択したプロバイダーのデータ取り扱い（保持、学習利用）はご自身で確認のうえ判断してください。プラットフォームがゼロデータ保持を保証するのは自社チェーンのみです。`)));
-export { settings_keys_responsibility as "settings_keys_responsibility" };
-
-/** @typedef {{ last4: NonNullable<unknown>, model: NonNullable<unknown> }} Settings_Keys_ReuseInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reuse •••• {last4} ({model})" |
-**/
-const settings_keys_reuse = /** @type {__ParaglideMessage<Settings_Keys_ReuseInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_reuse", i => /** @type {LocalizedString} */ (`沿用 •••• ${i?.last4}（${i?.model}）`), i => /** @type {LocalizedString} */ (`Reuse •••• ${i?.last4} (${i?.model})`), i => /** @type {LocalizedString} */ (`Reutilizar •••• ${i?.last4} (${i?.model})`), i => /** @type {LocalizedString} */ (`•••• ${i?.last4}（${i?.model}）を再利用`)));
-export { settings_keys_reuse as "settings_keys_reuse" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_RpmInputs */
-
-/**
-* | output |
-* | --- |
-* | "RPM {n}" |
-**/
-const settings_keys_rpm = /** @type {__ParaglideMessage<Settings_Keys_RpmInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_rpm", i => /** @type {LocalizedString} */ (`RPM ${i?.n}`), i => /** @type {LocalizedString} */ (`RPM ${i?.n}`), i => /** @type {LocalizedString} */ (`RPM ${i?.n}`), i => /** @type {LocalizedString} */ (`RPM ${i?.n}`)));
-export { settings_keys_rpm as "settings_keys_rpm" };
-
-/** @typedef {{}} Settings_Keys_Rpm_EditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Requests per minute cap (RPM)" |
-**/
-const settings_keys_rpm_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Rpm_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_rpm_edit", () => /** @type {LocalizedString} */ (`每分鐘請求上限（RPM）`), () => /** @type {LocalizedString} */ (`Requests per minute cap (RPM)`), () => /** @type {LocalizedString} */ (`Límite de solicitudes por minuto (RPM)`), () => /** @type {LocalizedString} */ (`1分間のリクエスト上限（RPM）`)));
-export { settings_keys_rpm_edit as "settings_keys_rpm_edit" };
-
-/** @typedef {{}} Settings_Keys_Rpm_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to 10000, or leave it empty" |
-**/
-const settings_keys_rpm_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Rpm_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_rpm_invalid", () => /** @type {LocalizedString} */ (`需為 1–10000 的整數，或留空`), () => /** @type {LocalizedString} */ (`Enter a whole number from 1 to 10000, or leave it empty`), () => /** @type {LocalizedString} */ (`Un número entero del 1 al 10000, o déjalo vacío`), () => /** @type {LocalizedString} */ (`1〜10000 の整数を入力するか、空欄にしてください`)));
-export { settings_keys_rpm_invalid as "settings_keys_rpm_invalid" };
-
-/** @typedef {{}} Settings_Keys_Rpm_NoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "No RPM cap" |
-**/
-const settings_keys_rpm_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Rpm_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_rpm_none", () => /** @type {LocalizedString} */ (`不限 RPM`), () => /** @type {LocalizedString} */ (`No RPM cap`), () => /** @type {LocalizedString} */ (`Sin límite de RPM`), () => /** @type {LocalizedString} */ (`RPM 上限なし`)));
-export { settings_keys_rpm_none as "settings_keys_rpm_none" };
-
-/** @typedef {{}} Settings_Keys_Rpm_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save the RPM cap" |
-**/
-const settings_keys_rpm_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Rpm_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_rpm_save", () => /** @type {LocalizedString} */ (`儲存 RPM 上限`), () => /** @type {LocalizedString} */ (`Save the RPM cap`), () => /** @type {LocalizedString} */ (`Guardar el límite de RPM`), () => /** @type {LocalizedString} */ (`RPM 上限を保存`)));
-export { settings_keys_rpm_save as "settings_keys_rpm_save" };
-
-/** @typedef {{}} Settings_Keys_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save key" |
-**/
-const settings_keys_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_save", () => /** @type {LocalizedString} */ (`儲存金鑰`), () => /** @type {LocalizedString} */ (`Save key`), () => /** @type {LocalizedString} */ (`Guardar clave`), () => /** @type {LocalizedString} */ (`キーを保存`)));
-export { settings_keys_save as "settings_keys_save" };
-
-/** @typedef {{}} Settings_Keys_SavingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Saving…" |
-**/
-const settings_keys_saving = /** @type {__ParaglideOptionalMessage<Settings_Keys_SavingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_saving", () => /** @type {LocalizedString} */ (`儲存中…`), () => /** @type {LocalizedString} */ (`Saving…`), () => /** @type {LocalizedString} */ (`Guardando…`), () => /** @type {LocalizedString} */ (`保存中…`)));
-export { settings_keys_saving as "settings_keys_saving" };

@@ -48,6 +48,96 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Topic_Edit_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not save the topic. Try again." |
+**/
+const topic_edit_failed = /** @type {__ParaglideOptionalMessage<Topic_Edit_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_failed", () => /** @type {LocalizedString} */ (`儲存失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Could not save the topic. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar el tema. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存に失敗しました。もう一度お試しください。`)));
+export { topic_edit_failed as "topic_edit_failed" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Topic_Edit_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit topic \"{title}\"" |
+**/
+const topic_edit_label = /** @type {__ParaglideMessage<Topic_Edit_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_label", i => /** @type {LocalizedString} */ (`編輯題目「${i?.title}」`), i => /** @type {LocalizedString} */ (`Edit topic "${i?.title}"`), i => /** @type {LocalizedString} */ (`Editar tema "${i?.title}"`), i => /** @type {LocalizedString} */ (`トピックを編集：${i?.title}`)));
+export { topic_edit_label as "topic_edit_label" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Topic_Edit_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Prompt {number}" |
+**/
+const topic_edit_prompt = /** @type {__ParaglideMessage<Topic_Edit_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_prompt", i => /** @type {LocalizedString} */ (`引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問い ${i?.number}`)));
+export { topic_edit_prompt as "topic_edit_prompt" };
+
+/** @typedef {{}} Topic_Edit_PromptsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Discussion prompts (optional)" |
+**/
+const topic_edit_prompts = /** @type {__ParaglideOptionalMessage<Topic_Edit_PromptsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_prompts", () => /** @type {LocalizedString} */ (`引導問題（選填）`), () => /** @type {LocalizedString} */ (`Discussion prompts (optional)`), () => /** @type {LocalizedString} */ (`Preguntas de debate (opcional)`), () => /** @type {LocalizedString} */ (`議論の問い（任意）`)));
+export { topic_edit_prompts as "topic_edit_prompts" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Topic_Edit_Remove_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove prompt {number}" |
+**/
+const topic_edit_remove_prompt = /** @type {__ParaglideMessage<Topic_Edit_Remove_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_remove_prompt", i => /** @type {LocalizedString} */ (`移除引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Remove prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Quitar pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問い ${i?.number} を削除`)));
+export { topic_edit_remove_prompt as "topic_edit_remove_prompt" };
+
+/** @typedef {{}} Topic_Edit_Same_LanguageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Same as the topic language" |
+**/
+const topic_edit_same_language = /** @type {__ParaglideOptionalMessage<Topic_Edit_Same_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_same_language", () => /** @type {LocalizedString} */ (`與題目語言相同`), () => /** @type {LocalizedString} */ (`Same as the topic language`), () => /** @type {LocalizedString} */ (`Igual que el idioma del tema`), () => /** @type {LocalizedString} */ (`トピックと同じ言語`)));
+export { topic_edit_same_language as "topic_edit_same_language" };
+
+/** @typedef {{}} Topic_Edit_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save topic" |
+**/
+const topic_edit_save = /** @type {__ParaglideOptionalMessage<Topic_Edit_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_save", () => /** @type {LocalizedString} */ (`儲存題目`), () => /** @type {LocalizedString} */ (`Save topic`), () => /** @type {LocalizedString} */ (`Guardar tema`), () => /** @type {LocalizedString} */ (`トピックを保存`)));
+export { topic_edit_save as "topic_edit_save" };
+
+/** @typedef {{}} Topic_Edit_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic saved." |
+**/
+const topic_edit_saved = /** @type {__ParaglideOptionalMessage<Topic_Edit_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_saved", () => /** @type {LocalizedString} */ (`已儲存題目。`), () => /** @type {LocalizedString} */ (`Topic saved.`), () => /** @type {LocalizedString} */ (`Tema guardado.`), () => /** @type {LocalizedString} */ (`トピックを保存しました。`)));
+export { topic_edit_saved as "topic_edit_saved" };
+
+/** @typedef {{}} Topic_Edit_SummaryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Summary (optional)" |
+**/
+const topic_edit_summary = /** @type {__ParaglideOptionalMessage<Topic_Edit_SummaryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_summary", () => /** @type {LocalizedString} */ (`摘要（選填）`), () => /** @type {LocalizedString} */ (`Summary (optional)`), () => /** @type {LocalizedString} */ (`Resumen (opcional)`), () => /** @type {LocalizedString} */ (`概要（任意）`)));
+export { topic_edit_summary as "topic_edit_summary" };
+
 /** @typedef {{}} Topic_Edit_TitleInputs */
 
 /**
@@ -437,93 +527,3 @@ export { usage_dimension_provider as "usage_dimension_provider" };
 **/
 const usage_email_off = /** @type {__ParaglideOptionalMessage<Usage_Email_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_email_off", () => /** @type {LocalizedString} */ (`Email 寄送尚未啟用，警示目前只顯示在這裡和管理後台。`), () => /** @type {LocalizedString} */ (`Email delivery is not switched on yet, so alerts only show here and in the admin console for now.`), () => /** @type {LocalizedString} */ (`El envío de correo aún no está activado; por ahora los avisos solo se muestran aquí y en el panel de administración.`), () => /** @type {LocalizedString} */ (`メール送信はまだ有効になっていないため、アラートは当面ここと管理コンソールにのみ表示されます。`)));
 export { usage_email_off as "usage_email_off" };
-
-/** @typedef {{}} Usage_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No usage in this range yet." |
-**/
-const usage_empty = /** @type {__ParaglideOptionalMessage<Usage_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_empty", () => /** @type {LocalizedString} */ (`此區間尚無用量。`), () => /** @type {LocalizedString} */ (`No usage in this range yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso en este rango.`), () => /** @type {LocalizedString} */ (`この期間の使用量はまだありません。`)));
-export { usage_empty as "usage_empty" };
-
-/** @typedef {{}} Usage_ErrorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Couldn't load usage data." |
-**/
-const usage_error = /** @type {__ParaglideOptionalMessage<Usage_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_error", () => /** @type {LocalizedString} */ (`用量資料載入失敗。`), () => /** @type {LocalizedString} */ (`Couldn't load usage data.`), () => /** @type {LocalizedString} */ (`No se pudieron cargar los datos de uso.`), () => /** @type {LocalizedString} */ (`使用量データを読み込めませんでした。`)));
-export { usage_error as "usage_error" };
-
-/** @typedef {{}} Usage_Load_MoreInputs */
-
-/**
-* | output |
-* | --- |
-* | "Load more" |
-**/
-const usage_load_more = /** @type {__ParaglideOptionalMessage<Usage_Load_MoreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_load_more", () => /** @type {LocalizedString} */ (`載入更多`), () => /** @type {LocalizedString} */ (`Load more`), () => /** @type {LocalizedString} */ (`Cargar más`), () => /** @type {LocalizedString} */ (`さらに読み込む`)));
-export { usage_load_more as "usage_load_more" };
-
-/** @typedef {{}} Usage_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-**/
-const usage_loading = /** @type {__ParaglideOptionalMessage<Usage_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_loading", () => /** @type {LocalizedString} */ (`載入中⋯`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
-export { usage_loading as "usage_loading" };
-
-/** @typedef {{}} Usage_Metric_CostInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cost (USD)" |
-**/
-const usage_metric_cost = /** @type {__ParaglideOptionalMessage<Usage_Metric_CostInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_cost", () => /** @type {LocalizedString} */ (`花費（USD）`), () => /** @type {LocalizedString} */ (`Cost (USD)`), () => /** @type {LocalizedString} */ (`Costo (USD)`), () => /** @type {LocalizedString} */ (`費用（USD）`)));
-export { usage_metric_cost as "usage_metric_cost" };
-
-/** @typedef {{}} Usage_Metric_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Metric" |
-**/
-const usage_metric_label = /** @type {__ParaglideOptionalMessage<Usage_Metric_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_label", () => /** @type {LocalizedString} */ (`指標`), () => /** @type {LocalizedString} */ (`Metric`), () => /** @type {LocalizedString} */ (`Métrica`), () => /** @type {LocalizedString} */ (`指標`)));
-export { usage_metric_label as "usage_metric_label" };
-
-/** @typedef {{}} Usage_Metric_RequestsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Requests" |
-**/
-const usage_metric_requests = /** @type {__ParaglideOptionalMessage<Usage_Metric_RequestsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_requests", () => /** @type {LocalizedString} */ (`請求數`), () => /** @type {LocalizedString} */ (`Requests`), () => /** @type {LocalizedString} */ (`Solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト数`)));
-export { usage_metric_requests as "usage_metric_requests" };
-
-/** @typedef {{}} Usage_Metric_TokensInputs */
-
-/**
-* | output |
-* | --- |
-* | "Tokens" |
-**/
-const usage_metric_tokens = /** @type {__ParaglideOptionalMessage<Usage_Metric_TokensInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens", () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`トークン数`)));
-export { usage_metric_tokens as "usage_metric_tokens" };
-
-/** @typedef {{}} Usage_Metric_Tokens_InInputs */
-
-/**
-* | output |
-* | --- |
-* | "Input tokens" |
-**/
-const usage_metric_tokens_in = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_in", () => /** @type {LocalizedString} */ (`輸入 tokens`), () => /** @type {LocalizedString} */ (`Input tokens`), () => /** @type {LocalizedString} */ (`Tokens de entrada`), () => /** @type {LocalizedString} */ (`入力トークン`)));
-export { usage_metric_tokens_in as "usage_metric_tokens_in" };

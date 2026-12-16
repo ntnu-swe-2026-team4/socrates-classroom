@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Not started" |
+*
+*/
+export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "Syncing" |
+*
+*/
+export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
+/**
+* | output |
+* | --- |
+* | "Test mode" |
+*
+*/
+export const live_test_badge: __ParaglideOptionalMessage<Live_Test_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
+*
+*/
+export const live_test_body: __ParaglideOptionalMessage<Live_Test_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Live dashboard" |
+*
+*/
+export const live_title: __ParaglideOptionalMessage<Live_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Confused" |
+*
+*/
+export const live_tone_confused: __ParaglideOptionalMessage<Live_Tone_ConfusedInputs>;
+/**
+* | output |
+* | --- |
 * | "Dismissive" |
 *
 */
@@ -48,6 +90,27 @@ export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
 *
 */
 export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs>;
+/**
+* | output |
+* | --- |
+* | "Every student is an essence orb resting in the cell of the last Socratic mode the teacher declared; the centre holds the class total." |
+*
+*/
+export const live_wall_hint: __ParaglideOptionalMessage<Live_Wall_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Wall of Socratic modes" |
+*
+*/
+export const live_wall_title: __ParaglideOptionalMessage<Live_Wall_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Undeclared" |
+*
+*/
+export const live_wall_undeclared: __ParaglideOptionalMessage<Live_Wall_UndeclaredInputs>;
 /**
 * | output |
 * | --- |
@@ -272,70 +335,13 @@ export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
 *
 */
 export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign out and switch account" |
-*
-*/
-export const login_switch_account: __ParaglideOptionalMessage<Login_Switch_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "I already have an account" |
-*
-*/
-export const login_switch_to_login: __ParaglideOptionalMessage<Login_Switch_To_LoginInputs>;
-/**
-* | output |
-* | --- |
-* | "I don't have an account" |
-*
-*/
-export const login_switch_to_register: __ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in" |
-*
-*/
-export const login_title: __ParaglideOptionalMessage<Login_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
-*
-*/
-export const logout_guest_body: __ParaglideOptionalMessage<Logout_Guest_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign out anyway" |
-*
-*/
-export const logout_guest_confirm: __ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign out of this guest account?" |
-*
-*/
-export const logout_guest_title: __ParaglideOptionalMessage<Logout_Guest_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Toggle sidebar" |
-*
-*/
-export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity" |
-*
-*/
-export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Status_SilentInputs = {};
+export type Live_Status_UnknownInputs = {};
+export type Live_Test_BadgeInputs = {};
+export type Live_Test_BodyInputs = {};
+export type Live_TitleInputs = {};
+export type Live_Tone_ConfusedInputs = {};
 export type Live_Tone_DismissiveInputs = {};
 export type Live_Tone_EngagedInputs = {};
 export type Live_Tone_NeutralInputs = {};
@@ -343,6 +349,9 @@ export type Live_Tone_NoneInputs = {};
 export type Live_UnavailableInputs = {};
 export type Live_UpdatedInputs = { time: NonNullable<unknown> };
 export type Live_View_ReportInputs = {};
+export type Live_Wall_HintInputs = {};
+export type Live_Wall_TitleInputs = {};
+export type Live_Wall_UndeclaredInputs = {};
 export type Login_Back_To_StoryInputs = {};
 export type Login_Code_GoInputs = {};
 export type Login_Code_PlaceholderInputs = {};
@@ -375,12 +384,3 @@ export type Login_Notice_MegaphoneInputs = {};
 export type Login_OrInputs = {};
 export type Login_PasswordInputs = {};
 export type Login_Provider_OffInputs = {};
-export type Login_Switch_AccountInputs = {};
-export type Login_Switch_To_LoginInputs = {};
-export type Login_Switch_To_RegisterInputs = {};
-export type Login_TitleInputs = {};
-export type Logout_Guest_BodyInputs = {};
-export type Logout_Guest_ConfirmInputs = {};
-export type Logout_Guest_TitleInputs = {};
-export type Menu_OpenInputs = {};
-export type Nav_ActivityInputs = {};

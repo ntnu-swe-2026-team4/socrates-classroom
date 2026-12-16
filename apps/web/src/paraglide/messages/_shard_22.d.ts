@@ -2,6 +2,69 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "e.g. Primary chain" |
+*
+*/
+export const settings_routing_group_name_placeholder: __ParaglideOptionalMessage<Settings_Routing_Group_Name_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Model" |
+*
+*/
+export const settings_routing_member_model: __ParaglideOptionalMessage<Settings_Routing_Member_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider" |
+*
+*/
+export const settings_routing_member_provider: __ParaglideOptionalMessage<Settings_Routing_Member_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "No members yet." |
+*
+*/
+export const settings_routing_no_members: __ParaglideOptionalMessage<Settings_Routing_No_MembersInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a key and its models on the API keys page first, then add the slots to a group." |
+*
+*/
+export const settings_routing_no_models: __ParaglideOptionalMessage<Settings_Routing_No_ModelsInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove member" |
+*
+*/
+export const settings_routing_remove_member: __ParaglideOptionalMessage<Settings_Routing_Remove_MemberInputs>;
+/**
+* | output |
+* | --- |
+* | "Rename group" |
+*
+*/
+export const settings_routing_rename: __ParaglideOptionalMessage<Settings_Routing_RenameInputs>;
+/**
+* | output |
+* | --- |
+* | "Save" |
+*
+*/
+export const settings_routing_save: __ParaglideOptionalMessage<Settings_Routing_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "order: try in sequence" |
+*
+*/
+export const settings_routing_strategy_order: __ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>;
+/**
+* | output |
+* | --- |
 * | "Routing groups" |
 *
 */
@@ -272,70 +335,16 @@ export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
 *
 */
 export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
-/**
-* | output |
-* | --- |
-* | "Left end" |
-*
-*/
-export const setup_axis_left: __ParaglideOptionalMessage<Setup_Axis_LeftInputs>;
-/**
-* | output |
-* | --- |
-* | "What this axis asks" |
-*
-*/
-export const setup_axis_name: __ParaglideOptionalMessage<Setup_Axis_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove this axis" |
-*
-*/
-export const setup_axis_remove: __ParaglideOptionalMessage<Setup_Axis_RemoveInputs>;
-/**
-* | output |
-* | --- |
-* | "Right end" |
-*
-*/
-export const setup_axis_right: __ParaglideOptionalMessage<Setup_Axis_RightInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom name" |
-*
-*/
-export const setup_class_label: __ParaglideOptionalMessage<Setup_Class_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "e.g. Civics · Week 4" |
-*
-*/
-export const setup_class_placeholder: __ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Copied" |
-*
-*/
-export const setup_copied: __ParaglideOptionalMessage<Setup_CopiedInputs>;
-/**
-* | output |
-* | --- |
-* | "Copy link" |
-*
-*/
-export const setup_copy: __ParaglideOptionalMessage<Setup_CopyInputs>;
-/**
-* | output |
-* | --- |
-* | "Create classroom" |
-*
-*/
-export const setup_create: __ParaglideOptionalMessage<Setup_CreateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_Group_Name_PlaceholderInputs = {};
+export type Settings_Routing_Member_ModelInputs = {};
+export type Settings_Routing_Member_ProviderInputs = {};
+export type Settings_Routing_No_MembersInputs = {};
+export type Settings_Routing_No_ModelsInputs = {};
+export type Settings_Routing_Remove_MemberInputs = {};
+export type Settings_Routing_RenameInputs = {};
+export type Settings_Routing_SaveInputs = {};
+export type Settings_Routing_Strategy_OrderInputs = {};
 export type Settings_Routing_TitleInputs = {};
 export type Settings_SoundInputs = {};
 export type Settings_Sound_HintInputs = {};
@@ -375,12 +384,3 @@ export type Setup_Axes_NeededInputs = {};
 export type Setup_Axes_Policy_ChangedInputs = {};
 export type Setup_Axis_AddInputs = {};
 export type Setup_Axis_DuplicateInputs = {};
-export type Setup_Axis_LeftInputs = {};
-export type Setup_Axis_NameInputs = {};
-export type Setup_Axis_RemoveInputs = {};
-export type Setup_Axis_RightInputs = {};
-export type Setup_Class_LabelInputs = {};
-export type Setup_Class_PlaceholderInputs = {};
-export type Setup_CopiedInputs = {};
-export type Setup_CopyInputs = {};
-export type Setup_CreateInputs = {};

@@ -26,6 +26,96 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Routing_Group_Name_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "e.g. Primary chain" |
+**/
+const settings_routing_group_name_placeholder = /** @type {__ParaglideOptionalMessage<Settings_Routing_Group_Name_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_group_name_placeholder", () => /** @type {LocalizedString} */ (`例如：主鏈`), () => /** @type {LocalizedString} */ (`e.g. Primary chain`), () => /** @type {LocalizedString} */ (`p. ej. Cadena principal`), () => /** @type {LocalizedString} */ (`例：メインチェーン`)));
+export { settings_routing_group_name_placeholder as "settings_routing_group_name_placeholder" };
+
+/** @typedef {{}} Settings_Routing_Member_ModelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model" |
+**/
+const settings_routing_member_model = /** @type {__ParaglideOptionalMessage<Settings_Routing_Member_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_member_model", () => /** @type {LocalizedString} */ (`Model`), () => /** @type {LocalizedString} */ (`Model`), () => /** @type {LocalizedString} */ (`Modelo`), () => /** @type {LocalizedString} */ (`モデル`)));
+export { settings_routing_member_model as "settings_routing_member_model" };
+
+/** @typedef {{}} Settings_Routing_Member_ProviderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider" |
+**/
+const settings_routing_member_provider = /** @type {__ParaglideOptionalMessage<Settings_Routing_Member_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_member_provider", () => /** @type {LocalizedString} */ (`Provider`), () => /** @type {LocalizedString} */ (`Provider`), () => /** @type {LocalizedString} */ (`Proveedor`), () => /** @type {LocalizedString} */ (`プロバイダー`)));
+export { settings_routing_member_provider as "settings_routing_member_provider" };
+
+/** @typedef {{}} Settings_Routing_No_MembersInputs */
+
+/**
+* | output |
+* | --- |
+* | "No members yet." |
+**/
+const settings_routing_no_members = /** @type {__ParaglideOptionalMessage<Settings_Routing_No_MembersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_no_members", () => /** @type {LocalizedString} */ (`尚無成員。`), () => /** @type {LocalizedString} */ (`No members yet.`), () => /** @type {LocalizedString} */ (`Aún no hay miembros.`), () => /** @type {LocalizedString} */ (`メンバーはまだありません。`)));
+export { settings_routing_no_members as "settings_routing_no_members" };
+
+/** @typedef {{}} Settings_Routing_No_ModelsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add a key and its models on the API keys page first, then add the slots to a group." |
+**/
+const settings_routing_no_models = /** @type {__ParaglideOptionalMessage<Settings_Routing_No_ModelsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_no_models", () => /** @type {LocalizedString} */ (`先到 API keys 頁新增金鑰與 model，才能把腳位加入群組。`), () => /** @type {LocalizedString} */ (`Add a key and its models on the API keys page first, then add the slots to a group.`), () => /** @type {LocalizedString} */ (`Añade primero una clave con sus modelos en la página de claves API y luego añade los modelos al grupo.`), () => /** @type {LocalizedString} */ (`先に API keys ページでキーとモデルを追加すると、スロットをグループに追加できます。`)));
+export { settings_routing_no_models as "settings_routing_no_models" };
+
+/** @typedef {{}} Settings_Routing_Remove_MemberInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove member" |
+**/
+const settings_routing_remove_member = /** @type {__ParaglideOptionalMessage<Settings_Routing_Remove_MemberInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_remove_member", () => /** @type {LocalizedString} */ (`移除成員`), () => /** @type {LocalizedString} */ (`Remove member`), () => /** @type {LocalizedString} */ (`Quitar miembro`), () => /** @type {LocalizedString} */ (`メンバーを削除`)));
+export { settings_routing_remove_member as "settings_routing_remove_member" };
+
+/** @typedef {{}} Settings_Routing_RenameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Rename group" |
+**/
+const settings_routing_rename = /** @type {__ParaglideOptionalMessage<Settings_Routing_RenameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_rename", () => /** @type {LocalizedString} */ (`重新命名群組`), () => /** @type {LocalizedString} */ (`Rename group`), () => /** @type {LocalizedString} */ (`Renombrar grupo`), () => /** @type {LocalizedString} */ (`グループ名を変更`)));
+export { settings_routing_rename as "settings_routing_rename" };
+
+/** @typedef {{}} Settings_Routing_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save" |
+**/
+const settings_routing_save = /** @type {__ParaglideOptionalMessage<Settings_Routing_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_save", () => /** @type {LocalizedString} */ (`儲存`), () => /** @type {LocalizedString} */ (`Save`), () => /** @type {LocalizedString} */ (`Guardar`), () => /** @type {LocalizedString} */ (`保存`)));
+export { settings_routing_save as "settings_routing_save" };
+
+/** @typedef {{}} Settings_Routing_Strategy_OrderInputs */
+
+/**
+* | output |
+* | --- |
+* | "order: try in sequence" |
+**/
+const settings_routing_strategy_order = /** @type {__ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_strategy_order", () => /** @type {LocalizedString} */ (`order：依序嘗試`), () => /** @type {LocalizedString} */ (`order: try in sequence`), () => /** @type {LocalizedString} */ (`order: probar en secuencia`), () => /** @type {LocalizedString} */ (`order：順番に試す`)));
+export { settings_routing_strategy_order as "settings_routing_strategy_order" };
+
 /** @typedef {{}} Settings_Routing_TitleInputs */
 
 /**
@@ -415,93 +505,3 @@ export { setup_axis_add as "setup_axis_add" };
 **/
 const setup_axis_duplicate = /** @type {__ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_duplicate", () => /** @type {LocalizedString} */ (`軸的名稱不能重複。`), () => /** @type {LocalizedString} */ (`Axis names must differ.`), () => /** @type {LocalizedString} */ (`Los nombres de los ejes deben ser distintos.`), () => /** @type {LocalizedString} */ (`軸の名前は重複できません。`)));
 export { setup_axis_duplicate as "setup_axis_duplicate" };
-
-/** @typedef {{}} Setup_Axis_LeftInputs */
-
-/**
-* | output |
-* | --- |
-* | "Left end" |
-**/
-const setup_axis_left = /** @type {__ParaglideOptionalMessage<Setup_Axis_LeftInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_left", () => /** @type {LocalizedString} */ (`左端`), () => /** @type {LocalizedString} */ (`Left end`), () => /** @type {LocalizedString} */ (`Extremo izquierdo`), () => /** @type {LocalizedString} */ (`左端`)));
-export { setup_axis_left as "setup_axis_left" };
-
-/** @typedef {{}} Setup_Axis_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "What this axis asks" |
-**/
-const setup_axis_name = /** @type {__ParaglideOptionalMessage<Setup_Axis_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_name", () => /** @type {LocalizedString} */ (`這條軸在問什麼`), () => /** @type {LocalizedString} */ (`What this axis asks`), () => /** @type {LocalizedString} */ (`Qué pregunta este eje`), () => /** @type {LocalizedString} */ (`この軸が問うこと`)));
-export { setup_axis_name as "setup_axis_name" };
-
-/** @typedef {{}} Setup_Axis_RemoveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Remove this axis" |
-**/
-const setup_axis_remove = /** @type {__ParaglideOptionalMessage<Setup_Axis_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_remove", () => /** @type {LocalizedString} */ (`移除這條`), () => /** @type {LocalizedString} */ (`Remove this axis`), () => /** @type {LocalizedString} */ (`Quitar este eje`), () => /** @type {LocalizedString} */ (`この軸を削除`)));
-export { setup_axis_remove as "setup_axis_remove" };
-
-/** @typedef {{}} Setup_Axis_RightInputs */
-
-/**
-* | output |
-* | --- |
-* | "Right end" |
-**/
-const setup_axis_right = /** @type {__ParaglideOptionalMessage<Setup_Axis_RightInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_right", () => /** @type {LocalizedString} */ (`右端`), () => /** @type {LocalizedString} */ (`Right end`), () => /** @type {LocalizedString} */ (`Extremo derecho`), () => /** @type {LocalizedString} */ (`右端`)));
-export { setup_axis_right as "setup_axis_right" };
-
-/** @typedef {{}} Setup_Class_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classroom name" |
-**/
-const setup_class_label = /** @type {__ParaglideOptionalMessage<Setup_Class_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_class_label", () => /** @type {LocalizedString} */ (`教室名稱`), () => /** @type {LocalizedString} */ (`Classroom name`), () => /** @type {LocalizedString} */ (`Nombre del aula`), () => /** @type {LocalizedString} */ (`教室名`)));
-export { setup_class_label as "setup_class_label" };
-
-/** @typedef {{}} Setup_Class_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "e.g. Civics · Week 4" |
-**/
-const setup_class_placeholder = /** @type {__ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_class_placeholder", () => /** @type {LocalizedString} */ (`例如：公民課 · 第四週`), () => /** @type {LocalizedString} */ (`e.g. Civics · Week 4`), () => /** @type {LocalizedString} */ (`p. ej. Cívica · Semana 4`), () => /** @type {LocalizedString} */ (`例：公民 · 第4週`)));
-export { setup_class_placeholder as "setup_class_placeholder" };
-
-/** @typedef {{}} Setup_CopiedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Copied" |
-**/
-const setup_copied = /** @type {__ParaglideOptionalMessage<Setup_CopiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_copied", () => /** @type {LocalizedString} */ (`已複製`), () => /** @type {LocalizedString} */ (`Copied`), () => /** @type {LocalizedString} */ (`Copiado`), () => /** @type {LocalizedString} */ (`コピーしました`)));
-export { setup_copied as "setup_copied" };
-
-/** @typedef {{}} Setup_CopyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Copy link" |
-**/
-const setup_copy = /** @type {__ParaglideOptionalMessage<Setup_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_copy", () => /** @type {LocalizedString} */ (`複製連結`), () => /** @type {LocalizedString} */ (`Copy link`), () => /** @type {LocalizedString} */ (`Copiar enlace`), () => /** @type {LocalizedString} */ (`リンクをコピー`)));
-export { setup_copy as "setup_copy" };
-
-/** @typedef {{}} Setup_CreateInputs */
-
-/**
-* | output |
-* | --- |
-* | "Create classroom" |
-**/
-const setup_create = /** @type {__ParaglideOptionalMessage<Setup_CreateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_create", () => /** @type {LocalizedString} */ (`建立教室`), () => /** @type {LocalizedString} */ (`Create classroom`), () => /** @type {LocalizedString} */ (`Crear aula`), () => /** @type {LocalizedString} */ (`教室を作成`)));
-export { setup_create as "setup_create" };

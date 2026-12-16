@@ -44,6 +44,48 @@ export const live_loading: __ParaglideOptionalMessage<Live_LoadingInputs>;
 /**
 * | output |
 * | --- |
+* | "Challenging" |
+*
+*/
+export const live_mode_challenging: __ParaglideOptionalMessage<Live_Mode_ChallengingInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirming" |
+*
+*/
+export const live_mode_confirming: __ParaglideOptionalMessage<Live_Mode_ConfirmingInputs>;
+/**
+* | output |
+* | --- |
+* | "Lookup" |
+*
+*/
+export const live_mode_lookup: __ParaglideOptionalMessage<Live_Mode_LookupInputs>;
+/**
+* | output |
+* | --- |
+* | "Probing" |
+*
+*/
+export const live_mode_probing: __ParaglideOptionalMessage<Live_Mode_ProbingInputs>;
+/**
+* | output |
+* | --- |
+* | "Summarizing" |
+*
+*/
+export const live_mode_summarizing: __ParaglideOptionalMessage<Live_Mode_SummarizingInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking" |
+*
+*/
+export const live_mode_thinking: __ParaglideOptionalMessage<Live_Mode_ThinkingInputs>;
+/**
+* | output |
+* | --- |
 * | "New flags: {n}" |
 *
 */
@@ -293,48 +335,6 @@ export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs
 *
 */
 export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-*
-*/
-export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode" |
-*
-*/
-export const live_test_badge: __ParaglideOptionalMessage<Live_Test_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
-*
-*/
-export const live_test_body: __ParaglideOptionalMessage<Live_Test_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Live dashboard" |
-*
-*/
-export const live_title: __ParaglideOptionalMessage<Live_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Confused" |
-*
-*/
-export const live_tone_confused: __ParaglideOptionalMessage<Live_Tone_ConfusedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Live_Legend_SilentInputs = {};
 export type Live_Legend_ToggleInputs = {};
@@ -342,6 +342,12 @@ export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
 export type Live_LoadingInputs = {};
+export type Live_Mode_ChallengingInputs = {};
+export type Live_Mode_ConfirmingInputs = {};
+export type Live_Mode_LookupInputs = {};
+export type Live_Mode_ProbingInputs = {};
+export type Live_Mode_SummarizingInputs = {};
+export type Live_Mode_ThinkingInputs = {};
 export type Live_New_FlagsInputs = { n: NonNullable<unknown> };
 export type Live_NextInputs = {};
 export type Live_No_MatchesInputs = {};
@@ -378,9 +384,3 @@ export type Live_Status_ActiveInputs = {};
 export type Live_Status_ConcludedInputs = {};
 export type Live_Status_IdleInputs = {};
 export type Live_Status_ProposedInputs = {};
-export type Live_Status_SilentInputs = {};
-export type Live_Status_UnknownInputs = {};
-export type Live_Test_BadgeInputs = {};
-export type Live_Test_BodyInputs = {};
-export type Live_TitleInputs = {};
-export type Live_Tone_ConfusedInputs = {};

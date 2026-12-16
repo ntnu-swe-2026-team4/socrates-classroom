@@ -2,6 +2,69 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No usage in this range yet." |
+*
+*/
+export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn't load usage data." |
+*
+*/
+export const usage_error: __ParaglideOptionalMessage<Usage_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Load more" |
+*
+*/
+export const usage_load_more: __ParaglideOptionalMessage<Usage_Load_MoreInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+*
+*/
+export const usage_loading: __ParaglideOptionalMessage<Usage_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Cost (USD)" |
+*
+*/
+export const usage_metric_cost: __ParaglideOptionalMessage<Usage_Metric_CostInputs>;
+/**
+* | output |
+* | --- |
+* | "Metric" |
+*
+*/
+export const usage_metric_label: __ParaglideOptionalMessage<Usage_Metric_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Requests" |
+*
+*/
+export const usage_metric_requests: __ParaglideOptionalMessage<Usage_Metric_RequestsInputs>;
+/**
+* | output |
+* | --- |
+* | "Tokens" |
+*
+*/
+export const usage_metric_tokens: __ParaglideOptionalMessage<Usage_Metric_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "Input tokens" |
+*
+*/
+export const usage_metric_tokens_in: __ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>;
+/**
+* | output |
+* | --- |
 * | "Output tokens" |
 *
 */
@@ -272,70 +335,16 @@ export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneIn
 *
 */
 export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Complete the change" |
-*
-*/
-export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm the email change" |
-*
-*/
-export const verify_change_title: __ParaglideOptionalMessage<Verify_Change_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to the classroom" |
-*
-*/
-export const verify_continue: __ParaglideOptionalMessage<Verify_ContinueInputs>;
-/**
-* | output |
-* | --- |
-* | "Your email is verified. Password resets and notices will go to this address." |
-*
-*/
-export const verify_done: __ParaglideOptionalMessage<Verify_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "We sent a verification email to" |
-*
-*/
-export const verify_gate_email_to: __ParaglideOptionalMessage<Verify_Gate_Email_ToInputs>;
-/**
-* | output |
-* | --- |
-* | "Resend failed. Please try again later." |
-*
-*/
-export const verify_gate_failed: __ParaglideOptionalMessage<Verify_Gate_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Open the link in the email to finish verifying and continue. Didn't get it? Resend below." |
-*
-*/
-export const verify_gate_hint: __ParaglideOptionalMessage<Verify_Gate_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Log out" |
-*
-*/
-export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutInputs>;
-/**
-* | output |
-* | --- |
-* | "Resend verification email" |
-*
-*/
-export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_EmptyInputs = {};
+export type Usage_ErrorInputs = {};
+export type Usage_Load_MoreInputs = {};
+export type Usage_LoadingInputs = {};
+export type Usage_Metric_CostInputs = {};
+export type Usage_Metric_LabelInputs = {};
+export type Usage_Metric_RequestsInputs = {};
+export type Usage_Metric_TokensInputs = {};
+export type Usage_Metric_Tokens_InInputs = {};
 export type Usage_Metric_Tokens_OutInputs = {};
 export type Usage_Metric_Tokens_TotalInputs = {};
 export type Usage_MonthInputs = {};
@@ -375,12 +384,3 @@ export type Verify_Cancel_SubmitInputs = {};
 export type Verify_Cancel_TitleInputs = {};
 export type Verify_Change_DoneInputs = {};
 export type Verify_Change_HintInputs = {};
-export type Verify_Change_SubmitInputs = {};
-export type Verify_Change_TitleInputs = {};
-export type Verify_ContinueInputs = {};
-export type Verify_DoneInputs = {};
-export type Verify_Gate_Email_ToInputs = {};
-export type Verify_Gate_FailedInputs = {};
-export type Verify_Gate_HintInputs = {};
-export type Verify_Gate_LogoutInputs = {};
-export type Verify_Gate_ResendInputs = {};

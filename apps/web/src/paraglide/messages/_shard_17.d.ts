@@ -2,6 +2,69 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Remove image" |
+*
+*/
+export const profile_avatar_remove: __ParaglideOptionalMessage<Profile_Avatar_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "Upload image" |
+*
+*/
+export const profile_avatar_upload: __ParaglideOptionalMessage<Profile_Avatar_UploadInputs>;
+/**
+* | output |
+* | --- |
+* | "Vermilion" |
+*
+*/
+export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
+/**
+* | output |
+* | --- |
+* | "Zoom" |
+*
+*/
+export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
+/**
+* | output |
+* | --- |
+* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
+*
+*/
+export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Saving failed. Please try again." |
+*
+*/
+export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Display name" |
+*
+*/
+export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved" |
+*
+*/
+export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Classroom invite QR code" |
 *
 */
@@ -272,70 +335,16 @@ export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title
 *
 */
 export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "Position {at}" |
-*
-*/
-export const report_position: __ParaglideMessage<Report_PositionInputs>;
-/**
-* | output |
-* | --- |
-* | "My positions" |
-*
-*/
-export const report_positions: __ParaglideOptionalMessage<Report_PositionsInputs>;
-/**
-* | output |
-* | --- |
-* | "{n}% generated" |
-*
-*/
-export const report_progress: __ParaglideMessage<Report_ProgressInputs>;
-/**
-* | output |
-* | --- |
-* | "Reason" |
-*
-*/
-export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
-/**
-* | output |
-* | --- |
-* | "Regenerate report" |
-*
-*/
-export const report_regenerate: __ParaglideOptionalMessage<Report_RegenerateInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Argument summary" |
-*
-*/
-export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
-/**
-* | output |
-* | --- |
-* | "Tension" |
-*
-*/
-export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
-/**
-* | output |
-* | --- |
-* | "Class report" |
-*
-*/
-export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Profile_Avatar_RemoveInputs = {};
+export type Profile_Avatar_UploadInputs = {};
+export type Profile_Avatar_VermilionInputs = {};
+export type Profile_Avatar_ZoomInputs = {};
+export type Profile_DescInputs = {};
+export type Profile_ErrorInputs = {};
+export type Profile_NameInputs = {};
+export type Profile_SavedInputs = {};
+export type Profile_TitleInputs = {};
 export type Qr_AltInputs = {};
 export type Register_Err_ValidationInputs = {};
 export type Register_NameInputs = {};
@@ -375,12 +384,3 @@ export type Report_Pdf_PersonInputs = {};
 export type Report_Pdf_Title_AllInputs = {};
 export type Report_Pdf_Title_GroupInputs = {};
 export type Report_Pdf_Title_PersonInputs = {};
-export type Report_PositionInputs = { at: NonNullable<unknown> };
-export type Report_PositionsInputs = {};
-export type Report_ProgressInputs = { n: NonNullable<unknown> };
-export type Report_ReasonInputs = {};
-export type Report_RegenerateInputs = {};
-export type Report_RetryInputs = {};
-export type Report_SummaryInputs = {};
-export type Report_TensionInputs = {};
-export type Report_TitleInputs = {};

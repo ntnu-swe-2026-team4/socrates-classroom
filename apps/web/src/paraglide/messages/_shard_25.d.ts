@@ -2,6 +2,69 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Could not save the topic. Try again." |
+*
+*/
+export const topic_edit_failed: __ParaglideOptionalMessage<Topic_Edit_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit topic \"{title}\"" |
+*
+*/
+export const topic_edit_label: __ParaglideMessage<Topic_Edit_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Prompt {number}" |
+*
+*/
+export const topic_edit_prompt: __ParaglideMessage<Topic_Edit_PromptInputs>;
+/**
+* | output |
+* | --- |
+* | "Discussion prompts (optional)" |
+*
+*/
+export const topic_edit_prompts: __ParaglideOptionalMessage<Topic_Edit_PromptsInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove prompt {number}" |
+*
+*/
+export const topic_edit_remove_prompt: __ParaglideMessage<Topic_Edit_Remove_PromptInputs>;
+/**
+* | output |
+* | --- |
+* | "Same as the topic language" |
+*
+*/
+export const topic_edit_same_language: __ParaglideOptionalMessage<Topic_Edit_Same_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Save topic" |
+*
+*/
+export const topic_edit_save: __ParaglideOptionalMessage<Topic_Edit_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic saved." |
+*
+*/
+export const topic_edit_saved: __ParaglideOptionalMessage<Topic_Edit_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Summary (optional)" |
+*
+*/
+export const topic_edit_summary: __ParaglideOptionalMessage<Topic_Edit_SummaryInputs>;
+/**
+* | output |
+* | --- |
 * | "Edit topic" |
 *
 */
@@ -272,70 +335,16 @@ export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimensio
 *
 */
 export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage in this range yet." |
-*
-*/
-export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn't load usage data." |
-*
-*/
-export const usage_error: __ParaglideOptionalMessage<Usage_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Load more" |
-*
-*/
-export const usage_load_more: __ParaglideOptionalMessage<Usage_Load_MoreInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-*
-*/
-export const usage_loading: __ParaglideOptionalMessage<Usage_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Cost (USD)" |
-*
-*/
-export const usage_metric_cost: __ParaglideOptionalMessage<Usage_Metric_CostInputs>;
-/**
-* | output |
-* | --- |
-* | "Metric" |
-*
-*/
-export const usage_metric_label: __ParaglideOptionalMessage<Usage_Metric_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Requests" |
-*
-*/
-export const usage_metric_requests: __ParaglideOptionalMessage<Usage_Metric_RequestsInputs>;
-/**
-* | output |
-* | --- |
-* | "Tokens" |
-*
-*/
-export const usage_metric_tokens: __ParaglideOptionalMessage<Usage_Metric_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "Input tokens" |
-*
-*/
-export const usage_metric_tokens_in: __ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Edit_FailedInputs = {};
+export type Topic_Edit_LabelInputs = { title: NonNullable<unknown> };
+export type Topic_Edit_PromptInputs = { number: NonNullable<unknown> };
+export type Topic_Edit_PromptsInputs = {};
+export type Topic_Edit_Remove_PromptInputs = { number: NonNullable<unknown> };
+export type Topic_Edit_Same_LanguageInputs = {};
+export type Topic_Edit_SaveInputs = {};
+export type Topic_Edit_SavedInputs = {};
+export type Topic_Edit_SummaryInputs = {};
 export type Topic_Edit_TitleInputs = {};
 export type Topic_Edit_Title_LabelInputs = {};
 export type Topic_Translation_FailedInputs = {};
@@ -375,12 +384,3 @@ export type Usage_Dimension_LabelInputs = {};
 export type Usage_Dimension_ModelInputs = {};
 export type Usage_Dimension_ProviderInputs = {};
 export type Usage_Email_OffInputs = {};
-export type Usage_EmptyInputs = {};
-export type Usage_ErrorInputs = {};
-export type Usage_Load_MoreInputs = {};
-export type Usage_LoadingInputs = {};
-export type Usage_Metric_CostInputs = {};
-export type Usage_Metric_LabelInputs = {};
-export type Usage_Metric_RequestsInputs = {};
-export type Usage_Metric_TokensInputs = {};
-export type Usage_Metric_Tokens_InInputs = {};
