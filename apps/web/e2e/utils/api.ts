@@ -6,6 +6,7 @@ import {
   ActivityStartedSchema,
   type ActivityStarted,
   AdminActionPageSchema,
+  AdminKeyStatusSchema,
   AdminOverviewSchema,
   type AdminUser,
   AdminUserSchema,
@@ -270,4 +271,34 @@ export async function keyProviderModels(request: APIRequestContext, provider: st
     "key provider models",
   );
   return parseArray(ModelRefSchema, body);
+}
+
+export async function createAdminKey(
+  request: APIRequestContext,
+  input: { provider: string; key: string; quotaWindow?: string },
+) {
+  const body = await pageOf(await request.post("/api/admin/keys", { data: input }), [201], "create admin key");
+  return AdminKeyStatusSchema.parse(body);
+}
+
+export async function adminKeyProviderModels(request: APIRequestContext, provider: string) {
+  const body = await pageOf(
+    await request.get(`/api/admin/keys/providers/${provider}/models`),
+    [200],
+    `admin key provider models (${provider})`,
+  );
+  return parseArray(ModelRefSchema, body);
+}
+
+export async function upsertAdminKeyModel(
+  request: APIRequestContext,
+  id: string,
+  input: { model: string },
+): Promise<void> {
+  await pageOf(await request.put(`/api/admin/keys/${id}/models`, { data: input }), [200], "upsert admin key model");
+}
+
+export async function deleteAdminKey(request: APIRequestContext, id: string): Promise<void> {
+  const response = await request.delete(`/api/admin/keys/${id}`);
+  expect(response.status(), `delete admin key: expected 204, got ${response.status()}`).toBe(204);
 }

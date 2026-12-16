@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { BASE_URL, E2E_SECRETS } from "./e2e/utils/env.ts";
 
+const devServerPort = new URL(BASE_URL).port || "5173";
+
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: /strict-csp\.spec\.ts/,
