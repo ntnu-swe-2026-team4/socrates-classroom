@@ -279,7 +279,6 @@ function ConnectedDialogue({
     if (submit(text)) setText("");
   }
 
-  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
   const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
@@ -368,7 +367,7 @@ function ConnectedDialogue({
                   </p>
                 </div>
               )}
-              {showPrompts && prompts.length > 0 && (
+              {showIntro && prompts.length > 0 && (
                 <div className="flex flex-wrap gap-2 pl-11">
                   {prompts.map((prompt) => (
                     <button
