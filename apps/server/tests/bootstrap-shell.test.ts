@@ -227,9 +227,59 @@ describe("SPA shell bootstrap injection", () => {
     await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
     await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
     await expectHtml("es-419,es;q=0.8", "Actualiza", "es");
+    await expectHtml("es;q=0.5, en;q=0.6, es-MX;q=1", "Actualiza", "es");
+    await expectHtml("en;q=abc, es;q=0.9", "Actualiza", "es");
     await expectHtml("*", "重新整理", "zh-Hant");
     await expectHtml("de-DE,de;q=1", "重新整理", "zh-Hant");
     await expectHtml("en;q=0", "重新整理", "zh-Hant");
+  });
+
+  test("a differently-cased marker id is still injected instead of silently no-oping (#725)", async () => {
+    const mixedCase = {
+      fetch: async (): Promise<Response> =>
+        new Response(SHELL.replace('id="theme-bootstrap"', 'id="Theme-Bootstrap"'), {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        }),
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { id, session } = await signup("bootstrap-mixedcase@socrates.tw", JSON.stringify({ theme: "dark" }), {
+        ip: "198.51.100.12",
+      });
+      const res = await workerFetch(
+        scopedEnv({ ASSETS: mixedCase }),
+        new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+      );
+      const html = await htmlOf(res);
+      const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
+      expect(payload).toEqual({ userId: id, preferences: { theme: "dark" } });
+      expect(html.indexOf("__PREFS__")).toBeLessThan(html.indexOf('id="Theme-Bootstrap"'));
+      expect(warn.mock.calls.filter(([message]) => String(message).includes("theme-bootstrap"))).toHaveLength(0);
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("the injected shell drops the asset Content-Length that no longer matches the rewritten body", async () => {
+    const withLength = {
+      fetch: async (): Promise<Response> => {
+        const shell = new Response(SHELL, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        shell.headers.set("Content-Length", String(SHELL.length));
+        return shell;
+      },
+    };
+    const { session } = await signup("bootstrap-length@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.13",
+    });
+    const res = await workerFetch(
+      scopedEnv({ ASSETS: withLength }),
+      new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+    );
+    expect(res.headers.get("Content-Length")).toBeNull();
+    const html = await htmlOf(res);
+    expect(html).toContain("__PREFS__");
+    expect(html.length).toBeGreaterThan(SHELL.length);
   });
 
   test("a shell missing the theme-bootstrap marker passes through with an observability warning", async () => {

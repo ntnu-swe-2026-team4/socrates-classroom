@@ -5,7 +5,6 @@ import { TtlCache } from "@socrates/lib/ttl-cache";
 import type { Env } from "./env";
 
 const PREFS_GLOBAL = "window.__PREFS__";
-const THEME_SCRIPT_SELECTOR = "script#theme-bootstrap";
 const THEME_SCRIPT_MARKER =
   /<script\b[^>]*\bid\s*=\s*(?:"theme-bootstrap"|'theme-bootstrap'|theme-bootstrap(?=[\s/>]))[^>]*>/i;
 const PREFS_CACHE_TTL_MS = 10_000;
@@ -20,41 +19,49 @@ const SHELL_FAILURE_COPY: Record<ShellLocale, { title: string; body: string }> =
 };
 
 const SUPPORTED_LOCALES: ShellLocale[] = ["zh-Hant", "en", "es"];
+const QVALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
+const LANGUAGE_RANGE = /^[a-z*]+(-[a-z0-9]+)*$/;
 
-interface AcceptLanguagePart {
+interface LanguageRange {
   tag: string;
   q: number;
 }
 
-function parseAcceptLanguage(header: string): AcceptLanguagePart[] {
-  return header.split(",").flatMap((part): AcceptLanguagePart[] => {
-    const [rawTag, ...params] = part.split(";");
+function parseAcceptLanguage(header: string): LanguageRange[] {
+  return header.split(",").flatMap((range): LanguageRange[] => {
+    const [rawTag, ...params] = range.split(";");
     const tag = (rawTag ?? "").trim().toLowerCase();
-    if (!tag || !/^[a-z*]+(-[a-z0-9]+)*$/.test(tag)) return [];
-    const qParam = params.map((param) => param.trim()).find((param) => param.startsWith("q="));
-    const q = qParam ? Number.parseFloat(qParam.slice(2)) : 1;
-    return [{ tag, q: Number.isFinite(q) ? Math.min(Math.max(q, 0), 1) : 1 }];
+    if (!tag || !LANGUAGE_RANGE.test(tag)) return [];
+    const weight = params
+      .map((param) => param.trim().toLowerCase())
+      .find((param) => param.startsWith("q="))
+      ?.slice(2);
+    const q = weight === undefined ? 1 : QVALUE.test(weight) ? Number.parseFloat(weight) : 0;
+    return [{ tag, q }];
   });
+}
+
+function localeOfTag(tag: string): ShellLocale | null {
+  if (tag === "*") return "zh-Hant";
+  return (
+    SUPPORTED_LOCALES.find((locale) => {
+      const base = locale.split("-")[0] ?? locale;
+      return tag === base || tag.startsWith(`${base}-`);
+    }) ?? null
+  );
 }
 
 function shellFailureLocale(header: string | null): ShellLocale {
   if (!header) return "zh-Hant";
-  const parts = parseAcceptLanguage(header);
-  let best: { locale: ShellLocale; q: number; index: number } | null = null;
-  for (const locale of SUPPORTED_LOCALES) {
-    const base = locale.split("-")[0];
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (!part || part.q <= 0) continue;
-      if (part.tag === "*" || part.tag === base || part.tag.startsWith(`${base}-`)) {
-        if (!best || part.q > best.q || (part.q === best.q && i < best.index)) {
-          best = { locale, q: part.q, index: i };
-        }
-        break;
-      }
-    }
+  let locale: ShellLocale | null = null;
+  let bestQ = 0;
+  for (const range of parseAcceptLanguage(header)) {
+    const candidate = localeOfTag(range.tag);
+    if (candidate === null || range.q <= bestQ) continue;
+    locale = candidate;
+    bestQ = range.q;
   }
-  return best?.locale ?? "zh-Hant";
+  return locale ?? "zh-Hant";
 }
 
 function shellFailureHtml(acceptLanguage: string | null): string {
@@ -78,10 +85,18 @@ export function bootstrapScript(payload: BootstrapPayload): string {
   return `<script>${PREFS_GLOBAL}=${escapeJsonForScript(JSON.stringify(payload))}</script>`;
 }
 
+function injectBootstrapScript(html: string, payload: BootstrapPayload): string | null {
+  const marker = THEME_SCRIPT_MARKER.exec(html);
+  if (marker === null) return null;
+  return `${html.slice(0, marker.index)}${bootstrapScript(payload)}${html.slice(marker.index)}`;
+}
+
 const prefsCache = new TtlCache<string | null>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
+const prefsRevisions = new TtlCache<number>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 
 export function invalidatePreferencesCache(userId: string): void {
   prefsCache.delete(userId);
+  prefsRevisions.set(userId, (prefsRevisions.get(userId) ?? 0) + 1);
 }
 
 function canonicalPayload(userId: string, stored: string | null): BootstrapPayload {
@@ -99,15 +114,23 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
     const userId = session.session.user.id;
     const cached = prefsCache.get(userId);
     if (cached !== undefined) return canonicalPayload(userId, cached);
+    const revision = prefsRevisions.get(userId) ?? 0;
     const row = await one<{ preferences: string | null }>(env.DB, "SELECT preferences FROM users WHERE id = $id", {
       id: userId,
     });
     if (!row) return null;
-    prefsCache.set(userId, row.preferences);
+    if ((prefsRevisions.get(userId) ?? 0) === revision) prefsCache.set(userId, row.preferences);
     return canonicalPayload(userId, row.preferences);
   } catch {
     return null;
   }
+}
+
+function rewrittenShell(html: string, shell: Response): Response {
+  const headers = new Headers(shell.headers);
+  headers.delete("Content-Length");
+  headers.delete("Content-Encoding");
+  return new Response(html, { status: shell.status, statusText: shell.statusText, headers });
 }
 
 export async function serveSpaShell(request: Request, env: Env): Promise<Response> {
@@ -122,19 +145,14 @@ export async function serveSpaShell(request: Request, env: Env): Promise<Respons
     if (!shell.ok || shell.body === null || shell.status === 304 || request.method === "HEAD") return shell;
     if (!payload) return shell;
     const html = await shell.text();
-    if (!THEME_SCRIPT_MARKER.test(html)) {
+    const injected = injectBootstrapScript(html, payload);
+    if (injected === null) {
       console.warn("spa shell is missing the theme-bootstrap marker; first-paint preferences were not injected");
-      return new Response(html, { status: shell.status, statusText: shell.statusText, headers: shell.headers });
+      return rewrittenShell(html, shell);
     }
-    const injected = new HTMLRewriter()
-      .on(THEME_SCRIPT_SELECTOR, {
-        element(el) {
-          el.before(bootstrapScript(payload), { html: true });
-        },
-      })
-      .transform(new Response(html, { status: shell.status, statusText: shell.statusText, headers: shell.headers }));
-    injected.headers.set("Cache-Control", "private, no-store");
-    return injected;
+    const response = rewrittenShell(injected, shell);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     console.error("shell bootstrap failed", error);
     return new Response(shellFailureHtml(request.headers.get("Accept-Language")), {
