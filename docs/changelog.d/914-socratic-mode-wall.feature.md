@@ -1,1 +1,1 @@
-- 蘇格拉底模式即時投影：set_mode 工具宣告時寫入 app.socrates_mode 事件、投影進 chat_turn_events 與即時快照（StudentLive.mode，最新一次宣告）。教師即時面板新增 Opus Magnum 風格「蘇格拉底模式之牆」：深色蜂巢牆、黃銅滾邊、六格模式符文與人數，學生精華光球隨宣告飛移、隨語氣變色、標記者加紅虛線圈，支援 reduced-motion 與非視覺清單。
+- 蘇格拉底模式即時投影：set_mode 工具宣告時寫入 app.socrates_mode 事件、投影進 chat_turn_events 與即時快照（StudentLive.mode，最新一次宣告）。教師即時面板的蜂巢牆新增「蘇格拉底模式」視角，與「班級狀態」共用同一面牆與同一批光球：切換視角時光球在同一面牆上飛往模式蜂格，尚未宣告的學生集中於中心格並標示人數；六格模式各有符文與專屬色調，牆面採 Opus Magnum 風格的銅綠蜂巢磚、黃銅鑲邊蜂格與鉚釘，支援 reduced-motion 與非視覺清單。
