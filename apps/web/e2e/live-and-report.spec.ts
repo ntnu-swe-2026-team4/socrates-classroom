@@ -1,6 +1,7 @@
 import { expect, test } from "./utils/fixtures";
 import {
   createClassroom,
+  createSlots,
   createTopic,
   finishActivity,
   reportStatus,
@@ -159,6 +160,50 @@ test("dialogue keeps the topic statement visible after the first turn (#771)", a
   }
 
   await closeSessions([student]);
+});
+
+test("test-mode slot list marks a concluded slot on its own, without a manual refresh (#667)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("slotend"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "結束即時題",
+    statement: "測試模式結束狀態",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "test");
+  const created = await createSlots(teacherApi, started.activityId, 1);
+  const slotName = created.slots[0]?.name;
+  if (!slotName) throw new Error("createSlots returned no slot");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const slotRow = teacher.page.getByRole("listitem").filter({ hasText: slotName });
+  await expect(slotRow).toBeVisible();
+  await expect(slotRow).toContainText(uiText("live_slot_no_utterance"));
+
+  const dialoguePagePromise = teacher.context.waitForEvent("page");
+  await slotRow.getByRole("link", { name: uiText("live_slot_open_named", { name: slotName }) }).click();
+  const dialogue = await dialoguePagePromise;
+  await expect(dialogue.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+
+  await sendAndAwaitReply(dialogue, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
+  await expect(slotRow).toContainText("1", { timeout: 30_000 });
+
+  const composer = dialogue.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await composer.fill("我說完了");
+  await composer.press("Enter");
+  const concludeButton = dialogue.getByRole("button", { name: uiText("dlg_conclude") });
+  await expect(concludeButton).toBeVisible({ timeout: 30_000 });
+  await concludeButton.click();
+  await expect(dialogue.getByText(uiText("dlg_concluded"))).toBeVisible();
+
+  await expect(slotRow).toContainText(uiText("live_status_concluded"), { timeout: 30_000 });
+
+  await closeSessions([teacher]);
 });
 
 test("teacher can finish a live activity and read the async class report (#674, #638)", async ({
