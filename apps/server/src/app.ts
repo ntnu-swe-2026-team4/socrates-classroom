@@ -1,4 +1,4 @@
-import { ApiError } from "@socrates/contract";
+import { ApiError, SECURITY_HEADERS } from "@socrates/contract";
 import { localize } from "@socrates/lib/messages";
 import { httpStatusOf, normalizeLang } from "@socrates/lib/http";
 import { seedFixture } from "./seed";
@@ -15,10 +15,21 @@ export type RpcApp = (request: Request, env: Env, ctx?: ExecutionContext) => Pro
 const API_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
 
 function apiResponse(status: number, body: unknown, dev: boolean, cache: boolean): Response {
-  const headers = new Headers({ ...API_HEADERS });
+  const headers = new Headers({ ...API_HEADERS, ...SECURITY_HEADERS });
   if (cache) headers.set("Cache-Control", "private, no-store");
   if (dev) headers.set("X-Robots-Tag", "noindex, nofollow");
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+    webSocket: response.webSocket,
+  });
 }
 
 function errorResponse(error: unknown, lang: ReturnType<typeof normalizeLang>, dev: boolean): Response {
@@ -41,7 +52,7 @@ export function createApp(): RpcApp {
     const lang = normalizeLang(request.headers.get("Accept-Language") ?? undefined);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
+      const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS });
       if (dev) headers.set("X-Robots-Tag", "noindex, nofollow");
       return new Response(
         JSON.stringify(dev ? { ok: true, warnings: FAIL_FAST_SECRETS.filter((key) => !env[key]) } : { ok: true }),
@@ -83,19 +94,21 @@ export function createApp(): RpcApp {
         return apiResponse(403, { message: localize("email_unverified", lang), code: "email_unverified" }, dev, true);
       }
       const classroomId = url.pathname.split("/")[3] ?? "";
-      return classroomEventsUpgrade(
-        { db: env.DB, classroomEvents: env.ClassroomEvents },
-        classroomId,
-        principal.user,
-        { version: principal.version, expiresAt: principal.expiresAt },
-        request,
-      ).catch((error: unknown) => errorResponse(error, lang, dev));
+      return withSecurityHeaders(
+        await classroomEventsUpgrade(
+          { db: env.DB, classroomEvents: env.ClassroomEvents },
+          classroomId,
+          principal.user,
+          { version: principal.version, expiresAt: principal.expiresAt },
+          request,
+        ).catch((error: unknown) => errorResponse(error, lang, dev)),
+      );
     }
 
     const context = restContextOf(request, principal, lang, ctx ? (promise) => ctx.waitUntil(promise) : undefined, dev);
     try {
       const response = await handleOrpc(request, env, context);
-      if (response) return response;
+      if (response) return withSecurityHeaders(response);
     } catch (error) {
       return errorResponse(error, lang, dev);
     }
