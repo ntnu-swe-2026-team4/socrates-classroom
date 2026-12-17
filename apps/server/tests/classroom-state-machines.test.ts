@@ -463,7 +463,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告逾時班");
     const guest = await joinGuest(created.code, "逾時學生");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     const id = `${created.activityId}-1`;
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
     await workflow.modify(async (modifier) => {
@@ -491,7 +491,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("a class-report timeout is terminal failed rather than a partial report", async () => {
     const created = await classroomWithActivity(teacherCookie, "班級報告逾時班");
     const guest = await joinGuest(created.code, "報告學生");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${created.activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.forceStepTimeout({ name: "class-report" }, 1);
@@ -642,7 +642,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("keeps the report when the 25 percent progress write fails (#435)", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度寫入");
     const guest = await joinGuest(code, "Progress student");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.disableRetryDelays();
@@ -668,7 +668,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("never writes 100 percent progress while the report is generating (#435)", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度上限");
     const guest = await joinGuest(code, "Progress cap");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     await run(
       env.DB,
       `CREATE TABLE progress_hundred_writes (at TEXT NOT NULL);
@@ -692,7 +692,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("continues after a native progress timeout and still runs the remaining judgments", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "進度逾時班");
     const guest = await joinGuest(code, "Progress timeout");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.forceStepTimeout({ name: "progress:analyses:0" });
@@ -894,7 +894,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("the axes plan ships with the run: the regenerated report uses the teacher's axes first", async () => {
     const created = await classroomWithActivity(teacherCookie, "axesPlanClass");
     const guest = await joinGuest(created.code, "axesGuest");
-    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
+    await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
     expect(
       await startReport(env, {
         activityId: created.activityId,

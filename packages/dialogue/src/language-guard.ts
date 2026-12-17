@@ -17,6 +17,7 @@ import type { Lang } from "@socrates/contract";
 import { SIMPLIFIED_HANZI } from "./language-guard-chars";
 
 export const MIN_UNITS = 4;
+const MIN_DECIDE_UNITS = 16;
 const DETECTION_MARGIN = 0.2;
 const SIMPLIFIED = new Set(SIMPLIFIED_HANZI);
 
@@ -314,7 +315,23 @@ export class LanguageMonitor {
   #nextWindow(): number | undefined {
     const limit = afterUnits(this.#pending, this.#settings.windowUnits);
     const search = this.#pending.slice(0, limit ?? this.#pending.length);
-    return firstSentenceEnd(search) ?? limit;
+    let at = 0;
+    while (at < search.length) {
+      const end = firstSentenceEnd(search.slice(at));
+      if (end === undefined) break;
+      const cut = at + end;
+      if (limit !== undefined && cut >= limit) return limit;
+      if (!this.#ambiguous(this.#pending.slice(0, cut))) return cut;
+      at = cut;
+    }
+    return limit;
+  }
+
+  #ambiguous(window: string): boolean {
+    if (this.#retriesLeft === 0) return false;
+    const share = foreignShare(this.#target, window);
+    const floor = Math.min(MIN_DECIDE_UNITS, this.#settings.windowUnits);
+    return share.judged < floor && shareExceeds(share, this.#settings.maxForeignShare);
   }
 
   #takeLead(text: string): string | null {

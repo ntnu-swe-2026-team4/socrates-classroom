@@ -229,6 +229,16 @@ describe("LanguageMonitor windowing", () => {
     expect(monitor.finish().passed).toBe("Is that fair?");
   });
 
+  it("extends a short ambiguous window until there is enough content to decide", () => {
+    const monitor = new LanguageMonitor("zh", settings());
+    expect(monitor.push("你提到「What is justice?")).toEqual({ passed: "", rejected: null });
+    expect(monitor.push("」。先別急著找標準答案——").passed).toBe("");
+    expect(monitor.push("你的直覺判斷是什麼？")).toEqual({
+      passed: "你提到「What is justice?」。先別急著找標準答案——你的直覺判斷是什麼？",
+      rejected: null,
+    });
+  });
+
   it("keeps what was sent when a window switches language", () => {
     const monitor = new LanguageMonitor("en", settings());
     const pushed = monitor.push(
@@ -357,6 +367,20 @@ describe("withLanguageGuard streaming", () => {
       type: "text",
       text: "You said justice matters most here, and that is an important point. More text",
     });
+    expect(scripted.requests).toHaveLength(1);
+  });
+
+  it("keeps a zh reply that quotes the student's English question", async () => {
+    const reply = "你提到「What is justice?」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？";
+    const scripted = scriptedModels([
+      { chunks: [reply.slice(0, 7), reply.slice(7, 16), reply.slice(16, 24), reply.slice(24)] },
+    ]);
+    const events = await streamed(
+      scripted.models,
+      "zh",
+      contextOf([{ role: "user", content: "What is justice?", timestamp: 0 }]),
+    );
+    expect(textOfDone(events)).toBe(reply);
     expect(scripted.requests).toHaveLength(1);
   });
 
