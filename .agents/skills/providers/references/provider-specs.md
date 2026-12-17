@@ -16,7 +16,7 @@ Student (production-chain) traffic is all-ZDR; the Coding Plan never touches stu
 ## CF Workers AI facts (verified 2026-11-05 / 2026-11-27)
 
 - Free tier: **10,000 Neurons/day** (Free and Paid, resets 00:00 UTC); beyond that $0.011/1k Neurons (Workers Paid required). **Local dev (remote binding) inference counts against the same limits.**
-- Paid-model list (needs Workers Paid or prepaid AI Gateway credits): `@cf/zai-org/glm-5.2`/`glm-5.3`/**`glm-5.3-flash`**, `@cf/moonshotai/kimi-k2.6`/`kimi-k2.7-code`, `@cf/deepseek-ai/deepseek-v4*`. **`@cf/zai-org/glm-4.7-flash` is NOT on the list (free neurons).**
+- Paid-model list (needs Workers Paid or prepaid AI Gateway credits): `@cf/zai-org/glm-5.2`/`glm-5.3`/**`glm-5.3-flash`**, `@cf/moonshotai/kimi-k2.6`/`kimi-k2.7-code`, `@cf/deepseek-ai/deepseek-v4*`. **`@cf/zai-org/glm-4.7-flash` is NOT on the list (free neurons).** `glm-5.3-flash` remains on Cloudflare's paid list but is NOT usable in BYOK since pi-ai 1.9 trimmed it from its cloudflare-workers-ai catalog (#657): the admin-key model whitelist (`keyableProvider().getModels()`) no longer offers that id, and the repo's zdr test fixture moved to `@cf/zai-org/glm-5.3`; platform routing via `providers.config.yaml` is unaffected.
 - Rates: text generation default **300 req/min**; paid-list models: standard billing **20 req/min**, prepaid credits **50 req/min** (per account per model).
 - AI Gateway credits (Unified Billing, 2026-11-05): prepaid only, no monthly free tier, 5% purchase fee (card only), pass-through inference pricing. **Unified billing switched on 2026-11-23**: `createAI` routes Workers AI inference through gateway id `default` (same gateway/balance as websearch), so paid-list models get the 50 rpm tier. Gateway logging/caching stays off (ZDR baseline). **`402 web_search_payment_required` = zero credits.**
 - ZDR: `@cf/` models are officially "Zero data retention" + "No training". Exception: enabling AI Gateway logging/caching stores content — never for student traffic.
@@ -141,7 +141,7 @@ Upstream rate limits/timeouts never become new API error codes: pi-durable settl
 
 ## Cooldown failure classification (#473, 2026-11-30)
 
-Data source: pi-ai 1.6.1 dist error strings (re-verified 2026-12-05) — `formatProviderError(normalizeProviderError(e))` `"<status>: <body>"` and prefixed variants per provider API; headers never surface (`Retry-After` invisible). Classifier `classifyFailure` (`packages/gateway/src/gateway/failure-class.ts`) strictly parses these shapes and honestly returns `general` otherwise; body wording beats bare status. Rest ladders (magpie `restAfterMarked`-style):
+Data source: pi-ai 1.9.1 dist error strings (re-verified 2026-12-14 during #657; same structure verified on pi-ai 1.6.1 at 2026-12-05) — `formatProviderError(normalizeProviderError(e))` `"<status>: <body>"` and prefixed variants per provider API; headers never surface (`Retry-After` invisible). Classifier `classifyFailure` (`packages/gateway/src/gateway/failure-class.ts`) strictly parses these shapes and honestly returns `general` otherwise; body wording beats bare status. Rest ladders (magpie `restAfterMarked`-style):
 
 | Class | Rest |
 | --- | --- |

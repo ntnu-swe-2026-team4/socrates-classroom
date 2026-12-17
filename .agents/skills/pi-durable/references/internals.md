@@ -1,14 +1,22 @@
 # Pi Durable internals
 
-Upstream: pi (https://pi.dev) by Earendil; the Durable Object host comes from the Cloudflare Agents SDK (`agents/harness/pi`). Verified 2026-12-03 (pi 1.6.1 / agents 0.34.1, against `node_modules` sources); upstream has since moved to pi-durable 1.10.0 / agents 0.36.2 (2026-12-15) — re-verify against `node_modules` before relying on any version-sensitive claim below.
+Upstream: pi (https://pi.dev) by Earendil; the Durable Object host comes from the Cloudflare Agents SDK (`agents/harness/pi`). Verified 2026-12-14 (pi 1.9.1 / agents 0.36.2, against `node_modules` sources, during the #657 upgrade); upstream latest is agents 0.37.0 / pi-durable 1.10.0 (published 2026-12-11) — re-verify against `node_modules` before relying on any version-sensitive claim below.
 
 ## Version pairing lock
 
-Each `agents` release pairs with exactly one pi minor. This repo pins `agents ^0.34.1` with `@earendil-works/pi-durable` / `pi-ai` / `chord` / `pi-schema` `~1.6.1` (agents 0.34.1's peerDependencies pin those four at `~1.6.1`; treat upstream releases, not memory, as the source).
+Upstream ended the one-minor pairing invariant at agents 0.36.0 (the last release whose peerDependencies pin the pi packages to a single minor): from 0.36.1 on (through latest 0.37.0) the peers widen to `~1.9.0 || ~1.10.0` and 0.36.2 adds an optional fifth peer, `@earendil-works/pi-telemetry` (same range) — an `agents` bump no longer forces one pi minor, so this repo picks the minor itself via the catalog anchor: `agents ^0.36.0` (resolves to 0.36.2) with `@earendil-works/pi-durable` / `pi-ai` / `chord` / `pi-schema` `~1.9.0` (resolves to 1.9.1 — `~1.9.0` allows patch drift; treat upstream releases, not memory, as the source). Note the pairing history skipped pi 1.7 and 1.8: no upstream `agents` release peer-pins `~1.7.x` (0.34.1→`~1.6`, 0.35.x→`~1.8`, 0.36.0→`~1.9`), so this repo jumped from 1.6.1 straight to 1.9.1 (#657).
 
 - pi-durable is experimental; minor upgrades may change APIs.
-- Storage format is incompatible across minors: conversations written by pi 1.6 (`pi.tool` v4, `pi.generation` v3) cannot be read by a 1.5 Worker (the older harness rejects with `task_too_old`). Upgrades are a one-way door — roll forward only.
-- Evaluate `agents` and `@earendil-works/pi-*` together, in one change (#535). After upgrading, verify `pnpm why undici` shows a single undici (see SKILL.md).
+- Storage format is incompatible across minors: conversations written by pi 1.9 (indexed strings stored as plain text, `SqliteStorage` self-migrates from schema version 3; `pi.tool` still v4, `pi.live` v4 since 1.9.0) cannot be read by a 1.6 Worker. Upgrades are a one-way door — roll forward only (since agents 0.35.0 the Pi session store auto-migrates on open, leaving no rollback path).
+- Evaluate `agents` and `@earendil-works/pi-*` together, in one change (#535, #657). pi-ai 1.9.1 still depends on openai 7.59.0, so the `overrides["openai>undici"]` pin is unchanged; after upgrading, verify `pnpm why undici` shows a single undici (see SKILL.md; `pnpm pi:check` is in CI).
+
+### pi 1.9 pairing primitives (agents 0.36.0, #657)
+
+- **`pi.live` v4 and prompt delta resend** (pi-durable 1.9.0): generation-retry and compaction `retry` entries carry `from` (backoff scheduling point) beside `at` (expiry); stored backoffs from older versions get `from = at`. The WS layer forwards views only, semantics unchanged. From the same version, only changed prompt sections and tools are resent (a single `pi.system` entry), saving prompt cache across providers. `pi.tool` v4 and `pi.generation` v3 are unchanged in 1.9.1; v5 arrives with pi-durable 1.10.0's pending namespaces — this repo has no code mode and no MCP, so 1.10.0's `ToolNamespace.pending` does not apply.
+- **Untagged prompt-section keys accept any non-empty text** (pi-durable 1.9.1); tagged-section keys still MUST match `^[a-z][a-z0-9_-]*$` — all our sections are tagged, not affected.
+- **Running-task wake changed to every 10 seconds** (agents 0.36.0 #4047): long dialogue turns no longer re-arm alarms more than 10× per minute.
+- **`routeAgentRequest()` rejects empty-segment paths** (agents 0.35.1 #4020): `//agents/...` returns `null`; clients (`AgentClient` / `useAgent`) sanitize leading slashes themselves. Neither our test helper nor the frontend client sets a slash-leading `basePath` / `prefix`, not affected.
+- **cloudflare-workers-ai catalog trimmed** (pi-ai 1.9.x): `@cf/zai-org/glm-5.3-flash` was removed from the catalog (remaining: `@cf/zai-org/glm-5.3`, `@cf/zai-org/glm-4.7-flash`), so BYOK admin-key model whitelist validation (`keyableProvider().getModels()`) now rejects that id; platform routing via `providers.config.yaml` is unaffected and the test fixture moved to `@cf/zai-org/glm-5.3` (#657).
 
 ### pi 1.6.1 primitives (verified during the #535 upgrade)
 

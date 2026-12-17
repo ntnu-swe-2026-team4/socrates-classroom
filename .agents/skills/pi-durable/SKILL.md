@@ -10,7 +10,7 @@ description: >-
 
 # Pi Durable（PiHarness）
 
-pi owns the whole agent loop: transcript, input admission, model calls, tools, retries, crash recovery. This repo only writes transport glue and policy (extensions, gateway). Verify pi behavior against `packages/agent/node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts` — never from memory. Verified 2026-12-03 against pi 1.6.1 / agents 0.34.1.
+pi owns the whole agent loop: transcript, input admission, model calls, tools, retries, crash recovery. This repo only writes transport glue and policy (extensions, gateway). Verify pi behavior against `packages/agent/node_modules/@earendil-works/pi-durable/dist/harness/types.d.ts` — never from memory. Verified 2026-12-14 against pi 1.9.1 / agents 0.36.2 (#657).
 
 Version pairing lock and deep mechanics (extensions, fallback members, compaction, run deadlines, socket lifecycle, D1 turn projection, testing caveats): [`./references/internals.md`](./references/internals.md).
 

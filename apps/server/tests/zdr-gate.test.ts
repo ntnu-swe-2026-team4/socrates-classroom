@@ -42,7 +42,7 @@ async function addLeg(cookie: string, id: string, model: string) {
 }
 
 const CF_WORKERS_AI = "cloudflare-workers-ai";
-const GLM_FLASH = "@cf/zai-org/glm-5.3-flash";
+const GLM = "@cf/zai-org/glm-5.3";
 const VERIFIED = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
 
 let admin: string;
@@ -59,7 +59,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
   test("an unapproved key never enters the chain; the approval endpoint is admin-only", async () => {
     const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdrcheck-01");
-    await addLeg(admin, key.id, GLM_FLASH);
+    await addLeg(admin, key.id, GLM);
     expect(await adminMembersOf(env)).toEqual([]);
 
     const anonymous = await call(`/api/admin/keys/${key.id}/zdr`, jsonInit({}));
@@ -118,13 +118,13 @@ describe("admin BYOK ZDR gate (#357)", () => {
   test("an attested key enters the chain with the checklist snapshot in the audit log", async () => {
     const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const key = await createKey(admin, CF_WORKERS_AI, "cf-token-zdropass-002");
-    await addLeg(admin, key.id, GLM_FLASH);
+    await addLeg(admin, key.id, GLM);
 
     const approved = await call(
       `/api/admin/keys/${key.id}/zdr`,
       jsonInit(
         {
-          retentionSource: "https://developers.cloudflare.com/workers-ai/models/glm-5.3-flash/",
+          retentionSource: "https://developers.cloudflare.com/workers-ai/models/glm-5.3/",
           verifiedAt: VERIFIED,
         },
         admin,
@@ -134,7 +134,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
     const status = AdminKeyStatusSchema.parse(await approved.json());
     expect(status.zdr.status).toBe("approved");
     if (status.zdr.status === "approved") {
-      expect(status.zdr.retentionSource).toContain("glm-5.3-flash");
+      expect(status.zdr.retentionSource).toContain("glm-5.3");
       expect(status.zdr.verifiedAt).toBe(VERIFIED);
     }
 
@@ -142,7 +142,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(members.filter((member) => member.credential === `admin:${key.id}`)).toEqual([
       {
         provider: CF_WORKERS_AI,
-        model: GLM_FLASH,
+        model: GLM,
         credential: `admin:${key.id}`,
         maxConcurrency: (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig.adminChain.maxConcurrency,
         providerMaxConcurrency: null,
@@ -157,7 +157,7 @@ describe("admin BYOK ZDR gate (#357)", () => {
     expect(rows[0]?.action).toBe("admin_key.zdr_approve");
     const after = StoredAdminJsonCodec.decode(JSON.parse(String(rows[0]?.after_json)));
     expect(field(after, "zdrStatus")).toBe("approved");
-    expect(field(after, "models")).toEqual([GLM_FLASH]);
+    expect(field(after, "models")).toEqual([GLM]);
     expect(JSON.stringify(rows[0])).not.toContain("cf-token");
 
     expect((await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } })).status).toBe(
