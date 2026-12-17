@@ -6,7 +6,13 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
 import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
-import { advanceReportProgress, completeReport, failPendingReport, isTerminalReportStatus, markReportGenerating } from "./report-store";
+import {
+  advanceReportProgress,
+  completeReport,
+  failPendingReport,
+  isTerminalReportStatus,
+  markReportGenerating,
+} from "./report-store";
 import { classReportInput } from "./prompts/inputs";
 import { ReportExecution, ReportTimeoutError, reportFailureCode, reportTimeoutCode } from "./report-execution";
 import {
