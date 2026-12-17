@@ -124,6 +124,9 @@ let bgmAudio: HTMLAudioElement | null = null;
 let pendingBgmVolume: number | null = null;
 let desiredBgmVolume: number | null = null;
 
+const isAbortError = (error: unknown): boolean =>
+  typeof DOMException !== "undefined" && error instanceof DOMException && error.name === "AbortError";
+
 export function playBgm(volume = 0.25): void {
   desiredBgmVolume = volume;
   if (!canPlaySound() || typeof Audio === "undefined") return;
@@ -146,8 +149,9 @@ export function playBgm(volume = 0.25): void {
       pendingBgmVolume = null;
       rampVolume(audio, volume, BGM_FADE_MS);
     })
-    ?.catch(() => {
-      pendingBgmVolume = volume;
+    ?.catch((error: unknown) => {
+      if (isAbortError(error)) return;
+      if (desiredBgmVolume === volume) pendingBgmVolume = volume;
     });
 }
 
@@ -195,8 +199,9 @@ function launchAmbience(audio: HTMLAudioElement, name: SoundName): void {
     ?.then(() => {
       rampVolume(audio, AMBIENCE_VOLUME[name] ?? 0.5, SCENE_FADE_MS);
     })
-    ?.catch(() => {
-      pendingAmbience = name;
+    ?.catch((error: unknown) => {
+      if (isAbortError(error)) return;
+      if (currentAmbience === audio && desiredAmbience === name) pendingAmbience = name;
     });
 }
 
@@ -250,16 +255,20 @@ export function playNarration(name: SoundName, volume = 0.85): void {
   const audio = new Audio(SOUND_EFFECTS[name]);
   audio.volume = clamp01(volume);
   currentNarration = audio;
-  audio.play()?.catch(() => {
-    pendingNarration = { name, volume };
+  audio.play()?.catch((error: unknown) => {
+    if (isAbortError(error)) return;
+    if (currentNarration === audio) pendingNarration = { name, volume };
   });
 }
 
 let holdAudio: HTMLAudioElement | null = null;
+let holdName: SoundName | null = null;
 let pendingHold: { name: SoundName; volume: number } | null = null;
+let ambienceSuspended = false;
 
 function hardStopHold(): void {
   pendingHold = null;
+  holdName = null;
   const audio = holdAudio;
   holdAudio = null;
   if (!audio) return;
@@ -270,8 +279,15 @@ function hardStopHold(): void {
 export function stopHoldSound(): void {
   pendingHold = null;
   const audio = holdAudio;
+  const reuseAmbience = audio !== null && audio === currentAmbience;
+  holdName = null;
   holdAudio = null;
   if (!audio) return;
+  if (reuseAmbience) {
+    const name = currentAmbienceName;
+    rampVolume(audio, (name && AMBIENCE_VOLUME[name]) ?? 0.5, HOLD_FADE_MS);
+    return;
+  }
   rampVolume(audio, 0, HOLD_FADE_MS, () => {
     audio.pause();
     audio.currentTime = 0;
@@ -281,13 +297,21 @@ export function stopHoldSound(): void {
 export function startHoldSound(name: SoundName, volume = 0.65): void {
   if (!canPlaySound() || typeof Audio === "undefined") return;
   if (holdAudio && !holdAudio.paused) return;
+  if (currentAmbienceName === name && currentAmbience !== null && !ambienceSuspended) {
+    holdAudio = currentAmbience;
+    holdName = name;
+    rampVolume(currentAmbience, clamp01(volume), HOLD_FADE_MS);
+    return;
+  }
 
   const audio = new Audio(SOUND_EFFECTS[name]);
   audio.loop = true;
   audio.volume = clamp01(volume);
   holdAudio = audio;
-  audio.play()?.catch(() => {
-    pendingHold = { name, volume };
+  holdName = name;
+  audio.play()?.catch((error: unknown) => {
+    if (isAbortError(error)) return;
+    if (holdAudio === audio) pendingHold = { name, volume };
   });
 }
 
@@ -312,6 +336,7 @@ export function stopAllSounds(): void {
 }
 
 function suspendLoops(): void {
+  ambienceSuspended = true;
   for (const audio of [bgmAudio, currentAmbience, currentNarration]) {
     audio?.pause();
   }
@@ -319,14 +344,24 @@ function suspendLoops(): void {
 }
 
 function resumeLoops(): void {
+  ambienceSuspended = false;
   if (desiredBgmVolume !== null) playBgm(desiredBgmVolume);
   const name = desiredAmbience;
   const audio = currentAmbience;
   if (!name || !audio?.paused || !canPlaySound() || reducedMotion()) return;
+  if (holdName === name && holdAudio !== null) return;
   launchAmbience(audio, name);
 }
 
+declare global {
+  interface Window {
+    __socratesSoundEngineTeardown?: (() => void) | undefined;
+  }
+}
+
 if (typeof window !== "undefined") {
+  window.__socratesSoundEngineTeardown?.();
+
   const unlock = () => {
     if (pendingBgmVolume !== null) {
       const vol = pendingBgmVolume;
@@ -349,20 +384,26 @@ if (typeof window !== "undefined") {
       setAmbience(name);
     }
   };
-  window.addEventListener("pointerdown", unlock, { passive: true });
-  window.addEventListener("keydown", unlock, { passive: true });
-
-  const motionQuery =
-    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-  motionQuery?.addEventListener?.("change", (event) => {
+  const onMotionChange = (event: MediaQueryListEvent) => {
     if (!event.matches) return;
     retireAmbience(SCENE_FADE_MS);
-  });
-}
-
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
+  };
+  const onVisibilityChange = () => {
     if (document.visibilityState === "hidden") suspendLoops();
     else resumeLoops();
-  });
+  };
+  const motionQuery =
+    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  window.addEventListener("pointerdown", unlock, { passive: true });
+  window.addEventListener("keydown", unlock, { passive: true });
+  motionQuery?.addEventListener?.("change", onMotionChange);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  window.__socratesSoundEngineTeardown = () => {
+    window.removeEventListener("pointerdown", unlock);
+    window.removeEventListener("keydown", unlock);
+    motionQuery?.removeEventListener?.("change", onMotionChange);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  };
 }

@@ -1777,6 +1777,7 @@ function ComicLanding() {
       unwatchCta();
       unwatchMotion();
       stopAllSounds();
+      fadeOutBgm(150);
       root.removeEventListener("scroll", schedule);
       window.removeEventListener("pointermove", onPointer);
       render.stop();

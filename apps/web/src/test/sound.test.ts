@@ -364,6 +364,174 @@ describe("UX sound engine", () => {
     }
   });
 
+  it("still queues ambience for the unlock handler when autoplay blocks the play", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const blocked = new DOMException("The play() request was not allowed", "NotAllowedError");
+    const playMock = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(blocked)
+      .mockResolvedValue(undefined);
+
+    class BlockedAudio {
+      play = playMock;
+      pause = vi.fn();
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+    }
+
+    vi.stubGlobal("Audio", BlockedAudio);
+
+    sound.playNarration("comic1");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(playMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("drops the ambience queue when retirement aborts a pending play instead of replaying after unmount", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const abortError = new DOMException("The play() request was interrupted by a call to pause()", "AbortError");
+    const playMock = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(abortError)
+      .mockResolvedValue(undefined);
+
+    const instances: Array<{ play: () => Promise<void> }> = [];
+    class InterruptedAudio {
+      play = playMock;
+      pause = vi.fn();
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+
+      constructor() {
+        instances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", InterruptedAudio);
+
+    sound.playNarration("comic1");
+    sound.stopAllSounds();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    window.dispatchEvent(new Event("pointerdown"));
+
+    expect(playMock).toHaveBeenCalledTimes(3);
+    expect(instances.length).toBe(3);
+  });
+
+  it("lets the landing unmount path clear the BGM desire so tab switches stay silent off landing", async () => {
+    vi.useFakeTimers();
+    try {
+      const sound = await loadEngine();
+      localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+      const instances = stubAudio();
+
+      sound.playBgm(0.25);
+      const bgm = instances.at(0);
+      expect(bgm).toBeDefined();
+
+      sound.stopAllSounds();
+      sound.fadeOutBgm(150);
+
+      stubVisibility("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+      stubVisibility("visible");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(bgm?.play).toHaveBeenCalledTimes(1);
+      sound.resumeDesiredBgm();
+      expect(bgm?.play).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the mute-toggle resume path working when stopAllSounds preserves the BGM desire", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const instances = stubAudio();
+
+    sound.playBgm(0.25);
+    const bgm = instances.at(0);
+    expect(bgm).toBeDefined();
+
+    sound.stopAllSounds();
+    sound.resumeDesiredBgm();
+
+    expect(bgm?.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not double-layer a hold loop over the same scene ambience track", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const instances = stubAudio();
+
+    sound.playNarration("comic4");
+    const tornado = instances.at(0);
+    expect(tornado).toBeDefined();
+
+    sound.startHoldSound("tornado", 0.5);
+    expect(instances.length).toBe(2);
+    expect(tornado?.play).toHaveBeenCalledTimes(1);
+
+    stubVisibility("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(tornado?.pause).toHaveBeenCalled();
+
+    sound.startHoldSound("tornado", 0.5);
+    expect(instances.length).toBe(3);
+
+    stubVisibility("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(tornado?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores the scene ambience volume after a hold press over the same track ends", async () => {
+    vi.useFakeTimers();
+    try {
+      const sound = await loadEngine();
+      localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+      const instances = stubAudio();
+
+      sound.playNarration("comic4");
+      const tornado = instances.at(0);
+      expect(tornado).toBeDefined();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(tornado?.volume).toBeCloseTo(0.35, 5);
+
+      sound.startHoldSound("tornado", 0.6);
+      expect(instances.length).toBe(2);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(tornado?.volume).toBeCloseTo(0.6, 5);
+      expect(tornado?.pause).not.toHaveBeenCalled();
+
+      sound.stopHoldSound();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(tornado?.volume).toBeCloseTo(0.35, 5);
+      expect(tornado?.pause).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("fades the hold loop out instead of cutting it", async () => {
     vi.useFakeTimers();
     try {
