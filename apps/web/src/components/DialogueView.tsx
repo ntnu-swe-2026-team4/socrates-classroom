@@ -251,8 +251,8 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
+  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
-  const showPrompts = showIntro;
   const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
   return (
@@ -328,23 +328,14 @@ export function DialogueView({
           >
             <div className="flex w-full flex-col gap-4 py-5">
               {showIntro && intro?.kind === "socrates" && <Turn speaker="assistant" text={intro.text} />}
-              {showIntro && topicStatement && (
-                <>
-                  <Turn speaker="assistant" text={t("dlg_intro_guidance")} />
-                  <div className="pl-11">
-                    <p className="text-[11px] tracking-wider text-ink-faint">{t("dlg_intro_statement_label")}</p>
-                    <p
-                      data-intro-statement=""
-                      className="mt-1 max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft"
-                    >
-                      {topicStatement}
-                    </p>
-                  </div>
-                </>
-              )}
-              {!showIntro && topicStatement && (
+              {showIntro && topicStatement && <Turn speaker="assistant" text={t("dlg_intro_guidance")} />}
+              {topicStatement && (
                 <div className="pl-11">
-                  <p className="max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft">
+                  <p className="text-[11px] tracking-wider text-ink-faint">{t("dlg_intro_statement_label")}</p>
+                  <p
+                    data-intro-statement=""
+                    className="mt-1 max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft"
+                  >
                     {topicStatement}
                   </p>
                 </div>

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
-import { setLocale } from "@/i18n";
+import { dictionaries, setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
 
 type AgentOptions = {
@@ -187,7 +187,7 @@ test("#804: the opening guidance is student-facing in every interface language",
   }
 });
 
-test("#804: once the dialogue has entries the intro makes way for the transcript", async () => {
+test("#804: the topic quote and label persist while the guidance and prompts give way to the transcript", async () => {
   mount("/dialogue?activityId=act-1", dialogueHandler);
   await screen.findByText(topic.statement);
   expect(screen.getByText("討論命題")).toBeTruthy();
@@ -203,18 +203,23 @@ test("#804: once the dialogue has entries the intro makes way for the transcript
     ),
   });
 
-  await waitFor(() => expect(screen.queryByText("討論命題")).toBeNull());
+  await waitFor(() => expect(screen.getByText("我會拉桿")).toBeTruthy());
+  expect(screen.getByText("討論命題")).toBeTruthy();
+  expect(document.querySelector<HTMLElement>("[data-intro-statement]")?.textContent).toBe(topic.statement);
   expect(screen.queryByRole("button", { name: topic.prompts[0] })).toBeNull();
-  expect(screen.getByText("我會拉桿")).toBeTruthy();
+  expect(dialogueTurns().some((turn) => turn.endsWith(GUIDANCE["zh-TW"]))).toBe(false);
   expect(screen.getByText("為什麼？")).toBeTruthy();
 });
 
-test("#804: the guest trial keeps its own Socrates greeting instead of topic material", {
+test("#804: the guest trial keeps its own Socrates greeting and all three starter buttons", {
   timeout: 15000,
 }, async () => {
   mount("/try", tryHandler);
 
   await waitFor(() => expect(dialogueTurns()[0]?.includes("你好，我是蘇格拉底。")).toBe(true), { timeout: 5000 });
+  for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {
+    expect(screen.getByRole("button", { name: dictionaries["zh-TW"][key] })).toBeTruthy();
+  }
   expect(document.querySelector("[data-intro-statement]")).toBeNull();
   expect(screen.queryByText("討論命題")).toBeNull();
 });
