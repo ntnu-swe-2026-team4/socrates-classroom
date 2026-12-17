@@ -642,7 +642,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("keeps the report when the 25 percent progress write fails (#435)", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度寫入");
     const guest = await joinGuest(code, "Progress student");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.disableRetryDelays();
@@ -668,7 +668,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("never writes 100 percent progress while the report is generating (#435)", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度上限");
     const guest = await joinGuest(code, "Progress cap");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     await run(
       env.DB,
       `CREATE TABLE progress_hundred_writes (at TEXT NOT NULL);
@@ -692,7 +692,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("continues after a native progress timeout and still runs the remaining judgments", async () => {
     const { activityId, code } = await classroomWithActivity(teacherCookie, "進度逾時班");
     const guest = await joinGuest(code, "Progress timeout");
-    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我重視契約多於情感");
     await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
     await workflow.modify(async (modifier) => {
       await modifier.forceStepTimeout({ name: "progress:analyses:0" });
