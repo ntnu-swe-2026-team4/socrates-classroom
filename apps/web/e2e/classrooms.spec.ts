@@ -83,7 +83,7 @@ test("AI generation returns the seeded default topic when the direction names it
   const candidate = add.getByRole("button", { name: /電車難題：你會拉桿嗎？/ });
   await expect(candidate).toBeVisible({ timeout: 15_000 });
   await candidate.click();
-  await expect(add.getByLabel(`${uiText("setup_axis_name")} 1`)).toHaveValue("拉桿的理由");
+  await expect(add.getByLabel(`${uiText("setup_axis_name")} 1`)).toHaveCount(0);
   const addGenerated = add.getByRole("button", { name: uiText("setup_topic_add") });
   await expect(addGenerated).toBeEnabled();
   await addGenerated.click();
@@ -145,7 +145,8 @@ test("value axes are configured only in the start-activity flow, prefilled from 
   await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_right")} 1` }).fill("因人而異");
   await expect(start).toBeEnabled();
   await start.click();
-  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_title") })).toBeVisible();
   await closeSession(teacher);
 });
 

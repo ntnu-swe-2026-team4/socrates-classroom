@@ -74,17 +74,15 @@ export function AxesEditor({
               );
             })}
           </div>
-          {axes.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              aria-label={`${t("setup_axis_remove")} ${index + 1}`}
-              onClick={() => onChange(axes.filter((_, i) => i !== index))}
-            >
-              {t("setup_axis_remove")}
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            aria-label={`${t("setup_axis_remove")} ${index + 1}`}
+            onClick={() => onChange(axes.filter((_, i) => i !== index))}
+          >
+            {t("setup_axis_remove")}
+          </Button>
         </div>
       ))}
       {duplicateNames(axes) && (

@@ -405,7 +405,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   }
 });
 
-test("#123: picking a generated candidate adopts its axes into the editor", async () => {
+test("#123: picking a generated candidate adds the resolved default topic without an axes editor", async () => {
   const matched = {
     id: "t_fx_trolley",
     title: "電車難題：你會拉桿嗎？",
@@ -460,19 +460,19 @@ test("#123: picking a generated candidate adopts its axes into the editor", asyn
     fireEvent.change(direction, { target: { value: "電車難題" } });
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     fireEvent.click(await screen.findByRole("button", { name: /電車難題/ }));
-
-    expect(await screen.findByLabelText("What this axis asks 1")).toHaveProperty("value", "拉桿的理由");
-    expect(screen.getByLabelText("Left end 1")).toHaveProperty("value", "看結果：救多數");
-    expect(screen.getByLabelText("Right end 1")).toHaveProperty("value", "看手段：不能親手害人");
+    expect(screen.queryByLabelText("What this axis asks 1")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
     await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
     const createCall = calls.find((call) => call.path === "/api/classrooms/class-9/topics");
     expect(must(createCall, "create call").body).toMatchObject({
       title: "電車難題：你會拉桿嗎？",
-      axes: [{ name: "拉桿的理由", left: "看結果：救多數", right: "看手段：不能親手害人" }],
-      axesLang: "zh",
+      statement: "一輛失控電車即將撞上五個人。你拉嗎？",
+      prompts: ["你的直覺是拉還是不拉？為什麼？"],
+      sourceLang: "zh",
     });
+    expect(must(createCall, "create call").body).not.toHaveProperty("axes");
+    expect(must(createCall, "create call").body).not.toHaveProperty("axesLang");
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -2268,6 +2268,7 @@ test("#447: removing the last axis saves a system topic with empty axes", async 
       expect(JSON.parse(String(init.body))).toEqual({
         title: "Fairness",
         statement: "Is it always fair to apply the same rules?",
+        summary: "Equality and equity",
         prompts: ["Who benefits from uniform rules?"],
         axes: [],
         sourceLang: "en",
@@ -2286,6 +2287,7 @@ test("#447: removing the last axis saves a system topic with empty axes", async 
     const save = editor.getByRole("button", { name: "Save topic" });
     expect(save).toHaveProperty("disabled", false);
     fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit system topic" })).toBeNull());
     expect(await screen.findByRole("heading", { name: "Fairness" })).toBeTruthy();
   } finally {
     dispose();
