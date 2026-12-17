@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as navigate from "../../e2e/utils/navigate";
 import { patchWith429Retry, preferenceRetryDelayMs } from "../../e2e/utils/server";
 
 interface FakeResponse {
@@ -30,56 +31,84 @@ function scripted(script: Array<{ status: number; retryAfter?: string }>, log: A
   };
 }
 
+async function settleTimers<T>(promise: Promise<T>): Promise<T> {
+  const settled = promise.then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
+  await vi.runAllTimersAsync();
+  const outcome = await settled;
+  if (!outcome.ok) throw outcome.error;
+  return outcome.value;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
 test("a rate-limited alignment succeeds once a retry lands after the window admits it", async () => {
   const log = attemptLog();
-  const aligned = await patchWith429Retry(
-    scripted([{ status: 429 }, { status: 200 }], log),
-    "PATCH /api/me/preferences {}",
+  const sleep = vi.spyOn(navigate, "sleep");
+  const aligned = await settleTimers(
+    patchWith429Retry(scripted([{ status: 429 }, { status: 200 }], log), "PATCH /api/me/preferences {}"),
   );
   expect(aligned.status()).toBe(200);
-  expect(log.calls).toHaveLength(2);
-  expect(log.calls[1]).toBeGreaterThanOrEqual(250);
+  expect(log.calls).toEqual([0, 250]);
+  expect(sleep.mock.calls).toEqual([[250]]);
 });
 
 test("an alignment that stays rate-limited exhausts its bounded budget and fails loudly", async () => {
   const log = attemptLog();
-  await expect(patchWith429Retry(scripted([{ status: 429 }], log), "PATCH /api/me/preferences {}")).rejects.toThrow(
-    /429 after 3 attempts/,
-  );
-  expect(log.calls).toHaveLength(3);
-  expect(log.calls[1]).toBeGreaterThanOrEqual(250);
-  expect(log.calls[2]).toBeGreaterThanOrEqual(750);
+  const sleep = vi.spyOn(navigate, "sleep");
+  await expect(
+    settleTimers(patchWith429Retry(scripted([{ status: 429 }], log), "PATCH /api/me/preferences {}")),
+  ).rejects.toThrow(/429 after 3 attempts/);
+  expect(log.calls).toEqual([0, 250, 750]);
+  expect(sleep.mock.calls).toEqual([[250], [500]]);
 });
 
 test("Retry-After from the 429 is honored above the ladder spacing", async () => {
   const log = attemptLog();
-  const aligned = await patchWith429Retry(
-    scripted([{ status: 429, retryAfter: "0.4" }, { status: 200 }], log),
-    "PATCH /api/me/preferences {}",
+  const sleep = vi.spyOn(navigate, "sleep");
+  const aligned = await settleTimers(
+    patchWith429Retry(
+      scripted([{ status: 429, retryAfter: "0.4" }, { status: 200 }], log),
+      "PATCH /api/me/preferences {}",
+    ),
   );
   expect(aligned.status()).toBe(200);
-  expect(log.calls[1]).toBeGreaterThanOrEqual(400);
+  expect(log.calls).toEqual([0, 400]);
+  expect(sleep.mock.calls).toEqual([[400]]);
 });
 
 test("an unparseable Retry-After falls back to the spaced ladder", async () => {
   const log = attemptLog();
-  const aligned = await patchWith429Retry(
-    scripted([{ status: 429, retryAfter: "soon" }, { status: 200 }], log),
-    "PATCH /api/me/preferences {}",
+  const sleep = vi.spyOn(navigate, "sleep");
+  const aligned = await settleTimers(
+    patchWith429Retry(
+      scripted([{ status: 429, retryAfter: "soon" }, { status: 200 }], log),
+      "PATCH /api/me/preferences {}",
+    ),
   );
   expect(aligned.status()).toBe(200);
-  expect(log.calls[1]).toBeGreaterThanOrEqual(250);
-  expect(log.calls[1]).toBeLessThan(400);
+  expect(log.calls).toEqual([0, 250]);
+  expect(sleep.mock.calls).toEqual([[250]]);
 });
 
 test("non-429 statuses pass through untouched without retrying", async () => {
+  const sleep = vi.spyOn(navigate, "sleep");
   for (const status of [200, 201, 404, 500]) {
     const log = attemptLog();
-    const aligned = await patchWith429Retry(scripted([{ status }], log), "PATCH /api/me/preferences {}");
+    const aligned = await settleTimers(patchWith429Retry(scripted([{ status }], log), "PATCH /api/me/preferences {}"));
     expect(aligned.status()).toBe(status);
-    expect(log.calls).toHaveLength(1);
-    expect(log.calls[0]).toBeLessThan(200);
+    expect(log.calls).toEqual([0]);
   }
+  expect(sleep).not.toHaveBeenCalled();
 });
 
 test("retry spacing grows exponentially, honors Retry-After, and is capped", () => {
