@@ -303,7 +303,6 @@ const messages = {
     report_pdf_generating: "正在產生 PDF…",
     report_generating: "報告生成中，稍候片刻……",
     report_progress: "已生成 {n}%",
-    report_refinish: "回到現場，重新結束活動以重試",
     report_failed_student: "報告生成失敗，請通知老師重新生成。",
     report_failed_timeout: "報告生成逾時，模型未能在時間內完成回應。",
     report_failed_other: "報告生成失敗，可能是模型回應無法解析或其他錯誤。",
@@ -1472,7 +1471,6 @@ const messages = {
     report_pdf_generating: "Preparing PDF…",
     report_generating: "Generating the report — check back in a moment…",
     report_progress: "{n}% generated",
-    report_refinish: "Back to the session — finish again to retry",
     report_failed_student: "Report generation failed — ask your teacher to run it again.",
     report_failed_timeout: "Report generation timed out — the model did not respond in time.",
     report_failed_other:
@@ -2727,7 +2725,6 @@ const messages = {
     report_pdf_generating: "Preparando PDF…",
     report_generating: "Generando el informe — vuelve en un momento…",
     report_progress: "{n}% generado",
-    report_refinish: "Vuelve a la sesión y finaliza de nuevo para reintentar",
     report_failed_student: "La generación del informe falló — pide a tu profesor que lo ejecute de nuevo.",
     report_failed_timeout: "La generación del informe agotó el tiempo de espera — el modelo no respondió a tiempo.",
     report_failed_other:
