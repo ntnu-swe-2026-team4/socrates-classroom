@@ -47,13 +47,46 @@ test("the settings voice style drives the TTS request voice (#484)", async ({ br
     "true",
   );
   await goto(student.page, "/chat");
+  const ttsBodies: unknown[] = [];
+  await student.page.route("**/api/tts", async (route) => {
+    ttsBodies.push(JSON.parse(route.request().postData() ?? "{}"));
+    await route.continue();
+  });
   const question = `朗讀聲線要跟著設定走嗎？${uniqueName("tts")}`;
   await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
-  const ttsRequest = student.page.waitForRequest("**/api/tts", { timeout: 30_000 });
   await student.page.getByRole("button", { name: uiText("common_send") }).click();
   await expect(student.page.getByText(fauxReplyOf(question))).toBeVisible({ timeout: 30_000 });
-  expect((await ttsRequest).postDataJSON()).toMatchObject({ voiceStyle: "natural" });
+  await expect.poll(() => ttsBodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(ttsBodies.at(-1)).toMatchObject({ voiceStyle: "natural" });
   await closeSession(student);
+});
+
+test("the settings voice preview button plays a sample with the selected voice (#444)", async ({
+  browser,
+  request,
+}) => {
+  const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=dialogue", {
+    preferences: { voiceStyle: "natural" },
+  });
+  const styleTabs = teacher.page.getByRole("tablist", { name: uiText("settings_voice_style") });
+  await expect(styleTabs.getByRole("tab", { name: uiText("settings_voice_natural") })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const preview = teacher.page.getByRole("button", { name: uiText("settings_voice_preview") });
+  await expect(preview).toBeVisible();
+  const ttsBodies: unknown[] = [];
+  await teacher.page.route("**/api/tts", async (route) => {
+    ttsBodies.push(JSON.parse(route.request().postData() ?? "{}"));
+    await route.continue();
+  });
+  await preview.click();
+  await expect.poll(() => ttsBodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(ttsBodies[0]).toMatchObject({
+    text: uiText("settings_voice_preview_line"),
+    voiceStyle: "natural",
+  });
+  await closeSession(teacher);
 });
 
 async function holdToTalk(page: import("@playwright/test").Page): Promise<void> {

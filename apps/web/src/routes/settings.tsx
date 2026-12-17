@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
+import { speak, stopSpeech } from "@/lib/speech";
 import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -26,13 +27,17 @@ import { startTour } from "@/lib/tour";
 import {
   ExternalLink,
   KeyRound,
+  LoaderCircle,
   MessagesSquare,
+  Play,
   ShieldCheck,
   SlidersHorizontal,
+  Square,
   Volume1,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useOnUnmount } from "@/hooks/useSubscription";
 
 const SECTIONS = [
   { id: "account", label: "settings_nav_account", icon: ShieldCheck },
@@ -337,12 +342,61 @@ function SoundCard() {
   );
 }
 
+type PreviewPhase = "idle" | "loading" | "playing";
+
 function VoiceCard() {
   const t = useT();
   const { muted, volume, voiceStyle } = useCompanion();
   const enabled = !muted;
   const percent = Math.round(volume * 100);
   const Icon = !enabled || percent === 0 ? VolumeX : percent < 50 ? Volume1 : Volume2;
+  const [phase, setPhase] = useState<PreviewPhase>("idle");
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const previewRun = useRef(0);
+  useOnUnmount(() => {
+    previewRun.current += 1;
+    stopSpeech("preview");
+  });
+  const stopPreview = () => {
+    previewRun.current += 1;
+    stopSpeech("preview");
+    setPhase("idle");
+  };
+  const togglePreview = () => {
+    if (phase !== "idle") {
+      stopPreview();
+      return;
+    }
+    setPreviewFailed(false);
+    setPhase("loading");
+    previewRun.current += 1;
+    const run = previewRun.current;
+    speak("preview", t("settings_voice_preview_line"), {
+      userInitiated: true,
+      ignoreMuted: true,
+      onStart: () => {
+        if (previewRun.current === run) setPhase("playing");
+      },
+    })
+      .then(() => {
+        if (previewRun.current !== run) return;
+        previewRun.current += 1;
+        setPhase("idle");
+        setPreviewFailed(false);
+      })
+      .catch(() => {
+        if (previewRun.current !== run) return;
+        previewRun.current += 1;
+        setPhase("idle");
+        setPreviewFailed(true);
+      });
+  };
+  const previewLabel =
+    phase === "loading"
+      ? t("settings_voice_preview_loading")
+      : phase === "playing"
+        ? t("settings_voice_preview_stop")
+        : t("settings_voice_preview");
   return (
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_voice")}</p>
@@ -369,18 +423,47 @@ function VoiceCard() {
           <span className="w-10 shrink-0 text-right font-mono text-[12px] text-ink-faint">{percent}%</span>
         </label>
       </div>
-      <div className={cn("flex flex-wrap items-center gap-3", !enabled && "opacity-40")}>
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-[13px] text-ink-soft">{t("settings_voice_style")}</span>
-        <Segmented
-          label={t("settings_voice_style")}
-          value={voiceStyle}
-          onChange={(value) => companion.setVoiceStyle(value)}
-          items={[
-            { value: "elder", label: t("settings_voice_elder") },
-            { value: "natural", label: t("settings_voice_natural") },
-          ]}
-        />
+        <div className={cn("flex flex-wrap items-center gap-3", !enabled && "opacity-40")}>
+          <Segmented
+            label={t("settings_voice_style")}
+            value={voiceStyle}
+            onChange={(value) => {
+              stopPreview();
+              setPreviewFailed(false);
+              companion.setVoiceStyle(value);
+            }}
+            items={[
+              { value: "elder", label: t("settings_voice_elder") },
+              { value: "natural", label: t("settings_voice_natural") },
+            ]}
+          />
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={previewLabel}
+          aria-pressed={phase !== "idle"}
+          aria-busy={phase === "loading"}
+          onClick={togglePreview}
+          className="shrink-0"
+        >
+          {phase === "loading" ? (
+            <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden />
+          ) : phase === "playing" ? (
+            <Square className="size-3.5" aria-hidden />
+          ) : (
+            <Play className="size-3.5" aria-hidden />
+          )}
+          {previewLabel}
+        </Button>
       </div>
+      {previewFailed && (
+        <p role="alert" className="text-[12px] text-flag">
+          {t("settings_voice_preview_failed")}
+        </p>
+      )}
       <p className="text-[12px] text-ink-faint">{t("settings_voice_hint")}</p>
     </Card>
   );
