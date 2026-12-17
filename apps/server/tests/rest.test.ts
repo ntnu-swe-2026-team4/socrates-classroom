@@ -194,7 +194,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     const seededList = z
       .array(TopicDraftSchema)
       .parse(await (await call("/api/topics", { headers: { Cookie: teacher } })).json());
-    for (const id of ["t_fx_trolley", "t_fx_surrogate", "t_fx_ai_rights"]) {
+    for (const id of ["t_fx_trolley", "t_fx_surrogate", "t_fx_ai_rights", "t_fx_ai_homework"]) {
       const fixture = must(
         seededList.find((entry) => entry.id === id),
         `seeded fixture ${id}`,
