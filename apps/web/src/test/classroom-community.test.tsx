@@ -52,6 +52,29 @@ function mount(
       if (url.pathname === "/api/me") return Response.json(user);
       if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
       if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
+      if (url.pathname === "/api/activities/activity") {
+        return (
+          respond(url, init) ??
+          Response.json({
+            id: "activity",
+            classroomId: "room",
+            classroomName: "Ethics",
+            participantId: null,
+            participantKind: "member",
+            mode: "live",
+            topic: {
+              id: "ethics",
+              classroomId: "room",
+              title: "Privacy debate",
+              statement: "Is tracking justified?",
+              prompts: [],
+              axes: [],
+            },
+            status: "active",
+            finishedAt: null,
+          })
+        );
+      }
       return respond(url, init) ?? Response.json({ code: "not_found" }, { status: 404 });
     }),
   );
@@ -400,7 +423,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   };
   let event: Record<string, unknown> | undefined;
   let startBody: unknown;
-  mount("/classrooms/room", (url, init) => {
+  const { router } = mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -428,8 +451,8 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start discussion" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
-  const dashboard = await screen.findByRole("link", { name: "Live dashboard" });
-  expect(dashboard.getAttribute("href")).toBe("/t/live/activity");
+  expect((await screen.findByRole("heading", { name: "Live dashboard" })).textContent).toBe("Live dashboard");
+  expect(router.state.location.pathname).toBe("/t/live/activity");
   expect(startBody).toMatchObject({
     topicId: "ethics",
     calendarEventId: "event",

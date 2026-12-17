@@ -1,10 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Topic } from "@socrates/contract";
-import { AddTopic, StartActivity } from "@/components/ClassroomTopics";
+import { AddTopic, CopyTopic, StartActivity } from "@/components/ClassroomTopics";
 import { ApiError } from "@/api";
-import { clientConfigOptions } from "@/api/queries";
+import { classroomCalendarOptions, clientConfigOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 
 const listClassroomTopics = vi.fn();
@@ -41,14 +49,37 @@ const withAxes: Topic = {
 const legacy: Topic = { ...withAxes, id: "t_legacy", title: "Old topic", axes: [] };
 const started = { classroomId: "c1", code: "abcdef", url: "u", activityId: "a1", mode: "live" as const };
 
-function renderStart(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  const onStarted = vi.fn();
+function renderStart(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  allowTest = false,
+  scheduled?: { id: string; topicId: string },
+) {
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> });
+  const startRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "classrooms/c1",
+    component: () => <StartActivity classroomId="c1" allowTest={allowTest} {...(scheduled && { scheduled })} />,
+  });
+  const liveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "t/live/$id",
+    component: () => <p data-testid="live-panel" />,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([startRoute, liveRoute]),
+    history: createMemoryHistory({ initialEntries: ["/classrooms/c1"] }),
+    context: { queryClient: client },
+  });
   render(
     <QueryClientProvider client={client}>
-      <StartActivity classroomId="c1" allowTest={false} onStarted={onStarted} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return onStarted;
+  return router;
+}
+
+function navigateToPanel() {
+  return waitFor(() => expect(screen.getByTestId("live-panel")).toBeTruthy());
 }
 
 beforeEach(() => {
@@ -64,7 +95,7 @@ afterEach(cleanup);
 
 describe("StartActivity: the picked topic's axes", () => {
   it("opens canonical axes and starts the existing topic when those axes are unchanged", async () => {
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     listClassroomTopics.mockResolvedValue([
       {
         ...withAxes,
@@ -72,11 +103,11 @@ describe("StartActivity: the picked topic's axes", () => {
         sourceAxes: [{ name: "正義", left: "規則", right: "結果" }],
       },
     ]);
-    const onStarted = renderStart();
+    renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toHaveProperty("value", "正義");
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    await navigateToPanel();
     expect(startActivity).toHaveBeenCalledWith({
       id: "c1",
       topicId: "t_axes",
@@ -87,7 +118,7 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("sends the language selected for replacement axes", async () => {
-    startActivity.mockResolvedValue(started);
+    startActivity.mockResolvedValue({ status: 201, body: started });
     renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     fireEvent.change(await screen.findByRole("combobox", { name: "Value axes language" }), { target: { value: "es" } });
@@ -118,12 +149,12 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("unchanged axes start the topic itself, with no copy", async () => {
-    startActivity.mockResolvedValue(started);
-    const onStarted = renderStart();
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toHaveProperty("value", "Justice");
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    await navigateToPanel();
     expect(copyTopic).not.toHaveBeenCalled();
     expect(startActivity).toHaveBeenCalledWith({
       id: "c1",
@@ -135,8 +166,8 @@ describe("StartActivity: the picked topic's axes", () => {
   });
 
   it("sends edited axes in the start request and keeps them after a failed start", async () => {
-    startActivity.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(started);
-    const onStarted = renderStart();
+    startActivity.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce({ status: 201, body: started });
+    renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     const start = screen.getByRole("button", { name: "Start activity" });
     expect(start).toHaveProperty("disabled", true);
@@ -147,8 +178,9 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(start);
     await waitFor(() => expect(startActivity).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(start).toHaveProperty("disabled", false));
+    expect(screen.queryByTestId("live-panel")).toBeNull();
     fireEvent.click(start);
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    await navigateToPanel();
     expect(copyTopic).not.toHaveBeenCalled();
     expect(startActivity).toHaveBeenNthCalledWith(1, {
       id: "c1",
@@ -173,15 +205,15 @@ describe("StartActivity: the picked topic's axes", () => {
 describe("StartActivity when the model sets the axes (report.axes = ai)", () => {
   it("shows no axes editor and starts any topic as it is, with no copy", async () => {
     config.mockResolvedValue({ reportAxes: "ai" });
-    startActivity.mockResolvedValue(started);
-    const onStarted = renderStart();
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     const start = screen.getByRole("button", { name: "Start activity" });
     await waitFor(() => expect(start).toHaveProperty("disabled", false));
     expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
     expect(screen.queryByText("Justice: Rules ↔ Outcomes")).toBeNull();
     fireEvent.click(start);
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    await navigateToPanel();
     expect(copyTopic).not.toHaveBeenCalled();
     expect(startActivity).toHaveBeenCalledWith({
       id: "c1",
@@ -196,8 +228,8 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
 describe("StartActivity when the backend lets the teacher choose (report axes = both)", () => {
   it("offers the choice, set by the teacher first; choosing AI hides the axes and starts the topic as it is", async () => {
     config.mockResolvedValue({ reportAxes: "both" });
-    startActivity.mockResolvedValue(started);
-    const onStarted = renderStart();
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    renderStart();
     fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
     expect(await screen.findByRole("radio", { name: "Set by me" })).toHaveProperty("checked", true);
     expect(await screen.findByRole("textbox", { name: "What this axis asks 1" })).toBeTruthy();
@@ -208,7 +240,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     await waitFor(() => expect(start).toHaveProperty("disabled", false));
     expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
     fireEvent.click(start);
-    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    await navigateToPanel();
     expect(copyTopic).not.toHaveBeenCalled();
     expect(startActivity).toHaveBeenCalledWith({
       id: "c1",
@@ -223,7 +255,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     config.mockResolvedValueOnce({ reportAxes: "both" }).mockResolvedValueOnce({ reportAxes: "ai" });
     startActivity.mockRejectedValueOnce(new ApiError("report_axes_not_allowed", "Policy locked"));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const onStarted = renderStart(client);
+    renderStart(client);
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     fireEvent.change(await screen.findByRole("textbox", { name: "Right end 1" }), { target: { value: "Results" } });
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
@@ -232,7 +264,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     expect(alert.textContent).toContain("The value-axis setting changed.");
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Right end 1" })).toBeNull());
     expect(startActivity).toHaveBeenCalledTimes(1);
-    expect(onStarted).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("live-panel")).toBeNull();
 
     config.mockResolvedValue({ reportAxes: "both" });
     await client.invalidateQueries({ queryKey: clientConfigOptions.queryKey });
@@ -278,4 +310,145 @@ it("saves the selected source language and original axes with a custom classroom
       axes: [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
     }),
   );
+});
+
+it("confirms a successful add to the topic set and clears the confirmation on the next edit", async () => {
+  config.mockResolvedValue({ reportAxes: "both" });
+  createClassroomTopic.mockResolvedValue(withAxes);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AddTopic classroomId="c1" />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Libertad" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Statement under discussion" }), {
+    target: { value: "¿Libre o determinado?" },
+  });
+  const add = await screen.findByRole("button", { name: "Add to topics" });
+  await waitFor(() => expect(add).toHaveProperty("disabled", false));
+  fireEvent.click(add);
+  expect((await screen.findByRole("status")).textContent).toContain("Added to the topic set");
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Orden" } });
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+});
+
+it("announces a failed add with an alert", async () => {
+  config.mockResolvedValue({ reportAxes: "both" });
+  createClassroomTopic.mockRejectedValue(new Error("boom"));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AddTopic classroomId="c1" />
+    </QueryClientProvider>,
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Libertad" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Statement under discussion" }), {
+    target: { value: "¿Libre o determinado?" },
+  });
+  const add = await screen.findByRole("button", { name: "Add to topics" });
+  await waitFor(() => expect(add).toHaveProperty("disabled", false));
+  fireEvent.click(add);
+  expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+});
+
+it("confirms a copied topic and announces a failed copy", async () => {
+  config.mockResolvedValue({ reportAxes: "teacher" });
+  listTopics.mockResolvedValue([withAxes]);
+  copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CopyTopic classroomId="c1" />
+    </QueryClientProvider>,
+  );
+  const add = await screen.findByRole("button", { name: "Add to topics" });
+  fireEvent.click(add);
+  expect((await screen.findByText("Added to the topic set")).getAttribute("role")).toBe("status");
+  fireEvent.click(add);
+  expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+});
+
+describe("StartActivity: the locked start button explains itself", () => {
+  it("says why starting is blocked while the required axes are empty, and clears once they are valid", async () => {
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", true);
+    expect(screen.getByRole("status").textContent).toContain("Fill in 1–3 value axes before starting the activity.");
+    fireEvent.change(await screen.findByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Q" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "L" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "R" } });
+    await waitFor(() => expect(start).toHaveProperty("disabled", false));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps the hint while the axes stay incomplete", async () => {
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Q" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "R" } });
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", true);
+    expect(screen.getByRole("status").textContent).toContain("Fill in 1–3 value axes before starting the activity.");
+  });
+});
+
+describe("StartActivity: the calendar page follows a started activity", () => {
+  it("invalidates the calendar's read key so a started event stops offering its start button", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const events = classroomCalendarOptions("c1", new Date(2026, 0, 1), new Date(2026, 1, 1)).queryKey;
+    client.setQueryData(events, []);
+    renderStart(client, false, { id: "event", topicId: "t_axes" });
+    fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes: undefined,
+      calendarEventId: "event",
+    });
+    expect(client.getQueryState(events)?.isInvalidated).toBe(true);
+  });
+
+  it("opens the panel without waiting for the invalidated lists to refetch", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    let release: (topics: Topic[]) => void = () => {};
+    const refetch = new Promise<Topic[]>((resolve) => {
+      release = resolve;
+    });
+    listClassroomTopics.mockResolvedValueOnce([withAxes]).mockReturnValueOnce(refetch);
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    await navigateToPanel();
+    await act(async () => {
+      release([withAxes]);
+    });
+  });
+});
+
+describe("StartActivity: a started activity always opens its panel", () => {
+  it("navigates to the live panel for a test activity", async () => {
+    config.mockResolvedValue({ reportAxes: "teacher" });
+    startActivity.mockResolvedValue({ status: 201, body: { ...started, mode: "test" as const } });
+    renderStart(new QueryClient({ defaultOptions: { queries: { retry: false } } }), true);
+    fireEvent.click(await screen.findByRole("button", { name: /Old topic/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Test mode (only you can see this activity)" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Q" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "L" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "R" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start a test activity" }));
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_legacy",
+      mode: "test",
+      reportAxes: "teacher",
+      topicAxes: [{ name: "Q", left: "L", right: "R" }],
+      axesLang: "en",
+    });
+  });
 });
