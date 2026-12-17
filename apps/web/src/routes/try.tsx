@@ -6,7 +6,7 @@ import { meOf } from "@/api/me";
 import { guestSoloOptions } from "@/api/queries";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
-import { Button, Spinner } from "@/components/ui";
+import { Button, Pending } from "@/components/ui";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/try")({
@@ -31,9 +31,7 @@ function GuestTrialPage() {
   if (session.isPending) {
     return (
       <ChatLayout>
-        <div className="flex flex-1 items-center justify-center" aria-busy="true">
-          <Spinner className="h-5 w-5" />
-        </div>
+        <Pending className="flex-1" label={t("common_loading")} />
       </ChatLayout>
     );
   }

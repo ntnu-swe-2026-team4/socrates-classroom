@@ -4,7 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
-import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, PageHeader, Pending, Spinner } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
@@ -70,9 +70,7 @@ function InvitePage() {
       <div className="mx-auto w-full max-w-xl px-6 py-8">
         <Card className="p-7">
           {info.isPending ? (
-            <div className="flex justify-center py-8">
-              <Spinner className="h-6 w-6" />
-            </div>
+            <Pending label={t("common_loading")} />
           ) : info.isError || !topic ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">{t("invite_invalid")}</p>

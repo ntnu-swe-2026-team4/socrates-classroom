@@ -216,6 +216,23 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
+export function Pending({ label, page, className }: { label: string; page?: boolean; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className={cn(
+        "anim-fade flex items-center justify-center gap-2.5 text-ink-soft",
+        page ? "min-h-dvh" : "py-8",
+        className,
+      )}
+    >
+      <Spinner />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
 export function PageHeader({
   eyebrow,
   title,

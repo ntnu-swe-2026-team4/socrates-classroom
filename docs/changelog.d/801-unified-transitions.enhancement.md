@@ -1,0 +1,1 @@
+- 全站加入一致的過場與等待回饋：跨 section 頁面切換播放 anim-route 轉場、導航載入顯示頂部不定進度條、等待狀態統一由 Pending 元件呈現（role=status＋aria-busy），prefers-reduced-motion 下全部降級

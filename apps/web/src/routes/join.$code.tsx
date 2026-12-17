@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
 import { client, logout, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
-import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner, Truncate } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Pending, Spinner, Truncate } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
@@ -98,9 +98,7 @@ function JoinPage() {
       <div className="mx-auto w-full max-w-xl px-4 py-4 md:px-6">
         <Card className="p-4">
           {info.isPending ? (
-            <div className="flex justify-center py-8">
-              <Spinner className="h-6 w-6" />
-            </div>
+            <Pending label={t("common_loading")} />
           ) : info.isError || !topic ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">
