@@ -1,4 +1,4 @@
-import { fetchInit, fetchPath } from "./helpers";
+import { contractFetch, fetchInit, fetchPath } from "./helpers";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -145,17 +145,20 @@ test("crop windows are centred by default and follow the focus point when zoomed
 
 test("uploading an avatar sends the image bytes in the request body", async () => {
   const sent: { path: string; method?: string; body?: BodyInit | null; type: string | null }[] = [];
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = fetchPath(input);
-    if (path === "/api/me/avatar") {
-      const raw = input instanceof Request ? await input.arrayBuffer() : (init?.body ?? new ArrayBuffer(0));
-      const type =
-        input instanceof Request ? input.headers.get("Content-Type") : new Headers(init?.headers).get("Content-Type");
-      sent.push({ path, method: "POST", body: raw, type });
-      return Response.json({ ...server, avatar: "image:0123456789abcdef" });
-    }
-    throw new Error(`Unexpected request: ${path}`);
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      if (path === "/api/me/avatar") {
+        const raw = input instanceof Request ? await input.arrayBuffer() : (init?.body ?? new ArrayBuffer(0));
+        const type =
+          input instanceof Request ? input.headers.get("Content-Type") : new Headers(init?.headers).get("Content-Type");
+        sent.push({ path, method: "POST", body: raw, type });
+        return Response.json({ ...server, avatar: "image:0123456789abcdef" });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
   const image = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0xff, 0xd9])], { type: "image/jpeg" });
 
   const profile = await client.me.avatar.upload(new File([image], "avatar.jpg", { type: "image/jpeg" }));

@@ -21,7 +21,10 @@ const room = {
   name: "Ethics seminar",
   teacherName: "Socrates",
   memberCount: 1,
+  code: null,
+  url: null,
   current: null,
+  createdAt: timestamp,
 };
 const post = (body: string) => ({
   id: "post",
@@ -431,14 +434,22 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     if (url.pathname.endsWith("/calendar-events")) {
       if (init?.method === "POST") {
         const input = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-        event = { ...input, id: "event", classroomId: "room", activity: null, endsAt: null };
+        event = {
+          ...input,
+          id: "event",
+          classroomId: "room",
+          activity: null,
+          endsAt: null,
+          createdAt: input.startsAt,
+          updatedAt: input.startsAt,
+        };
         return Response.json(event, { status: 201 });
       }
       return Response.json(page(event ? [event] : []));
     }
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
       startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-      event = { ...event, activity: { id: "activity", finishedAt: null } };
+      event = { ...event, activity: { id: "activity", status: "active", finishedAt: null } };
       return Response.json(
         { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
         { status: 201 },
@@ -474,6 +485,9 @@ test("a student uses the same calendar event to join and later find the report",
             endsAt: null,
             note: "",
             topicId: "ethics",
+            classroomId: "room",
+            createdAt: startsAt,
+            updatedAt: startsAt,
             activity: { id: "activity", status: finishedAt ? "finished" : "active", finishedAt },
           },
         ]),
@@ -527,7 +541,8 @@ test("#459: active live classroom hides the empty-activity warning and students 
       topicId: "t-1",
       topicTitle: "Trolley",
       topicStatement: "Pull the lever?",
-      finished: false,
+      status: "active",
+      finishedAt: null,
     },
   };
   mount("/classrooms/room?tab=members", (url) => {
@@ -636,7 +651,7 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
     topicTitle: "Trolley",
     topicStatement: "Pull the lever?",
     status: "finished",
-    finished: true,
+    finishedAt: timestamp,
   };
   const past = { id: "act-past", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Justice" };
   const respond = (asRole: "student" | "teacher") => (url: URL) => {

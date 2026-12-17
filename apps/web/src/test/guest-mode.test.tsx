@@ -57,6 +57,8 @@ const topic = {
   statement: "Can AI-generated imagery count as art?",
   summary: "AI and authorship",
   prompts: [],
+  axes: [],
+  classroomId: "cls-1",
 };
 
 function stubBrowserApis() {
@@ -119,7 +121,7 @@ afterEach(() => {
 test("landing hero offers side-by-side sign-in and no-sign-up trial buttons", async () => {
   mount("/", (pathname) => {
     if (pathname === "/api/me") return Response.json(null);
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   const tryLinks = await screen.findAllByRole("link", { name: /Try now — no sign-up/i });
@@ -135,7 +137,9 @@ test("landing hero offers side-by-side sign-in and no-sign-up trial buttons", as
 
 test("landing language menu shows only the current language until opened", async () => {
   mount("/", (pathname) =>
-    pathname === "/api/me" ? Response.json(null) : Response.json({ code: "not_found" }, { status: 404 }),
+    pathname === "/api/me"
+      ? Response.json(null)
+      : Response.json({ message: "Not found", code: "not_found" }, { status: 404 }),
   );
   const trigger = await screen.findByRole("button", { name: /Language: English/ });
   const option = () => screen.queryByRole("button", { name: "Español · ES" });
@@ -167,7 +171,7 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
       const threadId = body.fresh ? `solo_fresh_${count}` : "solo_initial";
       return Response.json({ guestId: "g_abc", threadId, expiresAt: "2026-12-09T00:00:00.000Z" });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_initial" }));
@@ -188,8 +192,8 @@ test("/try redirects signed-in users straight to /chat", async () => {
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
     }
     if (pathname === "/api/solo/threads") return Response.json([]);
-    if (pathname === "/api/notifications") return Response.json({ items: [] });
-    return Response.json({ code: "not_found" }, { status: 404 });
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/chat"));
@@ -207,10 +211,11 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
         participantKind: "guest",
         mode: "live",
         topic,
+        status: "active",
         finishedAt: null,
       });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
   expect(guestMount).toBeDefined();
 
@@ -221,7 +226,7 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
     if (pathname === "/api/me") {
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
     }
-    if (pathname === "/api/notifications") return Response.json({ items: [] });
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/activities/act-1") {
       return Response.json({
         id: "act-1",
@@ -231,10 +236,11 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
         participantKind: "member",
         mode: "live",
         topic,
+        status: "active",
         finishedAt: null,
       });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "chat", name: "act-1:p_member" }));
@@ -247,7 +253,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
 
   mount("/t/live/act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(teacher);
-    if (pathname === "/api/notifications") return Response.json({ items: [] });
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/classrooms") {
       return Response.json([
         {
@@ -272,6 +278,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
         participantKind: null,
         mode: "live",
         topic,
+        status: "active",
         finishedAt: null,
       });
     }
@@ -309,7 +316,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
         ],
       });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   const table = await screen.findByRole("table", { name: "Live student roster" });
@@ -328,7 +335,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
 
   mount("/report/act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(teacher);
-    if (pathname === "/api/notifications") return Response.json({ items: [] });
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/activities/act-1/report") {
       return Response.json({
         status: "ready",
@@ -381,7 +388,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
         },
       });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
