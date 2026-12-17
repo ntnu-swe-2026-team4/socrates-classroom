@@ -654,6 +654,7 @@ function AgoraStage({ children }: { children?: ReactNode }) {
           node.setPointerCapture(pointer);
         } catch {}
         node.dataset.held = "true";
+        startHoldSound("rockMove", 0.45);
         event.preventDefault();
       };
       const onMove = (event: PointerEvent) => {
@@ -671,6 +672,7 @@ function AgoraStage({ children }: { children?: ReactNode }) {
         if (event.pointerId !== pointer) return;
         pointer = -1;
         delete node.dataset.held;
+        stopHoldSound();
       };
       node.addEventListener("pointerdown", onDown);
       node.addEventListener("pointermove", onMove);
@@ -782,6 +784,7 @@ function DesertStage({ children }: { children?: ReactNode }) {
           node.setPointerCapture(pointer);
         } catch {}
         node.dataset.held = "true";
+        startHoldSound("sandWalk", 0.55);
         place(event);
         event.preventDefault();
       };
@@ -792,6 +795,7 @@ function DesertStage({ children }: { children?: ReactNode }) {
         if (event.pointerId !== pointer) return;
         pointer = -1;
         delete node.dataset.held;
+        stopHoldSound();
         body.style.transform = "";
       };
       node.addEventListener("pointerdown", onDown);
@@ -1291,12 +1295,14 @@ function Tornado({ label, ariaLabel, onAwake }: { label: string; ariaLabel: stri
     };
     const start = () => {
       holding = true;
+      startHoldSound("tornado", 0.5);
       setPressed(true);
       wake();
     };
     const stop = () => {
       if (!holding) return;
       holding = false;
+      stopHoldSound();
       setPressed(false);
       wake();
     };
@@ -1771,6 +1777,7 @@ function ComicLanding() {
       unwatchCta();
       unwatchMotion();
       stopAllSounds();
+      fadeOutBgm(150);
       root.removeEventListener("scroll", schedule);
       window.removeEventListener("pointermove", onPointer);
       render.stop();
