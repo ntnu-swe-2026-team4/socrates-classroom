@@ -27,6 +27,7 @@ let ttsResponse: () => Response = () =>
 interface FakeSourceNode {
   buffer: unknown;
   connect(): void;
+  disconnect(): void;
   start(): void;
   stop(): void;
   onended: (() => void) | null;
@@ -42,6 +43,7 @@ class AudioContextDouble {
     const node: FakeSourceNode = {
       buffer: null,
       connect() {},
+      disconnect() {},
       start() {
         setTimeout(() => node.onended?.(), 0);
       },
@@ -55,13 +57,14 @@ class AudioContextDouble {
       fftSize: 256,
       frequencyBinCount: 128,
       connect() {},
+      disconnect() {},
       getByteTimeDomainData(data: Uint8Array) {
         data.fill(128);
       },
     };
   }
   createGain() {
-    const gain = { gain: { value: 1 }, connect: () => gains.push(gain.gain.value) };
+    const gain = { gain: { value: 1 }, connect: () => gains.push(gain.gain.value), disconnect() {} };
     return gain;
   }
 }
@@ -71,6 +74,7 @@ class HangingAudioContextDouble extends AudioContextDouble {
     return {
       buffer: null,
       connect() {},
+      disconnect() {},
       start() {},
       stop() {},
       onended: null,

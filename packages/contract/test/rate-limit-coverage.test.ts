@@ -88,7 +88,7 @@ describe("rate-limit meta coverage", () => {
   it("pins the enforced policy of the voice routes so a rename, downgrade or removal fails loudly", () => {
     const PINNED: ReadonlyArray<readonly [string, RateLimitPolicy]> = [
       ["voice.stt", perCaller("stt", 20)],
-      ["voice.tts", perIp("tts", 30)],
+      ["voice.tts", perIp("tts", 120)],
     ];
     const drifted: string[] = [];
     for (const [path, expected] of PINNED) {

@@ -3,7 +3,7 @@ import { fauxReplyOf } from "./utils/dialogue";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { goto } from "./utils/navigate";
-import { closeSession, openSessionAs } from "./utils/server";
+import { closeSession, openSessionAs, openSessionAsEmail } from "./utils/server";
 
 declare global {
   interface Window {
@@ -21,6 +21,49 @@ function spyMicAudioConstraints(): void {
     requested.push(constraints?.audio);
     return original(constraints);
   };
+}
+
+function stubInstantAudioContext(): void {
+  class FakeSourceNode {
+    buffer: unknown = null;
+    connect(): void {}
+    disconnect(): void {}
+    onended: (() => void) | null = null;
+    start(): void {
+      queueMicrotask(() => this.onended?.());
+    }
+    stop(): void {}
+  }
+  class FakeAnalyser {
+    fftSize = 256;
+    frequencyBinCount = 128;
+    connect(): void {}
+    disconnect(): void {}
+    getByteTimeDomainData(data: Uint8Array): void {
+      data.fill(160);
+    }
+  }
+  class FakeGain {
+    gain = { value: 1 };
+    connect(): void {}
+    disconnect(): void {}
+  }
+  class FakeAudioContext {
+    state = "running";
+    destination = {};
+    resume = async (): Promise<void> => {};
+    decodeAudioData = async (): Promise<unknown> => ({ duration: 1 });
+    createBufferSource(): FakeSourceNode {
+      return new FakeSourceNode();
+    }
+    createAnalyser(): FakeAnalyser {
+      return new FakeAnalyser();
+    }
+    createGain(): FakeGain {
+      return new FakeGain();
+    }
+  }
+  Reflect.set(window, "AudioContext", FakeAudioContext);
 }
 
 test("the settings voice style drives the TTS request voice (#484)", async ({ browser, request }) => {
@@ -59,6 +102,55 @@ test("the settings voice style drives the TTS request voice (#484)", async ({ br
   await expect.poll(() => ttsBodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
   expect(ttsBodies.at(-1)).toMatchObject({ voiceStyle: "natural" });
   await closeSession(student);
+});
+
+test("a streamed reply is read aloud sentence by sentence through /api/tts, and muted stays silent (#485)", async ({
+  browser,
+  request,
+}) => {
+  const student = await openSessionAs(browser, request, "student", "/chat", {
+    preferences: { companionMuted: false },
+    initScript: stubInstantAudioContext,
+  });
+  const ttsBodies: Array<{ text?: string; lang?: string }> = [];
+  await student.page.route("**/api/tts", async (route) => {
+    ttsBodies.push(JSON.parse(route.request().postData() ?? "{}"));
+    await route.continue();
+  });
+  const question = `朗讀要逐句合成嗎${uniqueName("tts")}`;
+  await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
+  await student.page.getByRole("button", { name: uiText("common_send") }).click();
+  await expect(student.page.getByText(fauxReplyOf(question))).toBeVisible({ timeout: 30_000 });
+  const reply = fauxReplyOf(question);
+  const sentences = reply.split(/(?<=[。？])/).filter((part) => part.trim().length > 0);
+  expect(sentences.length).toBeGreaterThan(1);
+  await expect.poll(() => ttsBodies.map((body) => body.text ?? ""), { timeout: 30_000 }).toEqual(sentences);
+  expect(reply.startsWith(ttsBodies[0]?.text ?? "")).toBe(true);
+  expect((ttsBodies[0]?.text ?? "").length).toBeLessThan(reply.length);
+  for (const body of ttsBodies) {
+    expect((body.text ?? "").trim().length).toBeGreaterThan(0);
+    expect((body.text ?? "").length).toBeLessThanOrEqual(4000);
+    expect(body.lang).toBe("zh");
+  }
+  await closeSession(student);
+
+  const muted = await openSessionAsEmail(browser, request, "student-b@socrates.tw", "/chat", {
+    preferences: { companionMuted: true },
+  });
+  const mutedTtsBodies: unknown[] = [];
+  await muted.page.route("**/api/tts", async (route) => {
+    mutedTtsBodies.push(route.request().postData());
+    await route.continue();
+  });
+  const mutedQuestion = `靜音時不送合成${uniqueName("tts")}`;
+  await muted.page.getByLabel(uiText("chat_start_placeholder")).fill(mutedQuestion);
+  await muted.page.getByRole("button", { name: uiText("common_send") }).click();
+  await expect(muted.page.getByText(fauxReplyOf(mutedQuestion))).toBeVisible({ timeout: 30_000 });
+  await expect(muted.page.getByRole("button", { name: uiText("dlg_tap_to_interrupt") })).toBeHidden({
+    timeout: 30_000,
+  });
+  expect(mutedTtsBodies).toHaveLength(0);
+  await closeSession(muted);
 });
 
 test("the settings voice preview button plays a sample with the selected voice (#444)", async ({

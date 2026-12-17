@@ -13,6 +13,7 @@ const captured: CapturedRequest[] = [];
 interface FakeSourceNode {
   buffer: null;
   connect(): void;
+  disconnect(): void;
   start(): void;
   stop(): void;
   onended: (() => void) | null;
@@ -28,6 +29,7 @@ class AudioContextDouble {
     const node: FakeSourceNode = {
       buffer: null,
       connect() {},
+      disconnect() {},
       start() {
         setTimeout(() => node.onended?.(), 0);
       },
@@ -41,13 +43,14 @@ class AudioContextDouble {
       fftSize: 256,
       frequencyBinCount: 128,
       connect() {},
+      disconnect() {},
       getByteTimeDomainData(data: Uint8Array) {
         data.fill(128);
       },
     };
   }
   createGain() {
-    return { gain: { value: 1 }, connect() {} };
+    return { gain: { value: 1 }, connect() {}, disconnect() {} };
   }
 }
 
@@ -130,14 +133,21 @@ test("an invalid persisted voice style falls back to the elder voice", async () 
   expect(captured[0]?.body).toEqual({ text: "fallback", lang: "zh", voiceStyle: "elder" });
 });
 
-test("api.tts applies the schema default when no playback voice style is given", async () => {
+test("api.tts applies the schema default when no voice style is given", async () => {
   const { tts } = await loadModules();
-  await tts("plain", vi.fn());
+  await tts("plain");
   expect(captured[0]?.body).toEqual({ text: "plain", lang: "zh", voiceStyle: "elder" });
 });
 
-test("api.tts honors an explicit playback voice style", async () => {
+test("api.tts honors an explicit voice style", async () => {
   const { tts } = await loadModules();
-  await tts("override", vi.fn(), undefined, { voiceStyle: "natural" });
+  await tts("override", undefined, "natural");
   expect(captured[0]?.body).toEqual({ text: "override", lang: "zh", voiceStyle: "natural" });
+});
+
+test("api.tts returns the audio bytes for the caller to play", async () => {
+  const { tts } = await loadModules();
+  const bytes = await tts("plain");
+  expect(bytes).toBeInstanceOf(ArrayBuffer);
+  expect(bytes.byteLength).toBe(64);
 });

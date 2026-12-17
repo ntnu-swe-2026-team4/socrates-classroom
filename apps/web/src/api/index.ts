@@ -2,7 +2,7 @@ import { ApiError, client } from "./client";
 
 export { ApiError, client };
 export { devLogin, login, logout, signup } from "./session";
-export { stt, tts, type TtsPlayback } from "./voice";
+export { stt, tts } from "./voice";
 export { readTermHistory, recordTerm, readActivityId, persistActivityId } from "./local";
 export type { TermQuery } from "./local";
 export type { AdminActionFilters } from "./queries";

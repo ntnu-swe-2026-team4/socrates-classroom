@@ -68,6 +68,7 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
       PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
       ENVIRONMENT: bindings.text(localEnv.ENVIRONMENT || (isLocalDev ? "dev" : target.environment)),
       LLM_PROVIDER: bindings.text(localEnv.LLM_PROVIDER ?? (isLocalDev ? "mock" : "")),
+      FAUX_TOKENS_PER_SECOND: text("FAUX_TOKENS_PER_SECOND", ""),
       SEED_TOKEN: bindings.secret(),
       TTS_MODEL: text("TTS_MODEL", "xai/grok-tts"),
       LANGUAGE_GUARD_WINDOW_UNITS: optionalText("LANGUAGE_GUARD_WINDOW_UNITS"),
