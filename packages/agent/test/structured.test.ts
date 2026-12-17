@@ -15,7 +15,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   runStructured,
   SchemaMismatchError,
-  schemaIssuesOf,
+  schemaMismatchOf,
   type SchemaIssue,
   type StructuredResult,
 } from "../src/agents/structured";
@@ -368,25 +368,32 @@ describe("runStructured repair turn (#754: re-ask with field paths)", () => {
   });
 });
 
-describe("schemaIssuesOf", () => {
-  it("reads structurally zod-shaped errors without depending on zod", () => {
-    const issues = schemaIssuesOf({
+describe("schemaMismatchOf", () => {
+  it("returns an existing SchemaMismatchError unchanged", () => {
+    const issues: readonly SchemaIssue[] = [{ path: "value", message: "bad" }];
+    const existing = new SchemaMismatchError(issues);
+    expect(schemaMismatchOf(existing)).toBe(existing);
+  });
+
+  it("wraps structurally zod-shaped errors in a SchemaMismatchError without depending on zod", () => {
+    const mismatch = schemaMismatchOf({
       issues: [
         { path: ["a", 1, "b"], message: "bad" },
         { path: [], message: "root" },
       ],
     });
-    expect(issues).toEqual([
+    expect(mismatch).toBeInstanceOf(SchemaMismatchError);
+    expect(mismatch.issues).toEqual([
       { path: "a.1.b", message: "bad" },
       { path: "", message: "root" },
     ]);
   });
 
   it("drops malformed issue entries and falls back when none survive", () => {
-    expect(schemaIssuesOf({ issues: [null, 7, { message: "no path is fine" }, { path: ["x"] }] })).toEqual([
+    expect(schemaMismatchOf({ issues: [null, 7, { message: "no path is fine" }, { path: ["x"] }] }).issues).toEqual([
       { path: "", message: "no path is fine" },
     ]);
-    expect(schemaIssuesOf({ issues: [] })).toEqual([{ path: "", message: "payload_failed_validation" }]);
-    expect(schemaIssuesOf(undefined)).toEqual([{ path: "", message: "payload_failed_validation" }]);
+    expect(schemaMismatchOf({ issues: [] }).issues).toEqual([{ path: "", message: "payload_failed_validation" }]);
+    expect(schemaMismatchOf(undefined).issues).toEqual([{ path: "", message: "payload_failed_validation" }]);
   });
 });

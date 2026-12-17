@@ -38,8 +38,8 @@ export class SchemaMismatchError extends Error {
   }
 }
 
-export function schemaIssuesOf(error: unknown): readonly SchemaIssue[] {
-  if (error instanceof SchemaMismatchError) return error.issues;
+export function schemaMismatchOf(error: unknown): SchemaMismatchError {
+  if (error instanceof SchemaMismatchError) return error;
   const raw = typeof error === "object" && error !== null ? Reflect.get(error, "issues") : undefined;
   if (Array.isArray(raw)) {
     const mapped = raw.flatMap((issue): SchemaIssue[] => {
@@ -48,10 +48,10 @@ export function schemaIssuesOf(error: unknown): readonly SchemaIssue[] {
       if (typeof message !== "string" || message === "") return [];
       return [{ path: schemaPathOf(Reflect.get(issue, "path")), message }];
     });
-    if (mapped.length > 0) return mapped;
+    if (mapped.length > 0) return new SchemaMismatchError(mapped);
   }
   const message = error instanceof Error && error.message !== "" ? error.message : "payload_failed_validation";
-  return [{ path: "", message }];
+  return new SchemaMismatchError([{ path: "", message }]);
 }
 
 function schemaPathOf(path: unknown): string {
@@ -162,8 +162,9 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
     try {
       return { kind: "ok", value: options.parse(payload) };
     } catch (error) {
-      const issues = schemaIssuesOf(error);
-      if (round >= repairRounds) return { kind: "failed", reason: "invalid_payload", issues };
+      const mismatch = schemaMismatchOf(error);
+      if (round >= repairRounds) return { kind: "failed", reason: "invalid_payload", issues: mismatch.issues };
+      const issues = mismatch.issues;
       const toolCall = message.content.find(
         (part): part is ToolCall => part.type === "toolCall" && part.name === options.tool.name,
       );
