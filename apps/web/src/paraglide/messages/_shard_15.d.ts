@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Not configured" |
+*
+*/
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "Sign out and switch account" |
 *
 */
@@ -328,14 +335,8 @@ export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_T
 *
 */
 export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates to this policy" |
-*
-*/
-export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Provider_OffInputs = {};
 export type Login_Switch_AccountInputs = {};
 export type Login_Switch_To_LoginInputs = {};
 export type Login_Switch_To_RegisterInputs = {};
@@ -383,4 +384,3 @@ export type Privacy_Access_IntroInputs = {};
 export type Privacy_Access_StudentsInputs = {};
 export type Privacy_Access_TeacherInputs = {};
 export type Privacy_Changes_BodyInputs = {};
-export type Privacy_Changes_TitleInputs = {};

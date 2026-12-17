@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Axis_DuplicateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+**/
+const setup_axis_duplicate = /** @type {__ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_duplicate", () => /** @type {LocalizedString} */ (`軸的名稱不能重複。`), () => /** @type {LocalizedString} */ (`Axis names must differ.`), () => /** @type {LocalizedString} */ (`Los nombres de los ejes deben ser distintos.`), () => /** @type {LocalizedString} */ (`軸の名前は重複できません。`)));
+export { setup_axis_duplicate as "setup_axis_duplicate" };
+
 /** @typedef {{}} Setup_Axis_LeftInputs */
 
 /**
@@ -517,13 +527,3 @@ export { stance_title as "stance_title" };
 **/
 const story_end_title = /** @type {__ParaglideOptionalMessage<Story_End_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("story_end_title", () => /** @type {LocalizedString} */ (`準備好接受詰問了嗎？`), () => /** @type {LocalizedString} */ (`Ready to be questioned?`), () => /** @type {LocalizedString} */ (`¿Listo para el interrogatorio?`), () => /** @type {LocalizedString} */ (`問い詰められる準備はできましたか？`)));
 export { story_end_title as "story_end_title" };
-
-/** @typedef {{}} Student_Profile_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-**/
-const student_profile_hint = /** @type {__ParaglideOptionalMessage<Student_Profile_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("student_profile_hint", () => /** @type {LocalizedString} */ (`姓名與密碼由老師管理；忘記密碼請找老師重設。`), () => /** @type {LocalizedString} */ (`Your teacher manages your name and password — ask them to reset it if you forget.`), () => /** @type {LocalizedString} */ (`Tu docente gestiona tu nombre y contraseña; pídele que la restablezca si la olvidas.`), () => /** @type {LocalizedString} */ (`名前とパスワードは教師が管理します。忘れたら教師に再設定を依頼してください。`)));
-export { student_profile_hint as "student_profile_hint" };

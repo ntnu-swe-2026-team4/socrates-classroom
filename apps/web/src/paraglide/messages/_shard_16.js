@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Privacy_Changes_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Updates to this policy" |
+**/
+const privacy_changes_title = /** @type {__ParaglideOptionalMessage<Privacy_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_title", () => /** @type {LocalizedString} */ (`政策的更新`), () => /** @type {LocalizedString} */ (`Updates to this policy`), () => /** @type {LocalizedString} */ (`Actualizaciones de esta política`), () => /** @type {LocalizedString} */ (`ポリシーの更新`)));
+export { privacy_changes_title as "privacy_changes_title" };
+
 /** @typedef {{}} Privacy_Collect_AccountInputs */
 
 /**
@@ -517,13 +527,3 @@ export { profile_avatar_moss as "profile_avatar_moss" };
 **/
 const profile_avatar_ochre = /** @type {__ParaglideOptionalMessage<Profile_Avatar_OchreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_ochre", () => /** @type {LocalizedString} */ (`赭金`), () => /** @type {LocalizedString} */ (`Ochre`), () => /** @type {LocalizedString} */ (`Ocre`), () => /** @type {LocalizedString} */ (`黄土`)));
 export { profile_avatar_ochre as "profile_avatar_ochre" };
-
-/** @typedef {{}} Profile_Avatar_PreviewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Avatar crop preview" |
-**/
-const profile_avatar_preview = /** @type {__ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_preview", () => /** @type {LocalizedString} */ (`頭像裁切預覽`), () => /** @type {LocalizedString} */ (`Avatar crop preview`), () => /** @type {LocalizedString} */ (`Vista previa del recorte`), () => /** @type {LocalizedString} */ (`アバター切り抜きプレビュー`)));
-export { profile_avatar_preview as "profile_avatar_preview" };

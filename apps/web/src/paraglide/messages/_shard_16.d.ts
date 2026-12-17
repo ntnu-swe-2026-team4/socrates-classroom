@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Updates to this policy" |
+*
+*/
+export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload." |
 *
 */
@@ -328,14 +335,8 @@ export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_Moss
 *
 */
 export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
-/**
-* | output |
-* | --- |
-* | "Avatar crop preview" |
-*
-*/
-export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Changes_TitleInputs = {};
 export type Privacy_Collect_AccountInputs = {};
 export type Privacy_Collect_CookiesInputs = {};
 export type Privacy_Collect_DialogueInputs = {};
@@ -383,4 +384,3 @@ export type Profile_Avatar_GraphiteInputs = {};
 export type Profile_Avatar_InkInputs = {};
 export type Profile_Avatar_MossInputs = {};
 export type Profile_Avatar_OchreInputs = {};
-export type Profile_Avatar_PreviewInputs = {};

@@ -2,20 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-*
-*/
-export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
-/**
-* | output |
-* | --- |
 * | "This student's data is still being prepared and will update shortly." |
 *
 */
@@ -335,9 +321,21 @@ export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs
 *
 */
 export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Not started" |
+*
+*/
+export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "Syncing" |
+*
+*/
+export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Live_Legend_SilentInputs = {};
-export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
@@ -384,3 +382,5 @@ export type Live_Status_ActiveInputs = {};
 export type Live_Status_ConcludedInputs = {};
 export type Live_Status_IdleInputs = {};
 export type Live_Status_ProposedInputs = {};
+export type Live_Status_SilentInputs = {};
+export type Live_Status_UnknownInputs = {};

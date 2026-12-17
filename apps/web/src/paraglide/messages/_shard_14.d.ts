@@ -2,20 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Not started" |
-*
-*/
-export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-*
-*/
-export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
-/**
-* | output |
-* | --- |
 * | "Test mode" |
 *
 */
@@ -93,14 +79,14 @@ export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs
 /**
 * | output |
 * | --- |
-* | "Every student is an essence orb resting in the cell of the last Socratic mode the teacher declared; the centre holds the class total." |
+* | "Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode." |
 *
 */
 export const live_wall_hint: __ParaglideOptionalMessage<Live_Wall_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Wall of Socratic modes" |
+* | "Class hive wall" |
 *
 */
 export const live_wall_title: __ParaglideOptionalMessage<Live_Wall_TitleInputs>;
@@ -111,6 +97,27 @@ export const live_wall_title: __ParaglideOptionalMessage<Live_Wall_TitleInputs>;
 *
 */
 export const live_wall_undeclared: __ParaglideOptionalMessage<Live_Wall_UndeclaredInputs>;
+/**
+* | output |
+* | --- |
+* | "Wall view" |
+*
+*/
+export const live_wall_view_label: __ParaglideOptionalMessage<Live_Wall_View_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Socratic mode" |
+*
+*/
+export const live_wall_view_mode: __ParaglideOptionalMessage<Live_Wall_View_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "Class status" |
+*
+*/
+export const live_wall_view_status: __ParaglideOptionalMessage<Live_Wall_View_StatusInputs>;
 /**
 * | output |
 * | --- |
@@ -328,16 +335,7 @@ export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
 *
 */
 export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-*
-*/
-export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Live_Status_SilentInputs = {};
-export type Live_Status_UnknownInputs = {};
 export type Live_Test_BadgeInputs = {};
 export type Live_Test_BodyInputs = {};
 export type Live_TitleInputs = {};
@@ -352,6 +350,9 @@ export type Live_View_ReportInputs = {};
 export type Live_Wall_HintInputs = {};
 export type Live_Wall_TitleInputs = {};
 export type Live_Wall_UndeclaredInputs = {};
+export type Live_Wall_View_LabelInputs = {};
+export type Live_Wall_View_ModeInputs = {};
+export type Live_Wall_View_StatusInputs = {};
 export type Login_Back_To_StoryInputs = {};
 export type Login_Code_GoInputs = {};
 export type Login_Code_PlaceholderInputs = {};
@@ -383,4 +384,3 @@ export type Login_Notice_LessInputs = {};
 export type Login_Notice_MegaphoneInputs = {};
 export type Login_OrInputs = {};
 export type Login_PasswordInputs = {};
-export type Login_Provider_OffInputs = {};

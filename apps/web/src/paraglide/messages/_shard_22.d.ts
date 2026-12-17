@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Group name" |
+*
+*/
+export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
+/**
+* | output |
+* | --- |
 * | "e.g. Primary chain" |
 *
 */
@@ -328,14 +335,8 @@ export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Po
 *
 */
 export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Axis names must differ." |
-*
-*/
-export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_Group_NameInputs = {};
 export type Settings_Routing_Group_Name_PlaceholderInputs = {};
 export type Settings_Routing_Member_ModelInputs = {};
 export type Settings_Routing_Member_ProviderInputs = {};
@@ -383,4 +384,3 @@ export type Setup_Axes_Mode_TeacherInputs = {};
 export type Setup_Axes_NeededInputs = {};
 export type Setup_Axes_Policy_ChangedInputs = {};
 export type Setup_Axis_AddInputs = {};
-export type Setup_Axis_DuplicateInputs = {};

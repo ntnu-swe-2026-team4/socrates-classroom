@@ -268,20 +268,6 @@ export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_Key
 /**
 * | output |
 * | --- |
-* | "Each dot is one student; when a status changes its dot drifts to the new cell, and the centre holds the class total." |
-*
-*/
-export const live_hive_hint: __ParaglideOptionalMessage<Live_Hive_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Class hive" |
-*
-*/
-export const live_hive_title: __ParaglideOptionalMessage<Live_Hive_TitleInputs>;
-/**
-* | output |
-* | --- |
 * | "Spoke at {time}" |
 *
 */
@@ -335,6 +321,20 @@ export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
 *
 */
 export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Joined but has not sent a message yet." |
+*
+*/
+export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "How is status decided?" |
+*
+*/
+export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
@@ -374,8 +374,6 @@ export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> }
 export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
 export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
 export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
-export type Live_Hive_HintInputs = {};
-export type Live_Hive_TitleInputs = {};
 export type Live_Last_AtInputs = { time: NonNullable<unknown> };
 export type Live_Last_Just_NowInputs = {};
 export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
@@ -384,3 +382,5 @@ export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ConcludedInputs = {};
 export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ProposedInputs = {};
+export type Live_Legend_SilentInputs = {};
+export type Live_Legend_ToggleInputs = {};

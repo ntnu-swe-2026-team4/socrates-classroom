@@ -48,26 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Live_Status_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not started" |
-**/
-const live_status_silent = /** @type {__ParaglideOptionalMessage<Live_Status_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_silent", () => /** @type {LocalizedString} */ (`還沒開口`), () => /** @type {LocalizedString} */ (`Not started`), () => /** @type {LocalizedString} */ (`Sin empezar`), () => /** @type {LocalizedString} */ (`未発言`)));
-export { live_status_silent as "live_status_silent" };
-
-/** @typedef {{}} Live_Status_UnknownInputs */
-
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-**/
-const live_status_unknown = /** @type {__ParaglideOptionalMessage<Live_Status_UnknownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_unknown", () => /** @type {LocalizedString} */ (`同步中`), () => /** @type {LocalizedString} */ (`Syncing`), () => /** @type {LocalizedString} */ (`Sincronizando`), () => /** @type {LocalizedString} */ (`同期中`)));
-export { live_status_unknown as "live_status_unknown" };
-
 /** @typedef {{}} Live_Test_BadgeInputs */
 
 /**
@@ -183,9 +163,9 @@ export { live_view_report as "live_view_report" };
 /**
 * | output |
 * | --- |
-* | "Every student is an essence orb resting in the cell of the last Socratic mode the teacher declared; the centre holds the class total." |
+* | "Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode." |
 **/
-const live_wall_hint = /** @type {__ParaglideOptionalMessage<Live_Wall_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_hint", () => /** @type {LocalizedString} */ (`每位學生是一顆精華光球，落在教師最後宣告的蘇格拉底模式蜂格；中心是全班人數。`), () => /** @type {LocalizedString} */ (`Every student is an essence orb resting in the cell of the last Socratic mode the teacher declared; the centre holds the class total.`), () => /** @type {LocalizedString} */ (`Cada estudiante es un orbe de esencia en la celda del último modo socrático declarado; el centro muestra el total de la clase.`), () => /** @type {LocalizedString} */ (`各学生は、教師が最後に宣言したソクラテス式モードの巣穴に置かれた精霊の光球です。中心にはクラスの人数が表示されます。`)));
+const live_wall_hint = /** @type {__ParaglideOptionalMessage<Live_Wall_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_hint", () => /** @type {LocalizedString} */ (`每位學生是一顆精華光球，落在所屬蜂格；切換視角，看即時狀態或蘇格拉底模式。`), () => /** @type {LocalizedString} */ (`Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode.`), () => /** @type {LocalizedString} */ (`Cada estudiante es un orbe de esencia en su celda; cambia la vista para leer su estado o su modo socrático.`), () => /** @type {LocalizedString} */ (`各学生は所属する巣穴に置かれた精霊の光球です。視点を切り替えて、リアルタイムの状態またはソクラテス式モードを確認します。`)));
 export { live_wall_hint as "live_wall_hint" };
 
 /** @typedef {{}} Live_Wall_TitleInputs */
@@ -193,9 +173,9 @@ export { live_wall_hint as "live_wall_hint" };
 /**
 * | output |
 * | --- |
-* | "Wall of Socratic modes" |
+* | "Class hive wall" |
 **/
-const live_wall_title = /** @type {__ParaglideOptionalMessage<Live_Wall_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_title", () => /** @type {LocalizedString} */ (`蘇格拉底模式之牆`), () => /** @type {LocalizedString} */ (`Wall of Socratic modes`), () => /** @type {LocalizedString} */ (`Muro de modos socráticos`), () => /** @type {LocalizedString} */ (`ソクラテス式モードの壁`)));
+const live_wall_title = /** @type {__ParaglideOptionalMessage<Live_Wall_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_title", () => /** @type {LocalizedString} */ (`全班蜂巢牆`), () => /** @type {LocalizedString} */ (`Class hive wall`), () => /** @type {LocalizedString} */ (`Muro de la colmena`), () => /** @type {LocalizedString} */ (`クラスの蜂の巣の壁`)));
 export { live_wall_title as "live_wall_title" };
 
 /** @typedef {{}} Live_Wall_UndeclaredInputs */
@@ -207,6 +187,36 @@ export { live_wall_title as "live_wall_title" };
 **/
 const live_wall_undeclared = /** @type {__ParaglideOptionalMessage<Live_Wall_UndeclaredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_undeclared", () => /** @type {LocalizedString} */ (`尚未宣告`), () => /** @type {LocalizedString} */ (`Undeclared`), () => /** @type {LocalizedString} */ (`Sin declarar`), () => /** @type {LocalizedString} */ (`未宣言`)));
 export { live_wall_undeclared as "live_wall_undeclared" };
+
+/** @typedef {{}} Live_Wall_View_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Wall view" |
+**/
+const live_wall_view_label = /** @type {__ParaglideOptionalMessage<Live_Wall_View_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_view_label", () => /** @type {LocalizedString} */ (`牆面視角`), () => /** @type {LocalizedString} */ (`Wall view`), () => /** @type {LocalizedString} */ (`Vista del muro`), () => /** @type {LocalizedString} */ (`壁の視点`)));
+export { live_wall_view_label as "live_wall_view_label" };
+
+/** @typedef {{}} Live_Wall_View_ModeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Socratic mode" |
+**/
+const live_wall_view_mode = /** @type {__ParaglideOptionalMessage<Live_Wall_View_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_view_mode", () => /** @type {LocalizedString} */ (`蘇格拉底模式`), () => /** @type {LocalizedString} */ (`Socratic mode`), () => /** @type {LocalizedString} */ (`Modo socrático`), () => /** @type {LocalizedString} */ (`ソクラテス式モード`)));
+export { live_wall_view_mode as "live_wall_view_mode" };
+
+/** @typedef {{}} Live_Wall_View_StatusInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class status" |
+**/
+const live_wall_view_status = /** @type {__ParaglideOptionalMessage<Live_Wall_View_StatusInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_view_status", () => /** @type {LocalizedString} */ (`班級狀態`), () => /** @type {LocalizedString} */ (`Class status`), () => /** @type {LocalizedString} */ (`Estado de la clase`), () => /** @type {LocalizedString} */ (`クラスの状態`)));
+export { live_wall_view_status as "live_wall_view_status" };
 
 /** @typedef {{}} Login_Back_To_StoryInputs */
 
@@ -521,13 +531,3 @@ export { login_or as "login_or" };
 **/
 const login_password = /** @type {__ParaglideOptionalMessage<Login_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_password", () => /** @type {LocalizedString} */ (`密碼`), () => /** @type {LocalizedString} */ (`Password`), () => /** @type {LocalizedString} */ (`Contraseña`), () => /** @type {LocalizedString} */ (`パスワード`)));
 export { login_password as "login_password" };
-
-/** @typedef {{}} Login_Provider_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-**/
-const login_provider_off = /** @type {__ParaglideOptionalMessage<Login_Provider_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_provider_off", () => /** @type {LocalizedString} */ (`尚未設定`), () => /** @type {LocalizedString} */ (`Not configured`), () => /** @type {LocalizedString} */ (`No configurado`), () => /** @type {LocalizedString} */ (`未設定`)));
-export { login_provider_off as "login_provider_off" };

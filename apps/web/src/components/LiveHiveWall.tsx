@@ -1,218 +1,556 @@
-import { useId } from "react";
-import type { ActivityLive, SocraticMode, StudentLive } from "@socrates/contract";
-import { Card } from "@/components/ui";
+import { useId, useState } from "react";
+import type { ActivityLive, StudentLive } from "@socrates/contract";
+import { Card, Segmented, cn } from "@/components/ui";
+import { useMediaQuery } from "@/hooks/useSubscription";
 import { type MessageKey, useT } from "@/i18n";
 
-const MODES = [
-  { key: "probing", label: "live_mode_probing" },
-  { key: "challenging", label: "live_mode_challenging" },
-  { key: "confirming", label: "live_mode_confirming" },
-  { key: "thinking", label: "live_mode_thinking" },
-  { key: "summarizing", label: "live_mode_summarizing" },
-  { key: "lookup", label: "live_mode_lookup" },
-] as const satisfies ReadonlyArray<{ key: SocraticMode; label: MessageKey }>;
+type WallView = "status" | "mode";
+type ToneKey = "engaged" | "neutral" | "confused" | "dismissive" | "none";
+
+interface CellDef {
+  readonly key: string;
+  readonly label: MessageKey;
+  readonly sigil: string;
+  readonly angle: number;
+}
+
+const SIGIL = {
+  probing: "M-8.8 -7 L-1.8 0 L-8.8 7 M0 -7 L7 0 L0 7",
+  challenging: "M-8 -7.4 L8 7.4 M8 -7.4 L-8 7.4",
+  confirming: "M0 -9 A9 9 0 1 0 0 9 A9 9 0 1 0 0 -9 M-4 0.4 L-1.2 3.4 L4.8 -3.4",
+  thinking: "M0 -6.8 A5.4 5.4 0 1 0 0 4 A5.4 5.4 0 1 0 0 -6.8 M-2.8 5.4 L2.8 5.4 M-1.5 8 L1.5 8 M0 -2.8 L0 0.6",
+  summarizing: "M-9 -6.2 L9 -6.2 M-9 0 L9 0 M-9 6.2 L2.4 6.2",
+  lookup: "M-2.8 -9 A6.2 6.2 0 1 0 -2.8 3.4 A6.2 6.2 0 1 0 -2.8 -9 M1.6 1.6 L8.6 8.6",
+  silent: "M-9 -2.4 Q0 6.4 9 -2.4 M-5.4 1.4 L-6.8 4.2 M0 3.2 L0 6.2 M5.4 1.4 L6.8 4.2",
+  active:
+    "M0 -9.6 C3.4 -5.4 6.4 -2 6.4 2.2 A6.4 6.4 0 0 1 -6.4 2.2 C-6.4 -2 -3.4 -5.4 0 -9.6 Z M0 -1.6 C1.8 0.4 2.2 1.8 1.4 3.6 C3.2 2.6 3.2 0.4 1.4 -1.4",
+  idle: "M-6.6 -8.4 L6.6 -8.4 L0.6 0 L6.6 8.4 L-6.6 8.4 L-0.6 0 Z M-4.2 5.6 L4.2 5.6",
+  proposed: "M-6 -9 L-6 9 M-6 -8 L7.4 -4.6 L-6 -1.2",
+  concluded: "M0 -9 A9 9 0 1 0 0 9 A9 9 0 1 0 0 -9 M-4.6 0.2 L-1.4 3.6 L5 -3.2",
+  unknown: "M-4.8 -4.8 C-4.8 -9 5 -9.4 5 -4.4 C5 -1.4 0 -1.2 0 2.6 M0 6 L0 6.6",
+  total: "M0 -9.4 L8.1 -4.7 L8.1 4.7 L0 9.4 L-8.1 4.7 L-8.1 -4.7 Z M0 -3.4 L3 -1.7 L3 1.7 L0 3.4 L-3 1.7 L-3 -1.7 Z",
+} as const;
+
+const STATUS_CELLS: readonly CellDef[] = [
+  { key: "silent", label: "live_status_silent", sigil: SIGIL.silent, angle: 270 },
+  { key: "active", label: "live_status_active", sigil: SIGIL.active, angle: 330 },
+  { key: "idle", label: "live_status_idle", sigil: SIGIL.idle, angle: 30 },
+  { key: "proposed", label: "live_status_proposed", sigil: SIGIL.proposed, angle: 90 },
+  { key: "concluded", label: "live_status_concluded", sigil: SIGIL.concluded, angle: 150 },
+  { key: "unknown", label: "live_status_unknown", sigil: SIGIL.unknown, angle: 210 },
+];
+
+const MODE_CELLS: readonly CellDef[] = [
+  { key: "probing", label: "live_mode_probing", sigil: SIGIL.probing, angle: 270 },
+  { key: "challenging", label: "live_mode_challenging", sigil: SIGIL.challenging, angle: 330 },
+  { key: "confirming", label: "live_mode_confirming", sigil: SIGIL.confirming, angle: 30 },
+  { key: "thinking", label: "live_mode_thinking", sigil: SIGIL.thinking, angle: 90 },
+  { key: "summarizing", label: "live_mode_summarizing", sigil: SIGIL.summarizing, angle: 150 },
+  { key: "lookup", label: "live_mode_lookup", sigil: SIGIL.lookup, angle: 210 },
+];
+
+const CELL_LABEL: Record<string, MessageKey> = {
+  silent: "live_status_silent",
+  active: "live_status_active",
+  idle: "live_status_idle",
+  proposed: "live_status_proposed",
+  concluded: "live_status_concluded",
+  unknown: "live_status_unknown",
+  probing: "live_mode_probing",
+  challenging: "live_mode_challenging",
+  confirming: "live_mode_confirming",
+  thinking: "live_mode_thinking",
+  summarizing: "live_mode_summarizing",
+  lookup: "live_mode_lookup",
+  undeclared: "live_wall_undeclared",
+};
+
+const STATUS_BUCKET: Record<StudentLive["status"], string> = {
+  not_started: "silent",
+  active: "active",
+  idle: "idle",
+  concluded: "concluded",
+  unknown: "unknown",
+};
+
+const TONES: readonly ToneKey[] = ["engaged", "neutral", "confused", "dismissive", "none"];
+
+const PLATE_KEYS = [...STATUS_CELLS, ...MODE_CELLS].map((cell) => cell.key).concat("total");
 
 const DEG = Math.PI / 180;
-const HEX = 80;
-const WALL_DISTANCE = Math.sqrt(3) * HEX;
-const WALL_ANGLE: Record<SocraticMode, number> = {
-  probing: 270,
-  challenging: 330,
-  confirming: 30,
-  thinking: 90,
-  summarizing: 150,
-  lookup: 210,
-};
-const WALL_POINTS = Array.from({ length: 6 }, (_, i) => {
-  const angle = i * 60 * DEG;
+const HEX = 72;
+const RING = Math.sqrt(3) * HEX;
+const COL_STEP = HEX * 1.5;
+const HEX_POINTS = Array.from({ length: 6 }, (_, index) => {
+  const angle = index * 60 * DEG;
   return `${(Math.cos(angle) * HEX).toFixed(2)},${(Math.sin(angle) * HEX).toFixed(2)}`;
 }).join(" ");
-const DOT_REGION = { x: 0, y: 34, radius: 28 };
+const RIVETS = Array.from({ length: 6 }, (_, index) => {
+  const angle = index * 60 * DEG;
+  const radius = HEX * 0.93;
+  return [Math.cos(angle) * radius, Math.sin(angle) * radius] as const;
+});
 
-const MODE_GLYPH: Record<SocraticMode, string> = {
-  probing: "M-6 4 L0 -8 L6 4 M-4 4 Q0 8 4 4",
-  challenging: "M-7 -6 L7 6 M7 -6 L-7 6 M0 -9 L0 9",
-  confirming: "M-7 0 A7 7 0 1 0 7 0 A7 7 0 1 0 -7 0 M-2.5 0 L0 2.5 L3 -2",
-  thinking: "M-6 5 Q0 -12 6 5 Q0 9 -6 5",
-  summarizing: "M-7 6 L0 -7 L7 6 Z M-4 2 L4 2",
-  lookup: "M-6 3 Q0 -10 6 3 Q0 7 -6 3 M0 -8 L0 -4",
-};
+const SIGIL_Y = -48.5;
+const SIGIL_SCALE = 1;
+const LABEL_SINGLE_Y = -23.6;
+const LABEL_FIRST_Y = -28.6;
+const LABEL_SECOND_Y = -18.6;
+const COUNT_Y = 9;
+const TOTAL_LABEL_Y = -43;
+const TOTAL_CAPTION_Y = -32;
+const TOTAL_COUNT_Y = -3;
+const ORNAMENT_Y = 32;
+const RING_RADIUS: Record<number, number> = { 2: 12, 3: 15, 4: 17, 5: 17, 6: 18 };
 
-const MODE_CELL: Record<SocraticMode, string> = {
-  probing: "fill-[#123a35] stroke-[#2e6b5e]",
-  challenging: "fill-[#3a1512] stroke-[#7a3128]",
-  confirming: "fill-[#12283a] stroke-[#2e5a7a]",
-  thinking: "fill-[#2a2210] stroke-[#7a6528]",
-  summarizing: "fill-[#1c1233] stroke-[#4f3a7a]",
-  lookup: "fill-[#101f14] stroke-[#2f5a3a]",
-};
+const HERO_SPOTS = new Set(["0:0", "0:1", "0:-1", "1:0", "1:-1", "-1:0", "-1:-1"]);
 
-const TONE_GLOW: Record<string, string> = {
-  engaged: "fill-[#59d6a2]",
-  neutral: "fill-[#a8b8c2]",
-  confused: "fill-[#e3c35b]",
-  dismissive: "fill-[#e2685c]",
-  none: "fill-[#7a8f9a]",
-};
-
-function wallLayout(count: number): { slots: readonly (readonly [number, number])[]; dotR: number } {
-  if (count <= 0) return { slots: [], dotR: 0 };
-  let rings = 0;
-  while (1 + 3 * rings * (rings + 1) < count) rings++;
-  const spacing = rings === 0 ? 0 : Math.min(20, DOT_REGION.radius / rings);
-  const slots: [number, number][] = [[DOT_REGION.x, DOT_REGION.y]];
-  for (let ring = 1; ring <= rings; ring++) {
-    const inRing = 6 * ring;
-    for (let j = 0; j < inRing; j++) {
-      const angle = (j / inRing) * Math.PI * 2 + (ring % 2) * (Math.PI / inRing);
-      slots.push([DOT_REGION.x + Math.cos(angle) * spacing * ring, DOT_REGION.y + Math.sin(angle) * spacing * ring]);
+const TILES = (() => {
+  const tiles: { x: number; y: number; lit: boolean }[] = [];
+  for (let k = -3; k <= 3; k++) {
+    const odd = Math.abs(k) % 2 === 1;
+    for (let m = -3; m <= 3; m++) {
+      const x = k * COL_STEP;
+      const y = RING * (odd ? m + 0.5 : m);
+      if (Math.abs(x) > 380 || Math.abs(y) > 302) continue;
+      if (HERO_SPOTS.has(`${k}:${m}`)) continue;
+      tiles.push({ x, y, lit: Math.abs(k * 7 + m * 5 + k * m * 3) % 4 === 0 });
     }
   }
-  return { slots: slots.slice(0, count), dotR: Math.max(3, Math.min(5.5, spacing * 0.42)) };
+  return tiles;
+})();
+
+const MOTES = Array.from({ length: 16 }, (_, index) => ({
+  x: -300 + ((index * 149) % 600),
+  y: -200 + ((index * 97) % 400),
+  r: 0.9 + (index % 4) * 0.45,
+  delay: (index * 7) % 13,
+  duration: 11 + (index % 5) * 2.4,
+}));
+
+function bucketOf(student: StudentLive, view: WallView): string {
+  if (view === "mode") return student.mode ?? "undeclared";
+  if (student.conclusionProposed && student.status !== "concluded") return "proposed";
+  return STATUS_BUCKET[student.status];
+}
+
+function charWidth(char: string, fontSize: number): number {
+  return (char.codePointAt(0) ?? 0) > 0x2e80 ? fontSize : fontSize * 0.64;
+}
+
+function fitText(text: string, fontSize: number, cap: number) {
+  let width = text.length * fontSize * 0.1;
+  for (const char of text) width += charWidth(char, fontSize);
+  return width > cap ? { textLength: cap, lengthAdjust: "spacingAndGlyphs" as const } : {};
+}
+
+function labelLines(text: string): readonly string[] {
+  const words = text.split(" ");
+  if (words.length < 2) return [text];
+  let cut = 1;
+  let best = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < words.length; index++) {
+    const balance = Math.abs(words.slice(0, index).join(" ").length - words.slice(index).join(" ").length);
+    if (balance < best) {
+      best = balance;
+      cut = index;
+    }
+  }
+  return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+}
+
+function orbLayout(
+  count: number,
+  radius: number,
+  centreY: number,
+): { slots: readonly (readonly [number, number])[]; dotR: number } {
+  if (count <= 0) return { slots: [], dotR: 0 };
+  if (count === 1) return { slots: [[0, centreY]], dotR: Math.min(12.5, radius * 0.68) };
+  if (count <= 6) {
+    const ring = Math.min(radius, RING_RADIUS[count] ?? 18);
+    const chord = count === 2 ? ring * 2 : 2 * ring * Math.sin(Math.PI / count);
+    const dotR = Math.min(10.5, chord * 0.42);
+    const start = count % 2 === 0 ? 90 - 180 / count : 90;
+    const slots = Array.from({ length: count }, (_, index) => {
+      const angle = (start + (index * 360) / count) * DEG;
+      return [Math.cos(angle) * ring, centreY + Math.sin(angle) * ring] as const;
+    });
+    return { slots, dotR };
+  }
+  let rings = 1;
+  while (1 + 3 * rings * (rings + 1) < count) rings++;
+  const spacing = Math.min(19, radius / rings);
+  const slots: [number, number][] = [[0, centreY]];
+  for (let ring = 1; ring <= rings; ring++) {
+    const inRing = 6 * ring;
+    for (let index = 0; index < inRing; index++) {
+      const angle = (index / inRing) * Math.PI * 2 + (ring % 2) * (Math.PI / inRing);
+      slots.push([Math.cos(angle) * spacing * ring, centreY + Math.sin(angle) * spacing * ring]);
+    }
+  }
+  return { slots: slots.slice(0, count), dotR: Math.max(2.1, Math.min(9.5, spacing * 0.42)) };
+}
+
+function cellCentre(angle: number): { x: number; y: number } {
+  const radians = angle * DEG;
+  return { x: Math.cos(radians) * RING, y: Math.sin(radians) * RING };
+}
+
+function Plate({
+  cellKey,
+  svgId,
+  total = false,
+}: {
+  cellKey: string;
+  svgId: (name: string) => string;
+  total?: boolean;
+}) {
+  return (
+    <>
+      <polygon points={HEX_POINTS} fill={`url(#${svgId(`plate-${cellKey}`)})`} />
+      <polygon points={HEX_POINTS} fill={`url(#${svgId("shade")})`} />
+      <polygon points={HEX_POINTS} fill={`url(#${svgId("sheen")})`} />
+      {total && <circle r={58} fill={`url(#${svgId("core")})`} className="wall-core-glow" />}
+      <polygon
+        points={HEX_POINTS}
+        className="wall-rim"
+        stroke={`url(#${svgId("brass")})`}
+        strokeWidth={total ? 6 : 5.4}
+      />
+      <polygon points={HEX_POINTS} transform="scale(0.86)" className="wall-rim-inner" />
+      {RIVETS.map(([rx, ry]) => (
+        <g key={`${rx.toFixed(1)}:${ry.toFixed(1)}`}>
+          <circle cx={rx} cy={ry} r={total ? 2.9 : 2.6} className="wall-rivet" />
+          <circle cx={rx - 0.8} cy={ry - 0.9} r={0.9} className="wall-rivet-glint" />
+        </g>
+      ))}
+    </>
+  );
 }
 
 export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
   const t = useT();
-  const titleId = useId();
-  const students = snapshot.students.toSorted((a, b) => a.id.localeCompare(b.id));
-  const declared = new Map<SocraticMode, StudentLive[]>(
-    MODES.map((mode) => [mode.key, students.filter((student) => student.mode === mode.key)] as const),
-  );
-  const undeclared = students.filter((student) => student.mode === null);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const titleId = `${uid}-wall-title`;
+  const svgId = (name: string) => `${name}-${uid}`;
+  const narrow = useMediaQuery("(max-width: 640px)");
+  const [view, setView] = useState<WallView>("status");
 
-  const slotOf = new Map<string, { x: number; y: number; dotR: number; mode: SocraticMode | null }>();
-  for (const mode of MODES) {
-    const members = declared.get(mode.key) ?? [];
-    const { slots, dotR } = wallLayout(members.length);
-    const angle = WALL_ANGLE[mode.key] * DEG;
-    const cx = Math.cos(angle) * WALL_DISTANCE;
-    const cy = Math.sin(angle) * WALL_DISTANCE;
-    members.forEach((student, index) => {
-      const [dx, dy] = slots[index] ?? [0, 0];
-      slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR, mode: mode.key });
+  const students = snapshot.students.toSorted((a, b) => a.id.localeCompare(b.id));
+  const cells = view === "mode" ? MODE_CELLS : STATUS_CELLS;
+  const byCell = new Map<string, StudentLive[]>();
+  for (const cell of cells) byCell.set(cell.key, []);
+  byCell.set("undeclared", []);
+  for (const student of students) byCell.get(bucketOf(student, view))?.push(student);
+  const undeclared = byCell.get("undeclared") ?? [];
+
+  const slotOf = new Map<string, { x: number; y: number; dotR: number }>();
+  for (const cell of cells) {
+    const members = byCell.get(cell.key) ?? [];
+    const { x: cx, y: cy } = cellCentre(cell.angle);
+    const { slots, dotR } = orbLayout(members.length, 19, 35);
+    members.forEach((student, slot) => {
+      const [dx, dy] = slots[slot] ?? [0, 0];
+      slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR });
     });
   }
-  {
-    const { slots, dotR } = wallLayout(undeclared.length);
-    undeclared.forEach((student, index) => {
-      const [dx, dy] = slots[index] ?? [0, 0];
-      slotOf.set(student.id, { x: dx, y: 62 + dy, dotR, mode: null });
-    });
-  }
+  const queen = orbLayout(undeclared.length, 14.5, 36);
+  undeclared.forEach((student, slot) => {
+    const [dx, dy] = queen.slots[slot] ?? [0, 0];
+    slotOf.set(student.id, { x: dx, y: dy, dotR: queen.dotR });
+  });
+
+  const total = students.length;
+  const caption = `${t("live_wall_undeclared")} ${undeclared.length}`;
 
   return (
-    <Card className="min-w-0 overflow-hidden border-[#2c3a2f] bg-[#0d1410]">
-      <section aria-labelledby={titleId} className="p-4 sm:p-5">
-        <h2 id={titleId} className="font-serif text-lg text-[#e6d7a8]">
-          {t("live_wall_title")}
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#8fa08a]">{t("live_wall_hint")}</p>
-        <svg
-          data-wall-stage
-          viewBox="-215 -215 430 470"
-          aria-hidden="true"
-          className="mx-auto mt-3 block w-full max-w-[28rem]"
-        >
-          <defs>
-            <radialGradient id="wall-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#e8d27c" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#e8d27c" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <circle cx="0" cy="0" r="200" fill="url(#wall-glow)" />
-          {MODES.map((mode) => {
-            const count = declared.get(mode.key)?.length ?? 0;
-            const angle = WALL_ANGLE[mode.key] * DEG;
-            const transform = `translate(${(Math.cos(angle) * WALL_DISTANCE).toFixed(2)} ${(Math.sin(angle) * WALL_DISTANCE).toFixed(2)})`;
-            return (
-              <g key={mode.key} data-wall-cell={mode.key} transform={transform}>
-                <polygon points={WALL_POINTS} className={`${MODE_CELL[mode.key]}`} strokeWidth={2.4} />
-                <polygon points={WALL_POINTS} className="fill-none stroke-[#c9a55c]/40" strokeWidth={1} />
-                <polygon key={`pulse-${count}`} points={WALL_POINTS} className="wall-cell-pulse" />
-                <path d={MODE_GLYPH[mode.key]} className="fill-none stroke-[#c9a55c]" strokeWidth={1.8} />
-                <text y={-44} className="wall-cell-label">
-                  {t(mode.label)}
-                </text>
-                <text key={`count-${count}`} y={-14} className="wall-cell-count">
-                  {count}
-                </text>
-              </g>
-            );
-          })}
-          <g data-wall-cell="total">
-            <polygon points={WALL_POINTS} className="fill-[#171e1a] stroke-[#c9a55c]" strokeWidth={2.6} />
-            <polygon key={`pulse-${students.length}`} points={WALL_POINTS} className="wall-cell-pulse" />
-            <text y={-18} className="wall-total-label">
-              {t("live_stat_total")}
-            </text>
-            <text key={`total-${students.length}`} y={34} className="wall-total-count">
-              {students.length}
-            </text>
-          </g>
-          {undeclared.length > 0 && (
-            <g data-wall-cell="undeclared">
-              <polygon
-                points={WALL_POINTS}
-                transform="translate(0 62) scale(0.62)"
-                className="fill-none stroke-[#5c6b58]"
-                strokeWidth={2}
-                strokeDasharray="4 5"
-              />
-              <text y={62 - 62} className="wall-undeclared-label">
-                {t("live_wall_undeclared")}
-              </text>
-              <text key={`undeclared-${undeclared.length}`} y={62 - 44} className="wall-undeclared-count">
-                {undeclared.length}
-              </text>
-            </g>
-          )}
-          {students.map((student, index) => {
-            const slot = slotOf.get(student.id);
-            if (!slot) return null;
-            const flagged = Boolean(student.flags?.length);
-            return (
-              <g
-                key={student.id}
-                data-wall-bee={student.id}
-                data-mode={slot.mode ?? "undeclared"}
-                data-status={student.status}
-                data-tone={student.tone ?? "none"}
-                data-flagged={flagged ? "true" : undefined}
-                className="wall-bee"
-                style={{
-                  transform: `translate(${slot.x.toFixed(1)}px, ${slot.y.toFixed(1)}px)`,
-                  transitionDelay: `${(index % 10) * 45}ms`,
-                }}
-              >
-                <title>{`${student.name}・${slot.mode ? t(MODES.find((m) => m.key === slot.mode)?.label ?? "live_wall_undeclared") : t("live_wall_undeclared")}`}</title>
-                {flagged && (
-                  <circle
-                    r={slot.dotR + 3}
-                    className="fill-none stroke-[#e2685c]"
-                    strokeWidth={1.5}
-                    strokeDasharray="2 2.5"
+    <Card className="wall-card min-w-0 overflow-hidden border-wall-brass-dim bg-wall-void shadow-lg">
+      <section aria-labelledby={titleId} className="min-w-0">
+        <header className="wall-head flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id={titleId} className="wall-title font-serif text-[17px]">
+              {t("live_wall_title")}
+            </h2>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-wall-mute">{t("live_wall_hint")}</p>
+          </div>
+          <Segmented
+            variant="brass"
+            label={t("live_wall_view_label")}
+            value={view}
+            onChange={setView}
+            items={[
+              { value: "status", label: t("live_wall_view_status") },
+              { value: "mode", label: t("live_wall_view_mode") },
+            ]}
+          />
+        </header>
+        <div className={cn("relative w-full", narrow ? "aspect-square" : "aspect-[3/2]")}>
+          <svg
+            data-wall-stage
+            data-wall-view={view}
+            viewBox={narrow ? "-224 -224 448 448" : "-360 -240 720 480"}
+            aria-hidden="true"
+            className="block h-full w-full"
+          >
+            <defs>
+              <linearGradient id={svgId("tile")} x1="0" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-tile)" }} />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-tile-deep)" }} />
+              </linearGradient>
+              <linearGradient id={svgId("tile-lit")} x1="0" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-tile-lit)" }} />
+                <stop offset="55%" style={{ stopColor: "var(--color-wall-tile)" }} />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-tile-deep)" }} />
+              </linearGradient>
+              <linearGradient id={svgId("brass")} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-brass-glint)" }} />
+                <stop offset="22%" style={{ stopColor: "var(--color-wall-brass-hi)" }} />
+                <stop offset="46%" style={{ stopColor: "var(--color-wall-brass)" }} />
+                <stop offset="62%" style={{ stopColor: "var(--color-wall-brass-dim)" }} />
+                <stop offset="82%" style={{ stopColor: "var(--color-wall-brass)" }} />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-brass-hi)" }} />
+              </linearGradient>
+              <linearGradient id={svgId("sheen")} x1="0" y1="0" x2="0.55" y2="1">
+                <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
+                <stop offset="38%" stopColor="#fff" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+              <radialGradient id={svgId("shade")} cx="50%" cy="32%" r="78%">
+                <stop offset="0%" stopColor="#000" stopOpacity="0" />
+                <stop offset="50%" stopColor="#000" stopOpacity="0.1" />
+                <stop offset="100%" stopColor="#000" stopOpacity="0.52" />
+              </radialGradient>
+              {PLATE_KEYS.map((key) => {
+                const tint = `var(--color-wall-tint-${key})`;
+                return (
+                  <linearGradient key={key} id={svgId(`plate-${key}`)} x1="0.12" y1="0" x2="0.4" y2="1">
+                    <stop
+                      offset="0%"
+                      style={{ stopColor: `color-mix(in srgb, ${tint} 58%, var(--color-wall-glint))` }}
+                    />
+                    <stop offset="46%" style={{ stopColor: tint }} />
+                    <stop
+                      offset="100%"
+                      style={{ stopColor: `color-mix(in srgb, ${tint} 52%, var(--color-wall-void))` }}
+                    />
+                  </linearGradient>
+                );
+              })}
+              <radialGradient id={svgId("core")} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0.36" />
+                <stop offset="58%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0.1" />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id={svgId("ambient")} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="320">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0.2" />
+                <stop offset="55%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0.06" />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id={svgId("vignette")} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="460">
+                <stop offset="0%" stopColor="#000" stopOpacity="0" />
+                <stop offset="46%" stopColor="#000" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#000" stopOpacity="0.72" />
+              </radialGradient>
+              <linearGradient id={svgId("beam")} x1="0" y1="0" x2="0.3" y2="1">
+                <stop offset="0%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0.14" />
+                <stop offset="100%" style={{ stopColor: "var(--color-wall-glow)" }} stopOpacity="0" />
+              </linearGradient>
+              {TONES.map((tone) => (
+                <radialGradient key={tone} id={svgId(`orb-${tone}`)} cx="36%" cy="30%" r="74%">
+                  <stop offset="0%" style={{ stopColor: `var(--color-wall-orb-${tone}-hi)` }} />
+                  <stop offset="42%" style={{ stopColor: `var(--color-wall-orb-${tone})` }} />
+                  <stop offset="100%" style={{ stopColor: `var(--color-wall-orb-${tone}-low)` }} />
+                </radialGradient>
+              ))}
+              {TONES.map((tone) => (
+                <radialGradient key={tone} id={svgId(`halo-${tone}`)} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" style={{ stopColor: `var(--color-wall-orb-${tone})` }} stopOpacity="0.55" />
+                  <stop offset="45%" style={{ stopColor: `var(--color-wall-orb-${tone})` }} stopOpacity="0.2" />
+                  <stop offset="100%" style={{ stopColor: `var(--color-wall-orb-${tone})` }} stopOpacity="0" />
+                </radialGradient>
+              ))}
+            </defs>
+            <g>
+              {TILES.map((tile) => (
+                <g key={`${tile.x}:${tile.y}`} transform={`translate(${tile.x.toFixed(2)} ${tile.y.toFixed(2)})`}>
+                  <polygon points={HEX_POINTS} className="wall-tile-groove" />
+                  <polygon
+                    points={HEX_POINTS}
+                    transform="scale(0.955)"
+                    className="wall-tile-face"
+                    fill={`url(#${svgId(tile.lit ? "tile-lit" : "tile")})`}
                   />
-                )}
-                <circle r={slot.dotR} className={`${TONE_GLOW[student.tone ?? "none"]} wall-bee-core`} />
+                  <polygon points={HEX_POINTS} transform="scale(0.82)" className="wall-tile-ridge" />
+                </g>
+              ))}
+              {cells.map((cell) => {
+                const centre = cellCentre(cell.angle);
+                return (
+                  <g
+                    key={cell.key}
+                    data-wall-cell={cell.key}
+                    transform={`translate(${centre.x.toFixed(2)} ${centre.y.toFixed(2)})`}
+                  >
+                    <circle r={78} className="wall-cell-halo" />
+                    <polygon points={HEX_POINTS} transform="scale(1.07)" className="wall-socket" />
+                  </g>
+                );
+              })}
+              <g data-wall-cell="total">
+                <circle r={82} className="wall-cell-halo" />
+                <polygon points={HEX_POINTS} transform="scale(1.07)" className="wall-socket" />
               </g>
-            );
-          })}
-        </svg>
+            </g>
+            <rect x="-360" y="-240" width="720" height="480" fill={`url(#${svgId("ambient")})`} />
+            <rect x="-360" y="-240" width="720" height="480" fill={`url(#${svgId("vignette")})`} />
+            <polygon points="-352,-244 -168,-244 -104,244 -352,244" fill={`url(#${svgId("beam")})`} />
+            <g>
+              {MOTES.map((mote) => (
+                <circle
+                  key={`${mote.x}:${mote.y}`}
+                  cx={mote.x}
+                  cy={mote.y}
+                  r={mote.r}
+                  className="wall-mote"
+                  style={{
+                    animationDelay: `-${mote.delay}s`,
+                    animationDuration: `${mote.duration}s`,
+                  }}
+                />
+              ))}
+            </g>
+            <g>
+              {cells.map((cell) => {
+                const centre = cellCentre(cell.angle);
+                const count = byCell.get(cell.key)?.length ?? 0;
+                const lines = labelLines(t(cell.label));
+                return (
+                  <g
+                    key={cell.key}
+                    data-wall-cell={cell.key}
+                    transform={`translate(${centre.x.toFixed(2)} ${centre.y.toFixed(2)})`}
+                  >
+                    <Plate cellKey={cell.key} svgId={svgId} />
+                    <path d={cell.sigil} className="wall-ghost" transform="translate(0 -4) scale(2.1)" />
+                    <path
+                      d={cell.sigil}
+                      className="wall-sigil-halo"
+                      transform={`translate(0 ${SIGIL_Y}) scale(${SIGIL_SCALE})`}
+                    />
+                    <path
+                      d={cell.sigil}
+                      className="wall-sigil"
+                      transform={`translate(0 ${SIGIL_Y}) scale(${SIGIL_SCALE})`}
+                    />
+                    {lines.map((line, lineIndex) => (
+                      <text
+                        key={line}
+                        y={lines.length === 1 ? LABEL_SINGLE_Y : lineIndex === 0 ? LABEL_FIRST_Y : LABEL_SECOND_Y}
+                        className="wall-label"
+                        {...fitText(line, 12, lines.length === 1 ? 92 : 84)}
+                      >
+                        {line}
+                      </text>
+                    ))}
+                    <text key={`count-${count}`} y={COUNT_Y} className="wall-count">
+                      {count}
+                    </text>
+                    <polygon key={`flash-${count}`} points={HEX_POINTS} className="wall-cell-flash" />
+                  </g>
+                );
+              })}
+              <g data-wall-cell="total">
+                <Plate cellKey="total" svgId={svgId} total />
+                <path d={SIGIL.total} className="wall-ghost" transform="translate(0 -4) scale(2)" />
+                <text
+                  y={TOTAL_LABEL_Y}
+                  className="wall-label wall-total-label"
+                  {...fitText(t("live_stat_total"), 11, 70)}
+                >
+                  {t("live_stat_total")}
+                </text>
+                {view === "mode" && (
+                  <text
+                    key={`undeclared-${undeclared.length}`}
+                    y={TOTAL_CAPTION_Y}
+                    className="wall-caption"
+                    {...fitText(caption, 9.6, 80)}
+                  >
+                    {caption}
+                  </text>
+                )}
+                <text key={`total-${total}`} y={TOTAL_COUNT_Y} className="wall-total-count">
+                  {total}
+                </text>
+                {undeclared.length === 0 && (
+                  <g className="wall-ornament" transform={`translate(0 ${ORNAMENT_Y})`}>
+                    <path d="M0 -10 L14 0 L0 10 L-14 0 Z" />
+                    <path d="M-27 0 L-19 0 M19 0 L27 0" />
+                    <circle cx="0" cy="0" r="2.1" />
+                  </g>
+                )}
+                <polygon key={`flash-${total}`} points={HEX_POINTS} className="wall-cell-flash" />
+              </g>
+            </g>
+            <g>
+              {students.map((student, index) => {
+                const slot = slotOf.get(student.id);
+                if (!slot) return null;
+                const tone = student.tone ?? "none";
+                const flagged = Boolean(student.flags?.length);
+                const bucket = bucketOf(student, view);
+                return (
+                  <g
+                    key={student.id}
+                    data-wall-bee={student.id}
+                    data-cell={bucket}
+                    data-mode={student.mode ?? "undeclared"}
+                    data-status={student.status}
+                    data-tone={tone}
+                    data-flagged={flagged ? "true" : undefined}
+                    className="wall-orb"
+                    style={{
+                      transform: `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,
+                      transitionDelay: `${(index % 12) * 40}ms`,
+                    }}
+                  >
+                    <title>{`${student.name}・${t(CELL_LABEL[bucket] ?? "live_wall_undeclared")}`}</title>
+                    <circle cy={slot.dotR * 0.22} r={slot.dotR * 1.02} className="wall-orb-shadow" />
+                    <circle r={slot.dotR * 2.3} fill={`url(#${svgId(`halo-${tone}`)})`} className="wall-orb-halo" />
+                    {flagged && <circle r={slot.dotR + 3.2} className="wall-orb-flag" />}
+                    <circle r={slot.dotR} fill={`url(#${svgId(`orb-${tone}`)})`} className="wall-orb-body" />
+                    <circle
+                      cx={-slot.dotR * 0.32}
+                      cy={-slot.dotR * 0.36}
+                      r={slot.dotR * 0.32}
+                      className="wall-orb-glint"
+                    />
+                    <circle
+                      cx={slot.dotR * 0.36}
+                      cy={slot.dotR * 0.4}
+                      r={slot.dotR * 0.15}
+                      className="wall-orb-glint wall-orb-glint-dim"
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+        </div>
         <ul className="sr-only">
-          <li aria-label={`${t("live_stat_total")} ${students.length}`}>
-            {t("live_stat_total")} {students.length}
+          <li aria-label={`${t("live_stat_total")} ${total}`}>
+            {t("live_stat_total")} {total}
           </li>
-          <li aria-label={`${t("live_wall_undeclared")} ${undeclared.length}`}>
-            {t("live_wall_undeclared")} {undeclared.length}
-          </li>
-          {MODES.map((mode) => {
-            const count = declared.get(mode.key)?.length ?? 0;
-            return (
-              <li key={mode.key} aria-label={`${t(mode.label)} ${count}`}>
-                {t(mode.label)} {count}
-              </li>
-            );
-          })}
+          {cells.map((cell) => (
+            <li key={cell.key} aria-label={`${t(cell.label)} ${byCell.get(cell.key)?.length ?? 0}`}>
+              {t(cell.label)} {byCell.get(cell.key)?.length ?? 0}
+            </li>
+          ))}
+          {view === "mode" && (
+            <li aria-label={`${t("live_wall_undeclared")} ${undeclared.length}`}>
+              {t("live_wall_undeclared")} {undeclared.length}
+            </li>
+          )}
         </ul>
       </section>
     </Card>

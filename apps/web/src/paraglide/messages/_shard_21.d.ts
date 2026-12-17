@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
+/**
+* | output |
+* | --- |
 * | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
 *
 */
@@ -328,14 +335,8 @@ export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_
 *
 */
 export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Group name" |
-*
-*/
-export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Replace_KeyInputs = {};
 export type Settings_Keys_ResponsibilityInputs = {};
 export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
 export type Settings_Keys_RpmInputs = { n: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<un
 export type Settings_Routing_DeleteInputs = {};
 export type Settings_Routing_DescInputs = {};
 export type Settings_Routing_EmptyInputs = {};
-export type Settings_Routing_Group_NameInputs = {};

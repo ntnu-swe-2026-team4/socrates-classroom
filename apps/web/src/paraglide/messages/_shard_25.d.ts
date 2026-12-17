@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Value axes (optional)" |
+*
+*/
+export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
+/**
+* | output |
+* | --- |
 * | "Could not save the topic. Try again." |
 *
 */
@@ -328,14 +335,8 @@ export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_M
 *
 */
 export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
-*
-*/
-export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Edit_AxesInputs = {};
 export type Topic_Edit_FailedInputs = {};
 export type Topic_Edit_LabelInputs = { title: NonNullable<unknown> };
 export type Topic_Edit_PromptInputs = { number: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Usage_Dimension_CredentialInputs = {};
 export type Usage_Dimension_LabelInputs = {};
 export type Usage_Dimension_ModelInputs = {};
 export type Usage_Dimension_ProviderInputs = {};
-export type Usage_Email_OffInputs = {};

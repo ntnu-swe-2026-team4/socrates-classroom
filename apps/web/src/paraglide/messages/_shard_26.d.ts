@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+*
+*/
+export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "No usage in this range yet." |
 *
 */
@@ -328,14 +335,8 @@ export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_Title
 *
 */
 export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-*
-*/
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Email_OffInputs = {};
 export type Usage_EmptyInputs = {};
 export type Usage_ErrorInputs = {};
 export type Usage_Load_MoreInputs = {};
@@ -383,4 +384,3 @@ export type Verify_Cancel_HintInputs = {};
 export type Verify_Cancel_SubmitInputs = {};
 export type Verify_Cancel_TitleInputs = {};
 export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Cancel" |
+*
+*/
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
+/**
+* | output |
+* | --- |
 * | "Close" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Key
 *
 */
 export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_CancelInputs = {};
 export type Settings_Keys_CloseInputs = {};
 export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Concurrency_DefaultInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Quota_SaveInputs = {};
 export type Settings_Keys_Quota_WindowInputs = {};
 export type Settings_Keys_Remove_ModelInputs = {};
 export type Settings_Keys_ReplaceInputs = {};
-export type Settings_Keys_Replace_KeyInputs = {};
