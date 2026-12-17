@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import {
   classroomActivitiesScopeOptions,
+  classroomCalendarScopeOptions,
   classroomTopicsOptions,
   classroomTopicsScopeOptions,
   classroomsOptions,
@@ -459,11 +460,10 @@ export function StartActivity({
       setPicked(null);
       setAxes(null);
       setAxesLang(undefined);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
-        queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey }),
-        invalidateTopics(queryClient, classroomId),
-      ]);
+      void queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+      void queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey });
+      void queryClient.invalidateQueries({ queryKey: classroomCalendarScopeOptions(classroomId).queryKey });
+      void invalidateTopics(queryClient, classroomId);
       await navigate({ to: "/t/live/$id", params: { id: started.body.activityId } });
     },
     onError: async (error) => {

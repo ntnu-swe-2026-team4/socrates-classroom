@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Topic } from "@socrates/contract";
 import { AddTopic, CopyTopic, StartActivity } from "@/components/ClassroomTopics";
 import { ApiError } from "@/api";
-import { clientConfigOptions } from "@/api/queries";
+import { classroomCalendarOptions, clientConfigOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 
 const listClassroomTopics = vi.fn();
@@ -49,12 +49,16 @@ const withAxes: Topic = {
 const legacy: Topic = { ...withAxes, id: "t_legacy", title: "Old topic", axes: [] };
 const started = { classroomId: "c1", code: "abcdef", url: "u", activityId: "a1", mode: "live" as const };
 
-function renderStart(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), allowTest = false) {
+function renderStart(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  allowTest = false,
+  scheduled?: { id: string; topicId: string },
+) {
   const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> });
   const startRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "classrooms/c1",
-    component: () => <StartActivity classroomId="c1" allowTest={allowTest} />,
+    component: () => <StartActivity classroomId="c1" allowTest={allowTest} {...(scheduled && { scheduled })} />,
   });
   const liveRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -386,6 +390,43 @@ describe("StartActivity: the locked start button explains itself", () => {
     const start = screen.getByRole("button", { name: "Start activity" });
     expect(start).toHaveProperty("disabled", true);
     expect(screen.getByRole("status").textContent).toContain("Fill in 1–3 value axes before starting the activity.");
+  });
+});
+
+describe("StartActivity: the calendar page follows a started activity", () => {
+  it("invalidates the calendar's read key so a started event stops offering its start button", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const events = classroomCalendarOptions("c1", new Date(2026, 0, 1), new Date(2026, 1, 1)).queryKey;
+    client.setQueryData(events, []);
+    renderStart(client, false, { id: "event", topicId: "t_axes" });
+    fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      topicAxes: undefined,
+      calendarEventId: "event",
+    });
+    expect(client.getQueryState(events)?.isInvalidated).toBe(true);
+  });
+
+  it("opens the panel without waiting for the invalidated lists to refetch", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    let release: (topics: Topic[]) => void = () => {};
+    const refetch = new Promise<Topic[]>((resolve) => {
+      release = resolve;
+    });
+    listClassroomTopics.mockResolvedValueOnce([withAxes]).mockReturnValueOnce(refetch);
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    await navigateToPanel();
+    await act(async () => {
+      release([withAxes]);
+    });
   });
 });
 
