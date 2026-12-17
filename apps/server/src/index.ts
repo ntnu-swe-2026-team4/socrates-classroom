@@ -7,11 +7,26 @@ import { SoloChat } from "@socrates/dialogue/solo-chat";
 import { RoutingLedger } from "@socrates/gateway/routing-ledger";
 import { SECURITY_HEADERS, SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
 import { routeAgentRequest } from "agents";
+import { experimental_registerOpenTelemetry } from "agents/observability";
+import { env as bindings } from "cloudflare:workers";
 import { principalConnectHook, principalStripHook } from "./edge-auth";
 import { createApp } from "./app";
 import { serveSpaShell } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
+
+if (
+  bindings.SOCRATES_LOCAL_TRACES === "true" &&
+  bindings.ENVIRONMENT === "dev" &&
+  bindings.LLM_PROVIDER === "mock" &&
+  !bindings.AI
+) {
+  try {
+    experimental_registerOpenTelemetry();
+  } catch {
+    console.warn("Local Workers tracing is unavailable");
+  }
+}
 
 const apiApp = createApp();
 
