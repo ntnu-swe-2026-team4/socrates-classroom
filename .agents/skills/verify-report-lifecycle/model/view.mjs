@@ -7,12 +7,13 @@ const LABELS = {
   ready: "Report ready",
   partial: "Partial report saved",
   failed: "Report failed",
+  unreadable: "Unreadable saved report",
 };
 
 const wfPhase = (v) => (v.wfAlive.includes(v.episode) ? "Current run live" : "No live run");
 
 export const state = (v) => ({
-  Report: LABELS[v.status] ?? v.status,
+  Report: v.status === "unreadable" && v.retryEp > 0 ? "Checking for a competing repair" : (LABELS[v.status] ?? v.status),
   Workflow: wfPhase(v),
 });
 
@@ -27,6 +28,14 @@ export const colors = { waiting: "yellow", working: "blue", settled: "teal" };
 export const step = (action, from, to) => {
   const again = from.status !== "none";
   switch (action) {
+    case "ObserveUnreadable":
+      return "the teacher requests recovery of an unreadable report";
+    case "RepairUnreadable":
+      return "a concurrent repair restores the report";
+    case "RetryUnreadable":
+      return to.wfAlive.includes(to.episode)
+        ? "the report is still unreadable, so a new run starts"
+        : "the report is still unreadable and the new run fails to launch";
     case "TeacherFinish":
       return to.wfAlive.includes(to.episode)
         ? again

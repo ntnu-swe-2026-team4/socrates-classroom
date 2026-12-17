@@ -11,25 +11,33 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `aebf9d01c`)
+## What is covered (sync commit `384669d3db`)
 
 Last confirmed that the verification describes the code at commit
-`aebf9d01c` (PR #860 rebased onto main). Diff these files against the
+`384669d3db` (PR #893 on PR #860). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `finish` handler re-enters `startReport` on any non-ready report; `POST /activities/:id/report/retry` (`retryReport`) resets only a `failed` row (or inserts a missing row for a finished activity) — a strict subset of the finish reset, so one model action covers both | `packages/classroom/src/orpc/activity.ts` (`finish`, `retry`) |
+| `finish` re-enters `startReport` on any non-ready row. The teacher can retry a missing, failed or unreadable report after an activity ends. The report handler and retry use the same saved-data codecs. | `packages/classroom/src/orpc/activity.ts` (`finish`, `report`, `retry`) |
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
-| `beginReportRetry` single D1 `batch()`: CAS reset `WHERE status='failed'` (`run_episode+1`, `failure_code` cleared), conditional `INSERT … WHERE finished_at IS NOT NULL … ON CONFLICT DO NOTHING`, then read — only the writer launches the workflow; a non-failed row answers `generating`/settled with no second run | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
+| `beginReportRetry` decodes a saved `ready` or `partial` row before retry. A D1 `batch()` resets a failed row or the exact unreadable snapshot, inserts a missing row for a finished activity and reads the resulting episode. Only the writer launches a workflow. | `packages/classroom/src/report-store.ts` (`storedReportsOf`, `beginReportRetry`) |
 | CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
 | `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`) and rethrows; a lost acknowledgement leaves the live run owning the row (no compensation) | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
 | Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
-Each atomic model step is one indivisible D1 effect in the code: the
-`beginReportRun` upsert, one CAS `UPDATE`, one superseded exit, or one
-`startReport` outcome (terminate + `create` resolved together — between them
-nothing else in the model can change `status` or `run_episode`).
+The model labels a saved row `unreadable` when the teacher or student
+payload fails to decode. This is a logical state only. A valid
+`classReport: null` still decodes. `ObserveUnreadable` records the episode
+before the write. `RepairUnreadable` models a competing repair that preserves
+the episode. `RetryUnreadable` requires the same episode and an unchanged
+unreadable row. D1 checks the status, episode, timestamp and both nullable
+payloads in the same update. The Worker tests exercise these comparisons
+against concurrent retries and a repair within the same timestamp.
+
+`TeacherFinish` covers normal starts and missing or failed retries.
+`BeginEpisode` models the winning D1 write and launch outcome together.
+An unsuccessful CAS leaves the current report unchanged.
 
 ## Properties (plain English, with the harm if broken)
 
@@ -37,14 +45,15 @@ nothing else in the model can change `status` or `run_episode`).
   `pending` or `generating`, may move `reports`. Harm: a superseded run
   overwrites the row and students see a stale report, or the current run's
   results vanish.
-- **ReadyTerminal** (safety): once a report is `ready`, nothing resets or
+- **ReadyTerminal** (safety): once a report is readable and `ready`, nothing resets or
   overwrites it. Harm: a finished class report silently disappears.
 - **OneTerminalWrite** (safety): each episode writes a terminal status
   (`ready`/`partial`/`failed`) at most once, and a superseded run never writes
   terminal status. Harm: partial results clobber a finished report, or `failed`
   flips back and forth while students poll.
-- **EventuallyTerminal** (liveness): the report eventually reaches
-  `ready`, `partial`, or `failed` instead of being stuck queued or generating.
+- **EventuallyTerminal** (liveness): a started episode eventually reaches
+  `ready`, `partial`, or `failed`. A pre-existing unreadable row is already
+  terminal until a teacher requests recovery or a competing repair wins.
   Harm: the teacher polls a 202 + `Retry-After` report that never arrives.
 
 ## Fixed on record (was a finding at `4a3a2e20a`)
@@ -56,16 +65,19 @@ compensation — the teacher's only escape was calling `finish` again. The
 shortest counterexample was: finish → workflow fails to launch → retry →
 fails to launch → retries exhausted, queued forever. Commit `fae86f3e1` fixed
 it by rolling the row back with `failPendingReport` when `create()` throws;
-the model's `TeacherFinish` mirrors that compensation and the property now
+the model's `BeginEpisode` mirrors that compensation and the property now
 passes untouched. This is the regression test: if the compensation is ever
-removed, the property breaks again with the same path (see the first recipe
-below).
+removed, the property breaks again with the same path (see the
+create-failure recipe below).
 
 ## Bounds and assumptions
 
-- One activity's single `reports` row; at most 3 episodes (`MaxEpisodes = 3` in
-  `model/ReportLifecycle.cfg`). Enough to interleave a stale run with a newer
-  one; not a proof about arbitrary episode counts.
+- One activity's single `reports` row and at most 3 episodes (`MaxEpisodes = 3`
+  in `model/ReportLifecycle.cfg`). The initial state is either an empty row
+  slot or a pre-existing unreadable report at logical episode 1. Legacy
+  rows stored at episode 0 have no live run and map to the same initial
+  unreadable state. The bound allows overlapping runs and excludes new
+  storage corruption during a run.
 - A created workflow eventually runs its steps to a CAS outcome (Cloudflare
   Workflows retries are assumed to make progress); steps are atomic, i.e. the
   model does not interleave *inside* a step's D1 statement.
@@ -107,16 +119,19 @@ below).
 Copy the model to scratch folders and break it; TLC must catch each break with
 a short path. Restore the untouched model afterwards.
 
-- *Remove the create-failure compensation*: in `TeacherFinish`, change
+- *Ignore a competing repair*: remove the `status = "unreadable"` guard from
+  `RetryUnreadable`. Expect `ReadyTerminal` to fail after observation, repair
+  and a stale retry.
+- *Remove the create-failure compensation*: in `BeginEpisode`, change
   `status'` back to plain `"pending"` (models dropping the
-  `failPendingReport` catch from `startReport`). Expect
+  `failReportLaunch` catch from `launchEpisode`). Expect
   `EventuallyTerminal` violated: failed launches stack until retries are
   exhausted, then the row stutters in `pending` forever.
-- *Remove the CAS guard*: delete the `e = episode /\` conjunct from
+- *Remove the CAS guard*: delete the `/\ e = episode` conjunct from
   `WfSucceed` (models dropping `AND run_episode = $episode` from
   `completeReport`). Expect `NoStaleWrite` violated in 3 steps: two finishes,
   then the superseded episode-1 run writes `ready` while episode is 2.
-- *Remove the ready guard*: delete the `status # "ready" /\` conjunct from
+- *Remove the ready guard*: delete the `/\ status # "ready"` conjunct from
   `TeacherFinish` (models dropping `WHERE reports.status <> 'ready'` from
   `beginReportRun`). Expect `ReadyTerminal` violated: ready is reset to
   `pending` by a regenerate.

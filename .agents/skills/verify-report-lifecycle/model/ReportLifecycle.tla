@@ -2,16 +2,9 @@
 (***************************************************************************)
 (* Model of the ReportWorkflow episode-CAS lifecycle for one activity.     *)
 (*                                                                         *)
-(* Modeled from rebase-pr860 @ aebf9d01c (PR #860; fixes landed at         *)
-(* fae86f3e1 / b2ab286b6 / aebf9d01c):                                     *)
 (*   packages/classroom/src/report-launch.ts     startReport, retryReport  *)
 (*     - beginReportRun: atomic upsert, status='pending', episode+1,       *)
 (*       guarded by WHERE reports.status <> 'ready'                        *)
-(*     - beginReportRetry: one D1 batch — CAS reset WHERE status='failed'  *)
-(*       (episode+1, failure_code cleared), INSERT for a missing row on a  *)
-(*       finished activity, then read the resulting episode; only the      *)
-(*       writer launches, so a non-failed row answers 'generating' or its  *)
-(*       settled status without a second run                               *)
 (*     - previous.terminate() awaited, errors swallowed (catch {})         *)
 (*     - REPORT_WORKFLOW.create() inside try: on throw, failReportLaunch   *)
 (*       compensates (CAS write status='failed' WHERE status='pending' AND *)
@@ -30,22 +23,13 @@
 (*   packages/classroom/src/orpc/activity.ts     finish + retry: a teacher *)
 (*     reset re-enters startReport/retryReport; retry requires finished_at *)
 (*                                                                         *)
-(* One atomic model step = one indivisible D1 effect in the code:          *)
-(* beginReportRun upsert, one CAS UPDATE, verify-current superseded exit,  *)
-(* or one startReport/retryReport outcome (terminate + create resolved     *)
-(* together; no property depends on interleaving inside startReport        *)
-(* because between begin and create nothing else can change status or      *)
-(* episode). TeacherFinish models both finish→startReport and the retry    *)
-(* endpoint: the retry CAS (status='failed' or a missing row) enables a    *)
-(* strict subset of the finish reset (any status <> 'ready'), so one       *)
-(* action covers both entry points.                                        *)
 (***************************************************************************)
 EXTENDS Integers, Sequences, TLC
 
 CONSTANT MaxEpisodes
 
-Statuses == {"none", "pending", "generating", "ready", "partial", "failed"}
-Terminal == {"ready", "partial", "failed"}
+Statuses == {"none", "pending", "generating", "ready", "partial", "failed", "unreadable"}
+Terminal == {"ready", "partial", "failed", "unreadable"}
 CasFrom == {"pending", "generating"}
 
 (***************************************************************************)
@@ -57,12 +41,13 @@ CasFrom == {"pending", "generating"}
 (*   termWrites: how many terminal writes have landed (one per episode)    *)
 (*   wfAlive   : episodes whose workflow instance is live (create succeeded*)
 (***************************************************************************)
-VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive
+VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive, retryEp
 
-vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
+vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive, retryEp>>
 
 TypeOK ==
   /\ status \in Statuses
+  /\ retryEp \in 0..episode
   /\ episode \in 0..MaxEpisodes
   /\ writerEp \in 0..MaxEpisodes
   /\ readyEp \in 0..MaxEpisodes
@@ -73,17 +58,15 @@ TypeOK ==
 (***************************************************************************)
 (* finish -> startReport and POST retry -> retryReport (report-launch.ts). *)
 (* beginReportRun upsert: only when status <> 'ready' (WHERE clause);      *)
-(* beginReportRetry: only when status = 'failed' or the row is missing —   *)
-(* both set 'pending' and bump run_episode atomically (retry via one D1    *)
-(* batch that also inserts a missing row for a finished activity).         *)
 (* previous.terminate() may succeed or fail with a swallowed error.        *)
 (* REPORT_WORKFLOW.create() may succeed, throw with the row still pending  *)
 (* (failReportLaunch compensates: terminal 'failed' write at the new       *)
 (* episode, then rethrow), or lose its acknowledgement — the instance      *)
 (* did start, so nothing is compensated and the live run owns the row.     *)
 (***************************************************************************)
-TeacherFinish(killOk, createOk, ackLost) ==
-  /\ status # "ready"
+BeginEpisode(killOk, createOk, ackLost) ==
+  /\ ~(createOk /\ ackLost)
+  /\ UNCHANGED retryEp
   /\ episode < MaxEpisodes
   /\ episode' = episode + 1
   /\ status' = IF createOk \/ ackLost THEN "pending" ELSE "failed"
@@ -91,11 +74,35 @@ TeacherFinish(killOk, createOk, ackLost) ==
   /\ readyEp' = readyEp
   /\ termWrites' = termWrites + (IF createOk \/ ackLost THEN 0 ELSE 1)
   /\ wfAlive' =
-       ((IF killOk THEN wfAlive ELSE wfAlive \ {episode}) \ {episode + 1})
+       (IF killOk THEN wfAlive \ {episode} ELSE wfAlive)
          \cup (IF createOk \/ ackLost THEN {episode + 1} ELSE {})
 
+TeacherFinish(killOk, createOk, ackLost) ==
+  /\ status # "ready"
+  /\ status # "unreadable"
+  /\ BeginEpisode(killOk, createOk, ackLost)
+
+ObserveUnreadable ==
+  /\ status = "unreadable"
+  /\ retryEp = 0
+  /\ retryEp' = episode
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
+
+RepairUnreadable ==
+  /\ status = "unreadable"
+  /\ status' = "ready"
+  /\ readyEp' = episode
+  /\ UNCHANGED <<episode, writerEp, termWrites, wfAlive, retryEp>>
+
+RetryUnreadable(killOk, createOk, ackLost) ==
+  /\ retryEp > 0
+  /\ retryEp = episode
+  /\ status = "unreadable"
+  /\ BeginEpisode(killOk, createOk, ackLost)
+
 StartReport == \E killOk \in BOOLEAN, createOk \in BOOLEAN, ackLost \in BOOLEAN :
-  TeacherFinish(killOk, createOk, createOk /\ ~ackLost)
+  \/ TeacherFinish(killOk, createOk, ackLost)
+  \/ RetryUnreadable(killOk, createOk, ackLost)
 
 (***************************************************************************)
 (* ReportWorkflow.run steps for episode e (report-workflow.ts).            *)
@@ -109,7 +116,7 @@ WfMarkGenerating(e) ==
   /\ status \in CasFrom
   /\ status' = "generating"
   /\ writerEp' = e
-  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive>>
+  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive, retryEp>>
 
 WfSucceed(e, outcome) ==
   /\ e \in wfAlive
@@ -120,7 +127,7 @@ WfSucceed(e, outcome) ==
   /\ readyEp' = IF outcome = "ready" THEN e ELSE readyEp
   /\ termWrites' = termWrites + 1
   /\ wfAlive' = wfAlive \ {e}
-  /\ UNCHANGED <<episode>>
+  /\ UNCHANGED <<episode, retryEp>>
 
 WfFail(e) ==
   /\ e \in wfAlive
@@ -130,13 +137,13 @@ WfFail(e) ==
   /\ writerEp' = e
   /\ termWrites' = termWrites + 1
   /\ wfAlive' = wfAlive \ {e}
-  /\ UNCHANGED <<episode, readyEp>>
+  /\ UNCHANGED <<episode, readyEp, retryEp>>
 
 WfSuperseded(e) ==
   /\ e \in wfAlive
   /\ e < episode
   /\ wfAlive' = wfAlive \ {e}
-  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites>>
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, retryEp>>
 
 (***************************************************************************)
 (* End-state no-ops so completed lifecycles are not reported as deadlock.  *)
@@ -155,15 +162,18 @@ NoRetry ==
   /\ UNCHANGED vars
 
 Init ==
-  /\ status = "none"
-  /\ episode = 0
-  /\ writerEp = 0
+  /\ status \in {"none", "unreadable"}
+  /\ episode = IF status = "none" THEN 0 ELSE 1
+  /\ writerEp = episode
   /\ readyEp = 0
-  /\ termWrites = 0
+  /\ termWrites = episode
+  /\ retryEp = 0
   /\ wfAlive = {}
 
 Next ==
   \/ StartReport
+  \/ ObserveUnreadable
+  \/ RepairUnreadable
   \/ \E e \in 1..MaxEpisodes :
         \/ WfMarkGenerating(e)
         \/ \E outcome \in {"ready", "partial"} : WfSucceed(e, outcome)

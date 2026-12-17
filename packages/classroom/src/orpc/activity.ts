@@ -1,16 +1,14 @@
 import {
   ACTIVITY_SLOT_MAX,
-  StoredStudentReportsCodec,
-  StoredTeacherReportCodec,
   type ActivitySlot,
   type EngagementVisibility,
   type ParticipantKindValue,
 } from "@socrates/contract";
 import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
-import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { retryReport, startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
+import { storedReportsOf } from "../report-store";
 import { activityLiveSnapshot, backfillTargets } from "../services/activity-live";
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
@@ -49,16 +47,6 @@ const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test"
 interface SlotRow {
   id: string;
   display_name: string;
-}
-
-function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
-  if (raw === null) return undefined;
-  try {
-    const parsed = codec.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function engagementVisibilityOf(activity: ActivityRow): EngagementVisibility {
@@ -370,8 +358,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     }
     const topic = await activityTopicTitle(translationContextOf(context), activity.topic_id);
     const reportContext = { ...topic, engagementVisibility: engagementVisibilityOf(activity) };
-    const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
-    const students = storedReport(row.student_reports, StoredStudentReportsCodec);
+    const { teacher, students } = storedReportsOf(row);
     if (isTeacher) {
       if (teacher === undefined || students === undefined) {
         return { status: "failed" as const, error: { code: "corrupted_report" as const } };
