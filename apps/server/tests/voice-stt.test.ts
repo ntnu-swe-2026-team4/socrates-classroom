@@ -111,6 +111,14 @@ describe("/api/stt (#757 per-caller rate limit)", () => {
     expect(missing.status).toBe(422);
   });
 
+  test("rejects audio past the 15 MiB cap and accepts a file exactly at the cap", async () => {
+    const student = await registerStudent(code, "容量上限生");
+    const oversized = await stt(student.cookie, new Uint8Array(15 * 1024 * 1024 + 1));
+    expect(oversized.status).toBe(422);
+    expect(str(await oversized.json(), "code")).toBe("validation");
+    expect((await stt(student.cookie, new Uint8Array(15 * 1024 * 1024))).status).toBe(200);
+  });
+
   test("mock provider returns a transcript for a one-second 16 kHz wav", async () => {
     const student = await registerStudent(code, "語音片段生");
     const res = await stt(student.cookie);

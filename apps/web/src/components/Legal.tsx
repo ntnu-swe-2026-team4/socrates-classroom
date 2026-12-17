@@ -6,16 +6,19 @@ import { EFFECTIVE_DATE, OPERATOR_EMAIL, type LegalDoc } from "@/lib/legal";
 
 const LANG_SHORT: Record<(typeof LANGS)[number]["code"], string> = { "zh-TW": "中", en: "EN", es: "ES" };
 
+const LEGAL_LINK_FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper focus-visible:ring-2 focus-visible:ring-comic-ink";
+
 export function LegalLinks({ className, linkClassName }: { className?: string; linkClassName?: string }) {
   const t = useT();
   return (
     <span className={className}>
       {t("legal_read_before")}
-      <Link to="/terms" className={linkClassName}>
+      <Link to="/terms" className={cn(LEGAL_LINK_FOCUS, linkClassName)}>
         {t("legal_terms_link")}
       </Link>
       {t("legal_read_and")}
-      <Link to="/privacy" className={linkClassName}>
+      <Link to="/privacy" className={cn(LEGAL_LINK_FOCUS, linkClassName)}>
         {t("legal_privacy_link")}
       </Link>
       {t("legal_read_after")}
