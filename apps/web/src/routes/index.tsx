@@ -1849,7 +1849,7 @@ function ComicLanding() {
                   autoComplete="off"
                   onChange={(event) => setCode(event.target.value)}
                   className={cn(
-                    "w-32 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:text-comic-ink/50 focus:outline-none md:w-36",
+                    "w-32 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:text-comic-ink/50 md:w-36",
                     PLATE_FOCUS,
                   )}
                 />

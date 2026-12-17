@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -101,8 +101,8 @@ test("the join-code input keeps its label and invite-code semantics in the CTA s
   mount("/");
   const input = await screen.findByRole("textbox", { name: "Enter your invite code" });
   const section = must(input.closest("section"), "CTA section");
-  expect(section.contains(screen.getByRole("button", { name: "Go" }))).toBe(true);
-  expect(section.contains(screen.getByRole("button", { name: /Sign in to start/ }))).toBe(true);
+  expect(within(section).getByRole("button", { name: "Go" })).toBeTruthy();
+  expect(within(section).getByRole("button", { name: /Sign in to start/ })).toBeTruthy();
 });
 
 test("the landing page never suppresses the native focus indicator", async () => {
