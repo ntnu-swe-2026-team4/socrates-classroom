@@ -1825,6 +1825,49 @@ function ComicLanding() {
           </button>
           <LanguageMenu />
           <div
+            data-header-join={heroCtaInView ? "shown" : "hidden"}
+            aria-hidden={!heroCtaInView}
+            className={cn(
+              "grid min-w-0 transition-[grid-template-columns,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
+              heroCtaInView ? "visible grid-cols-[1fr] opacity-100" : "invisible grid-cols-[0fr] opacity-0",
+            )}
+          >
+            <div className="flex min-w-0 overflow-hidden">
+              <form
+                className="flex min-w-0 items-stretch"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  join();
+                }}
+              >
+                <input
+                  value={code}
+                  tabIndex={heroCtaInView ? undefined : -1}
+                  aria-label={t("landing_code_label")}
+                  placeholder={t("join_code_placeholder")}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  onChange={(event) => setCode(event.target.value)}
+                  className={cn(
+                    "w-32 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:text-comic-ink/50 md:w-36",
+                    PLATE_FOCUS,
+                  )}
+                />
+                <button
+                  type="submit"
+                  data-no-click-sound="true"
+                  disabled={!code.trim()}
+                  className={cn(
+                    "shrink-0 cursor-pointer border-l-2 border-comic-ink bg-comic-paper px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper disabled:pointer-events-none disabled:opacity-60",
+                    PLATE_FOCUS,
+                  )}
+                >
+                  {t("login_code_go")}
+                </button>
+              </form>
+            </div>
+          </div>
+          <div
             data-header-cta={heroCtaInView ? "hidden" : "shown"}
             aria-hidden={heroCtaInView}
             className={cn(
@@ -2103,6 +2146,7 @@ function ComicLanding() {
                 </button>
               </div>
               <form
+                data-landing="join-code"
                 className="flex w-full max-w-xs items-stretch"
                 onSubmit={(event) => {
                   event.preventDefault();

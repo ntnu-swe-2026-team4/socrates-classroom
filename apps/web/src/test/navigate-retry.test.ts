@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { navigateWithRetry, retrySpacing } from "../../e2e/utils/navigate";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as navigation from "../../e2e/utils/navigate";
 
 const NS_BINDING_ABORTED = "page.reload: NS_BINDING_ABORTED; maybe frame was detached?";
 const GO_TO_ABORTED = "page.goto: NS_BINDING_ABORTED; maybe frame was detached?";
@@ -14,48 +14,81 @@ function attemptLog(): AttemptLog {
   return { calls: [], startedAt };
 }
 
+async function settleTimers<T>(promise: Promise<T>): Promise<T> {
+  const settled = promise.then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
+  await vi.runAllTimersAsync();
+  const outcome = await settled;
+  if (!outcome.ok) throw outcome.error;
+  return outcome.value;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
 test("superseded navigation retries are spaced so an attempt can land after the engine settles", async () => {
   const settleMs = 300;
   const log = attemptLog();
-  await navigateWithRetry(async () => {
-    const elapsed = Date.now() - log.startedAt;
-    log.calls.push(elapsed);
-    if (elapsed < settleMs) throw new Error(NS_BINDING_ABORTED);
-  });
-  expect(log.calls).toHaveLength(3);
-  expect(log.calls[1]).toBeGreaterThanOrEqual(250);
-  expect(log.calls.at(-1)).toBeGreaterThanOrEqual(settleMs);
+  const timer = vi.spyOn(globalThis, "setTimeout");
+  await settleTimers(
+    navigation.navigateWithRetry(async () => {
+      const elapsed = Date.now() - log.startedAt;
+      log.calls.push(elapsed);
+      if (elapsed < settleMs) throw new Error(NS_BINDING_ABORTED);
+    }),
+  );
+  expect(log.calls).toEqual([0, 250, 750]);
+  expect(timer.mock.calls.map((call) => call[1])).toEqual([250, 500]);
 });
 
 test("the retry budget stays bounded and rethrows the original superseded error", async () => {
   const log = attemptLog();
+  const timer = vi.spyOn(globalThis, "setTimeout");
   await expect(
-    navigateWithRetry(async () => {
-      log.calls.push(Date.now() - log.startedAt);
-      throw new Error(NS_BINDING_ABORTED);
-    }),
+    settleTimers(
+      navigation.navigateWithRetry(async () => {
+        log.calls.push(Date.now() - log.startedAt);
+        throw new Error(NS_BINDING_ABORTED);
+      }),
+    ),
   ).rejects.toThrow(NS_BINDING_ABORTED);
-  expect(log.calls).toHaveLength(3);
+  expect(log.calls).toEqual([0, 250, 750]);
+  expect(timer.mock.calls.map((call) => call[1])).toEqual([250, 500]);
 });
 
 test("non-superseded failures propagate immediately without spacing", async () => {
   const log = attemptLog();
+  const timer = vi.spyOn(globalThis, "setTimeout");
   await expect(
-    navigateWithRetry(async () => {
-      log.calls.push(Date.now() - log.startedAt);
-      throw new Error("page.reload: Target closed");
-    }),
+    settleTimers(
+      navigation.navigateWithRetry(async () => {
+        log.calls.push(Date.now() - log.startedAt);
+        throw new Error("page.reload: Target closed");
+      }),
+    ),
   ).rejects.toThrow("Target closed");
-  expect(log.calls).toHaveLength(1);
+  expect(log.calls).toEqual([0]);
+  expect(timer).not.toHaveBeenCalled();
 });
 
 test("a successful first navigation does not wait", async () => {
   const log = attemptLog();
-  await navigateWithRetry(async () => {
-    log.calls.push(Date.now() - log.startedAt);
-  });
-  expect(log.calls).toHaveLength(1);
-  expect(log.calls[0]).toBeLessThan(200);
+  const timer = vi.spyOn(globalThis, "setTimeout");
+  await settleTimers(
+    navigation.navigateWithRetry(async () => {
+      log.calls.push(Date.now() - log.startedAt);
+    }),
+  );
+  expect(log.calls).toEqual([0]);
+  expect(timer).not.toHaveBeenCalled();
 });
 
 test("goto- and reload-shaped superseded errors share the same retry policy", async () => {
@@ -65,20 +98,25 @@ test("goto- and reload-shaped superseded errors share the same retry policy", as
     "Frame load interrupted",
     "is interrupted by another navigation",
   ]) {
+    const timer = vi.spyOn(globalThis, "setTimeout");
     let attempts = 0;
     await expect(
-      navigateWithRetry(async () => {
-        attempts += 1;
-        throw new Error(message);
-      }),
+      settleTimers(
+        navigation.navigateWithRetry(async () => {
+          attempts += 1;
+          throw new Error(message);
+        }),
+      ),
     ).rejects.toThrow(message);
     expect(attempts).toBe(3);
+    expect(timer.mock.calls.map((call) => call[1])).toEqual([250, 500]);
+    timer.mockRestore();
   }
 });
 
 test("retry spacing grows exponentially and is capped", () => {
-  expect(retrySpacing(1)).toBe(250);
-  expect(retrySpacing(2)).toBe(500);
-  expect(retrySpacing(3)).toBe(1000);
-  expect(retrySpacing(9)).toBe(1000);
+  expect(navigation.retrySpacing(1)).toBe(250);
+  expect(navigation.retrySpacing(2)).toBe(500);
+  expect(navigation.retrySpacing(3)).toBe(1000);
+  expect(navigation.retrySpacing(9)).toBe(1000);
 });
