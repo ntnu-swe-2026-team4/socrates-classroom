@@ -102,7 +102,7 @@ test("signed-in student back out of an invalid join page into the classroom list
   const student = await openSessionAs(browser, request, "student", "/join/no-such-code");
   await expect(student.page.getByRole("heading", { level: 1, name: uiText("join_unavailable_title") })).toBeVisible();
   await student.page.getByRole("button", { name: uiText("common_back") }).click();
-  await expect(student.page).toHaveURL(`${BASE_URL}/classrooms`);
+  await expect(student.page).toHaveURL(/\/classrooms\?view=enrolled$/);
   await closeSession(student);
 });
 
