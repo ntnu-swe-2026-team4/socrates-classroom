@@ -1460,6 +1460,7 @@ test("#621: tone labels are readable and students without a signal get an explic
   try {
     const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
     expect(row("Classified Cal")).toContain("ToneConfused");
+    expect(row("Classified Cal")).not.toContain("No tone yet");
     expect(row("Pending Pat")).toContain("No tone yet");
     expect(row("Silent Sam")).toContain("No tone yet");
     expect(row("Syncing Sue")).toContain("No tone yet");

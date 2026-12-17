@@ -98,7 +98,7 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
-  await expect(row).toContainText(uiText("live_tone_none"));
+  await expect(row.getByText(uiText("live_tone_none"))).toHaveCount(1);
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
@@ -122,6 +122,61 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(student.page.getByText(uiText("dlg_concluded"))).toBeVisible();
 
   await closeSessions([teacher, student]);
+});
+
+test("live board replaces the empty tone state with the tone label once a signal exists (#621)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("tone"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "語氣空狀態",
+    statement: "有語氣訊號時不顯示空狀態",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const asOf = new Date().toISOString();
+  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [] };
+  await teacher.page.route("**/api/activities/*/live", (route) =>
+    route.fulfill({
+      json: {
+        activityId: started.activityId,
+        status: "active",
+        finishedAt: null,
+        asOf,
+        students: [
+          {
+            ...shared,
+            id: "classified",
+            name: "Classified Cal",
+            status: "active",
+            rounds: 2,
+            lastActiveAt: asOf,
+            tone: "confused",
+          },
+          {
+            ...shared,
+            id: "silent",
+            name: "Silent Sam",
+            status: "not_started",
+            rounds: 0,
+            lastActiveAt: null,
+            tone: null,
+          },
+        ],
+      },
+    }),
+  );
+  await reload(teacher.page);
+
+  const classified = teacher.page.getByRole("row", { name: /Classified Cal/ });
+  const silent = teacher.page.getByRole("row", { name: /Silent Sam/ });
+  await expect(classified).toContainText(uiText("live_tone_confused"));
+  await expect(classified).not.toContainText(uiText("live_tone_none"));
+  await expect(silent.getByText(uiText("live_tone_none"))).toHaveCount(1);
+  await closeSessions([teacher]);
 });
 
 test("dialogue keeps the topic statement visible after the first turn (#771)", async ({
