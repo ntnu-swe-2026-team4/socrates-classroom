@@ -26,16 +26,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Settings_Routing_Group_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Group name" |
-**/
-const settings_routing_group_name = /** @type {__ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_group_name", () => /** @type {LocalizedString} */ (`群組名稱`), () => /** @type {LocalizedString} */ (`Group name`), () => /** @type {LocalizedString} */ (`Nombre del grupo`), () => /** @type {LocalizedString} */ (`グループ名`)));
-export { settings_routing_group_name as "settings_routing_group_name" };
-
 /** @typedef {{}} Settings_Routing_Group_Name_PlaceholderInputs */
 
 /**
@@ -505,3 +495,13 @@ export { setup_axes_policy_changed as "setup_axes_policy_changed" };
 **/
 const setup_axis_add = /** @type {__ParaglideOptionalMessage<Setup_Axis_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_add", () => /** @type {LocalizedString} */ (`新增一條`), () => /** @type {LocalizedString} */ (`Add an axis`), () => /** @type {LocalizedString} */ (`Añadir un eje`), () => /** @type {LocalizedString} */ (`軸を追加`)));
 export { setup_axis_add as "setup_axis_add" };
+
+/** @typedef {{}} Setup_Axis_DuplicateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+**/
+const setup_axis_duplicate = /** @type {__ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_duplicate", () => /** @type {LocalizedString} */ (`軸的名稱不能重複。`), () => /** @type {LocalizedString} */ (`Axis names must differ.`), () => /** @type {LocalizedString} */ (`Los nombres de los ejes deben ser distintos.`), () => /** @type {LocalizedString} */ (`軸の名前は重複できません。`)));
+export { setup_axis_duplicate as "setup_axis_duplicate" };

@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Login_Provider_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-**/
-const login_provider_off = /** @type {__ParaglideOptionalMessage<Login_Provider_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_provider_off", () => /** @type {LocalizedString} */ (`尚未設定`), () => /** @type {LocalizedString} */ (`Not configured`), () => /** @type {LocalizedString} */ (`No configurado`), () => /** @type {LocalizedString} */ (`未設定`)));
-export { login_provider_off as "login_provider_off" };
-
 /** @typedef {{}} Login_Switch_AccountInputs */
 
 /**
@@ -527,3 +517,13 @@ export { privacy_access_teacher as "privacy_access_teacher" };
 **/
 const privacy_changes_body = /** @type {__ParaglideOptionalMessage<Privacy_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_body", () => /** @type {LocalizedString} */ (`本政策如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。建議定期查看本頁。`), () => /** @type {LocalizedString} */ (`When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Please check this page regularly.`), () => /** @type {LocalizedString} */ (`Si esta política cambia, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Revisa esta página con regularidad.`), () => /** @type {LocalizedString} */ (`本ポリシーに変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。定期的にこのページをご確認ください。`)));
 export { privacy_changes_body as "privacy_changes_body" };
+
+/** @typedef {{}} Privacy_Changes_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Updates to this policy" |
+**/
+const privacy_changes_title = /** @type {__ParaglideOptionalMessage<Privacy_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_title", () => /** @type {LocalizedString} */ (`政策的更新`), () => /** @type {LocalizedString} */ (`Updates to this policy`), () => /** @type {LocalizedString} */ (`Actualizaciones de esta política`), () => /** @type {LocalizedString} */ (`ポリシーの更新`)));
+export { privacy_changes_title as "privacy_changes_title" };

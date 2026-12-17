@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Individual discussion report" |
-*
-*/
-export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
-/**
-* | output |
-* | --- |
 * | "Position {at}" |
 *
 */
@@ -335,8 +328,14 @@ export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
 *
 */
 export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a live activity to create an invitation for it." |
+*
+*/
+export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Report_Pdf_Title_PersonInputs = {};
 export type Report_PositionInputs = { at: NonNullable<unknown> };
 export type Report_PositionsInputs = {};
 export type Report_ProgressInputs = { n: NonNullable<unknown> };
@@ -384,3 +383,4 @@ export type Room_Invite_Classroom_ActivityInputs = {};
 export type Room_Invite_ExpiredInputs = {};
 export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
 export type Room_Invite_GuestInputs = {};
+export type Room_Invite_No_ActivityInputs = {};

@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Start a live activity to create an invitation for it." |
-*
-*/
-export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
-/**
-* | output |
-* | --- |
 * | "Copy or share this link before leaving this screen." |
 *
 */
@@ -335,8 +328,14 @@ export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_Op
 *
 */
 export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Room_Invite_No_ActivityInputs = {};
 export type Room_Invite_OnceInputs = {};
 export type Room_Invite_Pick_ActivityInputs = {};
 export type Room_Invite_Requires_AccountInputs = {};
@@ -384,3 +383,4 @@ export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_BackInputs = {};
+export type Settings_Keys_CancelInputs = {};

@@ -1,10 +1,9 @@
-import { useId, useState } from "react";
+import { useId } from "react";
+import type React from "react";
 import type { ActivityLive, StudentLive } from "@socrates/contract";
-import { Card, Segmented, cn } from "@/components/ui";
-import { useMediaQuery } from "@/hooks/useSubscription";
+import { Card } from "@/components/ui";
 import { type MessageKey, useT } from "@/i18n";
 
-type WallView = "status" | "mode";
 type ToneKey = "engaged" | "neutral" | "confused" | "dismissive" | "none";
 
 interface CellDef {
@@ -92,7 +91,6 @@ const RIVETS = Array.from({ length: 6 }, (_, index) => {
 });
 
 const SIGIL_Y = -48.5;
-const SIGIL_SCALE = 1;
 const LABEL_SINGLE_Y = -23.6;
 const LABEL_FIRST_Y = -28.6;
 const LABEL_SECOND_Y = -18.6;
@@ -128,20 +126,10 @@ const MOTES = Array.from({ length: 16 }, (_, index) => ({
   duration: 11 + (index % 5) * 2.4,
 }));
 
-function bucketOf(student: StudentLive, view: WallView): string {
-  if (view === "mode") return student.mode ?? "undeclared";
+function bucketOf(student: StudentLive, pass: "status" | "mode"): string {
+  if (pass === "mode") return student.mode ?? "undeclared";
   if (student.conclusionProposed && student.status !== "concluded") return "proposed";
   return STATUS_BUCKET[student.status];
-}
-
-function charWidth(char: string, fontSize: number): number {
-  return (char.codePointAt(0) ?? 0) > 0x2e80 ? fontSize : fontSize * 0.64;
-}
-
-function fitText(text: string, fontSize: number, cap: number) {
-  let width = text.length * fontSize * 0.1;
-  for (const char of text) width += charWidth(char, fontSize);
-  return width > cap ? { textLength: cap, lengthAdjust: "spacingAndGlyphs" as const } : {};
 }
 
 function labelLines(text: string): readonly string[] {
@@ -157,6 +145,16 @@ function labelLines(text: string): readonly string[] {
     }
   }
   return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+}
+
+function charWidth(char: string, fontSize: number): number {
+  return (char.codePointAt(0) ?? 0) > 0x2e80 ? fontSize : fontSize * 0.64;
+}
+
+function fitText(text: string, fontSize: number, cap: number) {
+  let width = text.length * fontSize * 0.1;
+  for (const char of text) width += charWidth(char, fontSize);
+  return width > cap ? { textLength: cap, lengthAdjust: "spacingAndGlyphs" as const } : {};
 }
 
 function orbLayout(
@@ -228,40 +226,109 @@ function Plate({
   );
 }
 
+function CellDial({
+  heading,
+  cells,
+  byCell,
+  svgId,
+  t,
+  dial,
+}: {
+  heading: MessageKey;
+  cells: readonly CellDef[];
+  byCell: Map<string, number>;
+  svgId: (name: string) => string;
+  t: (key: MessageKey) => string;
+  dial: "status" | "mode";
+}) {
+  return (
+    <g data-wall-dial={dial}>
+      <g transform="translate(0 40)">
+        <polygon points="332,0 166,-164 -166,-164 -332,0 -166,164 166,164" className="wall-bezel" />
+        <polygon points="332,0 166,-164 -166,-164 -332,0 -166,164 166,164" className="wall-bezel-inner" />
+      </g>
+      <text y={-236} className="wall-dial-title">
+        {`— ${t(heading)} —`}
+      </text>
+      {cells.map((cell) => {
+        const count = byCell.get(cell.key) ?? 0;
+        const centre = cellCentre(cell.angle);
+        const lines = labelLines(t(cell.label));
+        return (
+          <g
+            key={cell.key}
+            data-wall-cell={cell.key}
+            transform={`translate(${centre.x.toFixed(2)} ${centre.y.toFixed(2)})`}
+          >
+            <Plate cellKey={cell.key} svgId={svgId} />
+            <path d={cell.sigil} className="wall-ghost" transform="translate(0 -4) scale(2.1)" />
+            <path d={cell.sigil} className="wall-sigil-halo" transform={`translate(0 ${SIGIL_Y})`} />
+            <path d={cell.sigil} className="wall-sigil" transform={`translate(0 ${SIGIL_Y})`} />
+            {lines.map((line, lineIndex) => (
+              <text
+                key={line}
+                y={lines.length === 1 ? LABEL_SINGLE_Y : lineIndex === 0 ? LABEL_FIRST_Y : LABEL_SECOND_Y}
+                className="wall-label"
+                {...fitText(line, 12, lines.length === 1 ? 92 : 84)}
+              >
+                {line}
+              </text>
+            ))}
+            <text key={`count-${count}`} y={COUNT_Y} className="wall-count">
+              {count}
+            </text>
+            <polygon key={`flash-${count}`} points={HEX_POINTS} className="wall-cell-flash" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+const cssVars = (style: React.CSSProperties & Record<string, string | number>): React.CSSProperties => style;
+
 export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
   const t = useT();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const titleId = `${uid}-wall-title`;
   const svgId = (name: string) => `${name}-${uid}`;
-  const narrow = useMediaQuery("(max-width: 640px)");
-  const [view, setView] = useState<WallView>("status");
 
   const students = snapshot.students.toSorted((a, b) => a.id.localeCompare(b.id));
-  const cells = view === "mode" ? MODE_CELLS : STATUS_CELLS;
-  const byCell = new Map<string, StudentLive[]>();
-  for (const cell of cells) byCell.set(cell.key, []);
-  byCell.set("undeclared", []);
-  for (const student of students) byCell.get(bucketOf(student, view))?.push(student);
-  const undeclared = byCell.get("undeclared") ?? [];
+  const countBy = (pass: "status" | "mode") => {
+    const map = new Map<string, number>();
+    for (const cell of pass === "mode" ? MODE_CELLS : STATUS_CELLS) map.set(cell.key, 0);
+    map.set("undeclared", 0);
+    for (const student of students) {
+      const key = bucketOf(student, pass);
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  };
+  const statusCounts = countBy("status");
+  const modeCounts = countBy("mode");
+  const undeclared = modeCounts.get("undeclared") ?? 0;
+  const total = students.length;
+  const caption = `${t("live_wall_undeclared")} ${undeclared}`;
 
   const slotOf = new Map<string, { x: number; y: number; dotR: number }>();
-  for (const cell of cells) {
-    const members = byCell.get(cell.key) ?? [];
-    const { x: cx, y: cy } = cellCentre(cell.angle);
-    const { slots, dotR } = orbLayout(members.length, 19, 35);
-    members.forEach((student, slot) => {
-      const [dx, dy] = slots[slot] ?? [0, 0];
-      slotOf.set(student.id, { x: cx + dx, y: cy + dy, dotR });
+  for (const pass of ["status", "mode"] as const) {
+    const cells = pass === "mode" ? MODE_CELLS : STATUS_CELLS;
+    for (const cell of cells) {
+      const members = students.filter((student) => bucketOf(student, pass) === cell.key);
+      const { x: cx, y: cy } = cellCentre(cell.angle);
+      const { slots, dotR } = orbLayout(members.length, 19, 35);
+      members.forEach((student, slot) => {
+        const [dx, dy] = slots[slot] ?? [0, 0];
+        slotOf.set(`${pass}:${student.id}`, { x: cx + dx, y: cy + dy, dotR });
+      });
+    }
+    const huddled = students.filter((student) => bucketOf(student, pass) === "undeclared");
+    const queen = orbLayout(huddled.length, 14.5, 36);
+    huddled.forEach((student, slot) => {
+      const [dx, dy] = queen.slots[slot] ?? [0, 0];
+      slotOf.set(`${pass}:${student.id}`, { x: dx, y: dy, dotR: queen.dotR });
     });
   }
-  const queen = orbLayout(undeclared.length, 14.5, 36);
-  undeclared.forEach((student, slot) => {
-    const [dx, dy] = queen.slots[slot] ?? [0, 0];
-    slotOf.set(student.id, { x: dx, y: dy, dotR: queen.dotR });
-  });
-
-  const total = students.length;
-  const caption = `${t("live_wall_undeclared")} ${undeclared.length}`;
 
   return (
     <Card className="wall-card min-w-0 overflow-hidden border-wall-brass-dim bg-wall-void shadow-lg">
@@ -273,22 +340,12 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
             </h2>
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-wall-mute">{t("live_wall_hint")}</p>
           </div>
-          <Segmented
-            variant="brass"
-            label={t("live_wall_view_label")}
-            value={view}
-            onChange={setView}
-            items={[
-              { value: "status", label: t("live_wall_view_status") },
-              { value: "mode", label: t("live_wall_view_mode") },
-            ]}
-          />
         </header>
-        <div className={cn("relative w-full", narrow ? "aspect-square" : "aspect-[3/2]")}>
+        <div className="relative aspect-[16/10] w-full">
           <svg
             data-wall-stage
-            data-wall-view={view}
-            viewBox={narrow ? "-224 -224 448 448" : "-360 -240 720 480"}
+            data-wall-view="dual"
+            viewBox="-364 -250 728 500"
             aria-hidden="true"
             className="block h-full w-full"
           >
@@ -383,23 +440,6 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
                   <polygon points={HEX_POINTS} transform="scale(0.82)" className="wall-tile-ridge" />
                 </g>
               ))}
-              {cells.map((cell) => {
-                const centre = cellCentre(cell.angle);
-                return (
-                  <g
-                    key={cell.key}
-                    data-wall-cell={cell.key}
-                    transform={`translate(${centre.x.toFixed(2)} ${centre.y.toFixed(2)})`}
-                  >
-                    <circle r={78} className="wall-cell-halo" />
-                    <polygon points={HEX_POINTS} transform="scale(1.07)" className="wall-socket" />
-                  </g>
-                );
-              })}
-              <g data-wall-cell="total">
-                <circle r={82} className="wall-cell-halo" />
-                <polygon points={HEX_POINTS} transform="scale(1.07)" className="wall-socket" />
-              </g>
             </g>
             <rect x="-360" y="-240" width="720" height="480" fill={`url(#${svgId("ambient")})`} />
             <rect x="-360" y="-240" width="720" height="480" fill={`url(#${svgId("vignette")})`} />
@@ -419,116 +459,96 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
                 />
               ))}
             </g>
-            <g>
-              {cells.map((cell) => {
-                const centre = cellCentre(cell.angle);
-                const count = byCell.get(cell.key)?.length ?? 0;
-                const lines = labelLines(t(cell.label));
-                return (
-                  <g
-                    key={cell.key}
-                    data-wall-cell={cell.key}
-                    transform={`translate(${centre.x.toFixed(2)} ${centre.y.toFixed(2)})`}
-                  >
-                    <Plate cellKey={cell.key} svgId={svgId} />
-                    <path d={cell.sigil} className="wall-ghost" transform="translate(0 -4) scale(2.1)" />
-                    <path
-                      d={cell.sigil}
-                      className="wall-sigil-halo"
-                      transform={`translate(0 ${SIGIL_Y}) scale(${SIGIL_SCALE})`}
-                    />
-                    <path
-                      d={cell.sigil}
-                      className="wall-sigil"
-                      transform={`translate(0 ${SIGIL_Y}) scale(${SIGIL_SCALE})`}
-                    />
-                    {lines.map((line, lineIndex) => (
-                      <text
-                        key={line}
-                        y={lines.length === 1 ? LABEL_SINGLE_Y : lineIndex === 0 ? LABEL_FIRST_Y : LABEL_SECOND_Y}
-                        className="wall-label"
-                        {...fitText(line, 12, lines.length === 1 ? 92 : 84)}
-                      >
-                        {line}
-                      </text>
-                    ))}
-                    <text key={`count-${count}`} y={COUNT_Y} className="wall-count">
-                      {count}
-                    </text>
-                    <polygon key={`flash-${count}`} points={HEX_POINTS} className="wall-cell-flash" />
-                  </g>
-                );
-              })}
-              <g data-wall-cell="total">
-                <Plate cellKey="total" svgId={svgId} total />
-                <path d={SIGIL.total} className="wall-ghost" transform="translate(0 -4) scale(2)" />
-                <text
-                  y={TOTAL_LABEL_Y}
-                  className="wall-label wall-total-label"
-                  {...fitText(t("live_stat_total"), 11, 70)}
-                >
-                  {t("live_stat_total")}
-                </text>
-                {view === "mode" && (
-                  <text
-                    key={`undeclared-${undeclared.length}`}
-                    y={TOTAL_CAPTION_Y}
-                    className="wall-caption"
-                    {...fitText(caption, 9.6, 80)}
-                  >
-                    {caption}
-                  </text>
-                )}
-                <text key={`total-${total}`} y={TOTAL_COUNT_Y} className="wall-total-count">
-                  {total}
-                </text>
-                {undeclared.length === 0 && (
-                  <g className="wall-ornament" transform={`translate(0 ${ORNAMENT_Y})`}>
-                    <path d="M0 -10 L14 0 L0 10 L-14 0 Z" />
-                    <path d="M-27 0 L-19 0 M19 0 L27 0" />
-                    <circle cx="0" cy="0" r="2.1" />
-                  </g>
-                )}
-                <polygon key={`flash-${total}`} points={HEX_POINTS} className="wall-cell-flash" />
-              </g>
+            <CellDial
+              heading="live_wall_status_heading"
+              cells={STATUS_CELLS}
+              byCell={statusCounts}
+              svgId={svgId}
+              t={t}
+              dial="status"
+            />
+            <CellDial
+              heading="live_wall_mode_heading"
+              cells={MODE_CELLS}
+              byCell={modeCounts}
+              svgId={svgId}
+              t={t}
+              dial="mode"
+            />
+            <g data-wall-cell="total">
+              <Plate cellKey="total" svgId={svgId} total />
+              <path d={SIGIL.total} className="wall-ghost" transform="translate(0 -4) scale(2)" />
+              <text
+                y={TOTAL_LABEL_Y}
+                className="wall-label wall-total-label"
+                {...fitText(t("live_stat_total"), 11, 70)}
+              >
+                {t("live_stat_total")}
+              </text>
+              <text
+                key={`undeclared-${undeclared}`}
+                y={TOTAL_CAPTION_Y}
+                className="wall-caption"
+                {...fitText(caption, 9.6, 80)}
+              >
+                {caption}
+              </text>
+              <text key={`total-${total}`} y={TOTAL_COUNT_Y} className="wall-total-count">
+                {total}
+              </text>
+              {undeclared === 0 && (
+                <g className="wall-ornament" transform={`translate(0 ${ORNAMENT_Y})`}>
+                  <path d="M0 -10 L14 0 L0 10 L-14 0 Z" />
+                  <path d="M-27 0 L-19 0 M19 0 L27 0" />
+                  <circle cx="0" cy="0" r="2.1" />
+                </g>
+              )}
+              <polygon key={`flash-${total}`} points={HEX_POINTS} className="wall-cell-flash" />
             </g>
             <g>
               {students.map((student, index) => {
-                const slot = slotOf.get(student.id);
-                if (!slot) return null;
+                const statusSlot = slotOf.get(`status:${student.id}`);
+                const modeSlot = slotOf.get(`mode:${student.id}`);
+                if (!statusSlot || !modeSlot) return null;
                 const tone = student.tone ?? "none";
                 const flagged = Boolean(student.flags?.length);
-                const bucket = bucketOf(student, view);
+                const statusBucket = bucketOf(student, "status");
                 return (
                   <g
                     key={student.id}
                     data-wall-bee={student.id}
-                    data-cell={bucket}
+                    data-cell={statusBucket}
                     data-mode={student.mode ?? "undeclared"}
                     data-status={student.status}
                     data-tone={tone}
                     data-flagged={flagged ? "true" : undefined}
                     className="wall-orb"
-                    style={{
-                      transform: `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,
+                    style={cssVars({
+                      "--slot-status": `translate(${statusSlot.x.toFixed(2)}px, ${statusSlot.y.toFixed(2)}px)`,
+                      "--slot-mode": `translate(${modeSlot.x.toFixed(2)}px, ${modeSlot.y.toFixed(2)}px)`,
+                      transform: "var(--slot-status)",
                       transitionDelay: `${(index % 12) * 40}ms`,
-                    }}
+                    })}
                   >
-                    <title>{`${student.name}・${t(CELL_LABEL[bucket] ?? "live_wall_undeclared")}`}</title>
-                    <circle cy={slot.dotR * 0.22} r={slot.dotR * 1.02} className="wall-orb-shadow" />
-                    <circle r={slot.dotR * 2.3} fill={`url(#${svgId(`halo-${tone}`)})`} className="wall-orb-halo" />
-                    {flagged && <circle r={slot.dotR + 3.2} className="wall-orb-flag" />}
-                    <circle r={slot.dotR} fill={`url(#${svgId(`orb-${tone}`)})`} className="wall-orb-body" />
+                    <title>{`${student.name}・${t(CELL_LABEL[statusBucket] ?? "live_wall_undeclared")}`}</title>
+                    <circle cy={statusSlot.dotR * 0.22} r={statusSlot.dotR * 1.02} className="wall-orb-shadow" />
                     <circle
-                      cx={-slot.dotR * 0.32}
-                      cy={-slot.dotR * 0.36}
-                      r={slot.dotR * 0.32}
+                      r={statusSlot.dotR * 2.3}
+                      fill={`url(#${svgId(`halo-${tone}`)})`}
+                      className="wall-orb-halo"
+                    />
+                    {flagged && <circle r={statusSlot.dotR + 3.2} className="wall-orb-flag" />}
+                    <circle r={statusSlot.dotR} fill={`url(#${svgId(`orb-${tone}`)})`} className="wall-orb-body" />
+                    <circle
+                      cx={-statusSlot.dotR * 0.32}
+                      cy={-statusSlot.dotR * 0.36}
+                      r={statusSlot.dotR * 0.32}
                       className="wall-orb-glint"
                     />
                     <circle
-                      cx={slot.dotR * 0.36}
-                      cy={slot.dotR * 0.4}
-                      r={slot.dotR * 0.15}
+                      cx={statusSlot.dotR * 0.36}
+                      cy={statusSlot.dotR * 0.4}
+                      r={statusSlot.dotR * 0.15}
                       className="wall-orb-glint wall-orb-glint-dim"
                     />
                   </g>
@@ -541,16 +561,15 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
           <li aria-label={`${t("live_stat_total")} ${total}`}>
             {t("live_stat_total")} {total}
           </li>
-          {cells.map((cell) => (
-            <li key={cell.key} aria-label={`${t(cell.label)} ${byCell.get(cell.key)?.length ?? 0}`}>
-              {t(cell.label)} {byCell.get(cell.key)?.length ?? 0}
-            </li>
-          ))}
-          {view === "mode" && (
-            <li aria-label={`${t("live_wall_undeclared")} ${undeclared.length}`}>
-              {t("live_wall_undeclared")} {undeclared.length}
-            </li>
-          )}
+          <li aria-label={`${t("live_wall_status_heading")}`}>
+            {STATUS_CELLS.map((cell) => `${t(cell.label)} ${statusCounts.get(cell.key) ?? 0}`).join("、")}
+          </li>
+          <li aria-label={`${t("live_wall_mode_heading")}`}>
+            {MODE_CELLS.map((cell) => `${t(cell.label)} ${modeCounts.get(cell.key) ?? 0}`).join("、")}
+          </li>
+          <li aria-label={`${t("live_wall_undeclared")} ${undeclared}`}>
+            {t("live_wall_undeclared")} {undeclared}
+          </li>
         </ul>
       </section>
     </Card>

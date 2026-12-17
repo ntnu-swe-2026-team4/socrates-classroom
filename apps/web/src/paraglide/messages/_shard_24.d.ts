@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-*
-*/
-export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
-/**
-* | output |
-* | --- |
 * | "Back to" |
 *
 */
@@ -335,8 +328,14 @@ export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_Pr
 *
 */
 export const topic_edit_auto_language: __ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes (optional)" |
+*
+*/
+export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
 export type Term_HintInputs = {};
 export type Term_HistoryInputs = {};
@@ -384,3 +383,4 @@ export type Thinking_TitleInputs = {};
 export type Topic_Edit_ActionInputs = {};
 export type Topic_Edit_Add_PromptInputs = {};
 export type Topic_Edit_Auto_LanguageInputs = {};
+export type Topic_Edit_AxesInputs = {};
