@@ -48,7 +48,12 @@ export function StartChat({ userId }: { userId: string }) {
     start.mutate({ question: question.slice(0, 2000), voiceMode });
   }
 
-  const voice = useVoiceInput(submit, onAmplitudeNoop);
+  function onVoiceFinal(transcript: string) {
+    setText(transcript.slice(0, 2000));
+    switchMode(false);
+  }
+
+  const voice = useVoiceInput(onVoiceFinal, onAmplitudeNoop);
 
   const modeSwitched = useRef(false);
   const focusAfterSwitch = useCallback((node: HTMLElement | null) => {

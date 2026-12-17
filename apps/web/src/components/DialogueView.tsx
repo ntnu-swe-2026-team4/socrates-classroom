@@ -142,7 +142,13 @@ export function DialogueView({
     [send, hasEntries, onFirstSend],
   );
 
-  const onVoiceFinal = useCallback((text: string) => void submit(text), [submit]);
+  const [text, setText] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  function onVoiceFinal(transcript: string) {
+    setText(transcript.slice(0, 2000));
+    switchMode(false);
+  }
   const voice = useVoiceInput(onVoiceFinal, onAmplitudeNoop);
 
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode);
@@ -177,8 +183,6 @@ export function DialogueView({
     setVoiceMode(next);
   }
 
-  const [text, setText] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const attachInput = useCallback((node: HTMLTextAreaElement | null) => {
     inputRef.current = node;
     if (!modeSwitched.current || !node) return;
