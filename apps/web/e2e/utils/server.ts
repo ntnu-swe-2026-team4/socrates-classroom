@@ -62,22 +62,26 @@ export interface Session {
   account: DevAccount;
 }
 
+export interface SessionOptions {
+  locale?: string;
+  tour?: boolean;
+  localStorage?: Record<string, string>;
+  preferences?: Record<string, unknown>;
+  initScript?: () => void;
+}
+
 export async function openSessionFor(
   browser: Browser,
   account: DevAccount,
   path: string,
-  options: {
-    locale?: string;
-    tour?: boolean;
-    localStorage?: Record<string, string>;
-    preferences?: Record<string, unknown>;
-  } = {},
+  options: SessionOptions = {},
 ): Promise<Session> {
   const context = await browser.newContext({
     baseURL: BASE_URL,
     locale: options.locale ?? "zh-TW",
     timezoneId: "Asia/Taipei",
   });
+  if (options.initScript) await context.addInitScript(options.initScript);
   if (options.localStorage) {
     const seeded = options.localStorage;
     await context.addInitScript((entries) => {
@@ -105,7 +109,7 @@ export async function openSessionAs(
   request: APIRequestContext,
   role: FixtureRole,
   path: string,
-  options: { locale?: string } = {},
+  options: SessionOptions = {},
 ): Promise<Session> {
   return openSessionFor(browser, await fixtureAccount(request, role), path, options);
 }

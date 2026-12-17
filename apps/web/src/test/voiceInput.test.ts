@@ -1,8 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { speak, stopSpeech } from "@/lib/speech";
 import {
+  MIC_AUDIO_CONSTRAINTS,
+  RECORDER_MIME_PREFERENCE,
   SEGMENTER_START_TIMEOUT_MS,
   VoiceInputController,
+  defaultVoiceEnv,
+  preferredRecorderMimeType,
   type MediaStreamLike,
   type SpeechSegmenter,
   type VoiceEnv,
@@ -28,6 +32,7 @@ vi.mock("@/api/voice", () => ({
 
 class FakeRecorder {
   state = "inactive";
+  mimeType = "audio/webm";
   silent = false;
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
@@ -605,4 +610,134 @@ test("#758: dispose stops the detector and drops the sentence it flushes", async
   await tick();
   expect(vad.stop).toHaveBeenCalledTimes(1);
   expect(h.env.stt).not.toHaveBeenCalled();
+});
+
+function withMediaDevices(run: (getUserMedia: ReturnType<typeof vi.fn>) => Promise<void>): Promise<void> {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+  const getUserMedia = vi.fn(async () => makeStream());
+  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
+  return run(getUserMedia).finally(() => {
+    if (descriptor) Object.defineProperty(navigator, "mediaDevices", descriptor);
+    else Reflect.deleteProperty(navigator, "mediaDevices");
+  });
+}
+
+class RecorderConstructorSpy {
+  static created: Array<{ stream: unknown; options: unknown }> = [];
+  static isTypeSupported = vi.fn(() => true);
+  mimeType = "audio/webm;codecs=opus";
+  state = "inactive";
+  ondataavailable: ((event: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  constructor(stream: unknown, options: unknown) {
+    RecorderConstructorSpy.created.push({ stream, options });
+  }
+  start() {
+    this.state = "recording";
+  }
+  stop() {}
+}
+
+test("#428: the preferred recording format is the first one the browser can encode", () => {
+  expect(preferredRecorderMimeType(() => true)).toBe(RECORDER_MIME_PREFERENCE[0]);
+  expect(preferredRecorderMimeType((type) => type.startsWith("audio/mp4"))).toBe("audio/mp4");
+  expect(preferredRecorderMimeType((type) => type.startsWith("audio/ogg"))).toBe("audio/ogg;codecs=opus");
+  expect(preferredRecorderMimeType(() => false)).toBeNull();
+});
+
+test("#428: the default environment opens the mic with explicit, uniform audio processing", async () => {
+  await withMediaDevices(async (getUserMedia) => {
+    await defaultVoiceEnv.getUserMedia();
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: { ...MIC_AUDIO_CONSTRAINTS } });
+    expect(MIC_AUDIO_CONSTRAINTS).toEqual({
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    });
+  });
+});
+
+test("#428: the default environment still reports unsupported without mediaDevices", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+  if (descriptor) Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true });
+  try {
+    expect(await defaultVoiceEnv.getUserMedia()).toBeNull();
+  } finally {
+    if (descriptor) Object.defineProperty(navigator, "mediaDevices", descriptor);
+    else Reflect.deleteProperty(navigator, "mediaDevices");
+  }
+});
+
+test("#428: the default environment records with a capability-selected codec", () => {
+  vi.stubGlobal("MediaRecorder", RecorderConstructorSpy);
+  try {
+    RecorderConstructorSpy.created.length = 0;
+    RecorderConstructorSpy.isTypeSupported.mockReturnValue(true);
+    const stream = makeStream();
+    expect(defaultVoiceEnv.createRecorder(stream)).not.toBeNull();
+    expect(RecorderConstructorSpy.created.at(-1)).toEqual({
+      stream,
+      options: { mimeType: RECORDER_MIME_PREFERENCE[0] },
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#428: a browser that supports none of the preferred codecs keeps its own default", () => {
+  vi.stubGlobal("MediaRecorder", RecorderConstructorSpy);
+  try {
+    RecorderConstructorSpy.created.length = 0;
+    RecorderConstructorSpy.isTypeSupported.mockReturnValue(false);
+    const stream = makeStream();
+    expect(defaultVoiceEnv.createRecorder(stream)).not.toBeNull();
+    expect(RecorderConstructorSpy.created.at(-1)).toEqual({ stream, options: undefined });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#428: a browser without MediaRecorder still reports unsupported", () => {
+  vi.stubGlobal("MediaRecorder", undefined);
+  try {
+    expect(defaultVoiceEnv.createRecorder(makeStream())).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#428: a recorder without capability probing keeps its own default", () => {
+  const created: Array<{ stream: unknown; options: unknown }> = [];
+  function BareRecorder(this: { state: string }, stream: unknown, options: unknown) {
+    created.push({ stream, options });
+    this.state = "inactive";
+  }
+  vi.stubGlobal("MediaRecorder", BareRecorder);
+  try {
+    const stream = makeStream();
+    expect(defaultVoiceEnv.createRecorder(stream)).not.toBeNull();
+    expect(created.at(-1)).toEqual({ stream, options: undefined });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#428: the whole-recording upload carries the format the recorder reports", async () => {
+  const h = mountController();
+  await h.controller.start();
+  const recorder = recorderOf(h);
+  recorder.mimeType = "audio/mp4";
+  recorder.ondataavailable?.({ data: new Blob(["A"], { type: "audio/ogg" }) });
+  await h.controller.stop();
+  expect(uploadedBlob(h).type).toBe("audio/mp4");
+});
+
+test("#428: an unlabelled recorder falls back to the chunk's own format", async () => {
+  const h = mountController();
+  await h.controller.start();
+  const recorder = recorderOf(h);
+  recorder.mimeType = "";
+  recorder.ondataavailable?.({ data: new Blob(["A"], { type: "audio/ogg" }) });
+  await h.controller.stop();
+  expect(uploadedBlob(h).type).toBe("audio/ogg");
 });
