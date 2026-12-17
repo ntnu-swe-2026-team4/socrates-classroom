@@ -18,6 +18,7 @@ import { SIMPLIFIED_HANZI } from "./language-guard-chars";
 
 export const MIN_UNITS = 4;
 const MIN_DECIDE_UNITS = 16;
+const MIN_TAIL_FOREIGN_UNITS = 2;
 const DETECTION_MARGIN = 0.2;
 const SIMPLIFIED = new Set(SIMPLIFIED_HANZI);
 
@@ -36,7 +37,7 @@ export function parseGuardSettings(source: object): GuardSettings | null {
     maxForeignShare: numberSetting(read("LANGUAGE_GUARD_MAX_FOREIGN_SHARE"), DEFAULT_GUARD_SETTINGS.maxForeignShare),
     maxRetries: numberSetting(read("LANGUAGE_GUARD_MAX_RETRIES"), DEFAULT_GUARD_SETTINGS.maxRetries),
   };
-  if (settings.windowUnits < 10 || settings.windowUnits > 400) return null;
+  if (!Number.isInteger(settings.windowUnits) || settings.windowUnits < 10 || settings.windowUnits > 400) return null;
   if (!(settings.maxForeignShare > 0 && settings.maxForeignShare < 1)) return null;
   if (!Number.isInteger(settings.maxRetries) || settings.maxRetries < 0 || settings.maxRetries > 5) return null;
   return settings;
@@ -81,7 +82,107 @@ const isLatin = (char: string): boolean => {
 const isAlphabetic = (char: string): boolean => /\p{L}/u.test(char);
 const isAlphanumeric = (char: string): boolean => /\p{L}|\p{N}/u.test(char);
 
+const QUOTE_PAIRS: Record<string, string> = {
+  "「": "」",
+  "『": "』",
+  "“": "”",
+  "‘": "’",
+  "«": "»",
+  "‹": "›",
+  '"': '"',
+};
+
+const isWordChar = (char: string | undefined): boolean => char !== undefined && isAlphanumeric(char);
+
+const findQuoteEnd = (text: string, start: number, open: string, close: string): number => {
+  if (open === close) {
+    const end = text.indexOf(close, start + open.length);
+    return end === -1 ? text.length : end + close.length;
+  }
+  let depth = 1;
+  let at = start + open.length;
+  while (at < text.length) {
+    if (text.startsWith(open, at)) {
+      depth += 1;
+      at += open.length;
+      continue;
+    }
+    if (text.startsWith(close, at)) {
+      depth -= 1;
+      if (depth === 0) return at + close.length;
+      at += close.length;
+      continue;
+    }
+    at += 1;
+  }
+  return text.length;
+};
+
+const findSingleQuoteEnd = (text: string, start: number): number => {
+  let at = start + 1;
+  while (at < text.length) {
+    if (text[at] === "'") {
+      if (isWordChar(text[at - 1]) && isWordChar(text[at + 1])) {
+        at += 1;
+        continue;
+      }
+      return at + 1;
+    }
+    at += 1;
+  }
+  return text.length;
+};
+
+const canOpenQuote = (text: string, at: number, char: string): boolean => {
+  const next = text[at + 1];
+  if (next === undefined || /\s/u.test(next)) return false;
+  if (char === '"' || char === "'") return !isWordChar(text[at - 1]);
+  return true;
+};
+
+const IGNORED = "\u0000";
+
+const maskIgnored = (text: string): string => {
+  const out = text.split("");
+  const blank = (from: number, to: number): void => {
+    for (let at = from; at < to; at += 1) out[at] = IGNORED;
+  };
+  let at = 0;
+  while (at < text.length) {
+    const char = text.charAt(at);
+    if (char === "`") {
+      let run = 1;
+      while (text[at + run] === "`") run += 1;
+      const delimiter = "`".repeat(run);
+      const close = text.indexOf(delimiter, at + run);
+      const end = close === -1 ? text.length : close + run;
+      blank(at, end);
+      at = end;
+      continue;
+    }
+    if (char === "'" && canOpenQuote(text, at, char)) {
+      const end = findSingleQuoteEnd(text, at);
+      blank(at, end);
+      at = end;
+      continue;
+    }
+    const closer = QUOTE_PAIRS[char];
+    if (closer !== undefined && canOpenQuote(text, at, char)) {
+      const end = findQuoteEnd(text, at, char, closer);
+      blank(at, end);
+      at = end;
+      continue;
+    }
+    at += 1;
+  }
+  return out.join("");
+};
+
 export function foreignShare(target: Lang, text: string): Share {
+  return shareOf(target, maskIgnored(text));
+}
+
+const shareOf = (target: Lang, text: string): Share => {
   let judged = 0;
   let foreign = 0;
   const latin: string[] = [];
@@ -121,7 +222,7 @@ export function foreignShare(target: Lang, text: string): Share {
     }
   }
   return { judged, foreign };
-}
+};
 
 export interface Rejected {
   readonly share: Share;
@@ -295,26 +396,34 @@ export class LanguageMonitor {
 
   #judge(window: string, last: boolean): Pushed {
     const max = this.#settings.maxForeignShare;
-    let share = foreignShare(this.#target, window);
+    const masked = maskIgnored(window);
+    const share = shareOf(this.#target, masked);
+    let rejectedShare: Share | null = null;
     if (last && share.judged < MIN_UNITS) {
-      const hanzi = [...window].filter((char) => isCjk(char)).join("");
-      share = foreignShare(this.#target, hanzi);
-      if (share.judged === 0 || shareRatio(share) <= max) return { passed: window, rejected: null };
-    } else if (!shareExceeds(share, max)) {
-      return { passed: window, rejected: null };
+      if (this.#target === "zh") {
+        const hanzi = [...masked].filter((char) => isCjk(char)).join("");
+        const hanziShare = shareOf("zh", hanzi);
+        if (hanziShare.foreign >= MIN_TAIL_FOREIGN_UNITS && shareRatio(hanziShare) > max) {
+          rejectedShare = hanziShare;
+        }
+      }
+    } else if (shareExceeds(share, max)) {
+      rejectedShare = share;
     }
+    if (rejectedShare === null) return { passed: window, rejected: null };
     if (this.#retriesLeft === 0) {
       this.#passing = true;
       return { passed: window, rejected: null };
     }
     this.#retriesLeft -= 1;
     this.#pending = "";
-    return { passed: "", rejected: { share } };
+    return { passed: "", rejected: { share: rejectedShare } };
   }
 
   #nextWindow(): number | undefined {
-    const limit = afterUnits(this.#pending, this.#settings.windowUnits);
-    const search = this.#pending.slice(0, limit ?? this.#pending.length);
+    const masked = maskIgnored(this.#pending);
+    const limit = afterUnits(masked, this.#settings.windowUnits);
+    const search = masked.slice(0, limit ?? masked.length);
     let at = 0;
     while (at < search.length) {
       const end = firstSentenceEnd(search.slice(at));
@@ -374,9 +483,25 @@ export const continuationOf = (
   if (sent.trim() === "") {
     const last = messages[messages.length - 1];
     if (last?.role === "user" && typeof last.content === "string") {
-      return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n${RETRY_INSTRUCTIONS[lang]}` }];
+      const suffix = `\n\n${RETRY_INSTRUCTIONS[lang]}`;
+      if (last.content.endsWith(suffix)) return [...messages];
+      return [...messages.slice(0, -1), { ...last, content: `${last.content}${suffix}` }];
     }
+    if (last?.role === "user" && last.content === RETRY_INSTRUCTIONS[lang]) return [...messages];
     return [...messages, { role: "user", content: RETRY_INSTRUCTIONS[lang], timestamp: now() }];
+  }
+  const last = messages[messages.length - 1];
+  const previous = messages[messages.length - 2];
+  if (
+    previous?.role === "assistant" &&
+    Array.isArray(previous.content) &&
+    previous.content.length === 1 &&
+    previous.content[0]?.type === "text" &&
+    previous.content[0].text === sent &&
+    last?.role === "user" &&
+    last.content === CONTINUATION_INSTRUCTIONS[lang]
+  ) {
+    return [...messages];
   }
   return [
     ...messages,
@@ -660,7 +785,7 @@ async function guardStream(
     let usage = EMPTY_USAGE;
     let lastMessage: AssistantMessage | null = null;
     let attempt = 0;
-    while (attempt < settings.maxRetries + 2) {
+    for (;;) {
       attempt += 1;
       if (attempt > 1) monitor.beginContinuation(state.text);
       const outcome = await streamAttempt(models, model, messages, options, monitor, output, state, attempt);
@@ -710,7 +835,6 @@ async function guardStream(
       });
       return;
     }
-    output.push(errorEventOf(model, "language guard exceeded its continuation budget"));
   } catch (error) {
     output.push(errorEventOf(model, error instanceof Error ? error.message : "language guard failed"));
   }

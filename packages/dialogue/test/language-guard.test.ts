@@ -12,6 +12,7 @@ import type { Models } from "@earendil-works/pi-ai/models";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
 import { describe, expect, it } from "vitest";
 import {
+  continuationOf,
   DEFAULT_GUARD_SETTINGS,
   foreignShare,
   LanguageMonitor,
@@ -199,6 +200,20 @@ describe("foreignShare", () => {
   it("treats non-latin alphabetic words as foreign", () => {
     expect(foreignShare("en", "Когда ты говоришь о свободе, что ты имеешь в виду?").foreign).toBe(10);
   });
+
+  it("ignores quoted spans when counting foreign units", () => {
+    const reply = "你提到「We should always maximize happiness for the greatest number of people」。這個原則有界限嗎？";
+    expect(foreignShare("zh", reply).foreign).toBe(0);
+    expect(shareExceeds(foreignShare("zh", reply), 0.3)).toBe(false);
+  });
+
+  it("ignores fenced code blocks and inline code when counting foreign units", () => {
+    const fenced =
+      "這個想法可以用程式表示：\n```js\nconst total = items.reduce((sum, item) => sum + item.price, 0);\nconsole.log(total);\n```\n你認為這個例子能證明什麼呢？";
+    expect(foreignShare("zh", fenced).foreign).toBe(0);
+    const inline = "你可以寫成 `const total = items.reduce((sum, item) => sum + item.price, 0)` 來表示這個想法，對嗎？";
+    expect(foreignShare("zh", inline).foreign).toBe(0);
+  });
 });
 
 describe("LanguageMonitor windowing", () => {
@@ -314,6 +329,33 @@ describe("LanguageMonitor windowing", () => {
     english.push(" ¿No?");
     expect(english.finish().rejected).toBeNull();
   });
+
+  it("does not reject a short en tail with a single CJK character", () => {
+    const pushed = finishWith(new LanguageMonitor("en", settings()), "Confucius called this 仁. Yes: 仁。");
+    expect(pushed.rejected).toBeNull();
+    expect(pushed.passed).toBe("Confucius called this 仁. Yes: 仁。");
+  });
+
+  it("does not reject short zh tails on a single simplified character", () => {
+    expect(finishWith(new LanguageMonitor("zh", settings()), "你们好。").rejected).toBeNull();
+    expect(finishWith(new LanguageMonitor("zh", settings()), "你们好啊。").rejected).toBeNull();
+  });
+
+  it("keeps a quoted foreign span from rejecting a zh reply", () => {
+    const reply =
+      "你提到「We should always maximize happiness for the greatest number of people」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？";
+    const pushed = finishWith(new LanguageMonitor("zh", settings()), reply);
+    expect(pushed.rejected).toBeNull();
+    expect(pushed.passed).toBe(reply);
+  });
+
+  it("keeps a zh reply containing a fenced code block", () => {
+    const reply =
+      "這個想法可以用程式表示：\n```js\nconst total = items.reduce((sum, item) => sum + item.price, 0);\nconsole.log(total);\n```\n你認為這個例子能證明什麼呢？";
+    const pushed = finishWith(new LanguageMonitor("zh", settings()), reply);
+    expect(pushed.rejected).toBeNull();
+    expect(pushed.passed).toBe(reply);
+  });
 });
 
 describe("parseGuardSettings", () => {
@@ -334,6 +376,7 @@ describe("parseGuardSettings", () => {
   it("rejects out-of-range values", () => {
     expect(parseGuardSettings({ LANGUAGE_GUARD_WINDOW_UNITS: "5" })).toBeNull();
     expect(parseGuardSettings({ LANGUAGE_GUARD_WINDOW_UNITS: "401" })).toBeNull();
+    expect(parseGuardSettings({ LANGUAGE_GUARD_WINDOW_UNITS: "10.5" })).toBeNull();
     expect(parseGuardSettings({ LANGUAGE_GUARD_MAX_FOREIGN_SHARE: "0" })).toBeNull();
     expect(parseGuardSettings({ LANGUAGE_GUARD_MAX_FOREIGN_SHARE: "1" })).toBeNull();
     expect(parseGuardSettings({ LANGUAGE_GUARD_MAX_RETRIES: "6" })).toBeNull();
@@ -371,7 +414,8 @@ describe("withLanguageGuard streaming", () => {
   });
 
   it("keeps a zh reply that quotes the student's English question", async () => {
-    const reply = "你提到「What is justice?」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？";
+    const reply =
+      "你提到「We should always maximize happiness for the greatest number of people」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？";
     const scripted = scriptedModels([
       { chunks: [reply.slice(0, 7), reply.slice(7, 16), reply.slice(16, 24), reply.slice(24)] },
     ]);
@@ -380,6 +424,17 @@ describe("withLanguageGuard streaming", () => {
       "zh",
       contextOf([{ role: "user", content: "What is justice?", timestamp: 0 }]),
     );
+    expect(textOfDone(events)).toBe(reply);
+    expect(scripted.requests).toHaveLength(1);
+  });
+
+  it("keeps a zh reply that contains a fenced code block", async () => {
+    const reply =
+      "這個想法可以用程式表示：\n```js\nconst total = items.reduce((sum, item) => sum + item.price, 0);\nconsole.log(total);\n```\n你認為這個例子能證明什麼呢？";
+    const scripted = scriptedModels([
+      { chunks: [reply.slice(0, 12), reply.slice(12, 40), reply.slice(40, 90), reply.slice(90)] },
+    ]);
+    const events = await streamed(scripted.models, "zh", contextOf([{ role: "user", content: "hi", timestamp: 0 }]));
     expect(textOfDone(events)).toBe(reply);
     expect(scripted.requests).toHaveLength(1);
   });
@@ -606,6 +661,24 @@ describe("withLanguageGuard streaming", () => {
     expect(error?.type).toBe("error");
     if (error?.type !== "error") throw new Error("expected error");
     expect(error.error.errorMessage).toBe("endpoint exploded");
+  });
+});
+
+describe("continuationOf", () => {
+  it("does not repeat the retry instruction on repeated empty-text rejections", () => {
+    const messages: Message[] = [{ role: "user", content: "hi", timestamp: 0 }];
+    const once = continuationOf("en", "", messages, model(), () => 1);
+    const twice = continuationOf("en", "", once, model(), () => 2);
+    expect(twice).toEqual(once);
+    expect(JSON.stringify(twice).split("Your previous attempt was not in English")).toHaveLength(2);
+  });
+
+  it("does not repeat identical continuation scaffolding", () => {
+    const messages: Message[] = [{ role: "user", content: "hi", timestamp: 0 }];
+    const once = continuationOf("en", "You said justice matters. ", messages, model(), () => 1);
+    const twice = continuationOf("en", "You said justice matters. ", once, model(), () => 2);
+    expect(twice).toEqual(once);
+    expect(twice).toHaveLength(messages.length + 2);
   });
 });
 

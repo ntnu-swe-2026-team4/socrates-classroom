@@ -220,6 +220,25 @@ describe("cloudflare config shape", () => {
     expect(config("development", { CF_REMOTE_AI: "true" }).env.AI).toMatchObject({ type: "ai", dev: { remote: true } });
   });
 
+  it("binds the language guard knobs from local and process env with empty defaults (#867)", () => {
+    for (const mode of ["production", "dev"] as const) {
+      const { env } = config(mode);
+      expect(env.LANGUAGE_GUARD_WINDOW_UNITS).toMatchObject({ type: "text", value: "" });
+      expect(env.LANGUAGE_GUARD_MAX_FOREIGN_SHARE).toMatchObject({ type: "text", value: "" });
+      expect(env.LANGUAGE_GUARD_MAX_RETRIES).toMatchObject({ type: "text", value: "" });
+    }
+    const local = config("development", {
+      LANGUAGE_GUARD_WINDOW_UNITS: "80",
+      LANGUAGE_GUARD_MAX_FOREIGN_SHARE: "0.5",
+      LANGUAGE_GUARD_MAX_RETRIES: "4",
+    });
+    expect(local.env.LANGUAGE_GUARD_WINDOW_UNITS).toMatchObject({ type: "text", value: "80" });
+    expect(local.env.LANGUAGE_GUARD_MAX_FOREIGN_SHARE).toMatchObject({ type: "text", value: "0.5" });
+    expect(local.env.LANGUAGE_GUARD_MAX_RETRIES).toMatchObject({ type: "text", value: "4" });
+    const process = config("production", {}, { LANGUAGE_GUARD_WINDOW_UNITS: "120" });
+    expect(process.env.LANGUAGE_GUARD_WINDOW_UNITS).toMatchObject({ type: "text", value: "120" });
+  });
+
   it("falls back from local env to process env for oauth client ids (#735)", () => {
     const fromProcess = config("production", {}, { GOOGLE_CLIENT_ID: "cid.apps.googleusercontent.com" });
     expect(fromProcess.env.GOOGLE_CLIENT_ID).toMatchObject({

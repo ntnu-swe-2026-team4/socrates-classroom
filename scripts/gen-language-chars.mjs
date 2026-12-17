@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const REVISION = "master";
+const REVISION = "ver.1.4.2";
 const BASE = `https://raw.githubusercontent.com/BYVoid/OpenCC/${REVISION}/data/dictionary`;
 const TARGET = fileURLToPath(new URL("../packages/dialogue/src/language-guard-chars.ts", import.meta.url));
 
