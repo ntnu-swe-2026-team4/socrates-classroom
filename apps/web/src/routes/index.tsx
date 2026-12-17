@@ -72,6 +72,7 @@ const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as co
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const CTA_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
 const PAINT_MS = 30;
 const FRAME = "border-[3px] border-comic-ink";
@@ -2075,10 +2076,11 @@ function ComicLanding() {
                 <Link
                   to="/try"
                   data-no-click-sound="true"
+                  data-landing="cta-try"
                   onClick={leaveLanding}
                   className={cn(
                     "border-[3px] border-comic-ink bg-comic-ink px-7 py-3 text-[15px] font-semibold text-comic-paper hover:bg-comic-paper hover:text-comic-ink",
-                    PLATE_FOCUS,
+                    CTA_FOCUS,
                   )}
                 >
                   {t("guest_try_cta")} →
@@ -2086,13 +2088,14 @@ function ComicLanding() {
                 <button
                   type="button"
                   data-no-click-sound="true"
+                  data-landing="cta-start"
                   onClick={() => {
                     leaveLanding();
                     void navigate({ to: "/login" });
                   }}
                   className={cn(
                     "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-6 py-3 text-[15px] font-semibold text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
-                    PLATE_FOCUS,
+                    CTA_FOCUS,
                   )}
                 >
                   {t("landing_start")} →
@@ -2108,15 +2111,23 @@ function ComicLanding() {
                 <input
                   value={code}
                   aria-label={t("join_code_label")}
+                  data-landing="cta-code"
                   placeholder={t("login_code_placeholder")}
                   autoCapitalize="none"
                   onChange={(event) => setCode(event.target.value)}
-                  className="min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-ink/50 focus:outline-none"
+                  className={cn(
+                    "min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-ink/50",
+                    CTA_FOCUS,
+                  )}
                 />
                 <button
                   type="submit"
+                  data-landing="cta-go"
                   disabled={!code.trim()}
-                  className="cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:opacity-60"
+                  className={cn(
+                    "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:opacity-60",
+                    CTA_FOCUS,
+                  )}
                 >
                   {t("login_code_go")}
                 </button>
