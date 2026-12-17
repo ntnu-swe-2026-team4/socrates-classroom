@@ -3,7 +3,7 @@ import { DEFAULT_VOICE_STYLE, VOICE_STYLES, type VoiceStyle } from "@socrates/co
 import { pushPreference } from "@/lib/preferences";
 
 export type CompanionExpression = "Happy" | "Confused" | "Angry";
-export type SpeechSource = "dialogue" | "assistant";
+export type SpeechSource = "dialogue" | "assistant" | "preview";
 export type CompanionManualExpression = CompanionExpression | "neutral";
 
 export interface CompanionState {

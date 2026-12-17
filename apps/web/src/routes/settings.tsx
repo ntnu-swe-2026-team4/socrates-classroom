@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
-import { tts } from "@/api/voice";
+import { speak, stopSpeech } from "@/lib/speech";
 import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -27,6 +27,7 @@ import { startTour } from "@/lib/tour";
 import {
   ExternalLink,
   KeyRound,
+  LoaderCircle,
   MessagesSquare,
   Play,
   ShieldCheck,
@@ -341,44 +342,61 @@ function SoundCard() {
   );
 }
 
+type PreviewPhase = "idle" | "loading" | "playing";
+
 function VoiceCard() {
   const t = useT();
   const { muted, volume, voiceStyle } = useCompanion();
   const enabled = !muted;
   const percent = Math.round(volume * 100);
   const Icon = !enabled || percent === 0 ? VolumeX : percent < 50 ? Volume1 : Volume2;
-  const previewAbort = useRef<AbortController | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [phase, setPhase] = useState<PreviewPhase>("idle");
   const [previewFailed, setPreviewFailed] = useState(false);
-  useOnUnmount(() => previewAbort.current?.abort());
+  const previewRun = useRef(0);
+  useOnUnmount(() => {
+    previewRun.current += 1;
+    stopSpeech("preview");
+  });
   const stopPreview = () => {
-    previewAbort.current?.abort();
-    previewAbort.current = null;
-    setPreviewing(false);
+    previewRun.current += 1;
+    stopSpeech("preview");
+    setPhase("idle");
   };
   const togglePreview = () => {
-    if (previewAbort.current) {
+    if (phase !== "idle") {
       stopPreview();
       return;
     }
     setPreviewFailed(false);
-    setPreviewing(true);
-    const controller = new AbortController();
-    previewAbort.current = controller;
-    tts(t("settings_voice_preview_line"), () => {}, controller.signal, { volume, voiceStyle })
+    setPhase("loading");
+    previewRun.current += 1;
+    const run = previewRun.current;
+    speak("preview", t("settings_voice_preview_line"), {
+      userInitiated: true,
+      ignoreMuted: true,
+      onStart: () => {
+        if (previewRun.current === run) setPhase("playing");
+      },
+    })
       .then(() => {
-        if (previewAbort.current !== controller) return;
-        previewAbort.current = null;
-        setPreviewing(false);
+        if (previewRun.current !== run) return;
+        previewRun.current += 1;
+        setPhase("idle");
         setPreviewFailed(false);
       })
       .catch(() => {
-        if (previewAbort.current !== controller) return;
-        previewAbort.current = null;
-        setPreviewing(false);
+        if (previewRun.current !== run) return;
+        previewRun.current += 1;
+        setPhase("idle");
         setPreviewFailed(true);
       });
   };
+  const previewLabel =
+    phase === "loading"
+      ? t("settings_voice_preview_loading")
+      : phase === "playing"
+        ? t("settings_voice_preview_stop")
+        : t("settings_voice_preview");
   return (
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_voice")}</p>
@@ -425,13 +443,20 @@ function VoiceCard() {
         <Button
           size="sm"
           variant="outline"
-          aria-label={previewing ? t("settings_voice_preview_stop") : t("settings_voice_preview")}
-          aria-pressed={previewing}
+          aria-label={previewLabel}
+          aria-pressed={phase !== "idle"}
+          aria-busy={phase === "loading"}
           onClick={togglePreview}
           className="shrink-0"
         >
-          {previewing ? <Square className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
-          {previewing ? t("settings_voice_preview_stop") : t("settings_voice_preview")}
+          {phase === "loading" ? (
+            <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden />
+          ) : phase === "playing" ? (
+            <Square className="size-3.5" aria-hidden />
+          ) : (
+            <Play className="size-3.5" aria-hidden />
+          )}
+          {previewLabel}
         </Button>
       </div>
       {previewFailed && (

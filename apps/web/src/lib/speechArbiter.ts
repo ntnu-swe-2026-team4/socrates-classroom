@@ -5,6 +5,12 @@ import { TTS_MAX_CHARS } from "@socrates/contract";
 export type { SpeechSource } from "@/lib/companion";
 export type SpeechOutcome = "ended" | "interrupted" | "skipped" | "muted";
 
+export interface SpeakOptions {
+  userInitiated?: boolean;
+  ignoreMuted?: boolean;
+  onStart?: () => void;
+}
+
 export interface SpeechEnv {
   request(text: string, onAmplitude: (value: number) => void, signal: AbortSignal, onStart: () => void): Promise<void>;
   muted(): boolean;
@@ -72,7 +78,7 @@ export const defaultSpeechEnv: SpeechEnv = (() => {
 })();
 
 export class SpeechArbiter {
-  #intentAt: Record<SpeechSource, number> = { dialogue: 0, assistant: 0 };
+  #intentAt: Record<SpeechSource, number> = { dialogue: 0, assistant: 0, preview: 0 };
   #active: ActiveSpeech | null = null;
   #sequence = 0;
   #detach: () => void;
@@ -94,9 +100,9 @@ export class SpeechArbiter {
     active.controller.abort();
   }
 
-  speak(source: SpeechSource, text: string, options: { userInitiated?: boolean } = {}): Promise<SpeechOutcome> {
+  speak(source: SpeechSource, text: string, options: SpeakOptions = {}): Promise<SpeechOutcome> {
     if (options.userInitiated) this.markIntent(source);
-    if (this.env.muted()) return Promise.resolve("muted");
+    if (!options.ignoreMuted && this.env.muted()) return Promise.resolve("muted");
     if (
       this.#active &&
       this.#active.source !== source &&
@@ -118,7 +124,10 @@ export class SpeechArbiter {
         },
         current.controller.signal,
         () => {
-          if (this.#active?.id === current.id) this.env.setPlaying();
+          if (this.#active?.id === current.id) {
+            this.env.setPlaying();
+            options.onStart?.();
+          }
         },
       )
       .then((): SpeechOutcome => (current.controller.signal.aborted ? "interrupted" : "ended"))

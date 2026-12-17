@@ -135,6 +135,30 @@ describe("SpeechArbiter (injected environment)", () => {
     expect(fake.sources).toEqual([]);
   });
 
+  it("lets the preview ignore mute and reports the start of playback", async () => {
+    const fake = fakeEnv();
+    fake.setMuted(true);
+    const arbiter = new SpeechArbiter(fake.env);
+    let started = 0;
+
+    const playing = arbiter.speak("preview", "試聽句", {
+      userInitiated: true,
+      ignoreMuted: true,
+      onStart: () => {
+        started += 1;
+      },
+    });
+    expect(fake.requests).toHaveLength(1);
+    expect(fake.sources).toEqual(["preview"]);
+    expect(started).toBe(0);
+    must(fake.requests[0], "preview request").start();
+    expect(fake.playing()).toBe(1);
+    expect(started).toBe(1);
+    arbiter.stop();
+    expect(await playing).toBe("interrupted");
+    expect(fake.sources).toEqual(["preview", null]);
+  });
+
   it("caps at the injected budget and cuts at a sentence end", async () => {
     const spaced = fakeEnv({ maxChars: 12, settle: true });
     await new SpeechArbiter(spaced.env).speak("dialogue", "第一句話比較長。 第二句話也很長。");

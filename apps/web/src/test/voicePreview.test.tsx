@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion } from "@/lib/companion";
+import { stopSpeech } from "@/lib/speech";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/components/ProviderKeys", () => ({
@@ -19,6 +20,7 @@ interface CapturedRequest {
 
 const captured: CapturedRequest[] = [];
 const gains: number[] = [];
+let ttsGate: Promise<void> | null = null;
 let ttsResponse: () => Response = () =>
   new Response(new ArrayBuffer(64), { status: 200, headers: { "Content-Type": "application/octet-stream" } });
 
@@ -64,7 +66,19 @@ class AudioContextDouble {
   }
 }
 
-async function mountDialogueSettings(): Promise<void> {
+class HangingAudioContextDouble extends AudioContextDouble {
+  override createBufferSource(): FakeSourceNode {
+    return {
+      buffer: null,
+      connect() {},
+      start() {},
+      stop() {},
+      onended: null,
+    };
+  }
+}
+
+async function mountDialogueSettings() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
@@ -72,12 +86,13 @@ async function mountDialogueSettings(): Promise<void> {
     context: { queryClient: client },
   });
   await router.load();
-  render(
+  const view = render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   await screen.findByText("Voice playback");
+  return view;
 }
 
 beforeEach(() => {
@@ -105,6 +120,7 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
   captured.length = 0;
   gains.length = 0;
+  ttsGate = null;
   ttsResponse = () =>
     new Response(new ArrayBuffer(64), { status: 200, headers: { "Content-Type": "application/octet-stream" } });
   vi.stubGlobal(
@@ -120,6 +136,7 @@ beforeEach(() => {
           body: JSON.parse(bodyText),
           signal: signal instanceof AbortSignal ? signal : new AbortController().signal,
         });
+        if (ttsGate) await ttsGate;
         return ttsResponse();
       }
       if (path === "/api/me") {
@@ -150,6 +167,7 @@ afterEach(() => {
 });
 
 const previewButton = () => screen.getByRole("button", { name: "Preview" });
+const loadingButton = () => screen.getByRole("button", { name: "Loading preview" });
 const stopButton = () => screen.getByRole("button", { name: "Stop preview" });
 
 test("previewing plays the localized sample line with the selected voice style", async () => {
@@ -186,6 +204,7 @@ test("the preview stays available while the reading voice is switched off", asyn
 });
 
 test("clicking again while previewing stops the sample and aborts the request", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
   await mountDialogueSettings();
   fireEvent.click(previewButton());
   await waitFor(() => expect(stopButton()).toBeTruthy());
@@ -196,12 +215,81 @@ test("clicking again while previewing stops the sample and aborts the request", 
 });
 
 test("switching the voice style while previewing stops the running sample", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
   await mountDialogueSettings();
   fireEvent.click(previewButton());
   await waitFor(() => expect(stopButton()).toBeTruthy());
   fireEvent.click(screen.getByRole("tab", { name: "Original" }));
   expect(captured[0]?.signal.aborted).toBe(true);
   await waitFor(() => expect(previewButton()).toBeTruthy());
+  expect(getCompanion().speakingSource).toBeNull();
+});
+
+test("the preview button reports a busy loading state while the request is in flight", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
+  await mountDialogueSettings();
+  let release = () => {};
+  ttsGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  fireEvent.click(previewButton());
+  await waitFor(() => expect(captured).toHaveLength(1));
+  const loading = loadingButton();
+  expect(loading.getAttribute("aria-busy")).toBe("true");
+  expect(loading.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByRole("button", { name: "Stop preview" })).toBeNull();
+  fireEvent.click(loading);
+  expect(captured[0]?.signal.aborted).toBe(true);
+  await waitFor(() => expect(previewButton()).toBeTruthy());
+  expect(screen.queryByRole("alert")).toBeNull();
+  release();
+  ttsGate = null;
+});
+
+test("the preview button switches from loading to playing once the audio starts", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
+  await mountDialogueSettings();
+  let release = () => {};
+  ttsGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  fireEvent.click(previewButton());
+  await waitFor(() => expect(loadingButton()).toBeTruthy());
+  release();
+  ttsGate = null;
+  await waitFor(() => expect(stopButton()).toBeTruthy());
+  expect(stopButton().getAttribute("aria-busy")).toBe("false");
+  expect(getCompanion().speaking).toBe(true);
+  fireEvent.click(stopButton());
+  await waitFor(() => expect(previewButton()).toBeTruthy());
+});
+
+test("the companion speaking state and global stop cover the preview", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
+  await mountDialogueSettings();
+  fireEvent.click(previewButton());
+  await waitFor(() => expect(stopButton()).toBeTruthy());
+  expect(getCompanion().speakingSource).toBe("preview");
+  expect(getCompanion().speaking).toBe(true);
+  await act(async () => {
+    stopSpeech();
+  });
+  expect(captured[0]?.signal.aborted).toBe(true);
+  await waitFor(() => expect(previewButton()).toBeTruthy());
+  expect(getCompanion().speakingSource).toBeNull();
+  expect(getCompanion().speaking).toBe(false);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("unmounting the settings page aborts a running preview", async () => {
+  vi.stubGlobal("AudioContext", HangingAudioContextDouble);
+  const view = await mountDialogueSettings();
+  fireEvent.click(previewButton());
+  await waitFor(() => expect(stopButton()).toBeTruthy());
+  expect(captured[0]?.signal.aborted).toBe(false);
+  view.unmount();
+  expect(captured[0]?.signal.aborted).toBe(true);
+  expect(getCompanion().speakingSource).toBeNull();
 });
 
 test("a failed preview request reports the failure and recovers on the next click", async () => {
