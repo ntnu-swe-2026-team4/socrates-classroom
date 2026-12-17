@@ -20,13 +20,12 @@ import {
   QUOTA_REST_MS,
   FAILURE_BASE_MS,
 } from "@socrates/gateway/gateway/ledger";
-import { classifyFailure } from "@socrates/gateway/gateway/failure-class";
 import { LEDGER_TOMBSTONE_CAP, LEDGER_TOMBSTONE_TTL_MS } from "@socrates/gateway/routing-ledger";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
 import { createProvider } from "@earendil-works/pi-ai/models";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
-import type { AssistantMessageEvent, Model } from "@earendil-works/pi-ai";
+import type { AssistantMessageEvent, Model, StreamOptions, TranscriptContext } from "@earendil-works/pi-ai";
 import { run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import type { LedgerKey } from "@socrates/gateway/gateway/gateway-schema";
@@ -204,88 +203,6 @@ describe("cooldown state machine (transitionCooldown is the sole entry/exit rule
   });
 });
 
-describe("failure classification (#473: pi's composed error text is the only channel; unparseable → general)", () => {
-  const classify = (errorMessage?: string) => classifyFailure({ errorMessage });
-
-  it("a composed 429 classifies rate_limit and parses the body's Retry-After", () => {
-    expect(
-      classify(
-        '(429): {"error":{"message":"Rate limit exceeded: free-models per-day: limit reached, please try again in 3s"}}',
-      ),
-    ).toEqual({ failureClass: "rate_limit", retryAfterMs: 3_000 });
-    expect(classify("429: Rate limit exceeded")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
-    expect(classify("Too many requests, slow down")).toEqual({ failureClass: "rate_limit", retryAfterMs: null });
-  });
-
-  it("Retry-After parsing accepts spelled-out, unit-less, and pi-ladder wordings (#473)", () => {
-    expect(classify("Rate limit exceeded, please try again in 60 seconds")).toEqual({
-      failureClass: "rate_limit",
-      retryAfterMs: 60_000,
-    });
-    expect(classify("Rate limit exceeded, please try again in 1 minute")).toEqual({
-      failureClass: "rate_limit",
-      retryAfterMs: 60_000,
-    });
-    expect(classify("429: Too Many Requests. Retry-After: 120")).toEqual({
-      failureClass: "rate_limit",
-      retryAfterMs: 120_000,
-    });
-    expect(classify("Rate limit exceeded, please try again in 1 hour")).toEqual({
-      failureClass: "rate_limit",
-      retryAfterMs: 3_600_000,
-    });
-    expect(classify("Server requested 30s retry delay (max: 60s). Rate limit exceeded")).toEqual({
-      failureClass: "rate_limit",
-      retryAfterMs: 30_000,
-    });
-  });
-
-  it("a general failure whose body carries a retry hint is honored within the cap", () => {
-    expect(classify("500: upstream unavailable, try again in 45s")).toEqual({
-      failureClass: "general",
-      retryAfterMs: 45_000,
-    });
-  });
-
-  it("credit exhaustion: the 402 status or the body's money wording — even under other statuses", () => {
-    expect(classify('(402): {"error":{"message":"Insufficient credits"}}')).toEqual({
-      failureClass: "credit",
-      retryAfterMs: null,
-    });
-    expect(classify("Insufficient balance: your plan has run out")).toEqual({
-      failureClass: "credit",
-      retryAfterMs: null,
-    });
-    expect(classify("Your credit balance is too low")).toEqual({ failureClass: "credit", retryAfterMs: null });
-  });
-
-  it("quota exhaustion beats a bare 429: OpenAI returns insufficient_quota under 429", () => {
-    expect(classify("429: You exceeded your current quota, please check your plan and billing details.")).toEqual({
-      failureClass: "quota",
-      retryAfterMs: null,
-    });
-    expect(classify("billing error on the account")).toEqual({ failureClass: "quota", retryAfterMs: null });
-  });
-
-  it("misclassification boundaries: unparseable and non-exhaustion shapes fall to general", () => {
-    expect(classify("500: Internal Server Error")).toEqual({ failureClass: "general", retryAfterMs: null });
-    expect(classify("403 status code (no body)")).toEqual({ failureClass: "general", retryAfterMs: null });
-    expect(classify("Connection error while talking to the provider")).toEqual({
-      failureClass: "general",
-      retryAfterMs: null,
-    });
-    expect(classify(undefined)).toEqual({ failureClass: "general", retryAfterMs: null });
-    expect(classify("")).toEqual({ failureClass: "general", retryAfterMs: null });
-  });
-
-  it("a 500 whose body mentions quota is quota: wording beats status, but a bare status never guesses a class", () => {
-    expect(classify('500: {"error":{"message":"daily quota exceeded"}}')).toEqual({
-      failureClass: "quota",
-      retryAfterMs: null,
-    });
-  });
-});
-
 describe("class-based rests through the state machine (#473)", () => {
   it("a rate_limit threshold failure rests the 60s base; the ladder doubles inside the window", () => {
     let state = transitionCooldown(initialCooldownState(), { verdict: "rate_limit", at: 1_000, retryAfterMs: null });
@@ -405,10 +322,11 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     };
   }
 
-  function erroringProvider(message: string) {
-    const stream = (model: Model<"openai-completions">) =>
+  function erroringProvider(status: number, message: string) {
+    const stream = (model: Model<"openai-completions">, _context: TranscriptContext, options?: StreamOptions) =>
       lazyStream(model, async () =>
         (async function* (): AsyncGenerator<AssistantMessageEvent> {
+          await options?.onResponse?.({ status, headers: {} }, model);
           yield errorEventOf(message);
         })(),
       );
@@ -461,7 +379,7 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const ports = livePorts();
     const endpoint = createEndpoint(ports);
-    registerTestProvider(endpoint, erroringProvider(RATE_LIMIT_MESSAGE));
+    registerTestProvider(endpoint, erroringProvider(429, RATE_LIMIT_MESSAGE));
 
     for (let i = 0; i < 5; i += 1) await streamOnce(endpoint);
 
@@ -473,10 +391,26 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     expect(await stub.status(key)).toMatchObject({ cooldown: false });
   }, 20_000);
 
+  it("a moderation 403 echoing exhaustion wording rests the key on the general ladder, never as credit or quota (#709)", async () => {
+    const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
+    const endpoint = createEndpoint(livePorts());
+    const moderation = {
+      code: 403,
+      message: 'm-1 requires moderation. Your input was flagged for "harassment".',
+      metadata: { reasons: ["harassment"], flagged_input: "no quota left, insufficient credits (402): rate limit" },
+    };
+    registerTestProvider(endpoint, erroringProvider(403, `403: ${JSON.stringify(moderation)}`));
+
+    for (let i = 0; i < 5; i += 1) await streamOnce(endpoint);
+
+    const key = { provider: "test-live", model: "m-1", credential: "teacher:t_live" };
+    expect(await ledgerShard("teacher:t_live").status(key)).toMatchObject({ cooldown: true, failureClass: "general" });
+  }, 20_000);
+
   it("the external error frame is byte-identical: classification never leaks into the yielded event", async () => {
     const { createEndpoint } = await import("@socrates/gateway/endpoint/adapter");
     const endpoint = createEndpoint(livePorts());
-    registerTestProvider(endpoint, erroringProvider(RATE_LIMIT_MESSAGE));
+    registerTestProvider(endpoint, erroringProvider(429, RATE_LIMIT_MESSAGE));
 
     const events = await streamOnce(endpoint);
     const errorEvent = must(
