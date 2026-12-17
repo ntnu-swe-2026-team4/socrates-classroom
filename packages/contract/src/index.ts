@@ -317,7 +317,11 @@ const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.n
 
 export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("pending") }),
-  z.object({ status: z.literal("generating"), startedAt: z.iso.datetime() }),
+  z.object({
+    status: z.literal("generating"),
+    startedAt: z.iso.datetime(),
+    progress: z.number().int().min(0).max(100),
+  }),
   z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
   z.object({
     status: z.literal("ready"),

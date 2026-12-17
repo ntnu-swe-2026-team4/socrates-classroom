@@ -66,11 +66,12 @@ async function reportRow(activityId: string): Promise<{
   failure_code: string | null;
   teacher_report: string | null;
   student_reports: string | null;
+  progress: number;
   updated_at: string;
 } | null> {
   return await one(
     env.DB,
-    "SELECT status, run_episode, started_at, failure_code, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
+    "SELECT status, run_episode, started_at, failure_code, teacher_report, student_reports, progress, updated_at FROM reports WHERE activity_id = $id",
     {
       id: activityId,
     },
@@ -439,6 +440,8 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("generation steps never retry paid work and reserve time for cleanup before native timeout", () => {
     const config = reportStepConfig();
     expect(config.retries?.limit).toBe(0);
+    expect(reportStepConfig("progress").retries?.limit).toBe(0);
+    expect(reportStepConfig("finalize").retries?.limit).toBeGreaterThan(0);
     expect(config.timeout).toBeGreaterThan(gatewayConfig.report.stepTimeoutMs + gatewayConfig.report.cleanupGraceMs);
   });
 
@@ -635,6 +638,83 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       data: { [guest.participantId]: { analysis } },
     });
   });
+
+  it("keeps the report when the 25 percent progress write fails (#435)", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度寫入");
+    const guest = await joinGuest(code, "Progress student");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.disableRetryDelays();
+    });
+    await run(
+      env.DB,
+      `CREATE TRIGGER block_progress BEFORE UPDATE OF progress ON reports
+       WHEN NEW.status = 'generating' AND NEW.progress = 25
+       BEGIN SELECT RAISE(ABORT, 'injected progress-only write failure'); END`,
+    );
+    try {
+      await startReport(env, { activityId });
+      await expect
+        .poll(async () => (await reportRow(activityId))?.status, { timeout: 30_000 })
+        .toSatisfy((status: string | undefined) => status === "failed" || status === "ready" || status === "partial");
+      expect(await reportRow(activityId)).toMatchObject({ status: "ready", teacher_report: expect.any(String) });
+      await workflow.waitForStatus("complete");
+    } finally {
+      await run(env.DB, "DROP TRIGGER block_progress");
+    }
+  }, 45_000);
+
+  it("never writes 100 percent progress while the report is generating (#435)", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度上限");
+    const guest = await joinGuest(code, "Progress cap");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await run(
+      env.DB,
+      `CREATE TABLE progress_hundred_writes (at TEXT NOT NULL);
+       CREATE TRIGGER forbid_progress_100 AFTER UPDATE OF progress ON reports
+       WHEN NEW.progress = 100 AND NEW.status = 'generating'
+       BEGIN INSERT INTO progress_hundred_writes (at) VALUES (datetime('now')); END`,
+    );
+    try {
+      await startReport(env, { activityId });
+      await expect
+        .poll(async () => (await reportRow(activityId))?.status, { timeout: 30_000 })
+        .toSatisfy((status: string | undefined) => status === "ready" || status === "partial");
+      expect(await reportRow(activityId)).toMatchObject({ status: "ready", progress: 0 });
+      expect(await one(env.DB, "SELECT COUNT(*) AS n FROM progress_hundred_writes")).toMatchObject({ n: 0 });
+    } finally {
+      await run(env.DB, "DROP TRIGGER forbid_progress_100");
+      await run(env.DB, "DROP TABLE progress_hundred_writes");
+    }
+  }, 45_000);
+
+  it("continues after a native progress timeout and still runs the remaining judgments", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "進度逾時班");
+    const guest = await joinGuest(code, "Progress timeout");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.forceStepTimeout({ name: "progress:analyses:0" });
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId });
+    await workflow.waitForStatus("complete");
+    expect(await reportRow(activityId)).toMatchObject({ status: "ready", teacher_report: expect.any(String) });
+    expect(await workflow.waitForStepResult({ name: `engagement:${guest.participantId}` })).toBeDefined();
+  }, 30_000);
+
+  it("marks a report failed when persistence exhausts its retries", async () => {
+    const { activityId } = await classroomWithActivity(teacherCookie, "報告無法儲存");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepError({ name: "persist" }, new Error("persist_failed"));
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", teacher_report: null });
+  }, 30_000);
 
   it("terminates the previous workflow instance when starting a newer report episode", async () => {
     const created = await classroomWithActivity(teacherCookie, "取代終止班");

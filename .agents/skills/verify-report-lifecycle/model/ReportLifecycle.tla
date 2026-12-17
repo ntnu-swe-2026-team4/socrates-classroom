@@ -57,9 +57,9 @@ CasFrom == {"pending", "generating"}
 (*   termWrites: how many terminal writes have landed (one per episode)    *)
 (*   wfAlive   : episodes whose workflow instance is live (create succeeded*)
 (***************************************************************************)
-VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive
+VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive, progress, progressEp
 
-vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
+vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive, progress, progressEp>>
 
 TypeOK ==
   /\ status \in Statuses
@@ -69,6 +69,8 @@ TypeOK ==
   /\ termWrites \in 0..MaxEpisodes
   /\ wfAlive \subseteq 1..MaxEpisodes
   /\ \A e \in wfAlive : e <= episode
+  /\ progress \in 0..100
+  /\ progressEp \in 0..MaxEpisodes
 
 (***************************************************************************)
 (* finish -> startReport and POST retry -> retryReport (report-launch.ts). *)
@@ -90,6 +92,8 @@ TeacherFinish(killOk, createOk, ackLost) ==
   /\ writerEp' = episode + 1
   /\ readyEp' = readyEp
   /\ termWrites' = termWrites + (IF createOk \/ ackLost THEN 0 ELSE 1)
+  /\ progress' = 0
+  /\ progressEp' = episode + 1
   /\ wfAlive' =
        ((IF killOk THEN wfAlive ELSE wfAlive \ {episode}) \ {episode + 1})
          \cup (IF createOk \/ ackLost THEN {episode + 1} ELSE {})
@@ -109,7 +113,17 @@ WfMarkGenerating(e) ==
   /\ status \in CasFrom
   /\ status' = "generating"
   /\ writerEp' = e
-  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive>>
+  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive, progress, progressEp>>
+
+WfProgress(e, value) ==
+  /\ e \in wfAlive
+  /\ e = episode
+  /\ status = "generating"
+  /\ value \in 0..99
+  /\ progress < value
+  /\ progress' = value
+  /\ progressEp' = e
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
 
 WfSucceed(e, outcome) ==
   /\ e \in wfAlive
@@ -119,6 +133,8 @@ WfSucceed(e, outcome) ==
   /\ writerEp' = e
   /\ readyEp' = IF outcome = "ready" THEN e ELSE readyEp
   /\ termWrites' = termWrites + 1
+  /\ progress' = 0
+  /\ progressEp' = e
   /\ wfAlive' = wfAlive \ {e}
   /\ UNCHANGED <<episode>>
 
@@ -129,6 +145,8 @@ WfFail(e) ==
   /\ status' = "failed"
   /\ writerEp' = e
   /\ termWrites' = termWrites + 1
+  /\ progress' = 0
+  /\ progressEp' = e
   /\ wfAlive' = wfAlive \ {e}
   /\ UNCHANGED <<episode, readyEp>>
 
@@ -136,7 +154,7 @@ WfSuperseded(e) ==
   /\ e \in wfAlive
   /\ e < episode
   /\ wfAlive' = wfAlive \ {e}
-  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites>>
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, progress, progressEp>>
 
 (***************************************************************************)
 (* End-state no-ops so completed lifecycles are not reported as deadlock.  *)
@@ -161,11 +179,14 @@ Init ==
   /\ readyEp = 0
   /\ termWrites = 0
   /\ wfAlive = {}
+  /\ progress = 0
+  /\ progressEp = 0
 
 Next ==
   \/ StartReport
   \/ \E e \in 1..MaxEpisodes :
         \/ WfMarkGenerating(e)
+        \/ \E value \in 0..99 : WfProgress(e, value)
         \/ \E outcome \in {"ready", "partial"} : WfSucceed(e, outcome)
         \/ WfFail(e)
         \/ WfSuperseded(e)
@@ -183,6 +204,17 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 (* results vanish).                                                        *)
 (***************************************************************************)
 NoStaleWrite == status = "none" \/ writerEp = episode
+
+ProgressOK ==
+  /\ progress \in 0..100
+  /\ (status = "generating" => progress <= 99)
+  /\ (status # "generating" => progress = 0)
+
+ProgressCurrent == progress = 0 \/ (status = "generating" /\ progressEp = episode)
+
+ProgressStep == (status = "generating" /\ status' = "generating" /\ episode' = episode) => progress' >= progress
+
+ProgressMonotonic == [][ProgressStep]_vars
 
 (***************************************************************************)
 (* S2 ReadyTerminal: once 'ready', the row is never reset or overwritten.  *)

@@ -350,6 +350,55 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await closeSessions([teacher]);
 });
 
+test("report page shows a generation progress bar while generating (#435)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("progress"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "進度條報告題",
+    statement: "生成中顯示進度",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "正義就是各安其位。");
+  await closeSessions([student]);
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  await teacher.page.route("**/api/activities/*/report", (route) =>
+    route.fulfill({
+      json: { status: "generating", startedAt: new Date().toISOString(), progress: 42 },
+    }),
+  );
+  await teacher.page.getByRole("button", { name: uiText("live_finish") }).click();
+  const confirmDialog = teacher.page.getByRole("alertdialog");
+  await expect(confirmDialog).toContainText(uiText("live_finish_title"));
+  await confirmDialog.getByRole("button", { name: uiText("live_finish") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+
+  const bar = teacher.page.getByRole("progressbar");
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-valuenow", "42");
+  await expect(teacher.page.getByText(uiText("report_progress", { n: 42 }))).toBeVisible();
+
+  await teacher.page.unroute("**/api/activities/*/report");
+  await waitForReportReady(teacherApi, started.activityId);
+  await reload(teacher.page);
+  await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
+  await closeSessions([teacher]);
+});
+
 test("student report view renders after the teacher finishes (#638)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("student-report"));
   const topic = await createTopic(teacherApi, classroom.classroomId, {
