@@ -1,5 +1,5 @@
 import type { ActivityLive, StudentLive } from "@socrates/contract";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { dictionaries, setLocale } from "@/i18n";
@@ -39,11 +39,14 @@ function item(label: string, count: number): HTMLElement {
   return screen.getByRole("listitem", { name: `${label} ${count}` });
 }
 
-function toggle(view: "status" | "mode") {
-  const name = view === "mode" ? zh.live_wall_view_mode : zh.live_wall_view_status;
-  act(() => {
-    fireEvent.click(screen.getByRole("tab", { name }));
-  });
+function summaryItem(heading: string): HTMLElement {
+  const li = screen.getAllByRole("listitem").find((node) => node.getAttribute("aria-label") === heading);
+  if (!li) throw new Error(`summary listitem ${heading} not rendered`);
+  return li;
+}
+
+function expectCount(list: HTMLElement, label: string, count: number) {
+  expect(list.textContent).toContain(`${label} ${count}`);
 }
 
 const STATUS_KEYS = ["silent", "active", "idle", "proposed", "concluded", "unknown"] as const;
@@ -52,87 +55,68 @@ const MODE_KEYS = ["probing", "challenging", "confirming", "thinking", "summariz
 beforeEach(() => setLocale("zh-TW"));
 afterEach(cleanup);
 
-test("the wall opens on live status: six cells around the class total", () => {
+test("the wall renders the status dial and the mode dial side by side around the class total", () => {
   render(
     <LiveHiveWall
       snapshot={snapshot([
         student("s1"),
-        student("s2", { status: "active" }),
-        student("s3", { status: "active" }),
-        student("s4", { status: "idle" }),
-        student("s5", { status: "concluded" }),
+        student("s2", { status: "active", mode: "probing" }),
+        student("s3", { status: "active", mode: "probing" }),
+        student("s4", { status: "idle", mode: "challenging" }),
+        student("s5", { status: "concluded", mode: "summarizing" }),
         student("s6", { status: "unknown" }),
-        student("s7", { status: "active", conclusionProposed: true, mode: "probing" }),
+        student("s7", { status: "active", conclusionProposed: true, mode: "confirming" }),
       ])}
     />,
   );
 
   expect(screen.getByRole("heading", { name: zh.live_wall_title })).toBeTruthy();
   expect(item(zh.live_stat_total, 7)).toBeTruthy();
-  const expected: Record<(typeof STATUS_KEYS)[number], number> = {
-    silent: 1,
-    active: 2,
-    idle: 1,
-    proposed: 1,
-    concluded: 1,
-    unknown: 1,
-  };
-  for (const key of STATUS_KEYS) {
-    expect(item(zh[`live_status_${key}`], expected[key])).toBeTruthy();
+  expect(
+    screen
+      .getAllByRole("listitem")
+      .some((node) => node.getAttribute("aria-label")?.startsWith(zh.live_wall_undeclared) ?? false),
+  ).toBe(true);
+  const statusList = summaryItem(zh.live_wall_status_heading);
+  const modeList = summaryItem(zh.live_wall_mode_heading);
+  const statusExpected: [string, number][] = [
+    [zh.live_status_silent, 1],
+    [zh.live_status_active, 2],
+    [zh.live_status_idle, 1],
+    [zh.live_status_proposed, 1],
+    [zh.live_status_concluded, 1],
+    [zh.live_status_unknown, 1],
+  ];
+  for (const [label, count] of statusExpected) {
+    expectCount(statusList, label, count);
   }
+  expectCount(modeList, zh.live_mode_probing, 2);
+  expectCount(modeList, zh.live_mode_challenging, 1);
+  expectCount(modeList, zh.live_mode_confirming, 1);
+  expectCount(modeList, zh.live_mode_summarizing, 1);
+  expectCount(modeList, zh.live_mode_thinking, 0);
+  expectCount(modeList, zh.live_mode_lookup, 0);
   expect(document.querySelectorAll("[data-wall-bee]").length).toBe(7);
+  expect(document.querySelectorAll('[data-wall-dial="status"]').length).toBe(1);
+  expect(document.querySelectorAll('[data-wall-dial="mode"]').length).toBe(1);
 });
 
-test("switching the view turns the six cells into Socratic modes and parks undeclared orbs in the centre", () => {
-  render(
-    <LiveHiveWall
-      snapshot={snapshot([
-        student("s1", { mode: "probing", status: "active" }),
-        student("s2", { mode: "probing", status: "active" }),
-        student("s3", { mode: "challenging", status: "active" }),
-        student("s4", { mode: "thinking", status: "active" }),
-        student("s5", { mode: "lookup", status: "active" }),
-        student("s6"),
-        student("s7"),
-      ])}
-    />,
-  );
-  expect(screen.queryByRole("listitem", { name: `${zh.live_wall_undeclared} 2` })).toBeNull();
-
-  toggle("mode");
-
-  expect(screen.getByRole("tab", { name: zh.live_wall_view_mode })).toHaveProperty("ariaSelected", "true");
-  expect(item(zh.live_stat_total, 7)).toBeTruthy();
-  expect(item(zh.live_mode_probing, 2)).toBeTruthy();
-  expect(item(zh.live_mode_challenging, 1)).toBeTruthy();
-  expect(item(zh.live_mode_thinking, 1)).toBeTruthy();
-  expect(item(zh.live_mode_lookup, 1)).toBeTruthy();
-  expect(item(zh.live_mode_confirming, 0)).toBeTruthy();
-  expect(item(zh.live_mode_summarizing, 0)).toBeTruthy();
-  expect(item(zh.live_wall_undeclared, 2)).toBeTruthy();
-
-  expect(beeOf("s1").dataset.cell).toBe("probing");
-  expect(beeOf("s3").dataset.cell).toBe("challenging");
-  expect(beeOf("s6").dataset.cell).toBe("undeclared");
-  expect(beeOf("s6").dataset.mode).toBe("undeclared");
-
-  toggle("status");
-  expect(item(zh.live_status_silent, 2)).toBeTruthy();
-  expect(screen.queryByRole("listitem", { name: `${zh.live_wall_undeclared} 2` })).toBeNull();
-});
-
-test("orbs keep their DOM node and animate to the new cell when the view switches", () => {
+test("every orb carries both slot targets: status by default, mode under the mode view", () => {
   render(<LiveHiveWall snapshot={snapshot([student("s1", { status: "active", mode: "probing" })])} />);
   const orb = beeOf("s1");
-  const statusTransform = orb.style.transform;
+  const status = orb.style.getPropertyValue("--slot-status");
+  const mode = orb.style.getPropertyValue("--slot-mode");
+  expect(status).toBeTruthy();
+  expect(mode).toBeTruthy();
+  expect(status).not.toBe(mode);
+  expect(orb.style.transform).toBe("var(--slot-status)");
   expect(orb.dataset.cell).toBe("active");
+  expect(orb.dataset.mode).toBe("probing");
 
-  toggle("mode");
-
-  const moved = beeOf("s1");
-  expect(moved).toBe(orb);
-  expect(moved.dataset.cell).toBe("probing");
-  expect(moved.style.transform).not.toBe(statusTransform);
+  const stage = document.querySelector("[data-wall-stage]");
+  expect(stage?.getAttribute("data-wall-view")).toBe("dual");
+  expect(document.querySelector('[data-wall-dial="status"]')).toBeTruthy();
+  expect(document.querySelector('[data-wall-dial="mode"]')).toBeTruthy();
 });
 
 test("orbs retarget when the snapshot changes their status or mode, keeping DOM identity", () => {
@@ -141,6 +125,8 @@ test("orbs retarget when the snapshot changes their status or mode, keeping DOM 
   );
   const orb = beeOf("s1");
   expect(orb.dataset.cell).toBe("silent");
+  const beforeStatus = orb.style.getPropertyValue("--slot-status");
+  const beforeMode = orb.style.getPropertyValue("--slot-mode");
 
   rerender(
     <LiveHiveWall
@@ -161,13 +147,11 @@ test("orbs retarget when the snapshot changes their status or mode, keeping DOM 
   expect(orb.dataset.mode).toBe("summarizing");
   expect(orb.dataset.tone).toBe("confused");
   expect(orb.dataset.flagged).toBe("true");
-
-  toggle("mode");
-  expect(beeOf("s1")).toBe(orb);
-  expect(orb.dataset.cell).toBe("summarizing");
+  expect(orb.style.getPropertyValue("--slot-status")).not.toBe(beforeStatus);
+  expect(orb.style.getPropertyValue("--slot-mode")).not.toBe(beforeMode);
 });
 
-test("a proposed conclusion owns a cell of its own unless the student already concluded", () => {
+test("a proposed conclusion owns a status cell of its own unless the student already concluded", () => {
   render(
     <LiveHiveWall
       snapshot={snapshot([
@@ -202,22 +186,23 @@ test("orb skin carries the student's tone and liveness", () => {
   expect(beeOf("f").dataset.tone).toBe("dismissive");
 });
 
-test("guests join the hive, and an empty class renders every count as zero in both views", () => {
+test("guests join both dials, and an empty class renders every count as zero", () => {
   const { rerender } = render(
-    <LiveHiveWall snapshot={snapshot([student("g1", { kind: "guest", status: "active" })])} />,
+    <LiveHiveWall snapshot={snapshot([student("g1", { kind: "guest", status: "active", mode: "probing" })])} />,
   );
   expect(beeOf("g1").dataset.cell).toBe("active");
+  expect(beeOf("g1").dataset.mode).toBe("probing");
 
   rerender(<LiveHiveWall snapshot={snapshot([])} />);
   expect(item(zh.live_stat_total, 0)).toBeTruthy();
+  const statusList = summaryItem(zh.live_wall_status_heading);
+  const modeList = summaryItem(zh.live_wall_mode_heading);
   for (const key of STATUS_KEYS) {
-    expect(item(zh[`live_status_${key}`], 0)).toBeTruthy();
+    expectCount(statusList, zh[`live_status_${key}`], 0);
   }
-  expect(document.querySelectorAll("[data-wall-bee]").length).toBe(0);
-
-  toggle("mode");
   for (const key of MODE_KEYS) {
-    expect(item(zh[`live_mode_${key}`], 0)).toBeTruthy();
+    expectCount(modeList, zh[`live_mode_${key}`], 0);
   }
   expect(item(zh.live_wall_undeclared, 0)).toBeTruthy();
+  expect(document.querySelectorAll("[data-wall-bee]").length).toBe(0);
 });
