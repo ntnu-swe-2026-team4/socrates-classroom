@@ -83,13 +83,15 @@ test("live board follows a student from silent to active to flagged to concluded
   const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
 
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
-  await expect(teacher.page.getByRole("region", { name: uiText("live_hive_title") })).toBeVisible();
+  await expect(teacher.page.getByRole("region", { name: uiText("live_wall_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
 
   const hiveCell = (label: string, n: number) =>
     teacher.page.getByRole("listitem", { name: `${label} ${n}`, exact: true });
   const wallItem = (label: string, n: number) =>
     teacher.page.getByRole("listitem", { name: `${label} ${n}`, exact: true });
+  const viewTab = (key: "status" | "mode") =>
+    teacher.page.getByRole("tab", { name: uiText(key === "mode" ? "live_wall_view_mode" : "live_wall_view_status") });
 
   const student = await openStudentJoinedSession(
     browser,
@@ -108,7 +110,11 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row.getByText(uiText("live_tone_none"))).toHaveCount(1);
   await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
   await expect(teacher.page.getByRole("heading", { name: uiText("live_wall_title") })).toBeVisible();
+  await viewTab("mode").click();
   await expect(wallItem(uiText("live_wall_undeclared"), 1)).toBeVisible();
+  await expect(wallItem(uiText("live_mode_probing"), 0)).toBeVisible();
+  await viewTab("status").click();
+  await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
