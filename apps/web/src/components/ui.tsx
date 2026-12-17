@@ -147,35 +147,23 @@ export function Checkbox({
   );
 }
 
-const SEGMENT_SKIN = {
-  ink: {
-    bar: "border-line-strong bg-card",
-    on: "bg-ink font-semibold text-paper",
-    off: "text-ink-soft hover:text-ink",
-  },
-  brass: {
-    bar: "border-wall-brass-dim bg-wall-void",
-    on: "bg-wall-brass font-semibold text-wall-void",
-    off: "text-wall-mute hover:text-wall-ink",
-  },
-} as const;
-
 export function Segmented<T extends string>({
   value,
   onChange,
   items,
   label,
-  variant = "ink",
 }: {
   value: T;
   onChange: (value: T) => void;
   items: { value: T; label: string }[];
   label: string;
-  variant?: keyof typeof SEGMENT_SKIN;
 }) {
-  const skin = SEGMENT_SKIN[variant];
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex gap-0.5 rounded-lg border p-0.5", skin.bar)}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className="inline-flex gap-0.5 rounded-lg border border-line-strong bg-card p-0.5"
+    >
       {items.map((item) => (
         <button
           key={item.value}
@@ -184,8 +172,8 @@ export function Segmented<T extends string>({
           aria-selected={value === item.value}
           onClick={() => onChange(item.value)}
           className={cn(
-            "cursor-pointer whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
-            value === item.value ? skin.on : skin.off,
+            "cursor-pointer whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] transition-colors",
+            value === item.value ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
           )}
         >
           {item.label}
