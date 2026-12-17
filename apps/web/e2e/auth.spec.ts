@@ -39,7 +39,7 @@ test("register requires name, consent, and a password of at least 8 characters",
 });
 
 test("registered but unverified account hits the verification gate on protected pages (#453)", async ({ browser }) => {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("驗證生");
@@ -54,6 +54,25 @@ test("registered but unverified account hits the verification gate on protected 
   await expect(page.getByRole("button", { name: uiText("verify_gate_resend") })).toBeEnabled();
   await goto(page, "/classrooms");
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible();
+  const gateCard = page.getByRole("heading", { name: uiText("verify_gate_title") }).locator("xpath=..");
+  const gateBlock = gateCard.locator("xpath=..");
+  const viewportWidth = page.viewportSize()?.width ?? 1280;
+  await expect
+    .poll(async () => {
+      const box = await gateCard.boundingBox();
+      if (!box) return Number.POSITIVE_INFINITY;
+      return Math.abs(box.x + box.width / 2 - viewportWidth / 2);
+    })
+    .toBeLessThanOrEqual(8);
+  await expect.poll(async () => (await gateBlock.boundingBox())?.width ?? 0).toBe(viewportWidth);
+  await expect.poll(async () => (await gateCard.boundingBox())?.width ?? 0).toBe(384);
+  await expect
+    .poll(async () =>
+      page
+        .getByRole("heading", { name: uiText("verify_gate_title") })
+        .evaluate((element) => getComputedStyle(element).fontFamily),
+    )
+    .toContain("Songti");
   await context.close();
 });
 

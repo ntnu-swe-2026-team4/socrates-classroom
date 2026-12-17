@@ -27,7 +27,7 @@ export const AUTH_INPUT = cn(
 export function AuthPage({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-comic-ground px-4 py-10 font-sans text-comic-ink [color-scheme:light] sm:px-8">
+    <div className="mx-auto flex min-h-dvh w-full flex-col items-center justify-center gap-5 bg-comic-ground px-4 py-10 font-sans text-comic-ink [color-scheme:light] sm:px-8">
       <div className={cn(AUTH_BOX, "flex h-10 w-full max-w-sm items-center bg-comic-paper")}>
         <span
           aria-hidden
