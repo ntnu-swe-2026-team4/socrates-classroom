@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DialogueView } from "@/components/DialogueView";
+import { DialogueView, type DialogueIntro } from "@/components/DialogueView";
 import { setLocale } from "@/i18n";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ServerMessage } from "@socrates/contract";
@@ -71,6 +71,7 @@ vi.mock("@/hooks/useVoiceInput", () => ({
 vi.mock("@/components/SocratesCompanion", () => ({ SocratesWindow: () => null }));
 
 const STATEMENT = "What makes a punishment just?";
+const TOPIC: DialogueIntro = { kind: "topic", statement: STATEMENT };
 const PROMPTS = ["Should punishment ever be cruel?", "Who decides what is just?", "Is revenge justice?"] as const;
 
 let greeted = false;
@@ -117,7 +118,7 @@ function assistantEntry(id: number, text: string): EntryRecord {
   return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind: "pi.assistant", model: [message] };
 }
 
-function mountView(props: { statement?: string; prompts?: string[] }) {
+function mountView(props: { intro?: DialogueIntro; prompts?: string[] }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -151,11 +152,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test("#771: the topic statement stays in the transcript after the conversation starts", () => {
-  const { container } = mountView({ statement: STATEMENT, prompts: [...PROMPTS] });
+  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
   emit(viewFrame([userEntry(1, "Is retribution ever fair?"), assistantEntry(2, "Probe the purpose first.")]));
 
   const transcript = transcriptOf(container);
   expect(transcript).toContain(STATEMENT);
+  expect(must(document.querySelector("[data-intro-statement]"), "quoted statement").textContent).toBe(STATEMENT);
   expect(transcript).toContain("Is retribution ever fair?");
   expect(transcript).toContain("Probe the purpose first.");
   expect(screen.queryByText(PROMPTS[0])).toBeNull();
@@ -164,7 +166,7 @@ test("#771: the topic statement stays in the transcript after the conversation s
 });
 
 test("the empty state still opens with the statement and the prompt suggestions", () => {
-  const { container } = mountView({ statement: STATEMENT, prompts: [...PROMPTS] });
+  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
   emit(viewFrame([]));
 
   const statementNode = must(screen.getByText(STATEMENT), "statement bubble");
@@ -178,7 +180,7 @@ test("the empty state still opens with the statement and the prompt suggestions"
 });
 
 test("the statement precedes the load-earlier control and the windowed entries", () => {
-  const { container } = mountView({ statement: STATEMENT });
+  const { container } = mountView({ intro: TOPIC });
   emit(viewFrame([assistantEntry(5, "A later reply.")], 4));
 
   const statementNode = must(screen.getByText(STATEMENT), "statement bubble");
@@ -198,7 +200,7 @@ test("a dialogue without a statement renders no opening bubble", () => {
 });
 
 test("submitting the first prompt keeps the statement and collapses the rest", async () => {
-  const { container } = mountView({ statement: STATEMENT, prompts: [...PROMPTS] });
+  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
   emit(viewFrame([]));
   fireEvent.click(screen.getByRole("button", { name: PROMPTS[0] }));
 
