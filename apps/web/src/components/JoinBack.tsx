@@ -13,6 +13,7 @@ export function JoinBackButton() {
   return (
     <Button
       variant="outline"
+      disabled={me.isPending}
       onClick={() => {
         if (signedIn) {
           void navigate({ to: "/classrooms" });

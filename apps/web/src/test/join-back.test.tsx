@@ -22,9 +22,15 @@ const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true 
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-function mount(initialEntries: string[], responses: Record<string, Response>, client?: QueryClient) {
+function mount(
+  initialEntries: string[],
+  responses: Record<string, Response>,
+  client?: QueryClient,
+  hang?: (pathname: string) => boolean,
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const { pathname } = input instanceof Request ? new URL(input.url) : new URL(String(input), "http://localhost");
+    if (hang?.(pathname)) return new Promise<Response>(() => {});
     return responses[pathname] ?? json({ code: "not_found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -60,6 +66,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
+async function clickBackAfterSessionSettles() {
+  const back = await screen.findByRole("button", { name: "Back" });
+  await waitFor(() => expect(back.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(back);
+}
+
 test("an invalid join code shows the error title instead of the teaser, and Back falls back to the landing page", async () => {
   const { router } = mount(["/join/badcode"], {
     "/api/me": json(null),
@@ -70,7 +82,7 @@ test("an invalid join code shows the error title instead of the teaser, and Back
   expect(await screen.findByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
   expect(screen.getByText("Invalid or expired join code")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -82,15 +94,29 @@ test("an anonymous visitor who navigated within the app goes Back to where they 
   });
 
   await screen.findByRole("heading", { level: 1, name: "Unable to join" });
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/join/othercode"));
+});
+
+test("Back is disabled while the session lookup is pending so a signed-in user is not sent to the wrong destination", async () => {
+  const { router } = mount(
+    ["/join/badcode"],
+    { "/api/join/badcode": json({ code: "not_found" }, 404) },
+    undefined,
+    (pathname) => pathname === "/api/me",
+  );
+
+  const back = await screen.findByRole("button", { name: "Back" });
+  expect(back.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(back);
+  expect(router.state.location.pathname).toBe("/join/badcode");
 });
 
 test("a signed-in user with an invalid join code goes Back to /classrooms where the code input lives", async () => {
   const { router } = mount(["/join/badcode"], { "/api/classrooms": json([]) }, signedInClient());
 
   await screen.findByRole("heading", { level: 1, name: "Unable to join" });
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms"));
 });
 
@@ -112,7 +138,7 @@ test("an invalid activity invite link shows the error title and Back falls back 
 
   expect(await screen.findByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
   expect(screen.getByText("This activity invite link is invalid or no longer active.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -131,7 +157,7 @@ test("an ended activity invite keeps the classroom name as the title and still o
 
   expect(await screen.findByRole("heading", { level: 1, name: "Ethics 101" })).toBeTruthy();
   expect(screen.getByText("This activity has ended")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -147,7 +173,7 @@ test("a malformed classroom invitation token shows the error title and Back with
     ),
   ).toBe(true);
 
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -161,7 +187,7 @@ test("an unknown classroom invitation token shows the error title and Back falls
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toBe("This activity invite link is invalid or no longer active.");
   expect(screen.getByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -181,6 +207,6 @@ test("an ended classroom invitation now offers Back like the other join pages", 
   });
 
   expect(await screen.findByText("This activity has ended")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await clickBackAfterSessionSettles();
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
