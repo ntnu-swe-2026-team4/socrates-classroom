@@ -91,6 +91,19 @@ test("AI generation returns the seeded default topic when the direction names it
   await closeSession(teacher);
 });
 
+test("trilingual AI-homework system topic seeded by migration appears in the topic picker (#629)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("system-topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const systemTopic = teacher.page.getByRole("button", { name: "作業與考試的 AI 使用" });
+  await expect(systemTopic).toBeVisible({ timeout: 15_000 });
+  await expect(systemTopic).toContainText("當今業界已逐漸整合 AI 共同協作");
+  await closeSession(teacher);
+});
+
 test("teacher starts a live activity from a picked topic and enters the live board", async ({
   browser,
   request,
