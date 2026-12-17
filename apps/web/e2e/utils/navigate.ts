@@ -1,6 +1,12 @@
 import type { Page } from "@playwright/test";
 
-const SUPERSEDED = ["NS_BINDING_ABORTED", "is interrupted by another navigation", "Frame load interrupted"];
+const SUPERSEDED = [
+  "NS_BINDING_ABORTED",
+  "NS_ERROR_FAILURE",
+  "<unknown error>",
+  "is interrupted by another navigation",
+  "Frame load interrupted",
+];
 const MAX_ATTEMPTS = 3;
 const FIRST_RETRY_SPACING_MS = 250;
 const MAX_RETRY_SPACING_MS = 1000;
