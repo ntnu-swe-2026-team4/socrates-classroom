@@ -238,8 +238,10 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
   await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toBeVisible();
 
   await sendAndAwaitReply(student.page, "我會拉桿，因為五條命多於一條命。");
-  await expect(quote).toHaveCount(0);
-  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeHidden();
+  await expect(quote).toHaveCount(1);
+  await expect(quote).toBeVisible();
+  await expect(quote).toHaveText(statement);
+  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
 
   await closeSessions([student]);
 });
