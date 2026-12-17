@@ -25,21 +25,19 @@ function duplicateNames(drafts: AxisDraft[]): boolean {
   return new Set(names).size !== names.length;
 }
 
-export function axesValid(drafts: AxisDraft[], optional = false): boolean {
-  return (optional || drafts.length > 0) && TopicAxesInputSchema.safeParse(axesOf(drafts)).success;
+export function axesValid(drafts: AxisDraft[]): boolean {
+  return drafts.length > 0 && TopicAxesInputSchema.safeParse(axesOf(drafts)).success;
 }
 
 export function AxesEditor({
   axes,
   onChange,
   disabled = false,
-  optional = false,
   label,
 }: {
   axes: AxisDraft[];
   onChange: (axes: AxisDraft[]) => void;
   disabled?: boolean;
-  optional?: boolean;
   label?: string;
 }) {
   const t = useT();
@@ -47,9 +45,7 @@ export function AxesEditor({
     onChange(axes.map((axis, i) => (i === index ? { ...axis, [key]: value } : axis)));
   return (
     <fieldset className="flex flex-col gap-2 border-t border-line pt-4">
-      <legend className="text-[13px] font-medium text-ink">
-        {label ?? t(optional ? "setup_axes_label_optional" : "setup_axes_label")}
-      </legend>
+      <legend className="text-[13px] font-medium text-ink">{label ?? t("setup_axes_label")}</legend>
       <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("setup_axes_hint")}</p>
       {axes.map((axis, index) => (
         <div key={axis.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
@@ -78,17 +74,15 @@ export function AxesEditor({
               );
             })}
           </div>
-          {axes.length > (optional ? 0 : 1) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              aria-label={`${t("setup_axis_remove")} ${index + 1}`}
-              onClick={() => onChange(axes.filter((_, i) => i !== index))}
-            >
-              {t("setup_axis_remove")}
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            aria-label={`${t("setup_axis_remove")} ${index + 1}`}
+            onClick={() => onChange(axes.filter((_, i) => i !== index))}
+          >
+            {t("setup_axis_remove")}
+          </Button>
         </div>
       ))}
       {duplicateNames(axes) && (

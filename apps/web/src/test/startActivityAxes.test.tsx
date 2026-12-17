@@ -21,6 +21,7 @@ const copyTopic = vi.fn();
 const startActivity = vi.fn();
 const config = vi.fn();
 const createClassroomTopic = vi.fn();
+const generateTopics = vi.fn();
 
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
@@ -34,6 +35,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
     topics: {
       list: (...args: unknown[]) => listTopics(...args),
       copy: (...args: unknown[]) => copyTopic(...args),
+      generate: (...args: unknown[]) => generateTopics(...args),
     },
   },
 }));
@@ -88,6 +90,7 @@ beforeEach(() => {
   listClassroomTopics.mockReset().mockResolvedValue([withAxes, legacy]);
   listTopics.mockResolvedValue([]);
   createClassroomTopic.mockReset();
+  generateTopics.mockReset();
   copyTopic.mockReset();
   startActivity.mockReset();
 });
@@ -200,6 +203,22 @@ describe("StartActivity: the picked topic's axes", () => {
     fireEvent.click(screen.getByRole("button", { name: /Topic with axes/ }));
     expect(await screen.findByRole("textbox", { name: "Right end 1" })).toHaveProperty("value", "Results");
   });
+
+  it("lets the teacher remove the last axis and add one back while start stays gated on valid axes", async () => {
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove this axis 1" }));
+    expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Add an axis" }));
+    expect(screen.getByRole("textbox", { name: "What this axis asks 1" })).toBeTruthy();
+    expect(start).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: "Q" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "L" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "R" } });
+    await waitFor(() => expect(start).toHaveProperty("disabled", false));
+  });
 });
 
 describe("StartActivity when the model sets the axes (report.axes = ai)", () => {
@@ -280,36 +299,68 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
   });
 });
 
-it("saves the selected source language and original axes with a custom classroom topic", async () => {
-  config.mockResolvedValue({ reportAxes: "both" });
-  createClassroomTopic.mockResolvedValue(withAxes);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <AddTopic classroomId="c1" />
-    </QueryClientProvider>,
-  );
-  fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Equidad" } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Statement under discussion" }), {
-    target: { value: "¿Qué es justo?" },
+describe("AddTopic: value axes are configured only when starting an activity", () => {
+  it("adds a custom classroom topic without axes and never fetches the axes policy", async () => {
+    createClassroomTopic.mockResolvedValue(withAxes);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AddTopic classroomId="c1" />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Value axes language" })).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Equidad" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Statement under discussion" }), {
+      target: { value: "¿Qué es justo?" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Topic language" }), { target: { value: "es" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
+    await waitFor(() =>
+      expect(createClassroomTopic).toHaveBeenCalledWith({
+        id: "c1",
+        title: "Equidad",
+        statement: "¿Qué es justo?",
+        prompts: [],
+        sourceLang: "es",
+      }),
+    );
+    expect(config).not.toHaveBeenCalled();
   });
-  fireEvent.change(screen.getByRole("combobox", { name: "Topic language" }), { target: { value: "es" } });
-  fireEvent.click(await screen.findByRole("button", { name: "Add an axis" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "What this axis asks 1" }), { target: { value: " Justicia " } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Left end 1" }), { target: { value: "Reglas" } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Right end 1" }), { target: { value: "Resultados" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
-  await waitFor(() =>
-    expect(createClassroomTopic).toHaveBeenCalledWith({
-      id: "c1",
-      title: "Equidad",
-      statement: "¿Qué es justo?",
-      prompts: [],
-      sourceLang: "es",
-      axesLang: "es",
-      axes: [{ name: "Justicia", left: "Reglas", right: "Resultados" }],
-    }),
-  );
+
+  it("adds an AI candidate as-is, with no axes editor", async () => {
+    generateTopics.mockResolvedValue([
+      {
+        id: "gen_1",
+        title: "Generated topic",
+        statement: "A generated dilemma",
+        prompts: ["Why?"],
+        axes: [],
+        sourceLang: "zh",
+      },
+    ]);
+    createClassroomTopic.mockResolvedValue({ ...withAxes, title: "Generated topic" });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AddTopic classroomId="c1" />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "AI generate" }));
+    fireEvent.change(await screen.findByPlaceholderText("Topic direction"), { target: { value: "justice" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Generated topic/ }));
+    expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
+    await waitFor(() =>
+      expect(createClassroomTopic).toHaveBeenCalledWith({
+        id: "c1",
+        title: "Generated topic",
+        statement: "A generated dilemma",
+        prompts: ["Why?"],
+        sourceLang: "zh",
+      }),
+    );
+  });
 });
 
 it("confirms a successful add to the topic set and clears the confirmation on the next edit", async () => {
