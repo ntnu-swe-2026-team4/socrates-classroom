@@ -1,7 +1,7 @@
-import { DevAccountsSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
+import { DevAccountsSchema, PreferencesSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { joinByCode } from "./api";
-import { goto } from "./navigate";
+import { goto, sleep } from "./navigate";
 import { BASE_URL, E2E_SEED_TOKEN } from "./env";
 
 type FixtureRole = DevAccount["fixtureRole"];
@@ -50,6 +50,52 @@ export function fixtureClassroomOf(account: DevAccount): DevAccountClassroom {
   return classroom;
 }
 
+export interface StatusedResponse {
+  status(): number;
+  headers(): Record<string, string>;
+}
+
+const MAX_PREFERENCE_PATCH_ATTEMPTS = 3;
+const FIRST_PREFERENCE_RETRY_SPACING_MS = 250;
+const MAX_PREFERENCE_RETRY_SPACING_MS = 1000;
+
+export function preferenceRetryDelayMs(attempt: number, retryAfterSeconds: number | null): number {
+  const spacing = Math.min(FIRST_PREFERENCE_RETRY_SPACING_MS * 2 ** (attempt - 1), MAX_PREFERENCE_RETRY_SPACING_MS);
+  if (retryAfterSeconds === null || !Number.isFinite(retryAfterSeconds) || retryAfterSeconds <= 0) return spacing;
+  return Math.max(spacing, retryAfterSeconds * 1000);
+}
+
+function retryAfterSecondsOf(response: StatusedResponse): number | null {
+  const header = Number.parseFloat(response.headers()["retry-after"] ?? "");
+  return Number.isNaN(header) ? null : header;
+}
+
+export async function patchWith429Retry(
+  patch: () => Promise<StatusedResponse>,
+  failLabel: string,
+): Promise<StatusedResponse> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await patch();
+    if (response.status() !== 429) return response;
+    if (attempt >= MAX_PREFERENCE_PATCH_ATTEMPTS) {
+      throw new Error(`${failLabel} still 429 after ${MAX_PREFERENCE_PATCH_ATTEMPTS} attempts`);
+    }
+    await sleep(preferenceRetryDelayMs(attempt, retryAfterSecondsOf(response)));
+  }
+}
+
+async function storedPreferences(request: APIRequestContext): Promise<Record<string, unknown> | null> {
+  const stored = await request.get("/api/me/preferences");
+  if (stored.status() === 404) return {};
+  if (stored.status() !== 200) return null;
+  const parsed = PreferencesSchema.safeParse(await stored.json());
+  return parsed.success ? parsed.data : null;
+}
+
+function preferenceMatchesStored(stored: Record<string, unknown>, patch: Record<string, unknown>): boolean {
+  return Object.keys(patch).every((key) => JSON.stringify(stored[key]) === JSON.stringify(patch[key]));
+}
+
 export async function loginAsFixture(request: APIRequestContext, email: string): Promise<void> {
   const response = await request.post("/api/dev/login", { data: { email } });
   expect(response.status(), `POST /api/dev/login ${email}`).toBe(200);
@@ -94,9 +140,14 @@ export async function openSessionFor(
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
   if (options.preferences) preferencePatches.unshift(options.preferences);
+  const stored = await storedPreferences(context.request);
   for (const patch of preferencePatches) {
     if (options.tour === true && "tourSeen" in patch) continue;
-    const aligned = await context.request.patch("/api/me/preferences", { data: patch });
+    if (stored !== null && preferenceMatchesStored(stored, patch)) continue;
+    const aligned = await patchWith429Retry(
+      () => context.request.patch("/api/me/preferences", { data: patch }),
+      `PATCH /api/me/preferences ${JSON.stringify(patch)}`,
+    );
     expect([200, 201, 404], `PATCH /api/me/preferences ${JSON.stringify(patch)}`).toContain(aligned.status());
   }
   const page = await context.newPage();
