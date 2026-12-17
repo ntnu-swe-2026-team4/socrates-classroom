@@ -683,7 +683,7 @@
   "live_unavailable": "このアクティビティの名簿は閲覧できません。",
   "live_updated": "{time} に更新",
   "live_view_report": "レポートを見る",
-  "live_wall_hint": "各学生は所属する巣穴に置かれた精霊の光球です。視点を切り替えて、リアルタイムの状態またはソクラテス式モードを確認します。",
+  "live_wall_hint": "各学生は一人の墨の点で、二つの蜂の巣に同時に配置されます。左はクラスの状態、右はソクラテス式モードを表します。",
   "live_wall_mode_heading": "ソクラテス式モード",
   "live_wall_status_heading": "クラスの状態",
   "live_wall_title": "クラスの蜂の巣の壁",

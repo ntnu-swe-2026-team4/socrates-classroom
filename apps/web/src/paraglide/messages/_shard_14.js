@@ -163,9 +163,9 @@ export { live_view_report as "live_view_report" };
 /**
 * | output |
 * | --- |
-* | "Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode." |
+* | "Every student is an ink dot resting on two honeycombs at once: class status on the left, Socratic mode on the right." |
 **/
-const live_wall_hint = /** @type {__ParaglideOptionalMessage<Live_Wall_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_hint", () => /** @type {LocalizedString} */ (`每位學生是一顆精華光球，落在所屬蜂格；切換視角，看即時狀態或蘇格拉底模式。`), () => /** @type {LocalizedString} */ (`Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode.`), () => /** @type {LocalizedString} */ (`Cada estudiante es un orbe de esencia en su celda; cambia la vista para leer su estado o su modo socrático.`), () => /** @type {LocalizedString} */ (`各学生は所属する巣穴に置かれた精霊の光球です。視点を切り替えて、リアルタイムの状態またはソクラテス式モードを確認します。`)));
+const live_wall_hint = /** @type {__ParaglideOptionalMessage<Live_Wall_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_wall_hint", () => /** @type {LocalizedString} */ (`每位學生是一顆墨點，同時落在兩幅蜂巢：左幅看班級狀態，右幅看蘇格拉底模式。`), () => /** @type {LocalizedString} */ (`Every student is an ink dot resting on two honeycombs at once: class status on the left, Socratic mode on the right.`), () => /** @type {LocalizedString} */ (`Cada estudiante es un punto de tinta sobre dos colmenas a la vez: estado de la clase a la izquierda, modo socrático a la derecha.`), () => /** @type {LocalizedString} */ (`各学生は一人の墨の点で、二つの蜂の巣に同時に配置されます。左はクラスの状態、右はソクラテス式モードを表します。`)));
 export { live_wall_hint as "live_wall_hint" };
 
 /** @typedef {{}} Live_Wall_Mode_HeadingInputs */

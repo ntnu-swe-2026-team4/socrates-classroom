@@ -79,7 +79,7 @@ export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs
 /**
 * | output |
 * | --- |
-* | "Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode." |
+* | "Every student is an ink dot resting on two honeycombs at once: class status on the left, Socratic mode on the right." |
 *
 */
 export const live_wall_hint: __ParaglideOptionalMessage<Live_Wall_HintInputs>;
