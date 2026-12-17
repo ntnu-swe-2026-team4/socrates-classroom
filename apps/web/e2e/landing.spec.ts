@@ -177,6 +177,8 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   const ctaStart = page.locator("button[data-landing='cta-start']");
   const ctaCode = page.locator("input[data-landing='cta-code']");
   const ctaGo = page.locator("button[data-landing='cta-go']");
+  const ctaTerms = page.getByRole("link", { name: uiText("legal_terms_link") });
+  const ctaPrivacy = page.getByRole("link", { name: uiText("legal_privacy_link") });
 
   for (let stops = 0; stops < 100; stops++) {
     if (await ctaTry.evaluate((el) => el === document.activeElement)) break;
@@ -192,6 +194,10 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   await ctaCode.fill("demo-phil");
   await page.keyboard.press("Tab");
   await expectVisibleFocus(page, ctaGo);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaTerms);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaPrivacy);
 });
 
 test("every locale keeps the guest trial copy on the landing end panel", async ({ page }) => {
