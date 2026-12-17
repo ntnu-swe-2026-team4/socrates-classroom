@@ -5,7 +5,7 @@ import { activityTopicText, participantIsGuest, teacherOfActivity } from "@socra
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
 import { RoutingLedger } from "@socrates/gateway/routing-ledger";
-import { SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
+import { SECURITY_HEADERS, SOCRATES_WS_PROTOCOL, requestedProtocols } from "@socrates/contract";
 import { routeAgentRequest } from "agents";
 import { principalConnectHook, principalStripHook } from "./edge-auth";
 import { createApp } from "./app";
@@ -14,6 +14,15 @@ import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
 
 const apiApp = createApp();
+
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  if (response.webSocket) {
+    return new Response(null, { status: response.status, headers, webSocket: response.webSocket });
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -39,18 +48,18 @@ export default {
         onBeforeConnect: principalConnectHook(env),
         onBeforeRequest: principalStripHook(),
       });
-      if (response === null) return new Response("Not found", { status: 404 });
+      if (response === null) return withSecurityHeaders(new Response("Not found", { status: 404 }));
       if (response.status === 101 && response.webSocket && requestedProtocols(request).has(SOCRATES_WS_PROTOCOL)) {
         return new Response(null, {
           status: 101,
           webSocket: response.webSocket,
-          headers: { "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL },
+          headers: { "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL, ...SECURITY_HEADERS },
         });
       }
-      return response;
+      return withSecurityHeaders(response);
     } catch (error) {
       console.error("chat request failed", error);
-      return Response.json({ error: "internal_error" }, { status: 500 });
+      return withSecurityHeaders(Response.json({ error: "internal_error" }, { status: 500 }));
     }
   },
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {

@@ -53,6 +53,35 @@ test("language switch updates html lang, document title, and story copy in every
   }
 });
 
+test("landing exposes the terms and privacy links before the guest trial", async ({ page }) => {
+  await goto(page, "/");
+  await expect(page.getByRole("link", { name: uiText("legal_terms_link") })).toBeVisible();
+  await expect(page.getByRole("link", { name: uiText("legal_privacy_link") })).toBeVisible();
+});
+
+test("public terms and privacy pages open without an account and cross-link each other", async ({ page }) => {
+  await goto(page, "/terms");
+  await expect(page.getByRole("heading", { level: 1, name: uiText("legal_terms_link") })).toBeVisible();
+  const privacyLink = page.getByRole("link", { name: uiText("legal_privacy_link") });
+  await expect(privacyLink).toBeVisible();
+  await privacyLink.click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1, name: uiText("legal_privacy_link") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiText("privacy_delete_title") })).toBeAttached();
+  await expect(page.getByText(uiText("legal_effective", { date: "2026-12-14" }))).toBeVisible();
+});
+
+test("legal pages switch between all three locales in place", async ({ page }) => {
+  await goto(page, "/privacy");
+  for (const lang of LANGS) {
+    await page.getByRole("button", { name: lang.label }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
+    await expect(
+      page.getByRole("heading", { level: 1, name: uiTextIn(lang.code, "legal_privacy_link") }),
+    ).toBeVisible();
+  }
+});
+
 test("landing has zero horizontal overflow at 390px (#809)", async ({ page }) => {
   await goto(page, "/");
   await assertNoHorizontalOverflow(page, 390);
@@ -148,6 +177,8 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   const ctaStart = page.locator("button[data-landing='cta-start']");
   const ctaCode = page.locator("input[data-landing='cta-code']");
   const ctaGo = page.locator("button[data-landing='cta-go']");
+  const ctaTerms = page.getByRole("link", { name: uiText("legal_terms_link") });
+  const ctaPrivacy = page.getByRole("link", { name: uiText("legal_privacy_link") });
 
   for (let stops = 0; stops < 100; stops++) {
     if (await ctaTry.evaluate((el) => el === document.activeElement)) break;
@@ -163,6 +194,10 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   await ctaCode.fill("demo-phil");
   await page.keyboard.press("Tab");
   await expectVisibleFocus(page, ctaGo);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaTerms);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaPrivacy);
 });
 
 test("every locale keeps the guest trial copy on the landing end panel", async ({ page }) => {

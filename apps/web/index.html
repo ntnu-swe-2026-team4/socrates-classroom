@@ -11,7 +11,7 @@
       var __prefsTheme;
       var __accountTheme = null;
       try {
-        __prefs = window.__PREFS__;
+        __prefs = JSON.parse(document.getElementById("bootstrap-prefs")?.textContent ?? "");
         __prefsTheme = __prefs?.preferences;
         if (__prefsTheme && "theme" in __prefsTheme) __accountTheme = __prefsTheme.theme;
       } catch {}

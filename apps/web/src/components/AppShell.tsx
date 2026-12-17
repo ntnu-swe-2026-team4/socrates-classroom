@@ -102,7 +102,7 @@ export function ChangelogHost({ userId, tourActive }: { userId: string; tourActi
   );
 }
 
-const BARE_ROUTES = [/^\/$/, /^\/login\/?$/];
+const BARE_ROUTES = [/^\/$/, /^\/login\/?$/, /^\/privacy\/?$/, /^\/terms\/?$/];
 
 const VERIFICATION_EXEMPT = /^\/(verify-email|forgot-password|reset-password)\/?$/;
 

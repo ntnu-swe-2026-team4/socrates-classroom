@@ -21,6 +21,20 @@ test("landing page has no serious or critical axe violations in every locale", a
   }
 });
 
+test("legal pages have no serious or critical axe violations in every locale", async ({ browser }) => {
+  for (const locale of locales) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    for (const path of ["/terms", "/privacy"]) {
+      await goto(page, path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const violations = await reportFor(page);
+      expect(violations, `locale ${locale} ${path}`).toEqual([]);
+    }
+    await context.close();
+  }
+});
+
 test("guest trial dialogue has no serious or critical axe violations in every locale", async ({ browser }) => {
   for (const locale of locales) {
     const context = await browser.newContext({ locale });

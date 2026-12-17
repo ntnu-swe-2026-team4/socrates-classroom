@@ -1,0 +1,1 @@
+- 修正 #865 在 landing CTA 加入的服務條款／隱私權連結缺少可見鍵盤焦點環的問題：LegalLinks 連結預設帶上 comic-paper/comic-ink 雙色 focus-visible 環（對 vermilion 與 paper 底色皆有 ≥3:1 對比），並擴充 landing CTA 焦點環單元測試與 e2e 鍵盤 Tab 測試涵蓋這兩個連結。

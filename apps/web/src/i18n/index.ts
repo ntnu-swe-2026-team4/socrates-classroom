@@ -1112,6 +1112,98 @@ const messages = {
     guest_trial_login: "登入保存紀錄",
     guest_trial_error: "無法啟動訪客試用，請重試。",
     guest_login_alt: "想先體驗看看？",
+    legal_terms_link: "服務條款",
+    legal_privacy_link: "隱私權政策",
+    legal_read_before: "繼續之前，請先閱讀",
+    legal_read_and: "與",
+    legal_read_after: "。",
+    legal_other_docs: "相關文件",
+    legal_effective: "生效日期：{date}",
+    privacy_intro: "本政策說明本服務蒐集、利用與儲存哪些個人資料，以及你的權利與行使方式。",
+    privacy_operator_title: "營運者與聯絡方式",
+    privacy_operator_body: "本服務由 Enji（詰問教室）營運團隊建置與營運，網址為 socrates.g36maid.dev。",
+    privacy_operator_contact: "如對本政策或你的個人資料有任何問題，請來信 {email}，或請任課老師轉達。",
+    privacy_collect_title: "我們蒐集哪些資料",
+    privacy_collect_intro: "依你使用本服務的方式，我們可能處理以下類別的個人資料：",
+    privacy_collect_account:
+      "帳號資料：顯示名稱、email、密碼（僅以單向雜湊保存）、介面語言，以及你自行上傳的頭像圖片。",
+    privacy_collect_sso:
+      "第三方登入（Google／Facebook）：該平台回傳的使用者編號、名稱與 email；登入用的 access token 用完即棄，不會儲存。",
+    privacy_collect_dialogue:
+      "對話紀錄：你與 AI 蘇格拉底的對話內容（含語音轉寫文字）、所屬教室與議題，以及據此產生的報告（論點總結、思辨表現、認真度、立場落點與假名對照）。",
+    privacy_collect_voice:
+      "語音：按住說話的錄音會即時送出語音辨識，轉寫後不保留錄音；朗讀功能會把回覆文字送出合成語音。",
+    privacy_collect_usage: "使用紀錄：模型請求的時間、供應商、模型、token 與費用（不含對話內容），以及違規與偏題標記。",
+    privacy_collect_cookies:
+      "Cookie 與本機儲存：登入 session cookie（約 30 天）、訪客參與 cookie（活動結束後約 24 小時失效）、OAuth state cookie（約 10 分鐘），以及瀏覽器 localStorage 的偏好（語言、深淺色、查詢紀錄等）。",
+    privacy_collect_ip: "IP 位址：僅以短期限流計數用於流量限額與濫用防護。",
+    privacy_purpose_title: "蒐集目的與利用方式",
+    privacy_purpose_service: "提供對話、報告與教室功能：處理你的訊息與語音、產生報告、維持教室運作。",
+    privacy_purpose_security: "帳號與服務安全：登入驗證、寄送驗證信與密碼重設信、流量限額與濫用防護。",
+    privacy_purpose_ops: "服務營運：用量統計與額度警示（寄給老師與管理員）、錯誤排查與品質改善。",
+    privacy_purpose_training:
+      "本服務不會出售你的個人資料，也不會將其用於行銷或廣告；平台對話鏈採用零資料保留（ZDR）的 AI 供應商，不以你的內容訓練模型。",
+    privacy_period_title: "利用期間、地區、對象與方式",
+    privacy_period_body:
+      "帳號資料於帳號存續期間保留；對話紀錄與報告於所屬教室與活動存續期間保留；訪客參與資訊於活動結束後失效。各 cookie 期限如前述。可隨時依下述方式申請刪除。",
+    privacy_region_body:
+      "本服務由 Cloudflare 全球網路提供，個人資料儲存於 Cloudflare 資料中心（D1、R2、Durable Objects）。",
+    privacy_access_intro: "誰看得到你的資料：",
+    privacy_access_teacher:
+      "授課老師：其教室的成員名單、對話紀錄與報告；群體報告以假名呈現，老師的個人報告保留本名與假名對照。",
+    privacy_access_admin: "管理員：為營運、安全與濫用防護所需時。",
+    privacy_access_students: "其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。",
+    privacy_thirdparty_intro: "為提供服務，你的資料會傳給以下第三方：",
+    privacy_tp_cloudflare: "Cloudflare（Workers、D1、R2、Durable Objects）：基礎設施與儲存。",
+    privacy_tp_ai:
+      "AI 服務：平台對話鏈採零資料保留（ZDR）供應商（Cloudflare Workers AI 等），對話內容會傳給它們以產生回覆與報告。",
+    privacy_tp_voice:
+      "語音：語音辨識（Cloudflare Workers AI Whisper）與語音合成（TTS 模型）會收到當次音訊或文字；錄音處理後不留存。",
+    privacy_tp_teacher_keys:
+      "老師自帶 key 的 provider：老師設定 Teacher keys 時，對話內容會依其設定傳給該供應商，其資料保留與訓練政策由老師自行確認（設定頁有相關說明）。",
+    privacy_tp_sso: "Google／Facebook：使用第三方登入時，這些平台依其自身隱私政策處理登入資料。",
+    privacy_tp_email: "系統信件（驗證信、密碼重設信、額度警示）經 Cloudflare Email Service 寄送。",
+    privacy_rights_title: "當事人權利與行使方式",
+    privacy_rights_body:
+      "就本服務保有的你的個人資料，你可行使以下權利：查詢、閱覽、複製、補充或更正、停止蒐集、處理或利用、刪除。",
+    privacy_rights_how:
+      "行使方式：來信 {email}（建議由帳號信箱寄出以便核對身分），或請任課老師協助轉達，我們會於合理期間內回覆。查詢紀錄、介面語言等偏好可直接在介面設定中清除或變更。",
+    privacy_refusal_title: "不提供資料的影響",
+    privacy_refusal_body:
+      "註冊與登入需要名稱與 email，不提供將無法建立或使用帳號；訪客入場僅需一個課堂顯示名稱。頭像、語音輸入等為選用功能，不提供不影響其他功能。拒絕提供對話內容則無法參與對話與產生報告——這是本服務的核心用途。",
+    privacy_delete_title: "資料刪除的申請方式",
+    privacy_delete_body:
+      "刪除帳號與相關個人資料：來信 {email} 申請，我們會於確認身分後在合理期間內刪除（自助刪除功能開發中）。",
+    privacy_delete_classroom: "教室內的對話與報告：請向授課老師提出，或來信申請。",
+    privacy_delete_sso:
+      "Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述申請辦理。",
+    privacy_minors_title: "未成年人使用",
+    privacy_minors_body:
+      "本服務為課堂教學場景設計，建議未成年人在老師與法定代理人知悉下使用。監護人如需查詢或刪除未成年人的資料，請依上述聯絡方式辦理。",
+    privacy_changes_title: "政策的更新",
+    privacy_changes_body:
+      "本政策如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。建議定期查看本頁。",
+    terms_intro:
+      "本條款規範你使用本服務（Enji 詰問教室）的方式。開始使用（包含以訪客身分加入）即表示你已閱讀並同意本條款。",
+    terms_use_title: "允許的使用方式",
+    terms_use_body: "本教室以哲學思辨為目的：與 AI 蘇格拉底對話、練習表達與論證、參與課堂討論，以及檢視自己的報告。",
+    terms_prohibited_title: "禁止的行為",
+    terms_prohibited_1: "用本服務寫作業、寫程式，或把它當成被測試的對象。",
+    terms_prohibited_2: "干擾或破壞服務的正常運作，包括自動化大量請求或嘗試繞過系統限制。",
+    terms_prohibited_3: "送出違法、侵害他人權益、與課堂無關，或假冒他人身分的內容。",
+    terms_prohibited_4: "未經授權存取其他帳號或非屬你的資料。",
+    terms_ai_title: "AI 回覆的性質",
+    terms_ai_body:
+      "蘇格拉底的回覆由 AI 生成，可能有誤、不完整或與事實不符；報告中的摘要、指標與立場判讀同為自動產生，僅供課堂討論與自我檢視參考，不是成績。",
+    terms_ai_verify: "重要判斷請與任課老師或原始資料核對。",
+    terms_suspension_title: "帳號停用",
+    terms_suspension_body:
+      "違反本條款時（尤其是干擾服務或濫用行為），管理員可停用帳號或移除訪客的參與資格。停用後會立即登出且無法再登入；其資料會保留，帳號可依申請恢復。",
+    terms_changes_title: "條款的變更",
+    terms_changes_body:
+      "本條款如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。變更後你繼續使用本服務，即視為同意修改後的條款；不同意時請停止使用，並可依隱私權政策申請刪除資料。",
+    terms_contact_title: "聯絡方式",
+    terms_contact_body: "對本條款或服務有任何問題，請來信 {email}，或請任課老師轉達。",
   },
   en: {
     api_err_account_disabled: "This account is disabled. Contact an administrator.",
@@ -2251,6 +2343,114 @@ const messages = {
     guest_trial_login: "Sign in to save",
     guest_trial_error: "Could not start a guest session. Please try again.",
     guest_login_alt: "Want to try first?",
+    legal_terms_link: "Terms of Service",
+    legal_privacy_link: "Privacy Policy",
+    legal_read_before: "Read the ",
+    legal_read_and: " and the ",
+    legal_read_after: " before continuing.",
+    legal_other_docs: "Related documents",
+    legal_effective: "Effective date: {date}",
+    privacy_intro:
+      "This policy describes what personal data this service collects, how it is used and stored, and your rights.",
+    privacy_operator_title: "Operator and contact",
+    privacy_operator_body:
+      "This service is built and operated by the Enji (Socratic Dialogue Classroom) operations team at socrates.g36maid.dev.",
+    privacy_operator_contact:
+      "For any question about this policy or your personal data, email {email}, or reach out through your teacher.",
+    privacy_collect_title: "What data we collect",
+    privacy_collect_intro:
+      "Depending on how you use the service, we may process the following categories of personal data:",
+    privacy_collect_account:
+      "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload.",
+    privacy_collect_sso:
+      "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and never stored.",
+    privacy_collect_dialogue:
+      "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated from it (argument summaries, critical-thinking indicators, engagement, stance positions and pseudonym mapping).",
+    privacy_collect_voice:
+      "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for speech synthesis.",
+    privacy_collect_usage:
+      "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags.",
+    privacy_collect_cookies:
+      "Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about 10 minutes), and browser localStorage preferences (language, theme, term lookup history, etc.).",
+    privacy_collect_ip:
+      "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention.",
+    privacy_purpose_title: "Purposes of processing",
+    privacy_purpose_service:
+      "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms.",
+    privacy_purpose_security:
+      "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention.",
+    privacy_purpose_ops:
+      "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement.",
+    privacy_purpose_training:
+      "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and does not train models on your content.",
+    privacy_period_title: "Retention period, region, recipients and manner of use",
+    privacy_period_body:
+      "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires after the activity ends. Cookie lifetimes are listed above. You can request deletion at any time as described below.",
+    privacy_region_body:
+      "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects).",
+    privacy_access_intro: "Who can see your data:",
+    privacy_access_teacher:
+      "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-student report keeps the real-name mapping.",
+    privacy_access_admin: "Administrators: when needed for operation, security and abuse prevention.",
+    privacy_access_students:
+      "Other students: only display names within the classroom and the de-identified (pseudonymous) class report.",
+    privacy_thirdparty_intro: "To provide the service, your data is shared with the following third parties:",
+    privacy_tp_cloudflare: "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage.",
+    privacy_tp_ai:
+      "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to produce replies and reports.",
+    privacy_tp_voice:
+      "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained after processing.",
+    privacy_tp_teacher_keys:
+      "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its retention and training practices are confirmed by the teacher (see the note in Settings).",
+    privacy_tp_sso:
+      "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies.",
+    privacy_tp_email:
+      "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service.",
+    privacy_rights_title: "Your rights and how to exercise them",
+    privacy_rights_body:
+      "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, processing or use, and request deletion.",
+    privacy_rights_how:
+      "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will respond within a reasonable period. Preferences such as term lookup history and interface language can be cleared or changed directly in the interface.",
+    privacy_refusal_title: "Effects of not providing data",
+    privacy_refusal_body:
+      "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name. Avatar and voice input are optional features. Refusing to provide conversation content means the dialogue and reports — the core purpose of this service — cannot work.",
+    privacy_delete_title: "How to request deletion",
+    privacy_delete_body:
+      "To delete your account and related personal data: email {email}; we will verify your identity and delete within a reasonable period (self-service deletion is in development).",
+    privacy_delete_classroom: "Conversations and reports inside a classroom: ask the teacher, or request by email.",
+    privacy_delete_sso:
+      "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the request process above.",
+    privacy_minors_title: "Use by minors",
+    privacy_minors_body:
+      "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may request access to or deletion of a minor's data through the contact above.",
+    privacy_changes_title: "Updates to this policy",
+    privacy_changes_body:
+      "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Please check this page regularly.",
+    terms_intro:
+      "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you have read and accept these terms.",
+    terms_use_title: "Permitted use",
+    terms_use_body:
+      "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, and reviewing your own reports.",
+    terms_prohibited_title: "Prohibited conduct",
+    terms_prohibited_1: "Using the service to write homework or code, or treating it as a test target.",
+    terms_prohibited_2:
+      "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits.",
+    terms_prohibited_3:
+      "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person.",
+    terms_prohibited_4: "Accessing other accounts or data that is not yours without authorization.",
+    terms_ai_title: "Nature of AI replies",
+    terms_ai_body:
+      "Socrates' replies are generated by AI and may be wrong, incomplete or factually incorrect; report summaries, indicators and stance readings are likewise generated automatically and are for classroom discussion and self-review only — they are not grades.",
+    terms_ai_verify: "Verify important judgements with your teacher or the original sources.",
+    terms_suspension_title: "Account suspension",
+    terms_suspension_body:
+      "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A disabled account is signed out immediately and cannot sign in again; its data is retained and the account can be restored on request.",
+    terms_changes_title: "Changes to these terms",
+    terms_changes_body:
+      "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Continuing to use the service after a change means you accept the updated terms; if you do not accept them, stop using the service and request data deletion as described in the Privacy Policy.",
+    terms_contact_title: "Contact",
+    terms_contact_body:
+      "For questions about these terms or the service, email {email}, or reach out through your teacher.",
   },
   es: {
     api_err_account_disabled: "Esta cuenta está deshabilitada. Contacta a un administrador.",
@@ -3402,6 +3602,114 @@ const messages = {
     guest_trial_login: "Iniciar sesión",
     guest_trial_error: "No se pudo iniciar la sesión de prueba. Inténtalo de nuevo.",
     guest_login_alt: "¿Quieres probar primero?",
+    legal_terms_link: "Términos del servicio",
+    legal_privacy_link: "Política de privacidad",
+    legal_read_before: "Antes de continuar, lee los ",
+    legal_read_and: " y la ",
+    legal_read_after: ".",
+    legal_other_docs: "Documentos relacionados",
+    legal_effective: "Fecha de entrada en vigor: {date}",
+    privacy_intro:
+      "Esta política describe qué datos personales recopila este servicio, cómo los utiliza y almacena, y tus derechos.",
+    privacy_operator_title: "Responsable y contacto",
+    privacy_operator_body:
+      "Este servicio lo crea y opera el equipo de Enji (Aula de diálogo socrático) en socrates.g36maid.dev.",
+    privacy_operator_contact:
+      "Si tienes dudas sobre esta política o sobre tus datos personales, escribe a {email} o comunícate a través de tu docente.",
+    privacy_collect_title: "Qué datos recopilamos",
+    privacy_collect_intro: "Según cómo uses el servicio, podemos tratar las siguientes categorías de datos personales:",
+    privacy_collect_account:
+      "Datos de la cuenta: nombre visible, correo, contraseña (guardada solo como hash unidireccional), idioma de la interfaz y la imagen de avatar que subas opcionalmente.",
+    privacy_collect_sso:
+      "Inicio de sesión externo (Google/Facebook): el identificador de usuario, el nombre y el correo que devuelve esa plataforma; el access token usado para iniciar sesión se descarta al instante y nunca se guarda.",
+    privacy_collect_dialogue:
+      "Registros de conversación: lo que dices al Sócrates de IA (incluido el texto transcrito de la voz), el aula y el tema a los que pertenece, y los informes generados a partir de ello (resumen de argumentos, indicadores de pensamiento, dedicación, posturas y correspondencia de seudónimos).",
+    privacy_collect_voice:
+      "Voz: la grabación de hablar pulsando un botón se envía en tiempo real para el reconocimiento de voz y no se conserva tras la transcripción; la lectura en voz alta envía el texto de la respuesta para sintetizar el audio.",
+    privacy_collect_usage:
+      "Registros de uso: hora, proveedor, modelo, tokens y coste de las solicitudes al modelo (sin contenido de la conversación), además de las marcas de incumplimiento y desvío de tema.",
+    privacy_collect_cookies:
+      "Cookies y almacenamiento local: cookie de sesión (unos 30 días), cookie de participación de invitado (caduca unas 24 horas tras la actividad), cookie de estado OAuth (unos 10 minutos) y preferencias en el localStorage del navegador (idioma, tema, historial de consultas, etc.).",
+    privacy_collect_ip:
+      "Dirección IP: se usa solo como contadores de limitación de tráfico de corta duración, para el control de tráfico y la prevención de abusos.",
+    privacy_purpose_title: "Finalidades del tratamiento",
+    privacy_purpose_service:
+      "Prestar las funciones de diálogo, informes y aulas: procesar tus mensajes y tu voz, generar informes y mantener el aula en funcionamiento.",
+    privacy_purpose_security:
+      "Seguridad de la cuenta y del servicio: verificación del inicio de sesión, envío de correos de verificación y de restablecimiento, límites de tráfico y prevención de abusos.",
+    privacy_purpose_ops:
+      "Operación del servicio: estadísticas de uso y avisos de cuota (enviados a docentes y administradores), diagnóstico de errores y mejoras de calidad.",
+    privacy_purpose_training:
+      "No vendemos tus datos personales ni los usamos para marketing ni publicidad; la cadena de diálogo de la plataforma usa proveedores de IA de retención cero de datos (ZDR) y no entrena modelos con tu contenido.",
+    privacy_period_title: "Plazo, región, destinatarios y forma de utilización",
+    privacy_period_body:
+      "Los datos de la cuenta se conservan mientras la cuenta exista; las conversaciones y los informes, mientras existan su aula y su actividad; la información de participación de invitado caduca cuando termina la actividad. Los plazos de las cookies están indicados más arriba. Puedes solicitar la eliminación en cualquier momento como se describe abajo.",
+    privacy_region_body:
+      "El servicio se ofrece sobre la red global de Cloudflare y los datos personales se almacenan en centros de datos de Cloudflare (D1, R2, Durable Objects).",
+    privacy_access_intro: "Quién puede ver tus datos:",
+    privacy_access_teacher:
+      "El docente de tu aula: la lista de miembros, los registros de conversación y los informes de su aula; los informes de grupo usan seudónimos y el informe individual del docente conserva la correspondencia con el nombre real.",
+    privacy_access_admin:
+      "Los administradores: cuando sea necesario para operar, la seguridad y la prevención de abusos.",
+    privacy_access_students:
+      "El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.",
+    privacy_thirdparty_intro: "Para prestar el servicio, tus datos se comparten con estos terceros:",
+    privacy_tp_cloudflare: "Cloudflare (Workers, D1, R2, Durable Objects): infraestructura y almacenamiento.",
+    privacy_tp_ai:
+      "Servicios de IA: la cadena de diálogo de la plataforma usa proveedores de retención cero (ZDR) (Cloudflare Workers AI y otros); el contenido de la conversación se les envía para generar respuestas e informes.",
+    privacy_tp_voice:
+      "Voz: el reconocimiento de voz (Cloudflare Workers AI Whisper) y la síntesis de voz (el modelo TTS) reciben el audio o el texto de ese momento; las grabaciones no se conservan tras procesarse.",
+    privacy_tp_teacher_keys:
+      "Proveedores con claves del docente: cuando un docente configura Teacher keys, el contenido de la conversación se envía a ese proveedor según su configuración; sus prácticas de retención y entrenamiento las confirma el docente (ver la nota en Ajustes).",
+    privacy_tp_sso:
+      "Google/Facebook: si usas el inicio de sesión externo, esas plataformas tratan los datos de inicio de sesión según sus propias políticas de privacidad.",
+    privacy_tp_email:
+      "Los correos del sistema (verificación, restablecimiento de contraseña, avisos de cuota) se envían mediante Cloudflare Email Service.",
+    privacy_rights_title: "Tus derechos y cómo ejercerlos",
+    privacy_rights_body:
+      "Sobre los datos personales que este servicio conserva sobre ti, puedes ejercer los derechos de consulta, acceso, obtención de copia, complemento o rectificación, cese de la recopilación, del tratamiento o del uso, y supresión.",
+    privacy_rights_how:
+      "Cómo ejercerlos: escribe a {email} (preferiblemente desde el correo de tu cuenta para verificar tu identidad) o pide a tu docente que reenvíe la solicitud; responderemos en un plazo razonable. Las preferencias como el historial de consultas o el idioma pueden borrarse o cambiarse directamente en la interfaz.",
+    privacy_refusal_title: "Consecuencias de no facilitar los datos",
+    privacy_refusal_body:
+      "Registrarse e iniciar sesión requieren un nombre y un correo; sin ellos no puedes crear ni usar una cuenta. Entrar como invitado solo requiere un nombre visible para el aula. El avatar y la entrada por voz son opcionales. Si no facilitas el contenido de la conversación, el diálogo y los informes —la finalidad central del servicio— no pueden funcionar.",
+    privacy_delete_title: "Cómo solicitar la eliminación",
+    privacy_delete_body:
+      "Para eliminar tu cuenta y los datos personales asociados: escribe a {email}; verificaremos tu identidad y eliminaremos en un plazo razonable (la eliminación por autoservicio está en desarrollo).",
+    privacy_delete_classroom: "Conversaciones e informes dentro de un aula: pídelo al docente o solicítalo por correo.",
+    privacy_delete_sso:
+      "Usuarios de Google/Facebook: también puedes revocar la autorización en cada plataforma. Después no podrás iniciar sesión por esa vía; la eliminación de los datos que guardamos sigue el proceso indicado arriba.",
+    privacy_minors_title: "Uso por menores",
+    privacy_minors_body:
+      "Este servicio está pensado para la enseñanza en el aula; se recomienda que los menores lo usen con conocimiento de su docente y de su representante legal. Los tutores pueden solicitar el acceso a los datos de un menor o su eliminación por el contacto indicado arriba.",
+    privacy_changes_title: "Actualizaciones de esta política",
+    privacy_changes_body:
+      "Si esta política cambia, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Revisa esta página con regularidad.",
+    terms_intro:
+      "Estos términos regulan cómo usas este servicio (Enji · Aula de diálogo socrático). Al empezar a usarlo —incluido entrar como invitado— confirmas que los has leído y aceptado.",
+    terms_use_title: "Uso permitido",
+    terms_use_body:
+      "Esta aula existe para el razonamiento filosófico: dialogar con el Sócrates de IA, practicar la expresión y la argumentación, participar en las discusiones del aula y revisar tus propios informes.",
+    terms_prohibited_title: "Conductas prohibidas",
+    terms_prohibited_1: "Usar el servicio para hacer tareas o programar, o tratarlo como objeto de pruebas.",
+    terms_prohibited_2:
+      "Perturbar o dañar el funcionamiento normal del servicio, incluidas solicitudes automatizadas masivas o intentar eludir los límites del sistema.",
+    terms_prohibited_3:
+      "Enviar contenido ilegal, que vulnere derechos ajenos o ajeno al aula, o suplantar la identidad de otra persona.",
+    terms_prohibited_4: "Acceder sin autorización a otras cuentas o a datos que no son tuyos.",
+    terms_ai_title: "Naturaleza de las respuestas de la IA",
+    terms_ai_body:
+      "Las respuestas de Sócrates las genera una IA y pueden ser erróneas, incompletas o inexactas; los resúmenes, indicadores y lecturas de postura de los informes también se generan automáticamente y son solo para la discusión del aula y la autorrevisión — no son notas.",
+    terms_ai_verify: "Contrasta los juicios importantes con tu docente o con las fuentes originales.",
+    terms_suspension_title: "Suspensión de cuentas",
+    terms_suspension_body:
+      "Si se incumplen estos términos (en especial perturbar el servicio o el uso abusivo), un administrador puede deshabilitar la cuenta o retirar la participación de un invitado. Una cuenta deshabilitada se cierra de inmediato y no puede volver a iniciar sesión; sus datos se conservan y la cuenta puede restaurarse a petición.",
+    terms_changes_title: "Cambios en estos términos",
+    terms_changes_body:
+      "Si estos términos cambian, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Si sigues usando el servicio después de un cambio, se entiende que aceptas los términos actualizados; si no los aceptas, deja de usar el servicio y solicita la eliminación de tus datos como se describe en la Política de privacidad.",
+    terms_contact_title: "Contacto",
+    terms_contact_body:
+      "Para dudas sobre estos términos o sobre el servicio, escribe a {email} o comunícate a través de tu docente.",
   },
 } as const;
 

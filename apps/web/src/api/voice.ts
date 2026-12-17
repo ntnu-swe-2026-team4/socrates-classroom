@@ -1,8 +1,9 @@
-import { SttResultSchema } from "@socrates/contract";
+import { SttResultSchema, type VoiceStyle } from "@socrates/contract";
 import { documentLang, client } from "./client";
 
 export interface TtsPlayback {
   volume?: number;
+  voiceStyle?: VoiceStyle;
   onStart?: () => void;
 }
 
@@ -32,7 +33,7 @@ export async function tts(
   signal?: AbortSignal,
   playback: TtsPlayback = {},
 ): Promise<void> {
-  const stream = await client.voice.tts({ text, lang: documentLang() }, { signal });
+  const stream = await client.voice.tts({ text, lang: documentLang(), voiceStyle: playback.voiceStyle }, { signal });
   const bytes = await new Response(stream).arrayBuffer();
   const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
   if (!AudioContextCtor) throw new Error("audio_unavailable");

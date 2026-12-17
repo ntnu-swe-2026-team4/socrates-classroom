@@ -3,6 +3,7 @@ import { BASE_URL, E2E_SECRETS } from "./e2e/utils/env.ts";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: /strict-csp\.spec\.ts/,
   fullyParallel: true,
   workers: 2,
   forbidOnly: !!process.env.CI,

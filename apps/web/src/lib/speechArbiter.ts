@@ -49,7 +49,11 @@ export const defaultSpeechEnv: SpeechEnv = (() => {
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("socrates-speech");
   return {
     request: (text, onAmplitude, signal, onStart) =>
-      tts(text, onAmplitude, signal, { volume: getCompanion().volume, onStart }),
+      tts(text, onAmplitude, signal, {
+        volume: getCompanion().volume,
+        voiceStyle: getCompanion().voiceStyle,
+        onStart,
+      }),
     muted: () => getCompanion().muted,
     setSpeakingSource: (source) => companion.setSpeakingSource(source),
     setPlaying: () => companion.setSpeechPlaying(),

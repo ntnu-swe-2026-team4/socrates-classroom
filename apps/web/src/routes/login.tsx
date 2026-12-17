@@ -10,6 +10,7 @@ import { ArrowLeft, Megaphone, X } from "lucide-react";
 import { ApiError, login, signup, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
+import { LegalLinks } from "@/components/Legal";
 import { cn, Spinner, Truncate } from "@/components/ui";
 import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -605,6 +606,10 @@ function LoginPage() {
                   </span>
                 )}
               </button>
+              <LegalLinks
+                className="text-[12px] leading-relaxed text-comic-soft"
+                linkClassName="text-comic-ink underline underline-offset-4 hover:text-comic-graphite"
+              />
             </form>
           </div>
         </div>

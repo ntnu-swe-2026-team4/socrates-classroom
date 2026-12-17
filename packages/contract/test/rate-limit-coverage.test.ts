@@ -1,6 +1,6 @@
 import { isContractProcedure } from "@orpc/contract";
 import { describe, expect, it } from "vitest";
-import { appContract, isRateLimitPolicy, isRestMeta } from "../src/orpc/index";
+import { appContract, isRateLimitPolicy, isRestMeta, perCaller, perIp, type RateLimitPolicy } from "../src/orpc/index";
 
 interface CollectedProcedure {
   readonly path: string;
@@ -83,5 +83,26 @@ describe("rate-limit meta coverage", () => {
       }
     }
     expect(silent).toEqual([]);
+  });
+
+  it("pins the enforced policy of the voice routes so a rename, downgrade or removal fails loudly", () => {
+    const PINNED: ReadonlyArray<readonly [string, RateLimitPolicy]> = [
+      ["voice.stt", perCaller("stt", 20)],
+      ["voice.tts", perIp("tts", 30)],
+    ];
+    const drifted: string[] = [];
+    for (const [path, expected] of PINNED) {
+      const proc = procedures.find((candidate) => candidate.path === path);
+      if (!proc) {
+        drifted.push(`${path} — missing from the contract`);
+        continue;
+      }
+      const meta = isRestMeta(proc.meta) ? proc.meta : undefined;
+      const actual: unknown = meta?.rateLimit;
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        drifted.push(`${path} — expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+    }
+    expect(drifted).toEqual([]);
   });
 });
