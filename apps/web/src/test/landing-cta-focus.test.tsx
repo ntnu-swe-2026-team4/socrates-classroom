@@ -70,19 +70,30 @@ test("every control in the vermilion CTA section carries a surface-visible focus
   expect(section.className).toContain("bg-vermilion");
 
   const controls = [...section.querySelectorAll<HTMLElement>("a, button, input")];
-  expect(controls.length).toBe(4);
+  expect(controls.length).toBe(6);
   expect(controls.map((control) => control.textContent || control.tagName)).toEqual([
     "Try now — no sign-up →",
     "Sign in to start →",
     "INPUT",
     "Go",
+    "Terms of Service",
+    "Privacy Policy",
   ]);
 
   for (const control of controls) {
     expect(control.className).toContain("focus-visible:outline-2");
     expect(control.className).toContain("focus-visible:outline-offset-2");
-    expect(control.className).toContain("focus-visible:outline-comic-paper");
     expect(control.className).not.toContain("outline-none");
+  }
+
+  for (const control of controls.slice(0, 4)) {
+    expect(control.className).toContain("focus-visible:outline-comic-paper");
+  }
+
+  for (const control of controls.slice(4)) {
+    expect(control.className).toContain("focus-visible:outline-comic-paper");
+    expect(control.className).toContain("focus-visible:ring-2");
+    expect(control.className).toContain("focus-visible:ring-comic-ink");
   }
 });
 
