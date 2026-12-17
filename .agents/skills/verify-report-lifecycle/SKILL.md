@@ -11,15 +11,28 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `fd751e91f`)
+## What is covered (sync commit `f22bfe200a`)
 
 Last confirmed that the verification describes the code at commit
-`fd751e91f` (PR #838 rebased onto main, including #860). Diff these files
-against the sync commit before trusting a result; see "When the code changes"
-below. The progress feature adds `reports.progress` (migration 043) and
-non-terminal writes guarded by `run_episode` and `status = 'generating'`; it
-does not change the modeled status lifecycle. Terminal writes clear progress
-without changing their status or episode guards.
+`f22bfe200a` (rebased PR #814 onto main carrying #860 and #838). The #860
+base brought the retry and failure-code paths (`beginReportRetry`,
+`failReportLaunch`, the lost-acknowledgement launch); #838 added the report
+progress feature — `reports.progress` (migration 043) and non-terminal writes
+monotonic and capped at 99, guarded by `run_episode` and
+`status = 'generating'`, cleared by terminal writes — without changing the
+modeled status lifecycle; the #737 rebase added the rollback-failure guard
+around the `failReportLaunch` compensation in `report-launch.ts` (reclaim
+errors are logged and swallowed so the original launch error surfaces) and
+fail-loud transcript collection in `report-pipeline.ts` (a projection or
+stored-transcript failure throws inside the `transcripts:` setup step instead
+of feeding `null` transcripts onward). Statuses, CAS queries, and step
+ordering are unchanged, and TLC still passes. Diff these files against the
+sync commit before trusting a result; see "When the code changes" below.
+The TLA+ model header still cites the older `aebf9d01c` (#860 base) sync point,
+and the #737 reclaim-failure and CAS-miss (`live`) launch branches are not
+modeled explicitly: the model abstracts any launch failure as `WfFail`, so
+treat it as covering the status/CAS lifecycle rather than every launch error
+path.
 
 | Modeled behavior | Code |
 | --- | --- |
@@ -28,8 +41,8 @@ without changing their status or episode guards.
 | `beginReportRetry` single D1 `batch()`: CAS reset `WHERE status='failed'` (`run_episode+1`, `failure_code` cleared), conditional `INSERT … WHERE finished_at IS NOT NULL … ON CONFLICT DO NOTHING`, then read — only the writer launches the workflow; a non-failed row answers `generating`/settled with no second run | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
 | CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
 | Progress is a non-terminal write guarded by the current episode, `status='generating'`, and `progress < new value`; it is monotonic and capped at 99 until the terminal write clears it | `packages/classroom/src/report-store.ts` (`advanceReportProgress`, `reportProgressOf`) |
-| `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`) and rethrows; a lost acknowledgement leaves the live run owning the row (no compensation) | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
-| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
+| `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`): a `reclaimed` CAS result throws `report_launch_failed`; a `live` CAS miss (no row updated, e.g. a lost acknowledgement leaves the live run owning the row) does not throw and the caller returns `started`; a reclaim error is logged and the raw `create` error is rethrown | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
+| Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); the `transcripts:` setup steps reject loudly on projection or stored-transcript failures instead of proceeding with partial data; a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
 Each atomic model step is one indivisible D1 effect in the code: the
 `beginReportRun` upsert, one CAS `UPDATE`, one superseded exit, or one

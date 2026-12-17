@@ -97,6 +97,8 @@ test("goto- and reload-shaped superseded errors share the same retry policy", as
     GO_TO_ABORTED,
     "Frame load interrupted",
     "is interrupted by another navigation",
+    "page.goto: NS_ERROR_FAILURE",
+    "page.goto: <unknown error>",
   ]) {
     const timer = vi.spyOn(globalThis, "setTimeout");
     let attempts = 0;

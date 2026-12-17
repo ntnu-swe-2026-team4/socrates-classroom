@@ -1,10 +1,21 @@
 import { setImmediate } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
+import { byCodeUnit } from "@socrates/contract";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
-import { judgeBatch, openClassReportOf, plannedClassReportOf, studentAnalysisOf } from "../src/report-pipeline";
+import {
+  collectTranscripts,
+  judgeBatch,
+  openClassReportOf,
+  plannedClassReportOf,
+  rosterOf,
+  studentAnalysisOf,
+  transcriptRecordOf,
+  type ReportPipelineDeps,
+} from "../src/report-pipeline";
 import { SUBMIT_CLASS_REPORT, SUBMIT_CLASS_AXES_REPORT } from "../src/report-submit";
 import { ReportExecution } from "../src/report-execution";
+import { cannedDbOf } from "./helpers";
 
 function gate() {
   let resolve = () => {};
@@ -33,6 +44,21 @@ function reportEndpointOf(fauxTokensPerSecond?: number) {
 }
 
 type ClassMode = "open" | "planned";
+
+function drainProjectionOf(failures: Record<string, Error> = {}, launched: string[] = []) {
+  return async (activityId: string, participantId: string): Promise<void> => {
+    launched.push(`${activityId}:${participantId}`);
+    const failure = failures[participantId];
+    if (failure) throw failure;
+  };
+}
+
+function transcriptDepsOf(
+  db: ReportPipelineDeps["db"],
+  drainProjection: ReportPipelineDeps["drainProjection"],
+): ReportPipelineDeps {
+  return { db, drainProjection, endpoint: reportEndpointOf().endpoint, secret: "test-secret" };
+}
 
 function classPayloadOf(mode: ClassMode, studentId = "Student1"): Parameters<typeof fauxToolCall>[1] {
   const common = { students: [], unstated: [], overview: ["valid class report"] };
@@ -426,5 +452,73 @@ describe("report batch lifetime", () => {
     } finally {
       logs.mockRestore();
     }
+  });
+});
+
+describe("transcript collection failure injection (#737)", () => {
+  it("a projection drain failure rejects the run before any stored transcript is read", async () => {
+    const failure = new Error("projection_drain_failed");
+    const launched: string[] = [];
+    const { db, prepared } = cannedDbOf();
+    const deps = transcriptDepsOf(db, drainProjectionOf({ s2: failure }, launched));
+    await expect(collectTranscripts(deps, "act-737", [{ id: "s1" }, { id: "s2" }])).rejects.toThrow(failure);
+    expect(launched).toEqual(["act-737:s1", "act-737:s2"]);
+    expect(prepared).toHaveLength(0);
+  });
+
+  it("a stored transcript read failure rejects instead of nulling participants", async () => {
+    const { db } = cannedDbOf({ allFailure: new Error("d1_unavailable") });
+    const deps = transcriptDepsOf(db, drainProjectionOf());
+    await expect(collectTranscripts(deps, "act-737", [{ id: "s1" }])).rejects.toThrow("d1_unavailable");
+  });
+
+  it("collects nothing and drains nobody for an empty roster", async () => {
+    const launched: string[] = [];
+    const { db, prepared } = cannedDbOf({ allFailure: new Error("d1_unavailable") });
+    const deps = transcriptDepsOf(db, drainProjectionOf({}, launched));
+    await expect(collectTranscripts(deps, "act-737", [])).resolves.toEqual({});
+    expect(launched).toHaveLength(0);
+    expect(prepared).toHaveLength(0);
+  });
+
+  it("builds a complete record: turns count user messages and duplicate violations collapse", () => {
+    const record = transcriptRecordOf(
+      [{ id: "s1" }, { id: "s2" }],
+      new Map([
+        [
+          "s1",
+          {
+            messages: [
+              { role: "user", turn: 1, text: "first turn" },
+              { role: "assistant", turn: 1, text: "reply" },
+              { role: "user", turn: 2, text: "second turn" },
+            ],
+            violations: [
+              { turn: 1, type: "coding", excerpt: "print(1)" },
+              { turn: 1, type: "coding", excerpt: "print(1)" },
+            ],
+          },
+        ],
+      ]),
+    );
+    expect(record.s1).toEqual({
+      messages: [
+        { role: "user", turn: 1, text: "first turn" },
+        { role: "assistant", turn: 1, text: "reply" },
+        { role: "user", turn: 2, text: "second turn" },
+      ],
+      turns: 2,
+      violations: [{ turn: 1, type: "coding", excerpt: "print(1)" }],
+    });
+    expect(record.s2).toEqual({ messages: [], turns: 0, violations: [] });
+    expect(Object.keys(record).sort(byCodeUnit)).toEqual(["s1", "s2"]);
+  });
+
+  it("keeps roster members without a transcript entry and drops only zero-turn participants", () => {
+    const roster = rosterOf([{ id: "silent" }, { id: "spoken" }, { id: "unfetched" }], {
+      silent: { messages: [], turns: 0, violations: [] },
+      spoken: { messages: [], turns: 3, violations: [] },
+    });
+    expect(roster.map((participant) => participant.id)).toEqual(["spoken", "unfetched"]);
   });
 });

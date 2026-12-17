@@ -116,13 +116,13 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         markReportGenerating(deps.db, activityId, episode, nowIso()),
       );
       const ctx = await this.runSetupStep(step, "load-context", execution, () => loadActivityContext(deps, activityId));
-      const transcripts: Record<string, RawTranscript | null> = {};
+      const transcripts: Record<string, RawTranscript> = {};
       for (let i = 0; i < ctx.participants.length; i += ctx.batchSize) {
         const batch = ctx.participants.slice(i, i + ctx.batchSize);
         Object.assign(
           transcripts,
           await this.runSetupStep(step, `transcripts:${i / ctx.batchSize}`, execution, () =>
-            collectTranscripts(deps, activityId, batch, ctx.batchSize),
+            collectTranscripts(deps, activityId, batch),
           ),
         );
       }

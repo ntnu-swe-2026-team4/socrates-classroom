@@ -25,7 +25,7 @@ import { all, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { teacherOfActivity } from "./services/members";
-import { storedTranscriptsOf } from "./services/chat-transcripts";
+import { storedTranscriptsOf, type StoredTranscript } from "./services/chat-transcripts";
 import { ReportExecution, ReportTimeoutError, type ReportTimeoutCode } from "./report-execution";
 import { studentReportInput } from "./prompts/inputs";
 import { REPORT_PROFILES, type ReportProfileName } from "./profiles";
@@ -71,7 +71,7 @@ export function collapseViolations(violations: readonly ViolationSlice[]): Viola
 
 function renderTranscript(
   participantId: string,
-  transcript: RawTranscript | null | undefined,
+  transcript: RawTranscript | undefined,
   pseudonyms: Map<string, string>,
 ): { text: string; violations: ViolationSlice[] } {
   const pseudonym = pseudonyms.get(participantId) ?? participantId;
@@ -166,42 +166,40 @@ export async function collectTranscripts(
   deps: ReportPipelineDeps,
   activityId: string,
   participants: readonly { id: string }[],
-  batchSize: number,
-): Promise<Record<string, RawTranscript | null>> {
-  const transcripts: Record<string, RawTranscript | null> = {};
-  for (let i = 0; i < participants.length; i += batchSize) {
-    const batch = participants.slice(i, i + batchSize);
-    try {
-      await Promise.allSettled(batch.map((participant) => deps.drainProjection(activityId, participant.id)));
-      const stored = await storedTranscriptsOf(
-        deps.db,
-        activityId,
-        batch.map((participant) => participant.id),
-      );
-      for (const participant of batch) {
-        const transcript = stored.get(participant.id);
-        const messages = transcript?.messages ?? [];
-        transcripts[participant.id] = {
-          messages,
-          turns: messages.filter((message) => message.role === "user").length,
-          violations: collapseViolations(transcript?.violations ?? []),
-        };
-      }
-    } catch (error) {
-      console.error("[report] transcript fetch failed", error instanceof Error ? error.name : typeof error);
-      for (const participant of batch) transcripts[participant.id] = null;
-    }
+): Promise<Record<string, RawTranscript>> {
+  await Promise.all(participants.map((participant) => deps.drainProjection(activityId, participant.id)));
+  const stored = await storedTranscriptsOf(
+    deps.db,
+    activityId,
+    participants.map((participant) => participant.id),
+  );
+  return transcriptRecordOf(participants, stored);
+}
+
+export function transcriptRecordOf(
+  participants: readonly { id: string }[],
+  stored: ReadonlyMap<string, StoredTranscript>,
+): Record<string, RawTranscript> {
+  const transcripts: Record<string, RawTranscript> = {};
+  for (const participant of participants) {
+    const transcript = stored.get(participant.id);
+    const messages = transcript?.messages ?? [];
+    transcripts[participant.id] = {
+      messages,
+      turns: messages.filter((message) => message.role === "user").length,
+      violations: collapseViolations(transcript?.violations ?? []),
+    };
   }
   return transcripts;
 }
 
 export function rosterOf<T extends { id: string }>(
   participants: readonly T[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
 ): T[] {
   return participants.filter((participant) => {
     const transcript = transcripts[participant.id];
-    return transcript === undefined || transcript === null || transcript.turns > 0;
+    return transcript === undefined || transcript.turns > 0;
   });
 }
 
@@ -482,7 +480,7 @@ export function emptyClassReportOf(lang: Lang): ClassReport {
 
 export function renderedTranscriptsOf(
   roster: readonly { id: string }[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
   pseudonyms: Record<string, string>,
 ): Map<string, { text: string; violations: ViolationSlice[] }> {
   const map = new Map<string, string>(Object.entries(pseudonyms));
@@ -496,7 +494,7 @@ export function renderedTranscriptsOf(
 export async function judgeBatch<T>(
   judge: (transcript: string, spokenLines: number, participantId: string, signal: AbortSignal) => Promise<T | null>,
   batch: readonly { id: string }[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
   rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
   parentSignal?: AbortSignal,
 ): Promise<Record<string, T | null>> {

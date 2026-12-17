@@ -1,4 +1,5 @@
 import { nowIso } from "@socrates/lib";
+import type { Db } from "@socrates/lib/d1";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
 import { ReportAxesPlanSchema } from "./report-submit";
 import { beginReportRetry, beginReportRun, failReportLaunch } from "./report-store";
@@ -9,7 +10,7 @@ export function reportInstanceId(activityId: string, episode: number): string {
 }
 
 async function launchEpisode(
-  env: ClassroomEnv,
+  env: Pick<ClassroomEnv, "DB" | "REPORT_WORKFLOW">,
   activityId: string,
   episode: number,
   axes: ReportWorkflowParams["axes"],
@@ -28,13 +29,28 @@ async function launchEpisode(
   };
   try {
     await env.REPORT_WORKFLOW.create({ id: reportInstanceId(activityId, episode), params });
-  } catch {
-    if (await failReportLaunch(env.DB, activityId, episode, nowIso())) throw new Error("report_launch_failed");
+  } catch (error) {
+    const reclaim = await reclaimAbandonedRun(env.DB, activityId, episode);
+    if (reclaim === "reclaimed") throw new Error("report_launch_failed");
+    if (reclaim === "reclaim_failed") throw error;
+  }
+}
+
+async function reclaimAbandonedRun(
+  db: Db,
+  activityId: string,
+  episode: number,
+): Promise<"reclaimed" | "live" | "reclaim_failed"> {
+  try {
+    return (await failReportLaunch(db, activityId, episode, nowIso())) ? "reclaimed" : "live";
+  } catch (error) {
+    console.error("[report] abandoned run reclaim failed", error instanceof Error ? error.name : typeof error);
+    return "reclaim_failed";
   }
 }
 
 export async function startReport(
-  env: ClassroomEnv,
+  env: Pick<ClassroomEnv, "DB" | "REPORT_WORKFLOW">,
   input: { activityId: string; axes?: unknown },
 ): Promise<"started" | "ready"> {
   const axes = input.axes === undefined ? undefined : ReportAxesPlanSchema.parse(input.axes);
@@ -45,7 +61,7 @@ export async function startReport(
 }
 
 export async function retryReport(
-  env: ClassroomEnv,
+  env: Pick<ClassroomEnv, "DB" | "REPORT_WORKFLOW">,
   input: { activityId: string; axes?: unknown },
 ): Promise<"started" | "generating" | "ready" | "partial"> {
   const axes = input.axes === undefined ? undefined : ReportAxesPlanSchema.parse(input.axes);
