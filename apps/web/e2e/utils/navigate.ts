@@ -5,7 +5,7 @@ const MAX_ATTEMPTS = 3;
 const FIRST_RETRY_SPACING_MS = 250;
 const MAX_RETRY_SPACING_MS = 1000;
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function isSuperseded(message: string): boolean {
   return SUPERSEDED.some((marker) => message.includes(marker));
