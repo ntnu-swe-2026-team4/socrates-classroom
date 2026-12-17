@@ -1,0 +1,1 @@
+- CI 的 Playwright e2e job 快取系統相依 .deb：快取命中時以 dpkg 直接安裝，跳過每個 shard 重複的 apt-get update、mirror 下載與 install-deps，並將 runner image 版本納入瀏覽器與系統相依快取 key，避免 Ubuntu 升級後還原跨版本 WebKit 快取。
