@@ -11,10 +11,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 lifecycle chart when the check passes.
 
-## What is covered (sync commit `8f23a3e75`)
+## What is covered (sync commit `fd751e91f`)
 
 Last confirmed that the verification describes the code at commit
-`8f23a3e75` (PR #838 rebased onto main, including #860). Diff these files
+`fd751e91f` (PR #838 rebased onto main, including #860). Diff these files
 against the sync commit before trusting a result; see "When the code changes"
 below. The progress feature adds `reports.progress` (migration 043) and
 non-terminal writes guarded by `run_episode` and `status = 'generating'`; it
@@ -27,6 +27,7 @@ without changing their status or episode guards.
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
 | `beginReportRetry` single D1 `batch()`: CAS reset `WHERE status='failed'` (`run_episode+1`, `failure_code` cleared), conditional `INSERT … WHERE finished_at IS NOT NULL … ON CONFLICT DO NOTHING`, then read — only the writer launches the workflow; a non-failed row answers `generating`/settled with no second run | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
 | CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
+| Progress is a non-terminal write guarded by the current episode, `status='generating'`, and `progress < new value`; it is monotonic and capped at 99 until the terminal write clears it | `packages/classroom/src/report-store.ts` (`advanceReportProgress`, `reportProgressOf`) |
 | `startReport`/`retryReport`: terminate previous instance (awaited, errors swallowed in `catch {}`), then `REPORT_WORKFLOW.create` in a try — on throw, `failReportLaunch` compensates (terminal `failed` write `WHERE status='pending' AND run_episode=$episode`) and rethrows; a lost acknowledgement leaves the live run owning the row (no compensation) | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
 | Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
 
