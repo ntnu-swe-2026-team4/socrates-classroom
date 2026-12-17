@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sttBindingInput, transcriptOf } from "../src/orpc/voice";
+import { STT_MAX_AUDIO_BYTES, sttAudioAccepted, sttBindingInput, transcriptOf } from "../src/orpc/voice";
 
 const SIMPLIFIED_ONLY_CHARS =
   "湾体录学习电见语网师议论记识请输单钟润砚饭饱驱验龄键镜锚铁银钱组红线绵练终经绝维缩织纵纷纯纳级";
@@ -71,5 +71,27 @@ describe("transcriptOf (#757)", () => {
     expect(transcriptOf({ text: 42 })).toBeNull();
     expect(transcriptOf({ text: null })).toBeNull();
     expect(transcriptOf({ result: { text: "nested" } })).toBeNull();
+  });
+});
+
+describe("sttAudioAccepted (#757 15 MiB upload cap)", () => {
+  it("pins the cap at 15 MiB", () => {
+    expect(STT_MAX_AUDIO_BYTES).toBe(15 * 1024 * 1024);
+  });
+
+  it("rejects an empty upload", () => {
+    expect(sttAudioAccepted(0)).toBe(false);
+  });
+
+  it("accepts an upload of exactly 15 MiB", () => {
+    expect(sttAudioAccepted(STT_MAX_AUDIO_BYTES)).toBe(true);
+  });
+
+  it("rejects a single byte past 15 MiB", () => {
+    expect(sttAudioAccepted(STT_MAX_AUDIO_BYTES + 1)).toBe(false);
+  });
+
+  it("rejects a 40 MiB upload", () => {
+    expect(sttAudioAccepted(40 * 1024 * 1024)).toBe(false);
   });
 });

@@ -22,6 +22,7 @@ import {
   StudentReportSchema,
   TeacherReportSchema,
   TeacherStudentEntrySchema,
+  TtsInputSchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
 
@@ -609,6 +610,28 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
+  });
+});
+
+describe("TtsInputSchema", () => {
+  it("defaults the voice style to elder and accepts every supported style", () => {
+    expect(TtsInputSchema.parse({ text: "你好", lang: "zh" })).toEqual({
+      text: "你好",
+      lang: "zh",
+      voiceStyle: "elder",
+    });
+    expect(TtsInputSchema.parse({ text: "hi", lang: "en", voiceStyle: "natural" })).toEqual({
+      text: "hi",
+      lang: "en",
+      voiceStyle: "natural",
+    });
+  });
+
+  it("rejects unknown voice styles and keeps the text and lang bounds", () => {
+    expect(TtsInputSchema.safeParse({ text: "hi", lang: "zh", voiceStyle: "robot" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "", lang: "zh" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "hi", lang: "fr" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "x".repeat(4001), lang: "zh" }).success).toBe(false);
   });
 });
 
