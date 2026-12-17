@@ -23,6 +23,49 @@ function spyMicAudioConstraints(): void {
   };
 }
 
+function stubInstantAudioContext(): void {
+  class FakeSourceNode {
+    buffer: unknown = null;
+    connect(): void {}
+    disconnect(): void {}
+    onended: (() => void) | null = null;
+    start(): void {
+      queueMicrotask(() => this.onended?.());
+    }
+    stop(): void {}
+  }
+  class FakeAnalyser {
+    fftSize = 256;
+    frequencyBinCount = 128;
+    connect(): void {}
+    disconnect(): void {}
+    getByteTimeDomainData(data: Uint8Array): void {
+      data.fill(160);
+    }
+  }
+  class FakeGain {
+    gain = { value: 1 };
+    connect(): void {}
+    disconnect(): void {}
+  }
+  class FakeAudioContext {
+    state = "running";
+    destination = {};
+    resume = async (): Promise<void> => {};
+    decodeAudioData = async (): Promise<unknown> => ({ duration: 1 });
+    createBufferSource(): FakeSourceNode {
+      return new FakeSourceNode();
+    }
+    createAnalyser(): FakeAnalyser {
+      return new FakeAnalyser();
+    }
+    createGain(): FakeGain {
+      return new FakeGain();
+    }
+  }
+  Reflect.set(window, "AudioContext", FakeAudioContext);
+}
+
 test("the settings voice style drives the TTS request voice (#484)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=dialogue", {
     preferences: { voiceStyle: "elder" },
@@ -61,12 +104,13 @@ test("the settings voice style drives the TTS request voice (#484)", async ({ br
   await closeSession(student);
 });
 
-test("a completed reply is read aloud through /api/tts, and muted stays silent (#485)", async ({
+test("a streamed reply is read aloud sentence by sentence through /api/tts, and muted stays silent (#485)", async ({
   browser,
   request,
 }) => {
   const student = await openSessionAs(browser, request, "student", "/chat", {
     preferences: { companionMuted: false },
+    initScript: stubInstantAudioContext,
   });
   const ttsBodies: Array<{ text?: string; lang?: string }> = [];
   await student.page.route("**/api/tts", async (route) => {
@@ -77,9 +121,12 @@ test("a completed reply is read aloud through /api/tts, and muted stays silent (
   await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
   await student.page.getByRole("button", { name: uiText("common_send") }).click();
   await expect(student.page.getByText(fauxReplyOf(question))).toBeVisible({ timeout: 30_000 });
-  await expect
-    .poll(() => ttsBodies.map((body) => body.text ?? "").join(""), { timeout: 30_000 })
-    .toContain(fauxReplyOf(question));
+  const reply = fauxReplyOf(question);
+  const sentences = reply.split(/(?<=[。？])/).filter((part) => part.trim().length > 0);
+  expect(sentences.length).toBeGreaterThan(1);
+  await expect.poll(() => ttsBodies.map((body) => body.text ?? ""), { timeout: 30_000 }).toEqual(sentences);
+  expect(reply.startsWith(ttsBodies[0]?.text ?? "")).toBe(true);
+  expect((ttsBodies[0]?.text ?? "").length).toBeLessThan(reply.length);
   for (const body of ttsBodies) {
     expect((body.text ?? "").trim().length).toBeGreaterThan(0);
     expect((body.text ?? "").length).toBeLessThanOrEqual(4000);

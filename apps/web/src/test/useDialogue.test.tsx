@@ -905,6 +905,23 @@ describe("useDialogue (streaming read-aloud #485)", () => {
     expect(tts.mock.calls[1]?.[0]).toBe("然後問問自己。");
   });
 
+  it("does not re-emit streamed sentences when the settled text is a trimmed copy", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame(" 第一句。第二句")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("第一句。");
+
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: " 第一句。第二句 " }));
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(tts.mock.calls[1]?.[0]).toBe("第二句");
+    expect(tts.mock.calls.filter((call) => call[0] === "第一句。")).toHaveLength(1);
+  });
+
   it("cancels the unplayed sentence queue when a new message is sent after the reply completes", async () => {
     audioPlay.mockImplementation(
       (_bytes: unknown, options: { signal: AbortSignal }) =>

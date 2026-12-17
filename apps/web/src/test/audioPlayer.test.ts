@@ -4,9 +4,24 @@ import { must } from "./helpers";
 interface FakeSourceNode {
   buffer: unknown;
   connect(): void;
+  disconnect(): void;
   start(): void;
   stop(): void;
   onended: (() => void) | null;
+}
+
+interface FakeAnalyserNode {
+  fftSize: number;
+  frequencyBinCount: number;
+  connect(): void;
+  disconnect(): void;
+  getByteTimeDomainData(data: Uint8Array): void;
+}
+
+interface FakeGainNode {
+  connect(): void;
+  disconnect(): void;
+  gain: { value: number };
 }
 
 class AudioContextDouble {
@@ -16,32 +31,40 @@ class AudioContextDouble {
   close = vi.fn(async () => {});
   decodeAudioData = vi.fn(async () => ({ duration: 1 }));
   gainValues: number[][] = [];
+  sources: FakeSourceNode[] = [];
+  analysers: FakeAnalyserNode[] = [];
+  gains: FakeGainNode[] = [];
   createBufferSource(): FakeSourceNode {
     const node: FakeSourceNode = {
       buffer: null,
       connect() {},
+      disconnect: vi.fn(),
       start() {
         setTimeout(() => node.onended?.(), 5);
       },
       stop() {},
       onended: null,
     };
+    this.sources.push(node);
     return node;
   }
-  createAnalyser() {
-    return {
+  createAnalyser(): FakeAnalyserNode {
+    const node: FakeAnalyserNode = {
       fftSize: 256,
       frequencyBinCount: 128,
       connect() {},
+      disconnect: vi.fn(),
       getByteTimeDomainData(data: Uint8Array) {
         data.fill(160);
       },
     };
+    this.analysers.push(node);
+    return node;
   }
-  createGain() {
+  createGain(): FakeGainNode {
     const values: number[] = [];
     this.gainValues.push(values);
-    return {
+    const node: FakeGainNode = {
       gain: {
         get value(): number {
           return 1;
@@ -51,7 +74,10 @@ class AudioContextDouble {
         },
       },
       connect() {},
+      disconnect: vi.fn(),
     };
+    this.gains.push(node);
+    return node;
   }
 }
 
@@ -152,32 +178,33 @@ test("an aborted play rejects and leaves the context reusable", async () => {
   expect(contexts).toHaveLength(1);
 });
 
-test("an abort during playback stops the source and resolves without throwing (#479)", async () => {
+test("an abort during playback stops the source and rejects without throwing (#479)", async () => {
   const { playAudioBytes } = await loadPlayer();
   await playAudioBytes(new ArrayBuffer(16));
   const controller = new AbortController();
   let started = false;
   let stopped = false;
   const context = must(contexts[0], "shared audio context");
-  context.createBufferSource = () => {
-    const node: FakeSourceNode = {
-      buffer: null,
-      connect() {},
-      start() {
-        started = true;
-      },
-      stop() {
-        stopped = true;
-      },
-      onended: null,
-    };
-    return node;
+  const node: FakeSourceNode = {
+    buffer: null,
+    connect() {},
+    disconnect: vi.fn(),
+    start() {
+      started = true;
+    },
+    stop() {
+      stopped = true;
+    },
+    onended: null,
   };
+  context.createBufferSource = () => node;
   const pending = playAudioBytes(new ArrayBuffer(16), { signal: controller.signal });
   await vi.waitFor(() => expect(started).toBe(true));
   controller.abort();
   await expect(pending).rejects.toThrow();
   expect(stopped).toBe(true);
+  expect(node.disconnect).toHaveBeenCalled();
+  expect(node.buffer).toBeNull();
 });
 
 test("fails instead of hanging when the browser keeps the audio context suspended (#479)", async () => {
@@ -192,6 +219,17 @@ test("fails instead of hanging when the browser keeps the audio context suspende
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("a finished play tears down its node chain and releases the decoded buffer", async () => {
+  const { playAudioBytes } = await loadPlayer();
+  await playAudioBytes(new ArrayBuffer(16));
+  const context = must(contexts[0], "shared audio context");
+  const source = must(context.sources[0], "source node");
+  expect(source.disconnect).toHaveBeenCalled();
+  expect(must(context.analysers[0], "analyser node").disconnect).toHaveBeenCalled();
+  expect(must(context.gains[0], "gain node").disconnect).toHaveBeenCalled();
+  expect(source.buffer).toBeNull();
 });
 
 test("an unsupported environment surfaces an audio error", async () => {

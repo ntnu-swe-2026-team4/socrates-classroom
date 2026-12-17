@@ -13,6 +13,7 @@ const captured: CapturedRequest[] = [];
 interface FakeSourceNode {
   buffer: null;
   connect(): void;
+  disconnect(): void;
   start(): void;
   stop(): void;
   onended: (() => void) | null;
@@ -28,6 +29,7 @@ class AudioContextDouble {
     const node: FakeSourceNode = {
       buffer: null,
       connect() {},
+      disconnect() {},
       start() {
         setTimeout(() => node.onended?.(), 0);
       },
@@ -41,13 +43,14 @@ class AudioContextDouble {
       fftSize: 256,
       frequencyBinCount: 128,
       connect() {},
+      disconnect() {},
       getByteTimeDomainData(data: Uint8Array) {
         data.fill(128);
       },
     };
   }
   createGain() {
-    return { gain: { value: 1 }, connect() {} };
+    return { gain: { value: 1 }, connect() {}, disconnect() {} };
   }
 }
 

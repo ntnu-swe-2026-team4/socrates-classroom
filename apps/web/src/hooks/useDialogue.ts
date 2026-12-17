@@ -313,8 +313,9 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     const entry = streamRef.current;
     streamRef.current = null;
     if (entry && entry.token === speechToken.current) {
-      const tail = entry.splitter.flush(finalText ?? lastAssistantText(viewRef.current));
-      if (tail) entry.stream.push(tail);
+      for (const sentence of entry.splitter.flush(finalText ?? lastAssistantText(viewRef.current))) {
+        entry.stream.push(sentence);
+      }
       phaseRef.current = "speaking";
       setPhase("speaking");
       setTtsFailed(false);

@@ -182,14 +182,13 @@ describe("SpeechArbiter single speech (injected environment)", () => {
         started += 1;
       },
     });
-    expect(fake.requests).toHaveLength(1);
+    expect(fake.synthesizeCalls).toHaveLength(1);
     expect(fake.sources).toEqual(["preview"]);
     expect(started).toBe(0);
-    must(fake.requests[0], "preview request").start();
-    expect(fake.playing()).toBe(1);
+    await vi.waitFor(() => expect(fake.playing()).toBe(1));
     expect(started).toBe(1);
-    arbiter.stop();
-    expect(await playing).toBe("interrupted");
+    fake.releasePlay();
+    expect(await playing).toBe("ended");
     expect(fake.sources).toEqual(["preview", null]);
   });
 

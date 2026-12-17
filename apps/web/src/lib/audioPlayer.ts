@@ -15,11 +15,15 @@ declare global {
 }
 
 let sharedContext: AudioContext | null = null;
+let sharedCtor: (new () => AudioContext) | null = null;
 
 function audioContext(): AudioContext {
   const ctor = window.AudioContext ?? window.webkitAudioContext;
   if (!ctor) throw new Error("audio_unsupported");
-  sharedContext ??= new ctor();
+  if (!sharedContext || sharedCtor !== ctor) {
+    sharedContext = new ctor();
+    sharedCtor = ctor;
+  }
   return sharedContext;
 }
 
@@ -38,6 +42,8 @@ function abortRace(signal: AbortSignal | undefined): { promise: Promise<never>; 
 export async function playAudioBytes(bytes: ArrayBuffer, options: AudioPlayOptions = {}): Promise<void> {
   const context = audioContext();
   const source = context.createBufferSource();
+  let analyser: AnalyserNode | null = null;
+  let gain: GainNode | null = null;
   const aborted = abortRace(options.signal);
   let raf = 0;
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,19 +60,20 @@ export async function playAudioBytes(bytes: ArrayBuffer, options: AudioPlayOptio
     }
     if (context.state === "suspended") throw new Error("audio_blocked");
     source.buffer = await Promise.race([context.decodeAudioData(bytes), aborted.promise]);
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 256;
-    const gain = context.createGain();
+    const meter = context.createAnalyser();
+    meter.fftSize = 256;
+    analyser = meter;
+    gain = context.createGain();
     gain.gain.value = Math.min(1, Math.max(0, options.volume ?? 1));
-    source.connect(analyser);
-    analyser.connect(gain);
+    source.connect(meter);
+    meter.connect(gain);
     gain.connect(context.destination);
-    const data = new Uint8Array(analyser.frequencyBinCount);
+    const data = new Uint8Array(meter.frequencyBinCount);
     const ended = new Promise<void>((resolve) => {
       source.onended = () => resolve();
     });
     const tick = () => {
-      analyser.getByteTimeDomainData(data);
+      meter.getByteTimeDomainData(data);
       let sum = 0;
       for (const sample of data) sum += (sample - 128) ** 2;
       options.onAmplitude?.(Math.min(1, Math.sqrt(sum / data.length) / AMPLITUDE_SCALE));
@@ -87,5 +94,9 @@ export async function playAudioBytes(bytes: ArrayBuffer, options: AudioPlayOptio
         source.stop();
       } catch {}
     }
+    source.disconnect();
+    analyser?.disconnect();
+    gain?.disconnect();
+    source.buffer = null;
   }
 }

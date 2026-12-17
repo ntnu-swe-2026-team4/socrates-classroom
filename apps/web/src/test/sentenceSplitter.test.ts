@@ -27,6 +27,52 @@ describe("SentenceSplitter", () => {
     expect(splitter.push("deciding. Then")).toEqual(["deciding."]);
   });
 
+  it("splits after ASCII closing quotes that follow a period", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push('He said "Hello." Then')).toEqual(['He said "Hello."']);
+    expect(splitter.push('He said "Hello." Then left.')).toEqual([]);
+    expect(splitter.flush('He said "Hello." Then left.')).toEqual(["Then left."]);
+
+    const quoted = new SentenceSplitter();
+    expect(quoted.push("He said 'Hello.' Then left. What next?")).toEqual([
+      "He said 'Hello.'",
+      "Then left.",
+      "What next?",
+    ]);
+  });
+
+  it("absorbs Spanish closing marks after a terminator", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push("¿Cómo estás?» Luego")).toEqual(["¿Cómo estás?»"]);
+    expect(splitter.push("¿Cómo estás?» Luego sigamos.")).toEqual([]);
+    expect(splitter.flush("¿Cómo estás?» Luego sigamos.")).toEqual(["Luego sigamos."]);
+
+    const parens = new SentenceSplitter();
+    expect(parens.push("(Vale.) Sigue")).toEqual(["(Vale.)"]);
+  });
+
+  it("absorbs a closing quote that only arrives in a later chunk", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push("他說：「好。")).toEqual(["他說：「好。"]);
+    expect(splitter.push("他說：「好。」然後呢。")).toEqual(["然後呢。"]);
+  });
+
+  it("never treats an ellipsis as a boundary", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push("Wait... ")).toEqual([]);
+    expect(splitter.push("Wait... what?")).toEqual(["Wait... what?"]);
+    expect(splitter.push("Wait... what? Really....")).toEqual([]);
+  });
+
+  it("never treats a common abbreviation as a boundary", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push("Dr. Smith arrived. What next?")).toEqual(["Dr. Smith arrived.", "What next?"]);
+
+    const latin = new SentenceSplitter();
+    expect(latin.push("Compare e.g. this and that. Then decide.")).toEqual(["Compare e.g. this and that."]);
+    expect(latin.flush()).toEqual(["Then decide."]);
+  });
+
   it("never treats a decimal point or a list marker as a boundary", () => {
     const splitter = new SentenceSplitter();
     expect(splitter.push("長度是 3.14 公尺。")).toEqual(["長度是 3.14 公尺。"]);
@@ -51,42 +97,49 @@ describe("SentenceSplitter", () => {
     expect(splitter.push("第一句。  \n  第二句。\n\n\n第三句。")).toEqual(["第一句。", "第二句。", "第三句。"]);
   });
 
-  it("restarts scanning when the generation is replaced mid-stream", () => {
+  it("restarts scanning when a replacement generation diverges from the consumed text", () => {
     const splitter = new SentenceSplitter();
     expect(splitter.push("好的，我來查詢。")).toEqual(["好的，我來查詢。"]);
-    expect(splitter.push("")).toEqual([]);
-    expect(splitter.push("查到了。答案是四十公尺")).toEqual(["查到了。"]);
-    expect(splitter.push("查到了。答案是四十公尺。")).toEqual(["答案是四十公尺。"]);
+    expect(splitter.push("讓我換個問法。正義")).toEqual(["讓我換個問法。"]);
+    expect(splitter.push("先想想你的直覺。然後")).toEqual(["先想想你的直覺。"]);
   });
 
-  it("flush returns the unconsumed remainder and adopts a longer final text", () => {
+  it("flush returns the unconsumed remainder as per-sentence pieces and adopts a longer final text", () => {
     const splitter = new SentenceSplitter();
     expect(splitter.push("先從你")).toEqual([]);
-    expect(splitter.flush("先從你的直覺開始。往深處想。")).toBe("先從你的直覺開始。往深處想。");
+    expect(splitter.flush("先從你的直覺開始。往深處想。")).toEqual(["先從你的直覺開始。", "往深處想。"]);
+    expect(splitter.flush("先從你的直覺開始。往深處想。")).toEqual([]);
   });
 
   it("flush adopts the final text even when the accumulated live text diverged", () => {
     const splitter = new SentenceSplitter();
     expect(splitter.push("第一句。第二句")).toEqual(["第一句。"]);
-    expect(splitter.flush("全新的回覆。")).toBe("全新的回覆。");
+    expect(splitter.flush("全新的回覆。")).toEqual(["全新的回覆。"]);
   });
 
   it("flush without a final text returns the leftover tail once", () => {
     const splitter = new SentenceSplitter();
     splitter.push("第一句。剩下沒有句點的部分");
-    expect(splitter.flush()).toBe("剩下沒有句點的部分");
-    expect(splitter.flush()).toBeNull();
+    expect(splitter.flush()).toEqual(["剩下沒有句點的部分"]);
+    expect(splitter.flush()).toEqual([]);
   });
 
-  it("flush returns null when everything was already emitted", () => {
+  it("flush returns nothing when everything was already emitted", () => {
     const splitter = new SentenceSplitter();
     splitter.push("完整的一句。");
-    expect(splitter.flush()).toBeNull();
+    expect(splitter.flush()).toEqual([]);
+  });
+
+  it("flush aligns a trimmed final text against the consumed live prefix without re-emitting", () => {
+    const splitter = new SentenceSplitter();
+    expect(splitter.push(" 第一句。第二句")).toEqual(["第一句。"]);
+    expect(splitter.flush("第一句。第二句")).toEqual(["第二句"]);
+    expect(splitter.flush("第一句。第二句")).toEqual([]);
   });
 
   it("flush resets when the final text no longer extends the consumed prefix", () => {
     const splitter = new SentenceSplitter();
     splitter.push("先從你的直覺開始。後半");
-    expect(splitter.flush("你的直覺是什麼？")).toBe("你的直覺是什麼？");
+    expect(splitter.flush("你的直覺是什麼？")).toEqual(["你的直覺是什麼？"]);
   });
 });
