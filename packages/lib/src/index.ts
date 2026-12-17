@@ -1,6 +1,7 @@
 export * from "./audit";
 export * from "./crypto";
 export * from "./d1";
+export * from "./evals";
 export * from "./http";
 export * from "./mail";
 export * from "./mail-types";

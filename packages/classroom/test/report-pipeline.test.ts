@@ -97,21 +97,21 @@ function classCallOf(endpoint: ReturnType<typeof createEndpoint>, mode: ClassMod
 
 describe("class report validation attempts", () => {
   it.each(["open", "planned"] as const)(
-    "retries an invalid %s payload once and accepts the valid response",
+    "repairs an invalid %s payload with one field-path re-ask and accepts the corrected response",
     async (mode) => {
       const fixture = reportEndpointOf();
       fixture.endpoint.faux?.setResponses([classResponseOf(mode, {}), classResponseOf(mode, classPayloadOf(mode))]);
       const logs = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
         expect(await classCallOf(fixture.endpoint, mode)).toMatchObject({ overview: ["valid class report"] });
-        expect(fixture.calls()).toBe(2);
+        expect(fixture.calls()).toBe(1);
       } finally {
         logs.mockRestore();
       }
     },
   );
 
-  it("retries a valid-shaped planned report whose axis roster does not match", async () => {
+  it("repairs a valid-shaped planned report whose axis roster does not match", async () => {
     const fixture = reportEndpointOf();
     fixture.endpoint.faux?.setResponses([
       classResponseOf("planned", classPayloadOf("planned", "WrongStudent")),
@@ -122,20 +122,21 @@ describe("class report validation attempts", () => {
       expect(await classCallOf(fixture.endpoint, "planned")).toMatchObject({
         axes: [{ positions: [{ id: "Student1" }] }],
       });
-      expect(fixture.calls()).toBe(2);
+      expect(fixture.calls()).toBe(1);
     } finally {
       logs.mockRestore();
     }
   });
 
   it.each(["open", "planned"] as const)(
-    "stops after two invalid %s payloads without paying for a third call",
+    "stops after two repair attempts on invalid %s payloads without paying for a third",
     async (mode) => {
       const fixture = reportEndpointOf();
       fixture.endpoint.faux?.setResponses([
         classResponseOf(mode, {}),
         classResponseOf(mode, {}),
-        classResponseOf(mode, classPayloadOf(mode)),
+        classResponseOf(mode, {}),
+        classResponseOf(mode, {}),
       ]);
       const logs = vi.spyOn(console, "error").mockImplementation(() => {});
       try {

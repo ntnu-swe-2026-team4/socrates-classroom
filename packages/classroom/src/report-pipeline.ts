@@ -17,7 +17,13 @@ import {
   ThinkingIndicatorsSchema,
   byCodeUnit,
 } from "@socrates/contract";
-import { runStructured, type StructuredFailureReason, type StructuredResult } from "@socrates/agent/agents/structured";
+import {
+  issuePathLabel,
+  runStructured,
+  type SchemaIssue,
+  type StructuredFailureReason,
+  type StructuredResult,
+} from "@socrates/agent/agents/structured";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
 import { ProviderStallError, type LlmEndpoint } from "@socrates/gateway/endpoint/contract";
 import type { ZodType } from "zod";
@@ -267,16 +273,21 @@ async function structuredAttempt<T>(
   execution.assertActive();
   const profile = REPORT_PROFILES[profileName];
   const startedAt = Date.now();
-  const logFailure = (code: StructuredFailureReason | ReportTimeoutCode | "request_failed") =>
+  const logFailure = (
+    code: StructuredFailureReason | ReportTimeoutCode | "request_failed",
+    issues?: readonly SchemaIssue[],
+  ) =>
     console.error("[report] model call failed", {
       stage: profileName,
       callAttempt,
       elapsedMs: Date.now() - startedAt,
       code,
+      ...(issues ? { issuePaths: issues.map((issue) => issuePathLabel(issue.path)) } : {}),
     });
   let result: StructuredResult<T>;
   try {
-    deps.endpoint.faux?.appendResponses([fauxReportScript]);
+    const repairRounds = gatewayConfig.report.repairRounds;
+    deps.endpoint.faux?.appendResponses(Array.from({ length: 1 + repairRounds }, () => fauxReportScript));
     result = await execution.call(
       (callSignal) =>
         runStructured({
@@ -287,6 +298,7 @@ async function structuredAttempt<T>(
           input,
           tool: profile.tool,
           thinkingLevel: profile.thinkingLevel,
+          repairRounds,
           parse,
           signal: callSignal,
         }),
@@ -308,7 +320,7 @@ async function structuredAttempt<T>(
     throw new Error("report_model_request_failed");
   }
   if (result.kind === "failed") {
-    logFailure(result.reason);
+    logFailure(result.reason, result.reason === "invalid_payload" ? result.issues : undefined);
     if (result.reason === "stream_error" || result.reason === "stream_aborted" || result.reason === "no_answer") {
       throw new Error("report_model_request_failed");
     }
