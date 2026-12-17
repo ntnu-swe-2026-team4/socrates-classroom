@@ -792,7 +792,7 @@ const messages = {
     comic_eyes_label: "點一下換瞳孔顏色",
     live_stat_total: "學生人數",
     live_wall_title: "全班蜂巢牆",
-    live_wall_hint: "每位學生是一顆精華光球，落在所屬蜂格；切換視角，看即時狀態或蘇格拉底模式。",
+    live_wall_hint: "每位學生是一顆墨點，同時落在兩幅蜂巢：左幅看班級狀態，右幅看蘇格拉底模式。",
     live_wall_status_heading: "班級狀態",
     live_wall_mode_heading: "蘇格拉底模式",
     live_wall_undeclared: "尚未宣告",
@@ -2038,7 +2038,7 @@ const messages = {
     live_stat_total: "Students",
     live_wall_title: "Class hive wall",
     live_wall_hint:
-      "Every student is an essence orb resting in its cell; switch the view to read live status or Socratic mode.",
+      "Every student is an ink dot resting on two honeycombs at once: class status on the left, Socratic mode on the right.",
     live_wall_status_heading: "Class status",
     live_wall_mode_heading: "Socratic mode",
     live_wall_undeclared: "Undeclared",
@@ -3327,7 +3327,7 @@ const messages = {
     live_stat_total: "Estudiantes",
     live_wall_title: "Muro de la colmena",
     live_wall_hint:
-      "Cada estudiante es un orbe de esencia en su celda; cambia la vista para leer su estado o su modo socrático.",
+      "Cada estudiante es un punto de tinta sobre dos colmenas a la vez: estado de la clase a la izquierda, modo socrático a la derecha.",
     live_wall_status_heading: "Estado de la clase",
     live_wall_mode_heading: "Modo socrático",
     live_wall_undeclared: "Sin declarar",
