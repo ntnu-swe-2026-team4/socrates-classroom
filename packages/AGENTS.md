@@ -9,15 +9,15 @@ Backend code is organized as a **7-package strict 3-layer DAG** (`apps/server` i
 
 ## Package directory & local instructions
 
-| Package              | Layer | Scope                                                                                                                                                              | Local `AGENTS.md`              |
-| -------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| `packages/contract`  | 0     | Shared API & WebSocket schemas/types (`zod` + TS) consumed by server and `apps/web`                                                                                | `packages/contract/AGENTS.md`  |
-| `packages/lib`       | 0     | Stateless primitives: `d1.ts` (only D1 accessor: `one/all/run/batch`), `http.ts`, `session.ts`, `mail.ts`, `messages.ts`, `pagination.ts`, `audit.ts`, `crypto.ts` | — (covered here)               |
-| `packages/gateway`   | 1a    | De-businessified AI gateway (`createEndpoint`, `RoutingLedger` DO, YAML config/ledger/router/usage)                                                                | `packages/gateway/AGENTS.md`   |
-| `packages/agent`     | 1b    | Pi runtime helpers (`runProfile`, `AgentProfile`, `websearch` extension, `clef-prompt`, `faux-replay`)                                                             | `packages/agent/AGENTS.md`     |
-| `packages/auth`      | 2     | Account & identity domain: `oauth.ts`, `rate-limiter.ts` DO, routes (`auth`, `admin`, `notifications`, `teacher-keys`, `admin-keys`)                               | — (covered here)               |
-| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` DO, `ReportWorkflow` (Cloudflare Workflows) + report pipeline, services, routes, report prompts & structured submit tools      | `packages/classroom/AGENTS.md` |
-| `packages/dialogue`  | 2     | Socratic dialogue engine: `Chat` & `SoloChat` DOs, `ws/protocol.ts`, dialogue extensions & prompts, `solo`/`voice`/`lookup` routes                                 | `packages/dialogue/AGENTS.md`  |
+| Package              | Layer | Scope                                                                                                                                                                            | Local `AGENTS.md`              |
+| -------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `packages/contract`  | 0     | Shared API & WebSocket schemas/types (`zod` + TS) consumed by server and `apps/web`                                                                                              | `packages/contract/AGENTS.md`  |
+| `packages/lib`       | 0     | Stateless primitives: `d1.ts` (only D1 accessor: `one/all/run/batch`), `http.ts`, `session.ts`, `mail.ts`, `messages.ts`, `pagination.ts`, `audit.ts`, `crypto.ts`               | — (covered here)               |
+| `packages/gateway`   | 1a    | De-businessified AI gateway (`createEndpoint`, `RoutingLedger` DO, YAML config/ledger/router/usage)                                                                              | `packages/gateway/AGENTS.md`   |
+| `packages/agent`     | 1b    | Pi runtime helpers (`runProfile`, `AgentProfile`, `websearch` extension, `clef-prompt`, `faux-replay`)                                                                           | `packages/agent/AGENTS.md`     |
+| `packages/auth`      | 2     | Account & identity domain: `oauth.ts`, `rate-limiter.ts` DO, routes (`auth`, `admin`, `notifications`, `teacher-keys`, `admin-keys`)                                             | — (covered here)               |
+| `packages/classroom` | 2     | Classroom domain: `ClassroomEvents` DO, `ReportWorkflow` (Cloudflare Workflows) + report pipeline, services, routes, report prompts & structured submit tools                    | `packages/classroom/AGENTS.md` |
+| `packages/dialogue`  | 2     | Socratic dialogue engine: `Chat` & `SoloChat` DOs, `dialogue-core.ts`, `ws/protocol.ts`, dialogue extensions & prompts, streaming language guard, `solo`/`voice`/`lookup` routes | `packages/dialogue/AGENTS.md`  |
 
 ## Cross-package invariants
 
