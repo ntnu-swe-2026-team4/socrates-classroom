@@ -5,6 +5,7 @@ import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { classroomsScopeOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
+import { JoinBackButton } from "@/components/JoinBack";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, Checkbox, Field, Input, PageHeader, buttonStyles } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
@@ -58,17 +59,24 @@ function ClassroomInvitation({ token }: { token: string }) {
 
   return (
     <div className="min-h-full">
-      <PageHeader width="max-w-xl" title={invite.data?.classroomName ?? t("invite_eyebrow")} />
+      <PageHeader
+        width="max-w-xl"
+        title={invalid ? t("join_unavailable_title") : (invite.data?.classroomName ?? t("invite_eyebrow"))}
+      />
       <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
         <Card className="space-y-4 p-4 sm:p-6">
           {invalid || rejected ? (
-            <p role="alert" className="text-sm text-flag">
-              {t("invite_invalid")}
-            </p>
+            <div className="space-y-3">
+              <p role="alert" className="text-sm text-flag">
+                {t("invite_invalid")}
+              </p>
+              <JoinBackButton />
+            </div>
           ) : ended ? (
             <div className="space-y-2">
               <h2 className="font-serif text-xl">{t("invite_finished_title")}</h2>
               <p className="text-sm text-ink-soft">{t("invite_finished_hint")}</p>
+              <JoinBackButton />
             </div>
           ) : (
             <>

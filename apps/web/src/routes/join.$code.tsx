@@ -6,8 +6,9 @@ import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
 import { client, logout, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
-import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Pending, Spinner, Truncate } from "@/components/ui";
+import { JoinBackButton } from "@/components/JoinBack";
 import { LegalLinks } from "@/components/Legal";
+import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Pending, Spinner, Truncate } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
@@ -94,7 +95,11 @@ function JoinPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader width="max-w-xl" eyebrow={t("hero_chip_join")} title={info.data?.classroomName ?? t("join_title")} />
+      <PageHeader
+        width="max-w-xl"
+        eyebrow={t("hero_chip_join")}
+        title={info.isPending || topic ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
+      />
       <div className="mx-auto w-full max-w-xl px-4 py-4 md:px-6">
         <Card className="p-4">
           {info.isPending ? (
@@ -106,9 +111,7 @@ function JoinPage() {
                   ? t("join_failed")
                   : t("join_invalid")}
               </p>
-              <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
-                {t("common_back")}
-              </Button>
+              <JoinBackButton />
             </div>
           ) : (
             <div className="flex flex-col gap-4">
