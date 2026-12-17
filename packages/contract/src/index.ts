@@ -55,6 +55,7 @@ export const TopicDraftSchema = z.object({
   prompts: z.array(z.string()),
   axes: z.array(AxisSchema),
   sourceLang: LangSchema.nullable().optional(),
+  axesSourceLang: LangSchema.nullable().optional(),
 });
 export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 

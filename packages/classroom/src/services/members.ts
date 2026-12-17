@@ -5,6 +5,7 @@ import {
   type Lang,
   type ReportAxes,
   type Topic,
+  type TopicDraft,
   type User,
 } from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
@@ -17,7 +18,7 @@ import {
   type TopicTranslationContext,
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
-import { topicVisibleTo } from "./topic-visibility";
+import { topicPoolSql, topicVisibleTo } from "./topic-visibility";
 
 export interface ClassroomRow {
   id: string;
@@ -231,6 +232,49 @@ export async function listTopics(ctx: TopicTranslationContext, pool: SqlEntry): 
   const topics = rows.map((row) => localizedTopic(row, translations));
   await translations.start();
   return topics;
+}
+
+export function normalizeTopicText(text: string): string {
+  return text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, "");
+}
+
+export function systemTopicMatchRank(direction: string, title: string): number {
+  const needle = normalizeTopicText(direction);
+  if (needle.length < 2) return 0;
+  const haystack = normalizeTopicText(title);
+  if (haystack === needle) return 2;
+  if (haystack.includes(needle) || needle.includes(haystack)) return 1;
+  return 0;
+}
+
+function topicDraftOf(topic: Topic, lang: Lang): TopicDraft {
+  const localizedAxes = topic.sourceAxes !== undefined && serializeAxes(topic.axes) !== serializeAxes(topic.sourceAxes);
+  return {
+    id: topic.id,
+    title: topic.title,
+    statement: topic.statement,
+    ...(topic.summary ? { summary: topic.summary } : {}),
+    prompts: topic.prompts,
+    axes: topic.axes,
+    sourceLang: topic.sourceLang,
+    axesSourceLang: localizedAxes ? lang : topic.axesSourceLang,
+  };
+}
+
+export async function matchSystemTopicDraft(
+  ctx: TopicTranslationContext,
+  userId: string,
+  direction: string,
+): Promise<TopicDraft | null> {
+  let best: { draft: TopicDraft; rank: number; titleLength: number } | null = null;
+  for (const topic of await listTopics(ctx, topicPoolSql(["system"], { userId }))) {
+    const rank = systemTopicMatchRank(direction, topic.title);
+    if (rank === 0) continue;
+    if (!best || rank > best.rank || (rank === best.rank && topic.title.length > best.titleLength)) {
+      best = { draft: topicDraftOf(topic, ctx.lang), rank, titleLength: topic.title.length };
+    }
+  }
+  return best?.draft ?? null;
 }
 
 export function serializeAxes(axes: Axis[]): string {
