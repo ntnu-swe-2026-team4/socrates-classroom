@@ -177,6 +177,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         id: user.id,
         now: nowIso(),
       });
+      ports.invalidatePreferences(user.id);
     }
     return preferences;
   });
@@ -223,6 +224,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         now: nowIso(),
       });
     }
+    ports.invalidatePreferences(user.id);
     return preferences;
   });
 

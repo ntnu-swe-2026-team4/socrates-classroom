@@ -20,6 +20,7 @@ export interface AuthPorts {
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
   setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
+  invalidatePreferences(userId: string): void;
 }
 
 export interface AuthContext extends RestContext {

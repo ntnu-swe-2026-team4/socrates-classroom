@@ -192,6 +192,11 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await expect(confirmDialog).toContainText(uiText("live_finish_title"));
   await confirmDialog.getByRole("button", { name: uiText("live_finish") }).click();
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+  await expect(
+    teacher.page
+      .getByText(uiText("report_generating"))
+      .or(teacher.page.getByRole("heading", { name: uiText("report_title") })),
+  ).toBeVisible();
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
   await reload(teacher.page);
