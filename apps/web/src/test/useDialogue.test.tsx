@@ -887,6 +887,19 @@ describe("useDialogue (streaming read-aloud #485)", () => {
     return { "pi.live": { generation: { message: { role: "assistant", content: [{ type: "text", text }] } } } };
   }
 
+  it("reads a reply that lands in one coalesced frame sentence by sentence, not as one whole block", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "第一句。第二句？第三句。")]));
+    expect(result.current.phase).toBe("speaking");
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(3);
+    expect(tts.mock.calls.map((call) => call[0])).toEqual(["第一句。", "第二句？", "第三句。"]);
+  });
+
   it("feeds each completed sentence to speech while the reply streams", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([]));
@@ -1005,6 +1018,6 @@ describe("useDialogue (streaming read-aloud #485)", () => {
     act(() => result.current.replay());
     await waitFor(() => expect(result.current.phase).toBe("idle"));
     expect(result.current.ttsFailed).toBe(false);
-    expect(tts).toHaveBeenLastCalledWith("先想想什麼是正義。然後問問自己。", expect.anything(), expect.anything());
+    expect(tts.mock.calls.slice(-2).map((call) => call[0])).toEqual(["先想想什麼是正義。", "然後問問自己。"]);
   });
 });
