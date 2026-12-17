@@ -36,6 +36,39 @@ function stubAudio(): MockAudio[] {
   return instances;
 }
 
+interface CloneAudio {
+  play: ReturnType<typeof vi.fn>;
+  pause: ReturnType<typeof vi.fn>;
+  loop: boolean;
+  volume: number;
+  currentTime: number;
+  paused: boolean;
+}
+
+function stubCloneAudio(): CloneAudio[] {
+  const instances: CloneAudio[] = [];
+  class CloningAudio {
+    play = vi.fn().mockResolvedValue(undefined);
+    pause = vi.fn();
+    addEventListener = vi.fn();
+    loop = false;
+    volume = 1;
+    currentTime = 0;
+    paused = true;
+
+    constructor() {
+      instances.push(this);
+    }
+
+    cloneNode(): CloningAudio {
+      return new CloningAudio();
+    }
+  }
+  vi.stubGlobal("Audio", CloningAudio);
+  vi.stubGlobal("HTMLAudioElement", CloningAudio);
+  return instances;
+}
+
 function stubMatchMedia(matches: boolean, register?: (type: string, listener: MotionListener) => void): void {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
@@ -573,5 +606,81 @@ describe("UX sound engine", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("routes dialogue and feedback sounds to their generated assets", async () => {
+    const sound = await loadEngine();
+    expect(sound.SOUND_EFFECTS.send).toBe("/sounds/send.mp3");
+    expect(sound.SOUND_EFFECTS.reply).toBe("/sounds/reply.mp3");
+    expect(sound.SOUND_EFFECTS.success).toBe("/sounds/success.mp3");
+    expect(sound.SOUND_EFFECTS.error).toBe("/sounds/error.mp3");
+  });
+
+  it("scales one-shot and hold volumes by the ux-sound-volume preference", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+    localStorage.setItem(sound.UX_SOUND_VOLUME_STORAGE_KEY, "0.5");
+
+    const instances = stubCloneAudio();
+
+    sound.playSound("click", 0.5);
+    expect(instances[0]?.volume).toBe(1);
+    expect(instances[1]?.volume).toBe(0.25);
+
+    sound.startHoldSound("rockMove", 0.6);
+    expect(instances[2]?.volume).toBe(0.3);
+  });
+
+  it("keeps full volume when the ux-sound-volume preference is unset or invalid", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const instances = stubCloneAudio();
+
+    sound.playSound("click", 0.5);
+    expect(instances[1]?.volume).toBe(0.5);
+
+    localStorage.setItem(sound.UX_SOUND_VOLUME_STORAGE_KEY, "2");
+    sound.playSound("send", 0.5);
+    expect(instances[3]?.volume).toBe(0.5);
+
+    localStorage.setItem(sound.UX_SOUND_VOLUME_STORAGE_KEY, "not-a-number");
+    sound.playSound("success", 0.5);
+    expect(instances[5]?.volume).toBe(0.5);
+  });
+
+  it("plays feedback sounds at the shared feedback volume", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const instances = stubCloneAudio();
+
+    sound.playFeedback("success");
+    sound.playFeedback("error");
+    expect(instances[1]?.volume).toBe(sound.FEEDBACK_VOLUME);
+    expect(instances[3]?.volume).toBe(sound.FEEDBACK_VOLUME);
+  });
+
+  it("stays silent while Socrates is reading a reply aloud", async () => {
+    const sound = await loadEngine();
+    localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");
+
+    const { companion } = await import("../lib/companion");
+    companion.setSpeakingSource("dialogue");
+    companion.setSpeechPlaying();
+
+    const instances = stubCloneAudio();
+
+    sound.playSound("click");
+    sound.playFeedback("error");
+    sound.playBgm(0.25);
+    sound.playNarration("comic1");
+    sound.startHoldSound("rockMove");
+
+    expect(instances.length).toBe(0);
+
+    companion.setSpeakingSource(null);
+    sound.playSound("click");
+    expect(instances.length).toBe(2);
   });
 });

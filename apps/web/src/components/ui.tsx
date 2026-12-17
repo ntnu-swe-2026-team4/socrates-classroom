@@ -8,6 +8,7 @@ import { twMerge } from "tailwind-merge";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
 import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
+import { playSound } from "@/lib/sound";
 
 export function cn(...inputs: Parameters<typeof clsx>) {
   return twMerge(clsx(inputs));
@@ -179,6 +180,47 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+export function Switch({
+  checked,
+  onCheckedChange,
+  label,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      data-no-click-sound
+      onClick={() => {
+        if (checked) {
+          playSound("toggleOff", 0.5, { survivesStopAll: true });
+          onCheckedChange(false);
+        } else {
+          onCheckedChange(true);
+          playSound("toggleOn", 0.5, { survivesStopAll: true });
+        }
+      }}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
+        checked ? "bg-ember" : "bg-paper-shade",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "inline-block size-5 rounded-full bg-paper shadow transition-transform",
+          checked ? "translate-x-5.5" : "translate-x-0.5",
+        )}
+      />
+    </button>
   );
 }
 

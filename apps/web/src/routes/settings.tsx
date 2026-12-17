@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
-import { Button, Card, PageHeader, Segmented, cn } from "@/components/ui";
+import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -11,6 +11,8 @@ import { UsageObservation } from "@/components/usage/UsageObservation";
 import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { companion, useCompanion } from "@/lib/companion";
+import { usePreferenceFlag, usePreferenceNumber } from "@/lib/preferences";
+import { playFeedback } from "@/lib/sound";
 import { classroomsOptions } from "@/api/queries";
 import {
   defaultViewpoint,
@@ -98,8 +100,16 @@ function SettingsNotice() {
         : notice?.error !== undefined && notice.error !== ""
           ? t(NOTICE_ERRORS[notice.error] ?? "identity_err_generic")
           : null;
-  if (text === null) return null;
   const failed = notice?.error !== undefined && notice.error !== "";
+  const feedback = text === null ? null : failed ? "error" : ("success" as const);
+  const lastFeedback = useRef<"success" | "error" | null>(null);
+  useLayoutEffect(() => {
+    if (feedback === lastFeedback.current) return;
+    lastFeedback.current = feedback;
+    if (feedback === null) return;
+    playFeedback(feedback);
+  }, [feedback]);
+  if (text === null) return null;
   return (
     <p
       role={failed ? "alert" : "status"}
@@ -194,6 +204,7 @@ function SettingsPage() {
             </Card>
           )}
           {section === "general" && <ViewpointCard />}
+          {section === "general" && <SoundCard />}
           {section === "general" && (
             <>
               <Card className="flex flex-col items-start gap-3 p-5">
@@ -283,28 +294,45 @@ function ModelCard() {
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_model")}</p>
       <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={visible}
-          aria-label={t("settings_model_toggle")}
-          onClick={() => companion.setVisible(!visible)}
-          className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
-            visible ? "bg-ember" : "bg-paper-shade",
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "inline-block size-5 rounded-full bg-paper shadow transition-transform",
-              visible ? "translate-x-5.5" : "translate-x-0.5",
-            )}
-          />
-        </button>
+        <Switch
+          checked={visible}
+          onCheckedChange={(next) => companion.setVisible(next)}
+          label={t("settings_model_toggle")}
+        />
         <span className="text-[13px] text-ink-soft">{visible ? t("settings_model_on") : t("settings_model_off")}</span>
       </div>
       <p className="text-[12px] text-ink-faint">{t("settings_model_hint")}</p>
+    </Card>
+  );
+}
+
+function SoundCard() {
+  const t = useT();
+  const [enabled, setEnabled] = usePreferenceFlag("uxSound", false);
+  const [volume, setVolume] = usePreferenceNumber("uxSoundVolume", 1);
+  const percent = Math.round(volume * 100);
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <p className="font-serif text-[15.5px] text-ink">{t("settings_sound")}</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <Switch checked={enabled} onCheckedChange={setEnabled} label={t("settings_sound_toggle")} />
+        <span className="text-[13px] text-ink-soft">{enabled ? t("settings_sound_on") : t("settings_sound_off")}</span>
+        <label className={cn("flex min-w-48 flex-1 items-center gap-3", !enabled && "opacity-40")}>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={percent}
+            disabled={!enabled}
+            aria-label={t("settings_sound_volume")}
+            onChange={(event) => setVolume(Number(event.target.value) / 100)}
+            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-ember disabled:cursor-not-allowed"
+          />
+          <span className="w-10 shrink-0 text-right font-mono text-[12px] text-ink-faint">{percent}%</span>
+        </label>
+      </div>
+      <p className="text-[12px] text-ink-faint">{t("settings_sound_hint")}</p>
     </Card>
   );
 }
@@ -319,25 +347,11 @@ function VoiceCard() {
     <Card className="flex flex-col gap-3 p-5">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_voice")}</p>
       <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label={t("settings_voice_toggle")}
-          onClick={() => companion.setMuted(enabled)}
-          className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
-            enabled ? "bg-ember" : "bg-paper-shade",
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "inline-block size-5 rounded-full bg-paper shadow transition-transform",
-              enabled ? "translate-x-5.5" : "translate-x-0.5",
-            )}
-          />
-        </button>
+        <Switch
+          checked={enabled}
+          onCheckedChange={(next) => companion.setMuted(!next)}
+          label={t("settings_voice_toggle")}
+        />
         <span className="text-[13px] text-ink-soft">{enabled ? t("settings_voice_on") : t("settings_voice_off")}</span>
         <label className={cn("flex min-w-48 flex-1 items-center gap-3", !enabled && "opacity-40")}>
           <Icon className="size-4 shrink-0 text-ink-soft" aria-hidden />

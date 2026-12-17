@@ -546,8 +546,11 @@ describe("PreferencesSchema", () => {
 describe("PreferencesPatchSchema", () => {
   it("accepts a partial patch and rejects an empty one or unknown keys", () => {
     expect(PreferencesPatchSchema.parse({ uxSound: true })).toEqual({ uxSound: true });
+    expect(PreferencesPatchSchema.parse({ uxSoundVolume: 0.35 })).toEqual({ uxSoundVolume: 0.35 });
     expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
     expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSoundVolume: 1.5 }).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSoundVolume: -0.1 }).success).toBe(false);
   });
 
   it("rejects a patch whose only key is undefined and term entries with unknown keys or bad values", () => {

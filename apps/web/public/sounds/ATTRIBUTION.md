@@ -15,6 +15,10 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `swipe_01.mp3` | Skip-to-end swipe | pending | pending |
 | `tap_01.mp3` | Default button click | pending | pending |
 | `tap_02.mp3` | Primary-action click | pending | pending |
+| `send.mp3` | Message sent in dialogue | generated in-repo with ffmpeg (rising sine chirp with exponential decay) | project-generated, no third-party rights |
+| `reply.mp3` | Reply received in dialogue | generated in-repo with ffmpeg (two-note sine chime) | project-generated, no third-party rights |
+| `success.mp3` | Success feedback | generated in-repo with ffmpeg (three-note sine arpeggio) | project-generated, no third-party rights |
+| `error.mp3` | Error feedback | generated in-repo with ffmpeg (low dissonant sine pair) | project-generated, no third-party rights |
 | `toggle_off.mp3` | Sound toggle, off | pending | pending |
 | `toggle_on.mp3` | Sound toggle, on | pending | pending |
 | `turn_page.mp3` | Page turn | pending | pending |

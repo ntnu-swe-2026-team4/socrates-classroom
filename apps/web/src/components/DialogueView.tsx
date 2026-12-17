@@ -9,6 +9,8 @@ import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
+import { useDialogueSound } from "@/hooks/useSound";
+import { playSound } from "@/lib/sound";
 import { useT, type MessageKey } from "@/i18n";
 
 export const VOICE_HINT_KEY: Record<VoiceState, MessageKey> = {
@@ -24,6 +26,8 @@ export const VOICE_ERROR_KEY: Record<"denied" | "unsupported" | "failed", Messag
 };
 
 const onAmplitudeNoop = () => {};
+
+type DialogueSoundError = { kind: "dialogue"; error: unknown } | { kind: "tts" } | { kind: "voice" };
 
 const BTW_COMMAND = /^\/btw(?:\s+([\s\S]*))?$/i;
 
@@ -140,6 +144,7 @@ export function DialogueView({
   const submit = useCallback(
     (value: string) => {
       const sent = send(value.slice(0, 2000));
+      if (sent) playSound("send");
       if (sent && !hasEntries) onFirstSend?.(value);
       return sent;
     },
@@ -156,6 +161,14 @@ export function DialogueView({
   const voice = useVoiceInput(onVoiceFinal, onAmplitudeNoop);
 
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode);
+  const soundError: DialogueSoundError | null = error
+    ? { kind: "dialogue", error }
+    : ttsFailed
+      ? { kind: "tts" }
+      : voice.error
+        ? { kind: "voice" }
+        : null;
+  useDialogueSound(phase, soundError);
   const sidebarOverlay = useSidebarOverlay();
   const modeSwitched = useRef(false);
   const attachHold = useCallback((node: HTMLButtonElement | null) => {

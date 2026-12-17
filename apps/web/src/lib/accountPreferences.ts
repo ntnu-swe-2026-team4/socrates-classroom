@@ -16,14 +16,17 @@ import {
   claimPreferenceAdoption,
   connectPreferences,
   type PreferenceFlag,
+  type PreferenceNumber,
   parsePanelY,
   pushPreference,
   readLocalSetting,
   readPreferenceFlag,
+  readPreferenceNumber,
   withoutPreferenceWrites,
   writeCompanionPanelY,
   writeLocalSetting,
   writePreferenceFlag,
+  writePreferenceNumber,
 } from "@/lib/preferences";
 import { adoptTourSeen, tourSeen } from "@/lib/tour";
 import { explicitTheme, followSystemTheme, setTheme } from "@/theme";
@@ -44,6 +47,15 @@ function flag(name: PreferenceFlag): Binding<boolean> {
     stored: () => readPreferenceFlag(name),
     apply: (_, value) => writePreferenceFlag(name, value),
     reset: () => writePreferenceFlag(name, null),
+  };
+}
+
+function number(name: PreferenceNumber): Binding<number> {
+  return {
+    scope: "browser",
+    stored: () => readPreferenceNumber(name),
+    apply: (_, value) => writePreferenceNumber(name, value),
+    reset: () => writePreferenceNumber(name, null),
   };
 }
 
@@ -89,6 +101,7 @@ const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
     reset: resetCompanion,
   },
   uxSound: flag("uxSound"),
+  uxSoundVolume: number("uxSoundVolume"),
   chatSidebarOpen: flag("chatSidebarOpen"),
   companionPanelOpen: flag("companionPanelOpen"),
   companionPanelY: {
