@@ -1,4 +1,4 @@
-import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxText, type TextContent } from "@earendil-works/pi-ai";
 import type { TranscriptContext } from "@earendil-works/pi-ai";
 import type { Lang } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
@@ -49,6 +49,27 @@ describe("fauxSocraticReply", () => {
         fauxAssistantMessage([fauxText("你提到「正義是什麼？」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？")]),
       ),
     );
+  });
+
+  it("appends a fenced svg diagram to the reply when the student asks for one", async () => {
+    const context = contextOf([userMessage("請畫一張示意圖")]);
+    const zh = await fauxSocraticReply(undefined, context);
+    const zhText = zh.content
+      .filter((part): part is TextContent => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    expect(zhText).toContain('```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">');
+    expect(zhText).toContain("<title>兩種立場的對比</title>");
+    expect(zhText).toContain('fill="url(#faux-gradient)"');
+    expect(zhText).toContain('marker-end="url(#faux-arrow)"');
+    expect(zhText).toContain('href="#faux-node"');
+    expect(zhText.endsWith("</svg>\n```")).toBe(true);
+    const en = await fauxSocraticReply(async (): Promise<Lang> => "en", context);
+    const enText = en.content
+      .filter((part): part is TextContent => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    expect(enText).toContain("<title>Contrast of two positions</title>");
   });
 
   it("still self-reports coding violations through the report_violation tool", async () => {
