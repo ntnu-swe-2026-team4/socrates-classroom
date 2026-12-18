@@ -77,7 +77,7 @@ try {
   } else {
     const result = await seedDemo(ports);
     console.log(
-      `demo 環境已就緒：活動 ${result.activityId}，${result.spoken.length} 位學生完成對話（每人的 Socrates 回覆由真實管線生成），報告已生成。`,
+      `demo 環境已就緒：活動 ${result.activityId}，${result.spoken.length} 位學生完成對話（每人的 Socrates 回覆由真實管線生成），報告狀態：${result.reportStatus}。`,
     );
     console.log(`重新體驗請再跑一次 pnpm seed（會重置 demo 教室回初始狀態）；開 ${BASE}/dev/accounts 切換身分。`);
   }

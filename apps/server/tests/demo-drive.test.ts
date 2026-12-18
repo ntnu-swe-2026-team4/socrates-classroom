@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, expect, inject, test } from "vitest";
 import { seedDemo, verifyDemo, type DemoSocket, type SeedPorts } from "../src/demo-drive";
-import { must, workerFetch } from "./helpers";
+import { must, scopedEnv, workerFetch } from "./helpers";
 
 async function seed(): Promise<void> {
   const response = await workerFetch(
@@ -30,10 +30,12 @@ function wrapSocket(socket: WebSocket): DemoSocket {
   };
 }
 
-function ports(): SeedPorts {
+function ports(options: { env?: unknown; production?: boolean } = {}): SeedPorts {
+  const targetEnv = options.env ?? env;
   return {
     token: env.SEED_TOKEN ?? "",
-    http: (path, init) => workerFetch(env, new Request(`http://worker.test${path}`, init)),
+    production: options.production,
+    http: (path, init) => workerFetch(targetEnv, new Request(`http://worker.test${path}`, init)),
     connect: async (path, cookie) => {
       const response = await workerFetch(
         env,
@@ -99,6 +101,28 @@ test("verifyDemo is all green right after a full demo seed", async () => {
   expect(result.ok).toBe(true);
   expect(result.steps.map((step) => step.name)).toEqual(["login", "classroom", "dialogue", "report", "dashboard"]);
   expect(result.steps.every((step) => step.detail.length > 0)).toBe(true);
+}, 240_000);
+
+test("verifyDemo is green against a production seed with the parked admin", async () => {
+  const productionEnv = scopedEnv({ ENVIRONMENT: "production" });
+  const drivePorts = ports({ env: productionEnv, production: true });
+  await seedDemo(drivePorts);
+  const admin = await env.DB.prepare("SELECT disabled_at FROM users WHERE id = 'u_fx_admin'").first<{
+    disabled_at: string | null;
+  }>();
+  expect(admin?.disabled_at).not.toBeNull();
+  const result = await verifyDemo(drivePorts);
+  expect(result.ok).toBe(true);
+  const login = must(
+    result.steps.find((step) => step.name === "login"),
+    "login step",
+  );
+  expect(login.detail).toContain("admin parked");
+  const dashboard = must(
+    result.steps.find((step) => step.name === "dashboard"),
+    "dashboard step",
+  );
+  expect(dashboard.detail).toContain("admin parked");
 }, 240_000);
 
 test("verifyDemo flags a broken demo when the reset ran without dialogues", async () => {
