@@ -27,6 +27,17 @@ export const LANG_NAMES: Record<Lang, string> = {
   es: "Spanish (Español)",
 };
 
+export const EmailVerifyInfoSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+});
+export type EmailVerifyInfo = z.infer<typeof EmailVerifyInfoSchema>;
+
+export const EmailVerifyTargetSchema = z.object({
+  email: z.string().nullable(),
+});
+export type EmailVerifyTarget = z.infer<typeof EmailVerifyTargetSchema>;
+
 export const OAUTH_PROVIDERS = ["google", "facebook"] as const;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
 export const EMAIL_VERIFY_TTL_HOURS = 24;
