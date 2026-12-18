@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useLayout
 import { useAgent } from "agents/react";
 import { useI18n } from "@/i18n";
 import { SentenceSplitter } from "@/lib/sentenceSplitter";
-import { markIntent, speak, speakStream, stopSpeech, type SpeechOutcome, type SpeechStream } from "@/lib/speech";
+import { markIntent, speakStream, stopSpeech, type SpeechOutcome, type SpeechStream } from "@/lib/speech";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
@@ -280,13 +280,18 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
 
   function speakAnswer(text: string, userInitiated = false) {
     streamRef.current = null;
+    if (userInitiated) markIntent("dialogue");
     speechToken.current += 1;
     const token = speechToken.current;
     phaseRef.current = "speaking";
     setPhase("speaking");
     setTtsFailed(false);
     setTtsSkipped(false);
-    trackSpeech(speak("dialogue", text, { userInitiated }), token);
+    const splitter = new SentenceSplitter();
+    const stream = speakStream("dialogue");
+    for (const sentence of splitter.push(text)) stream.push(sentence);
+    for (const sentence of splitter.flush()) stream.push(sentence);
+    trackSpeech(stream.finish(), token);
   }
 
   function feedStream() {

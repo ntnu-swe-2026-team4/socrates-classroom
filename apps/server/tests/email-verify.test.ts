@@ -271,6 +271,106 @@ describe("email verification (#259)", () => {
   });
 });
 
+describe("verification account info (#779)", () => {
+  const info = (m: Mailbox, token: string) => m.post("/api/auth/email/verify/info", { token });
+
+  test("the mailed token reveals its account without consuming the link", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+    const token = tokenOf(must(account.mail, "verification mail"));
+
+    const res = await info(m, token);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(str(body, "name")).toBe("驗證測試");
+    expect(str(body, "email")).toBe(email);
+
+    expect((await me(m, account.cookie))?.emailVerified).toBe(false);
+    expect((await verify(m, token)).status).toBe(204);
+    expect((await me(m, account.cookie))?.emailVerified).toBe(true);
+  });
+
+  test("a verified account keeps answering info; replay stays harmless", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+    const token = tokenOf(must(account.mail, "verification mail"));
+    expect((await verify(m, token)).status).toBe(204);
+
+    const res = await info(m, token);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(str(body, "email")).toBe(email);
+    expect(str(body, "name")).toBe("驗證測試");
+  });
+
+  test("invalid, tampered, email-rebound, expired, disabled or wrong-purpose tokens → 400 verify_token_invalid", async () => {
+    const m = mailbox();
+    const account = await signup(m, freshEmail());
+    const token = tokenOf(must(account.mail, "verification mail"));
+    const [payload = "", signature = ""] = token.split(".");
+    const flipped = `${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+    await run(env.DB, "UPDATE users SET email = $email WHERE id = $id", {
+      id: account.id,
+      email: freshEmail(),
+    });
+
+    const expiredEmail = freshEmail();
+    const expiredAccount = await signup(m, expiredEmail);
+    const expired = await expiredAccountToken("email_verify", expiredAccount.id, emailVerifyBinding(expiredEmail));
+
+    const disabled = await signup(m, freshEmail());
+    const disabledToken = tokenOf(must(disabled.mail, "verification mail"));
+    await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
+      id: disabled.id,
+      at: new Date().toISOString(),
+    });
+
+    const resetEmail = freshEmail();
+    await signup(m, resetEmail);
+    const before = m.sent.length;
+    await m.post("/api/auth/password/forgot", { email: resetEmail });
+    const resetToken = tokenOf(must(m.sent.slice(before).at(-1), "reset mail"));
+
+    for (const bad of [flipped, "not-a-token", token, "", expired, disabledToken, resetToken]) {
+      const res = await info(m, bad);
+      expect(res.status).toBe(400);
+      expect(await codeOf(res)).toBe("verify_token_invalid");
+    }
+  });
+});
+
+describe("verification mail target (#779)", () => {
+  test("a gated session sees the address its verification mail targets", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+
+    const res = await m.request("/api/auth/email/verify/target", { headers: { Cookie: account.cookie } });
+    expect(res.status).toBe(200);
+    expect(str(await res.json(), "email")).toBe(email);
+  });
+
+  test("an SSO-style account without a sign-in email → null; anonymous → 401", async () => {
+    const m = mailbox();
+    const id = `u_${crypto.randomUUID()}`;
+    await run(env.DB, "INSERT INTO users (id, name, lang, created_at) VALUES ($id, $name, 'zh', $at)", {
+      id,
+      name: "SSO",
+      at: new Date().toISOString(),
+    });
+
+    const res = await m.request("/api/auth/email/verify/target", { headers: { Cookie: await sessionCookie(id) } });
+    expect(res.status).toBe(200);
+    expect(field(await res.json(), "email")).toBeNull();
+
+    const anon = await m.request("/api/auth/email/verify/target");
+    expect(anon.status).toBe(401);
+    expect(await codeOf(anon)).toBe("unauthorized");
+  });
+});
+
 describe("verification resend (#259)", () => {
   test("requires a session", async () => {
     const m = mailbox();
