@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, client } from "@/api";
-import { meQueryOptions, profileQueryOptions } from "@/api/me";
+import { emailVerifyInfoOptions, meQueryOptions, profileQueryOptions } from "@/api/me";
 import { identitiesOptions } from "@/api/queries";
-import { Button, buttonStyles } from "@/components/ui";
+import { AUTH_BOX, AUTH_PRIMARY, AUTH_SECONDARY, AuthPage } from "@/components/AuthPage";
+import { cn } from "@/components/ui";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/verify-email")({
@@ -34,6 +35,7 @@ function VerifyEmailPage() {
   const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "taken" | "error">(
     mode && token ? "idle" : "invalid",
   );
+  const info = useQuery({ ...emailVerifyInfoOptions(token), enabled: mode === "verify" && token !== "" });
 
   const heading =
     mode === "change" ? t("verify_change_title") : mode === "cancel" ? t("verify_cancel_title") : t("verify_title");
@@ -65,44 +67,57 @@ function VerifyEmailPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{heading}</h1>
-        {(state === "idle" || state === "busy") && (
-          <form
-            className="mt-3 flex flex-col items-start gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
-            }}
+    <AuthPage>
+      <h1 className="font-serif text-[28px] leading-tight font-black">{heading}</h1>
+      {(state === "idle" || state === "busy") && (
+        <form
+          className="mt-3 flex flex-col items-start gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <p className="text-[13px] leading-relaxed text-comic-soft">{hint}</p>
+          {info.isSuccess && (
+            <div className={cn(AUTH_BOX, "w-full bg-comic-ground px-3.5 py-2.5")}>
+              <p className="text-[12px] text-comic-soft">{t("verify_account_caption")}</p>
+              <p className="mt-1 text-[14px] font-bold">
+                <span className="block wrap-anywhere">{info.data.name}</span>
+                <span className="block font-dot text-[13px] wrap-anywhere">{info.data.email}</span>
+              </p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-comic-soft">{t("verify_account_warning")}</p>
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={state === "busy"}
+            aria-busy={state === "busy"}
+            className={cn(AUTH_PRIMARY, "mt-1")}
           >
-            <p className="text-sm leading-relaxed text-ink-soft">{hint}</p>
-            <Button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}>
-              {state === "busy" ? t("verify_busy") : submitLabel}
-            </Button>
-          </form>
-        )}
-        {state === "done" && (
-          <div className="mt-3 flex flex-col items-start gap-4">
-            <p role="status" className="text-sm leading-relaxed text-ink-soft">
-              {doneLabel}
-            </p>
-            <Link to="/home" className={buttonStyles({ variant: "primary" })}>
-              {t("verify_continue")}
-            </Link>
-          </div>
-        )}
-        {(state === "invalid" || state === "taken" || state === "error") && (
-          <div className="mt-3 flex flex-col items-start gap-4">
-            <p role="alert" className="text-sm leading-relaxed text-flag">
-              {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
-            </p>
-            <Link to="/home" className={buttonStyles({ variant: "outline" })}>
-              {t("verify_continue")}
-            </Link>
-          </div>
-        )}
-      </div>
-    </div>
+            {state === "busy" ? t("verify_busy") : submitLabel}
+          </button>
+        </form>
+      )}
+      {state === "done" && (
+        <div className="mt-3 flex flex-col items-start gap-4">
+          <p role="status" className="text-[13px] leading-relaxed text-comic-soft">
+            {doneLabel}
+          </p>
+          <Link to="/home" className={AUTH_PRIMARY}>
+            {t("verify_continue")}
+          </Link>
+        </div>
+      )}
+      {(state === "invalid" || state === "taken" || state === "error") && (
+        <div className="mt-3 flex flex-col items-start gap-4">
+          <p role="alert" className="text-[13px] leading-relaxed text-vermilion">
+            {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
+          </p>
+          <Link to="/home" className={AUTH_SECONDARY}>
+            {t("verify_continue")}
+          </Link>
+        </div>
+      )}
+    </AuthPage>
   );
 }

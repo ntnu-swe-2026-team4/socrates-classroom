@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ApiError, client } from "@/api";
-import { Button, buttonStyles, Field, Input } from "@/components/ui";
+import { AUTH_FOCUS, AUTH_INPUT, AUTH_PRIMARY, AUTH_SECONDARY, AuthPage } from "@/components/AuthPage";
+import { cn } from "@/components/ui";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/reset-password")({
@@ -33,66 +34,65 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{t("reset_title")}</h1>
-        {state === "done" ? (
-          <div className="mt-3 flex flex-col items-start gap-4">
-            <p role="status" className="text-sm leading-relaxed text-ink-soft">
-              {t("reset_done")}
-            </p>
-            <Link to="/login" className={buttonStyles({ variant: "primary" })}>
-              {t("login_title")}
-            </Link>
-          </div>
-        ) : !token || state === "invalid" ? (
-          <div className="mt-3 flex flex-col items-start gap-4">
-            <p role="alert" className="text-sm leading-relaxed text-flag">
-              {t("reset_invalid")}
-            </p>
-            <Link to="/forgot-password" className={buttonStyles({ variant: "outline" })}>
-              {t("reset_request_again")}
-            </Link>
-          </div>
-        ) : (
-          <form
-            className="mt-3 flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
-            }}
+    <AuthPage>
+      <h1 className="font-serif text-[28px] leading-tight font-black">{t("reset_title")}</h1>
+      {state === "done" ? (
+        <div className="mt-3 flex flex-col items-start gap-4">
+          <p role="status" className="text-[13px] leading-relaxed text-comic-soft">
+            {t("reset_done")}
+          </p>
+          <Link to="/login" className={AUTH_PRIMARY}>
+            {t("login_title")}
+          </Link>
+        </div>
+      ) : !token || state === "invalid" ? (
+        <div className="mt-3 flex flex-col items-start gap-4">
+          <p role="alert" className="text-[13px] leading-relaxed text-vermilion">
+            {t("reset_invalid")}
+          </p>
+          <Link to="/forgot-password" className={AUTH_SECONDARY}>
+            {t("reset_request_again")}
+          </Link>
+        </div>
+      ) : (
+        <form
+          className="mt-3 flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <label className="flex flex-col gap-1.5 text-[12.5px] font-medium">
+            {t("reset_new_password")}
+            <input
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              className={AUTH_INPUT}
+              minLength={8}
+              maxLength={128}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </label>
+          <button
+            type="button"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((shown) => !shown)}
+            className={cn(AUTH_FOCUS, "cursor-pointer text-[12.5px] underline underline-offset-4 hover:text-comic-ink")}
           >
-            <Field label={t("reset_new_password")}>
-              <Input
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </Field>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((shown) => !shown)}
-            >
-              {showPassword ? t("password_hide") : t("password_show")}
-            </Button>
-            {state === "error" && (
-              <p role="alert" className="text-[13px] text-flag">
-                {t("common_error")}
-              </p>
-            )}
-            <Button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}>
-              {state === "busy" ? t("dlg_thinking") : t("reset_submit")}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
+            {showPassword ? t("password_hide") : t("password_show")}
+          </button>
+          {state === "error" && (
+            <p role="alert" className="text-[13px] text-vermilion">
+              {t("common_error")}
+            </p>
+          )}
+          <button type="submit" disabled={state === "busy"} aria-busy={state === "busy"} className={AUTH_PRIMARY}>
+            {state === "busy" ? t("dlg_thinking") : t("reset_submit")}
+          </button>
+        </form>
+      )}
+    </AuthPage>
   );
 }

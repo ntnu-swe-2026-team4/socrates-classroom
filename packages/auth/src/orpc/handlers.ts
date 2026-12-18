@@ -621,19 +621,32 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     return user;
   });
 
-  const emailVerify = implementer.auth.emailVerify.handler(async ({ input, context }) => {
-    const ports = context.authPorts;
-    const claims = await openAccountToken({ env: ports.llm }, "email_verify", input.token, async (uid) => {
+  interface VerifyTokenAccount {
+    id: string;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+  }
+
+  const verifyTokenAccountOf = async (ports: AuthPorts, token: string): Promise<VerifyTokenAccount> => {
+    const claims = await openAccountToken({ env: ports.llm }, "email_verify", token, async (uid) => {
       const row = await one<{
         id: string;
+        name: string;
         email: string | null;
         email_verified_at: string | null;
         disabled_at: string | null;
-      }>(ports.db, "SELECT id, email, email_verified_at, disabled_at FROM users WHERE id = $id", { id: uid });
+      }>(ports.db, "SELECT id, name, email, email_verified_at, disabled_at FROM users WHERE id = $id", { id: uid });
       return [row?.email ? emailVerifyBinding(row.email) : null, row];
     });
     const row = claims?.context;
     if (!claims || !row || row.email === null || row.disabled_at !== null) fail(400, "verify_token_invalid");
+    return { id: row.id, name: row.name, email: row.email, email_verified_at: row.email_verified_at };
+  };
+
+  const emailVerify = implementer.auth.emailVerify.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
+    const row = await verifyTokenAccountOf(ports, input.token);
     if (row.email_verified_at === null) {
       await run(
         ports.db,
@@ -642,6 +655,20 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       );
     }
     return undefined;
+  });
+
+  const emailVerifyInfo = implementer.auth.emailVerifyInfo.handler(async ({ input, context }) => {
+    const row = await verifyTokenAccountOf(context.authPorts, input.token);
+    return { name: row.name, email: row.email };
+  });
+
+  const emailVerifyTarget = implementer.auth.emailVerifyTarget.handler(async ({ context }) => {
+    const ports = context.authPorts;
+    const user = userOf(context);
+    const row = await one<{ email: string | null }>(ports.db, "SELECT email FROM users WHERE id = $id", {
+      id: user.id,
+    });
+    return { email: row?.email ?? null };
   });
 
   const emailVerifyResend = implementer.auth.emailVerifyResend.handler(async ({ context }) => {
@@ -902,6 +929,8 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       logout,
       providers,
       emailVerify,
+      emailVerifyInfo,
+      emailVerifyTarget,
       emailVerifyResend,
       passwordForgot,
       passwordReset,
