@@ -40,7 +40,6 @@ function InvitePage() {
     setFailed(null);
     try {
       const joined = await client.invites.join({ token, name: name.trim() || undefined, tosAccepted: tos });
-      if (joined.kind !== "teacher") persistActivityId(joined.activityId);
       if (joined.kind === "teacher") {
         setTeacherNotice(joined.classroomId);
         return;

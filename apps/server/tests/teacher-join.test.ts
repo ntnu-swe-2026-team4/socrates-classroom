@@ -180,6 +180,27 @@ describe("teacher joining own classroom (#772)", () => {
     expect(await participantCount()).toBe(2);
   });
 
+  it("combined classroom invite: teacher redemption keeps participant fields null even when a slot row carries the teacher uid", async () => {
+    await run(
+      env.DB,
+      `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
+       VALUES ($aid, 'p_slot_t', (SELECT teacher_id FROM classrooms WHERE id = $cid), 'teacher', '示範槽位', $at, $at)`,
+      { aid: activityId, cid: classroomId, at: new Date().toISOString() },
+    );
+    const invite = await createClassroomInvite("classroom_activity");
+    const res = await redeemClassroomInvite(invite.token, teacherCookie);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      classroomId,
+      activityId,
+      participantId: null,
+      displayName: null,
+      kind: "teacher",
+    });
+    expect(await participantCount()).toBe(2);
+    await run(env.DB, "DELETE FROM activity_participants WHERE id = 'p_slot_t'");
+  });
+
   it("combined classroom invite: a student joins as member while the teacher does not join", async () => {
     const invite = await createClassroomInvite("classroom_activity");
     const teacherRedeem = await redeemClassroomInvite(invite.token, teacherCookie);

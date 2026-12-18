@@ -164,7 +164,9 @@ async function redeem(
     {
       name: "read_redemption",
       sql: `${eligible}
-        SELECT e.classroom_id, e.activity_id, p.id AS participant_id, p.display_name,
+        SELECT e.classroom_id, e.activity_id,
+          CASE WHEN e.teacher_id = $uid THEN NULL ELSE p.id END AS participant_id,
+          CASE WHEN e.teacher_id = $uid THEN NULL ELSE p.display_name END AS display_name,
           CASE WHEN e.teacher_id = $uid THEN 'teacher' ELSE p.kind END AS kind
         FROM eligible e LEFT JOIN activity_participants p ON p.activity_id = e.activity_id AND p.id = (
           SELECT p.id FROM activity_participants p
