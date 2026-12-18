@@ -28,7 +28,9 @@ import {
   DevLoginInputSchema,
   EmailChangeCancelInputSchema,
   EmailChangeInputSchema,
+  EmailVerifyInfoSchema,
   EmailVerifyInputSchema,
+  EmailVerifyTargetSchema,
   IdentitySummarySchema,
   LoginInputSchema,
   NotificationFeedSchema,
@@ -155,6 +157,25 @@ export const authContract = {
       })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
+    emailVerifyInfo: publicOc(perIp("email-verify", 30))
+      .route({
+        method: "POST",
+        path: "/auth/email/verify/info",
+        summary: "Account bound to a verification token, without consuming it",
+        tags: ["auth"],
+        successDescription: "Account name and email the token verifies",
+      })
+      .input(EmailVerifyInputSchema)
+      .output(EmailVerifyInfoSchema),
+    emailVerifyTarget: exemptSessionOc(perIp("email-verify-target", 30))
+      .route({
+        method: "GET",
+        path: "/auth/email/verify/target",
+        summary: "Address the current session's verification mail targets",
+        tags: ["auth"],
+        successDescription: "Sign-in email, null for accounts without one",
+      })
+      .output(EmailVerifyTargetSchema),
     emailVerifyResend: exemptSessionOc(perIp("email-verify-resend", 5))
       .route({
         method: "POST",
