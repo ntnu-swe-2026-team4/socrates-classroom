@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
@@ -6,7 +6,7 @@ import { Diagram } from "@/components/Diagram";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
-import { dialogueSegmentsOf, plainSegmentOf, type DialogueSegment } from "@/lib/diagram";
+import { dialogueSegmentsOf, plainSegmentOf } from "@/lib/diagram";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
@@ -722,7 +722,10 @@ export function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; 
   const t = useT();
   const idPrefix = useId();
   const mine = speaker === "user";
-  const segments: DialogueSegment[] = mine ? plainSegmentOf(text) : dialogueSegmentsOf(text, idPrefix);
+  const segments = useMemo(
+    () => (mine ? plainSegmentOf(text) : dialogueSegmentsOf(text, idPrefix)),
+    [mine, text, idPrefix],
+  );
   return (
     <div className={cn("anim-rise flex items-start gap-3", mine && "flex-row-reverse")}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">

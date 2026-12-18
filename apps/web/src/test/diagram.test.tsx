@@ -117,6 +117,23 @@ describe("sanitizedDiagramOf (#434)", () => {
     ).toBeNull();
   });
 
+  test("gives duplicate source ids distinct rewritten ids while references keep resolving to the first", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+      <defs><linearGradient id="dup"><stop offset="0" stop-color="#fff"/></linearGradient></defs>
+      <rect id="dup" width="10" height="10"/>
+      <use href="#dup"/>
+      <rect fill="url(#dup)" width="10" height="10"/>
+    </svg>`;
+    const diagram = sanitizedDiagramOf(svg, PREFIX);
+    expect(diagram).not.toBeNull();
+    const source = JSON.stringify(diagram?.root);
+    const ids = [...source.matchAll(/"id":"(t-\d+)"/g)].map((match) => match[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(source).toContain(`"href":"#${ids[0]}"`);
+    expect(source).toContain(`"fill":"url(#${ids[0]})"`);
+  });
+
   test("yields distinct id spaces for different prefixes so coexisting diagrams cannot collide", () => {
     const one = sanitizedDiagramOf(SIMPLE_SVG, "a-");
     const two = sanitizedDiagramOf(SIMPLE_SVG, "b-");
@@ -151,6 +168,27 @@ describe("dialogueSegmentsOf (#434)", () => {
     expect(dialogueSegmentsOf("```python\nx = 1\n```", PREFIX)).toEqual([
       { kind: "text", at: 0, text: "```python\nx = 1\n```" },
     ]);
+  });
+
+  test("caps the number of diagrams per reply and degrades excess fences to text", () => {
+    const fence = (index: number): string =>
+      `\`\`\`svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><title>圖 ${index}</title></svg>\n\`\`\``;
+    const segments = dialogueSegmentsOf(Array.from({ length: 6 }, (_value, index) => fence(index)).join("\n"), PREFIX);
+    const diagrams = segments.filter((segment) => segment.kind === "diagram");
+    const texts = segments.filter((segment) => segment.kind === "text");
+    expect(diagrams).toHaveLength(4);
+    expect(texts).toHaveLength(2);
+    expect(texts.every((segment) => segment.kind === "text" && segment.text.includes("<svg"))).toBe(true);
+  });
+
+  test("caps total diagram source length and degrades excess diagrams to text", () => {
+    const big = (label: string): string =>
+      `\`\`\`svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><title>${label}</title><desc>${"x".repeat(80_000)}</desc></svg>\n\`\`\``;
+    const segments = dialogueSegmentsOf([big("甲"), big("乙"), big("丙")].join("\n"), PREFIX);
+    const diagrams = segments.filter((segment) => segment.kind === "diagram");
+    const texts = segments.filter((segment) => segment.kind === "text");
+    expect(diagrams).toHaveLength(2);
+    expect(texts.some((segment) => segment.kind === "text" && segment.text.includes("丙"))).toBe(true);
   });
 
   test("plainSegmentOf keeps user text verbatim without diagram parsing", () => {

@@ -17,6 +17,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 const MAX_SVG_SOURCE_LENGTH = 100_000;
+const MAX_DIAGRAMS_PER_REPLY = 4;
+const MAX_TOTAL_SVG_SOURCE_LENGTH = 200_000;
 
 const ALLOWED_TAGS: ReadonlySet<string> = new Set([
   "svg",
@@ -132,11 +134,19 @@ const FRAGMENT_PATTERN = /^#(.+)$/;
 
 interface SanitizeContext {
   ids: Map<string, string>;
+  elementIds: Map<Element, string>;
 }
 
 export function dialogueSegmentsOf(text: string, idPrefix: string): DialogueSegment[] {
+  let diagramCount = 0;
+  let totalLength = 0;
   return diagramSegmentsOf(text).map((segment: DiagramSegment, at) => {
     if (segment.kind === "text") return { kind: "text", at, text: segment.text };
+    if (diagramCount >= MAX_DIAGRAMS_PER_REPLY || totalLength + segment.svg.length > MAX_TOTAL_SVG_SOURCE_LENGTH) {
+      return { kind: "text", at, text: segment.svg };
+    }
+    diagramCount += 1;
+    totalLength += segment.svg.length;
     const diagram = sanitizedDiagramOf(segment.svg, `${idPrefix}d${at}-`);
     return diagram ? { kind: "diagram", at, diagram } : { kind: "text", at, text: segment.svg };
   });
@@ -157,7 +167,7 @@ export function sanitizedDiagramOf(svg: string, idPrefix: string): SanitizedDiag
   if (document.getElementsByTagName("parsererror").length > 0) return null;
   const root = document.documentElement;
   if (!root || root.namespaceURI !== SVG_NS || root.tagName !== "svg") return null;
-  const context: SanitizeContext = { ids: collectIds(root, idPrefix) };
+  const context = collectIds(root, idPrefix);
   const tree = elementOf(root, context, 0);
   if (!tree) return null;
   return { root: tree, label: titleOf(root) };
@@ -172,19 +182,22 @@ function declareXlink(svg: string): string {
   return svg.replace(ROOT_TAG_PATTERN, XLINK_DECLARATION);
 }
 
-function collectIds(root: Element, idPrefix: string): Map<string, string> {
+function collectIds(root: Element, idPrefix: string): SanitizeContext {
   const ids = new Map<string, string>();
+  const elementIds = new Map<Element, string>();
   let next = 0;
   const visit = (element: Element): void => {
     const id = element.getAttribute("id");
-    if (id && !ids.has(id)) {
-      ids.set(id, `${idPrefix}${next}`);
+    if (id) {
+      const mapped = `${idPrefix}${next}`;
       next += 1;
+      elementIds.set(element, mapped);
+      if (!ids.has(id)) ids.set(id, mapped);
     }
     for (const child of [...element.children]) visit(child);
   };
   visit(root);
-  return ids;
+  return { ids, elementIds };
 }
 
 function elementOf(element: Element, context: SanitizeContext, at: number): DiagramElement | null {
@@ -192,7 +205,7 @@ function elementOf(element: Element, context: SanitizeContext, at: number): Diag
   if (element.namespaceURI !== SVG_NS || !ALLOWED_TAGS.has(tag)) return null;
   const attrs: Record<string, string> = {};
   for (const attr of [...element.attributes]) {
-    const mapped = attributeOf(attr.name, attr.value, tag, context);
+    const mapped = attributeOf(attr.name, attr.value, tag, element, context);
     if (mapped) attrs[mapped[0]] = mapped[1];
   }
   const children: DiagramNode[] = [];
@@ -212,9 +225,15 @@ function elementOf(element: Element, context: SanitizeContext, at: number): Diag
   return { kind: "element", at, tag, attrs, children };
 }
 
-function attributeOf(name: string, value: string, tag: string, context: SanitizeContext): [string, string] | null {
+function attributeOf(
+  name: string,
+  value: string,
+  tag: string,
+  element: Element,
+  context: SanitizeContext,
+): [string, string] | null {
   if (name === "id") {
-    const mapped = context.ids.get(value);
+    const mapped = context.elementIds.get(element);
     return mapped ? ["id", mapped] : null;
   }
   if (name === "href" || name === "xlink:href") return fragmentRef(value, context);
