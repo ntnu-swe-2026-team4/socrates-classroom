@@ -24,6 +24,23 @@ test("wrong password shows the credentials error and stays on the form", async (
   await expect(page).toHaveURL(/\/login/);
 });
 
+test("the register form shows the 15-128 password rule before any input (#612)", async ({ page }) => {
+  await goto(page, "/login?mode=register");
+  const hint = page.getByText(uiText("password_length_hint", { min: 15, max: 128 }));
+  await expect(hint).toBeVisible();
+  const hintId = await hint.getAttribute("id");
+  await expect(page.getByLabel(uiText("login_password"))).toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await page.getByRole("button", { name: uiText("login_switch_to_login") }).click();
+  await expect(hint).toBeHidden();
+  await expect(page.getByLabel(uiText("login_password"))).not.toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+});
+
 test("register requires name, consent, and a password of at least 15 characters", async ({ page }) => {
   await goto(page, "/login?mode=register");
   const submit = page.getByRole("button", { name: uiText("register_submit") });

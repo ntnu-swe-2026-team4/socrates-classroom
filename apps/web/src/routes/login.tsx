@@ -14,7 +14,7 @@ import { LegalLinks } from "@/components/Legal";
 import { cn, Spinner, Truncate } from "@/components/ui";
 import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
-import { OAUTH_PROVIDERS, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
+import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
 type Mode = "login" | "register";
 
@@ -549,6 +549,7 @@ function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   minLength={mode === "login" ? 8 : PASSWORD_MIN}
+                  aria-describedby={mode === "register" ? "login-password-hint" : undefined}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -564,6 +565,11 @@ function LoginPage() {
                   {showPassword ? t("password_hide") : t("password_show")}
                 </button>
               </span>
+              {mode === "register" && (
+                <p id="login-password-hint" className="text-[12px] text-comic-soft">
+                  {t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                </p>
+              )}
               {mode === "register" ? (
                 <label className={TOS}>
                   <input

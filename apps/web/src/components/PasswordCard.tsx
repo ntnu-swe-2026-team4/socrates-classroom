@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PASSWORD_MIN } from "@socrates/contract";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { identitiesOptions } from "@/api/queries";
 import { Button, Card, Field, Input } from "@/components/ui";
@@ -68,7 +68,7 @@ export function PasswordCard() {
             }}
           />
         </Field>
-        <Field label={t("password_new")}>
+        <Field label={t("password_new")} hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}>
           <Input
             type="password"
             value={newPassword}

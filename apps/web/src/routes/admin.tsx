@@ -162,7 +162,10 @@ function Users() {
               required
             />
           </Field>
-          <Field label={t("admin_create_password")}>
+          <Field
+            label={t("admin_create_password")}
+            hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+          >
             <Input
               type="password"
               autoComplete="new-password"

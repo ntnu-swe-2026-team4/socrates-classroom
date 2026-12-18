@@ -415,7 +415,10 @@ export function LoginMethods() {
                 />
               </Field>
               <div className="flex flex-wrap gap-2.5">
-                <Field label={t("identity_password_label")}>
+                <Field
+                  label={t("identity_password_label")}
+                  hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                >
                   <Input
                     type="password"
                     autoComplete="new-password"

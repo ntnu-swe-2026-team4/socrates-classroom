@@ -79,9 +79,11 @@ function ResetPasswordPage() {
           <label className="flex flex-col gap-1.5 text-[12.5px] font-medium">
             {t("reset_new_password")}
             <input
+              id="reset-password-input"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               className={AUTH_INPUT}
+              aria-describedby="reset-password-hint"
               minLength={PASSWORD_MIN}
               maxLength={PASSWORD_MAX}
               value={password}
@@ -89,6 +91,9 @@ function ResetPasswordPage() {
               required
             />
           </label>
+          <p id="reset-password-hint" className="text-[12px] text-comic-soft">
+            {t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+          </p>
           <button
             type="button"
             aria-pressed={showPassword}
