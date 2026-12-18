@@ -161,13 +161,28 @@ test("re-seeding resets the demo classrooms to their initial state without touch
   expect(participantId).not.toBe("");
 });
 
-test("re-seeding restores a re-enabled fixture account while a disabled one stays parked", async () => {
+test("re-seeding restores fixture accounts disabled before a dev seed", async () => {
   await fresh();
   await env.DB.prepare(
     "UPDATE users SET disabled_at = '2026-01-01T00:00:00.000Z' WHERE id IN ('u_fx_student_a', 'u_fx_student_b')",
   ).run();
   await loginExpecting(403, "account_disabled", "student-a@socrates.tw");
   await seedFixture(env.DB);
+  await loginExpecting(200, null, "student-a@socrates.tw");
+});
+
+test("re-seeding outside dev parks the admin fixture", async () => {
+  await fresh();
+  const before = await env.DB.prepare("SELECT disabled_at FROM users WHERE id = 'u_fx_admin'").first<{
+    disabled_at: string | null;
+  }>();
+  expect(before?.disabled_at).toBeNull();
+  await seedFixture(env.DB, { production: true });
+  const admin = await env.DB.prepare("SELECT disabled_at FROM users WHERE id = 'u_fx_admin'").first<{
+    disabled_at: string | null;
+  }>();
+  expect(admin?.disabled_at).not.toBeNull();
+  await loginExpecting(401, "unauthorized", "admin@socrates.tw");
   await loginExpecting(200, null, "student-a@socrates.tw");
 });
 

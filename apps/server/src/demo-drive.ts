@@ -288,7 +288,7 @@ async function waitReportReady(
   ports: DemoPorts,
   activityId: string,
   teacherCookie: string,
-): Promise<Record<string, unknown>> {
+): Promise<"ready" | "partial"> {
   const deadline = Date.now() + (ports.timeouts?.reportMs ?? REPORT_TIMEOUT_MS);
   for (;;) {
     const report = await jsonOk(
@@ -297,7 +297,7 @@ async function waitReportReady(
     );
     if (!isFrame(report)) throw new DemoError("report response is not an object");
     const status = strOf(report, "status");
-    if (status === "ready" || status === "partial") return report;
+    if (status === "ready" || status === "partial") return status;
     if (status === "failed") throw new DemoError("report generation failed");
     if (Date.now() >= deadline) throw new DemoError(`timeout waiting for report (status ${status})`);
     await ports.sleep(POLL_MS);
@@ -307,6 +307,7 @@ async function waitReportReady(
 export interface DemoSeedResult {
   readonly activityId: string;
   readonly spoken: readonly SpokenTurns[];
+  readonly reportStatus: "ready" | "partial";
 }
 
 export async function seedDemo(ports: SeedPorts): Promise<DemoSeedResult> {
@@ -326,9 +327,9 @@ export async function seedDemo(ports: SeedPorts): Promise<DemoSeedResult> {
   await waitProjected(ports, activityId, teacherCookie, spoken);
   await finishActivity(ports, activityId, teacherCookie);
   ports.log?.("report generation started");
-  const report = await waitReportReady(ports, activityId, teacherCookie);
-  ports.log?.(`report ${strOf(report, "status")}`);
-  return { activityId, spoken };
+  const reportStatus = await waitReportReady(ports, activityId, teacherCookie);
+  ports.log?.(`report ${reportStatus}`);
+  return { activityId, spoken, reportStatus };
 }
 
 export interface VerifyStep {
@@ -400,14 +401,17 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
 
   let teacherCookie: string | undefined;
   let activityId: string | undefined;
+  let adminParked = false;
 
   await record("login", async () => {
     teacherCookie = await loginAs(ports, DEMO_TEACHER_EMAIL);
     for (const persona of DEMO_PERSONAS) await loginAs(ports, persona.email);
     const admin = await loginStatus(ports, DEMO_ADMIN_EMAIL);
-    if (admin !== 200 && !(admin === 403 && ports.production === true)) {
+    const parked = ports.production === true && (admin === 401 || admin === 403);
+    if (admin !== 200 && !parked) {
       throw new DemoError(`admin login failed: HTTP ${admin}`);
     }
+    adminParked = parked;
     return admin === 200
       ? `${DEMO_PERSONAS.length + 2} fixture accounts signed in`
       : `${DEMO_PERSONAS.length + 1} fixture accounts signed in (admin parked)`;
@@ -478,7 +482,7 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
     if (activityId && !items.some((item) => strOf(item, "activityId") === activityId)) {
       throw new DemoError(`student dashboard missing activity ${activityId}`);
     }
-    if (ports.production === true) {
+    if (adminParked) {
       return "student report list reachable (admin parked in production; admin surface not exercised)";
     }
     const adminCookie = await loginAs(ports, DEMO_ADMIN_EMAIL);

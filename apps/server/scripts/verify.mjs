@@ -3,6 +3,17 @@ import WebSocket from "ws";
 import { verifyDemo } from "../src/demo-drive.ts";
 
 const BASE = (process.env.SEED_BASE ?? "http://localhost:5173").replace(/\/$/, "");
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+function isLocalBase(base) {
+  try {
+    return LOCAL_HOSTS.has(new URL(base).hostname);
+  } catch {
+    return false;
+  }
+}
+
+const PRODUCTION = process.argv.includes("--production") || (!process.argv.includes("--dev") && !isLocalBase(BASE));
 
 const ports = {
   http: (path, init) => fetch(`${BASE}${path}`, init),
@@ -23,6 +34,7 @@ const ports = {
       });
     }),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  production: PRODUCTION,
 };
 
 let result;
