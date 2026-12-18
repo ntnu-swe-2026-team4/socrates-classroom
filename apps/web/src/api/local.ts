@@ -1,4 +1,5 @@
 import { TERM_HISTORY_LIMIT, type TermQuery, TermQuerySchema } from "@socrates/contract";
+import { forgetFlagAcknowledgements } from "@/lib/liveRoster";
 import { pushPreference } from "@/lib/preferences";
 
 const TERM_KEY = "socrates_terms";
@@ -62,6 +63,7 @@ export function clearLocalUserState(): void {
     localStorage.removeItem(TERM_KEY);
     localStorage.removeItem(ACTIVITY_KEY);
   } catch {}
+  forgetFlagAcknowledgements();
 }
 
 export function readNoticeSeenAt(): string | null {

@@ -1061,7 +1061,7 @@ describe("activity-live single status derivation", () => {
     expect(studentLiveStatusOf(null, null, NOW - 1_000, NOW)).toBe("concluded");
   });
 
-  it("liveAggregateOf: rounds, last-active, latest flag per type and latest tone", () => {
+  it("liveAggregateOf: rounds, last-active, one flag per type from its latest turn, and latest tone", () => {
     const event = (
       entryId: number,
       kind: string,
@@ -1070,6 +1070,7 @@ describe("activity-live single status derivation", () => {
       participant_id: "p1",
       entry_id: entryId,
       kind,
+      turn: 1,
       role: null,
       emotion: null,
       violation_type: null,
@@ -1083,8 +1084,8 @@ describe("activity-live single status derivation", () => {
       event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
       event(5, "violation", { violation_type: "coding", occurred_at: 1_250 }),
       event(6, "violation", { violation_type: "math", occurred_at: 1_300 }),
-      event(7, "message", { role: "user", occurred_at: 1_400 }),
-      event(8, "emotion", { emotion: "confused", occurred_at: 1_450 }),
+      event(7, "message", { role: "user", occurred_at: 1_400, turn: 2 }),
+      event(8, "emotion", { emotion: "confused", occurred_at: 1_450, turn: 2 }),
     ]);
     expect(aggregate).toEqual({
       rounds: 2,
@@ -1093,7 +1094,7 @@ describe("activity-live single status derivation", () => {
       conclusionProposed: false,
       tone: "confused",
       flags: [
-        { id: "5", type: "coding" },
+        { id: "4", type: "coding" },
         { id: "6", type: "math" },
       ],
     });
@@ -1116,6 +1117,7 @@ describe("activity-live single status derivation", () => {
       participant_id: "p1",
       entry_id: entryId,
       kind,
+      turn: 1,
       role: null,
       emotion: null,
       violation_type: null,
@@ -1137,7 +1139,7 @@ describe("activity-live single status derivation", () => {
     expect(concluded).toMatchObject({ rounds: 1, concludedAt: 5_000, conclusionProposed: true });
   });
 
-  it("liveAggregateOf: latest flag and last-active are decided by entry id and time, not row order", () => {
+  it("liveAggregateOf: flag ids and last-active are decided by turn, entry id and time, not row order", () => {
     const event = (
       entryId: number,
       kind: string,
@@ -1146,6 +1148,7 @@ describe("activity-live single status derivation", () => {
       participant_id: "p1",
       entry_id: entryId,
       kind,
+      turn: 1,
       role: null,
       emotion: null,
       violation_type: null,
@@ -1153,7 +1156,7 @@ describe("activity-live single status derivation", () => {
       ...extra,
     });
     const scrambled = [
-      event(6, "message", { role: "user", occurred_at: 1_400 }),
+      event(6, "message", { role: "user", occurred_at: 1_400, turn: 2 }),
       event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
       event(1, "message", { role: "user", occurred_at: 1_000 }),
       event(5, "violation", { violation_type: "math", occurred_at: 1_300 }),
@@ -1166,7 +1169,7 @@ describe("activity-live single status derivation", () => {
       concludedAt: null,
       conclusionProposed: false,
       flags: [
-        { id: "4", type: "coding" },
+        { id: "2", type: "coding" },
         { id: "5", type: "math" },
       ],
       tone: null,

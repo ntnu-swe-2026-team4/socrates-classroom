@@ -8,7 +8,18 @@ import {
 } from "@socrates/contract";
 import { CircleHelp, Flag } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
-import { type MessageKey, useI18n } from "@/i18n";
+import { type MessageKey, useI18n, useT } from "@/i18n";
+import {
+  acknowledgeFlags,
+  filterRoster,
+  flagKey,
+  hasUnseenFlag,
+  sortRoster,
+  type StatusFilter,
+  statusFilterOf,
+  unseenFlags,
+  useAcknowledgedFlags,
+} from "@/lib/liveRoster";
 
 const PAGE_SIZE = 50;
 
@@ -56,22 +67,30 @@ function lastSpoke(lastActiveAt: string, asOf: string, locale: string): [Message
   ];
 }
 
-const statusPriority = { not_started: 1, idle: 2, unknown: 3, active: 4, concluded: 5 };
-const attention = (student: StudentLive) => (student.flags?.length ? 0 : statusPriority[student.status]);
-const newestConcludedFirst = (a: StudentLive, b: StudentLive) =>
-  (b.concludedAt ?? "").localeCompare(a.concludedAt ?? "");
-
-function updateFlags(students: StudentLive[], previous = new Map<string, string>()) {
-  const seen = new Map(previous);
-  let newCount = 0;
-  for (const student of students) {
-    for (const flag of student.flags ?? []) {
-      const key = JSON.stringify([student.id, flag.type]);
-      if (seen.get(key) !== flag.id) newCount++;
-      seen.set(key, flag.id);
-    }
-  }
-  return { seen, newCount };
+function FlagList({ student, unseen }: { student: StudentLive; unseen: ReadonlySet<string> }) {
+  const t = useT();
+  if (!student.flags?.length) return "—";
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {student.flags.map((flag) => (
+        <li
+          key={flag.type}
+          className="max-w-full rounded-md border border-flag/40 bg-paper px-1.5 py-0.5 text-xs font-medium text-flag"
+        >
+          <Flag className="mr-1 inline-block size-3 align-[-0.125em]" aria-hidden />
+          <span>{t(flagLabel[flag.type])}</span>
+          {unseen.has(flagKey(student.id, flag.type)) && (
+            <>
+              {" "}
+              <span className="inline-block rounded bg-flag px-1 text-[11px] leading-4 text-paper">
+                {t("live_flag_new")}
+              </span>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export type LiveSync = "current" | "failed" | "offline";
@@ -90,33 +109,14 @@ export function LiveBoard({
   const { t, locale } = useI18n();
   const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
+  const acknowledged = useAcknowledgedFlags(snapshot.activityId);
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(0);
-  const [alerts, setAlerts] = useState(() => ({ students, seen: updateFlags(students).seen, count: 0 }));
-  if (students !== alerts.students) {
-    const { seen, newCount } = updateFlags(students, alerts.seen);
-    setAlerts({ students, seen, count: alerts.count + newCount });
-  }
-
-  const sorted = useMemo(() => {
-    const collator = new Intl.Collator(locale, { numeric: true });
-    return students.toSorted(
-      (a, b) =>
-        attention(a) - attention(b) ||
-        newestConcludedFirst(a, b) ||
-        collator.compare(a.name, b.name) ||
-        a.id.localeCompare(b.id),
-    );
-  }, [locale, students]);
-  const searchTerm = search.trim().toLocaleLowerCase(locale);
-  const filtered = sorted.filter(
-    (student) =>
-      (!flaggedOnly || Boolean(student.flags?.length)) &&
-      (status === "all" || student.status === status) &&
-      student.name.toLocaleLowerCase(locale).includes(searchTerm),
-  );
+  const unseen = useMemo(() => unseenFlags(students, acknowledged), [students, acknowledged]);
+  const sorted = useMemo(() => sortRoster(students, unseen, locale), [students, unseen, locale]);
+  const filtered = filterRoster(sorted, { search, status, flaggedOnly }, locale);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const visiblePage = Math.min(page, pageCount - 1);
   const visibleStudents = filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE);
@@ -187,16 +187,16 @@ export function LiveBoard({
       </details>
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 sm:px-5">
-        <p role="status" className={cn("text-sm font-medium text-flag", alerts.count > 0 && "py-2")}>
-          {alerts.count > 0 ? t("live_new_flags", { n: alerts.count }) : ""}
+        <p role="status" className={cn("text-sm font-medium text-flag", unseen.size > 0 && "py-2")}>
+          {unseen.size > 0 ? t("live_new_flags", { n: unseen.size }) : ""}
         </p>
-        {alerts.count > 0 && (
+        {unseen.size > 0 && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               heading.current?.focus();
-              setAlerts((current) => ({ ...current, count: 0 }));
+              acknowledgeFlags(snapshot.activityId, students);
             }}
           >
             {t("live_alert_dismiss")}
@@ -226,7 +226,7 @@ export function LiveBoard({
                 className="h-9 max-w-full rounded-lg border border-line-strong bg-paper px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink"
                 value={status}
                 onChange={(event) => {
-                  setStatus(event.currentTarget.value);
+                  setStatus(statusFilterOf(event.currentTarget.value));
                   setPage(0);
                 }}
               >
@@ -275,7 +275,14 @@ export function LiveBoard({
                   key={student.id}
                   className={cn("border-t border-line", Boolean(student.flags?.length) && "bg-flag-wash")}
                 >
-                  <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
+                  <th
+                    scope="row"
+                    className={cn(
+                      "px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5",
+                      hasUnseenFlag(student, unseen) &&
+                        "relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-flag",
+                    )}
+                  >
                     <span>{student.name}</span>
                     {student.kind === "guest" && (
                       <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
@@ -318,15 +325,7 @@ export function LiveBoard({
                     {student.rounds?.toLocaleString(locale) ?? "—"}
                   </td>
                   <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
-                    {student.flags?.length ? (
-                      <ul className="flex flex-wrap gap-x-2 gap-y-1 text-ink">
-                        {student.flags.map((flag) => (
-                          <li key={flag.type}>{t(flagLabel[flag.type])}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "—"
-                    )}
+                    <FlagList student={student} unseen={unseen} />
                   </td>
                 </tr>
               ))}
