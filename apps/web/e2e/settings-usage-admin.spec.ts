@@ -1,5 +1,6 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
+import { BASE_URL } from "./utils/env";
 import { adminActions, createClassroom, createTopic, keyProviderModels, startActivity, usageTotals } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
@@ -280,4 +281,37 @@ test("teacher keys section shows the usage observation panel (#711)", async ({ b
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=keys");
   await expect(teacher.page.getByText(uiText("usage_panel_title"))).toBeVisible({ timeout: 15_000 });
   await closeSession(teacher);
+});
+
+test("monthly spend statement appears on the keys page once a provider key exists (#446)", async ({
+  browser,
+  adminApi,
+}) => {
+  const email = `${uniqueName("monthly")}@socrates.tw`;
+  const password = "monthly-e2e-pass-1";
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: uniqueName("月報表"), email, password },
+  });
+  expect(created.status()).toBe(201);
+
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await context.newPage();
+  const login = await context.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);
+
+  const added = await context.request.put("/api/settings/keys/openrouter", {
+    data: { key: "sk-e2e-monthly-000001" },
+  });
+  expect(added.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toBeVisible({ timeout: 15_000 });
+  const now = new Date();
+  const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  await expect(page.getByText(uiText("usage_month_label", { month }))).toBeVisible();
+  await expect(page.getByText(uiText("usage_month_empty"))).toBeVisible();
+  await context.close();
 });

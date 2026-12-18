@@ -8,6 +8,7 @@ import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
+import { MonthlyUsageCard } from "@/components/usage/MonthlyUsageCard";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -253,6 +254,7 @@ function SettingsPage() {
           {section === "keys" && (
             <div className="space-y-4">
               <ProviderKeys />
+              <MonthlyUsageCard />
               <UsageObservation variant="teacher" />
             </div>
           )}
