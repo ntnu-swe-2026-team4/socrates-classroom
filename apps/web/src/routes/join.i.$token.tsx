@@ -28,6 +28,7 @@ function ClassroomInvitation({ token }: { token: string }) {
   const me = useQuery(meQueryOptions);
   const [name, setName] = useState("");
   const [tos, setTos] = useState(false);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const join = useMutation({
     mutationFn: () =>
       client.classroomInvites.join({ token, name: name.trim() || undefined, tosAccepted: tos }).then((joined) => {
@@ -105,6 +106,19 @@ function ClassroomInvitation({ token }: { token: string }) {
                       <p className="text-sm text-ink-soft">{t("room_invite_requires_account")}</p>
                       {links}
                     </>
+                  ) : teacherNotice ? (
+                    <div className="flex flex-col items-start gap-4">
+                      <h2 className="font-serif text-xl">{t("join_teacher_title")}</h2>
+                      <p className="text-sm leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                        }
+                      >
+                        {t("join_teacher_goto")}
+                      </Button>
+                    </div>
                   ) : (
                     <form
                       className="space-y-4"
@@ -114,6 +128,10 @@ function ClassroomInvitation({ token }: { token: string }) {
                         if (!tos || (needsName && !name.trim()) || join.isPending) return;
                         join.mutate(undefined, {
                           onSuccess: async (joined) => {
+                            if (joined.kind === "teacher") {
+                              setTeacherNotice(joined.classroomId);
+                              return;
+                            }
                             if (scope !== "activity_guest")
                               await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
                             if (joined.activityId) {

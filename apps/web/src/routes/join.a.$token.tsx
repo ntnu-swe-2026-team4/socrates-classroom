@@ -27,6 +27,7 @@ function InvitePage() {
   const [tos, setTos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const info = useQuery(inviteOptions(token, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
 
@@ -39,6 +40,10 @@ function InvitePage() {
     setFailed(null);
     try {
       const joined = await client.invites.join({ token, name: name.trim() || undefined, tosAccepted: tos });
+      if (joined.kind === "teacher") {
+        setTeacherNotice(joined.classroomId);
+        return;
+      }
       persistActivityId(joined.activityId);
       await navigate({
         to: "/dialogue",
@@ -84,6 +89,19 @@ function InvitePage() {
               <h2 className="font-serif text-2xl leading-snug">{t("invite_finished_title")}</h2>
               <p className="text-[15px] leading-relaxed text-ink-soft">{t("invite_finished_hint")}</p>
               <JoinBackButton />
+            </div>
+          ) : teacherNotice ? (
+            <div className="flex flex-col items-start gap-4">
+              <h2 className="font-serif text-2xl leading-snug">{t("join_teacher_title")}</h2>
+              <p className="text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                }
+              >
+                {t("join_teacher_goto")}
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-5">

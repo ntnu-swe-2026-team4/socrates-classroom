@@ -513,6 +513,9 @@ const messages = {
     join_err_name_taken: "這個名字已被使用，換一個名字再加入。",
     join_err_name_taken_account: "你的帳號名字已在此班級被使用——請切換帳號或聯絡老師。",
     join_err_finished: "這間教室的活動已結束，無法再加入。",
+    join_teacher_title: "這是你自己的教室",
+    join_teacher_hint: "老師不必用邀請碼加入自己的教室——你不會被列入學生名單。",
+    join_teacher_goto: "前往教室",
     account_title: "帳號",
     account_role: "登入身分",
     role_admin: "管理員",
@@ -1749,6 +1752,10 @@ const messages = {
     join_err_name_taken_account:
       "Your account name is already taken in this classroom — switch accounts or contact your teacher.",
     join_err_finished: "This classroom\u2019s activity has ended and can no longer be joined.",
+    join_teacher_title: "This is your own classroom",
+    join_teacher_hint:
+      "Teachers don't join their own classroom with an invite code — you are not counted as a student.",
+    join_teacher_goto: "Go to your classroom",
     account_title: "Account",
     account_role: "Signed in as",
     role_admin: "Admin",
@@ -3039,6 +3046,10 @@ const messages = {
     join_err_name_taken_account:
       "El nombre de tu cuenta ya está en uso en esta clase — cambia de cuenta o avisa al profesor.",
     join_err_finished: "La actividad de esta clase ya terminó y no se puede unir.",
+    join_teacher_title: "Esta es tu propia clase",
+    join_teacher_hint:
+      "Quien imparte la clase no se une a su propia clase con un código de invitación; no se te contará como estudiante.",
+    join_teacher_goto: "Ir a tu clase",
     account_title: "Cuenta",
     account_role: "Sesión como",
     role_admin: "Administración",
