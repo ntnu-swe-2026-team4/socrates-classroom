@@ -5,6 +5,7 @@ import {
   type BindEmailResult,
   type Lang,
   type ReauthResult,
+  type SignupResult,
   type User,
 } from "@socrates/contract";
 import type { RestContext } from "@socrates/contract/orpc";
@@ -579,10 +580,12 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     }
     const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
+    const classroomId = await ports.enrollDefaultClassroom(ports.db, user, nowIso());
+    if (classroomId) await ports.publishClassroom(classroomId, "members");
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
     }
-    return user;
+    return { ...user, classroomId } satisfies SignupResult;
   });
 
   interface VerifyTokenAccount {

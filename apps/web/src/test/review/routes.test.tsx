@@ -918,7 +918,7 @@ test("#178: register mode gates the account form on name, email, password, and c
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
         "/api/notifications": { items: [], unread: null },
-        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false },
+        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: null },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
@@ -982,6 +982,121 @@ test("#617: register validation copy states the 15–128 setting rule", async ()
     );
   } finally {
     dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: signup lands the new account inside the default classroom", async () => {
+  stubStoaObservers();
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  let me: unknown = null;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(me);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") {
+        me = signedUp;
+        return Response.json(signedUp);
+      }
+      if (path === "/api/classrooms") {
+        return Response.json([
+          {
+            id: "c-default",
+            name: "Demo",
+            role: "student",
+            teacherName: "Demo",
+            memberCount: 1,
+            current: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]);
+      }
+      if (path === "/api/classrooms/c-default/topics") return Response.json([]);
+      if (path === "/api/classrooms/c-default/activities") return Response.json({ items: [], nextCursor: null });
+      if (path === "/api/config") return Response.json({ reportAxes: "ai" });
+      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/login?mode=register"] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/c-default"));
+  } finally {
+    cleanup();
+    client.clear();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: an explicit next beats the default-classroom landing for invite recovery", async () => {
+  stubStoaObservers();
+  const token = "a".repeat(32);
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(null);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") return Response.json(signedUp);
+      if (path === `/api/classroom-invites/${token}`) {
+        return Response.json({
+          classroomId: "c-invite",
+          classroomName: "Invited",
+          activityId: null,
+          scope: "classroom",
+          expiresAt: null,
+          finishedAt: null,
+          topic,
+        });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [`/login?mode=register&next=/join/i/${token}`] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/join/i/${token}`));
+  } finally {
+    cleanup();
+    client.clear();
     vi.unstubAllGlobals();
   }
 });
