@@ -3,10 +3,17 @@ import { ProfileSchema, sanitizePreferences, type User } from "@socrates/contrac
 import { client } from "@/api";
 import { bootstrapPreferences } from "@/lib/bootstrapPreferences";
 
+export const ME_VERIFY_POLL_MS = 5_000;
+
+export function mePollInterval({ state }: { state: { data?: User | null } }) {
+  return state.data && !state.data.emailVerified ? ME_VERIFY_POLL_MS : false;
+}
+
 export const meQueryOptions = queryOptions({
   queryKey: ["me"],
   queryFn: () => client.me.get(),
   staleTime: Infinity,
+  refetchInterval: mePollInterval,
 });
 
 export function preferencesQueryOptions(userId: string) {
@@ -26,6 +33,22 @@ export const profileQueryOptions = queryOptions({
   queryKey: ["me", "profile"],
   queryFn: () => client.me.profile().then((data) => ProfileSchema.parse(data)),
   staleTime: Infinity,
+});
+
+export function emailVerifyInfoOptions(token: string) {
+  return queryOptions({
+    queryKey: ["email-verify-info", token],
+    queryFn: () => client.auth.emailVerifyInfo({ token }),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export const emailVerifyTargetOptions = queryOptions({
+  queryKey: ["me", "email-verify-target"],
+  queryFn: () => client.auth.emailVerifyTarget(),
+  staleTime: Infinity,
+  retry: false,
 });
 
 export async function meOf(queryClient: QueryClient): Promise<User | null> {
