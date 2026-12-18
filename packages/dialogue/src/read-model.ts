@@ -4,9 +4,12 @@ import {
   CHAT_TURN_EVENT_VERSION,
   conclusionEventOf,
   EMOTIONS,
+  SOCRATES_MODE_KIND,
+  SOCRATIC_MODES,
   VIOLATION_TYPES,
   type ChatTurnEvent,
   type Emotion,
+  type SocraticMode,
   type ViolationType,
 } from "@socrates/contract";
 import { batch, type Db, one } from "@socrates/lib";
@@ -22,6 +25,10 @@ function emotionOf(value: unknown): Emotion | null {
 
 function violationTypeOf(value: unknown): ViolationType {
   return typeof value === "string" ? (VIOLATION_TYPES.find((candidate) => candidate === value) ?? "other") : "other";
+}
+
+function socraticModeOf(value: unknown): SocraticMode | null {
+  return typeof value === "string" ? (SOCRATIC_MODES.find((candidate) => candidate === value) ?? null) : null;
 }
 
 function excerptOf(value: unknown): string {
@@ -97,6 +104,17 @@ export function turnEventsOf(
         turn,
         occurredAt: concludedAtOf(entryRecord) ?? entryTimestampOf(entryRecord) ?? options.now,
       });
+    } else if (entryRecord.kind === SOCRATES_MODE_KIND) {
+      const mode = socraticModeOf(dataField(entryRecord.data, "mode"));
+      if (mode === null) continue;
+      events.push({
+        version: CHAT_TURN_EVENT_VERSION,
+        kind: "mode",
+        entryId,
+        turn,
+        mode,
+        occurredAt: lastUserAt,
+      });
     } else if (entryRecord.kind === "app.violation") {
       events.push({
         version: CHAT_TURN_EVENT_VERSION,
@@ -122,8 +140,8 @@ export interface Projection {
 }
 
 const EVENT_INSERT = `INSERT INTO chat_turn_events
-  (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, emotion, confidence, violation_type, excerpt, occurred_at)
-  VALUES ($aid, $pid, $eid, $version, $kind, $turn, $role, $text, $emotion, $confidence, $vtype, $excerpt, $at)
+  (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, emotion, confidence, violation_type, excerpt, mode, occurred_at)
+  VALUES ($aid, $pid, $eid, $version, $kind, $turn, $role, $text, $emotion, $confidence, $vtype, $excerpt, $mode, $at)
   ON CONFLICT (activity_id, participant_id, entry_id) DO NOTHING`;
 
 const CHECKPOINT_UPSERT = `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, projector_version, updated_at)
@@ -150,6 +168,7 @@ function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string
     confidence: null,
     vtype: null,
     excerpt: null,
+    mode: null,
   };
   switch (event.kind) {
     case "message":
@@ -158,6 +177,8 @@ function eventRowOf(projection: Projection, event: ChatTurnEvent): Record<string
       return { ...base, emotion: event.emotion, confidence: event.confidence };
     case "violation":
       return { ...base, vtype: event.violationType, excerpt: event.excerpt };
+    case "mode":
+      return { ...base, mode: event.mode };
     case "conclusion_proposed":
     case "concluded":
       return base;

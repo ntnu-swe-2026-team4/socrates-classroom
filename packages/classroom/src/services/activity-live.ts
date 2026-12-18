@@ -6,6 +6,8 @@ import {
   LiveToneSchema,
   type LiveTone,
   LIVE_ACTIVE_WINDOW_MS,
+  SOCRATIC_MODES,
+  type SocraticMode,
   type StudentLive,
 } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
@@ -54,15 +56,17 @@ export interface LiveAggregate {
   conclusionProposed: boolean;
   flags: LiveFlag[];
   tone: LiveTone | null;
+  mode: SocraticMode | null;
 }
 
-interface EventRow {
+export interface EventRow {
   participant_id: string | null;
   entry_id: number;
   kind: string;
   role: string | null;
   emotion: string | null;
   violation_type: string | null;
+  mode: string | null;
   occurred_at: number;
 }
 
@@ -72,6 +76,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   let concludedAt: number | null = null;
   let conclusionProposed = false;
   let latestEmotion: { entryId: number; emotion: string } | null = null;
+  let latestMode: { entryId: number; mode: SocraticMode } | null = null;
   const flags = new Map<string, LiveFlag>();
   for (const event of events) {
     if (event.kind === "message" && event.role === "user") {
@@ -86,6 +91,10 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
       if (!parsed.success) continue;
       const existing = flags.get(parsed.data.type);
       if (existing === undefined || event.entry_id > Number(existing.id)) flags.set(parsed.data.type, parsed.data);
+    } else if (event.kind === "mode" && event.mode !== null) {
+      const mode = SOCRATIC_MODES.find((candidate) => candidate === event.mode);
+      if (mode && (latestMode === null || event.entry_id > latestMode.entryId))
+        latestMode = { entryId: event.entry_id, mode };
     } else if (event.kind === "emotion" && event.emotion !== null) {
       if (latestEmotion === null || event.entry_id > latestEmotion.entryId) {
         latestEmotion = { entryId: event.entry_id, emotion: event.emotion };
@@ -100,6 +109,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     conclusionProposed,
     flags: [...flags.values()],
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
+    mode: latestMode?.mode ?? null,
   };
 }
 
@@ -122,7 +132,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
             c.last_entry_id AS checkpoint, c.projector_version,
-            e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.occurred_at
+            e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id
@@ -180,6 +190,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
         conclusionProposed: false,
         flags: null,
         tone: null,
+        mode: null,
       });
       continue;
     }
@@ -195,6 +206,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       conclusionProposed: derived.conclusionProposed,
       flags: derived.flags,
       tone: derived.tone,
+      mode: derived.mode,
     });
   }
   const live: ActivityLive =
