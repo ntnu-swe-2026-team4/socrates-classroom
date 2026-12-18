@@ -102,7 +102,12 @@ function ResetPasswordPage() {
               {state.message ? t(state.message) : t("common_error")}
             </p>
           )}
-          <button type="submit" disabled={state.kind === "busy"} aria-busy={state.kind === "busy"} className={AUTH_PRIMARY}>
+          <button
+            type="submit"
+            disabled={state.kind === "busy"}
+            aria-busy={state.kind === "busy"}
+            className={AUTH_PRIMARY}
+          >
             {state.kind === "busy" ? t("dlg_thinking") : t("reset_submit")}
           </button>
         </form>
