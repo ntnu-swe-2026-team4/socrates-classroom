@@ -1307,7 +1307,7 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const { getRouter } = await import("@socrates/gateway/gateway/router");
 
-    const members = await keyedMembersOf(env, "u_chain");
+    const members = await keyedMembersOf(env, "u_chain", "interactive");
     expect(members.map((member) => member.credential)).toEqual(["teacher:u_chain", "admin:ak_a"]);
 
     const router = getRouter(ledgerEnv());
