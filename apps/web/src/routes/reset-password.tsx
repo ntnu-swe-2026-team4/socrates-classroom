@@ -100,43 +100,6 @@ function ResetPasswordPage() {
             onClick={() => setShowPassword((shown) => !shown)}
             className={cn(AUTH_FOCUS, "cursor-pointer text-[12.5px] underline underline-offset-4 hover:text-comic-ink")}
           >
-<<<<<<< HEAD
-            <Field
-              label={t("reset_new_password")}
-              hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
-            >
-              <Input
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                minLength={PASSWORD_MIN}
-                maxLength={PASSWORD_MAX}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </Field>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((shown) => !shown)}
-            >
-              {showPassword ? t("password_hide") : t("password_show")}
-            </Button>
-            {state.kind === "error" && (
-              <p role="alert" className="text-[13px] text-flag">
-                {state.message ? t(state.message) : t("common_error")}
-              </p>
-            )}
-            <Button type="submit" disabled={state.kind === "busy"} aria-busy={state.kind === "busy"}>
-              {state.kind === "busy" ? t("dlg_thinking") : t("reset_submit")}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
-=======
             {showPassword ? t("password_hide") : t("password_show")}
           </button>
           {state.kind === "error" && (
@@ -155,6 +118,5 @@ function ResetPasswordPage() {
         </form>
       )}
     </AuthPage>
->>>>>>> origin/feat/684-stacked
   );
 }
