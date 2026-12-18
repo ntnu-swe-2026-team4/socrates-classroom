@@ -17,6 +17,7 @@ import {
   type Db,
 } from "@socrates/lib";
 import { requireAdminOf, type AuthImplementer } from "./ports";
+import { enforcePasswordPolicy } from "../password-policy";
 
 interface AdminUserRow {
   id: string;
@@ -141,6 +142,7 @@ export function registerAdmin(implementer: AuthImplementer) {
   const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
     const ports = context.authPorts;
     const actor = requireAdminOf(context);
+    await enforcePasswordPolicy(input);
     const id = newId("u_");
     const hash = await hashPassword(input.password);
     try {

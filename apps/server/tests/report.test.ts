@@ -500,7 +500,7 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
         code: created.code,
         name: "小標",
         email: `partial-${crypto.randomUUID()}@socrates.tw`,
-        password: "student-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         tosAccepted: true,
       }),
     });

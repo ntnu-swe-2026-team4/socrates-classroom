@@ -42,7 +42,7 @@ async function request(path: string, cookie = "", method = "GET", body?: object,
 async function signup(name: string) {
   const result = await request("/auth/signup", "", "POST", {
     email: `${crypto.randomUUID()}@socrates.tw`,
-    password: "student-pass-1",
+    password: "Pw7qx9Kz2Vt!mQe",
     name,
     tosAccepted: true,
   });

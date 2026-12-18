@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
-import { OAUTH_PROVIDERS, type LoginMethod, type OAuthProvider } from "@socrates/contract";
+import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type LoginMethod, type OAuthProvider } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
@@ -397,7 +397,8 @@ export function LoginMethods() {
               className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (bindEmail.trim().length > 0 && bindPassword.length >= 8 && busy === null) void submitBindEmail();
+                if (bindEmail.trim().length > 0 && bindPassword.length >= PASSWORD_MIN && busy === null)
+                  void submitBindEmail();
               }}
             >
               <div className="flex flex-col gap-1">
@@ -414,12 +415,15 @@ export function LoginMethods() {
                 />
               </Field>
               <div className="flex flex-wrap gap-2.5">
-                <Field label={t("identity_password_label")}>
+                <Field
+                  label={t("identity_password_label")}
+                  hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                >
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    minLength={8}
-                    maxLength={128}
+                    minLength={PASSWORD_MIN}
+                    maxLength={PASSWORD_MAX}
                     required
                     value={bindPassword}
                     onChange={(event) => setBindPassword(event.target.value)}
@@ -429,8 +433,8 @@ export function LoginMethods() {
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    minLength={8}
-                    maxLength={128}
+                    minLength={PASSWORD_MIN}
+                    maxLength={PASSWORD_MAX}
                     required
                     value={bindConfirm}
                     onChange={(event) => setBindConfirm(event.target.value)}
@@ -441,7 +445,12 @@ export function LoginMethods() {
                 <Button
                   type="submit"
                   size="sm"
-                  disabled={busy !== null || !reauthActive || bindEmail.trim().length === 0 || bindPassword.length < 8}
+                  disabled={
+                    busy !== null ||
+                    !reauthActive ||
+                    bindEmail.trim().length === 0 ||
+                    bindPassword.length < PASSWORD_MIN
+                  }
                   aria-busy={busy === "bind-email"}
                 >
                   {t("identity_bind_email_submit")}

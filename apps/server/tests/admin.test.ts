@@ -147,19 +147,19 @@ describe("admin account management (no-mode, #210)", () => {
     const email = `made-${Date.now()}@socrates.tw`;
     const created = await call(
       "/api/admin/users",
-      jsonInit({ name: "供應帳號", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "供應帳號", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(created.status).toBe(201);
     const payload = AdminUserSchema.parse(await created.json());
     expect("canManageClasses" in payload).toBe(false);
     expect(payload.isAdmin).toBe(false);
 
-    const fresh = await login(email, "teacher-pass-1");
+    const fresh = await login(email, "Pw7qx9Kz2Vt!mQe");
     expect((await call("/api/topics", { headers: { Cookie: fresh } })).status).toBe(200);
 
     const duplicate = await call(
       "/api/admin/users",
-      jsonInit({ name: "重複", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "重複", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(duplicate.status).toBe(409);
     expect(str(await duplicate.json(), "code")).toBe("conflict");

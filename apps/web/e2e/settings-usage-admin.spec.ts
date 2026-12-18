@@ -30,10 +30,29 @@ test("profile display-name change persists across reload (#712)", async ({ brows
   await closeSession(student);
 });
 
+test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
+  browser,
+  request,
+}) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=account");
+  const hint = student.page.getByText(uiText("password_length_hint", { min: 15, max: 128 }));
+  await expect(hint).toBeVisible();
+  const hintId = await hint.getAttribute("id");
+  await expect(student.page.getByLabel(uiText("password_new"))).toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await expect(student.page.getByLabel(uiText("password_current"))).not.toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await closeSession(student);
+});
+
 test("password change rejects a wrong current password (#519)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=account");
   await student.page.getByLabel(uiText("password_current")).fill("not-the-password");
-  await student.page.getByLabel(uiText("password_new")).fill("brand-new-pass-9");
+  await student.page.getByLabel(uiText("password_new")).fill("Pw7qx9Kz2Vt!mQe");
   await student.page
     .getByRole("button", { name: uiText("common_save") })
     .last()
@@ -232,7 +251,7 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   await goto(admin.page, "/admin?tab=users");
   await admin.page.getByLabel(uiText("admin_create_name")).fill(newUserName);
   await admin.page.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
-  await admin.page.getByLabel(uiText("admin_create_password")).fill("created-by-admin-8");
+  await admin.page.getByLabel(uiText("admin_create_password")).fill("Pw7qx9Kz2Vt!mQe");
   await admin.page.getByRole("button", { name: uiText("admin_create_submit") }).click();
   await expect(admin.page.getByText(uiText("admin_create_done", { name: newUserName }))).toBeVisible({
     timeout: 15_000,

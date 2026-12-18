@@ -880,6 +880,7 @@ test.each([
   [403, "account_disabled", "This account has been disabled. Please contact an administrator."],
   [429, "rate_limited", "Too many attempts. Please try again later."],
   [401, "unauthorized", "Wrong email or password."],
+  [422, "validation", "Check the email format; passwords need at least 8 characters."],
   [500, "internal_error", "Something went wrong"],
 ])("#317: a password sign-in rejected with %i %s explains the reason", async (status, code, message) => {
   stubLoginPage({ status, code });
@@ -932,7 +933,7 @@ test("#178: register mode gates the account form on name, email, password, and c
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("checkbox"));
     expect(submit).toHaveProperty("disabled", false);
@@ -941,9 +942,43 @@ test("#178: register mode gates the account form on name, email, password, and c
       expect(calls).toEqual([
         {
           path: "/api/auth/signup",
-          body: { name: "New User", email: "new@example.com", password: "password123", tosAccepted: true },
+          body: { name: "New User", email: "new@example.com", password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true },
         },
       ]),
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#617: register validation copy states the 15–128 setting rule", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/auth/signup") {
+        return Response.json({ code: "validation", message: "invalid" }, { status: 422 });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": { items: [], unread: null },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login?mode=register");
+  try {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Check the email format; passwords need 15–128 characters.",
     );
   } finally {
     dispose();
@@ -2444,7 +2479,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
   try {
     fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@socrates.tw" } });
-    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "abcdefgh" } });
+    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
@@ -2457,7 +2492,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     expect(must(calls[0], "create user call").body).toEqual({
       name: "New User",
       email: "new@socrates.tw",
-      password: "abcdefgh",
+      password: "Pw7qx9Kz2Vt!mQe",
     });
     expect(must(calls[1], "disable call").body).toEqual({ disabled: true });
   } finally {
