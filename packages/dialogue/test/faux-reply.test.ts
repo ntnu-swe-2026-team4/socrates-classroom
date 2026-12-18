@@ -60,6 +60,9 @@ describe("fauxSocraticReply", () => {
       .join("");
     expect(zhText).toContain('```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">');
     expect(zhText).toContain("<title>兩種立場的對比</title>");
+    expect(zhText).toContain('fill="url(#faux-gradient)"');
+    expect(zhText).toContain('marker-end="url(#faux-arrow)"');
+    expect(zhText).toContain('href="#faux-node"');
     expect(zhText.endsWith("</svg>\n```")).toBe(true);
     const en = await fauxSocraticReply(async (): Promise<Lang> => "en", context);
     const enText = en.content
