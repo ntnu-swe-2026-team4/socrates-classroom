@@ -24,6 +24,7 @@
     "format": "biome format --write .",
     "migrate": "pnpm --filter @socrates/web migrate",
     "seed": "pnpm --filter @socrates/server seed",
+    "verify": "pnpm --filter @socrates/server verify",
     "deploy": "pnpm --filter @socrates/web deploy",
     "changelog:check": "node scripts/changelog.ts check",
     "docs:check": "node scripts/check-docs.ts",

@@ -25,9 +25,26 @@ Command SSOTs: root `AGENTS.md` (global commands), `apps/web/AGENTS.md` (web com
 - Production has always run forward migrations (since 2026-11-10); never rewrite applied files. D1 enforces foreign keys — `DROP TABLE` on a referenced table cascades; back up, drop leaf-first, recreate, backfill (verified by `tests/migrations.test.ts`).
 - Production preview: `pnpm exec vite build --mode development && pnpm exec vite preview` runs the built assets + worker in workerd with local bindings (mock LLM, no AI binding). The shell carries the strict CSP policy — the relaxed `LOCAL_DEV_SECURITY_HEADERS` applies only to the Vite dev shell (detected by its `/@vite/client` marker on localhost). `pnpm --filter @socrates/web run test:e2e:strict` drives this preview with Playwright.
 
-## Seed fixtures (#130)
+## Demo fixtures & demo environment (#130, #796)
 
-`pnpm seed` (dev server running; needs `SEED_TOKEN` + `ENVIRONMENT=dev`, independent of LLM mode) upserts `apps/server/src/seed.ts`'s fixture: 8 fixed-id accounts (1 admin, 2 teachers, 5 students; shared password `demo-demo`), 2 classrooms with a live activity each. Idempotent — rerun to repair broken fixture accounts (ids unchanged, transcripts untouched). `/dev/accounts` lists them with one-click login (`POST /api/dev/login` also repairs legacy rows' `is_admin`). `/api/dev/*` exists only when `ENVIRONMENT=dev` (404 otherwise; production dry-run proves it).
+`pnpm seed` (dev server or production running; token-gated — header `x-seed-token` must match `SEED_TOKEN`, in ANY environment; leave `SEED_TOKEN` empty in production to disable, the endpoint 404s on an empty token) resets `apps/server/src/seed.ts`'s fixture: 8 fixed-id accounts (1 admin, 2 teachers, 5 students; shared password `demo-demo`), 2 classrooms. In non-dev environments the admin fixture is seeded disabled with a discarded random password — no usable admin credential exists outside dev; re-enable it (and set a fresh password) only via out-of-band SQL if production admin access is genuinely needed. Re-seed = reset-then-rebuild: fixture accounts upsert idempotently by id/email, while each demo classroom's activities, dialogue projections (`activity_participants` cascades `chat_turn_events`), pseudonyms, activity invites and report content are cleared and rebuilt; members and join codes are kept and corrected back to fixture values. Report rows only reset content and increment `run_episode`, so `reportInstanceId` (the workflow instance id) never collides on re-runs. Rerun to repair a broken fixture account or a wrecked demo classroom (ids unchanged; other classrooms and real users untouched).
+
+After the D1 reset, `pnpm seed` drives `apps/server/src/demo-drive.ts` over the real pipeline: 2 fixture students (王小明／李美玲) plus their teacher 陳老師, all in「高二哲學選修 A」, converse turn-by-turn over WebSocket with scripted stances, and Socrates replies plus the post-finish argument-tree reports come from the configured LLM pipeline (faux content under `LLM_PROVIDER=mock`) — no hand-seeded fake data. Every scripted turn waits for a real Socrates reply (a `settled` event with a `done` outcome) before the next, so an LLM outage fails the seed instead of leaving the demo hollow; the script then waits for the report to settle (`ready` or `partial`).
+
+- Reset D1 fixtures only (skip dialogue/report generation): `pnpm --filter @socrates/server seed -- --skip-dialogues`
+- Pre-demo verification: `pnpm verify` walks login → classroom → dialogue (WebSocket transcript replay) → argument tree (report `ready` or `partial` + analysis + positions + axes) → dashboard (`/me/reports` + `/admin/overview`) against the same `SEED_BASE` (default `http://localhost:5173`); a non-local `SEED_BASE` (or `--production`) sets production mode, where a parked admin's failed login (401/403) is tolerated and the admin overview is skipped. It prints `OK` only when every step passes and exits non-zero otherwise. Demo account password is the public fixture password (`demo-demo`) — never point a demo environment at real user data.
+- `/dev/accounts` lists fixture accounts with one-click login (`POST /api/dev/login` also repairs legacy rows' `is_admin`). `/api/dev/*` except `/api/dev/seed` exists only when `ENVIRONMENT=dev` (404 otherwise; production dry-run proves it).
+
+### Production demo environment (#796)
+
+To stage the 12/30 demo on production, set the `SEED_TOKEN` secret for production, then run:
+
+```bash
+SEED_BASE=https://<production-host> SEED_TOKEN=<token> pnpm seed
+SEED_BASE=https://<production-host> pnpm verify
+```
+
+`pnpm seed` resets the demo classroom first, then generates the 2 students' (and their teacher's) dialogues and reports through the real pipeline (consumes that environment's LLM quota) and waits for the report to settle (`ready`/`partial`); `pnpm verify` must print all-green before the show. To keep production un-seedable, leave `SEED_TOKEN` empty (endpoint 404s on an empty token).
 
 ## Deploy flow (cf CLI)
 
@@ -55,7 +72,7 @@ Non-obvious judgments the workflow files cannot state inline:
 
 ## Dev server protection (Cloudflare Access)
 
-The remote dev server keeps `ENVIRONMENT="dev"` (team `/dev` console + `SEED_TOKEN`-gated `/api/dev/seed`), so it MUST sit behind Cloudflare Zero Trust Access and send `X-Robots-Tag: noindex, nofollow`:
+The remote dev server keeps `ENVIRONMENT="dev"` (team `/dev` console + `SEED_TOKEN`-gated `/api/dev/seed`), so it MUST sit behind Cloudflare Zero Trust Access and send `X-Robots-Tag: noindex, nofollow` (see the demo-environment section above for the seeding flow):
 
 1. GitHub OAuth App (org `ntnu-swe-2026-team4` → Developer settings): Homepage `https://g36maid.cloudflareaccess.com`; callback `https://g36maid.cloudflareaccess.com/cdn-cgi/access/callback`.
 2. Register GitHub as a Zero Trust IdP (Zero Trust → Integrations → Identity providers; Free plan includes 50 seats, re-verified 2026-12-15).

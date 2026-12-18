@@ -20,6 +20,8 @@ This root file holds workspace routing, global commands, and the Rule → Enforc
 pnpm install                        # pnpm >= 12, Node >= 26.12 (cf CLI does not support Bun)
 prek install                        # optional git pre-commit hooks (biome / yamllint / whitespace)
 pnpm dev                            # single full-stack dev server (SPA HMR + workerd + local D1) -> :5173
+pnpm seed                           # reset demo fixtures + generate demo dialogues/reports via the real pipeline
+pnpm verify                         # pre-demo walkthrough (login -> classroom -> dialogue -> report -> dashboard)
 pnpm test:unit                      # all 7 packages' pure Node unit tests (turbo, no workerd) — seconds
 pnpm --filter @socrates/<pkg> test  # single-package TDD loop
 pnpm test                           # full test graph via Turborepo (packages unit + server workerd + web)

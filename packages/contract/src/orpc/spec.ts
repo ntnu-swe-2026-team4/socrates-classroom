@@ -335,7 +335,7 @@ export const SHELL_ROUTES: readonly ShellRouteSpec[] = [
     auth: "dev",
     operation: {
       operationId: "post__api_dev_seed",
-      summary: "Reset the dev database to the seed fixture (dev only)",
+      summary: "Reset the fixture database to the demo seed (any environment, SEED_TOKEN-gated)",
       tags: ["dev"],
       responses: {
         200: {

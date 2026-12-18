@@ -10448,7 +10448,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Reset the dev database to the seed fixture (dev only)",
+        "summary": "Reset the fixture database to the demo seed (any environment, SEED_TOKEN-gated)",
         "tags": ["dev"],
         "x-socrates-auth": "dev"
       }

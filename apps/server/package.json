@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "gen-config": "node scripts/gen-config.mjs",
     "seed": "node scripts/seed.mjs",
-    "evals": "vitest run --config evals.vitest.config.ts"
+    "evals": "vitest run --config evals.vitest.config.ts",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@orpc/client": "^1.17.3",
@@ -37,6 +38,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
+    "ws": "8.21.0",
     "wrangler": "^4.156.1",
     "yaml": "^2.9.1",
     "zod": "catalog:"
