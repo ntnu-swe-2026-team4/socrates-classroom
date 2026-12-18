@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
 import { useT } from "@/i18n";
+import { OPERATOR_EMAIL } from "@/lib/legal";
 
 export const Route = createFileRoute("/data-deletion")({
   component: DataDeletionPage,
@@ -43,7 +44,9 @@ function DataDeletionPage() {
         <h2 id="datadeletion-contact" className="font-serif text-[16px] font-semibold text-ink">
           {t("datadeletion_contact_title")}
         </h2>
-        <p className="text-[13.5px] leading-relaxed text-ink-soft">{t("datadeletion_contact_body")}</p>
+        <p className="text-[13.5px] leading-relaxed text-ink-soft">
+          {t("datadeletion_contact_body", { email: OPERATOR_EMAIL })}
+        </p>
       </section>
     </div>
   );

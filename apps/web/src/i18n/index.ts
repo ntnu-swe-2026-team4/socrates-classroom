@@ -449,7 +449,8 @@ const messages = {
     datadeletion_retained_body:
       "已完成活動的匿名化報告屬教室資料，會以代號（pseudonym）保留，刪除後不再與任何身分連結；你參與過的活動參與紀錄與你在班級布告欄留下的公告、發文會與帳號脫鉤（user_id／author_id 清空）。",
     datadeletion_contact_title: "無法登入時",
-    datadeletion_contact_body: "若無法登入或對刪除流程有疑問，請聯絡邀請你加入的教師，由教師透過管理管道處理。",
+    datadeletion_contact_body:
+      "若無法登入或對刪除流程有疑問，請聯絡邀請你加入的教師協助轉達，或直接來信 {email}；我們會於核對身分後在合理期間內處理。",
     settings_title: "設定",
     settings_lang: "介面語言",
     settings_viewpoint: "教室視角",
@@ -1222,10 +1223,10 @@ const messages = {
       "註冊與登入需要名稱與 email，不提供將無法建立或使用帳號；訪客入場僅需一個課堂顯示名稱。頭像、語音輸入等為選用功能，不提供不影響其他功能。拒絕提供對話內容則無法參與對話與產生報告——這是本服務的核心用途。",
     privacy_delete_title: "資料刪除的申請方式",
     privacy_delete_body:
-      "刪除帳號與相關個人資料：來信 {email} 申請，我們會於確認身分後在合理期間內刪除（自助刪除功能開發中）。",
+      "刪除帳號與相關個人資料：登入後前往「設定」→「帳號」區塊的「刪除帳號」卡片，完成身分再驗證並確認後立即刪除（詳細步驟見 /data-deletion）。若無法登入，請來信 {email}，我們會於確認身分後在合理期間內刪除。",
     privacy_delete_classroom: "教室內的對話與報告：請向授課老師提出，或來信申請。",
     privacy_delete_sso:
-      "Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述申請辦理。",
+      "Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述流程辦理。",
     privacy_minors_title: "未成年人使用",
     privacy_minors_body:
       "本服務為課堂教學場景設計，建議未成年人在老師與法定代理人知悉下使用。監護人如需查詢或刪除未成年人的資料，請依上述聯絡方式辦理。",
@@ -1674,7 +1675,7 @@ const messages = {
       "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records and the announcements and posts you left on a classroom's board are detached from the account (user_id/author_id cleared).",
     datadeletion_contact_title: "If you cannot sign in",
     datadeletion_contact_body:
-      "If you cannot sign in or have questions about deletion, contact the teacher who invited you so they can handle it through the administration channels.",
+      "If you cannot sign in or have questions about deletion, ask the teacher who invited you to relay your request, or email {email} directly; we will verify your identity and handle it within a reasonable period.",
     settings_title: "Settings",
     settings_lang: "Language",
     settings_viewpoint: "Classroom viewpoint",
@@ -2516,10 +2517,10 @@ const messages = {
       "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name. Avatar and voice input are optional features. Refusing to provide conversation content means the dialogue and reports — the core purpose of this service — cannot work.",
     privacy_delete_title: "How to request deletion",
     privacy_delete_body:
-      "To delete your account and related personal data: email {email}; we will verify your identity and delete within a reasonable period (self-service deletion is in development).",
+      "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and confirm — deletion takes effect immediately (see /data-deletion for step-by-step instructions). If you cannot sign in, email {email}; we will verify your identity and delete within a reasonable period.",
     privacy_delete_classroom: "Conversations and reports inside a classroom: ask the teacher, or request by email.",
     privacy_delete_sso:
-      "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the request process above.",
+      "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the process above.",
     privacy_minors_title: "Use by minors",
     privacy_minors_body:
       "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may request access to or deletion of a minor's data through the contact above.",
@@ -2982,7 +2983,7 @@ const messages = {
       "Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan bajo un seudónimo que ya no está vinculado a ninguna identidad; los registros de participación y los anuncios y publicaciones que dejaste en el tablero de un aula se desvinculan de la cuenta (user_id/author_id vaciados).",
     datadeletion_contact_title: "Si no puedes iniciar sesión",
     datadeletion_contact_body:
-      "Si no puedes iniciar sesión o tienes dudas sobre la eliminación, contacta al docente que te invitó para que lo gestione por los canales de administración.",
+      "Si no puedes iniciar sesión o tienes dudas sobre la eliminación, pide al docente que te invitó que transmita tu solicitud o escribe directamente a {email}; verificaremos tu identidad y lo gestionaremos en un plazo razonable.",
     settings_title: "Ajustes",
     settings_lang: "Idioma",
     settings_viewpoint: "Perspectiva del aula",
@@ -3828,7 +3829,7 @@ const messages = {
       "Registrarse e iniciar sesión requieren un nombre y un correo; sin ellos no puedes crear ni usar una cuenta. Entrar como invitado solo requiere un nombre visible para el aula. El avatar y la entrada por voz son opcionales. Si no facilitas el contenido de la conversación, el diálogo y los informes —la finalidad central del servicio— no pueden funcionar.",
     privacy_delete_title: "Cómo solicitar la eliminación",
     privacy_delete_body:
-      "Para eliminar tu cuenta y los datos personales asociados: escribe a {email}; verificaremos tu identidad y eliminaremos en un plazo razonable (la eliminación por autoservicio está en desarrollo).",
+      "Para eliminar tu cuenta y los datos personales asociados: inicia sesión y abre la tarjeta Eliminar cuenta en la sección Cuenta de Ajustes, completa la reverificación de identidad y confirma — la eliminación surte efecto de inmediato (consulta /data-deletion para los pasos detallados). Si no puedes iniciar sesión, escribe a {email}; verificaremos tu identidad y eliminaremos en un plazo razonable.",
     privacy_delete_classroom: "Conversaciones e informes dentro de un aula: pídelo al docente o solicítalo por correo.",
     privacy_delete_sso:
       "Usuarios de Google/Facebook: también puedes revocar la autorización en cada plataforma. Después no podrás iniciar sesión por esa vía; la eliminación de los datos que guardamos sigue el proceso indicado arriba.",
