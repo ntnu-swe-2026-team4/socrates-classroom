@@ -79,7 +79,7 @@ function pipelineDeps(): ReportPipelineDeps {
   return { db: env.DB, drainProjection: async () => {}, endpoint, secret: "test-secret" };
 }
 
-function launchRecordingDeps(starts: number[]): typeof env {
+function launchRecordingDeps(starts: number[]) {
   return {
     ...env,
     REPORT_WORKFLOW: {

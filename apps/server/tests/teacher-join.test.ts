@@ -262,7 +262,7 @@ describe("teacher joining own classroom (#772)", () => {
       body: JSON.stringify({
         code: staleClassroom.code,
         email: staleTeacherEmail,
-        password: "student-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         name: "接管老師帳號",
         tosAccepted: true,
       }),
