@@ -5,6 +5,7 @@ import { seedFixture } from "../src/seed";
 import { b64url, sha1Hex } from "@socrates/lib/crypto";
 import { hashPassword, issueSessionToken, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { call, cookieOf, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
@@ -128,12 +129,6 @@ describe("password policy (#617): weak passwords are refused at every setting en
       expect(res.status).toBe(422);
       expect(str(await res.json(), "code")).toBe("weak_password");
     }
-  });
-
-  test("signup rejects out-of-bound lengths with 422 validation before any policy work", async () => {
-    const res = await signup(emailOf("short"), "a".repeat(14));
-    expect(res.status).toBe(422);
-    expect(str(await res.json(), "code")).toBe("validation");
   });
 
   test("signup accepts a strong password while HIBP is unreachable (fail-open) and rejects it on a hit", async () => {
@@ -275,5 +270,115 @@ describe("password policy (#617): weak passwords are refused at every setting en
     const ok = await create(emailOf("admin-ok"), STRONG);
     expect(ok.status).toBe(201);
     expect(str(await ok.json(), "email")).toBeTruthy();
+  });
+});
+
+describe("password length errors (#684): out-of-bound passwords name the rule at every setting entry", () => {
+  const tooShort = "a".repeat(PASSWORD_MIN - 1);
+  const tooLong = "a".repeat(PASSWORD_MAX + 1);
+
+  test("signup answers password_too_short and password_too_long with the rule values in the message", async () => {
+    const short = await signup(emailOf("len-short"), tooShort);
+    expect(short.status).toBe(422);
+    const shortBody = await short.json();
+    expect(str(shortBody, "code")).toBe("password_too_short");
+    expect(str(shortBody, "message")).toContain(String(PASSWORD_MIN));
+
+    const long = await signup(emailOf("len-long"), tooLong);
+    expect(long.status).toBe(422);
+    const longBody = await long.json();
+    expect(str(longBody, "code")).toBe("password_too_long");
+    expect(str(longBody, "message")).toContain(String(PASSWORD_MAX));
+  });
+
+  test("register names the length rule before resolving the join code", async () => {
+    const short = await register("no-such-code", emailOf("register-short"), tooShort);
+    expect(short.status).toBe(422);
+    expect(str(await short.json(), "code")).toBe("password_too_short");
+
+    const long = await register("no-such-code", emailOf("register-long"), tooLong);
+    expect(long.status).toBe(422);
+    expect(str(await long.json(), "code")).toBe("password_too_long");
+  });
+
+  test("password/reset names the length rule before resolving the token", async () => {
+    const short = await call("/api/auth/password/reset", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ token: "junk-token", password: tooShort }),
+    });
+    expect(short.status).toBe(422);
+    expect(str(await short.json(), "code")).toBe("password_too_short");
+
+    const long = await call("/api/auth/password/reset", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ token: "junk-token", password: tooLong }),
+    });
+    expect(long.status).toBe(422);
+    expect(str(await long.json(), "code")).toBe("password_too_long");
+  });
+
+  test("me/password names the length rule on the new password", async () => {
+    const session = await sessionOf(emailOf("len-change"), STRONG);
+    const change = (newPassword: string): Promise<Response> =>
+      call("/api/me/password", {
+        method: "POST",
+        headers: { ...json, Cookie: session },
+        body: JSON.stringify({ currentPassword: STRONG, newPassword }),
+      });
+
+    const short = await change(tooShort);
+    expect(short.status).toBe(422);
+    expect(str(await short.json(), "code")).toBe("password_too_short");
+
+    const long = await change(tooLong);
+    expect(long.status).toBe(422);
+    expect(str(await long.json(), "code")).toBe("password_too_long");
+  });
+
+  test("identities/email names the length rule for SSO-only accounts", async () => {
+    const { cookie, reauth } = await ssoOnlySession();
+    const short = await bindEmail(cookie, reauth, emailOf("bind-short"), tooShort);
+    expect(short.status).toBe(422);
+    expect(str(await short.json(), "code")).toBe("password_too_short");
+
+    const long = await bindEmail(cookie, reauth, emailOf("bind-long"), tooLong);
+    expect(long.status).toBe(422);
+    expect(str(await long.json(), "code")).toBe("password_too_long");
+  });
+
+  test("admin user creation names the length rule", async () => {
+    const admin = await adminSession();
+    const create = (email: string, password: string): Promise<Response> =>
+      call("/api/admin/users", {
+        method: "POST",
+        headers: { ...json, Cookie: admin },
+        body: JSON.stringify({ name: "管理建立", email, password }),
+      });
+
+    const short = await create(emailOf("admin-short"), tooShort);
+    expect(short.status).toBe(422);
+    expect(str(await short.json(), "code")).toBe("password_too_short");
+
+    const long = await create(emailOf("admin-long"), tooLong);
+    expect(long.status).toBe(422);
+    expect(str(await long.json(), "code")).toBe("password_too_long");
+  });
+
+  test("a broken email keeps the generic validation code even when the password is also out of bounds", async () => {
+    const res = await signup("not-an-email", tooShort);
+    expect(res.status).toBe(422);
+    expect(str(await res.json(), "code")).toBe("validation");
+  });
+
+  test("login keeps generic validation for out-of-bound passwords", async () => {
+    const tooLong = await login(emailOf("login-long"), "a".repeat(PASSWORD_MAX + 1));
+    expect(tooLong.status).toBe(422);
+    expect(str(await tooLong.json(), "code")).toBe("validation");
+
+    const tooShort = await login(emailOf("login-short"), "a".repeat(7));
+    expect(tooShort.status).toBe(422);
+    expect(str(await tooShort.json(), "code")).toBe("validation");
   });
 });

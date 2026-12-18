@@ -171,6 +171,16 @@ const M: Record<ErrorCode, Entry> = {
     en: "This password has appeared in large data breaches. Choose another one.",
     es: "Esta contraseña ha aparecido en filtraciones de datos masivas. Elige otra.",
   },
+  password_too_short: {
+    zh: "密碼長度至少需要 {min} 個字元。",
+    en: "The password must be at least {min} characters.",
+    es: "La contraseña debe tener al menos {min} caracteres.",
+  },
+  password_too_long: {
+    zh: "密碼長度最多 {max} 個字元。",
+    en: "The password must be at most {max} characters.",
+    es: "La contraseña debe tener como máximo {max} caracteres.",
+  },
   identity_taken: {
     zh: "這個帳號已經綁在另一個使用者身上了。",
     en: "That account is already linked to another user.",

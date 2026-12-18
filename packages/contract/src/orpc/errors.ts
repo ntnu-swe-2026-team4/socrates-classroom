@@ -38,6 +38,8 @@ export const HTTP_ERROR_STATUS: Readonly<Record<ErrorCode, HttpErrorStatus>> = {
   password_not_set: 409,
   weak_password: 422,
   common_password: 422,
+  password_too_short: 422,
+  password_too_long: 422,
   identity_taken: 409,
   provider_already_linked: 409,
   email_already_linked: 409,
