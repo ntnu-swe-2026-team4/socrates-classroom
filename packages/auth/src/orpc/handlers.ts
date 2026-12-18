@@ -323,6 +323,56 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     return undefined;
   });
 
+  const meDelete = implementer.me.delete.handler(async ({ context }) => {
+    const ports = context.authPorts;
+    const user = userOf(context);
+    await requireReauthIn(context, ports);
+    const [runningResult, chatResult, soloResult, classroomResult] = await batch(ports.db, [
+      {
+        sql: `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
+              WHERE c.teacher_id = $id AND a.finished_at IS NULL LIMIT 1`,
+        params: { id: user.id },
+      },
+      {
+        sql: `SELECT p.activity_id, p.id FROM activity_participants p
+              JOIN activities a ON a.id = p.activity_id
+              JOIN classrooms c ON c.id = a.classroom_id
+              WHERE p.user_id = $id OR c.teacher_id = $id`,
+        params: { id: user.id },
+      },
+      {
+        sql: "SELECT id FROM solo_threads WHERE user_id = $id",
+        params: { id: user.id },
+      },
+      {
+        sql: `SELECT id FROM classrooms WHERE teacher_id = $id OR EXISTS (
+                SELECT 1 FROM members m WHERE m.classroom_id = classrooms.id AND m.user_id = $id
+              )`,
+        params: { id: user.id },
+      },
+      {
+        sql: `DELETE FROM users WHERE id = $id AND NOT EXISTS (
+                SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
+                WHERE c.teacher_id = $id AND a.finished_at IS NULL
+              )`,
+        params: { id: user.id },
+      },
+    ]);
+    if (runningResult?.results?.length) fail(409, "activity_running");
+    const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
+      typeof row.activity_id === "string" && typeof row.id === "string"
+        ? [{ activityId: row.activity_id, participantId: row.id }]
+        : [],
+    );
+    const soloThreads = (soloResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+    const classrooms = (classroomResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+    await ports.deleteUserData(user.id, { chatThreads, soloThreads, classrooms });
+    const sink = sinkOf(context);
+    endSession(sink);
+    endReauth(sink);
+    return undefined;
+  });
+
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
@@ -907,6 +957,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     me: {
       get: meGet,
       update: meUpdate,
+      delete: meDelete,
       profile: meProfile,
       preferences: { get: prefsGet, update: prefsUpdate },
       avatar: { upload: avatarUpload, remove: avatarRemove },

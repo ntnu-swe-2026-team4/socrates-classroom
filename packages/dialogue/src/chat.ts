@@ -21,6 +21,7 @@ import {
   RUN_DEADLINE_JOB,
   STUDENT_LANG_KEY,
   readTranscript,
+  destroyDialogueOf,
   type TranscriptReadout,
 } from "./dialogue-core";
 
@@ -234,5 +235,9 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   async disconnectMember(userId: string): Promise<void> {
     await this.sockets.disconnectUser(userId);
+  }
+
+  async destroyData(): Promise<void> {
+    await destroyDialogueOf(this.ctx, this.sockets, this.core.harness);
   }
 }
