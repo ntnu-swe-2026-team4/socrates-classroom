@@ -67,7 +67,7 @@ test("register rejects a guessable 15-character password with the weak-password 
 });
 
 test("registered but unverified account hits the verification gate on protected pages (#453)", async ({ browser }) => {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("驗證生");
@@ -76,10 +76,40 @@ test("registered but unverified account hits the verification gate on protected 
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(uiText("verify_gate_email_to"))).toBeVisible();
+  await expect(page.getByText(/gate-\d+@socrates\.tw/)).toBeVisible();
+  await expect(page.getByText(uiText("verify_gate_wrong_email"))).toBeVisible();
   await expect(page.getByRole("button", { name: uiText("verify_gate_resend") })).toBeEnabled();
   await goto(page, "/classrooms");
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible();
+  const gateCard = page.getByRole("heading", { name: uiText("verify_gate_title") }).locator("xpath=..");
+  const gateBlock = gateCard.locator("xpath=..");
+  const viewportWidth = page.viewportSize()?.width ?? 1280;
+  await expect
+    .poll(async () => {
+      const box = await gateCard.boundingBox();
+      if (!box) return Number.POSITIVE_INFINITY;
+      return Math.abs(box.x + box.width / 2 - viewportWidth / 2);
+    })
+    .toBeLessThanOrEqual(8);
+  await expect.poll(async () => (await gateBlock.boundingBox())?.width ?? 0).toBe(viewportWidth);
+  await expect.poll(async () => (await gateCard.boundingBox())?.width ?? 0).toBe(384);
+  await expect
+    .poll(async () =>
+      page
+        .getByRole("heading", { name: uiText("verify_gate_title") })
+        .evaluate((element) => getComputedStyle(element).fontFamily),
+    )
+    .toContain("Songti");
   await context.close();
+});
+
+test("/verify-email without a token shows the invalid state on the standalone auth layout", async ({ page }) => {
+  await goto(page, "/verify-email");
+  await expect(page.getByRole("heading", { name: uiText("verify_title") })).toBeVisible();
+  await expect(page.getByText(uiText("verify_invalid"))).toBeVisible();
+  await expect(page.getByRole("link", { name: uiText("verify_continue") })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
 test("role boundaries: student cannot open /admin, guests are bounced from /home", async ({ browser, request }) => {
