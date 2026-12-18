@@ -145,7 +145,7 @@ export async function loadActivityContext(deps: ReportPipelineDeps, activityId: 
     deps.db,
     `SELECT p.id, p.display_name
      FROM activity_participants p JOIN activities a ON a.id = p.activity_id JOIN classrooms c ON c.id = a.classroom_id
-     WHERE p.activity_id = $aid AND p.user_id IS NOT c.teacher_id
+     WHERE p.activity_id = $aid AND (p.kind = 'teacher' OR p.user_id IS NULL OR p.user_id IS NOT c.teacher_id)
      ORDER BY p.joined_at, p.id`,
     { aid: activityId },
   );
