@@ -287,7 +287,7 @@ it("starts a scheduled discussion once and keeps its report on the same event", 
   const signup = await request("/auth/signup", "", "POST", {
     name: "Calendar student",
     email: "calendar-scheduled@socrates.tw",
-    password: "student-pass-1",
+    password: "Pw7qx9Kz2Vt!mQe",
     tosAccepted: true,
   });
   expect(signup.status).toBe(200);

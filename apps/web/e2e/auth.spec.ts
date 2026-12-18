@@ -24,18 +24,29 @@ test("wrong password shows the credentials error and stays on the form", async (
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("register requires name, consent, and a password of at least 8 characters", async ({ page }) => {
+test("register requires name, consent, and a password of at least 15 characters", async ({ page }) => {
   await goto(page, "/login?mode=register");
   const submit = page.getByRole("button", { name: uiText("register_submit") });
   await page.getByLabel(uiText("login_email")).fill("prospective@socrates.tw");
-  await page.getByLabel(uiText("login_password")).fill("short");
+  await page.getByLabel(uiText("login_password")).fill("abcdefghijklmn");
   await expect(submit).toBeDisabled();
-  await page.getByLabel(uiText("login_password")).fill("long-enough-pass");
+  await page.getByLabel(uiText("login_password")).fill("Pw7qx9Kz2Vt!mQe");
   await expect(submit).toBeDisabled();
   await page.getByLabel(uiText("register_name")).fill("試用者");
   await expect(submit).toBeDisabled();
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await expect(submit).toBeEnabled();
+});
+
+test("register rejects a guessable 15-character password with the weak-password error (#617)", async ({ page }) => {
+  await goto(page, "/login?mode=register");
+  await page.getByLabel(uiText("register_name")).fill("弱密碼生");
+  await page.getByLabel(uiText("login_email")).fill(`weak-${Date.now()}@socrates.tw`);
+  await page.getByLabel(uiText("login_password")).fill("aaaaaaaaaaaaaaa");
+  await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
+  await page.getByRole("button", { name: uiText("register_submit") }).click();
+  await expect(page.getByRole("alert")).toContainText(uiText("login_err_weak_password"));
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test("registered but unverified account hits the verification gate on protected pages (#453)", async ({ browser }) => {
@@ -44,7 +55,7 @@ test("registered but unverified account hits the verification gate on protected 
   await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("驗證生");
   await page.getByLabel(uiText("login_email")).fill(`gate-${Date.now()}@socrates.tw`);
-  await page.getByLabel(uiText("login_password")).fill("gate-check-pass");
+  await page.getByLabel(uiText("login_password")).fill("Qx7vTm2Rkn!Wd9ze");
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });

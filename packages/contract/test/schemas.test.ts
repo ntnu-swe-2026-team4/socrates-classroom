@@ -4,6 +4,8 @@ import {
   ActivityInfoSchema,
   ActivityLiveSchema,
   AdminKeyStatusSchema,
+  AdminUserCreateInputSchema,
+  BindEmailInputSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
@@ -11,11 +13,19 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  LoginInputSchema,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
   ParticipantKindSchema,
+  PasswordChangeInputSchema,
+  PasswordResetInputSchema,
   PreferencesPatchSchema,
   PreferencesSchema,
+  ReauthPasswordInputSchema,
+  RegisterInputSchema,
   ReportStatusResponseSchema,
   sanitizePreferences,
+  SignupInputSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentLiveSchema,
@@ -712,5 +722,50 @@ describe("guest solo and participant kind schemas", () => {
         positions: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("password length policy (#617)", () => {
+  const SET_PASSWORD_SCHEMAS = [
+    ["RegisterInputSchema", RegisterInputSchema],
+    ["SignupInputSchema", SignupInputSchema],
+    ["PasswordResetInputSchema", PasswordResetInputSchema],
+    ["PasswordChangeInputSchema", PasswordChangeInputSchema],
+    ["BindEmailInputSchema", BindEmailInputSchema],
+    ["AdminUserCreateInputSchema", AdminUserCreateInputSchema],
+  ] as const;
+
+  const inputs = {
+    RegisterInputSchema: {
+      key: "password",
+      base: { code: "abcd12", email: "u@socrates.tw", name: "小明", tosAccepted: true },
+    },
+    SignupInputSchema: { key: "password", base: { email: "u@socrates.tw", name: "小明", tosAccepted: true } },
+    PasswordResetInputSchema: { key: "password", base: { token: "t".repeat(16) } },
+    PasswordChangeInputSchema: { key: "newPassword", base: { currentPassword: "legacy-pass-1" } },
+    BindEmailInputSchema: { key: "password", base: { email: "u@socrates.tw" } },
+    AdminUserCreateInputSchema: { key: "password", base: { name: "小明", email: "u@socrates.tw" } },
+  } as const;
+
+  it.each(SET_PASSWORD_SCHEMAS)("%s accepts 15 and 128, rejects 14 and 129", (_name, Schema) => {
+    const { key, base } = inputs[_name];
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(15) }).success).toBe(true);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(128) }).success).toBe(true);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(14) }).success).toBe(false);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(129) }).success).toBe(false);
+  });
+
+  it("keeps LoginInputSchema at min 8 so legacy short passwords still sign in", () => {
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(8) }).success).toBe(true);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(7) }).success).toBe(false);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(128) }).success).toBe(true);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(129) }).success).toBe(false);
+  });
+
+  it("exports the shared bounds and keeps ReauthPasswordInputSchema unchanged", () => {
+    expect(PASSWORD_MIN).toBe(15);
+    expect(PASSWORD_MAX).toBe(128);
+    expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(1) }).success).toBe(true);
+    expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(15) }).success).toBe(true);
   });
 });

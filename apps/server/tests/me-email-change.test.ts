@@ -47,7 +47,7 @@ async function signupAt(email: string): Promise<{ id: string; session: string }>
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: json,
-    body: JSON.stringify({ email, password: "password-1", name: "換信測試", tosAccepted: true }),
+    body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: "換信測試", tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
@@ -62,7 +62,7 @@ async function reauthOf(session: string): Promise<string> {
   const res = await call("/api/auth/reauth/password", {
     method: "POST",
     headers: { ...json, Cookie: session },
-    body: JSON.stringify({ password: "password-1" }),
+    body: JSON.stringify({ password: "Pw7qx9Kz2Vt!mQe" }),
   });
   expect(res.status).toBe(200);
   return reauthCookie(res);
@@ -167,13 +167,13 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const loginNew = await request("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: newEmail, password: "password-1" }),
+      body: JSON.stringify({ email: newEmail, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(loginNew.status).toBe(200);
     const loginOld = await request("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: oldEmail, password: "password-1" }),
+      body: JSON.stringify({ email: oldEmail, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(loginOld.status).toBe(401);
 
@@ -206,7 +206,7 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const blocked = await request("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "password-2", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
     });
     expect(blocked.status).toBe(409);
 
@@ -217,7 +217,7 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const after = await request("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "password-2", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
     });
     expect(after.status).toBe(200);
   });

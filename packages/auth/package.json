@@ -6,6 +6,7 @@
   "exports": {
     "./env": "./src/env.ts",
     "./oauth": "./src/oauth.ts",
+    "./password-policy": "./src/password-policy.ts",
     "./rate-limiter": "./src/rate-limiter.ts",
     "./routes/admin": "./src/routes/admin.ts",
     "./routes/admin-keys": "./src/routes/admin-keys.ts",
@@ -22,6 +23,8 @@
     "@socrates/contract": "workspace:*",
     "@socrates/gateway": "workspace:*",
     "@socrates/lib": "workspace:*",
+    "@zxcvbn-ts/core": "^4.3.0",
+    "@zxcvbn-ts/language-common": "^4.2.0",
     "zod": "catalog:"
   },
   "devDependencies": {

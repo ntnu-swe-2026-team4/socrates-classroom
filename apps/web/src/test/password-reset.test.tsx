@@ -1,6 +1,6 @@
 import { fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -80,20 +80,46 @@ test("forgot-password shows an alert when the request fails", async () => {
 test("reset-password sends the fragment token with the new password, then drops the token from the URL", async () => {
   const router = await mountRoute("/reset-password#token=abc.def");
 
-  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "new-password-1" } });
+  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "Tt8wmRc4Yhn!Zp6f" } });
   fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
 
   expect(await screen.findByRole("status")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
-  expect(sent).toEqual([{ path: "/api/auth/password/reset", body: { token: "abc.def", password: "new-password-1" } }]);
+  expect(sent).toEqual([
+    { path: "/api/auth/password/reset", body: { token: "abc.def", password: "Tt8wmRc4Yhn!Zp6f" } },
+  ]);
   expect(router.state.location.hash).toBe("");
+});
+
+test("reset-password explains guessable and breached rejections and keeps the form (#617)", async () => {
+  answer = () => Response.json({ code: "weak_password", message: "weak" }, { status: 422 });
+  await mountRoute("/reset-password#token=abc.def");
+
+  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "aaaaaaaaaaaaaaa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "This password is too easy to guess. Choose another one.",
+  );
+  expect(screen.queryByLabelText("New password")).toBeTruthy();
+
+  answer = () => Response.json({ code: "common_password", message: "pwned" }, { status: 422 });
+  fireEvent.change(screen.getByLabelText("New password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+  fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
+
+  await waitFor(() =>
+    expect(screen.getByRole("alert").textContent).toBe(
+      "This password has appeared in breach lists. Choose another one.",
+    ),
+  );
+  expect(screen.queryByLabelText("New password")).toBeTruthy();
 });
 
 test("reset-password with a rejected token offers a new link", async () => {
   answer = () => Response.json({ code: "reset_token_invalid", message: "invalid" }, { status: 400 });
   await mountRoute("/reset-password#token=stale.token");
 
-  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "new-password-1" } });
+  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "Tt8wmRc4Yhn!Zp6f" } });
   fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
 
   expect(await screen.findByRole("alert")).toBeTruthy();

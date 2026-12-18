@@ -1,6 +1,6 @@
 import { fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -355,6 +355,47 @@ test("account section disables the one unconfigured provider and notes the last 
     expect(linkButtons).toHaveLength(2);
     expect(linkButtons.every((button) => button.hasAttribute("disabled"))).toBe(true);
     expect(screen.getAllByText(/at least one must remain/).length).toBeGreaterThan(0);
+  } finally {
+    dispose();
+  }
+});
+
+test("password card explains guessable and breached rejections separately (#617)", async () => {
+  let code = "weak_password";
+  stubRoutes({
+    "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
+    "/api/auth/providers": providers,
+    "/api/me/identities": () =>
+      json({
+        email: { email: "teacher@example.com", verified: true },
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
+    "/api/me/password": () => Response.json({ code, message: code }, { status: 422 }),
+  });
+  const dispose = await mountRoute("/settings?section=account");
+  try {
+    const form = (await screen.findByLabelText("New password")).closest("form");
+    if (!form) throw new Error("password form missing");
+    const save = within(form).getByRole("button", { name: "Save" });
+    fireEvent.change(within(form).getByLabelText("Old password"), { target: { value: "current-pass-1" } });
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "aaaaaaaaaaaaaaa" } });
+    fireEvent.click(save);
+    expect(await within(form).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one.",
+    );
+    code = "common_password";
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(within(form).getByRole("alert")).toHaveProperty(
+        "textContent",
+        "This password has appeared in large data breaches. Choose another one.",
+      ),
+    );
   } finally {
     dispose();
   }
