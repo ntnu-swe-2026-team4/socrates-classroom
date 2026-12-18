@@ -4,6 +4,17 @@ import { beforeAll, expect, inject, test } from "vitest";
 import { seedDemo, verifyDemo, type DemoSocket, type SeedPorts } from "../src/demo-drive";
 import { must, workerFetch } from "./helpers";
 
+async function seed(): Promise<void> {
+  const response = await workerFetch(
+    env,
+    new Request("http://worker.test/api/dev/seed", {
+      method: "POST",
+      headers: { "x-seed-token": env.SEED_TOKEN ?? "" },
+    }),
+  );
+  expect(response.status).toBe(200);
+}
+
 const migrations = inject("d1Migrations");
 
 function wrapSocket(socket: WebSocket): DemoSocket {
@@ -47,6 +58,7 @@ beforeAll(async () => {
 });
 
 test("seedDemo drives the real pipeline: dialogues, finish and a ready report", async () => {
+  await seed();
   const result = await seedDemo(ports());
   expect(result.activityId).toBe("a_fx_philosophy");
   expect(result.spoken.map((entry) => entry.email)).toEqual([
@@ -70,6 +82,7 @@ test("seedDemo drives the real pipeline: dialogues, finish and a ready report", 
 }, 180_000);
 
 test("a second seedDemo run regenerates everything after resetting the demo classroom", async () => {
+  await seed();
   const result = await seedDemo(ports());
   expect(result.activityId).toBe("a_fx_philosophy");
   const episode = await env.DB.prepare("SELECT run_episode FROM reports WHERE activity_id = 'a_fx_philosophy'").first<{
@@ -79,6 +92,7 @@ test("a second seedDemo run regenerates everything after resetting the demo clas
 }, 180_000);
 
 test("verifyDemo is all green right after a full demo seed", async () => {
+  await seedDemo(ports());
   const drivePorts = ports();
   const result = await verifyDemo(drivePorts);
   expect(result.steps).toHaveLength(5);
