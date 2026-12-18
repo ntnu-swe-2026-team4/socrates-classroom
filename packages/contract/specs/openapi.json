@@ -7816,6 +7816,64 @@
         "x-socrates-auth": "public"
       }
     },
+    "/api/auth/email/verify/info": {
+      "post": {
+        "operationId": "auth.emailVerifyInfo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "token": {
+                    "maxLength": 2048,
+                    "type": "string"
+                  }
+                },
+                "required": ["token"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["name", "email"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Account name and email the token verifies"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [],
+        "summary": "Account bound to a verification token, without consuming it",
+        "tags": ["auth"],
+        "x-socrates-auth": "public"
+      }
+    },
     "/api/auth/email/verify/resend": {
       "post": {
         "operationId": "auth.emailVerifyResend",
@@ -7840,6 +7898,48 @@
           }
         ],
         "summary": "Resend the verification mail",
+        "tags": ["auth"],
+        "x-socrates-auth": "session"
+      }
+    },
+    "/api/auth/email/verify/target": {
+      "get": {
+        "operationId": "auth.emailVerifyTarget",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "email": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["email"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Sign-in email, null for accounts without one"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Address the current session's verification mail targets",
         "tags": ["auth"],
         "x-socrates-auth": "session"
       }

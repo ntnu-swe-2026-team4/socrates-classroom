@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { fetchInit, fetchUrl, must } from "./helpers";
-import { meQueryOptions } from "@/api/me";
+import { ME_VERIFY_POLL_MS, mePollInterval, meQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -459,10 +459,20 @@ test("a page without a companion dock shows no Socrates model", async () => {
 
 test("#437: an unverified account is gated out of the shell with resend and logout", async () => {
   const user = userEvent.setup();
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = fetchUrl(input);
+    return url.endsWith("/api/auth/email/verify/target")
+      ? Response.json({ email: "newbie@example.com" })
+      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+  });
   const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     expect(screen.queryByText("page")).toBeNull();
+    expect(await screen.findByText("We sent a verification email to")).toBeTruthy();
+    expect(screen.getByText("newbie@example.com")).toBeTruthy();
+    expect(screen.getByText("Wrong address? Log out and register again with the correct email.")).toBeTruthy();
+    expect(screen.getByText("Enji")).toBeTruthy();
 
     const resend = calls.resend;
     await user.click(screen.getByRole("button", { name: "Resend verification email" }));
@@ -480,6 +490,87 @@ test("#437: an unverified account is gated out of the shell with resend and logo
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+test("#779: the gate hides the email block when the account has no sign-in email", async () => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = fetchUrl(input);
+    return url.endsWith("/api/auth/email/verify/target")
+      ? Response.json({ email: null })
+      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+  });
+  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  try {
+    expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Open the link in the email to finish verifying/)).toBeTruthy());
+    expect(screen.queryByText("We sent a verification email to")).toBeNull();
+    expect(screen.queryByText("Wrong address? Log out and register again with the correct email.")).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#779: a re-check that only flips emailVerified lifts the gate without reloading", async () => {
+  calls.me.mockResolvedValue({
+    id: "u9",
+    name: "Newbie",
+    isAdmin: false,
+    email: "newbie@example.com",
+    emailVerified: true,
+  });
+  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  try {
+    expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+    window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
+    await waitFor(() => expect(screen.getByText("page")).toBeTruthy());
+    expect(screen.queryByRole("heading", { name: "Verify your email first" })).toBeNull();
+    expect(client.getQueryData<User>(meQueryOptions.queryKey)?.emailVerified).toBe(true);
+  } finally {
+    client.clear();
+  }
+});
+
+test("#779: me polls every five seconds only while the account is unverified", () => {
+  const unverified: User = { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false };
+  const verified: User = { ...unverified, emailVerified: true };
+  expect(meQueryOptions.refetchInterval).toBe(mePollInterval);
+  expect(mePollInterval({ state: { data: unverified } })).toBe(ME_VERIFY_POLL_MS);
+  expect(mePollInterval({ state: { data: verified } })).toBe(false);
+  expect(mePollInterval({ state: { data: null } })).toBe(false);
+  expect(mePollInterval({ state: {} })).toBe(false);
+});
+
+test("#779: a re-check that only changes the display name updates the cache without reloading", async () => {
+  calls.me.mockResolvedValue({ id: "u1", name: "Teacher Two", isAdmin: false, emailVerified: true });
+  const client = mountShell(teacher, "/home");
+  try {
+    window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
+    await waitFor(() => expect(client.getQueryData<User>(meQueryOptions.queryKey)?.name).toBe("Teacher Two"));
+  } finally {
+    client.clear();
+  }
+});
+
+test.each(["/verify-email", "/forgot-password", "/reset-password"])(
+  "#779: %s stays bare for an unverified session — no rail, no tour",
+  (pathname) => {
+    const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, pathname);
+    try {
+      expect(screen.getByText("page")).toBeTruthy();
+      expect(screen.queryByRole("navigation")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull();
+      expect(document.querySelector("[data-tour-spot]")).toBeNull();
+    } finally {
+      client.clear();
+    }
+  },
+);
+
+test("#779: the tour never starts while the account is unverified", async () => {
+  mountShell({ id: "gated", name: "Newcomer", isAdmin: false, emailVerified: false }, "/home");
+  expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+  expect(document.querySelector("[data-tour-spot]")).toBeNull();
+  expect(localStorage.getItem("tour-seen:gated")).toBeNull();
 });
 
 test("#664: a tour already finished on another browser is not shown again on this one", async () => {
