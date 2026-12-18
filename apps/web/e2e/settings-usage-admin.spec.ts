@@ -249,10 +249,11 @@ test("admin console renders overview, users, audit, topics, and providers; stude
 
   const newUserName = `批量建立 ${uniqueName("admin")}`;
   await goto(admin.page, "/admin?tab=users");
-  await admin.page.getByLabel(uiText("admin_create_name")).fill(newUserName);
-  await admin.page.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
-  await admin.page.getByLabel(uiText("admin_create_password")).fill("Pw7qx9Kz2Vt!mQe");
-  await admin.page.getByRole("button", { name: uiText("admin_create_submit") }).click();
+  const createForm = admin.page.locator("form").filter({ has: admin.page.getByLabel(uiText("admin_create_name")) });
+  await createForm.getByLabel(uiText("admin_create_name")).fill(newUserName);
+  await createForm.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
+  await createForm.getByLabel(uiText("admin_create_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await createForm.getByRole("button", { name: uiText("admin_create_submit") }).click();
   await expect(admin.page.getByText(uiText("admin_create_done", { name: newUserName }))).toBeVisible({
     timeout: 15_000,
   });
@@ -274,6 +275,52 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   const student = await openSessionAs(browser, request, "student", "/admin");
   await expect(student.page).toHaveURL(/\/classrooms/);
   await closeSession(student);
+});
+
+test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
+  const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
+  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+
+  const stamp = uniqueName("bulk");
+  const firstEmail = `${stamp}-a@socrates.tw`;
+  const secondEmail = `${stamp}-b@socrates.tw`;
+  const csv = ["", `批量一號,${firstEmail}`, `批量二號,${secondEmail},Pw7qx9Kz2Vt!mQe`, `批量重複,${firstEmail}`].join(
+    "\n",
+  );
+  await admin.page.getByLabel(uiText("admin_bulk_title")).fill(csv);
+  await admin.page.getByRole("button", { name: uiText("admin_bulk_submit", { count: 3 }) }).click();
+
+  await expect(admin.page.getByText(uiText("admin_bulk_done", { created: 2, failed: 1 }))).toBeVisible({
+    timeout: 15_000,
+  });
+  const generatedRow = admin.page
+    .getByRole("listitem")
+    .filter({ hasText: firstEmail })
+    .filter({ hasText: uiText("admin_bulk_temp_password") });
+  await expect(generatedRow).toBeVisible();
+  await expect(generatedRow.getByText(uiText("admin_bulk_temp_password"))).toBeVisible();
+  await expect(generatedRow.locator("code")).toHaveText(
+    /^[abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/,
+  );
+  await expect(admin.page.getByRole("listitem").filter({ hasText: secondEmail }).locator("code")).toHaveCount(0);
+  await expect(
+    admin.page
+      .getByRole("listitem")
+      .filter({ hasText: uiText("admin_bulk_conflict") })
+      .filter({ hasText: uiText("admin_bulk_failed_line", { line: 4 }) })
+      .filter({ hasText: firstEmail }),
+  ).toBeVisible();
+
+  await closeSession(admin);
+
+  const student = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await student.newPage();
+  await goto(page, "/login");
+  await page.getByLabel(uiText("login_email")).fill(secondEmail);
+  await page.getByLabel(uiText("login_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await student.close();
 });
 
 test("teacher keys section shows the usage observation panel (#711)", async ({ browser, request, teacherApi }) => {

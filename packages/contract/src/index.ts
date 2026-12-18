@@ -603,6 +603,33 @@ export const AdminUserCreateInputSchema = z.object({
   email: emailField,
   password: NewPasswordFieldSchema,
 });
+export type AdminUserCreateInput = z.input<typeof AdminUserCreateInputSchema>;
+export const ADMIN_USER_BULK_MAX = 200;
+export const AdminUserBulkRowSchema = AdminUserCreateInputSchema.omit({ password: true }).extend({
+  password: NewPasswordFieldSchema.optional(),
+});
+export type AdminUserBulkRow = z.input<typeof AdminUserBulkRowSchema>;
+export const AdminUserBulkCreateInputSchema = z.object({
+  rows: z.array(AdminUserBulkRowSchema).min(1).max(ADMIN_USER_BULK_MAX),
+});
+export type AdminUserBulkCreateInput = z.input<typeof AdminUserBulkCreateInputSchema>;
+export const AdminUserBulkCreatedSchema = z.object({
+  user: AdminUserSchema,
+  temporaryPassword: z.string().nullable(),
+});
+export type AdminUserBulkCreated = z.infer<typeof AdminUserBulkCreatedSchema>;
+export const AdminUserBulkFailedSchema = z.object({
+  line: z.number().int().min(1),
+  name: z.string(),
+  email: z.string(),
+  code: z.enum(["conflict", "error"]),
+});
+export type AdminUserBulkFailed = z.infer<typeof AdminUserBulkFailedSchema>;
+export const AdminUserBulkCreateResultSchema = z.object({
+  created: z.array(AdminUserBulkCreatedSchema),
+  failed: z.array(AdminUserBulkFailedSchema),
+});
+export type AdminUserBulkCreateResult = z.infer<typeof AdminUserBulkCreateResultSchema>;
 export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
 export type ReportAxes = z.infer<typeof ReportAxesSchema>;

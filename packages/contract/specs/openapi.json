@@ -7677,6 +7677,125 @@
         "x-socrates-auth": "admin"
       }
     },
+    "/api/admin/users/bulk": {
+      "post": {
+        "operationId": "platform.users.bulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "rows": {
+                    "items": {
+                      "properties": {
+                        "email": {
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 80,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "password": {
+                          "maxLength": 128,
+                          "minLength": 15,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["name", "email"],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": ["rows"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "temporaryPassword": {
+                            "type": ["string", "null"]
+                          },
+                          "user": {
+                            "$ref": "#/components/schemas/AdminUser"
+                          }
+                        },
+                        "required": ["user", "temporaryPassword"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "failed": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": ["conflict", "error"],
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "line": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["line", "name", "email", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["created", "failed"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Per-row create result"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Bulk-create users; rows without a password get a one-time temporary password",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
     "/api/admin/users/{id}": {
       "patch": {
         "operationId": "platform.users.update",

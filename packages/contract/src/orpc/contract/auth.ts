@@ -17,6 +17,8 @@ import {
   AdminUsageDetailQuerySchema,
   AdminUsageSeriesQuerySchema,
   AdminUsageTotalsQuerySchema,
+  AdminUserBulkCreateInputSchema,
+  AdminUserBulkCreateResultSchema,
   AdminUserCreateInputSchema,
   AdminUserSchema,
   AdminUserUpdateInputSchema,
@@ -539,6 +541,16 @@ export const authContract = {
         })
         .input(AdminUserCreateInputSchema)
         .output(AdminUserSchema),
+      bulk: adminOc(perIp("admin-create-user-bulk", 10))
+        .route({
+          method: "POST",
+          path: "/admin/users/bulk",
+          summary: "Bulk-create users; rows without a password get a one-time temporary password",
+          tags: ["admin"],
+          successDescription: "Per-row create result",
+        })
+        .input(AdminUserBulkCreateInputSchema)
+        .output(AdminUserBulkCreateResultSchema),
       update: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PATCH",

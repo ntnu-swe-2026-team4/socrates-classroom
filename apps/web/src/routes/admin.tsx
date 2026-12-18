@@ -8,6 +8,7 @@ import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
+import { AdminBulkUsers } from "@/components/AdminBulkUsers";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
@@ -197,6 +198,8 @@ function Users() {
           )}
         </form>
       </Card>
+
+      <AdminBulkUsers />
 
       <section>
         <h2 className="mb-3 font-serif text-lg">{t("admin_list_title")}</h2>
