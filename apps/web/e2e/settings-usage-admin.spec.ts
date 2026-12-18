@@ -257,6 +257,30 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   await closeSession(student);
 });
 
+test("admin provider console shows the teacher key quota water level (#360)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const keyText = `sk-e2e-${uniqueName("quota")}`;
+  const upserted = await teacherApi.put("/api/settings/keys/openrouter", {
+    data: { key: keyText, monthlyQuotaUsd: 50 },
+  });
+  expect(upserted.status(), "upsert teacher key").toBe(200);
+  try {
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await expect(admin.page.getByText(uiText("admin_providers_teacher_title"))).toBeVisible();
+    const level = admin.page.getByText(uiText("admin_providers_quota_level", { n: 0 }));
+    await expect(level).toBeVisible();
+    await expect(admin.page.getByText(`····${keyText.slice(-4)}`)).toBeVisible();
+    expect(await admin.page.getByRole("main").textContent()).not.toContain(keyText);
+    await closeSession(admin);
+  } finally {
+    const removed = await teacherApi.delete("/api/settings/keys/openrouter");
+    expect([204, 404], "remove teacher key").toContain(removed.status());
+  }
+});
+
 test("teacher keys section shows the usage observation panel (#711)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("usage-live"));
   const topic = await createTopic(teacherApi, classroom.classroomId, {
