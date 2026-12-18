@@ -5,6 +5,14 @@ import { nowIso } from "@socrates/lib/http";
 
 export const FIXTURE_PASSWORD = "demo-demo";
 
+export interface SeedOptions {
+  readonly production?: boolean;
+}
+
+function fixturePasswordOf(account: FixtureAccount, options: SeedOptions): string {
+  return account.fixtureRole === "admin" && options.production === true ? crypto.randomUUID() : FIXTURE_PASSWORD;
+}
+
 export type FixtureRole = "admin" | "teacher" | "student";
 
 export interface FixtureAccount {
@@ -105,20 +113,26 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
   },
 ];
 
-async function ensureUser(db: Db, account: FixtureAccount, hash: string, at: string): Promise<string> {
+async function ensureUser(
+  db: Db,
+  account: FixtureAccount,
+  hash: string,
+  disabled: string | null,
+  at: string,
+): Promise<string> {
   const inserted = await one<{ id: string }>(
     db,
-    `INSERT INTO users (id, name, email, password_hash, is_admin, email_verified_at, created_at)
-     VALUES ($id, $name, $email, $hash, $admin, $at, $at)
+    `INSERT INTO users (id, name, email, password_hash, is_admin, email_verified_at, disabled_at, created_at)
+     VALUES ($id, $name, $email, $hash, $admin, $at, $disabled, $at)
      ON CONFLICT DO UPDATE SET
        name = excluded.name,
        email = excluded.email,
        password_hash = excluded.password_hash,
        is_admin = excluded.is_admin,
-       disabled_at = NULL,
+       disabled_at = $disabled,
        email_verified_at = excluded.email_verified_at
      RETURNING id`,
-    { id: account.id, name: account.name, email: account.email, hash, admin: account.isAdmin ? 1 : 0, at },
+    { id: account.id, name: account.name, email: account.email, hash, admin: account.isAdmin ? 1 : 0, disabled, at },
   );
   if (!inserted) throw new Error(`seed: upserting user ${account.email} returned no row`);
   return inserted.id;
@@ -199,12 +213,18 @@ async function upsertMember(db: Db, classroomId: string, userId: string, name: s
   );
 }
 
-export async function seedFixture(db: Db): Promise<void> {
+export async function seedFixture(db: Db, options: SeedOptions = {}): Promise<void> {
   const at = nowIso();
-  const hash = await hashPassword(FIXTURE_PASSWORD);
+  const production = options.production === true;
+  const sharedHash = await hashPassword(FIXTURE_PASSWORD);
   const userIds = new Map<string, string>();
   for (const account of FIXTURE_ACCOUNTS) {
-    userIds.set(account.email, await ensureUser(db, account, hash, at));
+    const hash =
+      account.fixtureRole === "admin" && production
+        ? await hashPassword(fixturePasswordOf(account, options))
+        : sharedHash;
+    const disabled = account.fixtureRole === "admin" && production ? at : null;
+    userIds.set(account.email, await ensureUser(db, account, hash, disabled, at));
   }
   for (const spec of FIXTURE_CLASSROOMS) {
     const teacherId = userIds.get(spec.teacherEmail);

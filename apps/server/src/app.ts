@@ -66,7 +66,7 @@ export function createApp(): RpcApp {
       const token = request.headers.get("x-seed-token") ?? "";
       const allowed = !!env.SEED_TOKEN && timingSafeEqual(token, env.SEED_TOKEN);
       if (!allowed) return notFoundResponse(lang, dev);
-      await seedFixture(env.DB);
+      await seedFixture(env.DB, { production: !dev });
       return apiResponse(200, { seeded: true }, dev, true);
     }
 

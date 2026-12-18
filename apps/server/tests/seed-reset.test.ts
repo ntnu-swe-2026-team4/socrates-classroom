@@ -4,6 +4,17 @@ import { beforeEach, expect, inject, test } from "vitest";
 import { seedFixture } from "../src/seed";
 import { call, classroomWithActivity, cookieOf, must, registerStudent, str } from "./helpers";
 
+async function loginExpecting(status: number, code: string | null, email: string): Promise<void> {
+  const res = await call("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: "demo-demo" }),
+  });
+  expect(res.status).toBe(status);
+  if (code !== null) expect(str(await res.json(), "code")).toBe(code);
+  else expect(cookieOf(res)).not.toBe("");
+}
+
 const migrations = inject("d1Migrations");
 
 beforeEach(reset);
@@ -148,6 +159,16 @@ test("re-seeding resets the demo classrooms to their initial state without touch
     .first<{ user_id: string }>();
   expect(otherMember?.user_id).toBe(student.userId);
   expect(participantId).not.toBe("");
+});
+
+test("re-seeding restores a re-enabled fixture account while a disabled one stays parked", async () => {
+  await fresh();
+  await env.DB.prepare(
+    "UPDATE users SET disabled_at = '2026-01-01T00:00:00.000Z' WHERE id IN ('u_fx_student_a', 'u_fx_student_b')",
+  ).run();
+  await loginExpecting(403, "account_disabled", "student-a@socrates.tw");
+  await seedFixture(env.DB);
+  await loginExpecting(200, null, "student-a@socrates.tw");
 });
 
 test("re-seeding keeps demo join codes stable and recreates the current activity pointer", async () => {

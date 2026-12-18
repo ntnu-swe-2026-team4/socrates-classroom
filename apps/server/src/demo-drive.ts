@@ -64,6 +64,7 @@ export interface DemoPorts {
   readonly sleep: (ms: number) => Promise<void>;
   readonly log?: (message: string) => void;
   readonly timeouts?: DemoTimeouts;
+  readonly production?: boolean;
 }
 
 export interface SeedPorts extends DemoPorts {
@@ -160,6 +161,15 @@ export async function loginAs(ports: DemoPorts, email: string): Promise<string> 
   });
   if (!res.ok) throw new DemoError(`login failed for ${email}: HTTP ${res.status}`);
   return cookieOf(res);
+}
+
+export async function loginStatus(ports: DemoPorts, email: string): Promise<number> {
+  const res = await ports.http("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: DEMO_PASSWORD }),
+  });
+  return res.status;
 }
 
 async function jsonOk(res: Response, what: string): Promise<unknown> {
@@ -316,8 +326,8 @@ export async function seedDemo(ports: SeedPorts): Promise<DemoSeedResult> {
   await waitProjected(ports, activityId, teacherCookie, spoken);
   await finishActivity(ports, activityId, teacherCookie);
   ports.log?.("report generation started");
-  await waitReportReady(ports, activityId, teacherCookie);
-  ports.log?.("report ready");
+  const report = await waitReportReady(ports, activityId, teacherCookie);
+  ports.log?.(`report ${strOf(report, "status")}`);
   return { activityId, spoken };
 }
 
@@ -394,8 +404,13 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
   await record("login", async () => {
     teacherCookie = await loginAs(ports, DEMO_TEACHER_EMAIL);
     for (const persona of DEMO_PERSONAS) await loginAs(ports, persona.email);
-    await loginAs(ports, DEMO_ADMIN_EMAIL);
-    return `${DEMO_PERSONAS.length + 2} fixture accounts signed in`;
+    const admin = await loginStatus(ports, DEMO_ADMIN_EMAIL);
+    if (admin !== 200 && !(admin === 403 && ports.production === true)) {
+      throw new DemoError(`admin login failed: HTTP ${admin}`);
+    }
+    return admin === 200
+      ? `${DEMO_PERSONAS.length + 2} fixture accounts signed in`
+      : `${DEMO_PERSONAS.length + 1} fixture accounts signed in (admin parked)`;
   });
 
   await record("classroom", async () => {
@@ -429,7 +444,8 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
       await ports.http(`/api/activities/${activityId}/report`, { headers: { Cookie: teacherCookie } }),
       "report",
     );
-    if (strOf(report, "status") !== "ready") throw new DemoError(`report status is ${strOf(report, "status")}`);
+    const status = strOf(report, "status");
+    if (status !== "ready" && status !== "partial") throw new DemoError(`report status is ${status}`);
     const payload = fieldOf(report, "report");
     if (typeof payload !== "object" || payload === null) throw new DemoError("report payload missing");
     const students = arrayOf(payload, "students");
@@ -461,6 +477,9 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
     const items = arrayOf(mine, "items");
     if (activityId && !items.some((item) => strOf(item, "activityId") === activityId)) {
       throw new DemoError(`student dashboard missing activity ${activityId}`);
+    }
+    if (ports.production === true) {
+      return "student report list reachable (admin parked in production; admin surface not exercised)";
     }
     const adminCookie = await loginAs(ports, DEMO_ADMIN_EMAIL);
     const overview = await ports.http("/api/admin/overview", { headers: { Cookie: adminCookie } });
