@@ -13,6 +13,7 @@ export function AdminBulkUsers() {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState<AdminUserBulkCreateResult | null>(null);
+  const [submittedLines, setSubmittedLines] = useState<number[]>([]);
   const parsed = parseAccountRows(text);
   const tooMany = parsed.rows.length > ADMIN_USER_BULK_MAX;
   const blocked = parsed.rows.length === 0 || tooMany || parsed.invalidLines.length > 0;
@@ -33,7 +34,10 @@ export function AdminBulkUsers() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!create.isPending && !blocked) create.mutate();
+          if (!create.isPending && !blocked) {
+            setSubmittedLines(parsed.rowLines);
+            create.mutate();
+          }
         }}
       >
         <textarea
@@ -44,6 +48,7 @@ export function AdminBulkUsers() {
           onChange={(event) => {
             setText(event.target.value);
             setResult(null);
+            setSubmittedLines([]);
           }}
           spellCheck={false}
         />
@@ -99,8 +104,9 @@ export function AdminBulkUsers() {
               <ul className="mt-1 space-y-1">
                 {result.failed.map((row) => (
                   <li key={row.line}>
-                    {t("admin_bulk_failed_line", { line: row.line })} {row.name}{" "}
-                    <span className="text-ink-faint">{`<${row.email}>`}</span> — {t("admin_bulk_conflict")}
+                    {t("admin_bulk_failed_line", { line: submittedLines[row.line - 1] ?? row.line })} {row.name}{" "}
+                    <span className="text-ink-faint">{`<${row.email}>`}</span> —{" "}
+                    {t(row.code === "conflict" ? "admin_bulk_conflict" : "admin_bulk_error")}
                   </li>
                 ))}
               </ul>

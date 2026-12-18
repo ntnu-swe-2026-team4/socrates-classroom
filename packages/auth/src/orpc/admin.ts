@@ -19,6 +19,7 @@ import {
   type Db,
 } from "@socrates/lib";
 import { requireAdminOf, type AuthImplementer } from "./ports";
+import { enforcePasswordPolicy } from "../password-policy";
 
 interface AdminUserRow {
   id: string;
@@ -199,6 +200,7 @@ export function registerAdmin(implementer: AuthImplementer) {
 
   const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
     const actor = requireAdminOf(context);
+    await enforcePasswordPolicy({ password: input.password, email: input.email, name: input.name });
     const result = await insertAdminUser(context.authPorts.db, actor.id, input, context.lang);
     if (result.kind === "conflict") fail(409, "conflict");
     return result.user;
@@ -207,13 +209,24 @@ export function registerAdmin(implementer: AuthImplementer) {
   const usersBulk = implementer.platform.users.bulk.handler(
     async ({ input, context }): Promise<AdminUserBulkCreateResult> => {
       const actor = requireAdminOf(context);
+      await Promise.all(
+        input.rows.map((row) =>
+          row.password === undefined
+            ? Promise.resolve()
+            : enforcePasswordPolicy({ password: row.password, email: row.email, name: row.name }),
+        ),
+      );
       const result: AdminUserBulkCreateResult = { created: [], failed: [] };
       for (const [index, row] of input.rows.entries()) {
-        const inserted = await insertAdminUser(context.authPorts.db, actor.id, row, context.lang);
-        if (inserted.kind === "conflict") {
-          result.failed.push({ line: index + 1, name: row.name, email: row.email, code: "conflict" });
-        } else {
-          result.created.push({ user: inserted.user, temporaryPassword: inserted.temporaryPassword });
+        try {
+          const inserted = await insertAdminUser(context.authPorts.db, actor.id, row, context.lang);
+          if (inserted.kind === "conflict") {
+            result.failed.push({ line: index + 1, name: row.name, email: row.email, code: "conflict" });
+          } else {
+            result.created.push({ user: inserted.user, temporaryPassword: inserted.temporaryPassword });
+          }
+        } catch {
+          result.failed.push({ line: index + 1, name: row.name, email: row.email, code: "error" });
         }
       }
       return result;

@@ -248,7 +248,7 @@ export async function registerStudent(
   const res = await call("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, name, email, password: "student-pass-1", tosAccepted: true }),
+    body: JSON.stringify({ code, name, email, password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const userId = str(await res.json(), "id");

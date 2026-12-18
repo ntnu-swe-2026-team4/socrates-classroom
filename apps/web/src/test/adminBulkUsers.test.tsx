@@ -51,7 +51,7 @@ test("parses the CSV textarea per line and submits the parsed rows", async () =>
 
   const textarea = screen.getByLabelText("Bulk create accounts");
   fireEvent.change(textarea, {
-    target: { value: "王小明, Ming@Example.edu \n陳小華,hua@example.edu,chosen-pass-1\n" },
+    target: { value: "王小明, Ming@Example.edu \n陳小華,hua@example.edu,Pw7qx9Kz2Vt!mQe\n" },
   });
   await waitFor(() => expect(screen.getByText("Create 2 accounts")).toBeTruthy());
 
@@ -60,7 +60,7 @@ test("parses the CSV textarea per line and submits the parsed rows", async () =>
   expect(calls.bulkCreateAdminUsers.mock.calls[0]?.[0]).toEqual({
     rows: [
       { name: "王小明", email: "ming@example.edu" },
-      { name: "陳小華", email: "hua@example.edu", password: "chosen-pass-1" },
+      { name: "陳小華", email: "hua@example.edu", password: "Pw7qx9Kz2Vt!mQe" },
     ],
   });
 
@@ -104,6 +104,28 @@ test("shows generated temporary passwords once and per-row conflict failures", a
     screen.getByText(
       (_, element) =>
         element?.tagName === "LI" && element.textContent === "第 2 列 陳小華 <hua@example.edu> — 此 Email 已被使用",
+    ),
+  ).toBeTruthy();
+});
+
+test("maps failed row indices to pasted CSV line numbers and shows non-conflict errors", async () => {
+  setLocale("zh-TW");
+  calls.bulkCreateAdminUsers.mockResolvedValue({
+    created: [],
+    failed: [{ line: 2, name: "陳小華", email: "hua@example.edu", code: "error" }],
+  });
+  renderCard();
+
+  fireEvent.change(screen.getByLabelText("批量建立帳號"), {
+    target: { value: "\n王小明,ming@example.edu\n陳小華,hua@example.edu" },
+  });
+  fireEvent.click(await screen.findByText("建立 2 筆帳號"));
+
+  await waitFor(() => expect(screen.getByText("已建立 0 個帳號，1 筆失敗。")).toBeTruthy());
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "LI" && element.textContent === "第 3 列 陳小華 <hua@example.edu> — 建立失敗",
     ),
   ).toBeTruthy();
 });

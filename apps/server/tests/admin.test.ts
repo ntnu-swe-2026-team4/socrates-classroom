@@ -152,19 +152,19 @@ describe("admin account management (no-mode, #210)", () => {
     const email = `made-${Date.now()}@socrates.tw`;
     const created = await call(
       "/api/admin/users",
-      jsonInit({ name: "供應帳號", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "供應帳號", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(created.status).toBe(201);
     const payload = AdminUserSchema.parse(await created.json());
     expect("canManageClasses" in payload).toBe(false);
     expect(payload.isAdmin).toBe(false);
 
-    const fresh = await login(email, "teacher-pass-1");
+    const fresh = await login(email, "Pw7qx9Kz2Vt!mQe");
     expect((await call("/api/topics", { headers: { Cookie: fresh } })).status).toBe(200);
 
     const duplicate = await call(
       "/api/admin/users",
-      jsonInit({ name: "重複", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "重複", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(duplicate.status).toBe(409);
     expect(str(await duplicate.json(), "code")).toBe("conflict");
@@ -178,7 +178,7 @@ describe("admin account management (no-mode, #210)", () => {
         {
           rows: [
             { name: "批量一", email: `bulk-a-${stamp}@socrates.tw` },
-            { name: "批量二", email: `bulk-b-${stamp}@socrates.tw`, password: "chosen-pass-1" },
+            { name: "批量二", email: `bulk-b-${stamp}@socrates.tw`, password: "Pw7qx9Kz2Vt!mQe" },
           ],
         },
         admin,
@@ -198,14 +198,14 @@ describe("admin account management (no-mode, #210)", () => {
 
     const withGenerated = await login(`bulk-a-${stamp}@socrates.tw`, generated?.temporaryPassword ?? "");
     expect((await call("/api/topics", { headers: { Cookie: withGenerated } })).status).toBe(200);
-    const withChosen = await login(`bulk-b-${stamp}@socrates.tw`, "chosen-pass-1");
+    const withChosen = await login(`bulk-b-${stamp}@socrates.tw`, "Pw7qx9Kz2Vt!mQe");
     expect((await call("/api/topics", { headers: { Cookie: withChosen } })).status).toBe(200);
   });
 
   test("bulk create reports conflicts per row and keeps creating the rest", async () => {
     const stamp = Date.now();
     const email = `bulk-dup-${stamp}@socrates.tw`;
-    const first = await call("/api/admin/users", jsonInit({ name: "先建", email, password: "teacher-pass-1" }, admin));
+    const first = await call("/api/admin/users", jsonInit({ name: "先建", email, password: "Pw7qx9Kz2Vt!mQe" }, admin));
     expect(first.status).toBe(201);
 
     const res = await call(
@@ -257,6 +257,16 @@ describe("admin account management (no-mode, #210)", () => {
       jsonInit({ rows: [{ name: "x", email: "x@socrates.tw", password: "short" }] }, admin),
     );
     expect(shortPassword.status).toBe(422);
+    const weakEmail = `bulk-weak-${Date.now()}@socrates.tw`;
+    const weakPassword = await call(
+      "/api/admin/users/bulk",
+      jsonInit({ rows: [{ name: "x", email: weakEmail, password: "passwordpassword" }] }, admin),
+    );
+    expect(weakPassword.status).toBe(422);
+    expect(str(await weakPassword.json(), "code")).toBe("weak_password");
+    const createdAfterWeak = await call("/api/admin/users", { headers: { Cookie: admin } });
+    const usersAfterWeak = z.array(AdminUserSchema).parse(await createdAfterWeak.json());
+    expect(usersAfterWeak.some((user) => user.email === weakEmail)).toBe(false);
     const tooMany = await call(
       "/api/admin/users/bulk",
       jsonInit(

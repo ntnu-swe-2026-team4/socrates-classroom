@@ -13,7 +13,7 @@ async function signup(email: string, verify = true): Promise<{ id: string; sessi
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: json,
-    body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
+    body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: email.split("@")[0], tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");

@@ -122,7 +122,7 @@ async function signup(email: string): Promise<{ id: string; session: string }> {
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: json,
-    body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
+    body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: email.split("@")[0], tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
@@ -130,7 +130,7 @@ async function signup(email: string): Promise<{ id: string; session: string }> {
   return { id, session: cookieOf(res) };
 }
 
-async function reauthWithPassword(session: string, password = "password-1"): Promise<Response> {
+async function reauthWithPassword(session: string, password = "Pw7qx9Kz2Vt!mQe"): Promise<Response> {
   return call("/api/auth/reauth/password", {
     method: "POST",
     headers: { ...json, Cookie: session },
@@ -142,7 +142,7 @@ function withReauth(session: string, reauth: Response): string {
   return `${session}; ${must(cookieNamed(reauth, "socrates_reauth"), "socrates_reauth cookie")}`;
 }
 
-async function reauthed(session: string, password = "password-1"): Promise<string> {
+async function reauthed(session: string, password = "Pw7qx9Kz2Vt!mQe"): Promise<string> {
   return withReauth(session, await reauthWithPassword(session, password));
 }
 
@@ -261,7 +261,7 @@ describe("verified-method gate alignment (#138 × #437)", () => {
   }
 
   test("an unverified bound email does not gate an account that keeps a verified SSO method", async () => {
-    const user = await googleWithUnverifiedEmail("id-gate-aligned", "gate-aligned@example.com", "aligned-pass-1");
+    const user = await googleWithUnverifiedEmail("id-gate-aligned", "gate-aligned@example.com", "Pw7qx9Kz2Vt!mQe");
     const res = await call("/api/classrooms", { headers: { Cookie: user.session } });
     expect(res.status).toBe(200);
     const me = await call("/api/me", { headers: { Cookie: user.session } });
@@ -269,11 +269,11 @@ describe("verified-method gate alignment (#138 × #437)", () => {
   });
 
   test("unverified email + password cannot sign in while the account has another entry", async () => {
-    const user = await googleWithUnverifiedEmail("id-login-method", "login-method@example.com", "aligned-pass-2");
+    const user = await googleWithUnverifiedEmail("id-login-method", "login-method@example.com", "Tt8wmRc4Yhn!Zp6f");
     const blocked = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "login-method@example.com", password: "aligned-pass-2" }),
+      body: JSON.stringify({ email: "login-method@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(blocked.status).toBe(403);
     expect(str(await blocked.json(), "code")).toBe("email_unverified");
@@ -286,15 +286,15 @@ describe("verified-method gate alignment (#138 × #437)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "login-method@example.com", password: "aligned-pass-2" }),
+      body: JSON.stringify({ email: "login-method@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(login.status).toBe(200);
     expect(str(await login.json(), "id")).toBe(user.id);
   });
 
   test("the last verified method cannot be unbound while the email stays unverified", async () => {
-    const user = await googleWithUnverifiedEmail("id-last-verified", "last-verified@example.com", "aligned-pass-3");
-    const cookies = await reauthed(user.session, "aligned-pass-3");
+    const user = await googleWithUnverifiedEmail("id-last-verified", "last-verified@example.com", "Vb5nrGw8Tsk!Hd3e");
+    const cookies = await reauthed(user.session, "Vb5nrGw8Tsk!Hd3e");
     const blocked = await unbind(cookies, "google");
     expect(blocked.status).toBe(409);
     expect(str(await blocked.json(), "code")).toBe("last_verified_method");
@@ -304,10 +304,14 @@ describe("verified-method gate alignment (#138 × #437)", () => {
     const googleKept = await call("/api/classrooms", { headers: { Cookie: cookieOf(emailRemoved) } });
     expect(googleKept.status).toBe(200);
 
-    const rebound = await googleWithUnverifiedEmail("id-last-verified", "last-verified@example.com", "aligned-pass-3");
+    const rebound = await googleWithUnverifiedEmail(
+      "id-last-verified",
+      "last-verified@example.com",
+      "Vb5nrGw8Tsk!Hd3e",
+    );
     expect(rebound.id).toBe(user.id);
     await verifyUserEmail(user.id);
-    const allowed = await unbind(await reauthed(rebound.session, "aligned-pass-3"), "google");
+    const allowed = await unbind(await reauthed(rebound.session, "Vb5nrGw8Tsk!Hd3e"), "google");
     expect(allowed.status).toBe(204);
   });
 });
@@ -385,7 +389,7 @@ describe("re-auth gate (#138 驗收：沒通過身分再驗證時一律拒絕)",
     const res = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: user.session },
-      body: JSON.stringify({ email: "gate-new@example.com", password: "password-2" }),
+      body: JSON.stringify({ email: "gate-new@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(403);
     expect(str(await res.json(), "code")).toBe("reauth_required");
@@ -411,7 +415,7 @@ describe("re-auth gate (#138 驗收：沒通過身分再驗證時一律拒絕)",
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "gate-stale@example.com", password: "password-1" }),
+      body: JSON.stringify({ email: "gate-stale@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(login.status).toBe(200);
     const stale = await call("/api/me/identities/email", {
@@ -420,7 +424,7 @@ describe("re-auth gate (#138 驗收：沒通過身分再驗證時一律拒絕)",
         ...json,
         Cookie: `${cookieOf(login)}; ${must(cookieNamed(reauth, "socrates_reauth"), "reauth cookie")}`,
       },
-      body: JSON.stringify({ email: "gate-stale-new@example.com", password: "password-2" }),
+      body: JSON.stringify({ email: "gate-stale-new@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(stale.status).toBe(403);
     expect(str(await stale.json(), "code")).toBe("reauth_required");
@@ -517,7 +521,7 @@ describe("bind email (#138 D6)", () => {
     const res = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: await reauthWithGoogle(user.session, "id-bind-email") },
-      body: JSON.stringify({ email: "Bound.User@Example.com", password: "bound-pass-1" }),
+      body: JSON.stringify({ email: "Bound.User@Example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -528,12 +532,12 @@ describe("bind email (#138 D6)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "bound.user@example.com", password: "bound-pass-1" }),
+      body: JSON.stringify({ email: "bound.user@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(login.status).toBe(200);
     expect(str(await login.json(), "id")).toBe(user.id);
 
-    const overview = await (await identities(await reauthed(user.session, "bound-pass-1"))).json();
+    const overview = await (await identities(await reauthed(user.session, "Pw7qx9Kz2Vt!mQe"))).json();
     expect(field(field(overview, "email"), "email")).toBe("bound.user@example.com");
   });
   test("already having an email → 409 email_already_linked", async () => {
@@ -541,7 +545,7 @@ describe("bind email (#138 D6)", () => {
     const res = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: await reauthed(user.session) },
-      body: JSON.stringify({ email: "bind-again-2@example.com", password: "password-2" }),
+      body: JSON.stringify({ email: "bind-again-2@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(409);
     expect(str(await res.json(), "code")).toBe("email_already_linked");
@@ -554,7 +558,7 @@ describe("bind email (#138 D6)", () => {
     const res = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: await reauthWithGoogle(user.session, "id-bind-taken") },
-      body: JSON.stringify({ email: "bind-taken@example.com", password: "password-2" }),
+      body: JSON.stringify({ email: "bind-taken@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(res.status).toBe(409);
     expect(str(await res.json(), "code")).toBe("email_taken");
@@ -650,7 +654,7 @@ describe("unbind (#138 D5/D7)", () => {
       call("/api/me/identities/email", {
         method: "POST",
         headers: { ...json, Cookie: cookies, "CF-Connecting-IP": ip },
-        body: JSON.stringify({ email, password: "bound-pass-1" }),
+        body: JSON.stringify({ email, password: "Tt8wmRc4Yhn!Zp6f" }),
       });
     const unbindFrom = (cookies: string, method: string): Promise<Response> =>
       call(`/api/me/identities/${method}`, { method: "DELETE", headers: { Cookie: cookies, "CF-Connecting-IP": ip } });
@@ -678,7 +682,7 @@ describe("unbind (#138 D5/D7)", () => {
       expect(str(await res.json(), "code")).toBe("identity_not_found");
     }
     expect((await unbindFrom(holderCookies, "google")).status).toBe(429);
-    expect((await unbindFrom(await reauthed(binder.session, "bound-pass-1"), "google")).status).toBe(204);
+    expect((await unbindFrom(await reauthed(binder.session, "Tt8wmRc4Yhn!Zp6f"), "google")).status).toBe(204);
   });
 
   test("removing Google keeps the email method usable and revokes other devices", async () => {
@@ -706,12 +710,12 @@ describe("unbind (#138 D5/D7)", () => {
     const bind = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: await reauthWithGoogle(user.session, "id-unbind-email") },
-      body: JSON.stringify({ email: "unbind-email@example.com", password: "unbind-pass-1" }),
+      body: JSON.stringify({ email: "unbind-email@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(bind.status).toBe(200);
     await verifyUserEmail(user.id);
 
-    const res = await unbind(await reauthed(user.session, "unbind-pass-1"), "email");
+    const res = await unbind(await reauthed(user.session, "Pw7qx9Kz2Vt!mQe"), "email");
     expect(res.status).toBe(204);
     const refreshed = cookieOf(res);
     expect(str(await (await call("/api/me", { headers: { Cookie: refreshed } })).json(), "id")).toBe(user.id);
@@ -719,7 +723,7 @@ describe("unbind (#138 D5/D7)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: "unbind-email@example.com", password: "unbind-pass-1" }),
+      body: JSON.stringify({ email: "unbind-email@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(login.status).toBe(401);
 
@@ -734,13 +738,13 @@ describe("unbind (#138 D5/D7)", () => {
     const bind = await call("/api/me/identities/email", {
       method: "POST",
       headers: { ...json, Cookie: await reauthWithGoogle(user.session, "id-unbind-window") },
-      body: JSON.stringify({ email: "unbind-window@example.com", password: "unbind-pass-2" }),
+      body: JSON.stringify({ email: "unbind-window@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(bind.status).toBe(200);
     await verifyUserEmail(user.id);
-    const cookies = await reauthed(user.session, "unbind-pass-2");
+    const cookies = await reauthed(user.session, "Tt8wmRc4Yhn!Zp6f");
     const oldReauth = must(
-      cookieNamed(await reauthWithPassword(user.session, "unbind-pass-2"), "socrates_reauth"),
+      cookieNamed(await reauthWithPassword(user.session, "Tt8wmRc4Yhn!Zp6f"), "socrates_reauth"),
       "reauth cookie",
     );
     const res = await unbind(cookies, "email");

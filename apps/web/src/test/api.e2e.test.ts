@@ -290,7 +290,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
     const user = await signup({
       name: "小明",
       email: "new@example.com",
-      password: "password123",
+      password: "Pw7qx9Kz2Vt!mQe",
       tosAccepted: true,
     });
     expect(user.id).toBe("u2");
@@ -300,7 +300,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(JSON.parse(String(init.body))).toEqual({
       name: "小明",
       email: "new@example.com",
-      password: "password123",
+      password: "Pw7qx9Kz2Vt!mQe",
       tosAccepted: true,
     });
     expect(localStorage.getItem("socrates_session_changed")).not.toBeNull();
@@ -309,7 +309,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
   test("signup surfaces email_taken as an ApiError", async () => {
     handler.mockReturnValue(json({ message: "這個 Email 已經註冊過。", code: "email_taken" }, 409));
     await expect(
-      signup({ name: "小明", email: "dup@example.com", password: "password123", tosAccepted: true }),
+      signup({ name: "小明", email: "dup@example.com", password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true }),
     ).rejects.toMatchObject({ code: "email_taken" });
   });
 
@@ -398,11 +398,11 @@ describe("oRPC client contract (browser-side actual code)", () => {
 
   test("bindEmail: POST /api/me/identities/email passes the email for server-side normalization", async () => {
     handler.mockReturnValue(json({ email: "bound@example.com", verified: false }));
-    const result = await client.me.identities.bindEmail({ email: "Bound@Example.com", password: "bound-pass-1" });
+    const result = await client.me.identities.bindEmail({ email: "Bound@Example.com", password: "Pw7qx9Kz2Vt!mQe" });
     expect(result.verified).toBe(false);
     const [path, init] = lastCall();
     expect(path).toBe("/api/me/identities/email");
-    expect(JSON.parse(String(init.body))).toEqual({ email: "Bound@Example.com", password: "bound-pass-1" });
+    expect(JSON.parse(String(init.body))).toEqual({ email: "Bound@Example.com", password: "Pw7qx9Kz2Vt!mQe" });
   });
 
   test("unbindIdentity: DELETE /api/me/identities/:method", async () => {

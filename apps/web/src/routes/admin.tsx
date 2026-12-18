@@ -3,7 +3,9 @@ import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOverview, AdminUser } from "@socrates/contract";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminBulkUsers } from "@/components/AdminBulkUsers";
@@ -161,19 +163,25 @@ function Users() {
               required
             />
           </Field>
-          <Field label={t("admin_create_password")}>
+          <Field
+            label={t("admin_create_password")}
+            hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+          >
             <Input
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              minLength={8}
-              maxLength={128}
+              minLength={PASSWORD_MIN}
+              maxLength={PASSWORD_MAX}
             />
           </Field>
           <div className="flex items-end">
-            <Button type="submit" disabled={create.isPending || !name.trim() || !email.trim() || password.length < 8}>
+            <Button
+              type="submit"
+              disabled={create.isPending || !name.trim() || !email.trim() || password.length < PASSWORD_MIN}
+            >
               {create.isPending ? <Spinner /> : null}
               {t("admin_create_submit")}
             </Button>
@@ -182,7 +190,7 @@ function Users() {
             <p role="alert" className="text-[13px] text-flag sm:col-span-2">
               {create.error instanceof ApiError && create.error.code === "conflict"
                 ? t("admin_create_failed")
-                : t("common_error")}
+                : apiErrorMessage(t, create.error)}
             </p>
           )}
           {created && (

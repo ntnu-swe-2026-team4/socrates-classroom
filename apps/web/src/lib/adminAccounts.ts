@@ -4,11 +4,13 @@ export const ACCOUNT_CSV_EXAMPLE = "王小明,ming@example.edu\n陳小華,hua@ex
 
 export interface ParsedAccountRows {
   rows: AdminUserBulkRow[];
+  rowLines: number[];
   invalidLines: number[];
 }
 
 export function parseAccountRows(text: string): ParsedAccountRows {
   const rows: AdminUserBulkRow[] = [];
+  const rowLines: number[] = [];
   const invalidLines: number[] = [];
   text.split(/\r?\n/).forEach((line, index) => {
     const trimmed = line.trim();
@@ -25,9 +27,10 @@ export function parseAccountRows(text: string): ParsedAccountRows {
     });
     if (parsed.success) {
       rows.push(parsed.data);
+      rowLines.push(index + 1);
     } else {
       invalidLines.push(index + 1);
     }
   });
-  return { rows, invalidLines };
+  return { rows, rowLines, invalidLines };
 }
