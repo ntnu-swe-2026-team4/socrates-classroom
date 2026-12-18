@@ -18,6 +18,13 @@ describe("transcriptOfEventRows diagram stripping (#434)", () => {
     expect(transcript.messages).toEqual([{ role: "assistant", turn: 1, text: "先用一句話說明這張圖呈現什麼。" }]);
   });
 
+  it("truncates an unclosed svg fence so a truncated reply never leaks raw svg to report models", () => {
+    const transcript = transcriptOfEventRows([
+      rowOf("assistant", '先說重點。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/>'),
+    ]);
+    expect(transcript.messages).toEqual([{ role: "assistant", turn: 1, text: "先說重點。" }]);
+  });
+
   it("keeps a student's fenced svg words verbatim as report evidence", () => {
     const raw = "```svg\n<svg><rect/></svg>\n```\n我畫的是電車";
     const transcript = transcriptOfEventRows([rowOf("user", raw)]);
