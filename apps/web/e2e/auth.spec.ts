@@ -134,7 +134,7 @@ test("self-service account deletion requires reauth, then deletes and signs out 
   request,
 }) => {
   const email = `delete-${Date.now()}@socrates.tw`;
-  const password = "delete-e2e-pass-1";
+  const password = "Qx7vTm2Rkn!Wd9ze";
   const signup = await request.post("/api/auth/signup", {
     data: { email, password, name: "刪除樣本", tosAccepted: true },
   });

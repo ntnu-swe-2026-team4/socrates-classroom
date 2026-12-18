@@ -24,13 +24,15 @@ import {
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
 const SOLO_PROVIDER = "account-deletion-solo";
+const ACCOUNT_PASSWORD = "Qx7vTm2Rkn!Wd9ze";
+const STUDENT_PASSWORD = "Pw7qx9Kz2Vt!mQe";
 
 async function signup(name: string): Promise<{ id: string; email: string; session: string }> {
   const email = `${crypto.randomUUID()}@socrates.tw`;
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: json,
-    body: JSON.stringify({ email, password: "delete-pass-1", name, tosAccepted: true }),
+    body: JSON.stringify({ email, password: ACCOUNT_PASSWORD, name, tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
@@ -38,7 +40,7 @@ async function signup(name: string): Promise<{ id: string; email: string; sessio
   return { id, email, session: cookieOf(res) };
 }
 
-async function reauthed(session: string, password = "delete-pass-1"): Promise<string> {
+async function reauthed(session: string, password = ACCOUNT_PASSWORD): Promise<string> {
   const res = await call("/api/auth/reauth/password", {
     method: "POST",
     headers: { ...json, Cookie: session },
@@ -173,7 +175,7 @@ describe("self-service account deletion (#233)", () => {
     const badReauth = await call("/api/auth/reauth/password", {
       method: "POST",
       headers: { ...json, Cookie: probe.session },
-      body: JSON.stringify({ password: "wrong-password" }),
+      body: JSON.stringify({ password: "Wrong-Pass-9x!2026" }),
     });
     expect(badReauth.status).toBe(401);
     const stillDenied = await call("/api/me", { method: "DELETE", headers: { Cookie: probe.session } });
@@ -203,7 +205,7 @@ describe("self-service account deletion (#233)", () => {
       await call("/api/auth/login", {
         method: "POST",
         headers: json,
-        body: JSON.stringify({ email: student.email, password: "student-pass-1" }),
+        body: JSON.stringify({ email: student.email, password: STUDENT_PASSWORD }),
       }),
     );
 
@@ -215,7 +217,7 @@ describe("self-service account deletion (#233)", () => {
     expect(await durableObjectEmpty(env.SoloChat, `${student.userId}:${soloThread}`)).toBe(false);
     expect(await avatarObjectCount(student.userId)).toBeGreaterThan(0);
 
-    const reauthCookie = await reauthed(student.cookie, "student-pass-1");
+    const reauthCookie = await reauthed(student.cookie, STUDENT_PASSWORD);
     const res = await deleteAccount(student.cookie, reauthCookie);
     expect(res.status).toBe(204);
     expect(await closed).toBe(1008);
@@ -228,7 +230,7 @@ describe("self-service account deletion (#233)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: student.email, password: "student-pass-1" }),
+      body: JSON.stringify({ email: student.email, password: STUDENT_PASSWORD }),
     });
     expect(login.status).toBe(401);
 
@@ -258,7 +260,7 @@ describe("self-service account deletion (#233)", () => {
     const freed = await call("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: student.email, password: "fresh-pass-1", name: "新主人", tosAccepted: true }),
+      body: JSON.stringify({ email: student.email, password: ACCOUNT_PASSWORD, name: "新主人", tosAccepted: true }),
     });
     expect(freed.status).toBe(200);
   });
@@ -311,7 +313,7 @@ describe("self-service account deletion (#233)", () => {
     const teacherLogin = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: teacher.email, password: "delete-pass-1" }),
+      body: JSON.stringify({ email: teacher.email, password: ACCOUNT_PASSWORD }),
     });
     expect(teacherLogin.status).toBe(401);
 
@@ -319,7 +321,7 @@ describe("self-service account deletion (#233)", () => {
     const studentLogin = await call("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: student.email, password: "student-pass-1" }),
+      body: JSON.stringify({ email: student.email, password: STUDENT_PASSWORD }),
     });
     expect(studentLogin.status).toBe(200);
     const soloList = await call("/api/solo/threads", { headers: { Cookie: cookieOf(studentLogin) } });
