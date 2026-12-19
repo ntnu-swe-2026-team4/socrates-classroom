@@ -13,10 +13,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `d4d7c5d33c`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
+`d4d7c5d33c` (the verified implementation in this branch). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
@@ -74,6 +74,10 @@ TTL sweep bounds that hold at one lease TTL (600s). The missing-index path
 now releases immediately (also `fae86f3e1`).
 
 ## Bounds and assumptions
+
+Key discovery can fall back to platform candidates before a reservation.
+The selected candidate still follows the same reserve, settle and expiry
+rules. The model starts at reservation and omits candidate discovery.
 
 - One `LedgerKey` (provider|model|credential) on one shard; shard fan-out and
   cross-key aggregation are out of scope.

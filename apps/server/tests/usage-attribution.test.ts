@@ -494,7 +494,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
     });
   });
 
-  it("never leaks a routed placeholder key: unkeyed/platform members see options.apiKey undefined", async () => {
+  it.each(["empty", "unavailable"])("keeps binding calls keyless when lookup is %s", async (lookup) => {
     const seenKeys: Array<{ apiKey: string | undefined }> = [];
     const spyProvider = createProvider({
       id: "workers-ai",
@@ -547,7 +547,16 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
       },
     });
 
-    const endpoint = createEndpoint(fakePorts({ mode: "mock", ai: fakeAiOf({}) }));
+    const endpoint = createEndpoint(
+      fakePorts({
+        mode: "mock",
+        ai: fakeAiOf({}),
+        keyedMembersOf: async () => {
+          if (lookup === "unavailable") throw new Error("D1 unavailable");
+          return [];
+        },
+      }),
+    );
     registerTestProvider(endpoint, spyProvider);
 
     const model = endpoint.groupOf(null, "interactive");
