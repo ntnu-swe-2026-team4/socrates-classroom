@@ -13,10 +13,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `6f77710c8e`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
+`6f77710c8e` (the verified implementation in this branch). Diff these files against the
 sync commit before trusting a result; see "When the code changes" below.
 
 | Modeled behavior | Code |
@@ -74,6 +74,10 @@ TTL sweep bounds that hold at one lease TTL (600s). The missing-index path
 now releases immediately (also `fae86f3e1`).
 
 ## Bounds and assumptions
+
+Usage recording is bounded independently of lease settlement. The
+observation of a provider's token count leaves the lease owner, settlement
+category, cooldown and expiry rules unchanged. The model omits accounting.
 
 - One `LedgerKey` (provider|model|credential) on one shard; shard fan-out and
   cross-key aggregation are out of scope.

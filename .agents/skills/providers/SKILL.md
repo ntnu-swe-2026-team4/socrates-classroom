@@ -42,3 +42,9 @@ Gateway decides *which members / whose credential / whose ledger*; pi natively o
 - **Rotate Google/Facebook OAuth secrets**: see the `accounts` skill ([`../accounts/references/sso.md`](../accounts/references/sso.md)).
 - **New model that might not support tools**: check/extend `packages/gateway/src/tool-support.ts` — tool-less models fail *silently* (no conclusion, no violation reports, no report submission). The list is empirical (tested against real endpoints, 2026-12-04); a model page's schema is not evidence. BYOK model entries pointing at listed models get `422 byok_model_no_tools`; YAML platform members fail the config schema at gen time.
 - **Upstream failures are never new API error codes** (#221): everything reaching the API layer is `llm_unavailable` (REST 502 / WS error frame). Cooldown failure classification (credit/quota/rate_limit/general with magpie-style rest ladders) lives in `packages/gateway/src/gateway/failure-class.ts`.
+
+## Platform accounting (#211)
+
+Only live platform calls with positive, reported usage contribute to `platform_usage`. Group streams record `done` and `error` usage. Sum `total_tokens` once. Cache reads, cache writes and reasoning fields describe parts of that total. For Clef, record input and output separately when the [binding result](https://developers.cloudflare.com/workers-ai/models/clef-flash/schema-output.json) supplies them. The usage count does not determine the invoice.
+
+This ledger excludes BYOK, mock and unreported usage. Write failures and calls without provider usage make the aggregate a lower bound. Use real classroom samples to calibrate limits before setting a budget.

@@ -144,7 +144,12 @@ export function classifierFor(
 export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConfig): DialogueCore {
   const { credentialScope } = config;
   const registry = createRegistry();
-  const endpoint = createEndpoint(portsOf(env));
+  const endpoint = createEndpoint(
+    portsOf(env, async () => {
+      const scope = await credentialScope();
+      return scope.kind === "owner" ? scope.ownerId : null;
+    }),
+  );
   const btw = btwExtension(config.getTopic, config.getLang);
   const guardSettings = parseGuardSettings(env);
   if (config.getLang !== undefined && guardSettings === null) {

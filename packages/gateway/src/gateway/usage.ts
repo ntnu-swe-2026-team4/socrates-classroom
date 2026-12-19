@@ -1,17 +1,13 @@
-import type { Usage } from "@earendil-works/pi-ai";
 import type { Lang } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import type { LlmEnv } from "../env";
+import type { LlmTrafficClass, LlmUsageSample } from "../endpoint/contract";
 import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
 import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./quota-alerts";
 
-export interface UsageSample {
-  provider: string;
-  model: string;
-  usage: Omit<Usage, "cost"> & { cost?: Usage["cost"] };
-}
+export type UsageSample = LlmUsageSample;
 
 const money = (value: number) => value.toFixed(2);
 
@@ -70,6 +66,33 @@ async function announce(
     }
     return { kind: "sent" };
   });
+}
+
+export async function recordPlatformUsage(
+  env: LlmEnv,
+  teacherId: string | null,
+  trafficClass: LlmTrafficClass,
+  { provider, model, usage }: UsageSample,
+): Promise<void> {
+  await run(
+    env.DB,
+    `INSERT INTO platform_usage (teacher_id, traffic_class, provider_id, model, input_tokens, output_tokens,
+       total_tokens, cache_read, cache_write, reasoning)
+     VALUES ((SELECT id FROM users WHERE id = $uid), $traffic, $pid, $model, $input, $output, $total,
+       $cacheRead, $cacheWrite, $reasoning)`,
+    {
+      uid: teacherId,
+      traffic: trafficClass,
+      pid: provider,
+      model,
+      input: usage.input,
+      output: usage.output,
+      total: usage.totalTokens,
+      cacheRead: usage.cacheRead,
+      cacheWrite: usage.cacheWrite,
+      reasoning: usage.reasoning ?? null,
+    },
+  );
 }
 
 export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, sample: UsageSample): Promise<void> {
