@@ -243,7 +243,7 @@ function main(): void {
     );
   }
 
-  const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}/`));
+  const textFiles = listTrackedTextFiles(REPO_ROOT).filter((filePath) => !filePath.startsWith(`${DOCS_DIR}${sep}`));
   const workflowStepCount = checkWorkflowStepNames(errors);
   for (const filePath of textFiles) {
     if (statSync(filePath).isFile() === false) continue;
