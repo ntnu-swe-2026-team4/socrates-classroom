@@ -9,9 +9,12 @@ export interface LedgerCandidate {
   providerMaxConcurrency?: number | null;
   rpmLimit?: number | null;
   estimatedCostUsd?: number;
+  keyHeadroomUsd?: number | null;
+  legHeadroomUsd?: number | null;
 }
 
 export const RPM_WINDOW_MS = 60_000;
+const RESERVE_EPSILON_USD = 1e-12;
 
 export interface LedgerReservation {
   index: number;
@@ -196,7 +199,7 @@ export class GatewayLedger {
     if (!inner) return;
     const leg = `${key.provider}|${key.model}`;
     const next = Math.max(0, (inner.get(leg) ?? 0) - estimatedCostUsd);
-    if (next === 0) inner.delete(leg);
+    if (next < RESERVE_EPSILON_USD) inner.delete(leg);
     else inner.set(leg, next);
     if (inner.size === 0) this.#reserves.delete(key.credential);
   }
@@ -220,6 +223,16 @@ export class GatewayLedger {
     if (rpmLimit !== null) {
       const starts = (this.#minuteStarts.get(this.#key(key)) ?? []).filter((at) => now - at < RPM_WINDOW_MS);
       if (starts.length >= rpmLimit) return false;
+    }
+    const estimated = Math.max(0, candidate.estimatedCostUsd ?? 0);
+    const inner = this.#reserves.get(key.credential);
+    if (candidate.keyHeadroomUsd != null) {
+      const keyReserve = inner ? [...inner.values()].reduce((sum, value) => sum + value, 0) : 0;
+      if (keyReserve + estimated >= candidate.keyHeadroomUsd) return false;
+    }
+    if (candidate.legHeadroomUsd != null) {
+      const legReserve = inner?.get(`${key.provider}|${key.model}`) ?? 0;
+      if (legReserve + estimated >= candidate.legHeadroomUsd) return false;
     }
     return true;
   }

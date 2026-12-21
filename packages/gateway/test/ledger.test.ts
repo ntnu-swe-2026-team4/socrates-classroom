@@ -14,6 +14,8 @@ const candidate = (
     maxConcurrency: number;
     rpmLimit: number | null;
     estimatedCostUsd: number;
+    keyHeadroomUsd: number | null;
+    legHeadroomUsd: number | null;
   }> = {},
 ) => ({
   key: key(),
@@ -55,6 +57,19 @@ describe("GatewayLedger per-leg RPM cap (#476)", () => {
     expect(
       ledger.hasRoom(candidate({ key: legA, rpmLimit: 2 }), key({ model: "glm-4.6", credential: "admin:ak_2" }), now),
     ).toBe(true);
+  });
+
+  it("headroom gates reserve admission against accumulated per-key and per-leg reserves", () => {
+    const ledger = new GatewayLedger();
+    const k = key();
+    const cand = candidate({ key: k, estimatedCostUsd: 0.25 });
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.5 }, k)).toBe(true);
+    ledger.reserveCost(k, 0.25);
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.5 }, k)).toBe(false);
+    expect(ledger.hasRoom({ ...cand, legHeadroomUsd: 0.5 }, k)).toBe(false);
+    ledger.releaseCost(k, 0.25);
+    expect(ledger.hasRoom({ ...cand, legHeadroomUsd: 0.25 }, k)).toBe(false);
+    expect(ledger.hasRoom({ ...cand, legHeadroomUsd: 0.5 }, k)).toBe(true);
   });
 
   it("rpmLimit null keeps the pre-#476 unlimited behavior", () => {
@@ -101,6 +116,17 @@ describe("GatewayLedger in-flight cost reserves (#476)", () => {
     ledger.releaseCost(k, 0.5);
     expect(ledger.reserveReport("admin:ak_1")).toEqual({});
     ledger.releaseCost(k, 0.5);
+    expect(ledger.reserveOf(k)).toBe(0);
+  });
+
+  it("releasing reserves in a different order leaves no floating-point phantom reserve", () => {
+    const ledger = new GatewayLedger();
+    const k = key();
+    ledger.reserveCost(k, 0.1);
+    ledger.reserveCost(k, 0.2);
+    ledger.releaseCost(k, 0.2);
+    ledger.releaseCost(k, 0.1);
+    expect(ledger.reserveReport("admin:ak_1")).toEqual({});
     expect(ledger.reserveOf(k)).toBe(0);
   });
 

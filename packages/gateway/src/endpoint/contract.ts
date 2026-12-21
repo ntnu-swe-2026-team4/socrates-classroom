@@ -31,6 +31,8 @@ export interface LlmKeyedMember extends LlmGroupMember {
   readonly priority: number;
   readonly rpmLimit: number | null;
   readonly estimatedCostUsd: number;
+  readonly keyHeadroomUsd?: number | null;
+  readonly legHeadroomUsd?: number | null;
 }
 
 export interface LlmOneShotModels {
@@ -83,6 +85,8 @@ export interface LlmLedgerCandidate {
   readonly providerMaxConcurrency: number | null;
   readonly rpmLimit: number | null;
   readonly estimatedCostUsd: number;
+  readonly keyHeadroomUsd?: number | null;
+  readonly legHeadroomUsd?: number | null;
 }
 
 export interface LlmLedgerCooldown {
