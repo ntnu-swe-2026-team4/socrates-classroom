@@ -754,6 +754,141 @@ describe("R6 REST layer (real Worker entry)", () => {
     expect(orphanCap.status).toBe(404);
   });
 
+  test("teacher key quota window and per-leg limits persist through the write API (#476)", async () => {
+    const student = (await registerStudent(code, "R6生476")).cookie;
+    const putKey = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ key: "sk-or-v1-limits476", quotaWindow: "weekly" }),
+    });
+    expect(putKey.status).toBe(200);
+    expect(field(await putKey.json(), "quotaWindow")).toBe("weekly");
+    const afterCreate = rows(await (await call("/api/settings/keys", { headers: { Cookie: student } })).json());
+    expect(field(must(afterCreate[0], "teacher key after create"), "quotaWindow")).toBe("weekly");
+
+    const badWindow = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ quotaWindow: "daily" }),
+    });
+    expect(badWindow.status).toBe(422);
+
+    const keyless = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ quotaWindow: "rolling7d" }),
+    });
+    expect(keyless.status).toBe(200);
+    const keylessBody = await keyless.json();
+    expect(field(keylessBody, "quotaWindow")).toBe("rolling7d");
+    expect(optNum(keylessBody, "monthlyQuotaUsd")).toBeNull();
+
+    const keylessPreserved = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ maxConcurrency: 3 }),
+    });
+    expect(keylessPreserved.status).toBe(200);
+    const keylessPreservedBody = await keylessPreserved.json();
+    expect(field(keylessPreservedBody, "quotaWindow")).toBe("rolling7d");
+    expect(optNum(keylessPreservedBody, "maxConcurrency")).toBe(3);
+    const afterKeylessPreserved = rows(
+      await (await call("/api/settings/keys", { headers: { Cookie: student } })).json(),
+    );
+    expect(field(must(afterKeylessPreserved[0], "teacher key after keyless preserve"), "quotaWindow")).toBe(
+      "rolling7d",
+    );
+
+    const rekey = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ key: "sk-or-v1-limits476b" }),
+    });
+    expect(rekey.status).toBe(200);
+    const rekeyBody = await rekey.json();
+    expect(field(rekeyBody, "quotaWindow")).toBe("rolling7d");
+    expect(optNum(rekeyBody, "maxConcurrency")).toBe(3);
+
+    const rekeyWindow = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ key: "sk-or-v1-limits476c", quotaWindow: "weekly" }),
+    });
+    expect(rekeyWindow.status).toBe(200);
+    const rekeyWindowBody = await rekeyWindow.json();
+    expect(field(rekeyWindowBody, "quotaWindow")).toBe("weekly");
+    expect(optNum(rekeyWindowBody, "maxConcurrency")).toBe(3);
+    expect(optNum(rekeyWindowBody, "monthlyQuotaUsd")).toBeNull();
+
+    const leg = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", rpmLimit: 30, spendCapMonthly: 3.5 }),
+    });
+    expect(leg.status).toBe(200);
+    expect(await leg.json()).toMatchObject({ rpmLimit: 30, spendCapMonthly: 3.5 });
+
+    const badRpm = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", rpmLimit: 10001 }),
+    });
+    expect(badRpm.status).toBe(422);
+    const badCap = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", spendCapMonthly: 0 }),
+    });
+    expect(badCap.status).toBe(422);
+    const zeroRpm = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", rpmLimit: 0 }),
+    });
+    expect(zeroRpm.status).toBe(422);
+    const hugeCap = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", spendCapMonthly: 100001 }),
+    });
+    expect(hugeCap.status).toBe(422);
+
+    const preserve = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", maxConcurrency: 2 }),
+    });
+    expect(preserve.status).toBe(200);
+    expect(await preserve.json()).toMatchObject({ maxConcurrency: 2, rpmLimit: 30, spendCapMonthly: 3.5 });
+
+    const listed = rows(await (await call("/api/settings/keys", { headers: { Cookie: student } })).json());
+    expect(listed).toHaveLength(1);
+    const listedKey = must(listed[0], "teacher key");
+    expect(field(listedKey, "quotaWindow")).toBe("weekly");
+    const listedModel = must(rows(field(listedKey, "models"))[0], "teacher model");
+    expect({
+      maxConcurrency: optNum(listedModel, "maxConcurrency"),
+      rpmLimit: optNum(listedModel, "rpmLimit"),
+      spendCapMonthly: optNum(listedModel, "spendCapMonthly"),
+    }).toEqual({ maxConcurrency: 2, rpmLimit: 30, spendCapMonthly: 3.5 });
+
+    const cleared = await call("/api/settings/keys/openrouter/models", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: student },
+      body: JSON.stringify({ model: "z-ai/glm-5.3-flash", rpmLimit: null, spendCapMonthly: null }),
+    });
+    expect(cleared.status).toBe(200);
+    expect(await cleared.json()).toMatchObject({ rpmLimit: null, spendCapMonthly: null });
+
+    const afterClear = rows(await (await call("/api/settings/keys", { headers: { Cookie: student } })).json());
+    const clearedKey = must(afterClear[0], "teacher key after clear");
+    const clearedModel = must(rows(field(clearedKey, "models"))[0], "teacher model after clear");
+    expect({
+      rpmLimit: optNum(clearedModel, "rpmLimit"),
+      spendCapMonthly: optNum(clearedModel, "spendCapMonthly"),
+    }).toEqual({ rpmLimit: null, spendCapMonthly: null });
+  });
+
   test("register → login student track: registering creates a member, same email and password can log in", async () => {
     const email = `reg-${Date.now()}@socrates.tw`;
     const registered = await call("/api/auth/register", {

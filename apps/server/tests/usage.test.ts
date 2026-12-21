@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it, inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 import type { Env } from "../src/env";
 import { recordAdminUsage, recordTeacherUsage, type UsageSample } from "@socrates/gateway/gateway/usage";
+import { quotaWindowOf } from "@socrates/gateway/gateway/quota-window";
+import { pinnedClock } from "./helpers";
 
 interface SentEmail {
   to: string | { email: string; name: string } | (string | { email: string; name: string })[];
@@ -584,6 +586,9 @@ describe("admin usage recording and quota alerts (#354)", () => {
 });
 
 describe("#476 quota alerts follow the configured window", () => {
+  const PINNED_NOW = "2026-11-18T12:00:00.000Z";
+  const daysBeforePinned = (days: number): string => new Date(Date.parse(PINNED_NOW) - days * 86_400_000).toISOString();
+
   async function seedWindowedAdminKey(id: string, provider: string, quota: number, window: string): Promise<void> {
     await run(
       env.DB,
@@ -603,67 +608,73 @@ describe("#476 quota alerts follow the configured window", () => {
   }
 
   it("a rolling 7d meter only sums the last 7 days and claims under the rolling label", async () => {
-    await seedWindowedAdminKey("ak_476_roll", "prov-476r", 0.15, "rolling7d");
-    const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    pinnedClock(PINNED_NOW);
+    await seedWindowedAdminKey("ak_476_roll", "prov-476r", 0.3, "rolling7d");
+    const inMonthOutOfWindow = daysBeforePinned(8);
+    const inRollingOutOfWeek = daysBeforePinned(6);
     await run(
       env.DB,
       `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
-       VALUES ('ak_476_roll', 'prov-476r', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
-      { at: old },
+       VALUES ('ak_476_roll', 'prov-476r', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $old),
+              ('ak_476_roll', 'prov-476r', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $mid)`,
+      { old: inMonthOutOfWindow, mid: inRollingOutOfWeek },
     );
 
     const sent: SentEmail[] = [];
     await recordAdminUsage(mailEnv(sent), "ak_476_roll", sample("prov-476r", 0.11));
 
-    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
     const label = quotaWindowOf("rolling7d").label;
     expect(await alertedWindows("ak_476_roll")).toEqual([{ threshold: 60, window: label }]);
     expect(sent).toHaveLength(1);
+    expect(sent[0]?.text).toContain("約 $0.22");
     expect(sent[0]?.text).toContain("近 7 天");
     expect(sent[0]?.text).not.toContain("本月");
   });
 
   it("a weekly meter only sums the current ISO week and claims under the week label", async () => {
+    pinnedClock(PINNED_NOW);
     await seedWindowedAdminKey("ak_476_week", "prov-476w", 0.15, "weekly");
-    const lastWeek = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    const outsideWeek = new Date(Date.parse(quotaWindowOf("weekly").start) - 2 * 86_400_000).toISOString();
     await run(
       env.DB,
       `INSERT INTO admin_key_usage (admin_key_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
        VALUES ('ak_476_week', 'prov-476w', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
-      { at: lastWeek },
+      { at: outsideWeek },
     );
 
     const sent: SentEmail[] = [];
     await recordAdminUsage(mailEnv(sent), "ak_476_week", sample("prov-476w", 0.11));
 
-    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
     const label = quotaWindowOf("weekly").label;
     expect(await alertedWindows("ak_476_week")).toEqual([{ threshold: 60, window: label }]);
+    expect(sent[0]?.text).toContain("約 $0.11");
     expect(sent[0]?.text).toContain("本週");
     expect(sent[0]?.text).not.toContain("本月");
   });
 
   it("teacher alerts follow the teacher key's window too", async () => {
-    await seedTeacher("u_476w", 0.15, null);
+    pinnedClock(PINNED_NOW);
+    await seedTeacher("u_476w", 0.3, null);
     await run(env.DB, "UPDATE teacher_keys SET quota_window = 'rolling7d' WHERE user_id = 'u_476w'");
-    const old = new Date(Date.now() - 9 * 86_400_000).toISOString();
+    const inMonthOutOfWindow = daysBeforePinned(9);
+    const inRollingOutOfWeek = daysBeforePinned(6);
     await run(
       env.DB,
       `INSERT INTO teacher_key_usage (user_id, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
-       VALUES ('u_476w', 'openrouter', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $at)`,
-      { at: old },
+       VALUES ('u_476w', 'openrouter', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $old),
+              ('u_476w', 'openrouter', 'z-ai/glm-5.3-flash', 1, 1, 2, 0.11, 0, $mid)`,
+      { old: inMonthOutOfWindow, mid: inRollingOutOfWeek },
     );
 
     const sent: SentEmail[] = [];
     await recordTeacherUsage(mailEnv(sent), "u_476w", sample("openrouter", 0.11));
 
-    const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
-    const label = quotaWindowOf("rolling7d").label;
     const rows = await all<{ window: string; threshold: number }>(
       env.DB,
       "SELECT window, threshold FROM teacher_quota_alerts WHERE user_id = 'u_476w'",
     );
-    expect(rows).toEqual([{ threshold: 60, window: label }]);
+    expect(rows).toEqual([{ threshold: 60, window: quotaWindowOf("rolling7d").label }]);
+    expect(sent[0]?.text).toContain("約 $0.22");
     expect(sent[0]?.text).toContain("近 7 天");
     expect(sent[0]?.text).not.toContain("本月");
   });
