@@ -1,6 +1,6 @@
 import { all } from "@socrates/lib/d1";
 import { gatewayConfig } from "./gateway/config.gen";
-import { DEFAULT_QUOTA_WINDOW, isQuotaWindowKind, quotaWindowOf } from "./gateway/quota-window";
+import { quotaWindowKindOf, quotaWindowOf } from "./gateway/quota-window";
 import type { QuotaWindowKind } from "@socrates/contract";
 import type { LlmEnv } from "./env";
 
@@ -41,13 +41,26 @@ export function keyWithinQuota(spend: number, reserve: number, quota: number | n
   return quota === null || quota <= 0 || spend + reserve < quota;
 }
 
-async function reservesOf(env: LlmEnv, credential: string): Promise<Record<string, number>> {
+export const RESERVES_READ_DEADLINE_MS = 5_000;
+
+export async function reservesOf(
+  env: Pick<LlmEnv, "RoutingLedger">,
+  credential: string,
+): Promise<Record<string, number>> {
   const namespace = env.RoutingLedger;
   if (!namespace) return {};
+  let timer: ReturnType<typeof setTimeout> | null = null;
   try {
-    return await namespace.getByName(credential).reservesOf(credential);
+    return await Promise.race([
+      namespace.getByName(credential).reservesOf(credential),
+      new Promise<Record<string, number>>((resolve) => {
+        timer = setTimeout(() => resolve({}), RESERVES_READ_DEADLINE_MS);
+      }),
+    ]);
   } catch {
     return {};
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
 }
 
@@ -199,19 +212,18 @@ export async function adminMembersOf(env: LlmEnv): Promise<KeyedMember[]> {
   const spendByKey = new Map(spendRows.map((row) => [row.admin_key_id, row]));
   const legByKey = new Map<string, AdminLegSpendRow>();
   for (const row of legRows) legByKey.set(`${row.admin_key_id}|${row.model}`, row);
-  const reserveCache = new Map<string, Record<string, number>>();
-  const reservesFor = async (adminKeyId: string): Promise<Record<string, number>> => {
-    const cached = reserveCache.get(adminKeyId);
-    if (cached) return cached;
-    const reserves = await reservesOf(env, `admin:${adminKeyId}`);
-    reserveCache.set(adminKeyId, reserves);
-    return reserves;
-  };
+  const reserveByKey = new Map(
+    await Promise.all(
+      [...new Set(rows.map((row) => row.admin_key_id))].map(
+        async (id) => [id, await reservesOf(env, `admin:${id}`)] as const,
+      ),
+    ),
+  );
   const members: KeyedMember[] = [];
   for (const row of rows) {
-    const kind: QuotaWindowKind = isQuotaWindowKind(row.quota_window) ? row.quota_window : DEFAULT_QUOTA_WINDOW;
+    const kind: QuotaWindowKind = quotaWindowKindOf(row.quota_window);
     const spend = adminSpendOf(spendByKey.get(row.admin_key_id), kind);
-    const reserves = await reservesFor(row.admin_key_id);
+    const reserves = reserveByKey.get(row.admin_key_id) ?? {};
     const keyReserve = Object.values(reserves).reduce((sum, value) => sum + value, 0);
     const quota = row.monthly_quota_usd;
     if (!keyWithinQuota(spend, keyReserve, quota)) continue;
