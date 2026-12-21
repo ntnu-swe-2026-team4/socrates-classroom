@@ -1,12 +1,6 @@
-import type {
-  AdminKeyStatus,
-  AdminProviderChain,
-  AdminTeacherKeyStatus,
-  QuotaWindowKind,
-  ZdrVerification,
-} from "@socrates/contract";
+import type { AdminKeyStatus, AdminProviderChain, AdminTeacherKeyStatus, ZdrVerification } from "@socrates/contract";
 import { attestationCutoff } from "@socrates/gateway/credentials";
-import { isQuotaWindowKind } from "@socrates/gateway/gateway/quota-window";
+import { quotaWindowKindOf } from "@socrates/gateway/gateway/quota-window";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
@@ -36,10 +30,6 @@ interface ModelRow {
   rpm_limit: number | null;
   spend_cap_monthly: number | null;
   sort_order: number;
-}
-
-function quotaWindowOf(value: string): QuotaWindowKind {
-  return isQuotaWindowKind(value) ? value : "monthly";
 }
 
 export type DisableState =
@@ -104,7 +94,7 @@ async function adminKeyStatusOf(db: AuthPorts["db"], row: AdminKeyRow): Promise<
     last4: row.last4,
     maxConcurrency: row.max_concurrency,
     monthlyQuotaUsd: row.monthly_quota_usd,
-    quotaWindow: quotaWindowOf(row.quota_window),
+    quotaWindow: quotaWindowKindOf(row.quota_window),
     monthCostUsd: usage?.cost ?? 0,
     monthTokens: usage?.tokens ?? 0,
     sortOrder: row.sort_order,
@@ -175,7 +165,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
           last4: row.last4,
           ...disableFieldsOf(state),
           monthlyQuotaUsd: row.monthly_quota_usd,
-          quotaWindow: quotaWindowOf(row.quota_window),
+          quotaWindow: quotaWindowKindOf(row.quota_window),
           monthCostUsd: usageMap.get(usageKey(row.user_id, row.provider_id))?.cost ?? 0,
           monthTokens: usageMap.get(usageKey(row.user_id, row.provider_id))?.tokens ?? 0,
           updatedAt: row.updated_at,
@@ -301,7 +291,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
       last4: row.last4,
       maxConcurrency: row.max_concurrency,
       monthlyQuotaUsd: row.monthly_quota_usd,
-      quotaWindow: quotaWindowOf(row.quota_window),
+      quotaWindow: quotaWindowKindOf(row.quota_window),
       monthCostUsd: usageById.get(row.id)?.cost ?? 0,
       monthTokens: usageById.get(row.id)?.tokens ?? 0,
       sortOrder: row.sort_order,
@@ -447,14 +437,14 @@ export function registerAdminKeys(implementer: AuthImplementer) {
           last4: target.last4,
           maxConcurrency: target.max_concurrency,
           monthlyQuotaUsd: target.monthly_quota_usd,
-          quotaWindow: quotaWindowOf(target.quota_window),
+          quotaWindow: quotaWindowKindOf(target.quota_window),
         },
         after: {
           provider: target.provider_id,
           last4: keyPatch?.last4 ?? target.last4,
           maxConcurrency,
           monthlyQuotaUsd,
-          quotaWindow: quotaWindowOf(quotaWindow),
+          quotaWindow: quotaWindowKindOf(quotaWindow),
         },
       },
     );
