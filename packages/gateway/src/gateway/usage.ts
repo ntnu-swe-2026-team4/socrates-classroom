@@ -7,7 +7,7 @@ import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mai
 import { userProfileOf } from "@socrates/lib/rows";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
 import { claimQuotaThresholds, type QuotaAnnounceOutcome } from "./quota-alerts";
-import { isQuotaWindowKind, quotaWindowOf } from "./quota-window";
+import { quotaWindowKindOf, quotaWindowOf } from "./quota-window";
 import type { QuotaWindowKind } from "@socrates/contract";
 
 export interface UsageSample {
@@ -101,7 +101,7 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
   );
   const quota = key.monthly_quota_usd;
   if (quota === null || quota <= 0) return;
-  const window = quotaWindowOf(windowKindOf(key.quota_window));
+  const window = quotaWindowOf(quotaWindowKindOf(key.quota_window));
   const spendRow = await one<{ spend: number }>(
     env.DB,
     `SELECT COALESCE(SUM(cost_usd), 0) AS spend
@@ -119,10 +119,6 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
     window.label,
     async (threshold) => announce(env, teacherId, sample.provider, window.label, window.kind, threshold, spend, quota),
   );
-}
-
-function windowKindOf(value: string): QuotaWindowKind {
-  return isQuotaWindowKind(value) ? value : "monthly";
 }
 
 async function announceAdmin(
@@ -192,7 +188,7 @@ export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: 
   );
   const quota = key.monthly_quota_usd;
   if (quota === null || quota <= 0) return;
-  const window = quotaWindowOf(windowKindOf(key.quota_window));
+  const window = quotaWindowOf(quotaWindowKindOf(key.quota_window));
   const spendRow = await one<{ spend: number }>(
     env.DB,
     `SELECT COALESCE(SUM(cost_usd), 0) AS spend

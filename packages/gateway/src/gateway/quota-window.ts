@@ -13,6 +13,10 @@ export function isQuotaWindowKind(value: unknown): value is QuotaWindowKind {
   return typeof value === "string" && QUOTA_WINDOW_KINDS.some((kind) => kind === value);
 }
 
+export function quotaWindowKindOf(value: unknown): QuotaWindowKind {
+  return isQuotaWindowKind(value) ? value : DEFAULT_QUOTA_WINDOW;
+}
+
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 
 export function isoWeekOf(now: Date): { year: number; week: number; start: Date } {

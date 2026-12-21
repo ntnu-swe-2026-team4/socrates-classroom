@@ -1,8 +1,8 @@
-import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus, QuotaWindowKind } from "@socrates/contract";
+import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@socrates/contract";
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { supportsTools } from "@socrates/gateway/tool-support";
-import { isQuotaWindowKind } from "@socrates/gateway/gateway/quota-window";
+import { quotaWindowKindOf } from "@socrates/gateway/gateway/quota-window";
 import { all, batch, fail, nowIso, one, run } from "@socrates/lib";
 import { patched } from "../patch";
 import { requireUserOf, type AuthImplementer } from "./ports";
@@ -24,10 +24,6 @@ interface ModelRow {
   rpm_limit: number | null;
   spend_cap_monthly: number | null;
   sort_order: number;
-}
-
-function quotaWindowOf(value: string): QuotaWindowKind {
-  return isQuotaWindowKind(value) ? value : "monthly";
 }
 
 export function registerTeacherKeys(implementer: AuthImplementer) {
@@ -62,7 +58,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
       last4: row.last4,
       maxConcurrency: row.max_concurrency,
       monthlyQuotaUsd: row.monthly_quota_usd,
-      quotaWindow: quotaWindowOf(row.quota_window),
+      quotaWindow: quotaWindowKindOf(row.quota_window),
       monthCostUsd: usageByProvider.get(row.provider_id)?.cost ?? 0,
       monthTokens: usageByProvider.get(row.provider_id)?.tokens ?? 0,
       sortOrder: row.sort_order,
@@ -243,7 +239,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
           at: nowIso(),
         },
       );
-      return { provider: input.provider, maxConcurrency, monthlyQuotaUsd, quotaWindow: quotaWindowOf(quotaWindow) };
+      return { provider: input.provider, maxConcurrency, monthlyQuotaUsd, quotaWindow: quotaWindowKindOf(quotaWindow) };
     }
     const enc = await encryptKey(ports.llm, input.key);
     const existing = await one<{
@@ -287,7 +283,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
       last4: input.key.slice(-4),
       maxConcurrency,
       monthlyQuotaUsd,
-      quotaWindow: quotaWindowOf(quotaWindow),
+      quotaWindow: quotaWindowKindOf(quotaWindow),
     };
   });
 

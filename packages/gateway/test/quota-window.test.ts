@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUOTA_WINDOW_KINDS } from "@socrates/contract";
-import { isoWeekOf, isQuotaWindowKind, quotaWindowOf } from "../src/gateway/quota-window";
+import { isoWeekOf, isQuotaWindowKind, quotaWindowKindOf, quotaWindowOf } from "../src/gateway/quota-window";
 
 describe("quotaWindowOf", () => {
   it("monthly window starts at the first UTC instant of the month and labels YYYY-MM", () => {
@@ -49,5 +49,12 @@ describe("quotaWindowOf", () => {
     expect(isQuotaWindowKind("daily")).toBe(false);
     expect(isQuotaWindowKind(null)).toBe(false);
     expect(isQuotaWindowKind(42)).toBe(false);
+  });
+
+  it("quotaWindowKindOf falls back to monthly for unknown stored values", () => {
+    for (const kind of QUOTA_WINDOW_KINDS) expect(quotaWindowKindOf(kind)).toBe(kind);
+    expect(quotaWindowKindOf("daily")).toBe("monthly");
+    expect(quotaWindowKindOf(null)).toBe("monthly");
+    expect(quotaWindowKindOf(42)).toBe("monthly");
   });
 });
