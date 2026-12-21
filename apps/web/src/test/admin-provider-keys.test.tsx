@@ -72,12 +72,15 @@ const adminKey: AdminKeyStatus = {
   last4: "zzzz",
   maxConcurrency: null,
   monthlyQuotaUsd: null,
+  quotaWindow: "monthly",
   monthCostUsd: 0,
   monthTokens: 0,
   sortOrder: 0,
   updatedAt: "2026-12-01T00:00:00.000Z",
   zdr: { status: "unverified" },
-  models: [{ model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 }],
+  models: [
+    { model: "z-ai/glm-4.7-flash", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 0 },
+  ],
 };
 
 const chain: AdminProviderChain = {
