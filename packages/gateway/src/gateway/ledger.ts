@@ -224,15 +224,14 @@ export class GatewayLedger {
       const starts = (this.#minuteStarts.get(this.#key(key)) ?? []).filter((at) => now - at < RPM_WINDOW_MS);
       if (starts.length >= rpmLimit) return false;
     }
-    const estimated = Math.max(0, candidate.estimatedCostUsd ?? 0);
     const inner = this.#reserves.get(key.credential);
     if (candidate.keyHeadroomUsd != null) {
       const keyReserve = inner ? [...inner.values()].reduce((sum, value) => sum + value, 0) : 0;
-      if (keyReserve + estimated >= candidate.keyHeadroomUsd) return false;
+      if (keyReserve >= candidate.keyHeadroomUsd) return false;
     }
     if (candidate.legHeadroomUsd != null) {
       const legReserve = inner?.get(`${key.provider}|${key.model}`) ?? 0;
-      if (legReserve + estimated >= candidate.legHeadroomUsd) return false;
+      if (legReserve >= candidate.legHeadroomUsd) return false;
     }
     return true;
   }

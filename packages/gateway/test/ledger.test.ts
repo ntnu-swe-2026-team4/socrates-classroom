@@ -59,10 +59,12 @@ describe("GatewayLedger per-leg RPM cap (#476)", () => {
     ).toBe(true);
   });
 
-  it("headroom gates reserve admission against accumulated per-key and per-leg reserves", () => {
+  it("headroom gates reserve admission on the live reserve, not on the new estimate", () => {
     const ledger = new GatewayLedger();
     const k = key();
     const cand = candidate({ key: k, estimatedCostUsd: 0.25 });
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.5 }, k)).toBe(true);
+    ledger.reserveCost(k, 0.25);
     expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.5 }, k)).toBe(true);
     ledger.reserveCost(k, 0.25);
     expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.5 }, k)).toBe(false);
@@ -70,6 +72,18 @@ describe("GatewayLedger per-leg RPM cap (#476)", () => {
     ledger.releaseCost(k, 0.25);
     expect(ledger.hasRoom({ ...cand, legHeadroomUsd: 0.25 }, k)).toBe(false);
     expect(ledger.hasRoom({ ...cand, legHeadroomUsd: 0.5 }, k)).toBe(true);
+  });
+
+  it("an estimate larger than the remaining headroom still admits once and recovers when the reserve returns", () => {
+    const ledger = new GatewayLedger();
+    const k = key();
+    const cand = candidate({ key: k, estimatedCostUsd: 0.25 });
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.1, legHeadroomUsd: 0.1 }, k)).toBe(true);
+    ledger.reserveCost(k, 0.25);
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.1, legHeadroomUsd: 0.1 }, k)).toBe(false);
+    ledger.releaseCost(k, 0.25);
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0.1, legHeadroomUsd: 0.1 }, k)).toBe(true);
+    expect(ledger.hasRoom({ ...cand, keyHeadroomUsd: 0, legHeadroomUsd: 0 }, k)).toBe(false);
   });
 
   it("rpmLimit null keeps the pre-#476 unlimited behavior", () => {
