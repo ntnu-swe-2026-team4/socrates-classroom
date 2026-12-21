@@ -5,14 +5,14 @@ import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
 
 const migrations = inject("d1Migrations");
-const before044 = migrations.filter((migration) => migration.name < "044");
-const migration044 = migrations.filter((migration) => migration.name.startsWith("044"));
+const before045 = migrations.filter((migration) => migration.name < "045");
+const migration045 = migrations.filter((migration) => migration.name.startsWith("045"));
 
 const AT = "2026-12-01T00:00:00.000Z";
 
 beforeAll(async () => {
-  expect(migration044).toHaveLength(1);
-  await applyD1Migrations(env.DB, before044);
+  expect(migration045).toHaveLength(1);
+  await applyD1Migrations(env.DB, before045);
   await run(
     env.DB,
     `INSERT INTO users (id, name, email, password_hash, lang, created_at)
@@ -78,10 +78,10 @@ beforeAll(async () => {
     { at: AT },
   );
 
-  await applyD1Migrations(env.DB, migration044);
+  await applyD1Migrations(env.DB, migration045);
 });
 
-describe("migration 044: members exclude the classroom teacher (#772)", () => {
+describe("migration 045: members exclude the classroom teacher (#772)", () => {
   it("deletes legacy teacher membership rows and keeps student rows", async () => {
     const members = await all<{ user_id: string; name: string }>(
       env.DB,
