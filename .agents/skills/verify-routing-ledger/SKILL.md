@@ -13,23 +13,23 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `fe877e0f9`)
+## What is covered (sync commit `cc73be4a7`)
 
 Last confirmed that the verification describes the code at commit
-`fe877e0f9` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
+`cc73be4a7` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
 Diff these files against the sync commit before trusting a result; see "When
 the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`) |
+| `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window + optional candidate key/leg USD headroom), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`, `releaseCost`) |
 | `reservesOf`: read-only per-credential leg→reserve report (callers fail open to `{}` when the shard is unreachable) | `packages/gateway/src/routing-ledger.ts` (`reservesOf`), `packages/gateway/src/gateway/ledger.ts` (`reserveReport`), `packages/gateway/src/credentials.ts` (`reservesOf`) |
 | `release`: active leases only, `#ledger.end` + `#ledger.releaseCost`, no verdict (`ConversationBusy` path) | `packages/gateway/src/routing-ledger.ts` (`release`) |
 | `settle`: active → end + `releaseCost` + `recordVerdict`; swept tombstone → `recordVerdict` only (already ended and un-reserved by the sweep), lease deleted afterwards | `packages/gateway/src/routing-ledger.ts` (`settle`) |
 | `alarm`/`#sweep`: expired actives → end + `releaseCost` + tombstone; tombstones older than the TTL are dropped (verdict lost, not doubled) | `packages/gateway/src/routing-ledger.ts` (`alarm`, `#sweep`, `#tombstone`) |
 | `transitionCooldown`: ok resets to `healthy(failures=0)`; a failure verdict enters cooling once `failures >= MAX_FAILURES_FOR_COOLDOWN` (5); duration `Math.min`-capped per class; `end()` floors counters at 0 | `packages/gateway/src/gateway/ledger.ts` (`transitionCooldown`, `cooldownDurationMs`, `end`, `settle`, `recordVerdict`) |
 | rpm window: `begin` appends to a rolling 60s window per leg; `hasRoom` refuses reserve once the window holds `rpmLimit` begins (`rpmLimit` null = unlimited); end/settle/release never free an rpm slot — only time does | `packages/gateway/src/gateway/ledger.ts` (`RPM_WINDOW_MS`, `begin`, `hasRoom`) |
-| `pick`: one `reserve` per shard group (candidates carry `rpmLimit` and `estimatedCostUsd`); `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`, `ledgerCandidate`) |
+| `pick`: one `reserve` per shard group (candidates carry `rpmLimit`, `estimatedCostUsd` and optional key/leg headroom); `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`, `ledgerCandidate`) |
 | `groupStream`: `settleOnce` exactly once; done / `error(reason="aborted")` settle `ok`; a `callerAborted` flag routes the `finally` block to `callerAborted ? "ok" : "general"`; stall timeout settles `general` only without a caller abort | `packages/gateway/src/endpoint/adapter.ts` (`groupStream`, `settleOnce`, `fireStall`) |
 
 One atomic model step is one indivisible ledger effect: one reserve, one
@@ -120,8 +120,11 @@ now releases immediately (also `fae86f3e1`).
   in the code; the model covers the lost-response leak's bookkeeping, not
   HTTP-level availability.
 - Quota-window label/start math (`quota-window.ts`), the D1-side window spend
-  sums and quota gating in `credentials.ts`, and the 60/80/100% alert claim
-  machinery are out of scope (pure functions over D1 rows, no protocol state).
+  sums and candidate headroom derivation in `credentials.ts`, and the
+  60/80/100% alert claim machinery are out of scope (pure functions over D1
+  rows, no protocol state). The optional USD headroom guard in `hasRoom` is
+  omitted from the model, so `Reserve` remains an over-approximation; the
+  reserve bookkeeping it depends on is checked.
 - Retry/backoff in Pi, `budget`/`admit` aggregation, usage recording, and
   credential decryption are out of scope.
 
