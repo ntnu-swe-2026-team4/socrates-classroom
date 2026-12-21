@@ -17,7 +17,7 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-import { LangSchema, UserSchema } from "./orpc/contract-base";
+import { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
 import type { ErrorCode, Lang } from "./orpc/contract-base";
 export { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
 export type { ErrorCode, Lang, User } from "./orpc/contract-base";
@@ -138,12 +138,19 @@ export const InviteJoinInputSchema = z.object({
 });
 export type InviteJoinInput = z.infer<typeof InviteJoinInputSchema>;
 
-export const InviteJoinedSchema = z.object({
-  activityId: z.string(),
-  participantId: z.string(),
-  displayName: z.string(),
-  kind: z.enum(["guest", "member"]),
-});
+export const InviteJoinedSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.enum(["guest", "member"]),
+    activityId: z.string(),
+    participantId: z.string(),
+    displayName: z.string(),
+  }),
+  z.object({
+    kind: z.literal("teacher"),
+    activityId: z.string(),
+    classroomId: z.string(),
+  }),
+]);
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
 export const PARTICIPANT_KINDS = ["member", "guest", "teacher"] as const;
@@ -363,26 +370,49 @@ const EmailSchema = z.email().brand<"Email">();
 export const PROFILE_NAME_MAX = 80;
 export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
 
+export const PASSWORD_MIN = 15;
+export const PASSWORD_MAX = 128;
+
+export interface SchemaErrorParams {
+  error: ErrorCode;
+  vars?: Record<string, string | number>;
+}
+
+export const NewPasswordFieldSchema = z.string().check((ctx) => {
+  const { length } = ctx.value;
+  if (length >= PASSWORD_MIN && length <= PASSWORD_MAX) return;
+  const error: "password_too_short" | "password_too_long" =
+    length < PASSWORD_MIN ? "password_too_short" : "password_too_long";
+  ctx.issues.push({
+    code: "custom",
+    input: ctx.value,
+    message: `expected password length ${PASSWORD_MIN}-${PASSWORD_MAX}`,
+    params: { error, vars: { min: PASSWORD_MIN, max: PASSWORD_MAX } } satisfies SchemaErrorParams,
+  });
+});
+
 export const LoginInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
 export const DevLoginInputSchema = z.object({ email: emailField });
 export type DevLoginInput = z.infer<typeof DevLoginInputSchema>;
 export const RegisterInputSchema = z.object({
   code: z.string().min(4).max(32),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
 export const SignupInputSchema = z.object({
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
+export const SignupResultSchema = UserSchema.extend({ classroomId: z.string().nullable() });
+export type SignupResult = z.infer<typeof SignupResultSchema>;
 export const PasswordForgotInputSchema = z.object({ email: emailField });
 export const PasswordResetInputSchema = z.object({
   token: z.string().max(2048),
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
 });
 export const EmailVerifyInputSchema = z.object({ token: z.string().max(2048) });
 
@@ -420,7 +450,7 @@ export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
   currentPassword: z.string().min(1).max(128),
-  newPassword: z.string().min(8).max(128),
+  newPassword: NewPasswordFieldSchema,
 });
 export type PasswordChangeInput = z.infer<typeof PasswordChangeInputSchema>;
 
@@ -433,7 +463,7 @@ export type OAuthStartInput = z.infer<typeof OAuthStartInputSchema>;
 export const OAuthStartResultSchema = z.object({ url: z.string() });
 export type OAuthStartResult = z.infer<typeof OAuthStartResultSchema>;
 
-export const BindEmailInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
+export const BindEmailInputSchema = z.object({ email: emailField, password: NewPasswordFieldSchema });
 export type BindEmailInput = z.infer<typeof BindEmailInputSchema>;
 export const BindEmailResultSchema = z.object({ email: z.string(), verified: z.boolean() });
 export type BindEmailResult = z.infer<typeof BindEmailResultSchema>;
@@ -566,6 +596,12 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     user: UserSchema,
     activityId: z.string(),
   }),
+  z.strictObject({
+    kind: z.literal("teacher"),
+    user: UserSchema,
+    activityId: z.string(),
+    classroomId: z.string(),
+  }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
 export const AdminUserSchema = z.object({
@@ -580,7 +616,7 @@ export type AdminUser = z.infer<typeof AdminUserSchema>;
 export const AdminUserCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
 });
 export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
@@ -1063,10 +1099,49 @@ export class ApiError extends Error {
   }
 }
 
+const SCHEMA_ERROR_CODES: ReadonlySet<string> = new Set<string>(ERROR_CODES);
+
+function isErrorCode(value: unknown): value is ErrorCode {
+  return typeof value === "string" && SCHEMA_ERROR_CODES.has(value);
+}
+
+function schemaErrorOf(issue: unknown): SchemaErrorParams | null {
+  if (typeof issue !== "object" || issue === null) return null;
+  if (Reflect.get(issue, "code") !== "custom") return null;
+  const params: unknown = Reflect.get(issue, "params");
+  if (typeof params !== "object" || params === null || Array.isArray(params)) return null;
+  if (!("error" in params) || !isErrorCode(params.error)) return null;
+  if (!("vars" in params) || params.vars === undefined) return { error: params.error };
+  const vars = params.vars;
+  if (typeof vars !== "object" || vars === null || Array.isArray(vars)) return null;
+  const declared: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(vars)) {
+    if (typeof value !== "string" && typeof value !== "number") return null;
+    declared[key] = value;
+  }
+  return { error: params.error, vars: declared };
+}
+
+export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
+  const [head] = issues;
+  const first = head === undefined ? null : schemaErrorOf(head);
+  if (!first) return null;
+  const unanimous = issues.every((issue) => {
+    const entry = schemaErrorOf(issue);
+    return (
+      entry !== null &&
+      entry.error === first.error &&
+      JSON.stringify(entry.vars ?? {}) === JSON.stringify(first.vars ?? {})
+    );
+  });
+  return unanimous ? new ApiError(422, first.error, first.vars ?? {}) : null;
+}
+
 export * from "./reports";
 export * from "./conclusion";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
+export * from "./diagram";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,

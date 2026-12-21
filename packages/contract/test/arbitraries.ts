@@ -208,6 +208,7 @@ export const joinResultArb: fc.Arbitrary<z.infer<typeof JoinResultSchema>> = fc.
   fc.record({ kind: fc.constant("member"), user: userArb, activityId: idArb, participantId: idArb }),
   fc.record({ kind: fc.constant("guest"), activityId: idArb, participantId: idArb }),
   fc.record({ kind: fc.constant("classroom_only"), user: userArb, activityId: idArb }),
+  fc.record({ kind: fc.constant("teacher"), user: userArb, activityId: idArb, classroomId: idArb }),
 );
 
 const oauthEntryArb = fc.record({ email: fc.option(emailArb, { nil: null }), linkedAt: isoArb });

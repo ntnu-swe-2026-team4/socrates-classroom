@@ -2,7 +2,7 @@ import type { AuthDevHandlers } from "@socrates/auth/orpc/router";
 import type { AuthPorts } from "@socrates/auth/orpc/ports";
 import { cookieScopeOf, oauthCallbackResponse, oauthStartRedirect, sinkOf } from "@socrates/auth/orpc/shared";
 import { publishClassroom } from "@socrates/classroom/classroom-events";
-import { ensureParticipant } from "@socrates/classroom/services/members";
+import { ensureParticipant, enrollDefaultClassroom } from "@socrates/classroom/services/members";
 import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
 import type { User } from "@socrates/contract";
 import type { RestContext } from "@socrates/contract/orpc";
@@ -28,6 +28,7 @@ export function authPortsOf(env: Env): AuthPorts {
     revokeUserSessions: (userId) => revokeUserSessions(env, userId),
     deleteUserData: (userId, footprint) => deleteUserData(env, userId, footprint),
     ensureParticipant: (activityId, participant, now) => ensureParticipant(env.DB, activityId, participant, now),
+    enrollDefaultClassroom: (db, user, now) => enrollDefaultClassroom(db, user, now),
     reportAxesPolicyOf,
     setReportAxesPolicy,
     invalidatePreferences: (userId) => invalidatePreferencesCache(userId),

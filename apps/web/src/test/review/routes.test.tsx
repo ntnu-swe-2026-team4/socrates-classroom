@@ -880,6 +880,7 @@ test.each([
   [403, "account_disabled", "This account has been disabled. Please contact an administrator."],
   [429, "rate_limited", "Too many attempts. Please try again later."],
   [401, "unauthorized", "Wrong email or password."],
+  [422, "validation", "Check the email format; passwords need at least 8 characters."],
   [500, "internal_error", "Something went wrong"],
 ])("#317: a password sign-in rejected with %i %s explains the reason", async (status, code, message) => {
   stubLoginPage({ status, code });
@@ -917,7 +918,7 @@ test("#178: register mode gates the account form on name, email, password, and c
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
         "/api/notifications": { items: [], unread: null },
-        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false },
+        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: null },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
@@ -932,7 +933,7 @@ test("#178: register mode gates the account form on name, email, password, and c
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("checkbox"));
     expect(submit).toHaveProperty("disabled", false);
@@ -941,12 +942,161 @@ test("#178: register mode gates the account form on name, email, password, and c
       expect(calls).toEqual([
         {
           path: "/api/auth/signup",
-          body: { name: "New User", email: "new@example.com", password: "password123", tosAccepted: true },
+          body: { name: "New User", email: "new@example.com", password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true },
         },
       ]),
     );
   } finally {
     dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#617: register validation copy states the 15–128 setting rule", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/auth/signup") {
+        return Response.json({ code: "validation", message: "invalid" }, { status: 422 });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": { items: [], unread: null },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login?mode=register");
+  try {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Check the email format; passwords need 15–128 characters.",
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: signup lands the new account inside the default classroom", async () => {
+  stubStoaObservers();
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  let me: unknown = null;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(me);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") {
+        me = signedUp;
+        return Response.json(signedUp);
+      }
+      if (path === "/api/classrooms") {
+        return Response.json([
+          {
+            id: "c-default",
+            name: "Demo",
+            role: "student",
+            teacherName: "Demo",
+            memberCount: 1,
+            current: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]);
+      }
+      if (path === "/api/classrooms/c-default/topics") return Response.json([]);
+      if (path === "/api/classrooms/c-default/activities") return Response.json({ items: [], nextCursor: null });
+      if (path === "/api/config") return Response.json({ reportAxes: "ai" });
+      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/login?mode=register"] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/c-default"));
+  } finally {
+    cleanup();
+    client.clear();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: an explicit next beats the default-classroom landing for invite recovery", async () => {
+  stubStoaObservers();
+  const token = "a".repeat(32);
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(null);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") return Response.json(signedUp);
+      if (path === `/api/classroom-invites/${token}`) {
+        return Response.json({
+          classroomId: "c-invite",
+          classroomName: "Invited",
+          activityId: null,
+          scope: "classroom",
+          expiresAt: null,
+          finishedAt: null,
+          topic,
+        });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [`/login?mode=register&next=/join/i/${token}`] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/join/i/${token}`));
+  } finally {
+    cleanup();
+    client.clear();
     vi.unstubAllGlobals();
   }
 });
@@ -2444,7 +2594,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
   try {
     fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@socrates.tw" } });
-    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "abcdefgh" } });
+    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
@@ -2457,7 +2607,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     expect(must(calls[0], "create user call").body).toEqual({
       name: "New User",
       email: "new@socrates.tw",
-      password: "abcdefgh",
+      password: "Pw7qx9Kz2Vt!mQe",
     });
     expect(must(calls[1], "disable call").body).toEqual({ disabled: true });
   } finally {

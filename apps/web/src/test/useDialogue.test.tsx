@@ -241,6 +241,48 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     expect(must(tts.mock.calls[0], "tts call")[0]).toBe("你的直覺");
   });
 
+  it("#434: the read-aloud of a reply with a diagram speaks only the prose, never the svg source", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("畫個圖說明")).toBe(true);
+    });
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "舊問題"),
+        assistantEntry(2, "舊回答"),
+        userEntry(3, "畫個圖說明"),
+        assistantEntry(
+          4,
+          '這張圖呈現你的原則推到底的結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```',
+        ),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(must(tts.mock.calls[0], "tts call")[0]).toBe("這張圖呈現你的原則推到底的結果。");
+  });
+
+  it("#434: a diagram-only reply completes without reading anything aloud", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("畫個圖說明")).toBe(true);
+    });
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "舊問題"),
+        assistantEntry(2, "舊回答"),
+        userEntry(3, "畫個圖說明"),
+        assistantEntry(4, '```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```'),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).not.toHaveBeenCalled();
+  });
+
   it("F2: a tool-round assistant entry does not complete pending, speak, or unlock input", async () => {
     const { result } = renderHook(() => useDialogue("a_1", "u_1"));
     emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
@@ -916,6 +958,81 @@ describe("useDialogue (streaming read-aloud #485)", () => {
     await waitFor(() => expect(result.current.phase).toBe("idle"));
     expect(tts).toHaveBeenCalledTimes(2);
     expect(tts.mock.calls[1]?.[0]).toBe("然後問問自己。");
+  });
+
+  it("never voices svg source while a reply streams in a diagram (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("這張圖呈現結果。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("這張圖呈現結果。");
+
+    emit(
+      opsFrame(
+        [userEntry(1, "問題")],
+        liveFrame('這張圖呈現結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg'),
+      ),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("streaming"));
+    expect(tts).toHaveBeenCalledTimes(1);
+
+    emit(
+      opsFrame([
+        userEntry(1, "問題"),
+        assistantEntry(
+          2,
+          '這張圖呈現結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```',
+        ),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls.filter((call) => String(call[0]).includes("svg"))).toHaveLength(0);
+  });
+
+  it("a reply truncated before the fence closes never reads the raw svg source (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "問題"),
+        assistantEntry(2, '先說。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/>'),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls[0]?.[0]).toBe("先說。");
+  });
+
+  it("a diagram-only reply truncated before the fence closes stays silent (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([userEntry(1, "問題"), assistantEntry(2, '```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect/>')]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).not.toHaveBeenCalled();
+  });
+
+  it("replaying a reply whose fence never closed still never reads svg source (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(
+      viewFrame([
+        userEntry(1, "問題"),
+        assistantEntry(2, '先說。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/>'),
+      ]),
+    );
+    act(() => result.current.replay());
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls[0]?.[0]).toBe("先說。");
   });
 
   it("does not re-emit streamed sentences when the settled text is a trimmed copy", async () => {

@@ -32,6 +32,7 @@ function JoinPage() {
   const [tos, setTos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const [asGuest, setAsGuest] = useState(false);
   const info = useQuery(joinOptions(code, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
@@ -65,6 +66,11 @@ function JoinPage() {
       if (joined.kind === "guest") {
         queryClient.setQueryData(meQueryOptions.queryKey, null);
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
+        return;
+      }
+      if (joined.kind === "teacher") {
+        queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
+        setTeacherNotice(joined.classroomId);
         return;
       }
       queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
@@ -128,7 +134,22 @@ function JoinPage() {
                   {failed}
                 </p>
               )}
-              {account ? (
+              {teacherNotice ? (
+                <div className="flex flex-col items-start gap-4">
+                  <div>
+                    <h2 className="font-serif text-xl leading-snug">{t("join_teacher_title")}</h2>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                    }
+                  >
+                    {t("join_teacher_goto")}
+                  </Button>
+                </div>
+              ) : account ? (
                 <div className="flex items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
                   <Initial name={account.name} className="size-9 text-sm" />
                   <div className="min-w-0 flex-1">
@@ -193,7 +214,7 @@ function JoinPage() {
                   </Field>
                 </>
               )}
-              {(account || asGuest) && (
+              {(account || asGuest) && !teacherNotice && (
                 <>
                   <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
                   <LegalLinks

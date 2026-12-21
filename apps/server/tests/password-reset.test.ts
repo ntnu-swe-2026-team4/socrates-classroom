@@ -111,7 +111,7 @@ describe("password reset (#230)", () => {
   test("forgot for an email account → 204 and one mail carrying the reset link", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
 
     const res = await m.post("/api/auth/password/forgot", { email: email.toUpperCase() });
 
@@ -133,7 +133,7 @@ describe("password reset (#230)", () => {
       at: new Date().toISOString(),
     });
     const disabled = freshEmail();
-    const account = await signup(m, disabled, "old-password-1");
+    const account = await signup(m, disabled, "Pw7qx9Kz2Vt!mQe");
     await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
       id: account.id,
       at: new Date().toISOString(),
@@ -149,12 +149,12 @@ describe("password reset (#230)", () => {
   test("reset → 204, old password 401, new password 200; reusing the link → 400 reset_token_invalid", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
 
-    expect((await reset(m, token, "new-password-1")).status).toBe(204);
-    expect(await loginStatus(m, email, "old-password-1")).toBe(401);
-    expect(await loginStatus(m, email, "new-password-1")).toBe(200);
+    expect((await reset(m, token, "Tt8wmRc4Yhn!Zp6f")).status).toBe(204);
+    expect(await loginStatus(m, email, "Pw7qx9Kz2Vt!mQe")).toBe(401);
+    expect(await loginStatus(m, email, "Tt8wmRc4Yhn!Zp6f")).toBe(200);
 
     const again = await reset(m, token, "newer-password-1");
     expect(again.status).toBe(400);
@@ -164,11 +164,11 @@ describe("password reset (#230)", () => {
   test("two links outstanding: using one → the other 400 reset_token_invalid", async () => {
     const m = mailbox();
     const email = freshEmail();
-    const account = await signup(m, email, "old-password-1");
+    const account = await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const first = await requestLink(m, email);
     const second = await sealedToken("password_reset", account.id);
 
-    expect((await reset(m, first, "new-password-1")).status).toBe(204);
+    expect((await reset(m, first, "Tt8wmRc4Yhn!Zp6f")).status).toBe(204);
     const stale = await reset(m, second, "other-password-1");
     expect(stale.status).toBe(400);
     expect(await codeOf(stale)).toBe("reset_token_invalid");
@@ -177,10 +177,10 @@ describe("password reset (#230)", () => {
   test("concurrent resets with one link → exactly one 204, the other 400", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
 
-    const results = await Promise.all([reset(m, token, "first-password-1"), reset(m, token, "second-password-1")]);
+    const results = await Promise.all([reset(m, token, "Pw7qx9Kz2Vt!mQe"), reset(m, token, "Tt8wmRc4Yhn!Zp6f")]);
 
     expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([204, 400]);
   });
@@ -188,10 +188,10 @@ describe("password reset (#230)", () => {
   test("reset bumps session_version → an existing session reads /me as null", async () => {
     const m = mailbox();
     const email = freshEmail();
-    const { cookie } = await signup(m, email, "old-password-1");
+    const { cookie } = await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
 
-    expect((await reset(m, token, "new-password-1")).status).toBe(204);
+    expect((await reset(m, token, "Tt8wmRc4Yhn!Zp6f")).status).toBe(204);
 
     const me = await m.request("/api/me", { headers: { Cookie: cookie } });
     expect(await me.json()).toBeNull();
@@ -199,10 +199,10 @@ describe("password reset (#230)", () => {
 
   test("expired link → 400 reset_token_invalid", async () => {
     const m = mailbox();
-    const account = await signup(m, freshEmail(), "old-password-1");
+    const account = await signup(m, freshEmail(), "Pw7qx9Kz2Vt!mQe");
     const token = await expiredAccountToken("password_reset", account.id, await bindingOf(account.id));
 
-    const res = await reset(m, token, "new-password-1");
+    const res = await reset(m, token, "Tt8wmRc4Yhn!Zp6f");
 
     expect(res.status).toBe(400);
     expect(await codeOf(res)).toBe("reset_token_invalid");
@@ -211,9 +211,9 @@ describe("password reset (#230)", () => {
   test("tampered or malformed links → 400 reset_token_invalid and the targeted account is untouched", async () => {
     const m = mailbox();
     const victim = freshEmail();
-    const victimAccount = await signup(m, victim, "old-password-1");
+    const victimAccount = await signup(m, victim, "Pw7qx9Kz2Vt!mQe");
     const attacker = freshEmail();
-    await signup(m, attacker, "old-password-1");
+    await signup(m, attacker, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, attacker);
     const [payload = "", signature = ""] = token.split(".");
     const decoded: Record<string, unknown> = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
@@ -224,19 +224,19 @@ describe("password reset (#230)", () => {
     const flipped = `${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
 
     for (const bad of [`${forged}.${signature}`, flipped, "not-a-token", ""]) {
-      const res = await reset(m, bad, "new-password-1");
+      const res = await reset(m, bad, "Tt8wmRc4Yhn!Zp6f");
       expect(res.status).toBe(400);
       expect(await codeOf(res)).toBe("reset_token_invalid");
     }
-    expect(await loginStatus(m, victim, "old-password-1")).toBe(200);
+    expect(await loginStatus(m, victim, "Pw7qx9Kz2Vt!mQe")).toBe(200);
   });
 
   test("link signed for another purpose → 400 reset_token_invalid", async () => {
     const m = mailbox();
-    const account = await signup(m, freshEmail(), "old-password-1");
+    const account = await signup(m, freshEmail(), "Pw7qx9Kz2Vt!mQe");
     const token = await sealedToken("email_verify", account.id);
 
-    const res = await reset(m, token, "new-password-1");
+    const res = await reset(m, token, "Tt8wmRc4Yhn!Zp6f");
 
     expect(res.status).toBe(400);
     expect(await codeOf(res)).toBe("reset_token_invalid");
@@ -245,14 +245,14 @@ describe("password reset (#230)", () => {
   test("password changed elsewhere → outstanding links 400 reset_token_invalid", async () => {
     const m = mailbox();
     const email = freshEmail();
-    const account = await signup(m, email, "old-password-1");
+    const account = await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
     await run(env.DB, "UPDATE users SET password_hash = $hash WHERE id = $id", {
       id: account.id,
       hash: await hashPassword("changed-elsewhere-1"),
     });
 
-    const res = await reset(m, token, "new-password-1");
+    const res = await reset(m, token, "Tt8wmRc4Yhn!Zp6f");
 
     expect(res.status).toBe(400);
     expect(await codeOf(res)).toBe("reset_token_invalid");
@@ -261,11 +261,11 @@ describe("password reset (#230)", () => {
   test("email changed elsewhere → outstanding links 400 reset_token_invalid", async () => {
     const m = mailbox();
     const email = freshEmail();
-    const account = await signup(m, email, "old-password-1");
+    const account = await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
     await run(env.DB, "UPDATE users SET email = $email WHERE id = $id", { id: account.id, email: freshEmail() });
 
-    const res = await reset(m, token, "new-password-1");
+    const res = await reset(m, token, "Tt8wmRc4Yhn!Zp6f");
 
     expect(res.status).toBe(400);
     expect(await codeOf(res)).toBe("reset_token_invalid");
@@ -274,11 +274,11 @@ describe("password reset (#230)", () => {
   test("new password under the signup minimum → 422, the link stays usable", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
 
     expect((await reset(m, token, "short")).status).toBe(422);
-    expect((await reset(m, token, "new-password-1")).status).toBe(204);
+    expect((await reset(m, token, "Tt8wmRc4Yhn!Zp6f")).status).toBe(204);
   });
 
   test("mail template follows users.lang: zh / en / es each get their own subject", async () => {
@@ -286,7 +286,7 @@ describe("password reset (#230)", () => {
 
     for (const lang of ["zh-TW", "en", "es"]) {
       const email = freshEmail();
-      await signup(m, email, "old-password-1", lang);
+      await signup(m, email, "Pw7qx9Kz2Vt!mQe", lang);
       await requestLink(m, email);
     }
 
@@ -298,14 +298,14 @@ describe("password reset (#230)", () => {
   test("account disabled after the link was mailed → 400 reset_token_invalid", async () => {
     const m = mailbox();
     const email = freshEmail();
-    const account = await signup(m, email, "old-password-1");
+    const account = await signup(m, email, "Pw7qx9Kz2Vt!mQe");
     const token = await requestLink(m, email);
     await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
       id: account.id,
       at: new Date().toISOString(),
     });
 
-    const res = await reset(m, token, "new-password-1");
+    const res = await reset(m, token, "Tt8wmRc4Yhn!Zp6f");
 
     expect(res.status).toBe(400);
     expect(await codeOf(res)).toBe("reset_token_invalid");
@@ -315,7 +315,7 @@ describe("password reset (#230)", () => {
     for (const delivery of ["missing", "failing"] as const) {
       const m = mailbox(delivery);
       const email = freshEmail();
-      await signup(m, email, "old-password-1");
+      await signup(m, email, "Pw7qx9Kz2Vt!mQe");
 
       const res = await m.post("/api/auth/password/forgot", { email });
 
@@ -343,7 +343,7 @@ describe("password reset rate limits (#230)", () => {
     const headers = { "CF-Connecting-IP": "198.51.100.231" };
     let last: Response | null = null;
     for (let i = 0; i < 11; i += 1) {
-      last = await m.post("/api/auth/password/reset", { token: "not-a-token", password: "new-password-1" }, headers);
+      last = await m.post("/api/auth/password/reset", { token: "not-a-token", password: "Tt8wmRc4Yhn!Zp6f" }, headers);
       if (i < 10) expect(last.status).toBe(400);
     }
     expect(last?.status).toBe(429);
@@ -355,7 +355,7 @@ describe("password forgot per-email cooldown (#393)", () => {
   test("second forgot for the same email within cooldown returns 204 silently across IPs and casing", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
 
     const first = await m.post("/api/auth/password/forgot", { email }, { "CF-Connecting-IP": "198.51.100.10" });
     const second = await m.post(
@@ -373,8 +373,8 @@ describe("password forgot per-email cooldown (#393)", () => {
     const m = mailbox();
     const firstEmail = freshEmail();
     const secondEmail = freshEmail();
-    await signup(m, firstEmail, "old-password-1");
-    await signup(m, secondEmail, "old-password-1");
+    await signup(m, firstEmail, "Pw7qx9Kz2Vt!mQe");
+    await signup(m, secondEmail, "Pw7qx9Kz2Vt!mQe");
 
     expect((await m.post("/api/auth/password/forgot", { email: firstEmail })).status).toBe(204);
     expect((await m.post("/api/auth/password/forgot", { email: firstEmail })).status).toBe(204);
@@ -386,7 +386,7 @@ describe("password forgot per-email cooldown (#393)", () => {
   test("concurrent forgot requests for the same email send only one mail", async () => {
     const m = mailbox();
     const email = freshEmail();
-    await signup(m, email, "old-password-1");
+    await signup(m, email, "Pw7qx9Kz2Vt!mQe");
 
     const responses = await Promise.all([
       m.post("/api/auth/password/forgot", { email }, { "CF-Connecting-IP": "198.51.100.12" }),

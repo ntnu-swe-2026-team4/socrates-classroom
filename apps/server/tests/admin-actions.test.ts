@@ -128,7 +128,7 @@ describe("admin action audit log (#359)", () => {
 
     const dupeUser = await call(
       "/api/admin/users",
-      jsonInit({ name: "重複", email: "admin@socrates.tw", password: "demo-demo-demo" }, admin),
+      jsonInit({ name: "重複", email: "admin@socrates.tw", password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(dupeUser.status).toBe(409);
     expect(await actions()).toEqual(before);
@@ -165,7 +165,7 @@ describe("admin action audit log (#359)", () => {
     const key = await createAdminKey(admin, "sk-or-v1-auditfilter");
     const user = await call(
       "/api/admin/users",
-      jsonInit({ name: "稽核測試", email: "audit-filter@socrates.tw", password: "demo-demo-demo" }, admin),
+      jsonInit({ name: "稽核測試", email: "audit-filter@socrates.tw", password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(user.status).toBe(201);
     const userId = str(await user.json(), "id");
@@ -237,7 +237,7 @@ describe("admin action audit log (#359)", () => {
 
     const user = await call(
       "/api/admin/users",
-      jsonInit({ name: "稽核帳號", email: "audit-user@socrates.tw", password: "demo-demo-demo" }, admin),
+      jsonInit({ name: "稽核帳號", email: "audit-user@socrates.tw", password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(user.status).toBe(201);
     const userId = str(await user.json(), "id");
