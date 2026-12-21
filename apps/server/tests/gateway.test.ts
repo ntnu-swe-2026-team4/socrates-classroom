@@ -21,6 +21,7 @@ import {
   FAILURE_BASE_MS,
 } from "@socrates/gateway/gateway/ledger";
 import { classifyFailure } from "@socrates/gateway/gateway/failure-class";
+import { quotaWindowOf } from "@socrates/gateway/gateway/quota-window";
 import { LEDGER_TOMBSTONE_CAP, LEDGER_TOMBSTONE_TTL_MS } from "@socrates/gateway/routing-ledger";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
@@ -1475,12 +1476,14 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     await seedEnv();
     await seedAdminKey("ak_476_week", { quota: 0.1, window: "weekly" });
     await seedAdminModel("ak_476_week", "glm-4.6", null);
+    const weekStart = quotaWindowOf("weekly").start;
+    const lastWeek = new Date(Date.parse(weekStart) - 86_400_000).toISOString();
 
-    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, daysAgoIso(2));
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, weekStart);
     expect(await adminMemberOf("glm-4.6")).toBeNull();
 
     await run(env.DB, "DELETE FROM admin_key_usage WHERE admin_key_id = 'ak_476_week'");
-    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, daysAgoIso(10));
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, lastWeek);
     expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_week" });
   });
 
