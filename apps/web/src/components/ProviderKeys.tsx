@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { keyProviderModelsOptions, keyProvidersOptions, teacherKeysOptions } from "@/api/queries";
-import type { TeacherKeyStatus } from "@socrates/contract";
+import { QUOTA_WINDOW_KINDS, type QuotaWindowKind, type TeacherKeyStatus } from "@socrates/contract";
 import { GripVertical } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { client } from "@/api";
@@ -16,8 +16,8 @@ type ConfirmTarget = { kind: "provider" } | { kind: "model"; model: string };
 export type LimitField = "maxConcurrency" | "rpmLimit" | "spendCapMonthly";
 export type LimitEdit = { model: string; field: LimitField; draft: string };
 
-export const QUOTA_WINDOW_OPTIONS = ["monthly", "weekly", "rolling7d"] as const;
-export type QuotaWindowOption = (typeof QUOTA_WINDOW_OPTIONS)[number];
+export const QUOTA_WINDOW_OPTIONS = QUOTA_WINDOW_KINDS;
+export type QuotaWindowOption = QuotaWindowKind;
 
 export const parseLimitDrafts = {
   maxConcurrency: (draft: string): number | null | "invalid" => parseBoundedInt(draft, 1, 100),
