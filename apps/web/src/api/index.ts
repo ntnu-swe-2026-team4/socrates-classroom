@@ -1,4 +1,9 @@
 import { ApiError, client } from "./client";
+import type { AdminUserBulkCreateInput, AdminUserBulkCreateResult } from "@socrates/contract";
+
+export async function bulkCreateAdminUsers(input: AdminUserBulkCreateInput): Promise<AdminUserBulkCreateResult> {
+  return client.platform.users.bulk({ rows: input.rows });
+}
 
 export { ApiError, client };
 export { devLogin, login, logout, signup } from "./session";
