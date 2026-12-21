@@ -42,6 +42,7 @@ async function announce(
   teacherId: string,
   provider: string,
   label: string,
+  window: QuotaWindowKind,
   threshold: number,
   spend: number,
   quota: number,
@@ -65,6 +66,7 @@ async function announce(
         threshold,
         spend: money(spend),
         quota: money(quota),
+        window,
       });
     }
     return { kind: "sent" };
@@ -115,7 +117,7 @@ export async function recordTeacherUsage(env: LlmEnv, teacherId: string | null, 
     spend,
     quota,
     window.label,
-    async (threshold) => announce(env, teacherId, sample.provider, window.label, threshold, spend, quota),
+    async (threshold) => announce(env, teacherId, sample.provider, window.label, window.kind, threshold, spend, quota),
   );
 }
 
@@ -129,6 +131,7 @@ async function announceAdmin(
   threshold: number,
   spend: number,
   quota: number,
+  window: QuotaWindowKind,
 ): Promise<QuotaAnnounceOutcome> {
   return guardedAnnounce(env, ["admin", provider, threshold], async () => {
     if (!env.ADMIN_ALERT_EMAIL) {
@@ -141,6 +144,7 @@ async function announceAdmin(
       threshold,
       spend: money(spend),
       quota: money(quota),
+      window,
     });
     return { kind: "sent" };
   });
@@ -204,6 +208,6 @@ export async function recordAdminUsage(env: LlmEnv, adminKeyId: string, sample: 
     spend,
     quota,
     window.label,
-    (threshold) => announceAdmin(env, key.provider_id, threshold, spend, quota),
+    (threshold) => announceAdmin(env, key.provider_id, threshold, spend, quota, window.kind),
   );
 }
