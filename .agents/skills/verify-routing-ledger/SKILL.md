@@ -13,16 +13,16 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `cc73be4a7`)
+## What is covered (sync commit `70333d04e`)
 
 Last confirmed that the verification describes the code at commit
-`cc73be4a7` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
+`70333d04e` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
 Diff these files against the sync commit before trusting a result; see "When
 the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window + optional candidate key/leg USD headroom), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`, `releaseCost`) |
+| `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window + optional candidate key/leg USD headroom compared against the live reserve), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`, `releaseCost`) |
 | `reservesOf`: read-only per-credential leg→reserve report (callers fail open to `{}` when the shard is unreachable) | `packages/gateway/src/routing-ledger.ts` (`reservesOf`), `packages/gateway/src/gateway/ledger.ts` (`reserveReport`), `packages/gateway/src/credentials.ts` (`reservesOf`) |
 | `release`: active leases only, `#ledger.end` + `#ledger.releaseCost`, no verdict (`ConversationBusy` path) | `packages/gateway/src/routing-ledger.ts` (`release`) |
 | `settle`: active → end + `releaseCost` + `recordVerdict`; swept tombstone → `recordVerdict` only (already ended and un-reserved by the sweep), lease deleted afterwards | `packages/gateway/src/routing-ledger.ts` (`settle`) |
