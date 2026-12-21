@@ -619,6 +619,8 @@ describe("#476 quota alerts follow the configured window", () => {
     const label = quotaWindowOf("rolling7d").label;
     expect(await alertedWindows("ak_476_roll")).toEqual([{ threshold: 60, window: label }]);
     expect(sent).toHaveLength(1);
+    expect(sent[0]?.text).toContain("近 7 天");
+    expect(sent[0]?.text).not.toContain("本月");
   });
 
   it("a weekly meter only sums the current ISO week and claims under the week label", async () => {
@@ -637,6 +639,8 @@ describe("#476 quota alerts follow the configured window", () => {
     const { quotaWindowOf } = await import("@socrates/gateway/gateway/quota-window");
     const label = quotaWindowOf("weekly").label;
     expect(await alertedWindows("ak_476_week")).toEqual([{ threshold: 60, window: label }]);
+    expect(sent[0]?.text).toContain("本週");
+    expect(sent[0]?.text).not.toContain("本月");
   });
 
   it("teacher alerts follow the teacher key's window too", async () => {
@@ -660,5 +664,7 @@ describe("#476 quota alerts follow the configured window", () => {
       "SELECT window, threshold FROM teacher_quota_alerts WHERE user_id = 'u_476w'",
     );
     expect(rows).toEqual([{ threshold: 60, window: label }]);
+    expect(sent[0]?.text).toContain("近 7 天");
+    expect(sent[0]?.text).not.toContain("本月");
   });
 });
