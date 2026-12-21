@@ -10,8 +10,8 @@ import { retryReport } from "@socrates/classroom/report-launch";
 import type { ReportWorkflowParams } from "@socrates/classroom/env";
 
 const migrations = inject("d1Migrations");
-const before044 = migrations.filter((migration) => migration.name < "044");
-const migration044 = migrations.filter((migration) => migration.name.startsWith("044"));
+const before045 = migrations.filter((migration) => migration.name < "045");
+const migration045 = migrations.filter((migration) => migration.name.startsWith("045"));
 
 const AT = "2026-12-02T00:00:00.000Z";
 const TOPIC_ID = "t42";
@@ -21,8 +21,8 @@ const STUDENT_ID = "u_s42";
 const ACTIVITY_ID = "a42_done";
 
 beforeAll(async () => {
-  expect(migration044).toHaveLength(1);
-  await applyD1Migrations(env.DB, before044);
+  expect(migration045).toHaveLength(1);
+  await applyD1Migrations(env.DB, before045);
   await run(
     env.DB,
     `INSERT INTO users (id, name, email, password_hash, lang, created_at)
@@ -65,7 +65,7 @@ beforeAll(async () => {
      VALUES ($aid, $pid, $uid, 'member', $name, $at, $at)`,
     { aid: ACTIVITY_ID, pid: "p42_student", uid: STUDENT_ID, name: "李小華", at: AT },
   );
-  await applyD1Migrations(env.DB, migration044);
+  await applyD1Migrations(env.DB, migration045);
 });
 
 function pipelineDeps(): ReportPipelineDeps {
