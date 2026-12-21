@@ -1451,7 +1451,7 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     );
   }
 
-  const adminMemberOf = async (model: string): Promise<unknown> => {
+  const adminMemberOf = async (model: string) => {
     const { adminMembersOf } = await import("@socrates/gateway/credentials");
     const members = await adminMembersOf(env);
     return members.find((member) => member.model === model) ?? null;
@@ -1487,56 +1487,80 @@ describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
     expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_week" });
   });
 
-  it("in-flight reserves occupy quota headroom: concurrent legs cannot oversell past the window quota", async () => {
+  it("in-flight reserves gate quota headroom atomically and release or settle frees it", async () => {
     await seedEnv();
-    await seedAdminKey("ak_476_res", { quota: 0.2 });
+    await seedAdminKey("ak_476_res", { quota: 1 });
     await seedAdminModel("ak_476_res", "glm-4.6", null);
-    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.05, daysAgoIso(0));
-    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.05, daysAgoIso(0));
+    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.25, daysAgoIso(0));
 
     const { keyedMembersOf } = await import("@socrates/gateway/credentials");
     const member = must(
       (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_res"),
       "member",
     );
-    expect(member.estimatedCostUsd).toBeCloseTo(0.05);
+    expect(member.estimatedCostUsd).toBeCloseTo(0.25);
+    expect(member.keyHeadroomUsd).toBeCloseTo(0.75);
 
     const stub = ledgerShard("admin:ak_476_res");
     const leg = { provider: "openrouter", model: "glm-4.6", credential: "admin:ak_476_res" };
-    const first = await stub.reserve(
-      [
-        {
-          key: leg,
-          maxConcurrency: 4,
-          providerMaxConcurrency: null,
-          rpmLimit: null,
-          estimatedCostUsd: member.estimatedCostUsd,
-        },
-      ],
-      600_000,
-    );
-    const second = await stub.reserve(
-      [
-        {
-          key: leg,
-          maxConcurrency: 4,
-          providerMaxConcurrency: null,
-          rpmLimit: null,
-          estimatedCostUsd: member.estimatedCostUsd,
-        },
-      ],
-      600_000,
-    );
-    expect(first).not.toBeNull();
-    expect(second).not.toBeNull();
+    const candidate = {
+      key: leg,
+      maxConcurrency: 4,
+      providerMaxConcurrency: null,
+      rpmLimit: null,
+      estimatedCostUsd: member.estimatedCostUsd,
+      keyHeadroomUsd: member.keyHeadroomUsd,
+      legHeadroomUsd: member.legHeadroomUsd,
+    };
+    const reservations = await Promise.all([1, 2, 3, 4].map(() => stub.reserve([candidate], 600_000)));
+    const acquired = reservations.filter((reservation) => reservation !== null);
+    expect(acquired).toHaveLength(2);
 
-    expect(await adminMemberOf("glm-4.6")).toBeNull();
+    await stub.release(must(acquired[0], "first lease").lease);
+    expect(await stub.reserve([candidate], 600_000)).not.toBeNull();
 
-    await stub.release(must(first, "first lease").lease);
-    expect(await adminMemberOf("glm-4.6")).not.toBeNull();
+    await stub.settle(must(acquired[1], "second lease").lease, "ok");
+    expect(await stub.reserve([candidate], 600_000)).not.toBeNull();
+  }, 20_000);
 
-    await stub.settle(must(second, "second lease").lease, "ok");
-    expect(await adminMemberOf("glm-4.6")).not.toBeNull();
+  it("router forwards candidate headroom through reserve and blocks a third concurrent pick", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_router", { quota: 1 });
+    await seedAdminModel("ak_476_router", "glm-4.6", null);
+    await seedUsage("admin_key_usage", "ak_476_router", "glm-4.6", 0.25, daysAgoIso(0));
+
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const { getRouter } = await import("@socrates/gateway/gateway/router");
+    const members = await keyedMembersOf(env, null);
+    const router = getRouter(ledgerEnv());
+    const canServe = (entry: { provider: string; model: string }): boolean =>
+      entry.provider === "openrouter" && entry.model === "glm-4.6";
+    const first = must(await router.pick("interactive", canServe, members), "first pick");
+    const second = must(await router.pick("interactive", canServe, members), "second pick");
+    expect(await router.pick("interactive", canServe, members)).toBeNull();
+
+    await router.release(first);
+    const third = must(await router.pick("interactive", canServe, members), "third pick");
+    await router.settle(second, "ok");
+    const fourth = must(await router.pick("interactive", canServe, members), "fourth pick");
+    await router.settle(third, "ok");
+    await router.settle(fourth, "ok");
+  }, 20_000);
+
+  it("estimatedCostUsd averages the last 20 settled rows of its own leg, not a global sample", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_avg", { quota: null });
+    await seedAdminModel("ak_476_avg", "glm-4.6", null);
+    await seedAdminModel("ak_476_avg", "glm-5.3", null);
+    await seedUsage("admin_key_usage", "ak_476_avg", "glm-4.6", 0.1, daysAgoIso(2));
+    await seedUsage("admin_key_usage", "ak_476_avg", "glm-4.6", 0.3, daysAgoIso(1));
+    for (let index = 0; index < 205; index += 1) {
+      await seedUsage("admin_key_usage", "ak_476_avg", "glm-5.3", 9, daysAgoIso(0));
+    }
+
+    const member = await adminMemberOf("glm-4.6");
+    expect(member).toMatchObject({ credential: "admin:ak_476_avg" });
+    expect(member).toMatchObject({ estimatedCostUsd: expect.closeTo(0.2) });
   }, 20_000);
 
   it("per-leg rpm_limit is enforced by the ledger before contacting the provider; NULL stays unlimited", async () => {
