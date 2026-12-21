@@ -23,6 +23,7 @@ import {
   WsCallError,
   WsPendingCalls,
   type ConclusionKind,
+  stripDiagramBlocksForSpeech,
   initialWsClientState,
   parseServerMessage,
   transitionWsClient,
@@ -279,6 +280,12 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   }
 
   function speakAnswer(text: string, userInitiated = false) {
+    const spoken = stripDiagramBlocksForSpeech(text);
+    if (!spoken) {
+      phaseRef.current = "idle";
+      setPhase("idle");
+      return;
+    }
     streamRef.current = null;
     if (userInitiated) markIntent("dialogue");
     speechToken.current += 1;
@@ -289,7 +296,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     setTtsSkipped(false);
     const splitter = new SentenceSplitter();
     const stream = speakStream("dialogue");
-    for (const sentence of splitter.push(text)) stream.push(sentence);
+    for (const sentence of splitter.push(spoken)) stream.push(sentence);
     for (const sentence of splitter.flush()) stream.push(sentence);
     trackSpeech(stream.finish(), token);
   }
@@ -298,6 +305,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     if (!pendingRef.current) return;
     const live = liveTextOf(viewRef.current);
     if (!live) return;
+    const spoken = stripDiagramBlocksForSpeech(live);
+    if (!spoken) return;
     if (!streamRef.current) {
       speechToken.current += 1;
       streamRef.current = {
@@ -307,7 +316,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
       };
     }
     const entry = streamRef.current;
-    for (const sentence of entry.splitter.push(live)) entry.stream.push(sentence);
+    for (const sentence of entry.splitter.push(spoken)) entry.stream.push(sentence);
   }
 
   function completePending(finalText?: string) {
@@ -318,7 +327,8 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     const entry = streamRef.current;
     streamRef.current = null;
     if (entry && entry.token === speechToken.current) {
-      for (const sentence of entry.splitter.flush(finalText ?? lastAssistantText(viewRef.current))) {
+      const spoken = stripDiagramBlocksForSpeech(finalText ?? lastAssistantText(viewRef.current));
+      for (const sentence of entry.splitter.flush(spoken)) {
         entry.stream.push(sentence);
       }
       phaseRef.current = "speaking";

@@ -490,6 +490,7 @@ const messages = {
     common_loading: "載入中…",
     common_not_found: "找不到這個頁面",
     common_send: "送出",
+    dlg_diagram_alt: "示意圖",
     dlg_error: "回應中斷了，請再試一次。",
     dlg_err_finished: "活動已結束，對話已關閉。",
     dlg_not_participated: "你沒有參與這次活動，沒有對話可以回顧。",
@@ -1728,6 +1729,7 @@ const messages = {
     找到自己的答案: "Find your own answer",
     "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。":
       "But he never answers directly; question after question, he leads you toward your own answer.",
+    dlg_diagram_alt: "Diagram",
     dlg_error: "The response was interrupted. Please try again.",
     dlg_err_finished: "The activity has ended; the dialogue is closed.",
     dlg_not_participated: "You didn't take part in this activity, so there is no dialogue to review.",
@@ -3022,6 +3024,7 @@ const messages = {
     找到自己的答案: "Encuentra tu propia respuesta",
     "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。":
       "Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.",
+    dlg_diagram_alt: "Diagrama",
     dlg_error: "La respuesta se interrumpió. Inténtalo de nuevo.",
     dlg_err_finished: "La actividad ha terminado; el diálogo está cerrado.",
     dlg_not_participated: "No participaste en esta actividad, así que no hay diálogo que revisar.",
