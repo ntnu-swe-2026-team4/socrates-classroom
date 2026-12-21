@@ -439,6 +439,45 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.frames("ops").at(-1)).toMatchObject({ ops: ["fresh-op"] });
   });
 
+  it("disconnectAll shuts down every socket, tracked or hibernating, member or guest", async () => {
+    const harness = new FakeHarness();
+    const identities: SocketIdentity[] = [];
+    const connections: Connection[] = [];
+    const sockets = new ChatSockets(harness.asHarness(), REGISTRY, {
+      authorize: async () => {
+        const identity =
+          identities.length === 0 ? MEMBER : identities.length === 1 ? { ...MEMBER, userId: "u2" } : GUEST;
+        identities.push(identity);
+        return identity;
+      },
+      connectionsOf: () => connections,
+    });
+    const first = await connect(sockets);
+    const second = await connect(sockets);
+    const guest = await connect(sockets);
+    const hibernating = new FakeSocket({ auth: MEMBER, protocol: SOCRATES_WS_PROTOCOL });
+    connections.push(second.asConnection(), guest.asConnection(), hibernating.asConnection());
+    await deliver(sockets, first, WATCH);
+    const watch = harness.watches.get(ROOT_SESSION);
+
+    await sockets.disconnectAll();
+    expect(first.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(second.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(guest.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(hibernating.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(hibernating.attachment).toBeNull();
+    expect(watch?.stopped).toBe(true);
+
+    await deliver(sockets, first, { id: "s1", method: "submit", params: { input: "還能送嗎" } });
+    await deliver(sockets, second, { id: "s2", method: "submit", params: { input: "還能送嗎" } });
+    expect(first.closes).toEqual([
+      { code: 1008, reason: "unauthorized" },
+      { code: 1008, reason: "unauthorized" },
+    ]);
+    expect(second.closes).toHaveLength(2);
+    expect(guest.closes).toHaveLength(1);
+  });
+
   it("disconnectUser shuts down only that member's sockets", async () => {
     const harness = new FakeHarness();
     const identities: SocketIdentity[] = [];

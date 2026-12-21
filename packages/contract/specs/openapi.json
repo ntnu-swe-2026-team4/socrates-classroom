@@ -859,6 +859,7 @@
               "name_taken",
               "account_disabled",
               "activity_finished",
+              "activity_running",
               "llm_unavailable",
               "byok_provider_invalid",
               "byok_model_no_tools",
@@ -10886,6 +10887,32 @@
       }
     },
     "/api/me": {
+      "delete": {
+        "operationId": "me.delete",
+        "responses": {
+          "204": {
+            "description": "Account deleted and session cleared"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete the account (reauth protected, irreversible)",
+        "tags": ["profile"],
+        "x-socrates-auth": "user"
+      },
       "get": {
         "operationId": "me.get",
         "responses": {

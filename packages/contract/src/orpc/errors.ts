@@ -19,6 +19,7 @@ export const HTTP_ERROR_STATUS: Readonly<Record<ErrorCode, HttpErrorStatus>> = {
   name_taken: 409,
   account_disabled: 403,
   activity_finished: 409,
+  activity_running: 409,
   llm_unavailable: 502,
   byok_provider_invalid: 422,
   byok_model_no_tools: 422,

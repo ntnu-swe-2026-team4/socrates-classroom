@@ -112,8 +112,39 @@ test("privacy policy opens without an account and carries the data-deletion anch
   expect(article?.textContent).toContain("zero-data-retention");
 
   expect(document.getElementById("delete-data")).toBeTruthy();
+  expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
+  expect(document.getElementById("delete-data")?.textContent).toContain("Delete account card");
+  expect(document.getElementById("delete-data")?.textContent).not.toContain("in development");
   expect(screen.getByRole("link", { name: "Terms of Service" }).getAttribute("href")).toBe("/terms");
   expect(screen.queryByRole("link", { name: "Privacy Policy" })).toBeNull();
+});
+
+test("privacy data-deletion section points to in-app self-service deletion in all three locales", async () => {
+  await mountRoute("/privacy");
+
+  expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
+  expect(document.getElementById("delete-data")?.textContent).toContain("Delete account card");
+  expect(document.getElementById("delete-data")?.textContent).not.toContain("in development");
+
+  fireEvent.click(screen.getByRole("button", { name: /Español/ }));
+  expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
+  expect(document.getElementById("delete-data")?.textContent).toContain("Eliminar cuenta");
+  expect(document.getElementById("delete-data")?.textContent).not.toContain("en desarrollo");
+
+  fireEvent.click(screen.getByRole("button", { name: /繁體中文/ }));
+  expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
+  expect(document.getElementById("delete-data")?.textContent).toContain("刪除帳號");
+  expect(document.getElementById("delete-data")?.textContent).not.toContain("開發中");
+});
+
+test("data-deletion page points to in-app deletion and routes contact through the operator email", async () => {
+  await mountRoute("/data-deletion");
+
+  expect(screen.getByRole("heading", { level: 1, name: "Data deletion instructions" })).toBeTruthy();
+  const text = document.body.textContent ?? "";
+  expect(text).toContain("Delete account");
+  expect(text).toContain(OPERATOR_EMAIL);
+  expect(text).not.toContain("administration channels");
 });
 
 test("terms open without an account and state the prohibited uses and AI caveat", async () => {

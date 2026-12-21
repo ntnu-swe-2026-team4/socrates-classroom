@@ -34,6 +34,17 @@ describe("i18n", () => {
     }
   });
 
+  it("privacy and data-deletion copy points to the in-app deletion flow in every locale", () => {
+    for (const locale of locales) {
+      const privacy = translate(locale, "privacy_delete_body", { email: "privacy@g36maid.dev" });
+      expect(privacy).toContain("/data-deletion");
+      expect(privacy).not.toMatch(/開發中|in development|en desarrollo/);
+      const contact = translate(locale, "datadeletion_contact_body", { email: "privacy@g36maid.dev" });
+      expect(contact).toContain("privacy@g36maid.dev");
+      expect(contact).not.toMatch(/管理管道|administration channels|canales de administración/);
+    }
+  });
+
   it("keeps the static HTML title equal to the zh-TW title", () => {
     const html = readFileSync("index.html", "utf8");
     expect(html).toContain(`<title>${documentTitle("zh-TW")}</title>`);

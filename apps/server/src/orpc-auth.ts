@@ -11,7 +11,7 @@ import { fail } from "@socrates/lib/http";
 import { startSession } from "@socrates/lib/session";
 import { invalidatePreferencesCache } from "./bootstrap-shell";
 import type { Env } from "./env";
-import { revokeUserSessions } from "./revocation";
+import { deleteUserData, revokeUserSessions } from "./revocation";
 import { FIXTURE_ACCOUNTS, FIXTURE_PASSWORD } from "./seed";
 
 export function authPortsOf(env: Env): AuthPorts {
@@ -26,6 +26,7 @@ export function authPortsOf(env: Env): AuthPorts {
     publishClassroom: (classroomId, resource, removedUserId) =>
       publishClassroom(env, classroomId, resource, removedUserId),
     revokeUserSessions: (userId) => revokeUserSessions(env, userId),
+    deleteUserData: (userId, footprint) => deleteUserData(env, userId, footprint),
     ensureParticipant: (activityId, participant, now) => ensureParticipant(env.DB, activityId, participant, now),
     enrollDefaultClassroom: (db, user, now) => enrollDefaultClassroom(db, user, now),
     reportAxesPolicyOf,

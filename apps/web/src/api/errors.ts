@@ -18,6 +18,7 @@ export const API_ERROR_KEYS = {
   name_taken: "api_err_name_taken",
   account_disabled: "api_err_account_disabled",
   activity_finished: "api_err_activity_finished",
+  activity_running: "api_err_activity_running",
   llm_unavailable: "api_err_llm_unavailable",
   byok_provider_invalid: "api_err_byok_provider_invalid",
   byok_model_no_tools: "api_err_byok_model_no_tools",
