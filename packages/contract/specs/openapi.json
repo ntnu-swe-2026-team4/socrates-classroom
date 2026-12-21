@@ -8441,7 +8441,26 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "additionalProperties": false,
+                  "properties": {
+                    "classroomId": {
+                      "type": ["string", "null"]
+                    },
+                    "emailVerified": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "isAdmin": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name", "isAdmin", "emailVerified", "classroomId"],
+                  "type": "object"
                 }
               }
             },
@@ -8459,7 +8478,7 @@
           }
         },
         "security": [],
-        "summary": "Self-registration without a classroom",
+        "summary": "Self-registration, enrolling into the default classroom when one is live",
         "tags": ["auth"],
         "x-socrates-auth": "public"
       }
