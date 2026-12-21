@@ -117,6 +117,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(lastCallN(1)[0]).toBe("/api/invites/t1");
 
     const joined = await client.invites.join({ token: "t1", name: "訪客", tosAccepted: true });
+    if (joined.kind === "teacher") throw new Error("expected participant join result");
     persistActivityId(joined.activityId);
     expect(joined.participantId).toBe("p_2");
     const [path, init] = lastCallN(2);

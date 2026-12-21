@@ -777,7 +777,11 @@ describe("R6 REST layer (real Worker entry)", () => {
       body: JSON.stringify({ code, tosAccepted: true }),
     });
     expect(teacherJoin.status).toBe(200);
-    expect(typeof str(await teacherJoin.json(), "activityId")).toBe("string");
+    const teacherJoined = JoinResultSchema.parse(await teacherJoin.json());
+    expect(teacherJoined.kind).toBe("teacher");
+    if (teacherJoined.kind !== "teacher") throw new Error("expected teacher join result");
+    expect(teacherJoined.classroomId).toBe(classroomId);
+    expect(teacherJoined.activityId).not.toBeNull();
 
     const noConsent = await call("/api/auth/register", {
       method: "POST",

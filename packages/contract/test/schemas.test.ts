@@ -85,10 +85,24 @@ describe("JoinResultSchema", () => {
       user,
       activityId: "a_1",
     });
+    expect(JoinResultSchema.parse({ kind: "teacher", user, activityId: "a_1", classroomId: "c_1" })).toEqual({
+      kind: "teacher",
+      user,
+      activityId: "a_1",
+      classroomId: "c_1",
+    });
   });
 
   it("rejects unknown kinds and variant-crossing fields", () => {
     expect(JoinResultSchema.safeParse({ kind: "teacher", activityId: "a_1" }).success).toBe(false);
+    expect(
+      JoinResultSchema.safeParse({
+        kind: "teacher",
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        activityId: "a_1",
+        participantId: "p_1",
+      }).success,
+    ).toBe(false);
     expect(JoinResultSchema.safeParse({ kind: "guest", activityId: "a_1", user: null }).success).toBe(false);
     expect(
       JoinResultSchema.safeParse({
