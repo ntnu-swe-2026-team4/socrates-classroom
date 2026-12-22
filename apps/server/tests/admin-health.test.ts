@@ -2,10 +2,10 @@ import type { z } from "zod";
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictAllDurableObjects, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { AdminHealthSchema } from "@socrates/contract";
-import { afterEach, beforeAll, describe, expect, inject, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, inject, test } from "vitest";
 import { run } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
-import { call, cookieOf, str } from "./helpers";
+import { call, cookieOf, stepClock, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -195,10 +195,7 @@ describe("RoutingLedger.snapshot (#753)", () => {
       },
     ]);
 
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
-    now += 60_000;
+    stepClock().advance(60_000);
     expect(await stub.snapshot()).toEqual([
       expect.objectContaining({
         provider: key.provider,
