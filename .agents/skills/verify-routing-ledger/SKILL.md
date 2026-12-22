@@ -13,12 +13,12 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `7c99e83ee`)
+## What is covered (sync commit `79ca33d5d`)
 
 Last confirmed that the verification describes the code at commit
-`7c99e83ee` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
-Diff these files against the sync commit before trusting a result; see "When
-the code changes" below.
+`79ca33d5d` (PR #879 code commit on PR #846 branch
+`feat/476-quota-windows-and-key-limits`). Diff these files against the sync
+commit before trusting a result; see "When the code changes" below.
 
 The #879 observability layer (`RoutingLedger.snapshot()`,
 `GatewayLedger.knownKeys()`, `Router.ledgerHealth()`) adds no new protocol

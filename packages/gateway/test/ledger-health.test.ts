@@ -24,6 +24,7 @@ function shardOf(snapshot: () => Promise<LedgerHealthEntry[]>): LlmLedgerShard {
     release: vi.fn(),
     settle: vi.fn(),
     health: vi.fn(async () => []),
+    reservesOf: vi.fn(async () => ({})),
     snapshot: vi.fn(snapshot),
   };
 }
