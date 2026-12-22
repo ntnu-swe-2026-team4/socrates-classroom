@@ -164,6 +164,25 @@ describe("admin action audit log (#359)", () => {
       rows = await actions();
       expect(payload(rows[0]?.before_json)).toMatchObject({ rpmLimit: 120, spendCapMonthly: 4.5 });
       expect(payload(rows[0]?.after_json)).toMatchObject({ rpmLimit: 60, spendCapMonthly: 2.5 });
+
+      const droppedLeg = await call(`/api/admin/keys/${id}/models/${encodeURIComponent("z-ai/glm-5.3-flash")}`, {
+        method: "DELETE",
+        headers: { Cookie: admin },
+      });
+      expect(droppedLeg.status).toBe(204);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key_model.delete", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.before_json)).toMatchObject({
+        model: "z-ai/glm-5.3-flash",
+        rpmLimit: 60,
+        spendCapMonthly: 2.5,
+      });
+
+      const removed = await call(`/api/admin/keys/${id}`, { method: "DELETE", headers: { Cookie: admin } });
+      expect(removed.status).toBe(204);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key.delete", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.before_json)).toMatchObject({ quotaWindow: "rolling7d" });
     } finally {
       await call(`/api/admin/keys/${id}`, { method: "DELETE", headers: { Cookie: admin } });
     }
