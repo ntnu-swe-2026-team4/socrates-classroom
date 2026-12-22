@@ -470,6 +470,7 @@ export function registerAdminKeys(implementer: AuthImplementer) {
           last4: target.last4,
           maxConcurrency: target.max_concurrency,
           monthlyQuotaUsd: target.monthly_quota_usd,
+          quotaWindow: quotaWindowKindOf(target.quota_window),
         },
       },
     );
@@ -616,9 +617,13 @@ export function registerAdminKeys(implementer: AuthImplementer) {
     const key = await loadAdminKey(ports.db, input.id);
     if (!key) fail(404, "not_found");
     const model = input.model;
-    const existing = await one<{ max_concurrency: number | null }>(
+    const existing = await one<{
+      max_concurrency: number | null;
+      rpm_limit: number | null;
+      spend_cap_monthly: number | null;
+    }>(
       ports.db,
-      "SELECT max_concurrency FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
+      "SELECT max_concurrency, rpm_limit, spend_cap_monthly FROM admin_key_models WHERE admin_key_id = $id AND model = $model",
       { id: key.id, model },
     );
     if (!existing) fail(404, "not_found");
@@ -634,7 +639,12 @@ export function registerAdminKeys(implementer: AuthImplementer) {
         actorId: actor.id,
         action: "admin_key_model.delete",
         target: `admin_key:${key.id}`,
-        before: { model, maxConcurrency: existing.max_concurrency },
+        before: {
+          model,
+          maxConcurrency: existing.max_concurrency,
+          rpmLimit: existing.rpm_limit,
+          spendCapMonthly: existing.spend_cap_monthly,
+        },
       },
     );
     return undefined;
