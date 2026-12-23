@@ -17,10 +17,11 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-import { LangSchema, UserSchema } from "./orpc/contract-base";
+import { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
 import type { ErrorCode } from "./orpc/contract-base";
 export {
   coerceLang,
+  coerceLangOrNull,
   ERROR_CODES,
   LANG_CODES,
   LANG_NAMES,

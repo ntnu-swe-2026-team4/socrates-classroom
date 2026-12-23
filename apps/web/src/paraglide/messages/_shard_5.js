@@ -48,6 +48,186 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Classroom_Activity_Invite_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "One-activity invite" |
+**/
+const classroom_activity_invite_title = /** @type {__ParaglideOptionalMessage<Classroom_Activity_Invite_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite_title", () => /** @type {LocalizedString} */ (`單次活動邀請`), () => /** @type {LocalizedString} */ (`One-activity invite`), () => /** @type {LocalizedString} */ (`Invitación a una actividad`), () => /** @type {LocalizedString} */ (`単発アクティビティの招待`)));
+export { classroom_activity_invite_title as "classroom_activity_invite_title" };
+
+/** @typedef {{}} Classroom_Add_TopicInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add a topic" |
+**/
+const classroom_add_topic = /** @type {__ParaglideOptionalMessage<Classroom_Add_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_add_topic", () => /** @type {LocalizedString} */ (`新增議題`), () => /** @type {LocalizedString} */ (`Add a topic`), () => /** @type {LocalizedString} */ (`Añadir un tema`), () => /** @type {LocalizedString} */ (`題材を追加`)));
+export { classroom_add_topic as "classroom_add_topic" };
+
+/** @typedef {{}} Classroom_BackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back to classrooms" |
+**/
+const classroom_back = /** @type {__ParaglideOptionalMessage<Classroom_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_back", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Back to classrooms`), () => /** @type {LocalizedString} */ (`Volver a las aulas`), () => /** @type {LocalizedString} */ (`クラスルーム一覧へ戻る`)));
+export { classroom_back as "classroom_back" };
+
+/** @typedef {{}} Classroom_Back_To_RoomInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back to classroom" |
+**/
+const classroom_back_to_room = /** @type {__ParaglideOptionalMessage<Classroom_Back_To_RoomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_back_to_room", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Back to classroom`), () => /** @type {LocalizedString} */ (`Volver a la clase`), () => /** @type {LocalizedString} */ (`教室に戻る`)));
+export { classroom_back_to_room as "classroom_back_to_room" };
+
+/** @typedef {{}} Classroom_Code_CopyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy code" |
+**/
+const classroom_code_copy = /** @type {__ParaglideOptionalMessage<Classroom_Code_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_copy", () => /** @type {LocalizedString} */ (`複製邀請碼`), () => /** @type {LocalizedString} */ (`Copy code`), () => /** @type {LocalizedString} */ (`Copiar código`), () => /** @type {LocalizedString} */ (`コードをコピー`)));
+export { classroom_code_copy as "classroom_code_copy" };
+
+/** @typedef {{}} Classroom_Code_Copy_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Couldn’t copy the code. Select it on screen to copy it manually." |
+**/
+const classroom_code_copy_failed = /** @type {__ParaglideOptionalMessage<Classroom_Code_Copy_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_copy_failed", () => /** @type {LocalizedString} */ (`無法複製，請直接選取畫面上的邀請碼。`), () => /** @type {LocalizedString} */ (`Couldn’t copy the code. Select it on screen to copy it manually.`), () => /** @type {LocalizedString} */ (`No se pudo copiar el código. Selecciónalo en pantalla para copiarlo.`), () => /** @type {LocalizedString} */ (`コピーできませんでした。画面上のコードを手動で選択してください。`)));
+export { classroom_code_copy_failed as "classroom_code_copy_failed" };
+
+/** @typedef {{}} Classroom_Code_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students can enter this code or scan the QR code to join the current activity." |
+**/
+const classroom_code_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_hint", () => /** @type {LocalizedString} */ (`學生輸入這組邀請碼或掃描 QR code 即可加入目前活動。`), () => /** @type {LocalizedString} */ (`Students can enter this code or scan the QR code to join the current activity.`), () => /** @type {LocalizedString} */ (`Los estudiantes pueden introducir este código o escanear el código QR para unirse a la actividad actual.`), () => /** @type {LocalizedString} */ (`学生はこのコードを入力するか QR コードをスキャンして、現在のアクティビティに参加できます。`)));
+export { classroom_code_hint as "classroom_code_hint" };
+
+/** @typedef {{}} Classroom_Code_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+**/
+const classroom_code_label = /** @type {__ParaglideOptionalMessage<Classroom_Code_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_label", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
+export { classroom_code_label as "classroom_code_label" };
+
+/** @typedef {{}} Classroom_Code_QrInputs */
+
+/**
+* | output |
+* | --- |
+* | "QR & links" |
+**/
+const classroom_code_qr = /** @type {__ParaglideOptionalMessage<Classroom_Code_QrInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_qr", () => /** @type {LocalizedString} */ (`QR 與連結`), () => /** @type {LocalizedString} */ (`QR & links`), () => /** @type {LocalizedString} */ (`QR y enlaces`), () => /** @type {LocalizedString} */ (`QR とリンク`)));
+export { classroom_code_qr as "classroom_code_qr" };
+
+/** @typedef {{}} Classroom_Code_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom invite code" |
+**/
+const classroom_code_title = /** @type {__ParaglideOptionalMessage<Classroom_Code_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_title", () => /** @type {LocalizedString} */ (`教室邀請碼`), () => /** @type {LocalizedString} */ (`Classroom invite code`), () => /** @type {LocalizedString} */ (`Código de invitación del aula`), () => /** @type {LocalizedString} */ (`クラスルームの招待コード`)));
+export { classroom_code_title as "classroom_code_title" };
+
+/** @typedef {{}} Classroom_Code_Use_Link_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "To invite students into the classroom before starting a topic, use an invitation link below." |
+**/
+const classroom_code_use_link_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_use_link_hint", () => /** @type {LocalizedString} */ (`若要先讓學生加入班級，請改用下方的「邀請連結」。`), () => /** @type {LocalizedString} */ (`To invite students into the classroom before starting a topic, use an invitation link below.`), () => /** @type {LocalizedString} */ (`Para invitar estudiantes al aula antes de iniciar un tema, usa un enlace de invitación abajo.`), () => /** @type {LocalizedString} */ (`題材を開始する前に学生をクラスルームに招待したい場合は、下の「招待リンク」を使ってください。`)));
+export { classroom_code_use_link_hint as "classroom_code_use_link_hint" };
+
+/** @typedef {{}} Classroom_Copy_FromInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy an existing topic" |
+**/
+const classroom_copy_from = /** @type {__ParaglideOptionalMessage<Classroom_Copy_FromInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_copy_from", () => /** @type {LocalizedString} */ (`複製既有議題`), () => /** @type {LocalizedString} */ (`Copy an existing topic`), () => /** @type {LocalizedString} */ (`Copiar un tema existente`), () => /** @type {LocalizedString} */ (`既存の題材をコピー`)));
+export { classroom_copy_from as "classroom_copy_from" };
+
+/** @typedef {{}} Classroom_Copy_Other_ClassInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topics from another classroom" |
+**/
+const classroom_copy_other_class = /** @type {__ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_copy_other_class", () => /** @type {LocalizedString} */ (`其他班級的議題`), () => /** @type {LocalizedString} */ (`Topics from another classroom`), () => /** @type {LocalizedString} */ (`Temas de otra clase`), () => /** @type {LocalizedString} */ (`他のクラスの題材`)));
+export { classroom_copy_other_class as "classroom_copy_other_class" };
+
+/** @typedef {{}} Classroom_Created_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Opened on" |
+**/
+const classroom_created_label = /** @type {__ParaglideOptionalMessage<Classroom_Created_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_created_label", () => /** @type {LocalizedString} */ (`開課日期`), () => /** @type {LocalizedString} */ (`Opened on`), () => /** @type {LocalizedString} */ (`Abierta el`), () => /** @type {LocalizedString} */ (`開設日`)));
+export { classroom_created_label as "classroom_created_label" };
+
+/** @typedef {{}} Classroom_CurrentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Current topic" |
+**/
+const classroom_current = /** @type {__ParaglideOptionalMessage<Classroom_CurrentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_current", () => /** @type {LocalizedString} */ (`目前的主題`), () => /** @type {LocalizedString} */ (`Current topic`), () => /** @type {LocalizedString} */ (`Tema actual`), () => /** @type {LocalizedString} */ (`現在の題材`)));
+export { classroom_current as "classroom_current" };
+
+/** @typedef {{}} Classroom_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete classroom" |
+**/
+const classroom_delete = /** @type {__ParaglideOptionalMessage<Classroom_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete", () => /** @type {LocalizedString} */ (`刪除教室`), () => /** @type {LocalizedString} */ (`Delete classroom`), () => /** @type {LocalizedString} */ (`Eliminar aula`), () => /** @type {LocalizedString} */ (`教室を削除`)));
+export { classroom_delete as "classroom_delete" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Classroom_Delete_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
+**/
+const classroom_delete_body = /** @type {__ParaglideMessage<Classroom_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_delete_body", i => /** @type {LocalizedString} */ (`「${i?.name}」的所有主題、成員與報告都會一起刪除，無法復原。學生將看不到這間教室。`), i => /** @type {LocalizedString} */ (`Every topic, member and report in “${i?.name}” will be deleted for good. Students will no longer see this classroom.`), i => /** @type {LocalizedString} */ (`Todos los temas, miembros e informes de «${i?.name}» se eliminarán para siempre. Los estudiantes dejarán de ver esta aula.`), i => /** @type {LocalizedString} */ (`「${i?.name}」のすべての題材・メンバー・レポートが完全に削除されます。学生はこの教室を見られなくなります。`)));
+export { classroom_delete_body as "classroom_delete_body" };
+
+/** @typedef {{}} Classroom_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete this classroom?" |
+**/
+const classroom_delete_title = /** @type {__ParaglideOptionalMessage<Classroom_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete_title", () => /** @type {LocalizedString} */ (`確定要刪除這間教室嗎？`), () => /** @type {LocalizedString} */ (`Delete this classroom?`), () => /** @type {LocalizedString} */ (`¿Eliminar esta aula?`), () => /** @type {LocalizedString} */ (`この教室を削除しますか？`)));
+export { classroom_delete_title as "classroom_delete_title" };
+
 /** @typedef {{}} Classroom_EnterInputs */
 
 /**
@@ -347,183 +527,3 @@ export { classroom_view_report as "classroom_view_report" };
 **/
 const classroom_you_teach = /** @type {__ParaglideOptionalMessage<Classroom_You_TeachInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_you_teach", () => /** @type {LocalizedString} */ (`你是這個教室的老師`), () => /** @type {LocalizedString} */ (`You teach this classroom`), () => /** @type {LocalizedString} */ (`Eres el docente de esta aula`), () => /** @type {LocalizedString} */ (`あなたがこの教室の教師です`)));
 export { classroom_you_teach as "classroom_you_teach" };
-
-/** @typedef {{}} Classrooms_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No classrooms yet. Join with an invite code or open your own." |
-**/
-const classrooms_empty = /** @type {__ParaglideOptionalMessage<Classrooms_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty", () => /** @type {LocalizedString} */ (`還沒有教室。輸入邀請碼加入，或自己開一間。`), () => /** @type {LocalizedString} */ (`No classrooms yet. Join with an invite code or open your own.`), () => /** @type {LocalizedString} */ (`Aún no hay clases. Únete con un código o abre la tuya.`), () => /** @type {LocalizedString} */ (`教室はまだありません。招待コードで参加するか、自分で開きましょう。`)));
-export { classrooms_empty as "classrooms_empty" };
-
-/** @typedef {{}} Classrooms_Empty_StudentInputs */
-
-/**
-* | output |
-* | --- |
-* | "You haven't joined any classroom yet." |
-**/
-const classrooms_empty_student = /** @type {__ParaglideOptionalMessage<Classrooms_Empty_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty_student", () => /** @type {LocalizedString} */ (`還沒有加入任何教室。`), () => /** @type {LocalizedString} */ (`You haven't joined any classroom yet.`), () => /** @type {LocalizedString} */ (`Todavía no te has unido a ningún aula.`), () => /** @type {LocalizedString} */ (`まだどの教室にも参加していません。`)));
-export { classrooms_empty_student as "classrooms_empty_student" };
-
-/** @typedef {{}} Classrooms_Empty_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "No classrooms yet. Use “New class” at the top right to create one." |
-**/
-const classrooms_empty_teacher = /** @type {__ParaglideOptionalMessage<Classrooms_Empty_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty_teacher", () => /** @type {LocalizedString} */ (`還沒有教室。按右上「開課」建立第一個。`), () => /** @type {LocalizedString} */ (`No classrooms yet. Use “New class” at the top right to create one.`), () => /** @type {LocalizedString} */ (`Aún no hay aulas. Usa «Nueva clase» arriba a la derecha para crear una.`), () => /** @type {LocalizedString} */ (`教室はまだありません。右上の「授業を開く」で最初の教室を作りましょう。`)));
-export { classrooms_empty_teacher as "classrooms_empty_teacher" };
-
-/** @typedef {{}} Classrooms_EnrolledInputs */
-
-/**
-* | output |
-* | --- |
-* | "My courses" |
-**/
-const classrooms_enrolled = /** @type {__ParaglideOptionalMessage<Classrooms_EnrolledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_enrolled", () => /** @type {LocalizedString} */ (`我選的課`), () => /** @type {LocalizedString} */ (`My courses`), () => /** @type {LocalizedString} */ (`Mis cursos`), () => /** @type {LocalizedString} */ (`受講中の授業`)));
-export { classrooms_enrolled as "classrooms_enrolled" };
-
-/** @typedef {{}} Classrooms_Eyebrow_StudentInputs */
-
-/**
-* | output |
-* | --- |
-* | "My learning" |
-**/
-const classrooms_eyebrow_student = /** @type {__ParaglideOptionalMessage<Classrooms_Eyebrow_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_eyebrow_student", () => /** @type {LocalizedString} */ (`我的學習`), () => /** @type {LocalizedString} */ (`My learning`), () => /** @type {LocalizedString} */ (`Mi aprendizaje`), () => /** @type {LocalizedString} */ (`マイラーニング`)));
-export { classrooms_eyebrow_student as "classrooms_eyebrow_student" };
-
-/** @typedef {{}} Classrooms_Intro_StudentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter the code from your teacher to join a classroom and take part in its discussions." |
-**/
-const classrooms_intro_student = /** @type {__ParaglideOptionalMessage<Classrooms_Intro_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_intro_student", () => /** @type {LocalizedString} */ (`輸入老師給的邀請碼加入教室；加入後就能參加老師出的討論。`), () => /** @type {LocalizedString} */ (`Enter the code from your teacher to join a classroom and take part in its discussions.`), () => /** @type {LocalizedString} */ (`Introduce el código de tu docente para unirte a un aula y participar en sus discusiones.`), () => /** @type {LocalizedString} */ (`教師から受け取ったコードを入力して教室に参加し、議論に加わりましょう。`)));
-export { classrooms_intro_student as "classrooms_intro_student" };
-
-/** @typedef {{}} Classrooms_Intro_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom." |
-**/
-const classrooms_intro_teacher = /** @type {__ParaglideOptionalMessage<Classrooms_Intro_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_intro_teacher", () => /** @type {LocalizedString} */ (`建立教室、用連結或 QR code 邀請學生，在教室裡看即時面板與報告。`), () => /** @type {LocalizedString} */ (`Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom.`), () => /** @type {LocalizedString} */ (`Crea aulas, invita al alumnado con un enlace o código QR y sigue el panel en vivo y los informes dentro de cada aula.`), () => /** @type {LocalizedString} */ (`教室を作成し、リンクや QR コードで学生を招待して、各教室のライブパネルとレポートを追跡できます。`)));
-export { classrooms_intro_teacher as "classrooms_intro_teacher" };
-
-/** @typedef {{}} Classrooms_Learning_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "You haven’t joined a class yet. Enter an invite code above." |
-**/
-const classrooms_learning_empty = /** @type {__ParaglideOptionalMessage<Classrooms_Learning_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_learning_empty", () => /** @type {LocalizedString} */ (`還沒有加入任何教室。在上方輸入邀請碼加入。`), () => /** @type {LocalizedString} */ (`You haven’t joined a class yet. Enter an invite code above.`), () => /** @type {LocalizedString} */ (`Aún no te has unido a ninguna clase. Escribe un código arriba.`), () => /** @type {LocalizedString} */ (`まだ授業に参加していません。上に招待コードを入力してください。`)));
-export { classrooms_learning_empty as "classrooms_learning_empty" };
-
-/** @typedef {{}} Classrooms_Learning_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join with your teacher’s invite code, then enter discussions and see reports here." |
-**/
-const classrooms_learning_intro = /** @type {__ParaglideOptionalMessage<Classrooms_Learning_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_learning_intro", () => /** @type {LocalizedString} */ (`輸入老師給的邀請碼加入教室，在這裡進入討論與查看報告。`), () => /** @type {LocalizedString} */ (`Join with your teacher’s invite code, then enter discussions and see reports here.`), () => /** @type {LocalizedString} */ (`Únete con el código de tu docente y entra aquí a las discusiones e informes.`), () => /** @type {LocalizedString} */ (`教師の招待コードで参加すると、ここから議論に入りレポートも見られます。`)));
-export { classrooms_learning_intro as "classrooms_learning_intro" };
-
-/** @typedef {{}} Classrooms_ManageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Manage classrooms" |
-**/
-const classrooms_manage = /** @type {__ParaglideOptionalMessage<Classrooms_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_manage", () => /** @type {LocalizedString} */ (`教室管理`), () => /** @type {LocalizedString} */ (`Manage classrooms`), () => /** @type {LocalizedString} */ (`Gestionar aulas`), () => /** @type {LocalizedString} */ (`教室の管理`)));
-export { classrooms_manage as "classrooms_manage" };
-
-/** @typedef {{}} Classrooms_Teaching_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No courses yet — use “Create course” to make your first one." |
-**/
-const classrooms_teaching_empty = /** @type {__ParaglideOptionalMessage<Classrooms_Teaching_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_teaching_empty", () => /** @type {LocalizedString} */ (`還沒有課程。按右上角「創建課程」建立第一門。`), () => /** @type {LocalizedString} */ (`No courses yet — use “Create course” to make your first one.`), () => /** @type {LocalizedString} */ (`Aún no hay cursos: usa «Crear curso» para crear el primero.`), () => /** @type {LocalizedString} */ (`授業はまだありません。「授業を作成」で最初の一つを作りましょう。`)));
-export { classrooms_teaching_empty as "classrooms_teaching_empty" };
-
-/** @typedef {{}} Classrooms_Teaching_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Create courses, share invite codes, start topics and read class reports." |
-**/
-const classrooms_teaching_intro = /** @type {__ParaglideOptionalMessage<Classrooms_Teaching_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_teaching_intro", () => /** @type {LocalizedString} */ (`創建課程、發邀請碼、開新主題，並查看全班報告。`), () => /** @type {LocalizedString} */ (`Create courses, share invite codes, start topics and read class reports.`), () => /** @type {LocalizedString} */ (`Crea cursos, comparte códigos, inicia temas y lee los informes.`), () => /** @type {LocalizedString} */ (`授業を作成し、招待コードを共有し、題材を開始して、クラスのレポートを読めます。`)));
-export { classrooms_teaching_intro as "classrooms_teaching_intro" };
-
-/** @typedef {{}} Comic_1Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions." |
-**/
-const comic_1 = /** @type {__ParaglideOptionalMessage<Comic_1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_1", () => /** @type {LocalizedString} */ (`西元前五世紀，雅典。廣場的柱廊下，有個人整天攔住路人問問題。`), () => /** @type {LocalizedString} */ (`Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions.`), () => /** @type {LocalizedString} */ (`Atenas, siglo V a. C. Bajo la columnata del ágora, un hombre detiene a los transeúntes para hacerles preguntas.`), () => /** @type {LocalizedString} */ (`紀元前5世紀、アテネ。アゴラの柱廊の下で、一人の男が日がな一日、通りかかる人に問いを投げかけていました。`)));
-export { comic_1 as "comic_1" };
-
-/** @typedef {{}} Comic_2Inputs */
-
-/**
-* | output |
-* | --- |
-* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
-**/
-const comic_2 = /** @type {__ParaglideOptionalMessage<Comic_2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_2", () => /** @type {LocalizedString} */ (`他不收學費，不寫書，也不給答案。他說自己唯一知道的，就是自己一無所知。`), () => /** @type {LocalizedString} */ (`He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing.`), () => /** @type {LocalizedString} */ (`No cobra, no escribe libros y no da respuestas. Lo único que sabe, dice, es que no sabe nada.`), () => /** @type {LocalizedString} */ (`彼は謝礼を取らず、本も書かず、答えも出しません。自分が知っているのは、自分が何も知らないということだけだ、と彼は言います。`)));
-export { comic_2 as "comic_2" };
-
-/** @typedef {{}} Comic_3Inputs */
-
-/**
-* | output |
-* | --- |
-* | "They call him the gadfly — sent to sting a drowsy city awake." |
-**/
-const comic_3 = /** @type {__ParaglideOptionalMessage<Comic_3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_3", () => /** @type {LocalizedString} */ (`人們叫他牛虻——專門叮醒一座昏睡的城。`), () => /** @type {LocalizedString} */ (`They call him the gadfly — sent to sting a drowsy city awake.`), () => /** @type {LocalizedString} */ (`Lo llaman el tábano: enviado para despertar a una ciudad adormecida.`), () => /** @type {LocalizedString} */ (`人々は彼を「アブ」と呼びました——眠れる都市を刺して目覚ませるために遣わされた存在です。`)));
-export { comic_3 as "comic_3" };
-
-/** @typedef {{}} Comic_4Inputs */
-
-/**
-* | output |
-* | --- |
-* | "After a long build, a group of engineers woke that voice again." |
-**/
-const comic_4 = /** @type {__ParaglideOptionalMessage<Comic_4Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_4", () => /** @type {LocalizedString} */ (`一群工程師在漫長的開發裡，重新喚醒了這個聲音。`), () => /** @type {LocalizedString} */ (`After a long build, a group of engineers woke that voice again.`), () => /** @type {LocalizedString} */ (`Tras un largo desarrollo, un grupo de ingenieros despertó de nuevo esa voz.`), () => /** @type {LocalizedString} */ (`長い開発の末、エンジニアたちがその声を再び呼び覚ました。`)));
-export { comic_4 as "comic_4" };
-
-/** @typedef {{}} Comic_5Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
-**/
-const comic_5 = /** @type {__ParaglideOptionalMessage<Comic_5Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_5", () => /** @type {LocalizedString} */ (`消息傳開。每個人都帶著自己的問題，來到柱廊下。`), () => /** @type {LocalizedString} */ (`Word spread. Everyone came to the colonnade carrying a question of their own.`), () => /** @type {LocalizedString} */ (`Corrió la voz. Todos llegaron a la columnata con su propia pregunta.`), () => /** @type {LocalizedString} */ (`うわさは広まりました。誰もが自分の問いを抱えて柱廊にやって来たのです。`)));
-export { comic_5 as "comic_5" };
-
-/** @typedef {{}} Comic_6Inputs */
-
-/**
-* | output |
-* | --- |
-* | "He listened to every question." |
-**/
-const comic_6 = /** @type {__ParaglideOptionalMessage<Comic_6Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_6", () => /** @type {LocalizedString} */ (`他聽完了每一個問題。`), () => /** @type {LocalizedString} */ (`He listened to every question.`), () => /** @type {LocalizedString} */ (`Escuchó cada pregunta.`), () => /** @type {LocalizedString} */ (`彼はすべての問いに耳を傾けました。`)));
-export { comic_6 as "comic_6" };

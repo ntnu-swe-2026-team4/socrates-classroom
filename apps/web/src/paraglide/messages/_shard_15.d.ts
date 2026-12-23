@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "All of its replies will be deleted too. This can't be undone." |
+* | "Use by minors" |
 *
 */
-export const room_board_delete_thread_body: __ParaglideOptionalMessage<Room_Board_Delete_Thread_BodyInputs>;
+export const privacy_minors_title: __ParaglideOptionalMessage<Privacy_Minors_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this thread?" |
+* | "This service is built and operated by the Enji (Socratic Dialogue Classroom) operations team at socrates.g36maid.dev." |
 *
 */
-export const room_board_delete_thread_title: __ParaglideOptionalMessage<Room_Board_Delete_Thread_TitleInputs>;
+export const privacy_operator_body: __ParaglideOptionalMessage<Privacy_Operator_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "No discussions yet — start the first one." |
+* | "For any question about this policy or your personal data, email {email}, or reach out through your teacher." |
 *
 */
-export const room_board_empty: __ParaglideOptionalMessage<Room_Board_EmptyInputs>;
+export const privacy_operator_contact: __ParaglideMessage<Privacy_Operator_ContactInputs>;
 /**
 * | output |
 * | --- |
-* | "Hide replies" |
+* | "Operator and contact" |
 *
 */
-export const room_board_hide_replies: __ParaglideOptionalMessage<Room_Board_Hide_RepliesInputs>;
+export const privacy_operator_title: __ParaglideOptionalMessage<Privacy_Operator_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Ask a question or share an idea with the class…" |
+* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
 *
 */
-export const room_board_placeholder: __ParaglideOptionalMessage<Room_Board_PlaceholderInputs>;
+export const privacy_period_body: __ParaglideOptionalMessage<Privacy_Period_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Post" |
+* | "Retention period, region, recipients and manner of use" |
 *
 */
-export const room_board_post: __ParaglideOptionalMessage<Room_Board_PostInputs>;
+export const privacy_period_title: __ParaglideOptionalMessage<Privacy_Period_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} replies" |
+* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
 *
 */
-export const room_board_replies: __ParaglideMessage<Room_Board_RepliesInputs>;
+export const privacy_purpose_ops: __ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>;
 /**
 * | output |
 * | --- |
-* | "Reply" |
+* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
 *
 */
-export const room_board_reply: __ParaglideOptionalMessage<Room_Board_ReplyInputs>;
+export const privacy_purpose_security: __ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>;
 /**
 * | output |
 * | --- |
-* | "Write a reply…" |
+* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
 *
 */
-export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>;
+export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>;
 /**
 * | output |
 * | --- |
-* | "Couldn’t copy the link. Select it above to copy it manually." |
+* | "Purposes of processing" |
 *
 */
-export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
+export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete" |
+* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
 *
 */
-export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
+export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
 /**
 * | output |
 * | --- |
-* | "This can't be undone." |
+* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
 *
 */
-export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
+export const privacy_refusal_body: __ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Join classroom" |
+* | "Effects of not providing data" |
 *
 */
-export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
+export const privacy_refusal_title: __ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Join classroom and activity" |
+* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
 *
 */
-export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
+export const privacy_region_body: __ParaglideOptionalMessage<Privacy_Region_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Activity" |
+* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
 *
 */
-export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
+export const privacy_rights_body: __ParaglideOptionalMessage<Privacy_Rights_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Join the classroom" |
+* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
 *
 */
-export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
+export const privacy_rights_how: __ParaglideMessage<Privacy_Rights_HowInputs>;
 /**
 * | output |
 * | --- |
-* | "Join the classroom and activity" |
+* | "Your rights and how to exercise them" |
 *
 */
-export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
+export const privacy_rights_title: __ParaglideOptionalMessage<Privacy_Rights_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Expired" |
+* | "To provide the service, your data is shared with the following third parties:" |
 *
 */
-export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
+export const privacy_thirdparty_intro: __ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>;
 /**
 * | output |
 * | --- |
-* | "Expires {date}" |
+* | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
 *
 */
-export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
+export const privacy_tp_ai: __ParaglideOptionalMessage<Privacy_Tp_AiInputs>;
 /**
 * | output |
 * | --- |
-* | "Join the activity as a guest" |
+* | "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage." |
 *
 */
-export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
+export const privacy_tp_cloudflare: __ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>;
 /**
 * | output |
 * | --- |
-* | "Start a live activity to create an invitation for it." |
+* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
 *
 */
-export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
+export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
 /**
 * | output |
 * | --- |
-* | "Copy or share this link before leaving this screen." |
+* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
 *
 */
-export const room_invite_once: __ParaglideOptionalMessage<Room_Invite_OnceInputs>;
+export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
 /**
 * | output |
 * | --- |
-* | "Choose an active activity" |
+* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
 *
 */
-export const room_invite_pick_activity: __ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>;
+export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
 /**
 * | output |
 * | --- |
-* | "Sign in or create an account to accept this invitation." |
+* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
 *
 */
-export const room_invite_requires_account: __ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>;
+export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
 /**
 * | output |
 * | --- |
-* | "Revoke invitation" |
+* | "Background colour" |
 *
 */
-export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeInputs>;
+export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
 /**
 * | output |
 * | --- |
-* | "Revoke this invitation?" |
+* | "Apply crop" |
 *
 */
-export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
+export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
 /**
 * | output |
 * | --- |
-* | "Revoked" |
+* | "Discard image" |
 *
 */
-export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
+export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
 /**
 * | output |
 * | --- |
-* | "Invitation type" |
+* | "This image could not be read. Try another one." |
 *
 */
-export const room_invite_scope: __ParaglideOptionalMessage<Room_Invite_ScopeInputs>;
+export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
 /**
 * | output |
 * | --- |
-* | "Invitation links" |
+* | "Graphite" |
 *
 */
-export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
+export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
 /**
 * | output |
 * | --- |
-* | "No invitation links yet." |
+* | "Ink black" |
 *
 */
-export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
+export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
 /**
 * | output |
 * | --- |
-* | "Leave classroom" |
+* | "Moss green" |
 *
 */
-export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
+export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
 /**
 * | output |
 * | --- |
-* | "You'll need an invite code to rejoin. Your posts stay." |
+* | "Ochre" |
 *
 */
-export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
+export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
 /**
 * | output |
 * | --- |
-* | "Leave this classroom?" |
+* | "Avatar crop preview" |
 *
 */
-export const room_leave_title: __ParaglideOptionalMessage<Room_Leave_TitleInputs>;
+export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
 /**
 * | output |
 * | --- |
-* | "Load more" |
+* | "Remove image" |
 *
 */
-export const room_load_more: __ParaglideOptionalMessage<Room_Load_MoreInputs>;
+export const profile_avatar_remove: __ParaglideOptionalMessage<Profile_Avatar_RemoveInputs>;
 /**
 * | output |
 * | --- |
-* | "Loading" |
+* | "Upload image" |
 *
 */
-export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
+export const profile_avatar_upload: __ParaglideOptionalMessage<Profile_Avatar_UploadInputs>;
 /**
 * | output |
 * | --- |
-* | "No students have joined yet." |
+* | "Vermilion" |
 *
 */
-export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
+export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
 /**
 * | output |
 * | --- |
-* | "Joined {date}" |
+* | "Zoom" |
 *
 */
-export const room_members_joined: __ParaglideMessage<Room_Members_JoinedInputs>;
+export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove" |
+* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
 *
 */
-export const room_members_remove: __ParaglideOptionalMessage<Room_Members_RemoveInputs>;
+export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "They will lose access to this classroom. Their posts stay." |
+* | "Saving failed. Please try again." |
 *
 */
-export const room_members_remove_body: __ParaglideOptionalMessage<Room_Members_Remove_BodyInputs>;
+export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove {name} from this classroom?" |
+* | "Display name" |
 *
 */
-export const room_members_remove_title: __ParaglideMessage<Room_Members_Remove_TitleInputs>;
+export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Students" |
+* | "Saved" |
 *
 */
-export const room_members_students: __ParaglideOptionalMessage<Room_Members_StudentsInputs>;
+export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
 /**
 * | output |
 * | --- |
-* | "Teacher" |
+* | "Profile" |
 *
 */
-export const room_members_teacher: __ParaglideOptionalMessage<Room_Members_TeacherInputs>;
+export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "You" |
+* | "Classroom invite QR code" |
 *
 */
-export const room_members_you: __ParaglideOptionalMessage<Room_Members_YouInputs>;
+export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
 /**
 * | output |
 * | --- |
-* | "My reports" |
+* | "Check the email format; passwords need 15–128 characters." |
 *
 */
-export const room_my_reports: __ParaglideOptionalMessage<Room_My_ReportsInputs>;
+export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
 /**
 * | output |
 * | --- |
-* | "You don’t have any reports yet." |
+* | "Display name" |
 *
 */
-export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>;
+export const register_name: __ParaglideOptionalMessage<Register_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove {name}" |
+* | "Create account" |
 *
 */
-export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
+export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
 /**
 * | output |
 * | --- |
-* | "Deleted account" |
+* | "Register" |
 *
 */
-export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
+export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Try again" |
+* | "Stance distribution" |
 *
 */
-export const room_retry: __ParaglideOptionalMessage<Room_RetryInputs>;
+export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Room_Board_Delete_Thread_BodyInputs = {};
-export type Room_Board_Delete_Thread_TitleInputs = {};
-export type Room_Board_EmptyInputs = {};
-export type Room_Board_Hide_RepliesInputs = {};
-export type Room_Board_PlaceholderInputs = {};
-export type Room_Board_PostInputs = {};
-export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
-export type Room_Board_ReplyInputs = {};
-export type Room_Board_Reply_PlaceholderInputs = {};
-export type Room_Copy_FailedInputs = {};
-export type Room_DeleteInputs = {};
-export type Room_Delete_BodyInputs = {};
-export type Room_Invite_Accept_ClassroomInputs = {};
-export type Room_Invite_Accept_CombinedInputs = {};
-export type Room_Invite_ActivityInputs = {};
-export type Room_Invite_ClassroomInputs = {};
-export type Room_Invite_Classroom_ActivityInputs = {};
-export type Room_Invite_ExpiredInputs = {};
-export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
-export type Room_Invite_GuestInputs = {};
-export type Room_Invite_No_ActivityInputs = {};
-export type Room_Invite_OnceInputs = {};
-export type Room_Invite_Pick_ActivityInputs = {};
-export type Room_Invite_Requires_AccountInputs = {};
-export type Room_Invite_RevokeInputs = {};
-export type Room_Invite_Revoke_TitleInputs = {};
-export type Room_Invite_RevokedInputs = {};
-export type Room_Invite_ScopeInputs = {};
-export type Room_InvitesInputs = {};
-export type Room_Invites_EmptyInputs = {};
-export type Room_LeaveInputs = {};
-export type Room_Leave_BodyInputs = {};
-export type Room_Leave_TitleInputs = {};
-export type Room_Load_MoreInputs = {};
-export type Room_LoadingInputs = {};
-export type Room_Members_EmptyInputs = {};
-export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
-export type Room_Members_RemoveInputs = {};
-export type Room_Members_Remove_BodyInputs = {};
-export type Room_Members_Remove_TitleInputs = { name: NonNullable<unknown> };
-export type Room_Members_StudentsInputs = {};
-export type Room_Members_TeacherInputs = {};
-export type Room_Members_YouInputs = {};
-export type Room_My_ReportsInputs = {};
-export type Room_My_Reports_EmptyInputs = {};
-export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
-export type Room_Removed_AuthorInputs = {};
-export type Room_RetryInputs = {};
+export type Privacy_Minors_TitleInputs = {};
+export type Privacy_Operator_BodyInputs = {};
+export type Privacy_Operator_ContactInputs = { email: NonNullable<unknown> };
+export type Privacy_Operator_TitleInputs = {};
+export type Privacy_Period_BodyInputs = {};
+export type Privacy_Period_TitleInputs = {};
+export type Privacy_Purpose_OpsInputs = {};
+export type Privacy_Purpose_SecurityInputs = {};
+export type Privacy_Purpose_ServiceInputs = {};
+export type Privacy_Purpose_TitleInputs = {};
+export type Privacy_Purpose_TrainingInputs = {};
+export type Privacy_Refusal_BodyInputs = {};
+export type Privacy_Refusal_TitleInputs = {};
+export type Privacy_Region_BodyInputs = {};
+export type Privacy_Rights_BodyInputs = {};
+export type Privacy_Rights_HowInputs = { email: NonNullable<unknown> };
+export type Privacy_Rights_TitleInputs = {};
+export type Privacy_Thirdparty_IntroInputs = {};
+export type Privacy_Tp_AiInputs = {};
+export type Privacy_Tp_CloudflareInputs = {};
+export type Privacy_Tp_EmailInputs = {};
+export type Privacy_Tp_SsoInputs = {};
+export type Privacy_Tp_Teacher_KeysInputs = {};
+export type Privacy_Tp_VoiceInputs = {};
+export type Profile_AvatarInputs = {};
+export type Profile_Avatar_ApplyInputs = {};
+export type Profile_Avatar_DiscardInputs = {};
+export type Profile_Avatar_ErrorInputs = {};
+export type Profile_Avatar_GraphiteInputs = {};
+export type Profile_Avatar_InkInputs = {};
+export type Profile_Avatar_MossInputs = {};
+export type Profile_Avatar_OchreInputs = {};
+export type Profile_Avatar_PreviewInputs = {};
+export type Profile_Avatar_RemoveInputs = {};
+export type Profile_Avatar_UploadInputs = {};
+export type Profile_Avatar_VermilionInputs = {};
+export type Profile_Avatar_ZoomInputs = {};
+export type Profile_DescInputs = {};
+export type Profile_ErrorInputs = {};
+export type Profile_NameInputs = {};
+export type Profile_SavedInputs = {};
+export type Profile_TitleInputs = {};
+export type Qr_AltInputs = {};
+export type Register_Err_ValidationInputs = {};
+export type Register_NameInputs = {};
+export type Register_SubmitInputs = {};
+export type Register_TitleInputs = {};
+export type Report_AxesInputs = {};

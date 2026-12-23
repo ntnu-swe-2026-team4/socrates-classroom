@@ -48,482 +48,482 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Room_SendInputs */
+/** @typedef {{}} Report_ClaimInputs */
 
 /**
 * | output |
 * | --- |
-* | "Send" |
+* | "Claim" |
 **/
-const room_send = /** @type {__ParaglideOptionalMessage<Room_SendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_send", () => /** @type {LocalizedString} */ (`送出`), () => /** @type {LocalizedString} */ (`Send`), () => /** @type {LocalizedString} */ (`Enviar`), () => /** @type {LocalizedString} */ (`送信`)));
-export { room_send as "room_send" };
+const report_claim = /** @type {__ParaglideOptionalMessage<Report_ClaimInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_claim", () => /** @type {LocalizedString} */ (`主張`), () => /** @type {LocalizedString} */ (`Claim`), () => /** @type {LocalizedString} */ (`Tesis`), () => /** @type {LocalizedString} */ (`主張`)));
+export { report_claim as "report_claim" };
 
-/** @typedef {{}} Room_Submit_HintInputs */
+/** @typedef {{}} Report_DoingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Ctrl + Enter to send" |
+* | "What they did" |
 **/
-const room_submit_hint = /** @type {__ParaglideOptionalMessage<Room_Submit_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_submit_hint", () => /** @type {LocalizedString} */ (`Ctrl + Enter 送出`), () => /** @type {LocalizedString} */ (`Ctrl + Enter to send`), () => /** @type {LocalizedString} */ (`Ctrl + Enter para enviar`), () => /** @type {LocalizedString} */ (`Ctrl + Enter で送信`)));
-export { room_submit_hint as "room_submit_hint" };
+const report_doing = /** @type {__ParaglideOptionalMessage<Report_DoingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_doing", () => /** @type {LocalizedString} */ (`實際表現`), () => /** @type {LocalizedString} */ (`What they did`), () => /** @type {LocalizedString} */ (`Qué hizo`), () => /** @type {LocalizedString} */ (`実際の発言`)));
+export { report_doing as "report_doing" };
 
-/** @typedef {{}} Room_Tab_AnnouncementsInputs */
+/** @typedef {{}} Report_EngagementInputs */
 
 /**
 * | output |
 * | --- |
-* | "Announcements" |
+* | "Engagement" |
 **/
-const room_tab_announcements = /** @type {__ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_announcements", () => /** @type {LocalizedString} */ (`公告`), () => /** @type {LocalizedString} */ (`Announcements`), () => /** @type {LocalizedString} */ (`Anuncios`), () => /** @type {LocalizedString} */ (`お知らせ`)));
-export { room_tab_announcements as "room_tab_announcements" };
+const report_engagement = /** @type {__ParaglideOptionalMessage<Report_EngagementInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement", () => /** @type {LocalizedString} */ (`認真度`), () => /** @type {LocalizedString} */ (`Engagement`), () => /** @type {LocalizedString} */ (`Compromiso`), () => /** @type {LocalizedString} */ (`関与度`)));
+export { report_engagement as "report_engagement" };
 
-/** @typedef {{}} Room_Tab_BoardInputs */
+/** @typedef {{}} Report_Engagement_FocusInputs */
 
 /**
 * | output |
 * | --- |
-* | "Discussion" |
+* | "Focus" |
 **/
-const room_tab_board = /** @type {__ParaglideOptionalMessage<Room_Tab_BoardInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_board", () => /** @type {LocalizedString} */ (`討論區`), () => /** @type {LocalizedString} */ (`Discussion`), () => /** @type {LocalizedString} */ (`Foro`), () => /** @type {LocalizedString} */ (`議論板`)));
-export { room_tab_board as "room_tab_board" };
+const report_engagement_focus = /** @type {__ParaglideOptionalMessage<Report_Engagement_FocusInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_focus", () => /** @type {LocalizedString} */ (`切題`), () => /** @type {LocalizedString} */ (`Focus`), () => /** @type {LocalizedString} */ (`Foco en el tema`), () => /** @type {LocalizedString} */ (`論点への集中`)));
+export { report_engagement_focus as "report_engagement_focus" };
 
-/** @typedef {{}} Room_Tab_CalendarInputs */
+/** @typedef {{}} Report_Engagement_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "Calendar" |
+* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
 **/
-const room_tab_calendar = /** @type {__ParaglideOptionalMessage<Room_Tab_CalendarInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_calendar", () => /** @type {LocalizedString} */ (`行事曆`), () => /** @type {LocalizedString} */ (`Calendar`), () => /** @type {LocalizedString} */ (`Calendario`), () => /** @type {LocalizedString} */ (`カレンダー`)));
-export { room_tab_calendar as "room_tab_calendar" };
+const report_engagement_hint = /** @type {__ParaglideOptionalMessage<Report_Engagement_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_hint", () => /** @type {LocalizedString} */ (`依這場對話判斷，0 表示這場對話看不出來，不是對學生態度的評價。`), () => /** @type {LocalizedString} */ (`Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude.`), () => /** @type {LocalizedString} */ (`Se juzga solo con esta conversación. 0 significa que aquí no se vio; no es un juicio sobre la actitud del estudiante.`), () => /** @type {LocalizedString} */ (`この対話だけから判断しています。0 はここでは確認できなかったという意味であり、学生の姿勢への評価ではありません。`)));
+export { report_engagement_hint as "report_engagement_hint" };
 
-/** @typedef {{}} Room_Tab_MembersInputs */
+/** @typedef {{ level: NonNullable<unknown> }} Report_Engagement_LevelInputs */
 
 /**
 * | output |
 * | --- |
-* | "Members" |
+* | "{level}/3" |
 **/
-const room_tab_members = /** @type {__ParaglideOptionalMessage<Room_Tab_MembersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_members", () => /** @type {LocalizedString} */ (`成員`), () => /** @type {LocalizedString} */ (`Members`), () => /** @type {LocalizedString} */ (`Miembros`), () => /** @type {LocalizedString} */ (`メンバー`)));
-export { room_tab_members as "room_tab_members" };
+const report_engagement_level = /** @type {__ParaglideMessage<Report_Engagement_LevelInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_engagement_level", i => /** @type {LocalizedString} */ (`${i?.level}／3`), i => /** @type {LocalizedString} */ (`${i?.level}/3`), i => /** @type {LocalizedString} */ (`${i?.level}/3`), i => /** @type {LocalizedString} */ (`${i?.level}／3`)));
+export { report_engagement_level as "report_engagement_level" };
 
-/** @typedef {{}} Room_Tab_TopicsInputs */
+/** @typedef {{}} Report_Engagement_PseudonymInputs */
 
 /**
 * | output |
 * | --- |
-* | "Topics" |
+* | "Pseudonym" |
 **/
-const room_tab_topics = /** @type {__ParaglideOptionalMessage<Room_Tab_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_topics", () => /** @type {LocalizedString} */ (`主題`), () => /** @type {LocalizedString} */ (`Topics`), () => /** @type {LocalizedString} */ (`Temas`), () => /** @type {LocalizedString} */ (`題材`)));
-export { room_tab_topics as "room_tab_topics" };
+const report_engagement_pseudonym = /** @type {__ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_pseudonym", () => /** @type {LocalizedString} */ (`假名`), () => /** @type {LocalizedString} */ (`Pseudonym`), () => /** @type {LocalizedString} */ (`Seudónimo`), () => /** @type {LocalizedString} */ (`仮名`)));
+export { report_engagement_pseudonym as "report_engagement_pseudonym" };
 
-/** @typedef {{}} Room_TabsInputs */
+/** @typedef {{}} Report_Engagement_ShareInputs */
 
 /**
 * | output |
 * | --- |
-* | "Classroom sections" |
+* | "Also show engagement in" |
 **/
-const room_tabs = /** @type {__ParaglideOptionalMessage<Room_TabsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tabs", () => /** @type {LocalizedString} */ (`教室分頁`), () => /** @type {LocalizedString} */ (`Classroom sections`), () => /** @type {LocalizedString} */ (`Secciones del aula`), () => /** @type {LocalizedString} */ (`教室のセクション`)));
-export { room_tabs as "room_tabs" };
+const report_engagement_share = /** @type {__ParaglideOptionalMessage<Report_Engagement_ShareInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share", () => /** @type {LocalizedString} */ (`認真度也顯示在`), () => /** @type {LocalizedString} */ (`Also show engagement in`), () => /** @type {LocalizedString} */ (`Mostrar el compromiso también en`), () => /** @type {LocalizedString} */ (`関与度をこちらにも表示`)));
+export { report_engagement_share as "report_engagement_share" };
 
-/** @typedef {{}} Room_Teacher_BadgeInputs */
+/** @typedef {{}} Report_Engagement_Share_ClassInputs */
 
 /**
 * | output |
 * | --- |
-* | "Teacher" |
+* | "The group report" |
 **/
-const room_teacher_badge = /** @type {__ParaglideOptionalMessage<Room_Teacher_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_teacher_badge", () => /** @type {LocalizedString} */ (`老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
-export { room_teacher_badge as "room_teacher_badge" };
+const report_engagement_share_class = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_class", () => /** @type {LocalizedString} */ (`群體報告`), () => /** @type {LocalizedString} */ (`The group report`), () => /** @type {LocalizedString} */ (`El informe del grupo`), () => /** @type {LocalizedString} */ (`全体レポート`)));
+export { report_engagement_share_class as "report_engagement_share_class" };
 
-/** @typedef {{}} Settings_Changelog_DescInputs */
+/** @typedef {{}} Report_Engagement_Share_FailedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Review the current version and what changed across releases." |
+* | "Couldn't save. Try again." |
 **/
-const settings_changelog_desc = /** @type {__ParaglideOptionalMessage<Settings_Changelog_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_desc", () => /** @type {LocalizedString} */ (`檢視目前版本與歷次發佈的新功能、改進與修復。`), () => /** @type {LocalizedString} */ (`Review the current version and what changed across releases.`), () => /** @type {LocalizedString} */ (`Consulta la versión actual y los cambios de cada lanzamiento.`), () => /** @type {LocalizedString} */ (`現在のバージョンと各リリースの変更内容を確認できます。`)));
-export { settings_changelog_desc as "settings_changelog_desc" };
+const report_engagement_share_failed = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_failed", () => /** @type {LocalizedString} */ (`儲存失敗，請重試。`), () => /** @type {LocalizedString} */ (`Couldn't save. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存できませんでした。もう一度お試しください。`)));
+export { report_engagement_share_failed as "report_engagement_share_failed" };
 
-/** @typedef {{}} Settings_Changelog_OpenInputs */
+/** @typedef {{}} Report_Engagement_Share_StudentInputs */
 
 /**
 * | output |
 * | --- |
-* | "View release notes" |
+* | "Each student's own report" |
 **/
-const settings_changelog_open = /** @type {__ParaglideOptionalMessage<Settings_Changelog_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_open", () => /** @type {LocalizedString} */ (`檢視更新紀錄`), () => /** @type {LocalizedString} */ (`View release notes`), () => /** @type {LocalizedString} */ (`Ver notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノートを見る`)));
-export { settings_changelog_open as "settings_changelog_open" };
+const report_engagement_share_student = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_student", () => /** @type {LocalizedString} */ (`學生本人的報告`), () => /** @type {LocalizedString} */ (`Each student's own report`), () => /** @type {LocalizedString} */ (`El informe de cada estudiante`), () => /** @type {LocalizedString} */ (`学生本人のレポート`)));
+export { report_engagement_share_student as "report_engagement_share_student" };
 
-/** @typedef {{}} Settings_Changelog_TitleInputs */
+/** @typedef {{}} Report_Engagement_SubstanceInputs */
 
 /**
 * | output |
 * | --- |
-* | "Release notes" |
+* | "Substance" |
 **/
-const settings_changelog_title = /** @type {__ParaglideOptionalMessage<Settings_Changelog_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_title", () => /** @type {LocalizedString} */ (`更新紀錄`), () => /** @type {LocalizedString} */ (`Release notes`), () => /** @type {LocalizedString} */ (`Notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノート`)));
-export { settings_changelog_title as "settings_changelog_title" };
+const report_engagement_substance = /** @type {__ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_substance", () => /** @type {LocalizedString} */ (`實質發言`), () => /** @type {LocalizedString} */ (`Substance`), () => /** @type {LocalizedString} */ (`Aporte propio`), () => /** @type {LocalizedString} */ (`中身のある発言`)));
+export { report_engagement_substance as "report_engagement_substance" };
 
-/** @typedef {{}} Settings_Keys_AddInputs */
+/** @typedef {{}} Report_Engagement_UnseenInputs */
 
 /**
 * | output |
 * | --- |
-* | "Add a key or model" |
+* | "Not seen in this conversation" |
 **/
-const settings_keys_add = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add", () => /** @type {LocalizedString} */ (`新增金鑰或模型`), () => /** @type {LocalizedString} */ (`Add a key or model`), () => /** @type {LocalizedString} */ (`Añadir clave o modelo`), () => /** @type {LocalizedString} */ (`キーまたはモデルを追加`)));
-export { settings_keys_add as "settings_keys_add" };
+const report_engagement_unseen = /** @type {__ParaglideOptionalMessage<Report_Engagement_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_unseen", () => /** @type {LocalizedString} */ (`這場對話沒有出現`), () => /** @type {LocalizedString} */ (`Not seen in this conversation`), () => /** @type {LocalizedString} */ (`No apareció en esta conversación`), () => /** @type {LocalizedString} */ (`この対話では見られませんでした`)));
+export { report_engagement_unseen as "report_engagement_unseen" };
 
-/** @typedef {{}} Settings_Keys_Add_ModelInputs */
+/** @typedef {{}} Report_Engagement_UptakeInputs */
 
 /**
 * | output |
 * | --- |
-* | "Add model entry" |
+* | "Uptake" |
 **/
-const settings_keys_add_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_model", () => /** @type {LocalizedString} */ (`新增模型腳位`), () => /** @type {LocalizedString} */ (`Add model entry`), () => /** @type {LocalizedString} */ (`Añadir modelo`), () => /** @type {LocalizedString} */ (`モデルエントリーを追加`)));
-export { settings_keys_add_model as "settings_keys_add_model" };
+const report_engagement_uptake = /** @type {__ParaglideOptionalMessage<Report_Engagement_UptakeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_uptake", () => /** @type {LocalizedString} */ (`回應追問`), () => /** @type {LocalizedString} */ (`Uptake`), () => /** @type {LocalizedString} */ (`Respuesta a las preguntas`), () => /** @type {LocalizedString} */ (`問いかけへの応答`)));
+export { report_engagement_uptake as "report_engagement_uptake" };
 
-/** @typedef {{}} Settings_Keys_Add_ProviderInputs */
+/** @typedef {{}} Report_Failed_OtherInputs */
 
 /**
 * | output |
 * | --- |
-* | "+ Add a provider" |
+* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
 **/
-const settings_keys_add_provider = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_provider", () => /** @type {LocalizedString} */ (`＋ 新增 provider`), () => /** @type {LocalizedString} */ (`+ Add a provider`), () => /** @type {LocalizedString} */ (`+ Añadir proveedor`), () => /** @type {LocalizedString} */ (`+ プロバイダーを追加`)));
-export { settings_keys_add_provider as "settings_keys_add_provider" };
+const report_failed_other = /** @type {__ParaglideOptionalMessage<Report_Failed_OtherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_other", () => /** @type {LocalizedString} */ (`報告生成失敗，可能是模型回應無法解析或其他錯誤。`), () => /** @type {LocalizedString} */ (`Report generation failed — the model's response could not be parsed, or something else went wrong.`), () => /** @type {LocalizedString} */ (`La generación del informe falló — no se pudo interpretar la respuesta del modelo u ocurrió otro error.`), () => /** @type {LocalizedString} */ (`レポート生成に失敗しました。モデルの応答を解析できなかったか、その他のエラーが発生しました。`)));
+export { report_failed_other as "report_failed_other" };
 
-/** @typedef {{}} Settings_Keys_Add_TitleInputs */
+/** @typedef {{}} Report_Failed_StudentInputs */
 
 /**
 * | output |
 * | --- |
-* | "Add a provider" |
+* | "Report generation failed — ask your teacher to run it again." |
 **/
-const settings_keys_add_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_title", () => /** @type {LocalizedString} */ (`新增 provider`), () => /** @type {LocalizedString} */ (`Add a provider`), () => /** @type {LocalizedString} */ (`Añadir proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを追加`)));
-export { settings_keys_add_title as "settings_keys_add_title" };
+const report_failed_student = /** @type {__ParaglideOptionalMessage<Report_Failed_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_student", () => /** @type {LocalizedString} */ (`報告生成失敗，請通知老師重新生成。`), () => /** @type {LocalizedString} */ (`Report generation failed — ask your teacher to run it again.`), () => /** @type {LocalizedString} */ (`La generación del informe falló — pide a tu profesor que lo ejecute de nuevo.`), () => /** @type {LocalizedString} */ (`レポートの生成に失敗しました——教師に再実行を依頼してください。`)));
+export { report_failed_student as "report_failed_student" };
 
-/** @typedef {{}} Settings_Keys_AddedInputs */
+/** @typedef {{}} Report_Failed_TimeoutInputs */
 
 /**
 * | output |
 * | --- |
-* | "key saved" |
+* | "Report generation timed out — the model did not respond in time." |
 **/
-const settings_keys_added = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_added", () => /** @type {LocalizedString} */ (`已儲存金鑰`), () => /** @type {LocalizedString} */ (`key saved`), () => /** @type {LocalizedString} */ (`clave guardada`), () => /** @type {LocalizedString} */ (`キーを保存しました`)));
-export { settings_keys_added as "settings_keys_added" };
+const report_failed_timeout = /** @type {__ParaglideOptionalMessage<Report_Failed_TimeoutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_timeout", () => /** @type {LocalizedString} */ (`報告生成逾時，模型未能在時間內完成回應。`), () => /** @type {LocalizedString} */ (`Report generation timed out — the model did not respond in time.`), () => /** @type {LocalizedString} */ (`La generación del informe agotó el tiempo de espera — el modelo no respondió a tiempo.`), () => /** @type {LocalizedString} */ (`レポート生成がタイムアウトしました。モデルが時間内に応答しませんでした。`)));
+export { report_failed_timeout as "report_failed_timeout" };
 
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Added_OpenInputs */
+/** @typedef {{}} Report_GeneratingInputs */
 
 /**
 * | output |
 * | --- |
-* | "{name} is already added — open it" |
+* | "Generating the report — check back in a moment…" |
 **/
-const settings_keys_added_open = /** @type {__ParaglideMessage<Settings_Keys_Added_OpenInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_added_open", i => /** @type {LocalizedString} */ (`${i?.name} 已加過——點一下開啟`), i => /** @type {LocalizedString} */ (`${i?.name} is already added — open it`), i => /** @type {LocalizedString} */ (`${i?.name} ya está añadido — ábrelo`), i => /** @type {LocalizedString} */ (`${i?.name} は追加済みです——開く`)));
-export { settings_keys_added_open as "settings_keys_added_open" };
+const report_generating = /** @type {__ParaglideOptionalMessage<Report_GeneratingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_generating", () => /** @type {LocalizedString} */ (`報告生成中，稍候片刻……`), () => /** @type {LocalizedString} */ (`Generating the report — check back in a moment…`), () => /** @type {LocalizedString} */ (`Generando el informe — vuelve en un momento…`), () => /** @type {LocalizedString} */ (`レポートを生成中です。少々お待ちください……`)));
+export { report_generating as "report_generating" };
 
-/** @typedef {{}} Settings_Keys_BackInputs */
+/** @typedef {{}} Report_GroupInputs */
 
 /**
 * | output |
 * | --- |
-* | "Back" |
+* | "Group" |
 **/
-const settings_keys_back = /** @type {__ParaglideOptionalMessage<Settings_Keys_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_back", () => /** @type {LocalizedString} */ (`返回`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Volver`), () => /** @type {LocalizedString} */ (`戻る`)));
-export { settings_keys_back as "settings_keys_back" };
+const report_group = /** @type {__ParaglideOptionalMessage<Report_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_group", () => /** @type {LocalizedString} */ (`群體`), () => /** @type {LocalizedString} */ (`Group`), () => /** @type {LocalizedString} */ (`Grupo`), () => /** @type {LocalizedString} */ (`全体`)));
+export { report_group as "report_group" };
 
-/** @typedef {{}} Settings_Keys_CancelInputs */
+/** @typedef {{}} Report_IndividualInputs */
 
 /**
 * | output |
 * | --- |
-* | "Cancel" |
+* | "Individual" |
 **/
-const settings_keys_cancel = /** @type {__ParaglideOptionalMessage<Settings_Keys_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
-export { settings_keys_cancel as "settings_keys_cancel" };
+const report_individual = /** @type {__ParaglideOptionalMessage<Report_IndividualInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_individual", () => /** @type {LocalizedString} */ (`單人`), () => /** @type {LocalizedString} */ (`Individual`), () => /** @type {LocalizedString} */ (`Individual`), () => /** @type {LocalizedString} */ (`個人`)));
+export { report_individual as "report_individual" };
 
-/** @typedef {{}} Settings_Keys_CloseInputs */
+/** @typedef {{}} Report_No_DataInputs */
 
 /**
 * | output |
 * | --- |
-* | "Close" |
+* | "No analysis available" |
 **/
-const settings_keys_close = /** @type {__ParaglideOptionalMessage<Settings_Keys_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_close", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Close`), () => /** @type {LocalizedString} */ (`Cerrar`), () => /** @type {LocalizedString} */ (`閉じる`)));
-export { settings_keys_close as "settings_keys_close" };
+const report_no_data = /** @type {__ParaglideOptionalMessage<Report_No_DataInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_no_data", () => /** @type {LocalizedString} */ (`無分析資料`), () => /** @type {LocalizedString} */ (`No analysis available`), () => /** @type {LocalizedString} */ (`Sin análisis`), () => /** @type {LocalizedString} */ (`分析データなし`)));
+export { report_no_data as "report_no_data" };
 
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_ConcurrencyInputs */
+/** @typedef {{}} Report_Not_FinishedInputs */
 
 /**
 * | output |
 * | --- |
-* | "{n} at once" |
+* | "This discussion is still running. The report is created once it ends." |
 **/
-const settings_keys_concurrency = /** @type {__ParaglideMessage<Settings_Keys_ConcurrencyInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_concurrency", i => /** @type {LocalizedString} */ (`同時 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} at once`), i => /** @type {LocalizedString} */ (`${i?.n} a la vez`), i => /** @type {LocalizedString} */ (`同時 ${i?.n}`)));
-export { settings_keys_concurrency as "settings_keys_concurrency" };
+const report_not_finished = /** @type {__ParaglideOptionalMessage<Report_Not_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_not_finished", () => /** @type {LocalizedString} */ (`這場討論還在進行中，結束後才會產生報告。`), () => /** @type {LocalizedString} */ (`This discussion is still running. The report is created once it ends.`), () => /** @type {LocalizedString} */ (`Este debate sigue en curso. El informe se genera cuando termina.`), () => /** @type {LocalizedString} */ (`この議論はまだ進行中です。終了後にレポートが作成されます。`)));
+export { report_not_finished as "report_not_finished" };
 
-/** @typedef {{}} Settings_Keys_Concurrency_DefaultInputs */
+/** @typedef {{}} Report_OverviewInputs */
 
 /**
 * | output |
 * | --- |
-* | "Follow default" |
+* | "Class overview" |
 **/
-const settings_keys_concurrency_default = /** @type {__ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_concurrency_default", () => /** @type {LocalizedString} */ (`跟隨預設`), () => /** @type {LocalizedString} */ (`Follow default`), () => /** @type {LocalizedString} */ (`Seguir el valor por defecto`), () => /** @type {LocalizedString} */ (`デフォルトに従う`)));
-export { settings_keys_concurrency_default as "settings_keys_concurrency_default" };
+const report_overview = /** @type {__ParaglideOptionalMessage<Report_OverviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_overview", () => /** @type {LocalizedString} */ (`全班整理`), () => /** @type {LocalizedString} */ (`Class overview`), () => /** @type {LocalizedString} */ (`Resumen general`), () => /** @type {LocalizedString} */ (`クラス全体のまとめ`)));
+export { report_overview as "report_overview" };
 
-/** @typedef {{}} Settings_Keys_Concurrency_SaveInputs */
+/** @typedef {{}} Report_PartialInputs */
 
 /**
 * | output |
 * | --- |
-* | "Save concurrency limit" |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
 **/
-const settings_keys_concurrency_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_concurrency_save", () => /** @type {LocalizedString} */ (`儲存併發上限`), () => /** @type {LocalizedString} */ (`Save concurrency limit`), () => /** @type {LocalizedString} */ (`Guardar límite de concurrencia`), () => /** @type {LocalizedString} */ (`同時実行上限を保存`)));
-export { settings_keys_concurrency_save as "settings_keys_concurrency_save" };
+const report_partial = /** @type {__ParaglideOptionalMessage<Report_PartialInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_partial", () => /** @type {LocalizedString} */ (`全班報告生成失敗（可重試），以下為已完成的個別報告。`), () => /** @type {LocalizedString} */ (`The class report failed to generate (retryable); the completed individual reports follow.`), () => /** @type {LocalizedString} */ (`El informe de la clase no se pudo generar (reintentable); a continuación, los informes individuales completados.`), () => /** @type {LocalizedString} */ (`クラスレポートの生成に失敗しました（再試行可能）。完了した個人レポートを以下に表示します。`)));
+export { report_partial as "report_partial" };
 
-/** @typedef {{}} Settings_Keys_Confirm_Delete_Provider_MessageInputs */
+/** @typedef {{}} Report_Pdf_AllInputs */
 
 /**
 * | output |
 * | --- |
-* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
+* | "Download all student reports PDF" |
 **/
-const settings_keys_confirm_delete_provider_message = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_delete_provider_message", () => /** @type {LocalizedString} */ (`將刪除這把 key 與其全部模型腳位——排序與併發設定一併消失，key 需重貼。`), () => /** @type {LocalizedString} */ (`This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again.`), () => /** @type {LocalizedString} */ (`Se eliminan la clave y todas sus patas de modelo — su orden y su simultaneidad desaparecen con ellas, y la clave hay que pegarla de nuevo.`), () => /** @type {LocalizedString} */ (`このキーと、その上のすべてのモデルエントリーを削除します——順序と同時実行の設定も失われ、キーは再入力が必要です。`)));
-export { settings_keys_confirm_delete_provider_message as "settings_keys_confirm_delete_provider_message" };
+const report_pdf_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_all", () => /** @type {LocalizedString} */ (`下載全班個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download all student reports PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF de todos los informes individuales`), () => /** @type {LocalizedString} */ (`全学生レポート PDF をダウンロード`)));
+export { report_pdf_all as "report_pdf_all" };
 
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Confirm_Delete_Provider_TitleInputs */
+/** @typedef {{}} Report_Pdf_ErrorInputs */
 
 /**
 * | output |
 * | --- |
-* | "Remove {name}?" |
+* | "Could not download the PDF. Try again." |
 **/
-const settings_keys_confirm_delete_provider_title = /** @type {__ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_confirm_delete_provider_title", i => /** @type {LocalizedString} */ (`移除 ${i?.name}？`), i => /** @type {LocalizedString} */ (`Remove ${i?.name}?`), i => /** @type {LocalizedString} */ (`¿Quitar ${i?.name}?`), i => /** @type {LocalizedString} */ (`${i?.name} を削除しますか？`)));
-export { settings_keys_confirm_delete_provider_title as "settings_keys_confirm_delete_provider_title" };
+const report_pdf_error = /** @type {__ParaglideOptionalMessage<Report_Pdf_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_error", () => /** @type {LocalizedString} */ (`PDF 下載失敗，請重試。`), () => /** @type {LocalizedString} */ (`Could not download the PDF. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo descargar el PDF. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`PDF をダウンロードできませんでした。もう一度お試しください。`)));
+export { report_pdf_error as "report_pdf_error" };
 
-/** @typedef {{}} Settings_Keys_Confirm_RemoveInputs */
+/** @typedef {{}} Report_Pdf_GeneratingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Remove" |
+* | "Preparing PDF…" |
 **/
-const settings_keys_confirm_remove = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_remove", () => /** @type {LocalizedString} */ (`移除`), () => /** @type {LocalizedString} */ (`Remove`), () => /** @type {LocalizedString} */ (`Quitar`), () => /** @type {LocalizedString} */ (`削除`)));
-export { settings_keys_confirm_remove as "settings_keys_confirm_remove" };
+const report_pdf_generating = /** @type {__ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_generating", () => /** @type {LocalizedString} */ (`正在產生 PDF…`), () => /** @type {LocalizedString} */ (`Preparing PDF…`), () => /** @type {LocalizedString} */ (`Preparando PDF…`), () => /** @type {LocalizedString} */ (`PDF を準備中…`)));
+export { report_pdf_generating as "report_pdf_generating" };
 
-/** @typedef {{}} Settings_Keys_Confirm_Remove_Model_MessageInputs */
+/** @typedef {{}} Report_Pdf_GroupInputs */
 
 /**
 * | output |
 * | --- |
-* | "This model entry is removed from your chain; you can add it back later." |
+* | "Download group report PDF" |
 **/
-const settings_keys_confirm_remove_model_message = /** @type {__ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_confirm_remove_model_message", () => /** @type {LocalizedString} */ (`此模型腳位將從老師鏈中移除；之後可重新加入。`), () => /** @type {LocalizedString} */ (`This model entry is removed from your chain; you can add it back later.`), () => /** @type {LocalizedString} */ (`Esta pata de modelo se quita de tu cadena; puedes volver a añadirla más tarde.`), () => /** @type {LocalizedString} */ (`このモデルエントリーはあなたのチェーンから削除されます。後で再追加できます。`)));
-export { settings_keys_confirm_remove_model_message as "settings_keys_confirm_remove_model_message" };
+const report_pdf_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_group", () => /** @type {LocalizedString} */ (`下載全班報告 PDF`), () => /** @type {LocalizedString} */ (`Download group report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe grupal`), () => /** @type {LocalizedString} */ (`全体レポート PDF をダウンロード`)));
+export { report_pdf_group as "report_pdf_group" };
 
-/** @typedef {{ model: NonNullable<unknown> }} Settings_Keys_Confirm_Remove_Model_TitleInputs */
+/** @typedef {{ page: NonNullable<unknown>, pages: NonNullable<unknown> }} Report_Pdf_PageInputs */
 
 /**
 * | output |
 * | --- |
-* | "Remove model {model}?" |
+* | "Page {page} of {pages}" |
 **/
-const settings_keys_confirm_remove_model_title = /** @type {__ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_confirm_remove_model_title", i => /** @type {LocalizedString} */ (`移除模型 ${i?.model}？`), i => /** @type {LocalizedString} */ (`Remove model ${i?.model}?`), i => /** @type {LocalizedString} */ (`¿Quitar el modelo ${i?.model}?`), i => /** @type {LocalizedString} */ (`モデル ${i?.model} を削除しますか？`)));
-export { settings_keys_confirm_remove_model_title as "settings_keys_confirm_remove_model_title" };
+const report_pdf_page = /** @type {__ParaglideMessage<Report_Pdf_PageInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_pdf_page", i => /** @type {LocalizedString} */ (`第 ${i?.page} 頁／共 ${i?.pages} 頁`), i => /** @type {LocalizedString} */ (`Page ${i?.page} of ${i?.pages}`), i => /** @type {LocalizedString} */ (`Página ${i?.page} de ${i?.pages}`), i => /** @type {LocalizedString} */ (`${i?.pages} ページ中 ${i?.page} ページ`)));
+export { report_pdf_page as "report_pdf_page" };
 
-/** @typedef {{}} Settings_Keys_DeleteInputs */
+/** @typedef {{}} Report_Pdf_PersonInputs */
 
 /**
 * | output |
 * | --- |
-* | "Delete provider" |
+* | "Download student report PDF" |
 **/
-const settings_keys_delete = /** @type {__ParaglideOptionalMessage<Settings_Keys_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_delete", () => /** @type {LocalizedString} */ (`刪除 provider`), () => /** @type {LocalizedString} */ (`Delete provider`), () => /** @type {LocalizedString} */ (`Eliminar proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを削除`)));
-export { settings_keys_delete as "settings_keys_delete" };
+const report_pdf_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_person", () => /** @type {LocalizedString} */ (`下載個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download student report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe individual`), () => /** @type {LocalizedString} */ (`学生レポート PDF をダウンロード`)));
+export { report_pdf_person as "report_pdf_person" };
 
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Delete_BodyInputs */
+/** @typedef {{}} Report_Pdf_Title_AllInputs */
 
 /**
 * | output |
 * | --- |
-* | "“{name}” will be removed from the priority order." |
+* | "All student reports" |
 **/
-const settings_keys_delete_body = /** @type {__ParaglideMessage<Settings_Keys_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_delete_body", i => /** @type {LocalizedString} */ (`「${i?.name}」會從使用順序中移除。`), i => /** @type {LocalizedString} */ (`“${i?.name}” will be removed from the priority order.`), i => /** @type {LocalizedString} */ (`«${i?.name}» se quitará del orden de prioridad.`), i => /** @type {LocalizedString} */ (`「${i?.name}」が優先順位から削除されます。`)));
-export { settings_keys_delete_body as "settings_keys_delete_body" };
+const report_pdf_title_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_all", () => /** @type {LocalizedString} */ (`全班個人報告`), () => /** @type {LocalizedString} */ (`All student reports`), () => /** @type {LocalizedString} */ (`Informes individuales de la clase`), () => /** @type {LocalizedString} */ (`全学生レポート`)));
+export { report_pdf_title_all as "report_pdf_title_all" };
 
-/** @typedef {{}} Settings_Keys_Delete_TitleInputs */
+/** @typedef {{}} Report_Pdf_Title_GroupInputs */
 
 /**
 * | output |
 * | --- |
-* | "Delete this entry?" |
+* | "Class discussion report" |
 **/
-const settings_keys_delete_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_delete_title", () => /** @type {LocalizedString} */ (`確定要刪除這一項嗎？`), () => /** @type {LocalizedString} */ (`Delete this entry?`), () => /** @type {LocalizedString} */ (`¿Eliminar esta entrada?`), () => /** @type {LocalizedString} */ (`このエントリーを削除しますか？`)));
-export { settings_keys_delete_title as "settings_keys_delete_title" };
+const report_pdf_title_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_group", () => /** @type {LocalizedString} */ (`全班討論報告`), () => /** @type {LocalizedString} */ (`Class discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión de la clase`), () => /** @type {LocalizedString} */ (`クラス討論レポート`)));
+export { report_pdf_title_group as "report_pdf_title_group" };
 
-/** @typedef {{}} Settings_Keys_DescInputs */
+/** @typedef {{}} Report_Pdf_Title_PersonInputs */
 
 /**
 * | output |
 * | --- |
-* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
+* | "Individual discussion report" |
 **/
-const settings_keys_desc = /** @type {__ParaglideOptionalMessage<Settings_Keys_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_desc", () => /** @type {LocalizedString} */ (`這些 API keys 優先用於你的單人對話，以及你開設的教室對話與報告。每個 provider 可設定一把 key 和多個 model，拖曳可調整使用順序。`), () => /** @type {LocalizedString} */ (`Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to change the order.`), () => /** @type {LocalizedString} */ (`Tus claves de API tienen prioridad en el diálogo individual y en el diálogo y los informes de las aulas que administras. Añade una clave por proveedor con varios modelos. Arrastra para cambiar el orden.`), () => /** @type {LocalizedString} */ (`あなたの API キーは、個人対話と、あなたが開設した教室の対話・レポートで優先的に使われます。プロバイダーごとに1つのキーに複数モデルを登録できます。ドラッグで順序を変更できます。`)));
-export { settings_keys_desc as "settings_keys_desc" };
+const report_pdf_title_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_person", () => /** @type {LocalizedString} */ (`個人討論報告`), () => /** @type {LocalizedString} */ (`Individual discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión individual`), () => /** @type {LocalizedString} */ (`個人討論レポート`)));
+export { report_pdf_title_person as "report_pdf_title_person" };
 
-/** @typedef {{}} Settings_Keys_DragInputs */
+/** @typedef {{ at: NonNullable<unknown> }} Report_PositionInputs */
 
 /**
 * | output |
 * | --- |
-* | "Drag to reorder — the higher one is tried first" |
+* | "Position {at}" |
 **/
-const settings_keys_drag = /** @type {__ParaglideOptionalMessage<Settings_Keys_DragInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag", () => /** @type {LocalizedString} */ (`拖曳排序——上面的先使用`), () => /** @type {LocalizedString} */ (`Drag to reorder — the higher one is tried first`), () => /** @type {LocalizedString} */ (`Arrastra para ordenar — el de arriba se prueba primero`), () => /** @type {LocalizedString} */ (`ドラッグで並べ替え——上にあるものが先に使われます`)));
-export { settings_keys_drag as "settings_keys_drag" };
+const report_position = /** @type {__ParaglideMessage<Report_PositionInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_position", i => /** @type {LocalizedString} */ (`落點 ${i?.at}`), i => /** @type {LocalizedString} */ (`Position ${i?.at}`), i => /** @type {LocalizedString} */ (`Postura ${i?.at}`), i => /** @type {LocalizedString} */ (`位置 ${i?.at}`)));
+export { report_position as "report_position" };
 
-/** @typedef {{}} Settings_Keys_Drag_HintInputs */
+/** @typedef {{}} Report_PositionsInputs */
 
 /**
 * | output |
 * | --- |
-* | "Drag the handle to reorder" |
+* | "My positions" |
 **/
-const settings_keys_drag_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag_hint", () => /** @type {LocalizedString} */ (`拖曳左側把手可調整順序`), () => /** @type {LocalizedString} */ (`Drag the handle to reorder`), () => /** @type {LocalizedString} */ (`Arrastra el asa para reordenar`), () => /** @type {LocalizedString} */ (`ハンドルをドラッグして並べ替えます`)));
-export { settings_keys_drag_hint as "settings_keys_drag_hint" };
+const report_positions = /** @type {__ParaglideOptionalMessage<Report_PositionsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_positions", () => /** @type {LocalizedString} */ (`我的立場落點`), () => /** @type {LocalizedString} */ (`My positions`), () => /** @type {LocalizedString} */ (`Mis posturas`), () => /** @type {LocalizedString} */ (`自分の立場`)));
+export { report_positions as "report_positions" };
 
-/** @typedef {{}} Settings_Keys_Edit_ConcurrencyInputs */
+/** @typedef {{ n: NonNullable<unknown> }} Report_ProgressInputs */
 
 /**
 * | output |
 * | --- |
-* | "Edit concurrency limit" |
+* | "{n}% generated" |
 **/
-const settings_keys_edit_concurrency = /** @type {__ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_edit_concurrency", () => /** @type {LocalizedString} */ (`編輯併發上限`), () => /** @type {LocalizedString} */ (`Edit concurrency limit`), () => /** @type {LocalizedString} */ (`Editar el límite de concurrencia`), () => /** @type {LocalizedString} */ (`同時実行上限を編集`)));
-export { settings_keys_edit_concurrency as "settings_keys_edit_concurrency" };
+const report_progress = /** @type {__ParaglideMessage<Report_ProgressInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_progress", i => /** @type {LocalizedString} */ (`已生成 ${i?.n}%`), i => /** @type {LocalizedString} */ (`${i?.n}% generated`), i => /** @type {LocalizedString} */ (`${i?.n}% generado`), i => /** @type {LocalizedString} */ (`${i?.n}% 生成済み`)));
+export { report_progress as "report_progress" };
 
-/** @typedef {{}} Settings_Keys_EmptyInputs */
+/** @typedef {{}} Report_ReasonInputs */
 
 /**
 * | output |
 * | --- |
-* | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
+* | "Reason" |
 **/
-const settings_keys_empty = /** @type {__ParaglideOptionalMessage<Settings_Keys_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_empty", () => /** @type {LocalizedString} */ (`尚未新增任何 API keys，單人對話和你開設的教室會使用平台鏈。`), () => /** @type {LocalizedString} */ (`No API keys yet. Solo dialogue and classrooms you own will use the platform chain.`), () => /** @type {LocalizedString} */ (`Aún no hay claves de API. El diálogo individual y las aulas que administras usarán la cadena de la plataforma.`), () => /** @type {LocalizedString} */ (`API キーはまだありません。個人対話とあなたの教室はプラットフォームチェーンを使います。`)));
-export { settings_keys_empty as "settings_keys_empty" };
+const report_reason = /** @type {__ParaglideOptionalMessage<Report_ReasonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_reason", () => /** @type {LocalizedString} */ (`理由`), () => /** @type {LocalizedString} */ (`Reason`), () => /** @type {LocalizedString} */ (`Razón`), () => /** @type {LocalizedString} */ (`理由`)));
+export { report_reason as "report_reason" };
 
-/** @typedef {{}} Settings_Keys_FindInputs */
+/** @typedef {{}} Report_RegenerateInputs */
 
 /**
 * | output |
 * | --- |
-* | "Find a vendor…" |
+* | "Regenerate report" |
 **/
-const settings_keys_find = /** @type {__ParaglideOptionalMessage<Settings_Keys_FindInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_find", () => /** @type {LocalizedString} */ (`搜尋供應商…`), () => /** @type {LocalizedString} */ (`Find a vendor…`), () => /** @type {LocalizedString} */ (`Buscar proveedor…`), () => /** @type {LocalizedString} */ (`プロバイダーを検索…`)));
-export { settings_keys_find as "settings_keys_find" };
+const report_regenerate = /** @type {__ParaglideOptionalMessage<Report_RegenerateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_regenerate", () => /** @type {LocalizedString} */ (`重新產生報告`), () => /** @type {LocalizedString} */ (`Regenerate report`), () => /** @type {LocalizedString} */ (`Regenerar informe`), () => /** @type {LocalizedString} */ (`レポートを再生成`)));
+export { report_regenerate as "report_regenerate" };
 
-/** @typedef {{}} Settings_Keys_KeyInputs */
+/** @typedef {{}} Report_RetryInputs */
 
 /**
 * | output |
 * | --- |
-* | "API key" |
+* | "Retry" |
 **/
-const settings_keys_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key", () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`Clave API`), () => /** @type {LocalizedString} */ (`API キー`)));
-export { settings_keys_key as "settings_keys_key" };
+const report_retry = /** @type {__ParaglideOptionalMessage<Report_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { report_retry as "report_retry" };
 
-/** @typedef {{}} Settings_Keys_Key_SourceInputs */
+/** @typedef {{}} Report_SummaryInputs */
 
 /**
 * | output |
 * | --- |
-* | "Key" |
+* | "Argument summary" |
 **/
-const settings_keys_key_source = /** @type {__ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key_source", () => /** @type {LocalizedString} */ (`金鑰來源`), () => /** @type {LocalizedString} */ (`Key`), () => /** @type {LocalizedString} */ (`Clave`), () => /** @type {LocalizedString} */ (`キー`)));
-export { settings_keys_key_source as "settings_keys_key_source" };
+const report_summary = /** @type {__ParaglideOptionalMessage<Report_SummaryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_summary", () => /** @type {LocalizedString} */ (`論點總結`), () => /** @type {LocalizedString} */ (`Argument summary`), () => /** @type {LocalizedString} */ (`Resumen de argumentos`), () => /** @type {LocalizedString} */ (`論点のまとめ`)));
+export { report_summary as "report_summary" };
 
-/** @typedef {{}} Settings_Keys_Kind_PlatformInputs */
+/** @typedef {{}} Report_TensionInputs */
 
 /**
 * | output |
 * | --- |
-* | "Platform keys" |
+* | "Tension" |
 **/
-const settings_keys_kind_platform = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_platform", () => /** @type {LocalizedString} */ (`平台金鑰`), () => /** @type {LocalizedString} */ (`Platform keys`), () => /** @type {LocalizedString} */ (`Claves de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
-export { settings_keys_kind_platform as "settings_keys_kind_platform" };
+const report_tension = /** @type {__ParaglideOptionalMessage<Report_TensionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_tension", () => /** @type {LocalizedString} */ (`張力`), () => /** @type {LocalizedString} */ (`Tension`), () => /** @type {LocalizedString} */ (`Tensión`), () => /** @type {LocalizedString} */ (`緊張関係`)));
+export { report_tension as "report_tension" };
 
-/** @typedef {{}} Settings_Keys_Kind_RelayInputs */
+/** @typedef {{}} Report_TitleInputs */
 
 /**
 * | output |
 * | --- |
-* | "Relay keys" |
+* | "Class report" |
 **/
-const settings_keys_kind_relay = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay", () => /** @type {LocalizedString} */ (`中繼金鑰`), () => /** @type {LocalizedString} */ (`Relay keys`), () => /** @type {LocalizedString} */ (`Claves de retransmisión`), () => /** @type {LocalizedString} */ (`リレーキー`)));
-export { settings_keys_kind_relay as "settings_keys_kind_relay" };
+const report_title = /** @type {__ParaglideOptionalMessage<Report_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_title", () => /** @type {LocalizedString} */ (`班級報告`), () => /** @type {LocalizedString} */ (`Class report`), () => /** @type {LocalizedString} */ (`Informe de la clase`), () => /** @type {LocalizedString} */ (`クラスレポート`)));
+export { report_title as "report_title" };
 
-/** @typedef {{}} Settings_Keys_Kind_Relay_HintInputs */
+/** @typedef {{ turns: NonNullable<unknown> }} Report_Turn_RefInputs */
 
 /**
 * | output |
 * | --- |
-* | "one key, many vendors" |
+* | "Line {turns}" |
 **/
-const settings_keys_kind_relay_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay_hint", () => /** @type {LocalizedString} */ (`一把 key，多家供應商`), () => /** @type {LocalizedString} */ (`one key, many vendors`), () => /** @type {LocalizedString} */ (`una clave, muchos proveedores`), () => /** @type {LocalizedString} */ (`1つのキーで複数ベンダー`)));
-export { settings_keys_kind_relay_hint as "settings_keys_kind_relay_hint" };
+const report_turn_ref = /** @type {__ParaglideMessage<Report_Turn_RefInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_turn_ref", i => /** @type {LocalizedString} */ (`第 ${i?.turns} 行`), i => /** @type {LocalizedString} */ (`Line ${i?.turns}`), i => /** @type {LocalizedString} */ (`Línea ${i?.turns}`), i => /** @type {LocalizedString} */ (`${i?.turns} 行目`)));
+export { report_turn_ref as "report_turn_ref" };
 
-/** @typedef {{}} Settings_Keys_Kind_VendorInputs */
+/** @typedef {{}} Report_UnstatedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Vendor keys" |
+* | "Not yet stated" |
 **/
-const settings_keys_kind_vendor = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor", () => /** @type {LocalizedString} */ (`廠商金鑰`), () => /** @type {LocalizedString} */ (`Vendor keys`), () => /** @type {LocalizedString} */ (`Claves de proveedor`), () => /** @type {LocalizedString} */ (`ベンダーキー`)));
-export { settings_keys_kind_vendor as "settings_keys_kind_vendor" };
+const report_unstated = /** @type {__ParaglideOptionalMessage<Report_UnstatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_unstated", () => /** @type {LocalizedString} */ (`未表態`), () => /** @type {LocalizedString} */ (`Not yet stated`), () => /** @type {LocalizedString} */ (`Sin postura`), () => /** @type {LocalizedString} */ (`未表明`)));
+export { report_unstated as "report_unstated" };
 
-/** @typedef {{}} Settings_Keys_Kind_Vendor_HintInputs */
+/** @typedef {{}} Report_ViolationsInputs */
 
 /**
 * | output |
 * | --- |
-* | "the makers' own APIs" |
+* | "Violations" |
 **/
-const settings_keys_kind_vendor_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor_hint", () => /** @type {LocalizedString} */ (`各家模型商的 API`), () => /** @type {LocalizedString} */ (`the makers' own APIs`), () => /** @type {LocalizedString} */ (`las API de cada fabricante`), () => /** @type {LocalizedString} */ (`各ベンダー独自の API`)));
-export { settings_keys_kind_vendor_hint as "settings_keys_kind_vendor_hint" };
+const report_violations = /** @type {__ParaglideOptionalMessage<Report_ViolationsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_violations", () => /** @type {LocalizedString} */ (`違規切片`), () => /** @type {LocalizedString} */ (`Violations`), () => /** @type {LocalizedString} */ (`Infracciones`), () => /** @type {LocalizedString} */ (`違反の切り取り`)));
+export { report_violations as "report_violations" };
 
-/** @typedef {{}} Settings_Keys_Limit_InvalidInputs */
+/** @typedef {{}} Reset_DoneInputs */
 
 /**
 * | output |
 * | --- |
-* | "Enter a whole number from 1 to 100, or leave it empty" |
+* | "Your password has been updated. Sign in with the new password." |
 **/
-const settings_keys_limit_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_limit_invalid", () => /** @type {LocalizedString} */ (`需為 1–100 的整數，或留空`), () => /** @type {LocalizedString} */ (`Enter a whole number from 1 to 100, or leave it empty`), () => /** @type {LocalizedString} */ (`Un número entero del 1 al 100, o déjalo vacío`), () => /** @type {LocalizedString} */ (`1〜100 の整数を入力するか、空欄にしてください`)));
-export { settings_keys_limit_invalid as "settings_keys_limit_invalid" };
+const reset_done = /** @type {__ParaglideOptionalMessage<Reset_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_done", () => /** @type {LocalizedString} */ (`密碼已更新，請用新密碼登入。`), () => /** @type {LocalizedString} */ (`Your password has been updated. Sign in with the new password.`), () => /** @type {LocalizedString} */ (`Tu contraseña se actualizó. Inicia sesión con la nueva.`), () => /** @type {LocalizedString} */ (`パスワードを更新しました。新しいパスワードでサインインしてください。`)));
+export { reset_done as "reset_done" };
 
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_ModelsInputs */
+/** @typedef {{}} Reset_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "{n} models" |
+* | "This reset link is invalid or has expired." |
 **/
-const settings_keys_models = /** @type {__ParaglideMessage<Settings_Keys_ModelsInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_models", i => /** @type {LocalizedString} */ (`${i?.n} 個模型`), i => /** @type {LocalizedString} */ (`${i?.n} models`), i => /** @type {LocalizedString} */ (`${i?.n} modelos`), i => /** @type {LocalizedString} */ (`${i?.n} モデル`)));
-export { settings_keys_models as "settings_keys_models" };
+const reset_invalid = /** @type {__ParaglideOptionalMessage<Reset_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_invalid", () => /** @type {LocalizedString} */ (`這個重設連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This reset link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この再設定リンクは無効か、有効期限が切れています。`)));
+export { reset_invalid as "reset_invalid" };
 
-/** @typedef {{ cost: NonNullable<unknown>, tokens: NonNullable<unknown> }} Settings_Keys_Month_UsageInputs */
+/** @typedef {{}} Reset_New_PasswordInputs */
 
 /**
 * | output |
 * | --- |
-* | "~{cost} USD this month ({tokens} tokens)" |
+* | "New password" |
 **/
-const settings_keys_month_usage = /** @type {__ParaglideMessage<Settings_Keys_Month_UsageInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_month_usage", i => /** @type {LocalizedString} */ (`本月約 ${i?.cost} USD（${i?.tokens} tokens）`), i => /** @type {LocalizedString} */ (`~${i?.cost} USD this month (${i?.tokens} tokens)`), i => /** @type {LocalizedString} */ (`~${i?.cost} USD este mes (${i?.tokens} tokens)`), i => /** @type {LocalizedString} */ (`今月約 ${i?.cost} USD（${i?.tokens} トークン）`)));
-export { settings_keys_month_usage as "settings_keys_month_usage" };
+const reset_new_password = /** @type {__ParaglideOptionalMessage<Reset_New_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_new_password", () => /** @type {LocalizedString} */ (`新密碼`), () => /** @type {LocalizedString} */ (`New password`), () => /** @type {LocalizedString} */ (`Nueva contraseña`), () => /** @type {LocalizedString} */ (`新しいパスワード`)));
+export { reset_new_password as "reset_new_password" };

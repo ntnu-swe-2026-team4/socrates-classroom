@@ -45,11 +45,16 @@ function localeOfTag(tag: string): Locale | undefined {
   return locales.find((locale) => locale.toLowerCase() === tag.toLowerCase());
 }
 
+function clearLegacyLocale(): void {
+  try {
+    localStorage.removeItem("locale");
+  } catch {}
+}
+
 function legacyStoredLocale(): Locale | undefined {
   try {
     const saved = localStorage.getItem("locale");
     if (!saved) return undefined;
-    localStorage.removeItem("locale");
     return localeOfTag(saved === "zh" ? "zh-TW" : saved);
   } catch {
     return undefined;
@@ -72,10 +77,14 @@ const listeners = new Set<() => void>();
 function readInitial(): Locale {
   if (typeof document === "undefined") return "zh-TW";
   const fromCookie = extractLocaleFromCookie();
-  if (fromCookie !== undefined) return fromCookie;
+  if (fromCookie !== undefined) {
+    clearLegacyLocale();
+    return fromCookie;
+  }
   const fromLegacy = legacyStoredLocale();
   if (fromLegacy !== undefined) {
     paraglideSetLocale(fromLegacy, { reload: false });
+    if (extractLocaleFromCookie() === fromLegacy) clearLegacyLocale();
     return fromLegacy;
   }
   return navigatorLocale() ?? "zh-TW";
@@ -86,6 +95,7 @@ syncDocument(current);
 
 export function setLocale(locale: Locale) {
   paraglideSetLocale(locale, { reload: false });
+  if (extractLocaleFromCookie() === locale) clearLegacyLocale();
   current = locale;
   syncDocument(locale);
   for (const notify of listeners) notify();

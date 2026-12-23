@@ -1,24 +1,31 @@
 import type { Message, ToolCall } from "@earendil-works/pi-ai";
 import type { Lang } from "@socrates/contract";
 import CHALLENGING_EN from "../../prompts/socrates-modes/challenging.en.md?raw";
+import CHALLENGING_JA from "../../prompts/socrates-modes/challenging.ja.md?raw";
 import CHALLENGING_ES from "../../prompts/socrates-modes/challenging.es.md?raw";
 import CHALLENGING from "../../prompts/socrates-modes/challenging.md?raw";
 import CONFIRMING_EN from "../../prompts/socrates-modes/confirming.en.md?raw";
+import CONFIRMING_JA from "../../prompts/socrates-modes/confirming.ja.md?raw";
 import CONFIRMING_ES from "../../prompts/socrates-modes/confirming.es.md?raw";
 import CONFIRMING from "../../prompts/socrates-modes/confirming.md?raw";
 import LOOKUP_EN from "../../prompts/socrates-modes/lookup.en.md?raw";
+import LOOKUP_JA from "../../prompts/socrates-modes/lookup.ja.md?raw";
 import LOOKUP_ES from "../../prompts/socrates-modes/lookup.es.md?raw";
 import LOOKUP from "../../prompts/socrates-modes/lookup.md?raw";
 import PROBING_EN from "../../prompts/socrates-modes/probing.en.md?raw";
+import PROBING_JA from "../../prompts/socrates-modes/probing.ja.md?raw";
 import PROBING_ES from "../../prompts/socrates-modes/probing.es.md?raw";
 import PROBING from "../../prompts/socrates-modes/probing.md?raw";
 import ROOT_EN from "../../prompts/socrates-modes/root.en.md?raw";
+import ROOT_JA from "../../prompts/socrates-modes/root.ja.md?raw";
 import ROOT_ES from "../../prompts/socrates-modes/root.es.md?raw";
 import ROOT from "../../prompts/socrates-modes/root.md?raw";
 import SUMMARIZING_EN from "../../prompts/socrates-modes/summarizing.en.md?raw";
+import SUMMARIZING_JA from "../../prompts/socrates-modes/summarizing.ja.md?raw";
 import SUMMARIZING_ES from "../../prompts/socrates-modes/summarizing.es.md?raw";
 import SUMMARIZING from "../../prompts/socrates-modes/summarizing.md?raw";
 import THINKING_EN from "../../prompts/socrates-modes/thinking.en.md?raw";
+import THINKING_JA from "../../prompts/socrates-modes/thinking.ja.md?raw";
 import THINKING_ES from "../../prompts/socrates-modes/thinking.es.md?raw";
 import THINKING from "../../prompts/socrates-modes/thinking.md?raw";
 
@@ -31,7 +38,7 @@ export const MODE_ROOTS: Record<Lang, string> = {
   zh: ROOT.trim(),
   en: ROOT_EN.trim(),
   es: ROOT_ES.trim(),
-  ja: ROOT_EN.trim(),
+  ja: ROOT_JA.trim(),
 };
 
 export const MODE_TITLES: Record<SocraticMode, Record<Lang, string>> = {
@@ -88,22 +95,22 @@ export const MODE_DESCRIPTIONS: Record<SocraticMode, Record<Lang, string>> = {
 };
 
 export const MODE_SKILLS: Record<SocraticMode, Record<Lang, string>> = {
-  probing: { zh: PROBING.trim(), en: PROBING_EN.trim(), es: PROBING_ES.trim(), ja: PROBING_EN.trim() },
+  probing: { zh: PROBING.trim(), en: PROBING_EN.trim(), es: PROBING_ES.trim(), ja: PROBING_JA.trim() },
   challenging: {
     zh: CHALLENGING.trim(),
     en: CHALLENGING_EN.trim(),
     es: CHALLENGING_ES.trim(),
-    ja: CHALLENGING_EN.trim(),
+    ja: CHALLENGING_JA.trim(),
   },
-  confirming: { zh: CONFIRMING.trim(), en: CONFIRMING_EN.trim(), es: CONFIRMING_ES.trim(), ja: CONFIRMING_EN.trim() },
-  thinking: { zh: THINKING.trim(), en: THINKING_EN.trim(), es: THINKING_ES.trim(), ja: THINKING_EN.trim() },
+  confirming: { zh: CONFIRMING.trim(), en: CONFIRMING_EN.trim(), es: CONFIRMING_ES.trim(), ja: CONFIRMING_JA.trim() },
+  thinking: { zh: THINKING.trim(), en: THINKING_EN.trim(), es: THINKING_ES.trim(), ja: THINKING_JA.trim() },
   summarizing: {
     zh: SUMMARIZING.trim(),
     en: SUMMARIZING_EN.trim(),
     es: SUMMARIZING_ES.trim(),
-    ja: SUMMARIZING_EN.trim(),
+    ja: SUMMARIZING_JA.trim(),
   },
-  lookup: { zh: LOOKUP.trim(), en: LOOKUP_EN.trim(), es: LOOKUP_ES.trim(), ja: LOOKUP_EN.trim() },
+  lookup: { zh: LOOKUP.trim(), en: LOOKUP_EN.trim(), es: LOOKUP_ES.trim(), ja: LOOKUP_JA.trim() },
 };
 
 export const SOCRATES_MODE_NAMES: Record<Lang, string> = { zh: "模式", en: "Modes", es: "Modos", ja: "モード" };

@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "concurrency {concurrency} · priority {priority}" |
+*
+*/
+export const admin_providers_chain_member: __ParaglideMessage<Admin_Providers_Chain_MemberInputs>;
+/**
+* | output |
+* | --- |
+* | "YAML platform chain (read-only)" |
+*
+*/
+export const admin_providers_chain_title: __ParaglideOptionalMessage<Admin_Providers_Chain_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This provider already has an admin key." |
+*
+*/
+export const admin_providers_conflict: __ParaglideOptionalMessage<Admin_Providers_ConflictInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete" |
+*
+*/
+export const admin_providers_delete: __ParaglideOptionalMessage<Admin_Providers_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Its members leave the chain immediately; usage records are kept." |
+*
+*/
+export const admin_providers_delete_body: __ParaglideOptionalMessage<Admin_Providers_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete the {provider} admin key?" |
+*
+*/
+export const admin_providers_delete_title: __ParaglideMessage<Admin_Providers_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Key (stored encrypted; only the last four show afterwards)" |
+*
+*/
+export const admin_providers_key: __ParaglideOptionalMessage<Admin_Providers_KeyInputs>;
+/**
+* | output |
+* | --- |
+* | "This month {cost} / {tokens} tokens" |
+*
+*/
+export const admin_providers_month_usage: __ParaglideMessage<Admin_Providers_Month_UsageInputs>;
+/**
+* | output |
+* | --- |
+* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
+*
+*/
+export const admin_providers_pool_desc: __ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "No admin keys yet." |
+*
+*/
+export const admin_providers_pool_empty: __ParaglideOptionalMessage<Admin_Providers_Pool_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform pool admin keys" |
+*
+*/
+export const admin_providers_pool_title: __ParaglideOptionalMessage<Admin_Providers_Pool_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Quota {n} USD" |
+*
+*/
+export const admin_providers_quota: __ParaglideMessage<Admin_Providers_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly quota USD (optional)" |
+*
+*/
+export const admin_providers_quota_optional: __ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>;
+/**
+* | output |
+* | --- |
 * | "Every account's own keys: usage, quota watermark, and managed suspension (a suspended member leaves that teacher's chain; the teacher still sees the setting)." |
 *
 */
@@ -244,98 +335,20 @@ export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs
 *
 */
 export const admin_topic_create: __ParaglideOptionalMessage<Admin_Topic_CreateInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete" |
-*
-*/
-export const admin_topic_delete: __ParaglideOptionalMessage<Admin_Topic_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete topic" |
-*
-*/
-export const admin_topic_delete_confirm: __ParaglideOptionalMessage<Admin_Topic_Delete_ConfirmInputs>;
-/**
-* | output |
-* | --- |
-* | "This removes the topic from the topic pool. Existing activities and reports remain available." |
-*
-*/
-export const admin_topic_delete_detail: __ParaglideOptionalMessage<Admin_Topic_Delete_DetailInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete {title}" |
-*
-*/
-export const admin_topic_delete_label: __ParaglideMessage<Admin_Topic_Delete_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete {title}?" |
-*
-*/
-export const admin_topic_delete_title: __ParaglideMessage<Admin_Topic_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Deleting topic" |
-*
-*/
-export const admin_topic_deleting: __ParaglideOptionalMessage<Admin_Topic_DeletingInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit system topic" |
-*
-*/
-export const admin_topic_edit: __ParaglideOptionalMessage<Admin_Topic_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit" |
-*
-*/
-export const admin_topic_edit_action: __ParaglideOptionalMessage<Admin_Topic_Edit_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit {title}" |
-*
-*/
-export const admin_topic_edit_label: __ParaglideMessage<Admin_Topic_Edit_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "There are no system topics yet." |
-*
-*/
-export const admin_topic_empty: __ParaglideOptionalMessage<Admin_Topic_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Prompt {number}" |
-*
-*/
-export const admin_topic_prompt: __ParaglideMessage<Admin_Topic_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Discussion prompts" |
-*
-*/
-export const admin_topic_prompts: __ParaglideOptionalMessage<Admin_Topic_PromptsInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove prompt {number}" |
-*
-*/
-export const admin_topic_remove_prompt: __ParaglideMessage<Admin_Topic_Remove_PromptInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
+export type Admin_Providers_Chain_TitleInputs = {};
+export type Admin_Providers_ConflictInputs = {};
+export type Admin_Providers_DeleteInputs = {};
+export type Admin_Providers_Delete_BodyInputs = {};
+export type Admin_Providers_Delete_TitleInputs = { provider: NonNullable<unknown> };
+export type Admin_Providers_KeyInputs = {};
+export type Admin_Providers_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
+export type Admin_Providers_Pool_DescInputs = {};
+export type Admin_Providers_Pool_EmptyInputs = {};
+export type Admin_Providers_Pool_TitleInputs = {};
+export type Admin_Providers_QuotaInputs = { n: NonNullable<unknown> };
+export type Admin_Providers_Quota_OptionalInputs = {};
 export type Admin_Providers_Teacher_DescInputs = {};
 export type Admin_Providers_Teacher_DisableInputs = {};
 export type Admin_Providers_Teacher_Disable_BodyInputs = {};
@@ -371,16 +384,3 @@ export type Admin_Topic_Add_PromptInputs = {};
 export type Admin_Topic_Auto_LanguageInputs = {};
 export type Admin_Topic_AxesInputs = {};
 export type Admin_Topic_CreateInputs = {};
-export type Admin_Topic_DeleteInputs = {};
-export type Admin_Topic_Delete_ConfirmInputs = {};
-export type Admin_Topic_Delete_DetailInputs = {};
-export type Admin_Topic_Delete_LabelInputs = { title: NonNullable<unknown> };
-export type Admin_Topic_Delete_TitleInputs = { title: NonNullable<unknown> };
-export type Admin_Topic_DeletingInputs = {};
-export type Admin_Topic_EditInputs = {};
-export type Admin_Topic_Edit_ActionInputs = {};
-export type Admin_Topic_Edit_LabelInputs = { title: NonNullable<unknown> };
-export type Admin_Topic_EmptyInputs = {};
-export type Admin_Topic_PromptInputs = { number: NonNullable<unknown> };
-export type Admin_Topic_PromptsInputs = {};
-export type Admin_Topic_Remove_PromptInputs = { number: NonNullable<unknown> };

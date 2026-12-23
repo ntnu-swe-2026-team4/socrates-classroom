@@ -128,7 +128,98 @@ export const admin_badge_disabled: __ParaglideOptionalMessage<Admin_Badge_Disabl
 /**
 * | output |
 * | --- |
-* | "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself." |
+* | "This email is already in use" |
+*
+*/
+export const admin_bulk_conflict: __ParaglideOptionalMessage<Admin_Bulk_ConflictInputs>;
+/**
+* | output |
+* | --- |
+* | "Paste CSV, one account per line: name,email (optional third column for a custom password, 15–128 characters). Omitted passwords are generated as temporary pa..." |
+*
+*/
+export const admin_bulk_desc: __ParaglideOptionalMessage<Admin_Bulk_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "{created} created, {failed} failed." |
+*
+*/
+export const admin_bulk_done: __ParaglideMessage<Admin_Bulk_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "No rows to create." |
+*
+*/
+export const admin_bulk_empty: __ParaglideOptionalMessage<Admin_Bulk_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not create this account" |
+*
+*/
+export const admin_bulk_error: __ParaglideOptionalMessage<Admin_Bulk_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Line {line}" |
+*
+*/
+export const admin_bulk_failed_line: __ParaglideMessage<Admin_Bulk_Failed_LineInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to create:" |
+*
+*/
+export const admin_bulk_failed_rows: __ParaglideOptionalMessage<Admin_Bulk_Failed_RowsInputs>;
+/**
+* | output |
+* | --- |
+* | "Invalid line(s): {lines}." |
+*
+*/
+export const admin_bulk_invalid: __ParaglideMessage<Admin_Bulk_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Create {count} accounts" |
+*
+*/
+export const admin_bulk_submit: __ParaglideMessage<Admin_Bulk_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Temporary password" |
+*
+*/
+export const admin_bulk_temp_password: __ParaglideOptionalMessage<Admin_Bulk_Temp_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Temporary password:" |
+*
+*/
+export const admin_bulk_temp_password_colon: __ParaglideOptionalMessage<Admin_Bulk_Temp_Password_ColonInputs>;
+/**
+* | output |
+* | --- |
+* | "Bulk create accounts" |
+*
+*/
+export const admin_bulk_title: __ParaglideOptionalMessage<Admin_Bulk_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Up to {max} rows at a time." |
+*
+*/
+export const admin_bulk_too_many: __ParaglideMessage<Admin_Bulk_Too_ManyInputs>;
+/**
+* | output |
+* | --- |
+* | "Create a sign-in account for someone. The initial password needs 15–128 characters; pass it on yourself." |
 *
 */
 export const admin_create_desc: __ParaglideOptionalMessage<Admin_Create_DescInputs>;
@@ -244,97 +335,6 @@ export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_Add
 *
 */
 export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "concurrency {concurrency} · priority {priority}" |
-*
-*/
-export const admin_providers_chain_member: __ParaglideMessage<Admin_Providers_Chain_MemberInputs>;
-/**
-* | output |
-* | --- |
-* | "YAML platform chain (read-only)" |
-*
-*/
-export const admin_providers_chain_title: __ParaglideOptionalMessage<Admin_Providers_Chain_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This provider already has an admin key." |
-*
-*/
-export const admin_providers_conflict: __ParaglideOptionalMessage<Admin_Providers_ConflictInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete" |
-*
-*/
-export const admin_providers_delete: __ParaglideOptionalMessage<Admin_Providers_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Its members leave the chain immediately; usage records are kept." |
-*
-*/
-export const admin_providers_delete_body: __ParaglideOptionalMessage<Admin_Providers_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete the {provider} admin key?" |
-*
-*/
-export const admin_providers_delete_title: __ParaglideMessage<Admin_Providers_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Key (stored encrypted; only the last four show afterwards)" |
-*
-*/
-export const admin_providers_key: __ParaglideOptionalMessage<Admin_Providers_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "This month {cost} / {tokens} tokens" |
-*
-*/
-export const admin_providers_month_usage: __ParaglideMessage<Admin_Providers_Month_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
-*
-*/
-export const admin_providers_pool_desc: __ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "No admin keys yet." |
-*
-*/
-export const admin_providers_pool_empty: __ParaglideOptionalMessage<Admin_Providers_Pool_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform pool admin keys" |
-*
-*/
-export const admin_providers_pool_title: __ParaglideOptionalMessage<Admin_Providers_Pool_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Quota {n} USD" |
-*
-*/
-export const admin_providers_quota: __ParaglideMessage<Admin_Providers_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Monthly quota USD (optional)" |
-*
-*/
-export const admin_providers_quota_optional: __ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Account_LogoutInputs = {};
 export type Account_Name_HintInputs = {};
@@ -354,6 +354,19 @@ export type Admin_Audit_TargetInputs = {};
 export type Admin_Audit_UntilInputs = {};
 export type Admin_Badge_AdminInputs = {};
 export type Admin_Badge_DisabledInputs = {};
+export type Admin_Bulk_ConflictInputs = {};
+export type Admin_Bulk_DescInputs = {};
+export type Admin_Bulk_DoneInputs = { created: NonNullable<unknown>, failed: NonNullable<unknown> };
+export type Admin_Bulk_EmptyInputs = {};
+export type Admin_Bulk_ErrorInputs = {};
+export type Admin_Bulk_Failed_LineInputs = { line: NonNullable<unknown> };
+export type Admin_Bulk_Failed_RowsInputs = {};
+export type Admin_Bulk_InvalidInputs = { lines: NonNullable<unknown> };
+export type Admin_Bulk_SubmitInputs = { count: NonNullable<unknown> };
+export type Admin_Bulk_Temp_PasswordInputs = {};
+export type Admin_Bulk_Temp_Password_ColonInputs = {};
+export type Admin_Bulk_TitleInputs = {};
+export type Admin_Bulk_Too_ManyInputs = { max: NonNullable<unknown> };
 export type Admin_Create_DescInputs = {};
 export type Admin_Create_DoneInputs = { name: NonNullable<unknown> };
 export type Admin_Create_EmailInputs = {};
@@ -371,16 +384,3 @@ export type Admin_EyebrowInputs = {};
 export type Admin_List_TitleInputs = {};
 export type Admin_Providers_AddInputs = {};
 export type Admin_Providers_Chain_DescInputs = {};
-export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
-export type Admin_Providers_Chain_TitleInputs = {};
-export type Admin_Providers_ConflictInputs = {};
-export type Admin_Providers_DeleteInputs = {};
-export type Admin_Providers_Delete_BodyInputs = {};
-export type Admin_Providers_Delete_TitleInputs = { provider: NonNullable<unknown> };
-export type Admin_Providers_KeyInputs = {};
-export type Admin_Providers_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
-export type Admin_Providers_Pool_DescInputs = {};
-export type Admin_Providers_Pool_EmptyInputs = {};
-export type Admin_Providers_Pool_TitleInputs = {};
-export type Admin_Providers_QuotaInputs = { n: NonNullable<unknown> };
-export type Admin_Providers_Quota_OptionalInputs = {};

@@ -1,10 +1,9 @@
-import type { Lang } from "@socrates/contract";
 import { one, type Db } from "./d1";
 
 export interface UserProfileRow {
   name: string;
   email: string | null;
-  lang: Lang;
+  lang: unknown;
   avatar: string | null;
 }
 
@@ -55,8 +54,8 @@ export interface TopicRow {
   summary: string | null;
   prompts: string;
   axes: string;
-  source_lang: Lang | null;
-  axes_source_lang: Lang | null;
+  source_lang: unknown;
+  axes_source_lang: unknown;
   deleted_at: string | null;
 }
 

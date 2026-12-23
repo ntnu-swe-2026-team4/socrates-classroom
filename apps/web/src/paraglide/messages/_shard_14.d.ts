@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Each student's own report" |
+* | "Learning" |
 *
 */
-export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
+export const nav_learning: __ParaglideOptionalMessage<Nav_LearningInputs>;
 /**
 * | output |
 * | --- |
-* | "Substance" |
+* | "Live dashboard" |
 *
 */
-export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
+export const nav_live: __ParaglideOptionalMessage<Nav_LiveInputs>;
 /**
 * | output |
 * | --- |
-* | "Not seen in this conversation" |
+* | "Manage site" |
 *
 */
-export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
+export const nav_manage_site: __ParaglideOptionalMessage<Nav_Manage_SiteInputs>;
 /**
 * | output |
 * | --- |
-* | "Uptake" |
+* | "New class" |
 *
 */
-export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
+export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
 /**
 * | output |
 * | --- |
-* | "Report generation failed — ask your teacher to run it again." |
+* | "Once sent, every account sees it under the bell." |
 *
 */
-export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
+export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "Report generation failed — finish the activity again to retry." |
+* | "Notifications" |
 *
 */
-export const report_failed_teacher: __ParaglideOptionalMessage<Report_Failed_TeacherInputs>;
+export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
 /**
 * | output |
 * | --- |
-* | "Generating the report — check back in a moment…" |
+* | "Notifications, {n} unread" |
 *
 */
-export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
+export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
 /**
 * | output |
 * | --- |
-* | "Group" |
+* | "Announcements" |
 *
 */
-export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
+export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
 /**
 * | output |
 * | --- |
-* | "Individual" |
+* | "Close notifications" |
 *
 */
-export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
+export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
 /**
 * | output |
 * | --- |
-* | "No analysis available" |
+* | "No notices yet." |
 *
 */
-export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
+export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "This discussion is still running. The report is created once it ends." |
+* | "Message (optional)" |
 *
 */
-export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
+export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Class overview" |
+* | "Title" |
 *
 */
-export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
+export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "The class report failed to generate (retryable); the completed individual reports follow." |
+* | "Send notice" |
 *
 */
-export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
+export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
 /**
 * | output |
 * | --- |
-* | "Download all student reports PDF" |
+* | "System notices" |
 *
 */
-export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
+export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Could not download the PDF. Try again." |
+* | "Collapse panel" |
 *
 */
-export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
+export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
 /**
 * | output |
 * | --- |
-* | "Preparing PDF…" |
+* | "Expand panel" |
 *
 */
-export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
+export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
 /**
 * | output |
 * | --- |
-* | "Download group report PDF" |
+* | "Password updated." |
 *
 */
-export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
+export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
 /**
 * | output |
 * | --- |
-* | "Page {page} of {pages}" |
+* | "Old password" |
 *
 */
-export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
+export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
 /**
 * | output |
 * | --- |
-* | "Download student report PDF" |
+* | "Changing the password signs out every other device; this one stays signed in." |
 *
 */
-export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
+export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "All student reports" |
+* | "The current password is not correct." |
 *
 */
-export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
+export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
 /**
 * | output |
 * | --- |
-* | "Class discussion report" |
+* | "This password has appeared in large data breaches. Choose another one." |
 *
 */
-export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
+export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
 /**
 * | output |
 * | --- |
-* | "Individual discussion report" |
+* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
 *
 */
-export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
+export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
 /**
 * | output |
 * | --- |
-* | "Position {at}" |
+* | "Hide" |
 *
 */
-export const report_position: __ParaglideMessage<Report_PositionInputs>;
+export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
 /**
 * | output |
 * | --- |
-* | "My positions" |
+* | "Password must be {min}–{max} characters" |
 *
 */
-export const report_positions: __ParaglideOptionalMessage<Report_PositionsInputs>;
-/**
-* | output |
-* | --- |
-* | "Reason" |
-*
-*/
-export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
-/**
-* | output |
-* | --- |
-* | "Back to the session — finish again to retry" |
-*
-*/
-export const report_refinish: __ParaglideOptionalMessage<Report_RefinishInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Argument summary" |
-*
-*/
-export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
-/**
-* | output |
-* | --- |
-* | "Tension" |
-*
-*/
-export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
-/**
-* | output |
-* | --- |
-* | "Class report" |
-*
-*/
-export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Line {turns}" |
-*
-*/
-export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
-/**
-* | output |
-* | --- |
-* | "Not yet stated" |
-*
-*/
-export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
-/**
-* | output |
-* | --- |
-* | "Violations" |
-*
-*/
-export const report_violations: __ParaglideOptionalMessage<Report_ViolationsInputs>;
-/**
-* | output |
-* | --- |
-* | "Your password has been updated. Sign in with the new password." |
-*
-*/
-export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This reset link is invalid or has expired." |
-*
-*/
-export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
+export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
 /**
 * | output |
 * | --- |
 * | "New password" |
 *
 */
-export const reset_new_password: __ParaglideOptionalMessage<Reset_New_PasswordInputs>;
+export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
 /**
 * | output |
 * | --- |
-* | "Request a new link" |
+* | "Show" |
 *
 */
-export const reset_request_again: __ParaglideOptionalMessage<Reset_Request_AgainInputs>;
+export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
 /**
 * | output |
 * | --- |
-* | "Set new password" |
+* | "Password" |
 *
 */
-export const reset_submit: __ParaglideOptionalMessage<Reset_SubmitInputs>;
+export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Reset your password" |
+* | "Administrators: when needed for operation, security and abuse prevention." |
 *
 */
-export const reset_title: __ParaglideOptionalMessage<Reset_TitleInputs>;
+export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
 /**
 * | output |
 * | --- |
-* | "Admin" |
+* | "Who can see your data:" |
 *
 */
-export const role_admin: __ParaglideOptionalMessage<Role_AdminInputs>;
+export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
 /**
 * | output |
 * | --- |
-* | "No other activities yet." |
+* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
 *
 */
-export const room_activity_empty: __ParaglideOptionalMessage<Room_Activity_EmptyInputs>;
+export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
 /**
 * | output |
 * | --- |
-* | "Activity history" |
+* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
 *
 */
-export const room_activity_history: __ParaglideOptionalMessage<Room_Activity_HistoryInputs>;
+export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
 /**
 * | output |
 * | --- |
-* | "Test" |
+* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
 *
 */
-export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestInputs>;
+export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this announcement?" |
+* | "Updates to this policy" |
 *
 */
-export const room_announce_delete_title: __ParaglideOptionalMessage<Room_Announce_Delete_TitleInputs>;
+export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "No announcements yet." |
+* | "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload." |
 *
 */
-export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_EmptyInputs>;
+export const privacy_collect_account: __ParaglideOptionalMessage<Privacy_Collect_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Share an announcement with the class…" |
+* | "Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about ..." |
 *
 */
-export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
+export const privacy_collect_cookies: __ParaglideOptionalMessage<Privacy_Collect_CookiesInputs>;
 /**
 * | output |
 * | --- |
-* | "Post" |
+* | "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated fr..." |
 *
 */
-export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
+export const privacy_collect_dialogue: __ParaglideOptionalMessage<Privacy_Collect_DialogueInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this reply?" |
+* | "Depending on how you use the service, we may process the following categories of personal data:" |
 *
 */
-export const room_board_delete_reply_title: __ParaglideOptionalMessage<Room_Board_Delete_Reply_TitleInputs>;
+export const privacy_collect_intro: __ParaglideOptionalMessage<Privacy_Collect_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention." |
+*
+*/
+export const privacy_collect_ip: __ParaglideOptionalMessage<Privacy_Collect_IpInputs>;
+/**
+* | output |
+* | --- |
+* | "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and ..." |
+*
+*/
+export const privacy_collect_sso: __ParaglideOptionalMessage<Privacy_Collect_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "What data we collect" |
+*
+*/
+export const privacy_collect_title: __ParaglideOptionalMessage<Privacy_Collect_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags." |
+*
+*/
+export const privacy_collect_usage: __ParaglideOptionalMessage<Privacy_Collect_UsageInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for spee..." |
+*
+*/
+export const privacy_collect_voice: __ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
+*
+*/
+export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
+*
+*/
+export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
+*
+*/
+export const privacy_delete_sso: __ParaglideOptionalMessage<Privacy_Delete_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "How to request deletion" |
+*
+*/
+export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
+*
+*/
+export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
+*
+*/
+export const privacy_minors_body: __ParaglideOptionalMessage<Privacy_Minors_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Report_Engagement_Share_StudentInputs = {};
-export type Report_Engagement_SubstanceInputs = {};
-export type Report_Engagement_UnseenInputs = {};
-export type Report_Engagement_UptakeInputs = {};
-export type Report_Failed_StudentInputs = {};
-export type Report_Failed_TeacherInputs = {};
-export type Report_GeneratingInputs = {};
-export type Report_GroupInputs = {};
-export type Report_IndividualInputs = {};
-export type Report_No_DataInputs = {};
-export type Report_Not_FinishedInputs = {};
-export type Report_OverviewInputs = {};
-export type Report_PartialInputs = {};
-export type Report_Pdf_AllInputs = {};
-export type Report_Pdf_ErrorInputs = {};
-export type Report_Pdf_GeneratingInputs = {};
-export type Report_Pdf_GroupInputs = {};
-export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
-export type Report_Pdf_PersonInputs = {};
-export type Report_Pdf_Title_AllInputs = {};
-export type Report_Pdf_Title_GroupInputs = {};
-export type Report_Pdf_Title_PersonInputs = {};
-export type Report_PositionInputs = { at: NonNullable<unknown> };
-export type Report_PositionsInputs = {};
-export type Report_ReasonInputs = {};
-export type Report_RefinishInputs = {};
-export type Report_RetryInputs = {};
-export type Report_SummaryInputs = {};
-export type Report_TensionInputs = {};
-export type Report_TitleInputs = {};
-export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
-export type Report_UnstatedInputs = {};
-export type Report_ViolationsInputs = {};
-export type Reset_DoneInputs = {};
-export type Reset_InvalidInputs = {};
-export type Reset_New_PasswordInputs = {};
-export type Reset_Request_AgainInputs = {};
-export type Reset_SubmitInputs = {};
-export type Reset_TitleInputs = {};
-export type Role_AdminInputs = {};
-export type Room_Activity_EmptyInputs = {};
-export type Room_Activity_HistoryInputs = {};
-export type Room_Activity_TestInputs = {};
-export type Room_Announce_Delete_TitleInputs = {};
-export type Room_Announce_EmptyInputs = {};
-export type Room_Announce_PlaceholderInputs = {};
-export type Room_Announce_PublishInputs = {};
-export type Room_Board_Delete_Reply_TitleInputs = {};
+export type Nav_LearningInputs = {};
+export type Nav_LiveInputs = {};
+export type Nav_Manage_SiteInputs = {};
+export type Nav_SetupInputs = {};
+export type Notify_Admin_DescInputs = {};
+export type Notify_BellInputs = {};
+export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
+export type Notify_BoardInputs = {};
+export type Notify_CloseInputs = {};
+export type Notify_EmptyInputs = {};
+export type Notify_Field_BodyInputs = {};
+export type Notify_Field_TitleInputs = {};
+export type Notify_SendInputs = {};
+export type Notify_TitleInputs = {};
+export type Panel_CollapseInputs = {};
+export type Panel_ExpandInputs = {};
+export type Password_ChangedInputs = {};
+export type Password_CurrentInputs = {};
+export type Password_DescInputs = {};
+export type Password_Err_CurrentInputs = {};
+export type Password_Err_PwnedInputs = {};
+export type Password_Err_WeakInputs = {};
+export type Password_HideInputs = {};
+export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
+export type Password_NewInputs = {};
+export type Password_ShowInputs = {};
+export type Password_TitleInputs = {};
+export type Privacy_Access_AdminInputs = {};
+export type Privacy_Access_IntroInputs = {};
+export type Privacy_Access_StudentsInputs = {};
+export type Privacy_Access_TeacherInputs = {};
+export type Privacy_Changes_BodyInputs = {};
+export type Privacy_Changes_TitleInputs = {};
+export type Privacy_Collect_AccountInputs = {};
+export type Privacy_Collect_CookiesInputs = {};
+export type Privacy_Collect_DialogueInputs = {};
+export type Privacy_Collect_IntroInputs = {};
+export type Privacy_Collect_IpInputs = {};
+export type Privacy_Collect_SsoInputs = {};
+export type Privacy_Collect_TitleInputs = {};
+export type Privacy_Collect_UsageInputs = {};
+export type Privacy_Collect_VoiceInputs = {};
+export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };
+export type Privacy_Delete_ClassroomInputs = {};
+export type Privacy_Delete_SsoInputs = {};
+export type Privacy_Delete_TitleInputs = {};
+export type Privacy_IntroInputs = {};
+export type Privacy_Minors_BodyInputs = {};

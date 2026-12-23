@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit } from "@socrates/contract";
+import { byCodeUnit, LANGUAGES, LANG_CODES } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 
 const PROMPT_TREES = [
@@ -8,7 +8,11 @@ const PROMPT_TREES = [
   join(import.meta.dirname, "../../classroom/src/prompts"),
 ];
 
-const SUFFIXES = [".en.md", ".es.md", ".md"] as const;
+const BASE_LANG = LANG_CODES[0];
+const LOCALIZED_SUFFIXES = LANGUAGES.filter(({ lang }) => lang !== BASE_LANG)
+  .map(({ lang }) => `.${lang}.md`)
+  .sort((a, b) => b.length - a.length);
+const SUFFIXES = [...LOCALIZED_SUFFIXES, ".md"];
 
 function baseOf(name: string): string | null {
   for (const suffix of SUFFIXES) {
@@ -37,7 +41,7 @@ function groupKeyOf(rel: string): { key: string; suffix: string } | null {
   return { key: `${dir}${base}`, suffix };
 }
 
-describe("prompt trilingual parity", () => {
+describe("prompt all-language parity", () => {
   for (const tree of PROMPT_TREES) {
     const groups = new Map<string, Set<string>>();
     for (const rel of walkRel(tree)) {
@@ -48,12 +52,13 @@ describe("prompt trilingual parity", () => {
       groups.set(grouped.key, group);
     }
     const treeName = tree.slice(tree.lastIndexOf("packages/"));
-    it(`${treeName}: every localized prompt has the zh-TW / en / es triplet`, () => {
+    it(`${treeName}: every localized prompt has the ${LANG_CODES.join(" / ")} set`, () => {
       const missing: string[] = [];
       const groupKeys = [...groups.keys()].sort(byCodeUnit);
       for (const key of groupKeys) {
         const present = groups.get(key) ?? new Set<string>();
-        if (!present.has(".en.md") && !present.has(".es.md")) continue;
+        const localized = LOCALIZED_SUFFIXES.some((suffix) => present.has(suffix));
+        if (!localized) continue;
         for (const suffix of SUFFIXES) {
           if (!present.has(suffix)) {
             missing.push(

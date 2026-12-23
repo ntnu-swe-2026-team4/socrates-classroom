@@ -30,8 +30,8 @@ export const cookieDomain = "";
 // checks in set-locale.js fail checkJs. `cookieSameSite` uses the same form
 // for consistency.
 export const cookieSameSite = 
-/** @type {"lax" | "strict" | "none" | undefined} */ (undefined);
-export const cookieSecure = /** @type {boolean | "auto"} */ (false);
+/** @type {"lax" | "strict" | "none" | undefined} */ ("lax");
+export const cookieSecure = /** @type {boolean | "auto"} */ ("auto");
 /** @type {string} */
 export const localStorageKey = "PARAGLIDE_LOCALE";
 /**

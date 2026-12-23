@@ -2,6 +2,125 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This activity invite link has been revoked." |
+*
+*/
+export const api_err_invite_revoked: __ParaglideOptionalMessage<Api_Err_Invite_RevokedInputs>;
+/**
+* | output |
+* | --- |
+* | "This invite link is not valid." |
+*
+*/
+export const api_err_join_code_invalid: __ParaglideOptionalMessage<Api_Err_Join_Code_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "This is your last sign-in method, so it cannot be removed." |
+*
+*/
+export const api_err_last_login_method: __ParaglideOptionalMessage<Api_Err_Last_Login_MethodInputs>;
+/**
+* | output |
+* | --- |
+* | "This is the account's last verified sign-in method. Verify your email before removing it." |
+*
+*/
+export const api_err_last_verified_method: __ParaglideOptionalMessage<Api_Err_Last_Verified_MethodInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates cannot respond right now. Try again." |
+*
+*/
+export const api_err_llm_unavailable: __ParaglideOptionalMessage<Api_Err_Llm_UnavailableInputs>;
+/**
+* | output |
+* | --- |
+* | "That name is already taken in this classroom." |
+*
+*/
+export const api_err_name_taken: __ParaglideOptionalMessage<Api_Err_Name_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Not found." |
+*
+*/
+export const api_err_not_found: __ParaglideOptionalMessage<Api_Err_Not_FoundInputs>;
+/**
+* | output |
+* | --- |
+* | "This account's email is not verified." |
+*
+*/
+export const api_err_oauth_email_unverified: __ParaglideOptionalMessage<Api_Err_Oauth_Email_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "Third-party sign-in failed. Please try again." |
+*
+*/
+export const api_err_oauth_failed: __ParaglideOptionalMessage<Api_Err_Oauth_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "The sign-in request expired. Please try again." |
+*
+*/
+export const api_err_oauth_state_invalid: __ParaglideOptionalMessage<Api_Err_Oauth_State_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "This sign-in method is not available right now." |
+*
+*/
+export const api_err_oauth_unavailable: __ParaglideOptionalMessage<Api_Err_Oauth_UnavailableInputs>;
+/**
+* | output |
+* | --- |
+* | "This account has no password. Verify with a linked sign-in method instead." |
+*
+*/
+export const api_err_password_not_set: __ParaglideOptionalMessage<Api_Err_Password_Not_SetInputs>;
+/**
+* | output |
+* | --- |
+* | "The password must be at most {max} characters." |
+*
+*/
+export const api_err_password_too_long: __ParaglideMessage<Api_Err_Password_Too_LongInputs>;
+/**
+* | output |
+* | --- |
+* | "The password must be at least {min} characters." |
+*
+*/
+export const api_err_password_too_short: __ParaglideMessage<Api_Err_Password_Too_ShortInputs>;
+/**
+* | output |
+* | --- |
+* | "You have already linked this sign-in method." |
+*
+*/
+export const api_err_provider_already_linked: __ParaglideOptionalMessage<Api_Err_Provider_Already_LinkedInputs>;
+/**
+* | output |
+* | --- |
+* | "Too many requests. Please slow down." |
+*
+*/
+export const api_err_rate_limited: __ParaglideOptionalMessage<Api_Err_Rate_LimitedInputs>;
+/**
+* | output |
+* | --- |
+* | "The account you verified with is not the account that is signed in. Try again." |
+*
+*/
+export const api_err_reauth_identity_mismatch: __ParaglideOptionalMessage<Api_Err_Reauth_Identity_MismatchInputs>;
+/**
+* | output |
+* | --- |
 * | "Confirm your identity again before changing sign-in methods." |
 *
 */
@@ -55,6 +174,13 @@ export const api_err_validation: __ParaglideOptionalMessage<Api_Err_ValidationIn
 *
 */
 export const api_err_verify_token_invalid: __ParaglideOptionalMessage<Api_Err_Verify_Token_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess. Choose another one." |
+*
+*/
+export const api_err_weak_password: __ParaglideOptionalMessage<Api_Err_Weak_PasswordInputs>;
 /**
 * | output |
 * | --- |
@@ -209,133 +335,24 @@ export const calendar_edit_event: __ParaglideOptionalMessage<Calendar_Edit_Event
 *
 */
 export const calendar_event_date: __ParaglideOptionalMessage<Calendar_Event_DateInputs>;
-/**
-* | output |
-* | --- |
-* | "End date and time (optional)" |
-*
-*/
-export const calendar_event_end: __ParaglideOptionalMessage<Calendar_Event_EndInputs>;
-/**
-* | output |
-* | --- |
-* | "Notes (optional)" |
-*
-*/
-export const calendar_event_note: __ParaglideOptionalMessage<Calendar_Event_NoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Time" |
-*
-*/
-export const calendar_event_time: __ParaglideOptionalMessage<Calendar_Event_TimeInputs>;
-/**
-* | output |
-* | --- |
-* | "Event title" |
-*
-*/
-export const calendar_event_title: __ParaglideOptionalMessage<Calendar_Event_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The event must end after it starts." |
-*
-*/
-export const calendar_invalid_end: __ParaglideOptionalMessage<Calendar_Invalid_EndInputs>;
-/**
-* | output |
-* | --- |
-* | "Month" |
-*
-*/
-export const calendar_month: __ParaglideOptionalMessage<Calendar_MonthInputs>;
-/**
-* | output |
-* | --- |
-* | "Next month" |
-*
-*/
-export const calendar_next: __ParaglideOptionalMessage<Calendar_NextInputs>;
-/**
-* | output |
-* | --- |
-* | "Next week" |
-*
-*/
-export const calendar_next_week: __ParaglideOptionalMessage<Calendar_Next_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Previous month" |
-*
-*/
-export const calendar_prev: __ParaglideOptionalMessage<Calendar_PrevInputs>;
-/**
-* | output |
-* | --- |
-* | "Previous week" |
-*
-*/
-export const calendar_prev_week: __ParaglideOptionalMessage<Calendar_Prev_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Schedule discussion" |
-*
-*/
-export const calendar_schedule_discussion: __ParaglideOptionalMessage<Calendar_Schedule_DiscussionInputs>;
-/**
-* | output |
-* | --- |
-* | "Start discussion" |
-*
-*/
-export const calendar_start_discussion: __ParaglideOptionalMessage<Calendar_Start_DiscussionInputs>;
-/**
-* | output |
-* | --- |
-* | "Today" |
-*
-*/
-export const calendar_today: __ParaglideOptionalMessage<Calendar_TodayInputs>;
-/**
-* | output |
-* | --- |
-* | "Week" |
-*
-*/
-export const calendar_week: __ParaglideOptionalMessage<Calendar_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "All GitHub Releases" |
-*
-*/
-export const changelog_all_releases: __ParaglideOptionalMessage<Changelog_All_ReleasesInputs>;
-/**
-* | output |
-* | --- |
-* | "Close release notes" |
-*
-*/
-export const changelog_close: __ParaglideOptionalMessage<Changelog_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "Got it" |
-*
-*/
-export const changelog_dismiss: __ParaglideOptionalMessage<Changelog_DismissInputs>;
-/**
-* | output |
-* | --- |
-* | "No release notes available yet." |
-*
-*/
-export const changelog_empty: __ParaglideOptionalMessage<Changelog_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Api_Err_Invite_RevokedInputs = {};
+export type Api_Err_Join_Code_InvalidInputs = {};
+export type Api_Err_Last_Login_MethodInputs = {};
+export type Api_Err_Last_Verified_MethodInputs = {};
+export type Api_Err_Llm_UnavailableInputs = {};
+export type Api_Err_Name_TakenInputs = {};
+export type Api_Err_Not_FoundInputs = {};
+export type Api_Err_Oauth_Email_UnverifiedInputs = {};
+export type Api_Err_Oauth_FailedInputs = {};
+export type Api_Err_Oauth_State_InvalidInputs = {};
+export type Api_Err_Oauth_UnavailableInputs = {};
+export type Api_Err_Password_Not_SetInputs = {};
+export type Api_Err_Password_Too_LongInputs = { max: NonNullable<unknown> };
+export type Api_Err_Password_Too_ShortInputs = { min: NonNullable<unknown> };
+export type Api_Err_Provider_Already_LinkedInputs = {};
+export type Api_Err_Rate_LimitedInputs = {};
+export type Api_Err_Reauth_Identity_MismatchInputs = {};
 export type Api_Err_Reauth_RequiredInputs = {};
 export type Api_Err_Report_Axes_Not_AllowedInputs = {};
 export type Api_Err_Reset_Token_InvalidInputs = {};
@@ -344,6 +361,7 @@ export type Api_Err_Tos_RequiredInputs = {};
 export type Api_Err_UnauthorizedInputs = {};
 export type Api_Err_ValidationInputs = {};
 export type Api_Err_Verify_Token_InvalidInputs = {};
+export type Api_Err_Weak_PasswordInputs = {};
 export type App_MarkInputs = {};
 export type App_SubInputs = {};
 export type Brand_NameInputs = {};
@@ -366,21 +384,3 @@ export type Calendar_Delete_ConfirmInputs = {};
 export type Calendar_EditInputs = {};
 export type Calendar_Edit_EventInputs = {};
 export type Calendar_Event_DateInputs = {};
-export type Calendar_Event_EndInputs = {};
-export type Calendar_Event_NoteInputs = {};
-export type Calendar_Event_TimeInputs = {};
-export type Calendar_Event_TitleInputs = {};
-export type Calendar_Invalid_EndInputs = {};
-export type Calendar_MonthInputs = {};
-export type Calendar_NextInputs = {};
-export type Calendar_Next_WeekInputs = {};
-export type Calendar_PrevInputs = {};
-export type Calendar_Prev_WeekInputs = {};
-export type Calendar_Schedule_DiscussionInputs = {};
-export type Calendar_Start_DiscussionInputs = {};
-export type Calendar_TodayInputs = {};
-export type Calendar_WeekInputs = {};
-export type Changelog_All_ReleasesInputs = {};
-export type Changelog_CloseInputs = {};
-export type Changelog_DismissInputs = {};
-export type Changelog_EmptyInputs = {};

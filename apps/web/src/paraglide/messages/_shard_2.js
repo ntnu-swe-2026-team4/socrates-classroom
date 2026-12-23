@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Admin_Topic_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete" |
+**/
+const admin_topic_delete = /** @type {__ParaglideOptionalMessage<Admin_Topic_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
+export { admin_topic_delete as "admin_topic_delete" };
+
+/** @typedef {{}} Admin_Topic_Delete_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete topic" |
+**/
+const admin_topic_delete_confirm = /** @type {__ParaglideOptionalMessage<Admin_Topic_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete_confirm", () => /** @type {LocalizedString} */ (`刪除題目`), () => /** @type {LocalizedString} */ (`Delete topic`), () => /** @type {LocalizedString} */ (`Eliminar tema`), () => /** @type {LocalizedString} */ (`題材を削除`)));
+export { admin_topic_delete_confirm as "admin_topic_delete_confirm" };
+
+/** @typedef {{}} Admin_Topic_Delete_DetailInputs */
+
+/**
+* | output |
+* | --- |
+* | "This removes the topic from the topic pool. Existing activities and reports remain available." |
+**/
+const admin_topic_delete_detail = /** @type {__ParaglideOptionalMessage<Admin_Topic_Delete_DetailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete_detail", () => /** @type {LocalizedString} */ (`刪除後，這題會從題庫移除。既有活動和報告仍可查看。`), () => /** @type {LocalizedString} */ (`This removes the topic from the topic pool. Existing activities and reports remain available.`), () => /** @type {LocalizedString} */ (`El tema se retirará del catálogo. Las actividades y los informes existentes seguirán disponibles.`), () => /** @type {LocalizedString} */ (`題材プールから削除されます。既存のアクティビティとレポートは引き続き閲覧できます。`)));
+export { admin_topic_delete_detail as "admin_topic_delete_detail" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Delete_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete {title}" |
+**/
+const admin_topic_delete_label = /** @type {__ParaglideMessage<Admin_Topic_Delete_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_delete_label", i => /** @type {LocalizedString} */ (`刪除「${i?.title}」`), i => /** @type {LocalizedString} */ (`Delete ${i?.title}`), i => /** @type {LocalizedString} */ (`Eliminar ${i?.title}`), i => /** @type {LocalizedString} */ (`${i?.title} を削除`)));
+export { admin_topic_delete_label as "admin_topic_delete_label" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete {title}?" |
+**/
+const admin_topic_delete_title = /** @type {__ParaglideMessage<Admin_Topic_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_delete_title", i => /** @type {LocalizedString} */ (`要刪除「${i?.title}」嗎？`), i => /** @type {LocalizedString} */ (`Delete ${i?.title}?`), i => /** @type {LocalizedString} */ (`¿Eliminar ${i?.title}?`), i => /** @type {LocalizedString} */ (`${i?.title} を削除しますか？`)));
+export { admin_topic_delete_title as "admin_topic_delete_title" };
+
+/** @typedef {{}} Admin_Topic_DeletingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Deleting topic" |
+**/
+const admin_topic_deleting = /** @type {__ParaglideOptionalMessage<Admin_Topic_DeletingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_deleting", () => /** @type {LocalizedString} */ (`正在刪除題目`), () => /** @type {LocalizedString} */ (`Deleting topic`), () => /** @type {LocalizedString} */ (`Eliminando tema`), () => /** @type {LocalizedString} */ (`題材を削除中`)));
+export { admin_topic_deleting as "admin_topic_deleting" };
+
+/** @typedef {{}} Admin_Topic_EditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit system topic" |
+**/
+const admin_topic_edit = /** @type {__ParaglideOptionalMessage<Admin_Topic_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_edit", () => /** @type {LocalizedString} */ (`編輯系統題`), () => /** @type {LocalizedString} */ (`Edit system topic`), () => /** @type {LocalizedString} */ (`Editar tema del sistema`), () => /** @type {LocalizedString} */ (`システム題材を編集`)));
+export { admin_topic_edit as "admin_topic_edit" };
+
+/** @typedef {{}} Admin_Topic_Edit_ActionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit" |
+**/
+const admin_topic_edit_action = /** @type {__ParaglideOptionalMessage<Admin_Topic_Edit_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_edit_action", () => /** @type {LocalizedString} */ (`編輯`), () => /** @type {LocalizedString} */ (`Edit`), () => /** @type {LocalizedString} */ (`Editar`), () => /** @type {LocalizedString} */ (`編集`)));
+export { admin_topic_edit_action as "admin_topic_edit_action" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Edit_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit {title}" |
+**/
+const admin_topic_edit_label = /** @type {__ParaglideMessage<Admin_Topic_Edit_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_edit_label", i => /** @type {LocalizedString} */ (`編輯「${i?.title}」`), i => /** @type {LocalizedString} */ (`Edit ${i?.title}`), i => /** @type {LocalizedString} */ (`Editar ${i?.title}`), i => /** @type {LocalizedString} */ (`${i?.title} を編集`)));
+export { admin_topic_edit_label as "admin_topic_edit_label" };
+
+/** @typedef {{}} Admin_Topic_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "There are no system topics yet." |
+**/
+const admin_topic_empty = /** @type {__ParaglideOptionalMessage<Admin_Topic_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_empty", () => /** @type {LocalizedString} */ (`目前沒有系統題。`), () => /** @type {LocalizedString} */ (`There are no system topics yet.`), () => /** @type {LocalizedString} */ (`Todavía no hay temas del sistema.`), () => /** @type {LocalizedString} */ (`システム題材はまだありません。`)));
+export { admin_topic_empty as "admin_topic_empty" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Admin_Topic_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Prompt {number}" |
+**/
+const admin_topic_prompt = /** @type {__ParaglideMessage<Admin_Topic_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_prompt", i => /** @type {LocalizedString} */ (`引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問いかけ ${i?.number}`)));
+export { admin_topic_prompt as "admin_topic_prompt" };
+
+/** @typedef {{}} Admin_Topic_PromptsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Discussion prompts" |
+**/
+const admin_topic_prompts = /** @type {__ParaglideOptionalMessage<Admin_Topic_PromptsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_prompts", () => /** @type {LocalizedString} */ (`引導問題`), () => /** @type {LocalizedString} */ (`Discussion prompts`), () => /** @type {LocalizedString} */ (`Preguntas de debate`), () => /** @type {LocalizedString} */ (`議論の問いかけ`)));
+export { admin_topic_prompts as "admin_topic_prompts" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Admin_Topic_Remove_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove prompt {number}" |
+**/
+const admin_topic_remove_prompt = /** @type {__ParaglideMessage<Admin_Topic_Remove_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_remove_prompt", i => /** @type {LocalizedString} */ (`移除引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Remove prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Quitar pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問いかけ ${i?.number} を削除`)));
+export { admin_topic_remove_prompt as "admin_topic_remove_prompt" };
+
 /** @typedef {{}} Admin_Topic_RemovedInputs */
 
 /**
@@ -228,6 +358,16 @@ export { api_err_account_disabled as "api_err_account_disabled" };
 const api_err_activity_finished = /** @type {__ParaglideOptionalMessage<Api_Err_Activity_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_activity_finished", () => /** @type {LocalizedString} */ (`活動已結束，無法繼續對話。`), () => /** @type {LocalizedString} */ (`This activity has finished.`), () => /** @type {LocalizedString} */ (`Esta actividad ha terminado.`), () => /** @type {LocalizedString} */ (`このアクティビティは終了しました。`)));
 export { api_err_activity_finished as "api_err_activity_finished" };
 
+/** @typedef {{}} Api_Err_Activity_RunningInputs */
+
+/**
+* | output |
+* | --- |
+* | "A classroom you own still has a running activity. Finish it before deleting your account." |
+**/
+const api_err_activity_running = /** @type {__ParaglideOptionalMessage<Api_Err_Activity_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_activity_running", () => /** @type {LocalizedString} */ (`你開設的班級還有進行中的活動，請先結束活動再刪除帳號。`), () => /** @type {LocalizedString} */ (`A classroom you own still has a running activity. Finish it before deleting your account.`), () => /** @type {LocalizedString} */ (`Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.`), () => /** @type {LocalizedString} */ (`所有しているクラスにまだ進行中のアクティビティがあります。アカウントを削除する前にアクティビティを終了してください。`)));
+export { api_err_activity_running as "api_err_activity_running" };
+
 /** @typedef {{}} Api_Err_Byok_Model_No_ToolsInputs */
 
 /**
@@ -257,6 +397,16 @@ export { api_err_byok_provider_invalid as "api_err_byok_provider_invalid" };
 **/
 const api_err_cancel_token_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Cancel_Token_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_cancel_token_invalid", () => /** @type {LocalizedString} */ (`取消信箱變更的連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This email-change cancellation link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace para cancelar el cambio de correo no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`メール変更キャンセルのリンクは無効か、有効期限が切れています。`)));
 export { api_err_cancel_token_invalid as "api_err_cancel_token_invalid" };
+
+/** @typedef {{}} Api_Err_Common_PasswordInputs */
+
+/**
+* | output |
+* | --- |
+* | "This password has appeared in breach lists. Choose another one." |
+**/
+const api_err_common_password = /** @type {__ParaglideOptionalMessage<Api_Err_Common_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_common_password", () => /** @type {LocalizedString} */ (`這個密碼曾出現在外洩名單中，請換一組新的。`), () => /** @type {LocalizedString} */ (`This password has appeared in breach lists. Choose another one.`), () => /** @type {LocalizedString} */ (`Esta contraseña ha aparecido en filtraciones. Elige otra.`), () => /** @type {LocalizedString} */ (`このパスワードは漏洩リストに含まれています。別のパスワードを設定してください。`)));
+export { api_err_common_password as "api_err_common_password" };
 
 /** @typedef {{}} Api_Err_ConflictInputs */
 
@@ -377,153 +527,3 @@ export { api_err_invite_expired as "api_err_invite_expired" };
 **/
 const api_err_invite_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_invalid", () => /** @type {LocalizedString} */ (`活動邀請連結無效。`), () => /** @type {LocalizedString} */ (`This activity invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad no es válido.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは無効です。`)));
 export { api_err_invite_invalid as "api_err_invite_invalid" };
-
-/** @typedef {{}} Api_Err_Invite_RevokedInputs */
-
-/**
-* | output |
-* | --- |
-* | "This activity invite link has been revoked." |
-**/
-const api_err_invite_revoked = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_RevokedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_revoked", () => /** @type {LocalizedString} */ (`這個活動邀請連結已被撤回。`), () => /** @type {LocalizedString} */ (`This activity invite link has been revoked.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad fue revocado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは取り消されました。`)));
-export { api_err_invite_revoked as "api_err_invite_revoked" };
-
-/** @typedef {{}} Api_Err_Join_Code_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "This invite link is not valid." |
-**/
-const api_err_join_code_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Join_Code_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_join_code_invalid", () => /** @type {LocalizedString} */ (`邀請連結無效。`), () => /** @type {LocalizedString} */ (`This invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación no es válido.`), () => /** @type {LocalizedString} */ (`この招待リンクは無効です。`)));
-export { api_err_join_code_invalid as "api_err_join_code_invalid" };
-
-/** @typedef {{}} Api_Err_Last_Login_MethodInputs */
-
-/**
-* | output |
-* | --- |
-* | "This is your last sign-in method, so it cannot be removed." |
-**/
-const api_err_last_login_method = /** @type {__ParaglideOptionalMessage<Api_Err_Last_Login_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_last_login_method", () => /** @type {LocalizedString} */ (`這是最後一種登入方式，不能解除綁定。`), () => /** @type {LocalizedString} */ (`This is your last sign-in method, so it cannot be removed.`), () => /** @type {LocalizedString} */ (`Este es tu último método de acceso, así que no se puede quitar.`), () => /** @type {LocalizedString} */ (`最後のサインイン方法のため、削除できません。`)));
-export { api_err_last_login_method as "api_err_last_login_method" };
-
-/** @typedef {{}} Api_Err_Last_Verified_MethodInputs */
-
-/**
-* | output |
-* | --- |
-* | "This is the account's last verified sign-in method. Verify your email before removing it." |
-**/
-const api_err_last_verified_method = /** @type {__ParaglideOptionalMessage<Api_Err_Last_Verified_MethodInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_last_verified_method", () => /** @type {LocalizedString} */ (`這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。`), () => /** @type {LocalizedString} */ (`This is the account's last verified sign-in method. Verify your email before removing it.`), () => /** @type {LocalizedString} */ (`Es el último método de acceso verificado de la cuenta. Verifica tu correo antes de quitarlo.`), () => /** @type {LocalizedString} */ (`アカウントで最後に検証済みのサインイン方法です。削除する前にメールアドレスを検証してください。`)));
-export { api_err_last_verified_method as "api_err_last_verified_method" };
-
-/** @typedef {{}} Api_Err_Llm_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates cannot respond right now. Try again." |
-**/
-const api_err_llm_unavailable = /** @type {__ParaglideOptionalMessage<Api_Err_Llm_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_llm_unavailable", () => /** @type {LocalizedString} */ (`蘇格拉底暫時無法回應，請再試一次。`), () => /** @type {LocalizedString} */ (`Socrates cannot respond right now. Try again.`), () => /** @type {LocalizedString} */ (`Sócrates no puede responder ahora. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`ソクラテスは現在応答できません。もう一度お試しください。`)));
-export { api_err_llm_unavailable as "api_err_llm_unavailable" };
-
-/** @typedef {{}} Api_Err_Name_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "That name is already taken in this classroom." |
-**/
-const api_err_name_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Name_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_name_taken", () => /** @type {LocalizedString} */ (`這個名字已經有人使用了。`), () => /** @type {LocalizedString} */ (`That name is already taken in this classroom.`), () => /** @type {LocalizedString} */ (`Ese nombre ya está en uso en esta clase.`), () => /** @type {LocalizedString} */ (`その名前はこの教室で既に使われています。`)));
-export { api_err_name_taken as "api_err_name_taken" };
-
-/** @typedef {{}} Api_Err_Not_FoundInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not found." |
-**/
-const api_err_not_found = /** @type {__ParaglideOptionalMessage<Api_Err_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_not_found", () => /** @type {LocalizedString} */ (`找不到資料。`), () => /** @type {LocalizedString} */ (`Not found.`), () => /** @type {LocalizedString} */ (`No encontrado.`), () => /** @type {LocalizedString} */ (`見つかりません。`)));
-export { api_err_not_found as "api_err_not_found" };
-
-/** @typedef {{}} Api_Err_Oauth_Email_UnverifiedInputs */
-
-/**
-* | output |
-* | --- |
-* | "This account's email is not verified." |
-**/
-const api_err_oauth_email_unverified = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_email_unverified", () => /** @type {LocalizedString} */ (`這個帳號的信箱尚未驗證，無法登入。`), () => /** @type {LocalizedString} */ (`This account's email is not verified.`), () => /** @type {LocalizedString} */ (`El correo de esta cuenta no está verificado.`), () => /** @type {LocalizedString} */ (`このアカウントのメールアドレスは検証されていません。`)));
-export { api_err_oauth_email_unverified as "api_err_oauth_email_unverified" };
-
-/** @typedef {{}} Api_Err_Oauth_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in failed. Please try again." |
-**/
-const api_err_oauth_failed = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_failed", () => /** @type {LocalizedString} */ (`第三方登入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Third-party sign-in failed. Please try again.`), () => /** @type {LocalizedString} */ (`El inicio de sesión externo falló. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`外部サービスでのサインインに失敗しました。もう一度お試しください。`)));
-export { api_err_oauth_failed as "api_err_oauth_failed" };
-
-/** @typedef {{}} Api_Err_Oauth_State_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "The sign-in request expired. Please try again." |
-**/
-const api_err_oauth_state_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_State_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_state_invalid", () => /** @type {LocalizedString} */ (`登入請求已失效，請重新登入。`), () => /** @type {LocalizedString} */ (`The sign-in request expired. Please try again.`), () => /** @type {LocalizedString} */ (`La solicitud de inicio de sesión caducó. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`サインイン要求の有効期限が切れました。もう一度お試しください。`)));
-export { api_err_oauth_state_invalid as "api_err_oauth_state_invalid" };
-
-/** @typedef {{}} Api_Err_Oauth_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not available right now." |
-**/
-const api_err_oauth_unavailable = /** @type {__ParaglideOptionalMessage<Api_Err_Oauth_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_oauth_unavailable", () => /** @type {LocalizedString} */ (`這個登入方式目前無法使用。`), () => /** @type {LocalizedString} */ (`This sign-in method is not available right now.`), () => /** @type {LocalizedString} */ (`Este método de inicio de sesión no está disponible ahora.`), () => /** @type {LocalizedString} */ (`このサインイン方法は現在使用できません。`)));
-export { api_err_oauth_unavailable as "api_err_oauth_unavailable" };
-
-/** @typedef {{}} Api_Err_Password_Not_SetInputs */
-
-/**
-* | output |
-* | --- |
-* | "This account has no password. Verify with a linked sign-in method instead." |
-**/
-const api_err_password_not_set = /** @type {__ParaglideOptionalMessage<Api_Err_Password_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_password_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有密碼，請改用已綁定的登入方式驗證。`), () => /** @type {LocalizedString} */ (`This account has no password. Verify with a linked sign-in method instead.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.`), () => /** @type {LocalizedString} */ (`このアカウントにはパスワードが設定されていません。紐付けたサインイン方法で本人確認してください。`)));
-export { api_err_password_not_set as "api_err_password_not_set" };
-
-/** @typedef {{}} Api_Err_Provider_Already_LinkedInputs */
-
-/**
-* | output |
-* | --- |
-* | "You have already linked this sign-in method." |
-**/
-const api_err_provider_already_linked = /** @type {__ParaglideOptionalMessage<Api_Err_Provider_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_provider_already_linked", () => /** @type {LocalizedString} */ (`你已經綁定這個登入方式了。`), () => /** @type {LocalizedString} */ (`You have already linked this sign-in method.`), () => /** @type {LocalizedString} */ (`Ya has vinculado este método de acceso.`), () => /** @type {LocalizedString} */ (`このサインイン方法は既に紐付けています。`)));
-export { api_err_provider_already_linked as "api_err_provider_already_linked" };
-
-/** @typedef {{}} Api_Err_Rate_LimitedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Too many requests. Please slow down." |
-**/
-const api_err_rate_limited = /** @type {__ParaglideOptionalMessage<Api_Err_Rate_LimitedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_rate_limited", () => /** @type {LocalizedString} */ (`送得太頻繁了，請稍後再試。`), () => /** @type {LocalizedString} */ (`Too many requests. Please slow down.`), () => /** @type {LocalizedString} */ (`Demasiadas solicitudes. inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`リクエストが多すぎます。少し間を置いてください。`)));
-export { api_err_rate_limited as "api_err_rate_limited" };
-
-/** @typedef {{}} Api_Err_Reauth_Identity_MismatchInputs */
-
-/**
-* | output |
-* | --- |
-* | "The account you verified with is not the account that is signed in. Try again." |
-**/
-const api_err_reauth_identity_mismatch = /** @type {__ParaglideOptionalMessage<Api_Err_Reauth_Identity_MismatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_reauth_identity_mismatch", () => /** @type {LocalizedString} */ (`驗證回來的帳號和目前登入的帳號不同，請再試一次。`), () => /** @type {LocalizedString} */ (`The account you verified with is not the account that is signed in. Try again.`), () => /** @type {LocalizedString} */ (`La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`本人確認で確認されたアカウントが、サインイン中のアカウントと異なります。もう一度お試しください。`)));
-export { api_err_reauth_identity_mismatch as "api_err_reauth_identity_mismatch" };

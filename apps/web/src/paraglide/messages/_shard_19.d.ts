@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Group {n}" |
+* | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
 *
 */
-export const stance_cluster_name: __ParaglideMessage<Stance_Cluster_NameInputs>;
+export const settings_keys_empty: __ParaglideOptionalMessage<Settings_Keys_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "None" |
+* | "Find a vendor…" |
 *
 */
-export const stance_cluster_off: __ParaglideOptionalMessage<Stance_Cluster_OffInputs>;
+export const settings_keys_find: __ParaglideOptionalMessage<Settings_Keys_FindInputs>;
 /**
 * | output |
 * | --- |
-* | "Not enough students for that many groups; showing {n}." |
+* | "API key" |
 *
 */
-export const stance_cluster_short: __ParaglideMessage<Stance_Cluster_ShortInputs>;
+export const settings_keys_key: __ParaglideOptionalMessage<Settings_Keys_KeyInputs>;
 /**
 * | output |
 * | --- |
-* | "Groups" |
+* | "Key" |
 *
 */
-export const stance_clusters: __ParaglideOptionalMessage<Stance_ClustersInputs>;
+export const settings_keys_key_source: __ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>;
 /**
 * | output |
 * | --- |
-* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
+* | "Platform keys" |
 *
 */
-export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
+export const settings_keys_kind_platform: __ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>;
 /**
 * | output |
 * | --- |
-* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
+* | "Relay keys" |
 *
 */
-export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
+export const settings_keys_kind_relay: __ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>;
 /**
 * | output |
 * | --- |
-* | "did not talk about this axis" |
+* | "one key, many vendors" |
 *
 */
-export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
+export const settings_keys_kind_relay_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
+* | "Vendor keys" |
 *
 */
-export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
+export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>;
 /**
 * | output |
 * | --- |
-* | "Axes to unfold" |
+* | "the makers' own APIs" |
 *
 */
-export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
+export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Reset view" |
+* | "Enter a whole number from 1 to 100, or leave it empty" |
 *
 */
-export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
+export const settings_keys_limit_invalid: __ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Drag or use the arrow keys to turn" |
+* | "{n} models" |
 *
 */
-export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
+export const settings_keys_models: __ParaglideMessage<Settings_Keys_ModelsInputs>;
 /**
 * | output |
 * | --- |
-* | "Pick a dot to read that student's thinking on each axis." |
+* | "~{cost} USD this month ({tokens} tokens)" |
 *
 */
-export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
+export const settings_keys_month_usage: __ParaglideMessage<Settings_Keys_Month_UsageInputs>;
 /**
 * | output |
 * | --- |
-* | "Selected student" |
+* | "Enter a new key" |
 *
 */
-export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
+export const settings_keys_new_key: __ParaglideOptionalMessage<Settings_Keys_New_KeyInputs>;
 /**
 * | output |
 * | --- |
-* | "Stance map: {n} students across {axes} axes" |
+* | "No matching model" |
 *
 */
-export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
+export const settings_keys_no_model: __ParaglideOptionalMessage<Settings_Keys_No_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Stance map" |
+* | "Nothing called “{q}”" |
 *
 */
-export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
+export const settings_keys_no_provider: __ParaglideMessage<Settings_Keys_No_ProviderInputs>;
 /**
 * | output |
 * | --- |
-* | "Ready to be questioned?" |
+* | "1 model" |
 *
 */
-export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
+export const settings_keys_one_model: __ParaglideOptionalMessage<Settings_Keys_One_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
+* | "Paste the key your provider gave you" |
 *
 */
-export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
+export const settings_keys_placeholder: __ParaglideOptionalMessage<Settings_Keys_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "Back to" |
+* | "Platform models (final fallback)" |
 *
 */
-export const term_back_to: __ParaglideOptionalMessage<Term_Back_ToInputs>;
+export const settings_keys_platform: __ParaglideOptionalMessage<Settings_Keys_PlatformInputs>;
 /**
 * | output |
 * | --- |
-* | "Select a word in the dialogue or the explanation to look it up. Your queries stay here." |
+* | "Priority order" |
 *
 */
-export const term_hint: __ParaglideOptionalMessage<Term_HintInputs>;
+export const settings_keys_priority: __ParaglideOptionalMessage<Settings_Keys_PriorityInputs>;
 /**
 * | output |
 * | --- |
-* | "Query history" |
+* | "Total limit {n}" |
 *
 */
-export const term_history: __ParaglideOptionalMessage<Term_HistoryInputs>;
+export const settings_keys_provider_limit: __ParaglideMessage<Settings_Keys_Provider_LimitInputs>;
 /**
 * | output |
 * | --- |
-* | "Look up" |
+* | "Edit the provider's total concurrency cap" |
 *
 */
-export const term_lookup: __ParaglideOptionalMessage<Term_LookupInputs>;
+export const settings_keys_provider_limit_edit: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>;
 /**
 * | output |
 * | --- |
-* | "No queries yet" |
+* | "No total limit" |
 *
 */
-export const term_no_query: __ParaglideOptionalMessage<Term_No_QueryInputs>;
+export const settings_keys_provider_limit_none: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>;
 /**
 * | output |
 * | --- |
-* | "Lookup" |
+* | "Save the total concurrency cap" |
 *
 */
-export const term_panel: __ParaglideOptionalMessage<Term_PanelInputs>;
+export const settings_keys_provider_limit_save: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>;
 /**
 * | output |
 * | --- |
-* | "Look up again" |
+* | "Quota {n} USD/mo" |
 *
 */
-export const term_retry: __ParaglideOptionalMessage<Term_RetryInputs>;
+export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
 /**
 * | output |
 * | --- |
-* | "Toggle dark / light" |
+* | "Edit the monthly quota (USD)" |
 *
 */
-export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
+export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
 /**
 * | output |
 * | --- |
-* | "States the strongest reason for the other side and what would change their own mind." |
+* | "Enter a positive amount in USD, or leave it empty" |
 *
 */
-export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
+export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "Opposing view" |
+* | "No quota" |
 *
 */
-export const thinking_a1_name: __ParaglideOptionalMessage<Thinking_A1_NameInputs>;
+export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
 /**
 * | output |
 * | --- |
-* | "Their certainty about the same judgement changes from start to end, and they can say why." |
+* | "Save the monthly quota" |
 *
 */
-export const thinking_a2_criterion: __ParaglideOptionalMessage<Thinking_A2_CriterionInputs>;
+export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
 /**
 * | output |
 * | --- |
-* | "Shift in certainty" |
+* | "Remove model" |
 *
 */
-export const thinking_a2_name: __ParaglideOptionalMessage<Thinking_A2_NameInputs>;
+export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Points out an unexamined premise or a possible bias in their own thinking." |
+* | "Replace key" |
 *
 */
-export const thinking_c1_criterion: __ParaglideOptionalMessage<Thinking_C1_CriterionInputs>;
+export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
 /**
 * | output |
 * | --- |
-* | "Blind spots" |
+* | "Replace key" |
 *
 */
-export const thinking_c1_name: __ParaglideOptionalMessage<Thinking_C1_NameInputs>;
+export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
 /**
 * | output |
 * | --- |
-* | "Separates what the case gives from a premise they brought in without justifying it." |
+* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
 *
 */
-export const thinking_c2_criterion: __ParaglideOptionalMessage<Thinking_C2_CriterionInputs>;
+export const settings_keys_responsibility: __ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>;
 /**
 * | output |
 * | --- |
-* | "Hidden premises" |
+* | "Reuse •••• {last4} ({model})" |
 *
 */
-export const thinking_c2_name: __ParaglideOptionalMessage<Thinking_C2_NameInputs>;
+export const settings_keys_reuse: __ParaglideMessage<Settings_Keys_ReuseInputs>;
 /**
 * | output |
 * | --- |
-* | "Thinking chart: {n} goals" |
+* | "Save key" |
 *
 */
-export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs>;
+export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
 /**
 * | output |
 * | --- |
-* | "Six axes for six thinking goals, showing what was observed in this dialogue. This is not a grade." |
+* | "Saving…" |
 *
 */
-export const thinking_hint: __ParaglideOptionalMessage<Thinking_HintInputs>;
+export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
 /**
 * | output |
 * | --- |
-* | "Not observed" |
+* | "Search models…" |
 *
 */
-export const thinking_level_0: __ParaglideOptionalMessage<Thinking_Level_0Inputs>;
+export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Emerging" |
+* | "API keys (bring your own)" |
 *
 */
-export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
+export const settings_keys_title: __ParaglideOptionalMessage<Settings_Keys_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Partly" |
+* | "Language" |
 *
 */
-export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
+export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
 /**
 * | output |
 * | --- |
-* | "Met" |
+* | "Socrates 3D model" |
 *
 */
-export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
+export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "States a rule that applies beyond this case and names the value it rests on." |
+* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
 *
 */
-export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
+export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "General principle" |
+* | "Model off" |
 *
 */
-export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
+export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
+* | "Model on" |
 *
 */
-export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
+export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
 /**
 * | output |
 * | --- |
-* | "Reasons" |
+* | "Use the 3D model" |
 *
 */
-export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
+export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
 /**
 * | output |
 * | --- |
-* | "Thinking in this dialogue" |
+* | "Account" |
 *
 */
-export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
+export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Translation failed. Untranslated text appears in the original language." |
+* | "Dialogue" |
 *
 */
-export const topic_translation_failed: __ParaglideOptionalMessage<Topic_Translation_FailedInputs>;
+export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
 /**
 * | output |
 * | --- |
-* | "Original" |
+* | "General" |
 *
 */
-export const topic_translation_original: __ParaglideOptionalMessage<Topic_Translation_OriginalInputs>;
+export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
 /**
 * | output |
 * | --- |
-* | "Translation in progress. Untranslated text appears in the original language." |
+* | "API keys" |
 *
 */
-export const topic_translation_pending: __ParaglideOptionalMessage<Topic_Translation_PendingInputs>;
+export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
 /**
 * | output |
 * | --- |
-* | "Translation ready" |
+* | "Teacher mode" |
 *
 */
-export const topic_translation_ready: __ParaglideOptionalMessage<Topic_Translation_ReadyInputs>;
+export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Stance_Cluster_NameInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_OffInputs = {};
-export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };
-export type Stance_ClustersInputs = {};
-export type Stance_EmptyInputs = {};
-export type Stance_HintInputs = { max: NonNullable<unknown> };
-export type Stance_Not_On_AxisInputs = {};
-export type Stance_Partial_NoteInputs = {};
-export type Stance_Pick_AxesInputs = {};
-export type Stance_Reset_ViewInputs = {};
-export type Stance_Rotate_HintInputs = {};
-export type Stance_Select_HintInputs = {};
-export type Stance_SelectedInputs = {};
-export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
-export type Stance_TitleInputs = {};
-export type Story_End_TitleInputs = {};
-export type Student_Profile_HintInputs = {};
-export type Term_Back_ToInputs = {};
-export type Term_HintInputs = {};
-export type Term_HistoryInputs = {};
-export type Term_LookupInputs = {};
-export type Term_No_QueryInputs = {};
-export type Term_PanelInputs = {};
-export type Term_RetryInputs = {};
-export type Theme_ToggleInputs = {};
-export type Thinking_A1_CriterionInputs = {};
-export type Thinking_A1_NameInputs = {};
-export type Thinking_A2_CriterionInputs = {};
-export type Thinking_A2_NameInputs = {};
-export type Thinking_C1_CriterionInputs = {};
-export type Thinking_C1_NameInputs = {};
-export type Thinking_C2_CriterionInputs = {};
-export type Thinking_C2_NameInputs = {};
-export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };
-export type Thinking_HintInputs = {};
-export type Thinking_Level_0Inputs = {};
-export type Thinking_Level_1Inputs = {};
-export type Thinking_Level_2Inputs = {};
-export type Thinking_Level_3Inputs = {};
-export type Thinking_S1_CriterionInputs = {};
-export type Thinking_S1_NameInputs = {};
-export type Thinking_S2_CriterionInputs = {};
-export type Thinking_S2_NameInputs = {};
-export type Thinking_TitleInputs = {};
-export type Topic_Translation_FailedInputs = {};
-export type Topic_Translation_OriginalInputs = {};
-export type Topic_Translation_PendingInputs = {};
-export type Topic_Translation_ReadyInputs = {};
+export type Settings_Keys_EmptyInputs = {};
+export type Settings_Keys_FindInputs = {};
+export type Settings_Keys_KeyInputs = {};
+export type Settings_Keys_Key_SourceInputs = {};
+export type Settings_Keys_Kind_PlatformInputs = {};
+export type Settings_Keys_Kind_RelayInputs = {};
+export type Settings_Keys_Kind_Relay_HintInputs = {};
+export type Settings_Keys_Kind_VendorInputs = {};
+export type Settings_Keys_Kind_Vendor_HintInputs = {};
+export type Settings_Keys_Limit_InvalidInputs = {};
+export type Settings_Keys_ModelsInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
+export type Settings_Keys_New_KeyInputs = {};
+export type Settings_Keys_No_ModelInputs = {};
+export type Settings_Keys_No_ProviderInputs = { q: NonNullable<unknown> };
+export type Settings_Keys_One_ModelInputs = {};
+export type Settings_Keys_PlaceholderInputs = {};
+export type Settings_Keys_PlatformInputs = {};
+export type Settings_Keys_PriorityInputs = {};
+export type Settings_Keys_Provider_LimitInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Provider_Limit_EditInputs = {};
+export type Settings_Keys_Provider_Limit_NoneInputs = {};
+export type Settings_Keys_Provider_Limit_SaveInputs = {};
+export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Quota_EditInputs = {};
+export type Settings_Keys_Quota_InvalidInputs = {};
+export type Settings_Keys_Quota_NoneInputs = {};
+export type Settings_Keys_Quota_SaveInputs = {};
+export type Settings_Keys_Remove_ModelInputs = {};
+export type Settings_Keys_ReplaceInputs = {};
+export type Settings_Keys_Replace_KeyInputs = {};
+export type Settings_Keys_ResponsibilityInputs = {};
+export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
+export type Settings_Keys_SaveInputs = {};
+export type Settings_Keys_SavingInputs = {};
+export type Settings_Keys_Search_ModelInputs = {};
+export type Settings_Keys_TitleInputs = {};
+export type Settings_LangInputs = {};
+export type Settings_ModelInputs = {};
+export type Settings_Model_HintInputs = {};
+export type Settings_Model_OffInputs = {};
+export type Settings_Model_OnInputs = {};
+export type Settings_Model_ToggleInputs = {};
+export type Settings_Nav_AccountInputs = {};
+export type Settings_Nav_DialogueInputs = {};
+export type Settings_Nav_GeneralInputs = {};
+export type Settings_Nav_KeysInputs = {};
+export type Settings_Nav_TeacherInputs = {};

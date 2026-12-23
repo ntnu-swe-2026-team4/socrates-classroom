@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Enter a new key" |
+* | "Request a new link" |
 *
 */
-export const settings_keys_new_key: __ParaglideOptionalMessage<Settings_Keys_New_KeyInputs>;
+export const reset_request_again: __ParaglideOptionalMessage<Reset_Request_AgainInputs>;
 /**
 * | output |
 * | --- |
-* | "No matching model" |
+* | "Set new password" |
 *
 */
-export const settings_keys_no_model: __ParaglideOptionalMessage<Settings_Keys_No_ModelInputs>;
+export const reset_submit: __ParaglideOptionalMessage<Reset_SubmitInputs>;
 /**
 * | output |
 * | --- |
-* | "Nothing called “{q}”" |
+* | "Reset your password" |
 *
 */
-export const settings_keys_no_provider: __ParaglideMessage<Settings_Keys_No_ProviderInputs>;
+export const reset_title: __ParaglideOptionalMessage<Reset_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "1 model" |
+* | "Admin" |
 *
 */
-export const settings_keys_one_model: __ParaglideOptionalMessage<Settings_Keys_One_ModelInputs>;
+export const role_admin: __ParaglideOptionalMessage<Role_AdminInputs>;
 /**
 * | output |
 * | --- |
-* | "Paste the key your provider gave you" |
+* | "No other activities yet." |
 *
 */
-export const settings_keys_placeholder: __ParaglideOptionalMessage<Settings_Keys_PlaceholderInputs>;
+export const room_activity_empty: __ParaglideOptionalMessage<Room_Activity_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform models (final fallback)" |
+* | "Activity history" |
 *
 */
-export const settings_keys_platform: __ParaglideOptionalMessage<Settings_Keys_PlatformInputs>;
+export const room_activity_history: __ParaglideOptionalMessage<Room_Activity_HistoryInputs>;
 /**
 * | output |
 * | --- |
-* | "Priority order" |
+* | "Test" |
 *
 */
-export const settings_keys_priority: __ParaglideOptionalMessage<Settings_Keys_PriorityInputs>;
+export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestInputs>;
 /**
 * | output |
 * | --- |
-* | "Total limit {n}" |
+* | "Delete this announcement?" |
 *
 */
-export const settings_keys_provider_limit: __ParaglideMessage<Settings_Keys_Provider_LimitInputs>;
+export const room_announce_delete_title: __ParaglideOptionalMessage<Room_Announce_Delete_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit the provider's total concurrency cap" |
+* | "No announcements yet." |
 *
 */
-export const settings_keys_provider_limit_edit: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>;
+export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "No total limit" |
+* | "Share an announcement with the class…" |
 *
 */
-export const settings_keys_provider_limit_none: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>;
+export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "Save the total concurrency cap" |
+* | "Post" |
 *
 */
-export const settings_keys_provider_limit_save: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>;
+export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
 /**
 * | output |
 * | --- |
-* | "Quota {n} USD/mo" |
+* | "Delete this reply?" |
 *
 */
-export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
+export const room_board_delete_reply_title: __ParaglideOptionalMessage<Room_Board_Delete_Reply_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit the monthly quota (USD)" |
+* | "All of its replies will be deleted too. This can't be undone." |
 *
 */
-export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
+export const room_board_delete_thread_body: __ParaglideOptionalMessage<Room_Board_Delete_Thread_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
+* | "Delete this thread?" |
 *
 */
-export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
+export const room_board_delete_thread_title: __ParaglideOptionalMessage<Room_Board_Delete_Thread_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "No quota" |
+* | "No discussions yet — start the first one." |
 *
 */
-export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
+export const room_board_empty: __ParaglideOptionalMessage<Room_Board_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Save the monthly quota" |
+* | "Hide replies" |
 *
 */
-export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
+export const room_board_hide_replies: __ParaglideOptionalMessage<Room_Board_Hide_RepliesInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove model" |
+* | "Ask a question or share an idea with the class…" |
 *
 */
-export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
+export const room_board_placeholder: __ParaglideOptionalMessage<Room_Board_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "Replace key" |
+* | "Post" |
 *
 */
-export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
+export const room_board_post: __ParaglideOptionalMessage<Room_Board_PostInputs>;
 /**
 * | output |
 * | --- |
-* | "Replace key" |
+* | "{n} replies" |
 *
 */
-export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
+export const room_board_replies: __ParaglideMessage<Room_Board_RepliesInputs>;
 /**
 * | output |
 * | --- |
-* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
+* | "Reply" |
 *
 */
-export const settings_keys_responsibility: __ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>;
+export const room_board_reply: __ParaglideOptionalMessage<Room_Board_ReplyInputs>;
 /**
 * | output |
 * | --- |
-* | "Reuse •••• {last4} ({model})" |
+* | "Write a reply…" |
 *
 */
-export const settings_keys_reuse: __ParaglideMessage<Settings_Keys_ReuseInputs>;
+export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "Save key" |
+* | "Couldn’t copy the link. Select it above to copy it manually." |
 *
 */
-export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
+export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Saving…" |
+* | "Delete" |
 *
 */
-export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
+export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
 /**
 * | output |
 * | --- |
-* | "Search models…" |
+* | "This can't be undone." |
 *
 */
-export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
+export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "API keys (bring your own)" |
+* | "Join classroom" |
 *
 */
-export const settings_keys_title: __ParaglideOptionalMessage<Settings_Keys_TitleInputs>;
+export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
 /**
 * | output |
 * | --- |
-* | "Language" |
+* | "Join classroom and activity" |
 *
 */
-export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
+export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
 /**
 * | output |
 * | --- |
-* | "Socrates 3D model" |
+* | "Activity" |
 *
 */
-export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
+export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
 /**
 * | output |
 * | --- |
-* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
+* | "Join the classroom" |
 *
 */
-export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
+export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
 /**
 * | output |
 * | --- |
-* | "Model off" |
+* | "Join the classroom and activity" |
 *
 */
-export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
+export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
 /**
 * | output |
 * | --- |
-* | "Model on" |
+* | "Expired" |
 *
 */
-export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
+export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
 /**
 * | output |
 * | --- |
-* | "Use the 3D model" |
+* | "Expires {date}" |
 *
 */
-export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
+export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
 /**
 * | output |
 * | --- |
-* | "Account" |
+* | "Join the activity as a guest" |
 *
 */
-export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
+export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
 /**
 * | output |
 * | --- |
-* | "Dialogue" |
+* | "Start a live activity to create an invitation for it." |
 *
 */
-export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
+export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
 /**
 * | output |
 * | --- |
-* | "General" |
+* | "Copy or share this link before leaving this screen." |
 *
 */
-export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
+export const room_invite_once: __ParaglideOptionalMessage<Room_Invite_OnceInputs>;
 /**
 * | output |
 * | --- |
-* | "API keys" |
+* | "Choose an active activity" |
 *
 */
-export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
+export const room_invite_pick_activity: __ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>;
 /**
 * | output |
 * | --- |
-* | "Teacher mode" |
+* | "Sign in or create an account to accept this invitation." |
 *
 */
-export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
+export const room_invite_requires_account: __ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Profile" |
+* | "Revoke invitation" |
 *
 */
-export const settings_profile: __ParaglideOptionalMessage<Settings_ProfileInputs>;
+export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeInputs>;
 /**
 * | output |
 * | --- |
-* | "Your display name appears in the sidebar and in classes you join from now on." |
+* | "Revoke this invitation?" |
 *
 */
-export const settings_profile_hint: __ParaglideOptionalMessage<Settings_Profile_HintInputs>;
+export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Saved." |
+* | "Revoked" |
 *
 */
-export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile_SavedInputs>;
+export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
 /**
 * | output |
 * | --- |
-* | "Settings" |
+* | "Invitation type" |
 *
 */
-export const settings_title: __ParaglideOptionalMessage<Settings_TitleInputs>;
+export const room_invite_scope: __ParaglideOptionalMessage<Room_Invite_ScopeInputs>;
 /**
 * | output |
 * | --- |
-* | "Walk through the buttons on the left again." |
+* | "Invitation links" |
 *
 */
-export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescInputs>;
+export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
 /**
 * | output |
 * | --- |
-* | "Replay tour" |
+* | "No invitation links yet." |
 *
 */
-export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
+export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Getting started tour" |
+* | "Leave classroom" |
 *
 */
-export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
+export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
 /**
 * | output |
 * | --- |
-* | "Classroom viewpoint" |
+* | "You'll need an invite code to rejoin. Your posts stay." |
 *
 */
-export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
+export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
+* | "Leave this classroom?" |
 *
 */
-export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
+export const room_leave_title: __ParaglideOptionalMessage<Room_Leave_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice playback" |
+* | "Load more" |
 *
 */
-export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
+export const room_load_more: __ParaglideOptionalMessage<Room_Load_MoreInputs>;
 /**
 * | output |
 * | --- |
-* | "Old man" |
+* | "Loading" |
 *
 */
-export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
+export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
 /**
 * | output |
 * | --- |
-* | "When off, Socrates’ replies are not read aloud." |
+* | "No students have joined yet." |
 *
 */
-export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
+export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Settings_Keys_New_KeyInputs = {};
-export type Settings_Keys_No_ModelInputs = {};
-export type Settings_Keys_No_ProviderInputs = { q: NonNullable<unknown> };
-export type Settings_Keys_One_ModelInputs = {};
-export type Settings_Keys_PlaceholderInputs = {};
-export type Settings_Keys_PlatformInputs = {};
-export type Settings_Keys_PriorityInputs = {};
-export type Settings_Keys_Provider_LimitInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Provider_Limit_EditInputs = {};
-export type Settings_Keys_Provider_Limit_NoneInputs = {};
-export type Settings_Keys_Provider_Limit_SaveInputs = {};
-export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Quota_EditInputs = {};
-export type Settings_Keys_Quota_InvalidInputs = {};
-export type Settings_Keys_Quota_NoneInputs = {};
-export type Settings_Keys_Quota_SaveInputs = {};
-export type Settings_Keys_Remove_ModelInputs = {};
-export type Settings_Keys_ReplaceInputs = {};
-export type Settings_Keys_Replace_KeyInputs = {};
-export type Settings_Keys_ResponsibilityInputs = {};
-export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
-export type Settings_Keys_SaveInputs = {};
-export type Settings_Keys_SavingInputs = {};
-export type Settings_Keys_Search_ModelInputs = {};
-export type Settings_Keys_TitleInputs = {};
-export type Settings_LangInputs = {};
-export type Settings_ModelInputs = {};
-export type Settings_Model_HintInputs = {};
-export type Settings_Model_OffInputs = {};
-export type Settings_Model_OnInputs = {};
-export type Settings_Model_ToggleInputs = {};
-export type Settings_Nav_AccountInputs = {};
-export type Settings_Nav_DialogueInputs = {};
-export type Settings_Nav_GeneralInputs = {};
-export type Settings_Nav_KeysInputs = {};
-export type Settings_Nav_TeacherInputs = {};
-export type Settings_ProfileInputs = {};
-export type Settings_Profile_HintInputs = {};
-export type Settings_Profile_SavedInputs = {};
-export type Settings_TitleInputs = {};
-export type Settings_Tour_DescInputs = {};
-export type Settings_Tour_ReplayInputs = {};
-export type Settings_Tour_TitleInputs = {};
-export type Settings_ViewpointInputs = {};
-export type Settings_Viewpoint_DescInputs = {};
-export type Settings_VoiceInputs = {};
-export type Settings_Voice_ElderInputs = {};
-export type Settings_Voice_HintInputs = {};
+export type Reset_Request_AgainInputs = {};
+export type Reset_SubmitInputs = {};
+export type Reset_TitleInputs = {};
+export type Role_AdminInputs = {};
+export type Room_Activity_EmptyInputs = {};
+export type Room_Activity_HistoryInputs = {};
+export type Room_Activity_TestInputs = {};
+export type Room_Announce_Delete_TitleInputs = {};
+export type Room_Announce_EmptyInputs = {};
+export type Room_Announce_PlaceholderInputs = {};
+export type Room_Announce_PublishInputs = {};
+export type Room_Board_Delete_Reply_TitleInputs = {};
+export type Room_Board_Delete_Thread_BodyInputs = {};
+export type Room_Board_Delete_Thread_TitleInputs = {};
+export type Room_Board_EmptyInputs = {};
+export type Room_Board_Hide_RepliesInputs = {};
+export type Room_Board_PlaceholderInputs = {};
+export type Room_Board_PostInputs = {};
+export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
+export type Room_Board_ReplyInputs = {};
+export type Room_Board_Reply_PlaceholderInputs = {};
+export type Room_Copy_FailedInputs = {};
+export type Room_DeleteInputs = {};
+export type Room_Delete_BodyInputs = {};
+export type Room_Invite_Accept_ClassroomInputs = {};
+export type Room_Invite_Accept_CombinedInputs = {};
+export type Room_Invite_ActivityInputs = {};
+export type Room_Invite_ClassroomInputs = {};
+export type Room_Invite_Classroom_ActivityInputs = {};
+export type Room_Invite_ExpiredInputs = {};
+export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
+export type Room_Invite_GuestInputs = {};
+export type Room_Invite_No_ActivityInputs = {};
+export type Room_Invite_OnceInputs = {};
+export type Room_Invite_Pick_ActivityInputs = {};
+export type Room_Invite_Requires_AccountInputs = {};
+export type Room_Invite_RevokeInputs = {};
+export type Room_Invite_Revoke_TitleInputs = {};
+export type Room_Invite_RevokedInputs = {};
+export type Room_Invite_ScopeInputs = {};
+export type Room_InvitesInputs = {};
+export type Room_Invites_EmptyInputs = {};
+export type Room_LeaveInputs = {};
+export type Room_Leave_BodyInputs = {};
+export type Room_Leave_TitleInputs = {};
+export type Room_Load_MoreInputs = {};
+export type Room_LoadingInputs = {};
+export type Room_Members_EmptyInputs = {};

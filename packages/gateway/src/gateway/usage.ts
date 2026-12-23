@@ -1,5 +1,5 @@
 import type { Usage } from "@earendil-works/pi-ai";
-import type { Lang } from "@socrates/contract";
+import { coerceLang, type Lang } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import type { LlmEnv } from "../env";
 import type { DecidedCredential } from "../credentials";
@@ -48,7 +48,7 @@ async function announce(
     const teacher = await userProfileOf(env.DB, teacherId);
     const recipients: Array<{ to: string; lang: Lang; teacherName: string }> = [];
     if (teacher?.email) {
-      recipients.push({ to: teacher.email, lang: teacher.lang, teacherName: teacher.name });
+      recipients.push({ to: teacher.email, lang: coerceLang(teacher.lang), teacherName: teacher.name });
     }
     if (env.ADMIN_ALERT_EMAIL) {
       recipients.push({ to: env.ADMIN_ALERT_EMAIL, lang: "zh", teacherName: teacher?.name ?? teacherId });

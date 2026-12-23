@@ -2,6 +2,132 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "One-activity invite" |
+*
+*/
+export const classroom_activity_invite_title: __ParaglideOptionalMessage<Classroom_Activity_Invite_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a topic" |
+*
+*/
+export const classroom_add_topic: __ParaglideOptionalMessage<Classroom_Add_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "Back to classrooms" |
+*
+*/
+export const classroom_back: __ParaglideOptionalMessage<Classroom_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Back to classroom" |
+*
+*/
+export const classroom_back_to_room: __ParaglideOptionalMessage<Classroom_Back_To_RoomInputs>;
+/**
+* | output |
+* | --- |
+* | "Copy code" |
+*
+*/
+export const classroom_code_copy: __ParaglideOptionalMessage<Classroom_Code_CopyInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn’t copy the code. Select it on screen to copy it manually." |
+*
+*/
+export const classroom_code_copy_failed: __ParaglideOptionalMessage<Classroom_Code_Copy_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Students can enter this code or scan the QR code to join the current activity." |
+*
+*/
+export const classroom_code_hint: __ParaglideOptionalMessage<Classroom_Code_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+*
+*/
+export const classroom_code_label: __ParaglideOptionalMessage<Classroom_Code_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "QR & links" |
+*
+*/
+export const classroom_code_qr: __ParaglideOptionalMessage<Classroom_Code_QrInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom invite code" |
+*
+*/
+export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "To invite students into the classroom before starting a topic, use an invitation link below." |
+*
+*/
+export const classroom_code_use_link_hint: __ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Copy an existing topic" |
+*
+*/
+export const classroom_copy_from: __ParaglideOptionalMessage<Classroom_Copy_FromInputs>;
+/**
+* | output |
+* | --- |
+* | "Topics from another classroom" |
+*
+*/
+export const classroom_copy_other_class: __ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "Opened on" |
+*
+*/
+export const classroom_created_label: __ParaglideOptionalMessage<Classroom_Created_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Current topic" |
+*
+*/
+export const classroom_current: __ParaglideOptionalMessage<Classroom_CurrentInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete classroom" |
+*
+*/
+export const classroom_delete: __ParaglideOptionalMessage<Classroom_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
+*
+*/
+export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this classroom?" |
+*
+*/
+export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Join the discussion" |
 *
 */
@@ -209,133 +335,25 @@ export const classroom_view_report: __ParaglideOptionalMessage<Classroom_View_Re
 *
 */
 export const classroom_you_teach: __ParaglideOptionalMessage<Classroom_You_TeachInputs>;
-/**
-* | output |
-* | --- |
-* | "No classrooms yet. Join with an invite code or open your own." |
-*
-*/
-export const classrooms_empty: __ParaglideOptionalMessage<Classrooms_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "You haven't joined any classroom yet." |
-*
-*/
-export const classrooms_empty_student: __ParaglideOptionalMessage<Classrooms_Empty_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "No classrooms yet. Use “New class” at the top right to create one." |
-*
-*/
-export const classrooms_empty_teacher: __ParaglideOptionalMessage<Classrooms_Empty_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "My courses" |
-*
-*/
-export const classrooms_enrolled: __ParaglideOptionalMessage<Classrooms_EnrolledInputs>;
-/**
-* | output |
-* | --- |
-* | "My learning" |
-*
-*/
-export const classrooms_eyebrow_student: __ParaglideOptionalMessage<Classrooms_Eyebrow_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter the code from your teacher to join a classroom and take part in its discussions." |
-*
-*/
-export const classrooms_intro_student: __ParaglideOptionalMessage<Classrooms_Intro_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom." |
-*
-*/
-export const classrooms_intro_teacher: __ParaglideOptionalMessage<Classrooms_Intro_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "You haven’t joined a class yet. Enter an invite code above." |
-*
-*/
-export const classrooms_learning_empty: __ParaglideOptionalMessage<Classrooms_Learning_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Join with your teacher’s invite code, then enter discussions and see reports here." |
-*
-*/
-export const classrooms_learning_intro: __ParaglideOptionalMessage<Classrooms_Learning_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Manage classrooms" |
-*
-*/
-export const classrooms_manage: __ParaglideOptionalMessage<Classrooms_ManageInputs>;
-/**
-* | output |
-* | --- |
-* | "No courses yet — use “Create course” to make your first one." |
-*
-*/
-export const classrooms_teaching_empty: __ParaglideOptionalMessage<Classrooms_Teaching_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Create courses, share invite codes, start topics and read class reports." |
-*
-*/
-export const classrooms_teaching_intro: __ParaglideOptionalMessage<Classrooms_Teaching_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions." |
-*
-*/
-export const comic_1: __ParaglideOptionalMessage<Comic_1Inputs>;
-/**
-* | output |
-* | --- |
-* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
-*
-*/
-export const comic_2: __ParaglideOptionalMessage<Comic_2Inputs>;
-/**
-* | output |
-* | --- |
-* | "They call him the gadfly — sent to sting a drowsy city awake." |
-*
-*/
-export const comic_3: __ParaglideOptionalMessage<Comic_3Inputs>;
-/**
-* | output |
-* | --- |
-* | "After a long build, a group of engineers woke that voice again." |
-*
-*/
-export const comic_4: __ParaglideOptionalMessage<Comic_4Inputs>;
-/**
-* | output |
-* | --- |
-* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
-*
-*/
-export const comic_5: __ParaglideOptionalMessage<Comic_5Inputs>;
-/**
-* | output |
-* | --- |
-* | "He listened to every question." |
-*
-*/
-export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Activity_Invite_TitleInputs = {};
+export type Classroom_Add_TopicInputs = {};
+export type Classroom_BackInputs = {};
+export type Classroom_Back_To_RoomInputs = {};
+export type Classroom_Code_CopyInputs = {};
+export type Classroom_Code_Copy_FailedInputs = {};
+export type Classroom_Code_HintInputs = {};
+export type Classroom_Code_LabelInputs = {};
+export type Classroom_Code_QrInputs = {};
+export type Classroom_Code_TitleInputs = {};
+export type Classroom_Code_Use_Link_HintInputs = {};
+export type Classroom_Copy_FromInputs = {};
+export type Classroom_Copy_Other_ClassInputs = {};
+export type Classroom_Created_LabelInputs = {};
+export type Classroom_CurrentInputs = {};
+export type Classroom_DeleteInputs = {};
+export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
+export type Classroom_Delete_TitleInputs = {};
 export type Classroom_EnterInputs = {};
 export type Classroom_FinishedInputs = {};
 export type Classroom_First_TopicInputs = {};
@@ -366,21 +384,3 @@ export type Classroom_Teacher_LabelInputs = {};
 export type Classroom_TopicsInputs = {};
 export type Classroom_View_ReportInputs = {};
 export type Classroom_You_TeachInputs = {};
-export type Classrooms_EmptyInputs = {};
-export type Classrooms_Empty_StudentInputs = {};
-export type Classrooms_Empty_TeacherInputs = {};
-export type Classrooms_EnrolledInputs = {};
-export type Classrooms_Eyebrow_StudentInputs = {};
-export type Classrooms_Intro_StudentInputs = {};
-export type Classrooms_Intro_TeacherInputs = {};
-export type Classrooms_Learning_EmptyInputs = {};
-export type Classrooms_Learning_IntroInputs = {};
-export type Classrooms_ManageInputs = {};
-export type Classrooms_Teaching_EmptyInputs = {};
-export type Classrooms_Teaching_IntroInputs = {};
-export type Comic_1Inputs = {};
-export type Comic_2Inputs = {};
-export type Comic_3Inputs = {};
-export type Comic_4Inputs = {};
-export type Comic_5Inputs = {};
-export type Comic_6Inputs = {};

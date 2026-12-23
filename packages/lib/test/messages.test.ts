@@ -66,8 +66,8 @@ describe("shellFailureHtml", () => {
 
   it("uses localized copy for ja", () => {
     const html = shellFailureHtml("ja");
-    expect(html).toContain("読み込めませんでした");
-    expect(html).toContain("ページを読み込めませんでした。再読み込みしてもう一度お試しください。");
+    expect(html).toContain("読み込み失敗");
+    expect(html).toContain("ページを読み込めませんでした。再読み込みしてください。");
   });
 });
 
