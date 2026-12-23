@@ -2,6 +2,132 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No classrooms yet. Join with an invite code or open your own." |
+*
+*/
+export const classrooms_empty: __ParaglideOptionalMessage<Classrooms_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "You haven't joined any classroom yet." |
+*
+*/
+export const classrooms_empty_student: __ParaglideOptionalMessage<Classrooms_Empty_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "No classrooms yet. Use “New class” at the top right to create one." |
+*
+*/
+export const classrooms_empty_teacher: __ParaglideOptionalMessage<Classrooms_Empty_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "My courses" |
+*
+*/
+export const classrooms_enrolled: __ParaglideOptionalMessage<Classrooms_EnrolledInputs>;
+/**
+* | output |
+* | --- |
+* | "My learning" |
+*
+*/
+export const classrooms_eyebrow_student: __ParaglideOptionalMessage<Classrooms_Eyebrow_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter the code from your teacher to join a classroom and take part in its discussions." |
+*
+*/
+export const classrooms_intro_student: __ParaglideOptionalMessage<Classrooms_Intro_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom." |
+*
+*/
+export const classrooms_intro_teacher: __ParaglideOptionalMessage<Classrooms_Intro_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "You haven’t joined a class yet. Enter an invite code above." |
+*
+*/
+export const classrooms_learning_empty: __ParaglideOptionalMessage<Classrooms_Learning_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Join with your teacher’s invite code, then enter discussions and see reports here." |
+*
+*/
+export const classrooms_learning_intro: __ParaglideOptionalMessage<Classrooms_Learning_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage classrooms" |
+*
+*/
+export const classrooms_manage: __ParaglideOptionalMessage<Classrooms_ManageInputs>;
+/**
+* | output |
+* | --- |
+* | "No courses yet — use “Create course” to make your first one." |
+*
+*/
+export const classrooms_teaching_empty: __ParaglideOptionalMessage<Classrooms_Teaching_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Create courses, share invite codes, start topics and read class reports." |
+*
+*/
+export const classrooms_teaching_intro: __ParaglideOptionalMessage<Classrooms_Teaching_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions." |
+*
+*/
+export const comic_1: __ParaglideOptionalMessage<Comic_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
+*
+*/
+export const comic_2: __ParaglideOptionalMessage<Comic_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "They call him the gadfly — sent to sting a drowsy city awake." |
+*
+*/
+export const comic_3: __ParaglideOptionalMessage<Comic_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "After a long build, a group of engineers woke that voice again." |
+*
+*/
+export const comic_4: __ParaglideOptionalMessage<Comic_4Inputs>;
+/**
+* | output |
+* | --- |
+* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
+*
+*/
+export const comic_5: __ParaglideOptionalMessage<Comic_5Inputs>;
+/**
+* | output |
+* | --- |
+* | "He listened to every question." |
+*
+*/
+export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
+/**
+* | output |
+* | --- |
 * | "And pointed to no answer at all." |
 *
 */
@@ -51,7 +177,7 @@ export const comic_hold: __ParaglideOptionalMessage<Comic_HoldInputs>;
 /**
 * | output |
 * | --- |
-* | "Press and hold to ask, and hear what he says" |
+* | "Hold to ask him" |
 *
 */
 export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs>;
@@ -156,7 +282,7 @@ export const comic_spin: __ParaglideOptionalMessage<Comic_SpinInputs>;
 /**
 * | output |
 * | --- |
-* | "Press and hold to spin the tornado along with him" |
+* | "Hold to spin the whirlwind and the head" |
 *
 */
 export const comic_spin_label: __ParaglideOptionalMessage<Comic_Spin_LabelInputs>;
@@ -191,6 +317,13 @@ export const common_error: __ParaglideOptionalMessage<Common_ErrorInputs>;
 /**
 * | output |
 * | --- |
+* | "Loading…" |
+*
+*/
+export const common_loading: __ParaglideOptionalMessage<Common_LoadingInputs>;
+/**
+* | output |
+* | --- |
 * | "Page not found" |
 *
 */
@@ -202,140 +335,25 @@ export const common_not_found: __ParaglideOptionalMessage<Common_Not_FoundInputs
 *
 */
 export const common_save: __ParaglideOptionalMessage<Common_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Send" |
-*
-*/
-export const common_send: __ParaglideOptionalMessage<Common_SendInputs>;
-/**
-* | output |
-* | --- |
-* | "Model failed to load" |
-*
-*/
-export const companion_error: __ParaglideOptionalMessage<Companion_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Minimise Socrates" |
-*
-*/
-export const companion_hide: __ParaglideOptionalMessage<Companion_HideInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-*
-*/
-export const companion_loading: __ParaglideOptionalMessage<Companion_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates: drag up or down to move (the up and down arrow keys also work)" |
-*
-*/
-export const companion_move: __ParaglideOptionalMessage<Companion_MoveInputs>;
-/**
-* | output |
-* | --- |
-* | "Preparing voice…" |
-*
-*/
-export const companion_preparing: __ParaglideOptionalMessage<Companion_PreparingInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag sideways to turn" |
-*
-*/
-export const companion_rotate: __ParaglideOptionalMessage<Companion_RotateInputs>;
-/**
-* | output |
-* | --- |
-* | "Show Socrates" |
-*
-*/
-export const companion_show: __ParaglideOptionalMessage<Companion_ShowInputs>;
-/**
-* | output |
-* | --- |
-* | "Reading aloud" |
-*
-*/
-export const companion_speaking: __ParaglideOptionalMessage<Companion_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "Stop reading" |
-*
-*/
-export const companion_stop_speaking: __ParaglideOptionalMessage<Companion_Stop_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "The admin account opens /admin to manage accounts and system notices." |
-*
-*/
-export const dev_admin_hint: __ParaglideOptionalMessage<Dev_Admin_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-*
-*/
-export const dev_classrooms: __ParaglideOptionalMessage<Dev_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "Dev fixtures" |
-*
-*/
-export const dev_eyebrow: __ParaglideOptionalMessage<Dev_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once." |
-*
-*/
-export const dev_intro: __ParaglideOptionalMessage<Dev_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Invite link" |
-*
-*/
-export const dev_join_link: __ParaglideOptionalMessage<Dev_Join_LinkInputs>;
-/**
-* | output |
-* | --- |
-* | "Not a member of any classroom" |
-*
-*/
-export const dev_no_classrooms: __ParaglideOptionalMessage<Dev_No_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "The local database has no fixtures yet. Run in another terminal:" |
-*
-*/
-export const dev_not_seeded: __ParaglideOptionalMessage<Dev_Not_SeededInputs>;
-/**
-* | output |
-* | --- |
-* | "Fixture password (also works in the normal login form): {password}" |
-*
-*/
-export const dev_password: __ParaglideMessage<Dev_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin" |
-*
-*/
-export const dev_role_admin: __ParaglideOptionalMessage<Dev_Role_AdminInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classrooms_EmptyInputs = {};
+export type Classrooms_Empty_StudentInputs = {};
+export type Classrooms_Empty_TeacherInputs = {};
+export type Classrooms_EnrolledInputs = {};
+export type Classrooms_Eyebrow_StudentInputs = {};
+export type Classrooms_Intro_StudentInputs = {};
+export type Classrooms_Intro_TeacherInputs = {};
+export type Classrooms_Learning_EmptyInputs = {};
+export type Classrooms_Learning_IntroInputs = {};
+export type Classrooms_ManageInputs = {};
+export type Classrooms_Teaching_EmptyInputs = {};
+export type Classrooms_Teaching_IntroInputs = {};
+export type Comic_1Inputs = {};
+export type Comic_2Inputs = {};
+export type Comic_3Inputs = {};
+export type Comic_4Inputs = {};
+export type Comic_5Inputs = {};
+export type Comic_6Inputs = {};
 export type Comic_7Inputs = {};
 export type Comic_8Inputs = {};
 export type Comic_8_QuoteInputs = {};
@@ -363,24 +381,6 @@ export type Common_BackInputs = {};
 export type Common_BusyInputs = {};
 export type Common_CancelInputs = {};
 export type Common_ErrorInputs = {};
+export type Common_LoadingInputs = {};
 export type Common_Not_FoundInputs = {};
 export type Common_SaveInputs = {};
-export type Common_SendInputs = {};
-export type Companion_ErrorInputs = {};
-export type Companion_HideInputs = {};
-export type Companion_LoadingInputs = {};
-export type Companion_MoveInputs = {};
-export type Companion_PreparingInputs = {};
-export type Companion_RotateInputs = {};
-export type Companion_ShowInputs = {};
-export type Companion_SpeakingInputs = {};
-export type Companion_Stop_SpeakingInputs = {};
-export type Dev_Admin_HintInputs = {};
-export type Dev_ClassroomsInputs = {};
-export type Dev_EyebrowInputs = {};
-export type Dev_IntroInputs = {};
-export type Dev_Join_LinkInputs = {};
-export type Dev_No_ClassroomsInputs = {};
-export type Dev_Not_SeededInputs = {};
-export type Dev_PasswordInputs = { password: NonNullable<unknown> };
-export type Dev_Role_AdminInputs = {};

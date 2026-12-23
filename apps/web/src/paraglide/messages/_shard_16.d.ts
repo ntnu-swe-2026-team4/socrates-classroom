@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Send" |
+* | "Claim" |
 *
 */
-export const room_send: __ParaglideOptionalMessage<Room_SendInputs>;
+export const report_claim: __ParaglideOptionalMessage<Report_ClaimInputs>;
 /**
 * | output |
 * | --- |
-* | "Ctrl + Enter to send" |
+* | "What they did" |
 *
 */
-export const room_submit_hint: __ParaglideOptionalMessage<Room_Submit_HintInputs>;
+export const report_doing: __ParaglideOptionalMessage<Report_DoingInputs>;
 /**
 * | output |
 * | --- |
-* | "Announcements" |
+* | "Engagement" |
 *
 */
-export const room_tab_announcements: __ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>;
+export const report_engagement: __ParaglideOptionalMessage<Report_EngagementInputs>;
 /**
 * | output |
 * | --- |
-* | "Discussion" |
+* | "Focus" |
 *
 */
-export const room_tab_board: __ParaglideOptionalMessage<Room_Tab_BoardInputs>;
+export const report_engagement_focus: __ParaglideOptionalMessage<Report_Engagement_FocusInputs>;
 /**
 * | output |
 * | --- |
-* | "Calendar" |
+* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
 *
 */
-export const room_tab_calendar: __ParaglideOptionalMessage<Room_Tab_CalendarInputs>;
+export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Members" |
+* | "{level}/3" |
 *
 */
-export const room_tab_members: __ParaglideOptionalMessage<Room_Tab_MembersInputs>;
+export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
 /**
 * | output |
 * | --- |
-* | "Topics" |
+* | "Pseudonym" |
 *
 */
-export const room_tab_topics: __ParaglideOptionalMessage<Room_Tab_TopicsInputs>;
+export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
 /**
 * | output |
 * | --- |
-* | "Classroom sections" |
+* | "Also show engagement in" |
 *
 */
-export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
+export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
 /**
 * | output |
 * | --- |
-* | "Teacher" |
+* | "The group report" |
 *
 */
-export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
+export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
 /**
 * | output |
 * | --- |
-* | "Review the current version and what changed across releases." |
+* | "Couldn't save. Try again." |
 *
 */
-export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
+export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "View release notes" |
+* | "Each student's own report" |
 *
 */
-export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
+export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
 /**
 * | output |
 * | --- |
-* | "Release notes" |
+* | "Substance" |
 *
 */
-export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
+export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
 /**
 * | output |
 * | --- |
-* | "Add a key or model" |
+* | "Not seen in this conversation" |
 *
 */
-export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
+export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
 /**
 * | output |
 * | --- |
-* | "Add model entry" |
+* | "Uptake" |
 *
 */
-export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
+export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
 /**
 * | output |
 * | --- |
-* | "+ Add a provider" |
+* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
 *
 */
-export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
+export const report_failed_other: __ParaglideOptionalMessage<Report_Failed_OtherInputs>;
 /**
 * | output |
 * | --- |
-* | "Add a provider" |
+* | "Report generation failed — ask your teacher to run it again." |
 *
 */
-export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
+export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
 /**
 * | output |
 * | --- |
-* | "key saved" |
+* | "Report generation timed out — the model did not respond in time." |
 *
 */
-export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
+export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_TimeoutInputs>;
 /**
 * | output |
 * | --- |
-* | "{name} is already added — open it" |
+* | "Generating the report — check back in a moment…" |
 *
 */
-export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
+export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
 /**
 * | output |
 * | --- |
-* | "Back" |
+* | "Group" |
 *
 */
-export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
+export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel" |
+* | "Individual" |
 *
 */
-export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
+export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
 /**
 * | output |
 * | --- |
-* | "Close" |
+* | "No analysis available" |
 *
 */
-export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
+export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} at once" |
+* | "This discussion is still running. The report is created once it ends." |
 *
 */
-export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
+export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
 /**
 * | output |
 * | --- |
-* | "Follow default" |
+* | "Class overview" |
 *
 */
-export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
+export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
 /**
 * | output |
 * | --- |
-* | "Save concurrency limit" |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
 *
 */
-export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
+export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
 /**
 * | output |
 * | --- |
-* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
+* | "Download all student reports PDF" |
 *
 */
-export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
+export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove {name}?" |
+* | "Could not download the PDF. Try again." |
 *
 */
-export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
+export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove" |
+* | "Preparing PDF…" |
 *
 */
-export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
+export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
 /**
 * | output |
 * | --- |
-* | "This model entry is removed from your chain; you can add it back later." |
+* | "Download group report PDF" |
 *
 */
-export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
+export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove model {model}?" |
+* | "Page {page} of {pages}" |
 *
 */
-export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
+export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete provider" |
+* | "Download student report PDF" |
 *
 */
-export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
+export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
 /**
 * | output |
 * | --- |
-* | "“{name}” will be removed from the priority order." |
+* | "All student reports" |
 *
 */
-export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
+export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this entry?" |
+* | "Class discussion report" |
 *
 */
-export const settings_keys_delete_title: __ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>;
+export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
 /**
 * | output |
 * | --- |
-* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
+* | "Individual discussion report" |
 *
 */
-export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescInputs>;
+export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
 /**
 * | output |
 * | --- |
-* | "Drag to reorder — the higher one is tried first" |
+* | "Position {at}" |
 *
 */
-export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
+export const report_position: __ParaglideMessage<Report_PositionInputs>;
 /**
 * | output |
 * | --- |
-* | "Drag the handle to reorder" |
+* | "My positions" |
 *
 */
-export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
+export const report_positions: __ParaglideOptionalMessage<Report_PositionsInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit concurrency limit" |
+* | "{n}% generated" |
 *
 */
-export const settings_keys_edit_concurrency: __ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>;
+export const report_progress: __ParaglideMessage<Report_ProgressInputs>;
 /**
 * | output |
 * | --- |
-* | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
+* | "Reason" |
 *
 */
-export const settings_keys_empty: __ParaglideOptionalMessage<Settings_Keys_EmptyInputs>;
+export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
 /**
 * | output |
 * | --- |
-* | "Find a vendor…" |
+* | "Regenerate report" |
 *
 */
-export const settings_keys_find: __ParaglideOptionalMessage<Settings_Keys_FindInputs>;
+export const report_regenerate: __ParaglideOptionalMessage<Report_RegenerateInputs>;
 /**
 * | output |
 * | --- |
-* | "API key" |
+* | "Retry" |
 *
 */
-export const settings_keys_key: __ParaglideOptionalMessage<Settings_Keys_KeyInputs>;
+export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
 /**
 * | output |
 * | --- |
-* | "Key" |
+* | "Argument summary" |
 *
 */
-export const settings_keys_key_source: __ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>;
+export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform keys" |
+* | "Tension" |
 *
 */
-export const settings_keys_kind_platform: __ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>;
+export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
 /**
 * | output |
 * | --- |
-* | "Relay keys" |
+* | "Class report" |
 *
 */
-export const settings_keys_kind_relay: __ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>;
+export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "one key, many vendors" |
+* | "Line {turns}" |
 *
 */
-export const settings_keys_kind_relay_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>;
+export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
 /**
 * | output |
 * | --- |
-* | "Vendor keys" |
+* | "Not yet stated" |
 *
 */
-export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>;
+export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
 /**
 * | output |
 * | --- |
-* | "the makers' own APIs" |
+* | "Violations" |
 *
 */
-export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
+export const report_violations: __ParaglideOptionalMessage<Report_ViolationsInputs>;
 /**
 * | output |
 * | --- |
-* | "Enter a whole number from 1 to 100, or leave it empty" |
+* | "Your password has been updated. Sign in with the new password." |
 *
 */
-export const settings_keys_limit_invalid: __ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>;
+export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} models" |
+* | "This reset link is invalid or has expired." |
 *
 */
-export const settings_keys_models: __ParaglideMessage<Settings_Keys_ModelsInputs>;
+export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "~{cost} USD this month ({tokens} tokens)" |
+* | "New password" |
 *
 */
-export const settings_keys_month_usage: __ParaglideMessage<Settings_Keys_Month_UsageInputs>;
+export const reset_new_password: __ParaglideOptionalMessage<Reset_New_PasswordInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Room_SendInputs = {};
-export type Room_Submit_HintInputs = {};
-export type Room_Tab_AnnouncementsInputs = {};
-export type Room_Tab_BoardInputs = {};
-export type Room_Tab_CalendarInputs = {};
-export type Room_Tab_MembersInputs = {};
-export type Room_Tab_TopicsInputs = {};
-export type Room_TabsInputs = {};
-export type Room_Teacher_BadgeInputs = {};
-export type Settings_Changelog_DescInputs = {};
-export type Settings_Changelog_OpenInputs = {};
-export type Settings_Changelog_TitleInputs = {};
-export type Settings_Keys_AddInputs = {};
-export type Settings_Keys_Add_ModelInputs = {};
-export type Settings_Keys_Add_ProviderInputs = {};
-export type Settings_Keys_Add_TitleInputs = {};
-export type Settings_Keys_AddedInputs = {};
-export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_BackInputs = {};
-export type Settings_Keys_CancelInputs = {};
-export type Settings_Keys_CloseInputs = {};
-export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Concurrency_DefaultInputs = {};
-export type Settings_Keys_Concurrency_SaveInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_Confirm_RemoveInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
-export type Settings_Keys_DeleteInputs = {};
-export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_Delete_TitleInputs = {};
-export type Settings_Keys_DescInputs = {};
-export type Settings_Keys_DragInputs = {};
-export type Settings_Keys_Drag_HintInputs = {};
-export type Settings_Keys_Edit_ConcurrencyInputs = {};
-export type Settings_Keys_EmptyInputs = {};
-export type Settings_Keys_FindInputs = {};
-export type Settings_Keys_KeyInputs = {};
-export type Settings_Keys_Key_SourceInputs = {};
-export type Settings_Keys_Kind_PlatformInputs = {};
-export type Settings_Keys_Kind_RelayInputs = {};
-export type Settings_Keys_Kind_Relay_HintInputs = {};
-export type Settings_Keys_Kind_VendorInputs = {};
-export type Settings_Keys_Kind_Vendor_HintInputs = {};
-export type Settings_Keys_Limit_InvalidInputs = {};
-export type Settings_Keys_ModelsInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
+export type Report_ClaimInputs = {};
+export type Report_DoingInputs = {};
+export type Report_EngagementInputs = {};
+export type Report_Engagement_FocusInputs = {};
+export type Report_Engagement_HintInputs = {};
+export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
+export type Report_Engagement_PseudonymInputs = {};
+export type Report_Engagement_ShareInputs = {};
+export type Report_Engagement_Share_ClassInputs = {};
+export type Report_Engagement_Share_FailedInputs = {};
+export type Report_Engagement_Share_StudentInputs = {};
+export type Report_Engagement_SubstanceInputs = {};
+export type Report_Engagement_UnseenInputs = {};
+export type Report_Engagement_UptakeInputs = {};
+export type Report_Failed_OtherInputs = {};
+export type Report_Failed_StudentInputs = {};
+export type Report_Failed_TimeoutInputs = {};
+export type Report_GeneratingInputs = {};
+export type Report_GroupInputs = {};
+export type Report_IndividualInputs = {};
+export type Report_No_DataInputs = {};
+export type Report_Not_FinishedInputs = {};
+export type Report_OverviewInputs = {};
+export type Report_PartialInputs = {};
+export type Report_Pdf_AllInputs = {};
+export type Report_Pdf_ErrorInputs = {};
+export type Report_Pdf_GeneratingInputs = {};
+export type Report_Pdf_GroupInputs = {};
+export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
+export type Report_Pdf_PersonInputs = {};
+export type Report_Pdf_Title_AllInputs = {};
+export type Report_Pdf_Title_GroupInputs = {};
+export type Report_Pdf_Title_PersonInputs = {};
+export type Report_PositionInputs = { at: NonNullable<unknown> };
+export type Report_PositionsInputs = {};
+export type Report_ProgressInputs = { n: NonNullable<unknown> };
+export type Report_ReasonInputs = {};
+export type Report_RegenerateInputs = {};
+export type Report_RetryInputs = {};
+export type Report_SummaryInputs = {};
+export type Report_TensionInputs = {};
+export type Report_TitleInputs = {};
+export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
+export type Report_UnstatedInputs = {};
+export type Report_ViolationsInputs = {};
+export type Reset_DoneInputs = {};
+export type Reset_InvalidInputs = {};
+export type Reset_New_PasswordInputs = {};

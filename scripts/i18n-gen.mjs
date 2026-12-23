@@ -50,6 +50,14 @@ for (const { locale } of languages) {
     }
   }
 }
+for (const key of SHELL_KEYS) {
+  for (const { locale } of languages) {
+    const value = catalogs.get(locale)[key];
+    if (typeof value !== "string" || value.trim().length === 0) {
+      problems.push(`${locale}: missing ${key}`);
+    }
+  }
+}
 if (problems.length > 0) throw new Error(`Catalog/contract mismatch:\n${problems.join("\n")}`);
 
 const lines = ["export const ERROR_MESSAGES = {"];

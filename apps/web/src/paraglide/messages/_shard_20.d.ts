@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Translation not queued. Showing the original text." |
+* | "Profile" |
 *
 */
-export const topic_translation_unqueued: __ParaglideOptionalMessage<Topic_Translation_UnqueuedInputs>;
+export const settings_profile: __ParaglideOptionalMessage<Settings_ProfileInputs>;
 /**
 * | output |
 * | --- |
-* | "Open settings or sign out here. You can replay this tour any time from Settings." |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
 *
 */
-export const tour_account_body: __ParaglideOptionalMessage<Tour_Account_BodyInputs>;
+export const settings_profile_hint: __ParaglideOptionalMessage<Settings_Profile_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Account" |
+* | "Saved." |
 *
 */
-export const tour_account_title: __ParaglideOptionalMessage<Tour_Account_TitleInputs>;
+export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile_SavedInputs>;
 /**
 * | output |
 * | --- |
-* | "Back" |
+* | "Interface sounds" |
 *
 */
-export const tour_back: __ParaglideOptionalMessage<Tour_BackInputs>;
+export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
 /**
 * | output |
 * | --- |
-* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
+* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
 *
 */
-export const tour_chat_body: __ParaglideOptionalMessage<Tour_Chat_BodyInputs>;
+export const settings_sound_hint: __ParaglideOptionalMessage<Settings_Sound_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
+* | "Off" |
 *
 */
-export const tour_classrooms_body: __ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>;
+export const settings_sound_off: __ParaglideOptionalMessage<Settings_Sound_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "Done" |
+* | "On" |
 *
 */
-export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
+export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInputs>;
 /**
 * | output |
 * | --- |
-* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
+* | "Play interface sounds" |
 *
 */
-export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
+export const settings_sound_toggle: __ParaglideOptionalMessage<Settings_Sound_ToggleInputs>;
 /**
 * | output |
 * | --- |
-* | "Next" |
+* | "Volume" |
 *
 */
-export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
+export const settings_sound_volume: __ParaglideOptionalMessage<Settings_Sound_VolumeInputs>;
 /**
 * | output |
 * | --- |
-* | "Announcements from teachers and news such as a discussion starting show up here." |
+* | "Settings" |
 *
 */
-export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
+export const settings_title: __ParaglideOptionalMessage<Settings_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Notifications" |
+* | "Walk through the buttons on the left again." |
 *
 */
-export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
+export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "Skip" |
+* | "Replay tour" |
 *
 */
-export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
+export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
 /**
 * | output |
 * | --- |
-* | "Switch between the light and dark look." |
+* | "Getting started tour" |
 *
 */
-export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
+export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Light and dark" |
+* | "Classroom viewpoint" |
 *
 */
-export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
+export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
 /**
 * | output |
 * | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
+* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
 *
 */
-export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
+export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
+* | "Voice playback" |
 *
 */
-export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
+export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
 /**
 * | output |
 * | --- |
-* | "Daily" |
+* | "Old man" |
 *
 */
-export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
+export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
 /**
 * | output |
 * | --- |
-* | "No usage at {time} UTC" |
+* | "When off, Socrates’ replies are not read aloud." |
 *
 */
-export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
+export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Hourly" |
+* | "Original" |
 *
 */
-export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
+export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
 /**
 * | output |
 * | --- |
-* | "Bucket size" |
+* | "Off" |
 *
 */
-export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
+export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "Weekly" |
+* | "On" |
 *
 */
-export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
+export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
 /**
 * | output |
 * | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+* | "Preview" |
 *
 */
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
+export const settings_voice_preview: __ParaglideOptionalMessage<Settings_Voice_PreviewInputs>;
 /**
 * | output |
 * | --- |
-* | "Usage time series" |
+* | "Preview failed. Please try again later." |
 *
 */
-export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
+export const settings_voice_preview_failed: __ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+* | "What is justice? Let us think about this question together." |
 *
 */
-export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
+export const settings_voice_preview_line: __ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>;
 /**
 * | output |
 * | --- |
-* | "Clear selection" |
+* | "Loading preview" |
 *
 */
-export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
+export const settings_voice_preview_loading: __ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>;
 /**
 * | output |
 * | --- |
-* | "No requests in this bucket." |
+* | "Stop preview" |
 *
 */
-export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
+export const settings_voice_preview_stop: __ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>;
 /**
 * | output |
 * | --- |
-* | "Request detail" |
+* | "Voice" |
 *
 */
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
 /**
 * | output |
 * | --- |
-* | "{input} in · {output} out · {total} tokens" |
+* | "Read Socrates’ replies aloud" |
 *
 */
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
+export const settings_voice_toggle: __ParaglideOptionalMessage<Settings_Voice_ToggleInputs>;
 /**
 * | output |
 * | --- |
-* | "Owner" |
+* | "Volume" |
 *
 */
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
+export const settings_voice_volume: __ParaglideOptionalMessage<Settings_Voice_VolumeInputs>;
 /**
 * | output |
 * | --- |
-* | "Breakdown" |
+* | "Pick a topic to start this classroom's dialogue." |
 *
 */
-export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Model" |
+* | "Start activity" |
 *
 */
-export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
 /**
 * | output |
 * | --- |
-* | "Provider" |
+* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
 *
 */
-export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
+export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+* | "Value axes (1–3)" |
 *
 */
-export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "No usage in this range yet." |
+* | "Value axes language" |
 *
 */
-export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
+export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
 /**
 * | output |
 * | --- |
-* | "Couldn't load usage data." |
+* | "Who sets the value axes" |
 *
 */
-export const usage_error: __ParaglideOptionalMessage<Usage_ErrorInputs>;
+export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
 /**
 * | output |
 * | --- |
-* | "Load more" |
+* | "AI, from the class's dialogues" |
 *
 */
-export const usage_load_more: __ParaglideOptionalMessage<Usage_Load_MoreInputs>;
+export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
 /**
 * | output |
 * | --- |
-* | "Loading…" |
+* | "Set by me" |
 *
 */
-export const usage_loading: __ParaglideOptionalMessage<Usage_LoadingInputs>;
+export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
 /**
 * | output |
 * | --- |
-* | "Cost (USD)" |
+* | "Fill in 1–3 value axes before starting the activity." |
 *
 */
-export const usage_metric_cost: __ParaglideOptionalMessage<Usage_Metric_CostInputs>;
+export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
 /**
 * | output |
 * | --- |
-* | "Metric" |
+* | "The value-axis setting changed. Review the current mode before starting again." |
 *
 */
-export const usage_metric_label: __ParaglideOptionalMessage<Usage_Metric_LabelInputs>;
+export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
 /**
 * | output |
 * | --- |
-* | "Requests" |
+* | "Add an axis" |
 *
 */
-export const usage_metric_requests: __ParaglideOptionalMessage<Usage_Metric_RequestsInputs>;
+export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
 /**
 * | output |
 * | --- |
-* | "Tokens" |
+* | "Axis names must differ." |
 *
 */
-export const usage_metric_tokens: __ParaglideOptionalMessage<Usage_Metric_TokensInputs>;
+export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
 /**
 * | output |
 * | --- |
-* | "Input tokens" |
+* | "Left end" |
 *
 */
-export const usage_metric_tokens_in: __ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>;
+export const setup_axis_left: __ParaglideOptionalMessage<Setup_Axis_LeftInputs>;
 /**
 * | output |
 * | --- |
-* | "Output tokens" |
+* | "What this axis asks" |
 *
 */
-export const usage_metric_tokens_out: __ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>;
+export const setup_axis_name: __ParaglideOptionalMessage<Setup_Axis_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Total tokens" |
+* | "Remove this axis" |
 *
 */
-export const usage_metric_tokens_total: __ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>;
+export const setup_axis_remove: __ParaglideOptionalMessage<Setup_Axis_RemoveInputs>;
 /**
 * | output |
 * | --- |
-* | "This month" |
+* | "Right end" |
 *
 */
-export const usage_month: __ParaglideOptionalMessage<Usage_MonthInputs>;
+export const setup_axis_right: __ParaglideOptionalMessage<Setup_Axis_RightInputs>;
 /**
 * | output |
 * | --- |
-* | "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one." |
+* | "Classroom name" |
 *
 */
-export const usage_no_keys: __ParaglideOptionalMessage<Usage_No_KeysInputs>;
+export const setup_class_label: __ParaglideOptionalMessage<Setup_Class_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "Add an API key" |
+* | "e.g. Civics · Week 4" |
 *
 */
-export const usage_no_keys_action: __ParaglideOptionalMessage<Usage_No_Keys_ActionInputs>;
+export const setup_class_placeholder: __ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "No quota set" |
+* | "Copied" |
 *
 */
-export const usage_no_quota: __ParaglideOptionalMessage<Usage_No_QuotaInputs>;
+export const setup_copied: __ParaglideOptionalMessage<Setup_CopiedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Topic_Translation_UnqueuedInputs = {};
-export type Tour_Account_BodyInputs = {};
-export type Tour_Account_TitleInputs = {};
-export type Tour_BackInputs = {};
-export type Tour_Chat_BodyInputs = {};
-export type Tour_Classrooms_BodyInputs = {};
-export type Tour_DoneInputs = {};
-export type Tour_Home_BodyInputs = {};
-export type Tour_NextInputs = {};
-export type Tour_Notifications_BodyInputs = {};
-export type Tour_Notifications_TitleInputs = {};
-export type Tour_SkipInputs = {};
-export type Tour_Theme_BodyInputs = {};
-export type Tour_Theme_TitleInputs = {};
-export type Usage_Alert_HintInputs = {};
-export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
-export type Usage_Bucket_DayInputs = {};
-export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
-export type Usage_Bucket_HourInputs = {};
-export type Usage_Bucket_LabelInputs = {};
-export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
-export type Usage_Chart_LabelInputs = {};
-export type Usage_DescInputs = {};
-export type Usage_Detail_ClearInputs = {};
-export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};
-export type Usage_Dimension_LabelInputs = {};
-export type Usage_Dimension_ModelInputs = {};
-export type Usage_Dimension_ProviderInputs = {};
-export type Usage_Email_OffInputs = {};
-export type Usage_EmptyInputs = {};
-export type Usage_ErrorInputs = {};
-export type Usage_Load_MoreInputs = {};
-export type Usage_LoadingInputs = {};
-export type Usage_Metric_CostInputs = {};
-export type Usage_Metric_LabelInputs = {};
-export type Usage_Metric_RequestsInputs = {};
-export type Usage_Metric_TokensInputs = {};
-export type Usage_Metric_Tokens_InInputs = {};
-export type Usage_Metric_Tokens_OutInputs = {};
-export type Usage_Metric_Tokens_TotalInputs = {};
-export type Usage_MonthInputs = {};
-export type Usage_No_KeysInputs = {};
-export type Usage_No_Keys_ActionInputs = {};
-export type Usage_No_QuotaInputs = {};
+export type Settings_ProfileInputs = {};
+export type Settings_Profile_HintInputs = {};
+export type Settings_Profile_SavedInputs = {};
+export type Settings_SoundInputs = {};
+export type Settings_Sound_HintInputs = {};
+export type Settings_Sound_OffInputs = {};
+export type Settings_Sound_OnInputs = {};
+export type Settings_Sound_ToggleInputs = {};
+export type Settings_Sound_VolumeInputs = {};
+export type Settings_TitleInputs = {};
+export type Settings_Tour_DescInputs = {};
+export type Settings_Tour_ReplayInputs = {};
+export type Settings_Tour_TitleInputs = {};
+export type Settings_ViewpointInputs = {};
+export type Settings_Viewpoint_DescInputs = {};
+export type Settings_VoiceInputs = {};
+export type Settings_Voice_ElderInputs = {};
+export type Settings_Voice_HintInputs = {};
+export type Settings_Voice_NaturalInputs = {};
+export type Settings_Voice_OffInputs = {};
+export type Settings_Voice_OnInputs = {};
+export type Settings_Voice_PreviewInputs = {};
+export type Settings_Voice_Preview_FailedInputs = {};
+export type Settings_Voice_Preview_LineInputs = {};
+export type Settings_Voice_Preview_LoadingInputs = {};
+export type Settings_Voice_Preview_StopInputs = {};
+export type Settings_Voice_StyleInputs = {};
+export type Settings_Voice_ToggleInputs = {};
+export type Settings_Voice_VolumeInputs = {};
+export type Setup_Activity_HintInputs = {};
+export type Setup_Activity_StartInputs = {};
+export type Setup_Axes_HintInputs = {};
+export type Setup_Axes_LabelInputs = {};
+export type Setup_Axes_LanguageInputs = {};
+export type Setup_Axes_ModeInputs = {};
+export type Setup_Axes_Mode_AiInputs = {};
+export type Setup_Axes_Mode_TeacherInputs = {};
+export type Setup_Axes_NeededInputs = {};
+export type Setup_Axes_Policy_ChangedInputs = {};
+export type Setup_Axis_AddInputs = {};
+export type Setup_Axis_DuplicateInputs = {};
+export type Setup_Axis_LeftInputs = {};
+export type Setup_Axis_NameInputs = {};
+export type Setup_Axis_RemoveInputs = {};
+export type Setup_Axis_RightInputs = {};
+export type Setup_Class_LabelInputs = {};
+export type Setup_Class_PlaceholderInputs = {};
+export type Setup_CopiedInputs = {};

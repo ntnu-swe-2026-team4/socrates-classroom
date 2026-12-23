@@ -69,6 +69,11 @@ const isCjk = (char: string): boolean => {
   );
 };
 
+const isKana = (char: string): boolean => {
+  const code = char.codePointAt(0) ?? 0;
+  return (code >= 0x3040 && code <= 0x30ff) || (code >= 0xff66 && code <= 0xff9f);
+};
+
 const isLatin = (char: string): boolean => {
   const code = char.codePointAt(0) ?? 0;
   return (
@@ -189,10 +194,20 @@ const shareOf = (target: Lang, text: string): Share => {
   let latinWords = 0;
   let word: boolean | null = null;
   for (const char of text) {
+    if (isKana(char)) {
+      word = null;
+      judged += 1;
+      if (target !== "ja") foreign += 1;
+      continue;
+    }
     if (isCjk(char)) {
       word = null;
       judged += 1;
-      if (target !== "zh" || SIMPLIFIED.has(char)) foreign += 1;
+      if (target === "zh") {
+        if (SIMPLIFIED.has(char)) foreign += 1;
+      } else if (target !== "ja") {
+        foreign += 1;
+      }
       continue;
     }
     if (isAlphabetic(char) || (word !== null && (char === "'" || char === "’" || char === "-"))) {
@@ -203,7 +218,7 @@ const shareOf = (target: Lang, text: string): Share => {
         if (latinWord) {
           latinWords += 1;
           latin.push(" ");
-          if (target === "zh") foreign += 1;
+          if (target === "zh" || target === "ja") foreign += 1;
         } else {
           foreign += 1;
         }
@@ -213,7 +228,7 @@ const shareOf = (target: Lang, text: string): Share => {
     }
     word = null;
   }
-  if (target !== "zh" && latinWords >= MIN_UNITS) {
+  if (target !== "zh" && target !== "ja" && latinWords >= MIN_UNITS) {
     const [top, second] = francAll(latin.join(""), { only: ["eng", "spa"] });
     const decided =
       top !== undefined && (top[0] === "eng" || top[0] === "spa") && top[1] - (second?.[1] ?? 0) >= DETECTION_MARGIN;
@@ -465,12 +480,14 @@ const CONTINUATION_INSTRUCTIONS: Record<Lang, string> = {
   zh: "你上面的回覆因為有一部分不是繁體中文而被中斷。請從它停下的地方直接接著寫，只用繁體中文（台灣用字，不用簡體字）。不要重複已經寫過的內容，也不要重新開始。",
   en: "Your reply above was cut off because part of it was not in English. Continue it from exactly where it stops, writing ONLY in English. Do not repeat what is already written and do not start over.",
   es: "Tu respuesta de arriba se interrumpió porque una parte no estaba en español. Continúala exactamente desde donde se detiene, escribiendo SOLO en español. No repitas lo que ya está escrito ni empieces de nuevo.",
+  ja: "上の返信は、一部が日本語でなかったため中断されました。中断したところからそのまま続きを書き、日本語だけで書いてください。すでに書いた内容を繰り返したり、最初からやり直したりしないでください。",
 };
 
 const RETRY_INSTRUCTIONS: Record<Lang, string> = {
   zh: "上一次的回覆不是繁體中文。整段回覆都必須用繁體中文（台灣用字，不用簡體字）書寫。",
   en: "Your previous attempt was not in English. Write the whole reply in English.",
   es: "Tu intento anterior no estaba en español. Escribe toda la respuesta en español.",
+  ja: "前回の返信は日本語ではありませんでした。返信全体を日本語で書いてください。",
 };
 
 export const continuationOf = (

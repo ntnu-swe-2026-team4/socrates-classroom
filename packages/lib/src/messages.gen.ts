@@ -32,7 +32,7 @@ export const ERROR_MESSAGES = {
   rate_limited: {
     zh: "送得太頻繁了，請稍後再試。",
     en: "Too many requests. Please slow down.",
-    es: "Demasiadas solicitudes. inténtalo más tarde.",
+    es: "Demasiadas solicitudes. Inténtalo más tarde.",
     ja: "リクエストが多すぎます。少し間を置いてください。",
   },
   internal_error: {
@@ -88,6 +88,12 @@ export const ERROR_MESSAGES = {
     en: "This activity has finished.",
     es: "Esta actividad ha terminado.",
     ja: "このアクティビティは終了しました。",
+  },
+  activity_running: {
+    zh: "你開設的班級還有進行中的活動，請先結束活動再刪除帳號。",
+    en: "A classroom you own still has a running activity. Finish it before deleting your account.",
+    es: "Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
+    ja: "所有しているクラスにまだ進行中のアクティビティがあります。アカウントを削除する前にアクティビティを終了してください。",
   },
   llm_unavailable: {
     zh: "蘇格拉底暫時無法回應，請再試一次。",
@@ -190,6 +196,30 @@ export const ERROR_MESSAGES = {
     en: "This account has no password. Verify with a linked sign-in method instead.",
     es: "Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.",
     ja: "このアカウントにはパスワードが設定されていません。紐付けたサインイン方法で本人確認してください。",
+  },
+  weak_password: {
+    zh: "這個密碼太容易猜測，請換一組新的。",
+    en: "This password is too easy to guess. Choose another one.",
+    es: "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
+    ja: "このパスワードは推測されやすいものです。別のパスワードを設定してください。",
+  },
+  common_password: {
+    zh: "這個密碼曾出現在外洩名單中，請換一組新的。",
+    en: "This password has appeared in breach lists. Choose another one.",
+    es: "Esta contraseña ha aparecido en filtraciones. Elige otra.",
+    ja: "このパスワードは漏洩リストに含まれています。別のパスワードを設定してください。",
+  },
+  password_too_short: {
+    zh: "密碼長度至少需要 {min} 個字元。",
+    en: "The password must be at least {min} characters.",
+    es: "La contraseña debe tener al menos {min} caracteres.",
+    ja: "パスワードは {min} 文字以上にしてください。",
+  },
+  password_too_long: {
+    zh: "密碼長度最多 {max} 個字元。",
+    en: "The password must be at most {max} characters.",
+    es: "La contraseña debe tener como máximo {max} caracteres.",
+    ja: "パスワードは {max} 文字以内にしてください。",
   },
   identity_taken: {
     zh: "這個帳號已經綁在另一個使用者身上了。",

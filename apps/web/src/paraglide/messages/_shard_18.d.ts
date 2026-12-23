@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Original" |
+* | "Joined {date}" |
 *
 */
-export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
+export const room_members_joined: __ParaglideMessage<Room_Members_JoinedInputs>;
 /**
 * | output |
 * | --- |
-* | "Off" |
+* | "Remove" |
 *
 */
-export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
+export const room_members_remove: __ParaglideOptionalMessage<Room_Members_RemoveInputs>;
 /**
 * | output |
 * | --- |
-* | "On" |
+* | "They will lose access to this classroom. Their posts stay." |
 *
 */
-export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
+export const room_members_remove_body: __ParaglideOptionalMessage<Room_Members_Remove_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice" |
+* | "Remove {name} from this classroom?" |
 *
 */
-export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
+export const room_members_remove_title: __ParaglideMessage<Room_Members_Remove_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Read Socrates’ replies aloud" |
+* | "Students" |
 *
 */
-export const settings_voice_toggle: __ParaglideOptionalMessage<Settings_Voice_ToggleInputs>;
+export const room_members_students: __ParaglideOptionalMessage<Room_Members_StudentsInputs>;
 /**
 * | output |
 * | --- |
-* | "Volume" |
+* | "Teacher" |
 *
 */
-export const settings_voice_volume: __ParaglideOptionalMessage<Settings_Voice_VolumeInputs>;
+export const room_members_teacher: __ParaglideOptionalMessage<Room_Members_TeacherInputs>;
 /**
 * | output |
 * | --- |
-* | "Pick a topic to start this classroom's dialogue." |
+* | "You" |
 *
 */
-export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
+export const room_members_you: __ParaglideOptionalMessage<Room_Members_YouInputs>;
 /**
 * | output |
 * | --- |
-* | "Start activity" |
+* | "My reports" |
 *
 */
-export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
+export const room_my_reports: __ParaglideOptionalMessage<Room_My_ReportsInputs>;
 /**
 * | output |
 * | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
+* | "You don’t have any reports yet." |
 *
 */
-export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
+export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Value axes (1–3)" |
+* | "Remove {name}" |
 *
 */
-export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
+export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
 /**
 * | output |
 * | --- |
-* | "Value axes (optional, up to 3; needed to start with “Set by me”)" |
+* | "Deleted account" |
 *
 */
-export const setup_axes_label_optional: __ParaglideOptionalMessage<Setup_Axes_Label_OptionalInputs>;
+export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
 /**
 * | output |
 * | --- |
-* | "Value axes language" |
+* | "Try again" |
 *
 */
-export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
+export const room_retry: __ParaglideOptionalMessage<Room_RetryInputs>;
 /**
 * | output |
 * | --- |
-* | "Who sets the value axes" |
+* | "Send" |
 *
 */
-export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
+export const room_send: __ParaglideOptionalMessage<Room_SendInputs>;
 /**
 * | output |
 * | --- |
-* | "AI, from the class's dialogues" |
+* | "Ctrl + Enter to send" |
 *
 */
-export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
+export const room_submit_hint: __ParaglideOptionalMessage<Room_Submit_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Set by me" |
+* | "Announcements" |
 *
 */
-export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
+export const room_tab_announcements: __ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>;
 /**
 * | output |
 * | --- |
-* | "The value-axis setting changed. Review the current mode before starting again." |
+* | "Discussion" |
 *
 */
-export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
+export const room_tab_board: __ParaglideOptionalMessage<Room_Tab_BoardInputs>;
 /**
 * | output |
 * | --- |
-* | "Add an axis" |
+* | "Calendar" |
 *
 */
-export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
+export const room_tab_calendar: __ParaglideOptionalMessage<Room_Tab_CalendarInputs>;
 /**
 * | output |
 * | --- |
-* | "Axis names must differ." |
+* | "Members" |
 *
 */
-export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
+export const room_tab_members: __ParaglideOptionalMessage<Room_Tab_MembersInputs>;
 /**
 * | output |
 * | --- |
-* | "Left end" |
+* | "Topics" |
 *
 */
-export const setup_axis_left: __ParaglideOptionalMessage<Setup_Axis_LeftInputs>;
+export const room_tab_topics: __ParaglideOptionalMessage<Room_Tab_TopicsInputs>;
 /**
 * | output |
 * | --- |
-* | "What this axis asks" |
+* | "Classroom sections" |
 *
 */
-export const setup_axis_name: __ParaglideOptionalMessage<Setup_Axis_NameInputs>;
+export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove this axis" |
+* | "Teacher" |
 *
 */
-export const setup_axis_remove: __ParaglideOptionalMessage<Setup_Axis_RemoveInputs>;
+export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
 /**
 * | output |
 * | --- |
-* | "Right end" |
+* | "Review the current version and what changed across releases." |
 *
 */
-export const setup_axis_right: __ParaglideOptionalMessage<Setup_Axis_RightInputs>;
+export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "Classroom name" |
+* | "View release notes" |
 *
 */
-export const setup_class_label: __ParaglideOptionalMessage<Setup_Class_LabelInputs>;
+export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
 /**
 * | output |
 * | --- |
-* | "e.g. Civics · Week 4" |
+* | "Release notes" |
 *
 */
-export const setup_class_placeholder: __ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>;
+export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Copied" |
+* | "Add a key or model" |
 *
 */
-export const setup_copied: __ParaglideOptionalMessage<Setup_CopiedInputs>;
+export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
 /**
 * | output |
 * | --- |
-* | "Copy link" |
+* | "Add model entry" |
 *
 */
-export const setup_copy: __ParaglideOptionalMessage<Setup_CopyInputs>;
+export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Create classroom" |
+* | "+ Add a provider" |
 *
 */
-export const setup_create: __ParaglideOptionalMessage<Setup_CreateInputs>;
+export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
 /**
 * | output |
 * | --- |
-* | "New class" |
+* | "Add a provider" |
 *
 */
-export const setup_title: __ParaglideOptionalMessage<Setup_TitleInputs>;
+export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Add to topics" |
+* | "key saved" |
 *
 */
-export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
+export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
 /**
 * | output |
 * | --- |
-* | "AI generate" |
+* | "{name} is already added — open it" |
 *
 */
-export const setup_topic_ai: __ParaglideOptionalMessage<Setup_Topic_AiInputs>;
+export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
 /**
 * | output |
 * | --- |
-* | "Custom" |
+* | "Back" |
 *
 */
-export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomInputs>;
+export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
 /**
 * | output |
 * | --- |
-* | "Topic direction" |
+* | "Cancel" |
 *
 */
-export const setup_topic_direction: __ParaglideOptionalMessage<Setup_Topic_DirectionInputs>;
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
 /**
 * | output |
 * | --- |
-* | "Generate" |
+* | "Close" |
 *
 */
-export const setup_topic_generate: __ParaglideOptionalMessage<Setup_Topic_GenerateInputs>;
+export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
 /**
 * | output |
 * | --- |
-* | "Topic language" |
+* | "{n} at once" |
 *
 */
-export const setup_topic_language: __ParaglideOptionalMessage<Setup_Topic_LanguageInputs>;
+export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
 /**
 * | output |
 * | --- |
-* | "Statement under discussion" |
+* | "Follow default" |
 *
 */
-export const setup_topic_statement: __ParaglideOptionalMessage<Setup_Topic_StatementInputs>;
+export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
 /**
 * | output |
 * | --- |
-* | "System topics" |
+* | "Save concurrency limit" |
 *
 */
-export const setup_topic_system: __ParaglideOptionalMessage<Setup_Topic_SystemInputs>;
+export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
 /**
 * | output |
 * | --- |
-* | "Custom topic title" |
+* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
 *
 */
-export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
+export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
 /**
 * | output |
 * | --- |
-* | "This classroom has no topics yet." |
+* | "Remove {name}?" |
 *
 */
-export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
+export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "The page failed to load. Please refresh." |
+* | "Remove" |
 *
 */
-export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
+export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
 /**
 * | output |
 * | --- |
-* | "Failed to load" |
+* | "This model entry is removed from your chain; you can add it back later." |
 *
 */
-export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
+export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
 /**
 * | output |
 * | --- |
-* | "Mute interface sounds" |
+* | "Remove model {model}?" |
 *
 */
-export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
+export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Unmute interface sounds" |
+* | "Delete provider" |
 *
 */
-export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
+export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
 /**
 * | output |
 * | --- |
-* | "Auto" |
+* | "“{name}” will be removed from the priority order." |
 *
 */
-export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
+export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "{axis}: average position {at}" |
+* | "Delete this entry?" |
 *
 */
-export const stance_cluster_axis: __ParaglideMessage<Stance_Cluster_AxisInputs>;
+export const settings_keys_delete_title: __ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} groups" |
+* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
 *
 */
-export const stance_cluster_count: __ParaglideMessage<Stance_Cluster_CountInputs>;
+export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
+* | "Drag to reorder — the higher one is tried first" |
 *
 */
-export const stance_cluster_few: __ParaglideOptionalMessage<Stance_Cluster_FewInputs>;
+export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
 /**
 * | output |
 * | --- |
-* | "Too many students to group on this view." |
+* | "Drag the handle to reorder" |
 *
 */
-export const stance_cluster_many: __ParaglideOptionalMessage<Stance_Cluster_ManyInputs>;
+export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} students" |
+* | "Edit concurrency limit" |
 *
 */
-export const stance_cluster_members: __ParaglideMessage<Stance_Cluster_MembersInputs>;
+export const settings_keys_edit_concurrency: __ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Settings_Voice_NaturalInputs = {};
-export type Settings_Voice_OffInputs = {};
-export type Settings_Voice_OnInputs = {};
-export type Settings_Voice_StyleInputs = {};
-export type Settings_Voice_ToggleInputs = {};
-export type Settings_Voice_VolumeInputs = {};
-export type Setup_Activity_HintInputs = {};
-export type Setup_Activity_StartInputs = {};
-export type Setup_Axes_HintInputs = {};
-export type Setup_Axes_LabelInputs = {};
-export type Setup_Axes_Label_OptionalInputs = {};
-export type Setup_Axes_LanguageInputs = {};
-export type Setup_Axes_ModeInputs = {};
-export type Setup_Axes_Mode_AiInputs = {};
-export type Setup_Axes_Mode_TeacherInputs = {};
-export type Setup_Axes_Policy_ChangedInputs = {};
-export type Setup_Axis_AddInputs = {};
-export type Setup_Axis_DuplicateInputs = {};
-export type Setup_Axis_LeftInputs = {};
-export type Setup_Axis_NameInputs = {};
-export type Setup_Axis_RemoveInputs = {};
-export type Setup_Axis_RightInputs = {};
-export type Setup_Class_LabelInputs = {};
-export type Setup_Class_PlaceholderInputs = {};
-export type Setup_CopiedInputs = {};
-export type Setup_CopyInputs = {};
-export type Setup_CreateInputs = {};
-export type Setup_TitleInputs = {};
-export type Setup_Topic_AddInputs = {};
-export type Setup_Topic_AiInputs = {};
-export type Setup_Topic_CustomInputs = {};
-export type Setup_Topic_DirectionInputs = {};
-export type Setup_Topic_GenerateInputs = {};
-export type Setup_Topic_LanguageInputs = {};
-export type Setup_Topic_StatementInputs = {};
-export type Setup_Topic_SystemInputs = {};
-export type Setup_Topic_TitleInputs = {};
-export type Setup_Topics_EmptyInputs = {};
-export type Shell_Failure_BodyInputs = {};
-export type Shell_Failure_TitleInputs = {};
-export type Sound_OffInputs = {};
-export type Sound_OnInputs = {};
-export type Stance_Cluster_AutoInputs = {};
-export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
-export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_FewInputs = {};
-export type Stance_Cluster_ManyInputs = {};
-export type Stance_Cluster_MembersInputs = { n: NonNullable<unknown> };
+export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
+export type Room_Members_RemoveInputs = {};
+export type Room_Members_Remove_BodyInputs = {};
+export type Room_Members_Remove_TitleInputs = { name: NonNullable<unknown> };
+export type Room_Members_StudentsInputs = {};
+export type Room_Members_TeacherInputs = {};
+export type Room_Members_YouInputs = {};
+export type Room_My_ReportsInputs = {};
+export type Room_My_Reports_EmptyInputs = {};
+export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
+export type Room_Removed_AuthorInputs = {};
+export type Room_RetryInputs = {};
+export type Room_SendInputs = {};
+export type Room_Submit_HintInputs = {};
+export type Room_Tab_AnnouncementsInputs = {};
+export type Room_Tab_BoardInputs = {};
+export type Room_Tab_CalendarInputs = {};
+export type Room_Tab_MembersInputs = {};
+export type Room_Tab_TopicsInputs = {};
+export type Room_TabsInputs = {};
+export type Room_Teacher_BadgeInputs = {};
+export type Settings_Changelog_DescInputs = {};
+export type Settings_Changelog_OpenInputs = {};
+export type Settings_Changelog_TitleInputs = {};
+export type Settings_Keys_AddInputs = {};
+export type Settings_Keys_Add_ModelInputs = {};
+export type Settings_Keys_Add_ProviderInputs = {};
+export type Settings_Keys_Add_TitleInputs = {};
+export type Settings_Keys_AddedInputs = {};
+export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_BackInputs = {};
+export type Settings_Keys_CancelInputs = {};
+export type Settings_Keys_CloseInputs = {};
+export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Concurrency_DefaultInputs = {};
+export type Settings_Keys_Concurrency_SaveInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_Confirm_RemoveInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
+export type Settings_Keys_DeleteInputs = {};
+export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_Delete_TitleInputs = {};
+export type Settings_Keys_DescInputs = {};
+export type Settings_Keys_DragInputs = {};
+export type Settings_Keys_Drag_HintInputs = {};
+export type Settings_Keys_Edit_ConcurrencyInputs = {};

@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ concurrency: NonNullable<unknown>, priority: NonNullable<unknown> }} Admin_Providers_Chain_MemberInputs */
+
+/**
+* | output |
+* | --- |
+* | "concurrency {concurrency} · priority {priority}" |
+**/
+const admin_providers_chain_member = /** @type {__ParaglideMessage<Admin_Providers_Chain_MemberInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_chain_member", i => /** @type {LocalizedString} */ (`併發 ${i?.concurrency}・priority ${i?.priority}`), i => /** @type {LocalizedString} */ (`concurrency ${i?.concurrency} · priority ${i?.priority}`), i => /** @type {LocalizedString} */ (`concurrencia ${i?.concurrency} · prioridad ${i?.priority}`), i => /** @type {LocalizedString} */ (`同時実行 ${i?.concurrency}・優先度 ${i?.priority}`)));
+export { admin_providers_chain_member as "admin_providers_chain_member" };
+
+/** @typedef {{}} Admin_Providers_Chain_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "YAML platform chain (read-only)" |
+**/
+const admin_providers_chain_title = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_title", () => /** @type {LocalizedString} */ (`YAML 平台鏈（唯讀）`), () => /** @type {LocalizedString} */ (`YAML platform chain (read-only)`), () => /** @type {LocalizedString} */ (`Cadena YAML de plataforma (solo lectura)`), () => /** @type {LocalizedString} */ (`YAML プラットフォームチェーン（読み取り専用）`)));
+export { admin_providers_chain_title as "admin_providers_chain_title" };
+
+/** @typedef {{}} Admin_Providers_ConflictInputs */
+
+/**
+* | output |
+* | --- |
+* | "This provider already has an admin key." |
+**/
+const admin_providers_conflict = /** @type {__ParaglideOptionalMessage<Admin_Providers_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_conflict", () => /** @type {LocalizedString} */ (`這個 provider 已有一把 admin key。`), () => /** @type {LocalizedString} */ (`This provider already has an admin key.`), () => /** @type {LocalizedString} */ (`Este proveedor ya tiene una admin key.`), () => /** @type {LocalizedString} */ (`このプロバイダーには既に管理者キーがあります。`)));
+export { admin_providers_conflict as "admin_providers_conflict" };
+
+/** @typedef {{}} Admin_Providers_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete" |
+**/
+const admin_providers_delete = /** @type {__ParaglideOptionalMessage<Admin_Providers_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_delete", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
+export { admin_providers_delete as "admin_providers_delete" };
+
+/** @typedef {{}} Admin_Providers_Delete_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Its members leave the chain immediately; usage records are kept." |
+**/
+const admin_providers_delete_body = /** @type {__ParaglideOptionalMessage<Admin_Providers_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_delete_body", () => /** @type {LocalizedString} */ (`成員立刻退出 chain，用量紀錄保留。`), () => /** @type {LocalizedString} */ (`Its members leave the chain immediately; usage records are kept.`), () => /** @type {LocalizedString} */ (`Sus miembros salen de la cadena de inmediato; los registros de uso se conservan.`), () => /** @type {LocalizedString} */ (`メンバーは直ちにチェーンから外れます。利用記録は保持されます。`)));
+export { admin_providers_delete_body as "admin_providers_delete_body" };
+
+/** @typedef {{ provider: NonNullable<unknown> }} Admin_Providers_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete the {provider} admin key?" |
+**/
+const admin_providers_delete_title = /** @type {__ParaglideMessage<Admin_Providers_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_delete_title", i => /** @type {LocalizedString} */ (`刪除 ${i?.provider} 的 admin key？`), i => /** @type {LocalizedString} */ (`Delete the ${i?.provider} admin key?`), i => /** @type {LocalizedString} */ (`¿Eliminar la admin key de ${i?.provider}?`), i => /** @type {LocalizedString} */ (`${i?.provider} の管理者キーを削除しますか？`)));
+export { admin_providers_delete_title as "admin_providers_delete_title" };
+
+/** @typedef {{}} Admin_Providers_KeyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Key (stored encrypted; only the last four show afterwards)" |
+**/
+const admin_providers_key = /** @type {__ParaglideOptionalMessage<Admin_Providers_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_key", () => /** @type {LocalizedString} */ (`Key（只存加密，之後只顯示末四碼）`), () => /** @type {LocalizedString} */ (`Key (stored encrypted; only the last four show afterwards)`), () => /** @type {LocalizedString} */ (`Clave (se guarda cifrada; solo se muestran los últimos cuatro)`), () => /** @type {LocalizedString} */ (`キー（暗号化して保存され、以降は末尾4桁のみ表示されます）`)));
+export { admin_providers_key as "admin_providers_key" };
+
+/** @typedef {{ cost: NonNullable<unknown>, tokens: NonNullable<unknown> }} Admin_Providers_Month_UsageInputs */
+
+/**
+* | output |
+* | --- |
+* | "This month {cost} / {tokens} tokens" |
+**/
+const admin_providers_month_usage = /** @type {__ParaglideMessage<Admin_Providers_Month_UsageInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_month_usage", i => /** @type {LocalizedString} */ (`本月 ${i?.cost}／${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`This month ${i?.cost} / ${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`Este mes ${i?.cost} / ${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`今月 ${i?.cost}／${i?.tokens} トークン`)));
+export { admin_providers_month_usage as "admin_providers_month_usage" };
+
+/** @typedef {{}} Admin_Providers_Pool_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
+**/
+const admin_providers_pool_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_desc", () => /** @type {LocalizedString} */ (`平台池的 runtime keyed 成員：新增、設定月額度、通過 ZDR 核可後生效；不用等發版。`), () => /** @type {LocalizedString} */ (`Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed.`), () => /** @type {LocalizedString} */ (`Miembros con key del pool en runtime: añade claves, fija cuotas mensuales y aprueba ZDR sin desplegar.`), () => /** @type {LocalizedString} */ (`プラットフォームプールのランタイム管理メンバー：キーの追加、月次クォータ設定、ZDR 承認がデプロイ不要で行えます。`)));
+export { admin_providers_pool_desc as "admin_providers_pool_desc" };
+
+/** @typedef {{}} Admin_Providers_Pool_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No admin keys yet." |
+**/
+const admin_providers_pool_empty = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_empty", () => /** @type {LocalizedString} */ (`還沒有 admin key。`), () => /** @type {LocalizedString} */ (`No admin keys yet.`), () => /** @type {LocalizedString} */ (`Aún no hay admin keys.`), () => /** @type {LocalizedString} */ (`管理者キーはまだありません。`)));
+export { admin_providers_pool_empty as "admin_providers_pool_empty" };
+
+/** @typedef {{}} Admin_Providers_Pool_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Platform pool admin keys" |
+**/
+const admin_providers_pool_title = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_title", () => /** @type {LocalizedString} */ (`平台池 admin keys`), () => /** @type {LocalizedString} */ (`Platform pool admin keys`), () => /** @type {LocalizedString} */ (`Admin keys del pool de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプールの管理者キー`)));
+export { admin_providers_pool_title as "admin_providers_pool_title" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Admin_Providers_QuotaInputs */
+
+/**
+* | output |
+* | --- |
+* | "Quota {n} USD" |
+**/
+const admin_providers_quota = /** @type {__ParaglideMessage<Admin_Providers_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.n}`), i => /** @type {LocalizedString} */ (`Quota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n}`), i => /** @type {LocalizedString} */ (`クォータ ${i?.n} USD`)));
+export { admin_providers_quota as "admin_providers_quota" };
+
+/** @typedef {{}} Admin_Providers_Quota_OptionalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Monthly quota USD (optional)" |
+**/
+const admin_providers_quota_optional = /** @type {__ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_quota_optional", () => /** @type {LocalizedString} */ (`每月額度 USD（選填）`), () => /** @type {LocalizedString} */ (`Monthly quota USD (optional)`), () => /** @type {LocalizedString} */ (`Cuota mensual USD (opcional)`), () => /** @type {LocalizedString} */ (`月次クォータ USD（任意）`)));
+export { admin_providers_quota_optional as "admin_providers_quota_optional" };
+
 /** @typedef {{}} Admin_Providers_Teacher_DescInputs */
 
 /**
@@ -397,133 +527,3 @@ export { admin_topic_axes as "admin_topic_axes" };
 **/
 const admin_topic_create = /** @type {__ParaglideOptionalMessage<Admin_Topic_CreateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_create", () => /** @type {LocalizedString} */ (`新增系統題`), () => /** @type {LocalizedString} */ (`Add system topic`), () => /** @type {LocalizedString} */ (`Añadir tema del sistema`), () => /** @type {LocalizedString} */ (`システム題材を追加`)));
 export { admin_topic_create as "admin_topic_create" };
-
-/** @typedef {{}} Admin_Topic_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete" |
-**/
-const admin_topic_delete = /** @type {__ParaglideOptionalMessage<Admin_Topic_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
-export { admin_topic_delete as "admin_topic_delete" };
-
-/** @typedef {{}} Admin_Topic_Delete_ConfirmInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete topic" |
-**/
-const admin_topic_delete_confirm = /** @type {__ParaglideOptionalMessage<Admin_Topic_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete_confirm", () => /** @type {LocalizedString} */ (`刪除題目`), () => /** @type {LocalizedString} */ (`Delete topic`), () => /** @type {LocalizedString} */ (`Eliminar tema`), () => /** @type {LocalizedString} */ (`題材を削除`)));
-export { admin_topic_delete_confirm as "admin_topic_delete_confirm" };
-
-/** @typedef {{}} Admin_Topic_Delete_DetailInputs */
-
-/**
-* | output |
-* | --- |
-* | "This removes the topic from the topic pool. Existing activities and reports remain available." |
-**/
-const admin_topic_delete_detail = /** @type {__ParaglideOptionalMessage<Admin_Topic_Delete_DetailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_delete_detail", () => /** @type {LocalizedString} */ (`刪除後，這題會從題庫移除。既有活動和報告仍可查看。`), () => /** @type {LocalizedString} */ (`This removes the topic from the topic pool. Existing activities and reports remain available.`), () => /** @type {LocalizedString} */ (`El tema se retirará del catálogo. Las actividades y los informes existentes seguirán disponibles.`), () => /** @type {LocalizedString} */ (`題材プールから削除されます。既存のアクティビティとレポートは引き続き閲覧できます。`)));
-export { admin_topic_delete_detail as "admin_topic_delete_detail" };
-
-/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Delete_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete {title}" |
-**/
-const admin_topic_delete_label = /** @type {__ParaglideMessage<Admin_Topic_Delete_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_delete_label", i => /** @type {LocalizedString} */ (`刪除「${i?.title}」`), i => /** @type {LocalizedString} */ (`Delete ${i?.title}`), i => /** @type {LocalizedString} */ (`Eliminar ${i?.title}`), i => /** @type {LocalizedString} */ (`${i?.title} を削除`)));
-export { admin_topic_delete_label as "admin_topic_delete_label" };
-
-/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete {title}?" |
-**/
-const admin_topic_delete_title = /** @type {__ParaglideMessage<Admin_Topic_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_delete_title", i => /** @type {LocalizedString} */ (`要刪除「${i?.title}」嗎？`), i => /** @type {LocalizedString} */ (`Delete ${i?.title}?`), i => /** @type {LocalizedString} */ (`¿Eliminar ${i?.title}?`), i => /** @type {LocalizedString} */ (`${i?.title} を削除しますか？`)));
-export { admin_topic_delete_title as "admin_topic_delete_title" };
-
-/** @typedef {{}} Admin_Topic_DeletingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Deleting topic" |
-**/
-const admin_topic_deleting = /** @type {__ParaglideOptionalMessage<Admin_Topic_DeletingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_deleting", () => /** @type {LocalizedString} */ (`正在刪除題目`), () => /** @type {LocalizedString} */ (`Deleting topic`), () => /** @type {LocalizedString} */ (`Eliminando tema`), () => /** @type {LocalizedString} */ (`題材を削除中`)));
-export { admin_topic_deleting as "admin_topic_deleting" };
-
-/** @typedef {{}} Admin_Topic_EditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit system topic" |
-**/
-const admin_topic_edit = /** @type {__ParaglideOptionalMessage<Admin_Topic_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_edit", () => /** @type {LocalizedString} */ (`編輯系統題`), () => /** @type {LocalizedString} */ (`Edit system topic`), () => /** @type {LocalizedString} */ (`Editar tema del sistema`), () => /** @type {LocalizedString} */ (`システム題材を編集`)));
-export { admin_topic_edit as "admin_topic_edit" };
-
-/** @typedef {{}} Admin_Topic_Edit_ActionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit" |
-**/
-const admin_topic_edit_action = /** @type {__ParaglideOptionalMessage<Admin_Topic_Edit_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_edit_action", () => /** @type {LocalizedString} */ (`編輯`), () => /** @type {LocalizedString} */ (`Edit`), () => /** @type {LocalizedString} */ (`Editar`), () => /** @type {LocalizedString} */ (`編集`)));
-export { admin_topic_edit_action as "admin_topic_edit_action" };
-
-/** @typedef {{ title: NonNullable<unknown> }} Admin_Topic_Edit_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit {title}" |
-**/
-const admin_topic_edit_label = /** @type {__ParaglideMessage<Admin_Topic_Edit_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_edit_label", i => /** @type {LocalizedString} */ (`編輯「${i?.title}」`), i => /** @type {LocalizedString} */ (`Edit ${i?.title}`), i => /** @type {LocalizedString} */ (`Editar ${i?.title}`), i => /** @type {LocalizedString} */ (`${i?.title} を編集`)));
-export { admin_topic_edit_label as "admin_topic_edit_label" };
-
-/** @typedef {{}} Admin_Topic_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "There are no system topics yet." |
-**/
-const admin_topic_empty = /** @type {__ParaglideOptionalMessage<Admin_Topic_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_empty", () => /** @type {LocalizedString} */ (`目前沒有系統題。`), () => /** @type {LocalizedString} */ (`There are no system topics yet.`), () => /** @type {LocalizedString} */ (`Todavía no hay temas del sistema.`), () => /** @type {LocalizedString} */ (`システム題材はまだありません。`)));
-export { admin_topic_empty as "admin_topic_empty" };
-
-/** @typedef {{ number: NonNullable<unknown> }} Admin_Topic_PromptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Prompt {number}" |
-**/
-const admin_topic_prompt = /** @type {__ParaglideMessage<Admin_Topic_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_prompt", i => /** @type {LocalizedString} */ (`引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問いかけ ${i?.number}`)));
-export { admin_topic_prompt as "admin_topic_prompt" };
-
-/** @typedef {{}} Admin_Topic_PromptsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Discussion prompts" |
-**/
-const admin_topic_prompts = /** @type {__ParaglideOptionalMessage<Admin_Topic_PromptsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_prompts", () => /** @type {LocalizedString} */ (`引導問題`), () => /** @type {LocalizedString} */ (`Discussion prompts`), () => /** @type {LocalizedString} */ (`Preguntas de debate`), () => /** @type {LocalizedString} */ (`議論の問いかけ`)));
-export { admin_topic_prompts as "admin_topic_prompts" };
-
-/** @typedef {{ number: NonNullable<unknown> }} Admin_Topic_Remove_PromptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Remove prompt {number}" |
-**/
-const admin_topic_remove_prompt = /** @type {__ParaglideMessage<Admin_Topic_Remove_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_topic_remove_prompt", i => /** @type {LocalizedString} */ (`移除引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Remove prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Quitar pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問いかけ ${i?.number} を削除`)));
-export { admin_topic_remove_prompt as "admin_topic_remove_prompt" };

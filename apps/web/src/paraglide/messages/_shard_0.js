@@ -228,14 +228,144 @@ export { admin_badge_admin as "admin_badge_admin" };
 const admin_badge_disabled = /** @type {__ParaglideOptionalMessage<Admin_Badge_DisabledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_badge_disabled", () => /** @type {LocalizedString} */ (`已停用`), () => /** @type {LocalizedString} */ (`Disabled`), () => /** @type {LocalizedString} */ (`Deshabilitada`), () => /** @type {LocalizedString} */ (`停止中`)));
 export { admin_badge_disabled as "admin_badge_disabled" };
 
+/** @typedef {{}} Admin_Bulk_ConflictInputs */
+
+/**
+* | output |
+* | --- |
+* | "This email is already in use" |
+**/
+const admin_bulk_conflict = /** @type {__ParaglideOptionalMessage<Admin_Bulk_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_conflict", () => /** @type {LocalizedString} */ (`此 Email 已被使用`), () => /** @type {LocalizedString} */ (`This email is already in use`), () => /** @type {LocalizedString} */ (`Este email ya está en uso`), () => /** @type {LocalizedString} */ (`この Email は既に使われています`)));
+export { admin_bulk_conflict as "admin_bulk_conflict" };
+
+/** @typedef {{}} Admin_Bulk_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Paste CSV, one account per line: name,email (optional third column for a custom password, 15–128 characters). Omitted passwords are generated as temporary pa..." |
+**/
+const admin_bulk_desc = /** @type {__ParaglideOptionalMessage<Admin_Bulk_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_desc", () => /** @type {LocalizedString} */ (`貼上 CSV，每行一筆：姓名,Email（第三欄可選自訂密碼，需 15–128 個字元）。省略密碼時系統會產生臨時密碼，建立後只在這裡顯示一次，請自行轉交。`), () => /** @type {LocalizedString} */ (`Paste CSV, one account per line: name,email (optional third column for a custom password, 15–128 characters). Omitted passwords are generated as temporary passwords, shown only once here; pass them on yourself.`), () => /** @type {LocalizedString} */ (`Pega un CSV, una cuenta por línea: nombre,email (tercera columna opcional para una contraseña personalizada, 15–128 caracteres). Las contraseñas omitidas se generan como temporales y solo se muestran una vez aquí; entrégaselas tú.`), () => /** @type {LocalizedString} */ (`CSV を貼り付けてください。1 行に 1 件：氏名,Email（3 列目は任意のカスタムパスワード、15〜128 文字）。パスワードを省略した場合は一時パスワードが生成され、作成後にここに一度だけ表示されます。ご自身で相手に伝えてください。`)));
+export { admin_bulk_desc as "admin_bulk_desc" };
+
+/** @typedef {{ created: NonNullable<unknown>, failed: NonNullable<unknown> }} Admin_Bulk_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "{created} created, {failed} failed." |
+**/
+const admin_bulk_done = /** @type {__ParaglideMessage<Admin_Bulk_DoneInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_done", i => /** @type {LocalizedString} */ (`已建立 ${i?.created} 個帳號，${i?.failed} 筆失敗。`), i => /** @type {LocalizedString} */ (`${i?.created} created, ${i?.failed} failed.`), i => /** @type {LocalizedString} */ (`${i?.created} creadas, ${i?.failed} con error.`), i => /** @type {LocalizedString} */ (`${i?.created} 件のアカウントを作成し、${i?.failed} 件が失敗しました。`)));
+export { admin_bulk_done as "admin_bulk_done" };
+
+/** @typedef {{}} Admin_Bulk_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No rows to create." |
+**/
+const admin_bulk_empty = /** @type {__ParaglideOptionalMessage<Admin_Bulk_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_empty", () => /** @type {LocalizedString} */ (`沒有可建立的資料。`), () => /** @type {LocalizedString} */ (`No rows to create.`), () => /** @type {LocalizedString} */ (`No hay filas para crear.`), () => /** @type {LocalizedString} */ (`作成できるデータがありません。`)));
+export { admin_bulk_empty as "admin_bulk_empty" };
+
+/** @typedef {{}} Admin_Bulk_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not create this account" |
+**/
+const admin_bulk_error = /** @type {__ParaglideOptionalMessage<Admin_Bulk_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_error", () => /** @type {LocalizedString} */ (`建立失敗`), () => /** @type {LocalizedString} */ (`Could not create this account`), () => /** @type {LocalizedString} */ (`No se pudo crear esta cuenta`), () => /** @type {LocalizedString} */ (`作成に失敗しました`)));
+export { admin_bulk_error as "admin_bulk_error" };
+
+/** @typedef {{ line: NonNullable<unknown> }} Admin_Bulk_Failed_LineInputs */
+
+/**
+* | output |
+* | --- |
+* | "Line {line}" |
+**/
+const admin_bulk_failed_line = /** @type {__ParaglideMessage<Admin_Bulk_Failed_LineInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_failed_line", i => /** @type {LocalizedString} */ (`第 ${i?.line} 列`), i => /** @type {LocalizedString} */ (`Line ${i?.line}`), i => /** @type {LocalizedString} */ (`Línea ${i?.line}`), i => /** @type {LocalizedString} */ (`${i?.line} 行目`)));
+export { admin_bulk_failed_line as "admin_bulk_failed_line" };
+
+/** @typedef {{}} Admin_Bulk_Failed_RowsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Failed to create:" |
+**/
+const admin_bulk_failed_rows = /** @type {__ParaglideOptionalMessage<Admin_Bulk_Failed_RowsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_failed_rows", () => /** @type {LocalizedString} */ (`建立失敗：`), () => /** @type {LocalizedString} */ (`Failed to create:`), () => /** @type {LocalizedString} */ (`No se pudieron crear:`), () => /** @type {LocalizedString} */ (`作成に失敗しました：`)));
+export { admin_bulk_failed_rows as "admin_bulk_failed_rows" };
+
+/** @typedef {{ lines: NonNullable<unknown> }} Admin_Bulk_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invalid line(s): {lines}." |
+**/
+const admin_bulk_invalid = /** @type {__ParaglideMessage<Admin_Bulk_InvalidInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_invalid", i => /** @type {LocalizedString} */ (`第 ${i?.lines} 行格式無效。`), i => /** @type {LocalizedString} */ (`Invalid line(s): ${i?.lines}.`), i => /** @type {LocalizedString} */ (`Línea(s) no válida(s): ${i?.lines}.`), i => /** @type {LocalizedString} */ (`${i?.lines} 行目の形式が無効です。`)));
+export { admin_bulk_invalid as "admin_bulk_invalid" };
+
+/** @typedef {{ count: NonNullable<unknown> }} Admin_Bulk_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Create {count} accounts" |
+**/
+const admin_bulk_submit = /** @type {__ParaglideMessage<Admin_Bulk_SubmitInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_submit", i => /** @type {LocalizedString} */ (`建立 ${i?.count} 筆帳號`), i => /** @type {LocalizedString} */ (`Create ${i?.count} accounts`), i => /** @type {LocalizedString} */ (`Crear ${i?.count} cuentas`), i => /** @type {LocalizedString} */ (`${i?.count} 件のアカウントを作成`)));
+export { admin_bulk_submit as "admin_bulk_submit" };
+
+/** @typedef {{}} Admin_Bulk_Temp_PasswordInputs */
+
+/**
+* | output |
+* | --- |
+* | "Temporary password" |
+**/
+const admin_bulk_temp_password = /** @type {__ParaglideOptionalMessage<Admin_Bulk_Temp_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_temp_password", () => /** @type {LocalizedString} */ (`臨時密碼`), () => /** @type {LocalizedString} */ (`Temporary password`), () => /** @type {LocalizedString} */ (`Contraseña temporal`), () => /** @type {LocalizedString} */ (`一時パスワード`)));
+export { admin_bulk_temp_password as "admin_bulk_temp_password" };
+
+/** @typedef {{}} Admin_Bulk_Temp_Password_ColonInputs */
+
+/**
+* | output |
+* | --- |
+* | "Temporary password:" |
+**/
+const admin_bulk_temp_password_colon = /** @type {__ParaglideOptionalMessage<Admin_Bulk_Temp_Password_ColonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_temp_password_colon", () => /** @type {LocalizedString} */ (`臨時密碼：`), () => /** @type {LocalizedString} */ (`Temporary password: `), () => /** @type {LocalizedString} */ (`Contraseña temporal: `), () => /** @type {LocalizedString} */ (`一時パスワード：`)));
+export { admin_bulk_temp_password_colon as "admin_bulk_temp_password_colon" };
+
+/** @typedef {{}} Admin_Bulk_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Bulk create accounts" |
+**/
+const admin_bulk_title = /** @type {__ParaglideOptionalMessage<Admin_Bulk_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_bulk_title", () => /** @type {LocalizedString} */ (`批量建立帳號`), () => /** @type {LocalizedString} */ (`Bulk create accounts`), () => /** @type {LocalizedString} */ (`Crear cuentas en lote`), () => /** @type {LocalizedString} */ (`アカウントの一括作成`)));
+export { admin_bulk_title as "admin_bulk_title" };
+
+/** @typedef {{ max: NonNullable<unknown> }} Admin_Bulk_Too_ManyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Up to {max} rows at a time." |
+**/
+const admin_bulk_too_many = /** @type {__ParaglideMessage<Admin_Bulk_Too_ManyInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_too_many", i => /** @type {LocalizedString} */ (`一次最多 ${i?.max} 筆。`), i => /** @type {LocalizedString} */ (`Up to ${i?.max} rows at a time.`), i => /** @type {LocalizedString} */ (`Máximo ${i?.max} filas por vez.`), i => /** @type {LocalizedString} */ (`一度に最大 ${i?.max} 件です。`)));
+export { admin_bulk_too_many as "admin_bulk_too_many" };
+
 /** @typedef {{}} Admin_Create_DescInputs */
 
 /**
 * | output |
 * | --- |
-* | "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself." |
+* | "Create a sign-in account for someone. The initial password needs 15–128 characters; pass it on yourself." |
 **/
-const admin_create_desc = /** @type {__ParaglideOptionalMessage<Admin_Create_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_create_desc", () => /** @type {LocalizedString} */ (`直接幫對方建立一個可以登入的帳號，初始密碼至少 8 個字元，請自行轉交。`), () => /** @type {LocalizedString} */ (`Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself.`), () => /** @type {LocalizedString} */ (`Crea una cuenta para otra persona. La contraseña inicial necesita al menos 8 caracteres; entrégasela tú.`), () => /** @type {LocalizedString} */ (`ログインできるアカウントを作成します。初期パスワードは8文字以上必要です。相手に直接お伝えください。`)));
+const admin_create_desc = /** @type {__ParaglideOptionalMessage<Admin_Create_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_create_desc", () => /** @type {LocalizedString} */ (`直接幫對方建立一個可以登入的帳號，初始密碼需 15–128 個字元，請自行轉交。`), () => /** @type {LocalizedString} */ (`Create a sign-in account for someone. The initial password needs 15–128 characters; pass it on yourself.`), () => /** @type {LocalizedString} */ (`Crea una cuenta para otra persona. La contraseña inicial necesita 15–128 caracteres; entrégasela tú.`), () => /** @type {LocalizedString} */ (`ログインできるアカウントを作成します。初期パスワードは 15〜128 文字必要です。相手に直接お伝えください。`)));
 export { admin_create_desc as "admin_create_desc" };
 
 /** @typedef {{ name: NonNullable<unknown> }} Admin_Create_DoneInputs */
@@ -397,133 +527,3 @@ export { admin_providers_add as "admin_providers_add" };
 **/
 const admin_providers_chain_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_desc", () => /** @type {LocalizedString} */ (`build-time 設定的保底鏈；修改走 providers.config.yaml PR。health/cooldown 資料源待 #80。`), () => /** @type {LocalizedString} */ (`The build-time fallback chain; changes go through a providers.config.yaml PR. Health/cooldown data awaits #80.`), () => /** @type {LocalizedString} */ (`La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml. Datos de health/cooldown pendientes de #80.`), () => /** @type {LocalizedString} */ (`ビルド時に設定されるフォールバックチェーン。変更は providers.config.yaml の PR で行います。ヘルス／クールダウンデータは #80 を待ちます。`)));
 export { admin_providers_chain_desc as "admin_providers_chain_desc" };
-
-/** @typedef {{ concurrency: NonNullable<unknown>, priority: NonNullable<unknown> }} Admin_Providers_Chain_MemberInputs */
-
-/**
-* | output |
-* | --- |
-* | "concurrency {concurrency} · priority {priority}" |
-**/
-const admin_providers_chain_member = /** @type {__ParaglideMessage<Admin_Providers_Chain_MemberInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_chain_member", i => /** @type {LocalizedString} */ (`併發 ${i?.concurrency}・priority ${i?.priority}`), i => /** @type {LocalizedString} */ (`concurrency ${i?.concurrency} · priority ${i?.priority}`), i => /** @type {LocalizedString} */ (`concurrencia ${i?.concurrency} · prioridad ${i?.priority}`), i => /** @type {LocalizedString} */ (`同時実行 ${i?.concurrency}・優先度 ${i?.priority}`)));
-export { admin_providers_chain_member as "admin_providers_chain_member" };
-
-/** @typedef {{}} Admin_Providers_Chain_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "YAML platform chain (read-only)" |
-**/
-const admin_providers_chain_title = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_title", () => /** @type {LocalizedString} */ (`YAML 平台鏈（唯讀）`), () => /** @type {LocalizedString} */ (`YAML platform chain (read-only)`), () => /** @type {LocalizedString} */ (`Cadena YAML de plataforma (solo lectura)`), () => /** @type {LocalizedString} */ (`YAML プラットフォームチェーン（読み取り専用）`)));
-export { admin_providers_chain_title as "admin_providers_chain_title" };
-
-/** @typedef {{}} Admin_Providers_ConflictInputs */
-
-/**
-* | output |
-* | --- |
-* | "This provider already has an admin key." |
-**/
-const admin_providers_conflict = /** @type {__ParaglideOptionalMessage<Admin_Providers_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_conflict", () => /** @type {LocalizedString} */ (`這個 provider 已有一把 admin key。`), () => /** @type {LocalizedString} */ (`This provider already has an admin key.`), () => /** @type {LocalizedString} */ (`Este proveedor ya tiene una admin key.`), () => /** @type {LocalizedString} */ (`このプロバイダーには既に管理者キーがあります。`)));
-export { admin_providers_conflict as "admin_providers_conflict" };
-
-/** @typedef {{}} Admin_Providers_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete" |
-**/
-const admin_providers_delete = /** @type {__ParaglideOptionalMessage<Admin_Providers_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_delete", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
-export { admin_providers_delete as "admin_providers_delete" };
-
-/** @typedef {{}} Admin_Providers_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Its members leave the chain immediately; usage records are kept." |
-**/
-const admin_providers_delete_body = /** @type {__ParaglideOptionalMessage<Admin_Providers_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_delete_body", () => /** @type {LocalizedString} */ (`成員立刻退出 chain，用量紀錄保留。`), () => /** @type {LocalizedString} */ (`Its members leave the chain immediately; usage records are kept.`), () => /** @type {LocalizedString} */ (`Sus miembros salen de la cadena de inmediato; los registros de uso se conservan.`), () => /** @type {LocalizedString} */ (`メンバーは直ちにチェーンから外れます。利用記録は保持されます。`)));
-export { admin_providers_delete_body as "admin_providers_delete_body" };
-
-/** @typedef {{ provider: NonNullable<unknown> }} Admin_Providers_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete the {provider} admin key?" |
-**/
-const admin_providers_delete_title = /** @type {__ParaglideMessage<Admin_Providers_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_delete_title", i => /** @type {LocalizedString} */ (`刪除 ${i?.provider} 的 admin key？`), i => /** @type {LocalizedString} */ (`Delete the ${i?.provider} admin key?`), i => /** @type {LocalizedString} */ (`¿Eliminar la admin key de ${i?.provider}?`), i => /** @type {LocalizedString} */ (`${i?.provider} の管理者キーを削除しますか？`)));
-export { admin_providers_delete_title as "admin_providers_delete_title" };
-
-/** @typedef {{}} Admin_Providers_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Key (stored encrypted; only the last four show afterwards)" |
-**/
-const admin_providers_key = /** @type {__ParaglideOptionalMessage<Admin_Providers_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_key", () => /** @type {LocalizedString} */ (`Key（只存加密，之後只顯示末四碼）`), () => /** @type {LocalizedString} */ (`Key (stored encrypted; only the last four show afterwards)`), () => /** @type {LocalizedString} */ (`Clave (se guarda cifrada; solo se muestran los últimos cuatro)`), () => /** @type {LocalizedString} */ (`キー（暗号化して保存され、以降は末尾4桁のみ表示されます）`)));
-export { admin_providers_key as "admin_providers_key" };
-
-/** @typedef {{ cost: NonNullable<unknown>, tokens: NonNullable<unknown> }} Admin_Providers_Month_UsageInputs */
-
-/**
-* | output |
-* | --- |
-* | "This month {cost} / {tokens} tokens" |
-**/
-const admin_providers_month_usage = /** @type {__ParaglideMessage<Admin_Providers_Month_UsageInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_month_usage", i => /** @type {LocalizedString} */ (`本月 ${i?.cost}／${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`This month ${i?.cost} / ${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`Este mes ${i?.cost} / ${i?.tokens} tokens`), i => /** @type {LocalizedString} */ (`今月 ${i?.cost}／${i?.tokens} トークン`)));
-export { admin_providers_month_usage as "admin_providers_month_usage" };
-
-/** @typedef {{}} Admin_Providers_Pool_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
-**/
-const admin_providers_pool_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_desc", () => /** @type {LocalizedString} */ (`平台池的 runtime keyed 成員：新增、設定月額度、通過 ZDR 核可後生效；不用等發版。`), () => /** @type {LocalizedString} */ (`Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed.`), () => /** @type {LocalizedString} */ (`Miembros con key del pool en runtime: añade claves, fija cuotas mensuales y aprueba ZDR sin desplegar.`), () => /** @type {LocalizedString} */ (`プラットフォームプールのランタイム管理メンバー：キーの追加、月次クォータ設定、ZDR 承認がデプロイ不要で行えます。`)));
-export { admin_providers_pool_desc as "admin_providers_pool_desc" };
-
-/** @typedef {{}} Admin_Providers_Pool_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No admin keys yet." |
-**/
-const admin_providers_pool_empty = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_empty", () => /** @type {LocalizedString} */ (`還沒有 admin key。`), () => /** @type {LocalizedString} */ (`No admin keys yet.`), () => /** @type {LocalizedString} */ (`Aún no hay admin keys.`), () => /** @type {LocalizedString} */ (`管理者キーはまだありません。`)));
-export { admin_providers_pool_empty as "admin_providers_pool_empty" };
-
-/** @typedef {{}} Admin_Providers_Pool_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform pool admin keys" |
-**/
-const admin_providers_pool_title = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_title", () => /** @type {LocalizedString} */ (`平台池 admin keys`), () => /** @type {LocalizedString} */ (`Platform pool admin keys`), () => /** @type {LocalizedString} */ (`Admin keys del pool de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプールの管理者キー`)));
-export { admin_providers_pool_title as "admin_providers_pool_title" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Admin_Providers_QuotaInputs */
-
-/**
-* | output |
-* | --- |
-* | "Quota {n} USD" |
-**/
-const admin_providers_quota = /** @type {__ParaglideMessage<Admin_Providers_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.n}`), i => /** @type {LocalizedString} */ (`Quota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n}`), i => /** @type {LocalizedString} */ (`クォータ ${i?.n} USD`)));
-export { admin_providers_quota as "admin_providers_quota" };
-
-/** @typedef {{}} Admin_Providers_Quota_OptionalInputs */
-
-/**
-* | output |
-* | --- |
-* | "Monthly quota USD (optional)" |
-**/
-const admin_providers_quota_optional = /** @type {__ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_quota_optional", () => /** @type {LocalizedString} */ (`每月額度 USD（選填）`), () => /** @type {LocalizedString} */ (`Monthly quota USD (optional)`), () => /** @type {LocalizedString} */ (`Cuota mensual USD (opcional)`), () => /** @type {LocalizedString} */ (`月次クォータ USD（任意）`)));
-export { admin_providers_quota_optional as "admin_providers_quota_optional" };

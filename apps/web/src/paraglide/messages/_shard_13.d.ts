@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "No notices yet." |
+* | "View report" |
 *
 */
-export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
+export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs>;
 /**
 * | output |
 * | --- |
-* | "Message (optional)" |
+* | "Back to the story" |
 *
 */
-export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
+export const login_back_to_story: __ParaglideOptionalMessage<Login_Back_To_StoryInputs>;
 /**
 * | output |
 * | --- |
-* | "Title" |
+* | "Go" |
 *
 */
-export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
+export const login_code_go: __ParaglideOptionalMessage<Login_Code_GoInputs>;
 /**
 * | output |
 * | --- |
-* | "Send notice" |
+* | "Enter invite code" |
 *
 */
-export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
+export const login_code_placeholder: __ParaglideOptionalMessage<Login_Code_PlaceholderInputs>;
 /**
 * | output |
 * | --- |
-* | "System notices" |
+* | "Email" |
 *
 */
-export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
+export const login_email: __ParaglideOptionalMessage<Login_EmailInputs>;
 /**
 * | output |
 * | --- |
-* | "Collapse panel" |
+* | "This account has been disabled. Please contact an administrator." |
 *
 */
-export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
+export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
 /**
 * | output |
 * | --- |
-* | "Expand panel" |
+* | "This password has appeared in breach lists. Choose another one." |
 *
 */
-export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
+export const login_err_common_password: __ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>;
 /**
 * | output |
 * | --- |
-* | "Password updated." |
+* | "Wrong email or password." |
 *
 */
-export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
+export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
 /**
 * | output |
 * | --- |
-* | "Old password" |
+* | "This email is already registered." |
 *
 */
-export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
+export const login_err_email_taken: __ParaglideOptionalMessage<Login_Err_Email_TakenInputs>;
 /**
 * | output |
 * | --- |
-* | "Changing the password signs out every other device; this one stays signed in." |
+* | "Third-party sign-in failed. Please try again." |
 *
 */
-export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
+export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "The current password is not correct." |
+* | "The sign-in timed out. Please try signing in again." |
 *
 */
-export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
+export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
 /**
 * | output |
 * | --- |
-* | "Hide" |
+* | "This sign-in method is not configured." |
 *
 */
-export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
+export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "New password" |
+* | "The email on this third-party account is not verified. Verify it, then sign in again." |
 *
 */
-export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
+export const login_err_oauth_unverified: __ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>;
 /**
 * | output |
 * | --- |
-* | "Show" |
+* | "Too many attempts. Please try again later." |
 *
 */
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
+export const login_err_rate_limited: __ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>;
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need at least 8 characters." |
+*
+*/
+export const login_err_validation: __ParaglideOptionalMessage<Login_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess. Choose another one." |
+*
+*/
+export const login_err_weak_password: __ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Facebook" |
+*
+*/
+export const login_facebook: __ParaglideOptionalMessage<Login_FacebookInputs>;
+/**
+* | output |
+* | --- |
+* | "Forgot password?" |
+*
+*/
+export const login_forgot: __ParaglideOptionalMessage<Login_ForgotInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Google" |
+*
+*/
+export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
+/**
+* | output |
+* | --- |
+* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
+*
+*/
+export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Have an invite code?" |
+*
+*/
+export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
+/**
+* | output |
+* | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
 /**
 * | output |
 * | --- |
 * | "Password" |
 *
 */
-export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
+export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
 /**
 * | output |
 * | --- |
-* | "Background colour" |
+* | "Not configured" |
 *
 */
-export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "Apply crop" |
+* | "Sign out and switch account" |
 *
 */
-export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
+export const login_switch_account: __ParaglideOptionalMessage<Login_Switch_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Discard image" |
+* | "I already have an account" |
 *
 */
-export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
+export const login_switch_to_login: __ParaglideOptionalMessage<Login_Switch_To_LoginInputs>;
 /**
 * | output |
 * | --- |
-* | "This image could not be read. Try another one." |
+* | "I don't have an account" |
 *
 */
-export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
+export const login_switch_to_register: __ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>;
 /**
 * | output |
 * | --- |
-* | "Graphite" |
+* | "Sign in" |
 *
 */
-export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
+export const login_title: __ParaglideOptionalMessage<Login_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Ink black" |
+* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
 *
 */
-export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
+export const logout_guest_body: __ParaglideOptionalMessage<Logout_Guest_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Moss green" |
+* | "Sign out anyway" |
 *
 */
-export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
+export const logout_guest_confirm: __ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>;
 /**
 * | output |
 * | --- |
-* | "Ochre" |
+* | "Sign out of this guest account?" |
 *
 */
-export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
+export const logout_guest_title: __ParaglideOptionalMessage<Logout_Guest_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Avatar crop preview" |
+* | "Toggle sidebar" |
 *
 */
-export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
+export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove image" |
+* | "Activity" |
 *
 */
-export const profile_avatar_remove: __ParaglideOptionalMessage<Profile_Avatar_RemoveInputs>;
+export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
 /**
 * | output |
 * | --- |
-* | "Upload image" |
+* | "View site" |
 *
 */
-export const profile_avatar_upload: __ParaglideOptionalMessage<Profile_Avatar_UploadInputs>;
+export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
 /**
 * | output |
 * | --- |
-* | "Vermilion" |
+* | "Ask" |
 *
 */
-export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
+export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
 /**
 * | output |
 * | --- |
-* | "Zoom" |
+* | "Classrooms" |
 *
 */
-export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
+export const nav_classrooms: __ParaglideOptionalMessage<Nav_ClassroomsInputs>;
 /**
 * | output |
 * | --- |
-* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
+* | "My courses" |
 *
 */
-export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
+export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>;
 /**
 * | output |
 * | --- |
-* | "Saving failed. Please try again." |
+* | "Manage" |
 *
 */
-export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
+export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
 /**
 * | output |
 * | --- |
-* | "Display name" |
+* | "Home" |
 *
 */
-export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Saved" |
-*
-*/
-export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
-/**
-* | output |
-* | --- |
-* | "Profile" |
-*
-*/
-export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom invite QR code" |
-*
-*/
-export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
-/**
-* | output |
-* | --- |
-* | "Display name" |
-*
-*/
-export const register_name: __ParaglideOptionalMessage<Register_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Create account" |
-*
-*/
-export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Register" |
-*
-*/
-export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance distribution" |
-*
-*/
-export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Claim" |
-*
-*/
-export const report_claim: __ParaglideOptionalMessage<Report_ClaimInputs>;
-/**
-* | output |
-* | --- |
-* | "What they did" |
-*
-*/
-export const report_doing: __ParaglideOptionalMessage<Report_DoingInputs>;
-/**
-* | output |
-* | --- |
-* | "Engagement" |
-*
-*/
-export const report_engagement: __ParaglideOptionalMessage<Report_EngagementInputs>;
-/**
-* | output |
-* | --- |
-* | "Focus" |
-*
-*/
-export const report_engagement_focus: __ParaglideOptionalMessage<Report_Engagement_FocusInputs>;
-/**
-* | output |
-* | --- |
-* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
-*
-*/
-export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{level}/3" |
-*
-*/
-export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
-/**
-* | output |
-* | --- |
-* | "Pseudonym" |
-*
-*/
-export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
-/**
-* | output |
-* | --- |
-* | "Also show engagement in" |
-*
-*/
-export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
-/**
-* | output |
-* | --- |
-* | "The group report" |
-*
-*/
-export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn't save. Try again." |
-*
-*/
-export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
+export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Notify_EmptyInputs = {};
-export type Notify_Field_BodyInputs = {};
-export type Notify_Field_TitleInputs = {};
-export type Notify_SendInputs = {};
-export type Notify_TitleInputs = {};
-export type Panel_CollapseInputs = {};
-export type Panel_ExpandInputs = {};
-export type Password_ChangedInputs = {};
-export type Password_CurrentInputs = {};
-export type Password_DescInputs = {};
-export type Password_Err_CurrentInputs = {};
-export type Password_HideInputs = {};
-export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
-export type Password_TitleInputs = {};
-export type Profile_AvatarInputs = {};
-export type Profile_Avatar_ApplyInputs = {};
-export type Profile_Avatar_DiscardInputs = {};
-export type Profile_Avatar_ErrorInputs = {};
-export type Profile_Avatar_GraphiteInputs = {};
-export type Profile_Avatar_InkInputs = {};
-export type Profile_Avatar_MossInputs = {};
-export type Profile_Avatar_OchreInputs = {};
-export type Profile_Avatar_PreviewInputs = {};
-export type Profile_Avatar_RemoveInputs = {};
-export type Profile_Avatar_UploadInputs = {};
-export type Profile_Avatar_VermilionInputs = {};
-export type Profile_Avatar_ZoomInputs = {};
-export type Profile_DescInputs = {};
-export type Profile_ErrorInputs = {};
-export type Profile_NameInputs = {};
-export type Profile_SavedInputs = {};
-export type Profile_TitleInputs = {};
-export type Qr_AltInputs = {};
-export type Register_NameInputs = {};
-export type Register_SubmitInputs = {};
-export type Register_TitleInputs = {};
-export type Report_AxesInputs = {};
-export type Report_ClaimInputs = {};
-export type Report_DoingInputs = {};
-export type Report_EngagementInputs = {};
-export type Report_Engagement_FocusInputs = {};
-export type Report_Engagement_HintInputs = {};
-export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
-export type Report_Engagement_PseudonymInputs = {};
-export type Report_Engagement_ShareInputs = {};
-export type Report_Engagement_Share_ClassInputs = {};
-export type Report_Engagement_Share_FailedInputs = {};
+export type Live_View_ReportInputs = {};
+export type Login_Back_To_StoryInputs = {};
+export type Login_Code_GoInputs = {};
+export type Login_Code_PlaceholderInputs = {};
+export type Login_EmailInputs = {};
+export type Login_Err_Account_DisabledInputs = {};
+export type Login_Err_Common_PasswordInputs = {};
+export type Login_Err_CredentialsInputs = {};
+export type Login_Err_Email_TakenInputs = {};
+export type Login_Err_Oauth_FailedInputs = {};
+export type Login_Err_Oauth_StateInputs = {};
+export type Login_Err_Oauth_UnavailableInputs = {};
+export type Login_Err_Oauth_UnverifiedInputs = {};
+export type Login_Err_Rate_LimitedInputs = {};
+export type Login_Err_ValidationInputs = {};
+export type Login_Err_Weak_PasswordInputs = {};
+export type Login_FacebookInputs = {};
+export type Login_ForgotInputs = {};
+export type Login_GoogleInputs = {};
+export type Login_Guest_HintInputs = {};
+export type Login_Have_CodeInputs = {};
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
+export type Login_OrInputs = {};
+export type Login_PasswordInputs = {};
+export type Login_Provider_OffInputs = {};
+export type Login_Switch_AccountInputs = {};
+export type Login_Switch_To_LoginInputs = {};
+export type Login_Switch_To_RegisterInputs = {};
+export type Login_TitleInputs = {};
+export type Logout_Guest_BodyInputs = {};
+export type Logout_Guest_ConfirmInputs = {};
+export type Logout_Guest_TitleInputs = {};
+export type Menu_OpenInputs = {};
+export type Nav_ActivityInputs = {};
+export type Nav_Back_To_SiteInputs = {};
+export type Nav_ChatInputs = {};
+export type Nav_ClassroomsInputs = {};
+export type Nav_Classrooms_EnrolledInputs = {};
+export type Nav_Classrooms_ManageInputs = {};
+export type Nav_HomeInputs = {};

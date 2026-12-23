@@ -48,6 +48,186 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Calendar_Event_EndInputs */
+
+/**
+* | output |
+* | --- |
+* | "End date and time (optional)" |
+**/
+const calendar_event_end = /** @type {__ParaglideOptionalMessage<Calendar_Event_EndInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_end", () => /** @type {LocalizedString} */ (`結束時間（選填）`), () => /** @type {LocalizedString} */ (`End date and time (optional)`), () => /** @type {LocalizedString} */ (`Fecha y hora de fin (opcional)`), () => /** @type {LocalizedString} */ (`終了日時（任意）`)));
+export { calendar_event_end as "calendar_event_end" };
+
+/** @typedef {{}} Calendar_Event_NoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Notes (optional)" |
+**/
+const calendar_event_note = /** @type {__ParaglideOptionalMessage<Calendar_Event_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_note", () => /** @type {LocalizedString} */ (`說明（選填）`), () => /** @type {LocalizedString} */ (`Notes (optional)`), () => /** @type {LocalizedString} */ (`Notas (opcional)`), () => /** @type {LocalizedString} */ (`メモ（任意）`)));
+export { calendar_event_note as "calendar_event_note" };
+
+/** @typedef {{}} Calendar_Event_TimeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Time" |
+**/
+const calendar_event_time = /** @type {__ParaglideOptionalMessage<Calendar_Event_TimeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_time", () => /** @type {LocalizedString} */ (`時間`), () => /** @type {LocalizedString} */ (`Time`), () => /** @type {LocalizedString} */ (`Hora`), () => /** @type {LocalizedString} */ (`時刻`)));
+export { calendar_event_time as "calendar_event_time" };
+
+/** @typedef {{}} Calendar_Event_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Event title" |
+**/
+const calendar_event_title = /** @type {__ParaglideOptionalMessage<Calendar_Event_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_title", () => /** @type {LocalizedString} */ (`事件標題`), () => /** @type {LocalizedString} */ (`Event title`), () => /** @type {LocalizedString} */ (`Título del evento`), () => /** @type {LocalizedString} */ (`予定タイトル`)));
+export { calendar_event_title as "calendar_event_title" };
+
+/** @typedef {{}} Calendar_Invalid_EndInputs */
+
+/**
+* | output |
+* | --- |
+* | "The event must end after it starts." |
+**/
+const calendar_invalid_end = /** @type {__ParaglideOptionalMessage<Calendar_Invalid_EndInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_invalid_end", () => /** @type {LocalizedString} */ (`結束時間須晚於開始時間。`), () => /** @type {LocalizedString} */ (`The event must end after it starts.`), () => /** @type {LocalizedString} */ (`El evento debe terminar después de empezar.`), () => /** @type {LocalizedString} */ (`終了日時は開始より後である必要があります。`)));
+export { calendar_invalid_end as "calendar_invalid_end" };
+
+/** @typedef {{}} Calendar_MonthInputs */
+
+/**
+* | output |
+* | --- |
+* | "Month" |
+**/
+const calendar_month = /** @type {__ParaglideOptionalMessage<Calendar_MonthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_month", () => /** @type {LocalizedString} */ (`月視圖`), () => /** @type {LocalizedString} */ (`Month`), () => /** @type {LocalizedString} */ (`Mes`), () => /** @type {LocalizedString} */ (`月`)));
+export { calendar_month as "calendar_month" };
+
+/** @typedef {{}} Calendar_NextInputs */
+
+/**
+* | output |
+* | --- |
+* | "Next month" |
+**/
+const calendar_next = /** @type {__ParaglideOptionalMessage<Calendar_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_next", () => /** @type {LocalizedString} */ (`下個月`), () => /** @type {LocalizedString} */ (`Next month`), () => /** @type {LocalizedString} */ (`Mes siguiente`), () => /** @type {LocalizedString} */ (`次の月`)));
+export { calendar_next as "calendar_next" };
+
+/** @typedef {{}} Calendar_Next_WeekInputs */
+
+/**
+* | output |
+* | --- |
+* | "Next week" |
+**/
+const calendar_next_week = /** @type {__ParaglideOptionalMessage<Calendar_Next_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_next_week", () => /** @type {LocalizedString} */ (`下一週`), () => /** @type {LocalizedString} */ (`Next week`), () => /** @type {LocalizedString} */ (`Semana siguiente`), () => /** @type {LocalizedString} */ (`次の週`)));
+export { calendar_next_week as "calendar_next_week" };
+
+/** @typedef {{}} Calendar_PrevInputs */
+
+/**
+* | output |
+* | --- |
+* | "Previous month" |
+**/
+const calendar_prev = /** @type {__ParaglideOptionalMessage<Calendar_PrevInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_prev", () => /** @type {LocalizedString} */ (`上個月`), () => /** @type {LocalizedString} */ (`Previous month`), () => /** @type {LocalizedString} */ (`Mes anterior`), () => /** @type {LocalizedString} */ (`前の月`)));
+export { calendar_prev as "calendar_prev" };
+
+/** @typedef {{}} Calendar_Prev_WeekInputs */
+
+/**
+* | output |
+* | --- |
+* | "Previous week" |
+**/
+const calendar_prev_week = /** @type {__ParaglideOptionalMessage<Calendar_Prev_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_prev_week", () => /** @type {LocalizedString} */ (`上一週`), () => /** @type {LocalizedString} */ (`Previous week`), () => /** @type {LocalizedString} */ (`Semana anterior`), () => /** @type {LocalizedString} */ (`前の週`)));
+export { calendar_prev_week as "calendar_prev_week" };
+
+/** @typedef {{}} Calendar_Schedule_DiscussionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Schedule discussion" |
+**/
+const calendar_schedule_discussion = /** @type {__ParaglideOptionalMessage<Calendar_Schedule_DiscussionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_schedule_discussion", () => /** @type {LocalizedString} */ (`排定討論`), () => /** @type {LocalizedString} */ (`Schedule discussion`), () => /** @type {LocalizedString} */ (`Programar discusión`), () => /** @type {LocalizedString} */ (`議論を予約`)));
+export { calendar_schedule_discussion as "calendar_schedule_discussion" };
+
+/** @typedef {{}} Calendar_Start_DiscussionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start discussion" |
+**/
+const calendar_start_discussion = /** @type {__ParaglideOptionalMessage<Calendar_Start_DiscussionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_start_discussion", () => /** @type {LocalizedString} */ (`開始討論`), () => /** @type {LocalizedString} */ (`Start discussion`), () => /** @type {LocalizedString} */ (`Iniciar discusión`), () => /** @type {LocalizedString} */ (`議論を開始`)));
+export { calendar_start_discussion as "calendar_start_discussion" };
+
+/** @typedef {{}} Calendar_TodayInputs */
+
+/**
+* | output |
+* | --- |
+* | "Today" |
+**/
+const calendar_today = /** @type {__ParaglideOptionalMessage<Calendar_TodayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_today", () => /** @type {LocalizedString} */ (`今天`), () => /** @type {LocalizedString} */ (`Today`), () => /** @type {LocalizedString} */ (`Hoy`), () => /** @type {LocalizedString} */ (`今日`)));
+export { calendar_today as "calendar_today" };
+
+/** @typedef {{}} Calendar_WeekInputs */
+
+/**
+* | output |
+* | --- |
+* | "Week" |
+**/
+const calendar_week = /** @type {__ParaglideOptionalMessage<Calendar_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_week", () => /** @type {LocalizedString} */ (`週視圖`), () => /** @type {LocalizedString} */ (`Week`), () => /** @type {LocalizedString} */ (`Semana`), () => /** @type {LocalizedString} */ (`週`)));
+export { calendar_week as "calendar_week" };
+
+/** @typedef {{}} Changelog_All_ReleasesInputs */
+
+/**
+* | output |
+* | --- |
+* | "All GitHub Releases" |
+**/
+const changelog_all_releases = /** @type {__ParaglideOptionalMessage<Changelog_All_ReleasesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_all_releases", () => /** @type {LocalizedString} */ (`所有 GitHub Releases`), () => /** @type {LocalizedString} */ (`All GitHub Releases`), () => /** @type {LocalizedString} */ (`Todos los GitHub Releases`), () => /** @type {LocalizedString} */ (`GitHub Releases をすべて見る`)));
+export { changelog_all_releases as "changelog_all_releases" };
+
+/** @typedef {{}} Changelog_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close release notes" |
+**/
+const changelog_close = /** @type {__ParaglideOptionalMessage<Changelog_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_close", () => /** @type {LocalizedString} */ (`關閉更新紀錄`), () => /** @type {LocalizedString} */ (`Close release notes`), () => /** @type {LocalizedString} */ (`Cerrar notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノートを閉じる`)));
+export { changelog_close as "changelog_close" };
+
+/** @typedef {{}} Changelog_DismissInputs */
+
+/**
+* | output |
+* | --- |
+* | "Got it" |
+**/
+const changelog_dismiss = /** @type {__ParaglideOptionalMessage<Changelog_DismissInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_dismiss", () => /** @type {LocalizedString} */ (`知道了`), () => /** @type {LocalizedString} */ (`Got it`), () => /** @type {LocalizedString} */ (`Entendido`), () => /** @type {LocalizedString} */ (`了解`)));
+export { changelog_dismiss as "changelog_dismiss" };
+
+/** @typedef {{}} Changelog_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No release notes available yet." |
+**/
+const changelog_empty = /** @type {__ParaglideOptionalMessage<Changelog_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_empty", () => /** @type {LocalizedString} */ (`尚無可顯示的更新紀錄。`), () => /** @type {LocalizedString} */ (`No release notes available yet.`), () => /** @type {LocalizedString} */ (`Aún no hay notas de versión disponibles.`), () => /** @type {LocalizedString} */ (`表示できるリリースノートはまだありません。`)));
+export { changelog_empty as "changelog_empty" };
+
 /** @typedef {{}} Changelog_History_SubtitleInputs */
 
 /**
@@ -347,183 +527,3 @@ export { classroom_activity_invite as "classroom_activity_invite" };
 **/
 const classroom_activity_invite_hint = /** @type {__ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite_hint", () => /** @type {LocalizedString} */ (`給沒有帳號的參與者：掃碼或點連結就能加入目前這個活動，不會進入班級名冊。`), () => /** @type {LocalizedString} */ (`For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster.`), () => /** @type {LocalizedString} */ (`Para quien no tiene cuenta: al escanear o abrir el enlace se une solo a la actividad actual y no entra en la lista de la clase.`), () => /** @type {LocalizedString} */ (`アカウントのない方向け：リンクを開くかスキャンすると、現在のアクティビティにのみ参加でき、名簿には追加されません。`)));
 export { classroom_activity_invite_hint as "classroom_activity_invite_hint" };
-
-/** @typedef {{}} Classroom_Activity_Invite_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "One-activity invite" |
-**/
-const classroom_activity_invite_title = /** @type {__ParaglideOptionalMessage<Classroom_Activity_Invite_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite_title", () => /** @type {LocalizedString} */ (`單次活動邀請`), () => /** @type {LocalizedString} */ (`One-activity invite`), () => /** @type {LocalizedString} */ (`Invitación a una actividad`), () => /** @type {LocalizedString} */ (`単発アクティビティの招待`)));
-export { classroom_activity_invite_title as "classroom_activity_invite_title" };
-
-/** @typedef {{}} Classroom_Add_TopicInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add a topic" |
-**/
-const classroom_add_topic = /** @type {__ParaglideOptionalMessage<Classroom_Add_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_add_topic", () => /** @type {LocalizedString} */ (`新增議題`), () => /** @type {LocalizedString} */ (`Add a topic`), () => /** @type {LocalizedString} */ (`Añadir un tema`), () => /** @type {LocalizedString} */ (`題材を追加`)));
-export { classroom_add_topic as "classroom_add_topic" };
-
-/** @typedef {{}} Classroom_BackInputs */
-
-/**
-* | output |
-* | --- |
-* | "Back to classrooms" |
-**/
-const classroom_back = /** @type {__ParaglideOptionalMessage<Classroom_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_back", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Back to classrooms`), () => /** @type {LocalizedString} */ (`Volver a las aulas`), () => /** @type {LocalizedString} */ (`クラスルーム一覧へ戻る`)));
-export { classroom_back as "classroom_back" };
-
-/** @typedef {{}} Classroom_Back_To_RoomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Back to classroom" |
-**/
-const classroom_back_to_room = /** @type {__ParaglideOptionalMessage<Classroom_Back_To_RoomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_back_to_room", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Back to classroom`), () => /** @type {LocalizedString} */ (`Volver a la clase`), () => /** @type {LocalizedString} */ (`教室に戻る`)));
-export { classroom_back_to_room as "classroom_back_to_room" };
-
-/** @typedef {{}} Classroom_Code_CopyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Copy code" |
-**/
-const classroom_code_copy = /** @type {__ParaglideOptionalMessage<Classroom_Code_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_copy", () => /** @type {LocalizedString} */ (`複製邀請碼`), () => /** @type {LocalizedString} */ (`Copy code`), () => /** @type {LocalizedString} */ (`Copiar código`), () => /** @type {LocalizedString} */ (`コードをコピー`)));
-export { classroom_code_copy as "classroom_code_copy" };
-
-/** @typedef {{}} Classroom_Code_Copy_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Couldn’t copy the code. Select it on screen to copy it manually." |
-**/
-const classroom_code_copy_failed = /** @type {__ParaglideOptionalMessage<Classroom_Code_Copy_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_copy_failed", () => /** @type {LocalizedString} */ (`無法複製，請直接選取畫面上的邀請碼。`), () => /** @type {LocalizedString} */ (`Couldn’t copy the code. Select it on screen to copy it manually.`), () => /** @type {LocalizedString} */ (`No se pudo copiar el código. Selecciónalo en pantalla para copiarlo.`), () => /** @type {LocalizedString} */ (`コピーできませんでした。画面上のコードを手動で選択してください。`)));
-export { classroom_code_copy_failed as "classroom_code_copy_failed" };
-
-/** @typedef {{}} Classroom_Code_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Students can enter this code or scan the QR code to join the current activity." |
-**/
-const classroom_code_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_hint", () => /** @type {LocalizedString} */ (`學生輸入這組邀請碼或掃描 QR code 即可加入目前活動。`), () => /** @type {LocalizedString} */ (`Students can enter this code or scan the QR code to join the current activity.`), () => /** @type {LocalizedString} */ (`Los estudiantes pueden introducir este código o escanear el código QR para unirse a la actividad actual.`), () => /** @type {LocalizedString} */ (`学生はこのコードを入力するか QR コードをスキャンして、現在のアクティビティに参加できます。`)));
-export { classroom_code_hint as "classroom_code_hint" };
-
-/** @typedef {{}} Classroom_Code_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invite code" |
-**/
-const classroom_code_label = /** @type {__ParaglideOptionalMessage<Classroom_Code_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_label", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
-export { classroom_code_label as "classroom_code_label" };
-
-/** @typedef {{}} Classroom_Code_QrInputs */
-
-/**
-* | output |
-* | --- |
-* | "QR & links" |
-**/
-const classroom_code_qr = /** @type {__ParaglideOptionalMessage<Classroom_Code_QrInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_qr", () => /** @type {LocalizedString} */ (`QR 與連結`), () => /** @type {LocalizedString} */ (`QR & links`), () => /** @type {LocalizedString} */ (`QR y enlaces`), () => /** @type {LocalizedString} */ (`QR とリンク`)));
-export { classroom_code_qr as "classroom_code_qr" };
-
-/** @typedef {{}} Classroom_Code_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classroom invite code" |
-**/
-const classroom_code_title = /** @type {__ParaglideOptionalMessage<Classroom_Code_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_title", () => /** @type {LocalizedString} */ (`教室邀請碼`), () => /** @type {LocalizedString} */ (`Classroom invite code`), () => /** @type {LocalizedString} */ (`Código de invitación del aula`), () => /** @type {LocalizedString} */ (`クラスルームの招待コード`)));
-export { classroom_code_title as "classroom_code_title" };
-
-/** @typedef {{}} Classroom_Code_Use_Link_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "To invite students into the classroom before starting a topic, use an invitation link below." |
-**/
-const classroom_code_use_link_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_use_link_hint", () => /** @type {LocalizedString} */ (`若要先讓學生加入班級，請改用下方的「邀請連結」。`), () => /** @type {LocalizedString} */ (`To invite students into the classroom before starting a topic, use an invitation link below.`), () => /** @type {LocalizedString} */ (`Para invitar estudiantes al aula antes de iniciar un tema, usa un enlace de invitación abajo.`), () => /** @type {LocalizedString} */ (`題材を開始する前に学生をクラスルームに招待したい場合は、下の「招待リンク」を使ってください。`)));
-export { classroom_code_use_link_hint as "classroom_code_use_link_hint" };
-
-/** @typedef {{}} Classroom_Copy_FromInputs */
-
-/**
-* | output |
-* | --- |
-* | "Copy an existing topic" |
-**/
-const classroom_copy_from = /** @type {__ParaglideOptionalMessage<Classroom_Copy_FromInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_copy_from", () => /** @type {LocalizedString} */ (`複製既有議題`), () => /** @type {LocalizedString} */ (`Copy an existing topic`), () => /** @type {LocalizedString} */ (`Copiar un tema existente`), () => /** @type {LocalizedString} */ (`既存の題材をコピー`)));
-export { classroom_copy_from as "classroom_copy_from" };
-
-/** @typedef {{}} Classroom_Copy_Other_ClassInputs */
-
-/**
-* | output |
-* | --- |
-* | "Topics from another classroom" |
-**/
-const classroom_copy_other_class = /** @type {__ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_copy_other_class", () => /** @type {LocalizedString} */ (`其他班級的議題`), () => /** @type {LocalizedString} */ (`Topics from another classroom`), () => /** @type {LocalizedString} */ (`Temas de otra clase`), () => /** @type {LocalizedString} */ (`他のクラスの題材`)));
-export { classroom_copy_other_class as "classroom_copy_other_class" };
-
-/** @typedef {{}} Classroom_Created_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Opened on" |
-**/
-const classroom_created_label = /** @type {__ParaglideOptionalMessage<Classroom_Created_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_created_label", () => /** @type {LocalizedString} */ (`開課日期`), () => /** @type {LocalizedString} */ (`Opened on`), () => /** @type {LocalizedString} */ (`Abierta el`), () => /** @type {LocalizedString} */ (`開設日`)));
-export { classroom_created_label as "classroom_created_label" };
-
-/** @typedef {{}} Classroom_CurrentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Current topic" |
-**/
-const classroom_current = /** @type {__ParaglideOptionalMessage<Classroom_CurrentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_current", () => /** @type {LocalizedString} */ (`目前的主題`), () => /** @type {LocalizedString} */ (`Current topic`), () => /** @type {LocalizedString} */ (`Tema actual`), () => /** @type {LocalizedString} */ (`現在の題材`)));
-export { classroom_current as "classroom_current" };
-
-/** @typedef {{}} Classroom_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete classroom" |
-**/
-const classroom_delete = /** @type {__ParaglideOptionalMessage<Classroom_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete", () => /** @type {LocalizedString} */ (`刪除教室`), () => /** @type {LocalizedString} */ (`Delete classroom`), () => /** @type {LocalizedString} */ (`Eliminar aula`), () => /** @type {LocalizedString} */ (`教室を削除`)));
-export { classroom_delete as "classroom_delete" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Classroom_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
-**/
-const classroom_delete_body = /** @type {__ParaglideMessage<Classroom_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_delete_body", i => /** @type {LocalizedString} */ (`「${i?.name}」的所有主題、成員與報告都會一起刪除，無法復原。學生將看不到這間教室。`), i => /** @type {LocalizedString} */ (`Every topic, member and report in “${i?.name}” will be deleted for good. Students will no longer see this classroom.`), i => /** @type {LocalizedString} */ (`Todos los temas, miembros e informes de «${i?.name}» se eliminarán para siempre. Los estudiantes dejarán de ver esta aula.`), i => /** @type {LocalizedString} */ (`「${i?.name}」のすべての題材・メンバー・レポートが完全に削除されます。学生はこの教室を見られなくなります。`)));
-export { classroom_delete_body as "classroom_delete_body" };
-
-/** @typedef {{}} Classroom_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete this classroom?" |
-**/
-const classroom_delete_title = /** @type {__ParaglideOptionalMessage<Classroom_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete_title", () => /** @type {LocalizedString} */ (`確定要刪除這間教室嗎？`), () => /** @type {LocalizedString} */ (`Delete this classroom?`), () => /** @type {LocalizedString} */ (`¿Eliminar esta aula?`), () => /** @type {LocalizedString} */ (`この教室を削除しますか？`)));
-export { classroom_delete_title as "classroom_delete_title" };

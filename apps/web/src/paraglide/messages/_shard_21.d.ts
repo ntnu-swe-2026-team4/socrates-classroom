@@ -2,388 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "quota {quota} tokens" |
+* | "Copy link" |
 *
 */
-export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
+export const setup_copy: __ParaglideOptionalMessage<Setup_CopyInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform key" |
+* | "Create classroom" |
 *
 */
-export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
+export const setup_create: __ParaglideOptionalMessage<Setup_CreateInputs>;
 /**
 * | output |
 * | --- |
-* | "LLM usage" |
+* | "New class" |
 *
 */
-export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+export const setup_title: __ParaglideOptionalMessage<Setup_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "{percent}% used" |
+* | "Add to topics" |
 *
 */
-export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
 /**
 * | output |
 * | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
+* | "Added to the topic set" |
 *
 */
-export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+export const setup_topic_added: __ParaglideOptionalMessage<Setup_Topic_AddedInputs>;
 /**
 * | output |
 * | --- |
-* | "Monthly quota (tokens)" |
+* | "AI generate" |
 *
 */
-export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+export const setup_topic_ai: __ParaglideOptionalMessage<Setup_Topic_AiInputs>;
 /**
 * | output |
 * | --- |
-* | "Remove quota" |
+* | "Custom" |
 *
 */
-export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomInputs>;
 /**
 * | output |
 * | --- |
-* | "{from} to {to}" |
+* | "Topic direction" |
 *
 */
-export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
+export const setup_topic_direction: __ParaglideOptionalMessage<Setup_Topic_DirectionInputs>;
 /**
 * | output |
 * | --- |
-* | "Resets {date}" |
+* | "Generate" |
 *
 */
-export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
+export const setup_topic_generate: __ParaglideOptionalMessage<Setup_Topic_GenerateInputs>;
 /**
 * | output |
 * | --- |
-* | "Retry" |
+* | "Topic language" |
 *
 */
-export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
+export const setup_topic_language: __ParaglideOptionalMessage<Setup_Topic_LanguageInputs>;
 /**
 * | output |
 * | --- |
-* | "All" |
+* | "Statement under discussion" |
 *
 */
-export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+export const setup_topic_statement: __ParaglideOptionalMessage<Setup_Topic_StatementInputs>;
 /**
 * | output |
 * | --- |
-* | "Source pool" |
+* | "System topics" |
 *
 */
-export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
+export const setup_topic_system: __ParaglideOptionalMessage<Setup_Topic_SystemInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform keys" |
+* | "Custom topic title" |
 *
 */
-export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
+export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Teacher keys" |
+* | "This classroom has no topics yet." |
 *
 */
-export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
+export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
+* | "The page failed to load. Please refresh." |
 *
 */
-export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
+export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Email sent" |
+* | "Failed to load" |
 *
 */
-export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
+export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Reached, email pending" |
+* | "Mute interface sounds" |
 *
 */
-export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
+export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "Not reached" |
+* | "Unmute interface sounds" |
 *
 */
-export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
+export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
 /**
 * | output |
 * | --- |
-* | "Usage" |
+* | "Auto" |
 *
 */
-export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
+export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
 /**
 * | output |
 * | --- |
-* | "{tokens} tokens · {requests} turns" |
+* | "{axis}: average position {at}" |
 *
 */
-export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
+export const stance_cluster_axis: __ParaglideMessage<Stance_Cluster_AxisInputs>;
 /**
 * | output |
 * | --- |
-* | "Verifying this link…" |
+* | "{n} groups" |
 *
 */
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+export const stance_cluster_count: __ParaglideMessage<Stance_Cluster_CountInputs>;
 /**
 * | output |
 * | --- |
-* | "The email change has been cancelled." |
+* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
 *
 */
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
+export const stance_cluster_few: __ParaglideOptionalMessage<Stance_Cluster_FewInputs>;
 /**
 * | output |
 * | --- |
-* | "This link cancels the requested email change." |
+* | "Too many students to group on this view." |
 *
 */
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
+export const stance_cluster_many: __ParaglideOptionalMessage<Stance_Cluster_ManyInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel the change" |
+* | "{n} students" |
 *
 */
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
+export const stance_cluster_members: __ParaglideMessage<Stance_Cluster_MembersInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel the email change" |
+* | "Group {n}" |
 *
 */
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
+export const stance_cluster_name: __ParaglideMessage<Stance_Cluster_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "The sign-in email has been updated." |
+* | "None" |
 *
 */
-export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
+export const stance_cluster_off: __ParaglideOptionalMessage<Stance_Cluster_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "This link switches the account sign-in email to this address." |
+* | "Not enough students for that many groups; showing {n}." |
 *
 */
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+export const stance_cluster_short: __ParaglideMessage<Stance_Cluster_ShortInputs>;
 /**
 * | output |
 * | --- |
-* | "Complete the change" |
+* | "Groups" |
 *
 */
-export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
+export const stance_clusters: __ParaglideOptionalMessage<Stance_ClustersInputs>;
 /**
 * | output |
 * | --- |
-* | "Confirm the email change" |
+* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
 *
 */
-export const verify_change_title: __ParaglideOptionalMessage<Verify_Change_TitleInputs>;
+export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Go to the classroom" |
+* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
 *
 */
-export const verify_continue: __ParaglideOptionalMessage<Verify_ContinueInputs>;
+export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Your email is verified. Password resets and notices will go to this address." |
+* | "did not talk about this axis" |
 *
 */
-export const verify_done: __ParaglideOptionalMessage<Verify_DoneInputs>;
+export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
 /**
 * | output |
 * | --- |
-* | "Resend failed. Please try again later." |
+* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
 *
 */
-export const verify_gate_failed: __ParaglideOptionalMessage<Verify_Gate_FailedInputs>;
+export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
 /**
 * | output |
 * | --- |
-* | "We sent a verification link to your inbox. Open it to finish verifying, then continue. Didn't get it? Resend below." |
+* | "Axes to unfold" |
 *
 */
-export const verify_gate_hint: __ParaglideOptionalMessage<Verify_Gate_HintInputs>;
+export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
 /**
 * | output |
 * | --- |
-* | "Log out" |
+* | "Reset view" |
 *
 */
-export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutInputs>;
+export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
 /**
 * | output |
 * | --- |
-* | "Resend verification email" |
+* | "Drag or use the arrow keys to turn" |
 *
 */
-export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
+export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Resent" |
+* | "Pick a dot to read that student's thinking on each axis." |
 *
 */
-export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify your email first" |
+* | "Selected student" |
 *
 */
-export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
 /**
 * | output |
 * | --- |
-* | "Use the button below to finish verifying this address." |
+* | "Stance map: {n} students across {axes} axes" |
 *
 */
-export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "This verification link is invalid or has expired." |
+* | "Stance map" |
 *
 */
-export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify this address" |
+* | "Ready to be questioned?" |
 *
 */
-export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "This address is already used by another account, so the change could not be completed." |
+* | "Your teacher manages your name and password — ask them to reset it if you forget." |
 *
 */
-export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
+export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify your email" |
+* | "Back to" |
 *
 */
-export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
+export const term_back_to: __ParaglideOptionalMessage<Term_Back_ToInputs>;
 /**
 * | output |
 * | --- |
-* | "Microphone permission denied — allow it in your browser settings." |
+* | "Select a word in the dialogue or the explanation to look it up. Your queries stay here." |
 *
 */
-export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
+export const term_hint: __ParaglideOptionalMessage<Term_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice input failed. Please try again." |
+* | "Query history" |
 *
 */
-export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
+export const term_history: __ParaglideOptionalMessage<Term_HistoryInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice input is not supported in this browser." |
+* | "Look up" |
 *
 */
-export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
+export const term_lookup: __ParaglideOptionalMessage<Term_LookupInputs>;
 /**
 * | output |
 * | --- |
-* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+* | "No queries yet" |
 *
 */
-declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
-export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+export const term_no_query: __ParaglideOptionalMessage<Term_No_QueryInputs>;
 /**
 * | output |
 * | --- |
-* | "Next scene" |
+* | "Lookup" |
 *
 */
-declare const ___: __ParaglideOptionalMessage<___Inputs>;
-export { ___ as "下一幕" };
+export const term_panel: __ParaglideOptionalMessage<Term_PanelInputs>;
 /**
 * | output |
 * | --- |
-* | "He never gives the answer outright." |
+* | "Look up again" |
 *
 */
-declare const _________: __ParaglideOptionalMessage<_________Inputs>;
-export { _________ as "他從不直接給答案。" };
+export const term_retry: __ParaglideOptionalMessage<Term_RetryInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
-export type Usage_Owner_PlatformInputs = {};
-export type Usage_Panel_TitleInputs = {};
-export type Usage_PercentInputs = { percent: NonNullable<unknown> };
-export type Usage_Quota_InvalidInputs = {};
-export type Usage_Quota_LabelInputs = {};
-export type Usage_Quota_RemoveInputs = {};
-export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
-export type Usage_ResetsInputs = { date: NonNullable<unknown> };
-export type Usage_RetryInputs = {};
-export type Usage_Source_AllInputs = {};
-export type Usage_Source_LabelInputs = {};
-export type Usage_Source_PlatformInputs = {};
-export type Usage_Source_TeacherInputs = {};
-export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
-export type Usage_Threshold_EmailedInputs = {};
-export type Usage_Threshold_PendingInputs = {};
-export type Usage_Threshold_WaitingInputs = {};
-export type Usage_TitleInputs = {};
-export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
-export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
-export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};
-export type Verify_Change_SubmitInputs = {};
-export type Verify_Change_TitleInputs = {};
-export type Verify_ContinueInputs = {};
-export type Verify_DoneInputs = {};
-export type Verify_Gate_FailedInputs = {};
-export type Verify_Gate_HintInputs = {};
-export type Verify_Gate_LogoutInputs = {};
-export type Verify_Gate_ResendInputs = {};
-export type Verify_Gate_SentInputs = {};
-export type Verify_Gate_TitleInputs = {};
-export type Verify_HintInputs = {};
-export type Verify_InvalidInputs = {};
-export type Verify_SubmitInputs = {};
-export type Verify_TakenInputs = {};
-export type Verify_TitleInputs = {};
-export type Voice_DeniedInputs = {};
-export type Voice_FailedInputs = {};
-export type Voice_UnsupportedInputs = {};
-export type __________________________________Inputs = {};
-export type ___Inputs = {};
-export type _________Inputs = {};
+export type Setup_CopyInputs = {};
+export type Setup_CreateInputs = {};
+export type Setup_TitleInputs = {};
+export type Setup_Topic_AddInputs = {};
+export type Setup_Topic_AddedInputs = {};
+export type Setup_Topic_AiInputs = {};
+export type Setup_Topic_CustomInputs = {};
+export type Setup_Topic_DirectionInputs = {};
+export type Setup_Topic_GenerateInputs = {};
+export type Setup_Topic_LanguageInputs = {};
+export type Setup_Topic_StatementInputs = {};
+export type Setup_Topic_SystemInputs = {};
+export type Setup_Topic_TitleInputs = {};
+export type Setup_Topics_EmptyInputs = {};
+export type Shell_Failure_BodyInputs = {};
+export type Shell_Failure_TitleInputs = {};
+export type Sound_OffInputs = {};
+export type Sound_OnInputs = {};
+export type Stance_Cluster_AutoInputs = {};
+export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
+export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_FewInputs = {};
+export type Stance_Cluster_ManyInputs = {};
+export type Stance_Cluster_MembersInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_NameInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_OffInputs = {};
+export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };
+export type Stance_ClustersInputs = {};
+export type Stance_EmptyInputs = {};
+export type Stance_HintInputs = { max: NonNullable<unknown> };
+export type Stance_Not_On_AxisInputs = {};
+export type Stance_Partial_NoteInputs = {};
+export type Stance_Pick_AxesInputs = {};
+export type Stance_Reset_ViewInputs = {};
+export type Stance_Rotate_HintInputs = {};
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
+export type Stance_TitleInputs = {};
+export type Story_End_TitleInputs = {};
+export type Student_Profile_HintInputs = {};
+export type Term_Back_ToInputs = {};
+export type Term_HintInputs = {};
+export type Term_HistoryInputs = {};
+export type Term_LookupInputs = {};
+export type Term_No_QueryInputs = {};
+export type Term_PanelInputs = {};
+export type Term_RetryInputs = {};

@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { one, run } from "@socrates/lib/d1";
 import { emailVerifyBinding, issueSessionToken } from "@socrates/lib/session";
-import { EMAIL_VERIFY_TTL_HOURS } from "@socrates/contract";
+import { EMAIL_VERIFY_TTL_HOURS, LANGUAGES } from "@socrates/contract";
 import { cookieOf, expiredAccountToken, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
@@ -245,15 +245,15 @@ describe("email verification (#259)", () => {
     expect((await me(m, account.cookie))?.emailVerified).toBe(false);
   });
 
-  test("mail template follows users.lang: zh / en / es each get their own subject", async () => {
+  test("mail template follows users.lang: every contract locale gets its own subject", async () => {
     const m = mailbox();
-    for (const lang of ["zh-TW", "en", "es"]) {
+    for (const { locale: lang } of LANGUAGES) {
       await signup(m, freshEmail(), lang);
     }
 
     const subjects = m.sent.map((mail) => mail.subject);
     expect(subjects.every((subject) => subject.length > 0)).toBe(true);
-    expect(new Set(subjects).size).toBe(3);
+    expect(new Set(subjects).size).toBe(LANGUAGES.length);
   });
 
   test("missing or failing mail binding → signup still 200 (fail-open)", async () => {

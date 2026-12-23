@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import type { Ai } from "@cloudflare/workers-types";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import { call, callWith, cookieOf, fakeAiOf, str } from "./helpers";
 
@@ -70,7 +71,7 @@ describe("R6 TTS voice selection", () => {
   });
 
   test("keeps the selected voice across languages", async () => {
-    for (const lang of ["zh", "en", "es"] as const) {
+    for (const { lang } of LANGUAGES) {
       const calls: BindingCall[] = [];
       const res = await tts({ text: "hola", lang, voiceStyle: "natural" }, recordingAi(calls), "xai/grok-tts");
       expect(res.status).toBe(200);

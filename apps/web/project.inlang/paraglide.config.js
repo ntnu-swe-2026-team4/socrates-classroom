@@ -1,6 +1,9 @@
 export default {
   outdir: "./src/paraglide",
   strategy: ["cookie", "baseLocale"],
+  cookieSameSite: "lax",
+  cookieSecure: "auto",
+  isServer: "import.meta.env?.SSR ?? typeof window === 'undefined'",
   urlPatterns: [],
   outputStructure: "message-modules",
   messageModuleSize: 48,

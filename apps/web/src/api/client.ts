@@ -1,6 +1,6 @@
 import { ORPCError, createORPCClient } from "@orpc/client";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
-import { ERROR_CODES, type ErrorCode, type Lang } from "@socrates/contract";
+import { coerceLang, ERROR_CODES, type ErrorCode, LANGUAGES, type Lang } from "@socrates/contract";
 import { HTTP_ERROR_STATUS, appContract, type AppContract, type RestClient } from "@socrates/contract/orpc";
 
 export class ApiError extends ORPCError<ErrorCode, unknown> {
@@ -17,11 +17,22 @@ export interface OrpcCallContext {
   lang?: Lang;
 }
 
+function langOfTag(tag: string): Lang | undefined {
+  const normalized = tag.trim().toLowerCase();
+  if (normalized.length === 0) return undefined;
+  const byLocale = [...LANGUAGES].sort((a, b) => b.locale.length - a.locale.length);
+  for (const { lang, locale } of byLocale) {
+    const prefix = locale.toLowerCase();
+    if (normalized === prefix || normalized.startsWith(`${prefix}-`)) return lang;
+  }
+  for (const { lang } of LANGUAGES) {
+    if (normalized === lang || normalized.startsWith(`${lang}-`)) return lang;
+  }
+  return undefined;
+}
+
 export function documentLang(): Lang {
-  const tag = document.documentElement.lang || "zh-TW";
-  if (tag.startsWith("en")) return "en";
-  if (tag.startsWith("es")) return "es";
-  return "zh";
+  return langOfTag(document.documentElement.lang) ?? coerceLang(undefined);
 }
 
 export function langHeaders(): Record<string, string> {

@@ -31,12 +31,40 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
-export function normalizeLang(header: string | undefined): Lang {
-  const first = (header ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+const QVALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
+
+function parseLanguageRanges(header: string): Array<{ tag: string; q: number }> {
+  return header.split(",").flatMap((range) => {
+    const [rawTag, ...params] = range.split(";");
+    const tag = (rawTag ?? "").trim().toLowerCase();
+    if (tag.length === 0) return [];
+    const weight = params
+      .map((param) => param.trim().toLowerCase())
+      .find((param) => param.startsWith("q="))
+      ?.slice(2);
+    if (weight !== undefined && !QVALUE.test(weight)) return [];
+    const q = weight === undefined ? 1 : Number.parseFloat(weight);
+    return [{ tag, q }];
+  });
+}
+
+function langOfTag(tag: string): Lang | null {
   for (const [prefix, lang] of LANG_BY_PREFIX) {
-    if (first.startsWith(prefix)) return lang;
+    if (tag === prefix || tag.startsWith(`${prefix}-`)) return lang;
   }
-  return "zh";
+  return null;
+}
+
+export function normalizeLang(header: string | undefined): Lang {
+  if (!header) return "zh";
+  let best: { lang: Lang; q: number } | null = null;
+  for (const { tag, q } of parseLanguageRanges(header)) {
+    if (q <= 0) continue;
+    const lang = langOfTag(tag);
+    if (lang === null) continue;
+    if (best === null || q > best.q) best = { lang, q };
+  }
+  return best?.lang ?? "zh";
 }
 
 export const FAIL_STATUSES = [400, 401, 403, 404, 409, 410, 422, 429, 500, 502] as const;

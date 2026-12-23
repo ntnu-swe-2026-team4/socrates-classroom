@@ -33,6 +33,11 @@ export function coerceLang(value: unknown): Lang {
   const parsed = LangSchema.safeParse(value);
   return parsed.success ? parsed.data : LANGUAGES[0].lang;
 }
+export function coerceLangOrNull(value: unknown): Lang | null {
+  if (value === null || value === undefined) return null;
+  const parsed = LangSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 export const LOCALES = LANGUAGES.map((language) => language.locale);
 export const LANG_OF_LOCALE = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [locale, lang])) as Record<
   Locale,

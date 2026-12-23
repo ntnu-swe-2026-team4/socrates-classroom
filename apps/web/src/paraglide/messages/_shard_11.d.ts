@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Roster pages" |
+* | "You're about to begin" |
 *
 */
-export const live_pagination: __ParaglideOptionalMessage<Live_PaginationInputs>;
+export const join_title: __ParaglideOptionalMessage<Join_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Previous page" |
+* | "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system." |
 *
 */
-export const live_previous: __ParaglideOptionalMessage<Live_PreviousInputs>;
+export const join_tos: __ParaglideOptionalMessage<Join_TosInputs>;
 /**
 * | output |
 * | --- |
-* | "Retry" |
+* | "Unable to join" |
 *
 */
-export const live_retry: __ParaglideOptionalMessage<Live_RetryInputs>;
+export const join_unavailable_title: __ParaglideOptionalMessage<Join_Unavailable_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Live student roster" |
+* | "Joining with your account" |
 *
 */
-export const live_roster_title: __ParaglideOptionalMessage<Live_Roster_TitleInputs>;
+export const join_with_account: __ParaglideOptionalMessage<Join_With_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Search students" |
+* | "Enter an invite code to join a classroom" |
 *
 */
-export const live_search: __ParaglideOptionalMessage<Live_SearchInputs>;
+export const landing_code_label: __ParaglideOptionalMessage<Landing_Code_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "Your session has expired. Sign in again to view the student roster." |
+* | "Sign in to start" |
 *
 */
-export const live_session_expired: __ParaglideOptionalMessage<Live_Session_ExpiredInputs>;
+export const landing_start: __ParaglideOptionalMessage<Landing_StartInputs>;
 /**
 * | output |
 * | --- |
-* | "No turns yet" |
+* | "Effective date: {date}" |
 *
 */
-export const live_slot_no_utterance: __ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>;
+export const legal_effective: __ParaglideMessage<Legal_EffectiveInputs>;
 /**
 * | output |
 * | --- |
-* | "Open dialogue" |
+* | "Related documents" |
 *
 */
-export const live_slot_open: __ParaglideOptionalMessage<Live_Slot_OpenInputs>;
+export const legal_other_docs: __ParaglideOptionalMessage<Legal_Other_DocsInputs>;
 /**
 * | output |
 * | --- |
-* | "Open the dialogue for {name}" |
+* | "Privacy Policy" |
 *
 */
-export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs>;
+export const legal_privacy_link: __ParaglideOptionalMessage<Legal_Privacy_LinkInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} rounds" |
+* | "before continuing." |
 *
 */
-export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
+export const legal_read_after: __ParaglideOptionalMessage<Legal_Read_AfterInputs>;
 /**
 * | output |
 * | --- |
-* | "Limit of {max} reached" |
+* | "and the" |
 *
 */
-export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
+export const legal_read_and: __ParaglideOptionalMessage<Legal_Read_AndInputs>;
 /**
 * | output |
 * | --- |
-* | "After adding: {n} student analyses in the report" |
+* | "Read the" |
 *
 */
-export const live_slots_cost: __ParaglideMessage<Live_Slots_CostInputs>;
+export const legal_read_before: __ParaglideOptionalMessage<Legal_Read_BeforeInputs>;
 /**
 * | output |
 * | --- |
-* | "How many to add" |
+* | "Terms of Service" |
 *
 */
-export const live_slots_count: __ParaglideOptionalMessage<Live_Slots_CountInputs>;
+export const legal_terms_link: __ParaglideOptionalMessage<Legal_Terms_LinkInputs>;
 /**
 * | output |
 * | --- |
-* | "Enter a whole number from 1 to {max}" |
+* | "Dismiss" |
 *
 */
-export const live_slots_count_invalid: __ParaglideMessage<Live_Slots_Count_InvalidInputs>;
+export const live_alert_dismiss: __ParaglideOptionalMessage<Live_Alert_DismissInputs>;
 /**
 * | output |
 * | --- |
-* | "Add test dialogues" |
+* | "{name} was flagged" |
 *
 */
-export const live_slots_create: __ParaglideOptionalMessage<Live_Slots_CreateInputs>;
+export const live_alert_flag: __ParaglideMessage<Live_Alert_FlagInputs>;
 /**
 * | output |
 * | --- |
-* | "No test dialogues yet. Add one, then open its window." |
+* | "All statuses" |
 *
 */
-export const live_slots_empty: __ParaglideOptionalMessage<Live_Slots_EmptyInputs>;
+export const live_all_statuses: __ParaglideOptionalMessage<Live_All_StatusesInputs>;
 /**
 * | output |
 * | --- |
-* | "One fewer" |
+* | "Back to classrooms" |
 *
 */
-export const live_slots_fewer: __ParaglideOptionalMessage<Live_Slots_FewerInputs>;
+export const live_back_classrooms: __ParaglideOptionalMessage<Live_Back_ClassroomsInputs>;
 /**
 * | output |
 * | --- |
-* | "The activity has ended; no more test dialogues can be added. The report is generated as usual." |
+* | "Flags" |
 *
 */
-export const live_slots_finished: __ParaglideOptionalMessage<Live_Slots_FinishedInputs>;
+export const live_col_flags: __ParaglideOptionalMessage<Live_Col_FlagsInputs>;
 /**
 * | output |
 * | --- |
-* | "One more" |
+* | "Last message" |
 *
 */
-export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
+export const live_col_last: __ParaglideOptionalMessage<Live_Col_LastInputs>;
 /**
 * | output |
 * | --- |
-* | "Test dialogues" |
+* | "Student" |
 *
 */
-export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
+export const live_col_name: __ParaglideOptionalMessage<Live_Col_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
+* | "Rounds" |
 *
 */
-export const live_stale: __ParaglideMessage<Live_StaleInputs>;
+export const live_col_rounds: __ParaglideOptionalMessage<Live_Col_RoundsInputs>;
 /**
 * | output |
 * | --- |
-* | "Recently active" |
+* | "Status" |
 *
 */
-export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
+export const live_col_status: __ParaglideOptionalMessage<Live_Col_StatusInputs>;
 /**
 * | output |
 * | --- |
-* | "Flagged" |
+* | "Tone" |
 *
 */
-export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
+export const live_col_tone: __ParaglideOptionalMessage<Live_Col_ToneInputs>;
 /**
 * | output |
 * | --- |
-* | "Idle" |
+* | "No students have joined this topic yet." |
 *
 */
-export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
+export const live_empty: __ParaglideOptionalMessage<Live_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Not started" |
+* | "Activity ended" |
 *
 */
-export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
+export const live_ended: __ParaglideOptionalMessage<Live_EndedInputs>;
 /**
 * | output |
 * | --- |
-* | "Students" |
+* | "Flagged only" |
 *
 */
-export const live_stat_total: __ParaglideOptionalMessage<Live_Stat_TotalInputs>;
+export const live_filter_flagged: __ParaglideOptionalMessage<Live_Filter_FlaggedInputs>;
 /**
 * | output |
 * | --- |
-* | "Recently active" |
+* | "Finish & view report" |
 *
 */
-export const live_status_active: __ParaglideOptionalMessage<Live_Status_ActiveInputs>;
+export const live_finish: __ParaglideOptionalMessage<Live_FinishInputs>;
 /**
 * | output |
 * | --- |
-* | "Ended" |
+* | "Students will no longer be able to send messages. The report will begin generating." |
 *
 */
-export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_ConcludedInputs>;
+export const live_finish_body: __ParaglideOptionalMessage<Live_Finish_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Idle" |
+* | "End this activity?" |
 *
 */
-export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
+export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Proposed to end" |
+* | "Coding homework" |
 *
 */
-export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
+export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
 /**
 * | output |
 * | --- |
-* | "Not started" |
+* | "{n} flagged" |
 *
 */
-export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
+export const live_flag_count: __ParaglideMessage<Live_Flag_CountInputs>;
 /**
 * | output |
 * | --- |
-* | "Syncing" |
+* | "Prompt injection" |
 *
 */
-export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
+export const live_flag_injection: __ParaglideOptionalMessage<Live_Flag_InjectionInputs>;
 /**
 * | output |
 * | --- |
-* | "Test mode" |
+* | "Math homework" |
 *
 */
-export const live_test_badge: __ParaglideOptionalMessage<Live_Test_BadgeInputs>;
+export const live_flag_math: __ParaglideOptionalMessage<Live_Flag_MathInputs>;
 /**
 * | output |
 * | --- |
-* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
+* | "Other off-topic" |
 *
 */
-export const live_test_body: __ParaglideOptionalMessage<Live_Test_BodyInputs>;
+export const live_flag_other: __ParaglideOptionalMessage<Live_Flag_OtherInputs>;
 /**
 * | output |
 * | --- |
-* | "Live dashboard" |
+* | "Spoke at {time}" |
 *
 */
-export const live_title: __ParaglideOptionalMessage<Live_TitleInputs>;
+export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
 /**
 * | output |
 * | --- |
-* | "Confused" |
+* | "Spoke just now" |
 *
 */
-export const live_tone_confused: __ParaglideOptionalMessage<Live_Tone_ConfusedInputs>;
+export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
 /**
 * | output |
 * | --- |
-* | "Dismissive" |
+* | "Spoke {n} min ago" |
 *
 */
-export const live_tone_dismissive: __ParaglideOptionalMessage<Live_Tone_DismissiveInputs>;
+export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
 /**
 * | output |
 * | --- |
-* | "Engaged" |
+* | "No messages yet" |
 *
 */
-export const live_tone_engaged: __ParaglideOptionalMessage<Live_Tone_EngagedInputs>;
+export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
 /**
 * | output |
 * | --- |
-* | "Steady" |
+* | "Sent a message in the last {minutes} minutes." |
 *
 */
-export const live_tone_neutral: __ParaglideOptionalMessage<Live_Tone_NeutralInputs>;
+export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
 /**
 * | output |
 * | --- |
-* | "You can’t view the roster for this activity." |
+* | "The student ended this discussion." |
 *
 */
-export const live_unavailable: __ParaglideOptionalMessage<Live_UnavailableInputs>;
+export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
 /**
 * | output |
 * | --- |
-* | "Updated at {time}" |
+* | "Has spoken, but not in the last {minutes} minutes." |
 *
 */
-export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
+export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
 /**
 * | output |
 * | --- |
-* | "View report" |
+* | "The dialogue proposed to end and is waiting for the student to confirm." |
 *
 */
-export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs>;
+export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
 /**
 * | output |
 * | --- |
-* | "Back to the story" |
+* | "Joined but has not sent a message yet." |
 *
 */
-export const login_back_to_story: __ParaglideOptionalMessage<Login_Back_To_StoryInputs>;
+export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
 /**
 * | output |
 * | --- |
-* | "Go" |
+* | "How is status decided?" |
 *
 */
-export const login_code_go: __ParaglideOptionalMessage<Login_Code_GoInputs>;
+export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
 /**
 * | output |
 * | --- |
-* | "Enter invite code" |
+* | "This student's data is still being prepared and will update shortly." |
 *
 */
-export const login_code_placeholder: __ParaglideOptionalMessage<Login_Code_PlaceholderInputs>;
+export const live_legend_unknown: __ParaglideOptionalMessage<Live_Legend_UnknownInputs>;
 /**
 * | output |
 * | --- |
-* | "Email" |
+* | "Live activity" |
 *
 */
-export const login_email: __ParaglideOptionalMessage<Login_EmailInputs>;
+export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
 /**
 * | output |
 * | --- |
-* | "This account has been disabled. Please contact an administrator." |
+* | "The student roster is unavailable right now." |
 *
 */
-export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
+export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Wrong email or password." |
+* | "Loading the student roster…" |
 *
 */
-export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
+export const live_loading: __ParaglideOptionalMessage<Live_LoadingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Live_PaginationInputs = {};
-export type Live_PreviousInputs = {};
-export type Live_RetryInputs = {};
-export type Live_Roster_TitleInputs = {};
-export type Live_SearchInputs = {};
-export type Live_Session_ExpiredInputs = {};
-export type Live_Slot_No_UtteranceInputs = {};
-export type Live_Slot_OpenInputs = {};
-export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
-export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CountInputs = {};
-export type Live_Slots_Count_InvalidInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CreateInputs = {};
-export type Live_Slots_EmptyInputs = {};
-export type Live_Slots_FewerInputs = {};
-export type Live_Slots_FinishedInputs = {};
-export type Live_Slots_MoreInputs = {};
-export type Live_Slots_TitleInputs = {};
-export type Live_StaleInputs = { time: NonNullable<unknown> };
-export type Live_Stat_ActiveInputs = {};
-export type Live_Stat_FlaggedInputs = {};
-export type Live_Stat_IdleInputs = {};
-export type Live_Stat_SilentInputs = {};
-export type Live_Stat_TotalInputs = {};
-export type Live_Status_ActiveInputs = {};
-export type Live_Status_ConcludedInputs = {};
-export type Live_Status_IdleInputs = {};
-export type Live_Status_ProposedInputs = {};
-export type Live_Status_SilentInputs = {};
-export type Live_Status_UnknownInputs = {};
-export type Live_Test_BadgeInputs = {};
-export type Live_Test_BodyInputs = {};
-export type Live_TitleInputs = {};
-export type Live_Tone_ConfusedInputs = {};
-export type Live_Tone_DismissiveInputs = {};
-export type Live_Tone_EngagedInputs = {};
-export type Live_Tone_NeutralInputs = {};
-export type Live_UnavailableInputs = {};
-export type Live_UpdatedInputs = { time: NonNullable<unknown> };
-export type Live_View_ReportInputs = {};
-export type Login_Back_To_StoryInputs = {};
-export type Login_Code_GoInputs = {};
-export type Login_Code_PlaceholderInputs = {};
-export type Login_EmailInputs = {};
-export type Login_Err_Account_DisabledInputs = {};
-export type Login_Err_CredentialsInputs = {};
+export type Join_TitleInputs = {};
+export type Join_TosInputs = {};
+export type Join_Unavailable_TitleInputs = {};
+export type Join_With_AccountInputs = {};
+export type Landing_Code_LabelInputs = {};
+export type Landing_StartInputs = {};
+export type Legal_EffectiveInputs = { date: NonNullable<unknown> };
+export type Legal_Other_DocsInputs = {};
+export type Legal_Privacy_LinkInputs = {};
+export type Legal_Read_AfterInputs = {};
+export type Legal_Read_AndInputs = {};
+export type Legal_Read_BeforeInputs = {};
+export type Legal_Terms_LinkInputs = {};
+export type Live_Alert_DismissInputs = {};
+export type Live_Alert_FlagInputs = { name: NonNullable<unknown> };
+export type Live_All_StatusesInputs = {};
+export type Live_Back_ClassroomsInputs = {};
+export type Live_Col_FlagsInputs = {};
+export type Live_Col_LastInputs = {};
+export type Live_Col_NameInputs = {};
+export type Live_Col_RoundsInputs = {};
+export type Live_Col_StatusInputs = {};
+export type Live_Col_ToneInputs = {};
+export type Live_EmptyInputs = {};
+export type Live_EndedInputs = {};
+export type Live_Filter_FlaggedInputs = {};
+export type Live_FinishInputs = {};
+export type Live_Finish_BodyInputs = {};
+export type Live_Finish_TitleInputs = {};
+export type Live_Flag_CodingInputs = {};
+export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
+export type Live_Flag_InjectionInputs = {};
+export type Live_Flag_MathInputs = {};
+export type Live_Flag_OtherInputs = {};
+export type Live_Last_AtInputs = { time: NonNullable<unknown> };
+export type Live_Last_Just_NowInputs = {};
+export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
+export type Live_Last_NeverInputs = {};
+export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ConcludedInputs = {};
+export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ProposedInputs = {};
+export type Live_Legend_SilentInputs = {};
+export type Live_Legend_ToggleInputs = {};
+export type Live_Legend_UnknownInputs = {};
+export type Live_Live_BadgeInputs = {};
+export type Live_Load_FailedInputs = {};
+export type Live_LoadingInputs = {};

@@ -28,12 +28,12 @@ Type enforcement: `Lang`/`Locale` derive from `LANGUAGES`, so missing entries in
 1. `packages/contract/src/orpc/contract-base.ts`: add one entry to `LANGUAGES` `{ lang, locale, label, short, promptName }`. `lang` is a lowercase ISO 639 code (`users.lang` and `Accept-Language` `normalizeLang` both key on it); `locale` is the locale tag.
 2. `apps/web/messages/{locale}.json`: copy `en.json` (or `zh-TW.json`) as the starting point and translate every key. The key set must match every other locale exactly (`apps/web/src/test/i18n.test.ts` enforces it), including all `api_err_*` keys.
 3. `apps/web/project.inlang/settings.json`: add the new locale to `locales`.
-4. Recompile Paraglide output: `cd apps/web && npx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/paraglide` (`pnpm dev` / `pnpm build` recompiles automatically).
+4. Recompile Paraglide output: `pnpm --filter @socrates/web i18n:compile` (`pnpm dev` / `pnpm build` recompiles automatically; CI checks `git diff --exit-code -- apps/web/src/paraglide`).
 5. `node scripts/i18n-gen.mjs`: regenerate `packages/lib/src/messages.gen.ts` from the catalogs.
 6. Fill in the remaining `tsc`-flagged `Record<Lang, ...>` tables:
-   - `packages/dialogue/src/prompts/socrates.{locale}.md` (Socrates persona prompt) and its import in `socrates.ts`;
+   - `packages/dialogue/src/prompts/socrates.{locale}.md` (Socrates persona prompt) and `socrates-modes/*.{locale}.md` + their imports;
    - `packages/dialogue/src/prompts/assemble.ts` `REPLY_LANGUAGE_LINES`;
    - `packages/lib/src/mail.ts` email subjects and bodies;
    - `packages/classroom/src/orpc/activity.ts` `SLOT_NAME` and the report pipeline's per-language labels;
    - `packages/dialogue/src/orpc/lookup.ts` mock placeholder definition.
-7. `pnpm format && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm --filter @socrates/server exec vitest run --maxWorkers=1 && pnpm --filter @socrates/web test`, then update the `docs/changelog.d/` fragment and this skill if the mechanics changed.
+7. `pnpm specs:gen && pnpm format && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm --filter @socrates/server exec vitest run --maxWorkers=1 && pnpm --filter @socrates/web test`, then update the `docs/changelog.d/` fragment and this skill if the mechanics changed.

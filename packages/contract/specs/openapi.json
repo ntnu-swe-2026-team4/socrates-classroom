@@ -5029,7 +5029,7 @@
           "axesSourceLang": {
             "anyOf": [
               {
-                "enum": ["zh", "en", "es"],
+                "enum": ["zh", "en", "es", "ja"],
                 "type": "string"
               },
               {

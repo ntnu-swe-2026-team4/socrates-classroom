@@ -2,6 +2,132 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "End date and time (optional)" |
+*
+*/
+export const calendar_event_end: __ParaglideOptionalMessage<Calendar_Event_EndInputs>;
+/**
+* | output |
+* | --- |
+* | "Notes (optional)" |
+*
+*/
+export const calendar_event_note: __ParaglideOptionalMessage<Calendar_Event_NoteInputs>;
+/**
+* | output |
+* | --- |
+* | "Time" |
+*
+*/
+export const calendar_event_time: __ParaglideOptionalMessage<Calendar_Event_TimeInputs>;
+/**
+* | output |
+* | --- |
+* | "Event title" |
+*
+*/
+export const calendar_event_title: __ParaglideOptionalMessage<Calendar_Event_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The event must end after it starts." |
+*
+*/
+export const calendar_invalid_end: __ParaglideOptionalMessage<Calendar_Invalid_EndInputs>;
+/**
+* | output |
+* | --- |
+* | "Month" |
+*
+*/
+export const calendar_month: __ParaglideOptionalMessage<Calendar_MonthInputs>;
+/**
+* | output |
+* | --- |
+* | "Next month" |
+*
+*/
+export const calendar_next: __ParaglideOptionalMessage<Calendar_NextInputs>;
+/**
+* | output |
+* | --- |
+* | "Next week" |
+*
+*/
+export const calendar_next_week: __ParaglideOptionalMessage<Calendar_Next_WeekInputs>;
+/**
+* | output |
+* | --- |
+* | "Previous month" |
+*
+*/
+export const calendar_prev: __ParaglideOptionalMessage<Calendar_PrevInputs>;
+/**
+* | output |
+* | --- |
+* | "Previous week" |
+*
+*/
+export const calendar_prev_week: __ParaglideOptionalMessage<Calendar_Prev_WeekInputs>;
+/**
+* | output |
+* | --- |
+* | "Schedule discussion" |
+*
+*/
+export const calendar_schedule_discussion: __ParaglideOptionalMessage<Calendar_Schedule_DiscussionInputs>;
+/**
+* | output |
+* | --- |
+* | "Start discussion" |
+*
+*/
+export const calendar_start_discussion: __ParaglideOptionalMessage<Calendar_Start_DiscussionInputs>;
+/**
+* | output |
+* | --- |
+* | "Today" |
+*
+*/
+export const calendar_today: __ParaglideOptionalMessage<Calendar_TodayInputs>;
+/**
+* | output |
+* | --- |
+* | "Week" |
+*
+*/
+export const calendar_week: __ParaglideOptionalMessage<Calendar_WeekInputs>;
+/**
+* | output |
+* | --- |
+* | "All GitHub Releases" |
+*
+*/
+export const changelog_all_releases: __ParaglideOptionalMessage<Changelog_All_ReleasesInputs>;
+/**
+* | output |
+* | --- |
+* | "Close release notes" |
+*
+*/
+export const changelog_close: __ParaglideOptionalMessage<Changelog_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Got it" |
+*
+*/
+export const changelog_dismiss: __ParaglideOptionalMessage<Changelog_DismissInputs>;
+/**
+* | output |
+* | --- |
+* | "No release notes available yet." |
+*
+*/
+export const changelog_empty: __ParaglideOptionalMessage<Changelog_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Version history and full release details." |
 *
 */
@@ -209,133 +335,25 @@ export const classroom_activity_invite: __ParaglideOptionalMessage<Classroom_Act
 *
 */
 export const classroom_activity_invite_hint: __ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "One-activity invite" |
-*
-*/
-export const classroom_activity_invite_title: __ParaglideOptionalMessage<Classroom_Activity_Invite_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a topic" |
-*
-*/
-export const classroom_add_topic: __ParaglideOptionalMessage<Classroom_Add_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Back to classrooms" |
-*
-*/
-export const classroom_back: __ParaglideOptionalMessage<Classroom_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Back to classroom" |
-*
-*/
-export const classroom_back_to_room: __ParaglideOptionalMessage<Classroom_Back_To_RoomInputs>;
-/**
-* | output |
-* | --- |
-* | "Copy code" |
-*
-*/
-export const classroom_code_copy: __ParaglideOptionalMessage<Classroom_Code_CopyInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn’t copy the code. Select it on screen to copy it manually." |
-*
-*/
-export const classroom_code_copy_failed: __ParaglideOptionalMessage<Classroom_Code_Copy_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Students can enter this code or scan the QR code to join the current activity." |
-*
-*/
-export const classroom_code_hint: __ParaglideOptionalMessage<Classroom_Code_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Invite code" |
-*
-*/
-export const classroom_code_label: __ParaglideOptionalMessage<Classroom_Code_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "QR & links" |
-*
-*/
-export const classroom_code_qr: __ParaglideOptionalMessage<Classroom_Code_QrInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom invite code" |
-*
-*/
-export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "To invite students into the classroom before starting a topic, use an invitation link below." |
-*
-*/
-export const classroom_code_use_link_hint: __ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Copy an existing topic" |
-*
-*/
-export const classroom_copy_from: __ParaglideOptionalMessage<Classroom_Copy_FromInputs>;
-/**
-* | output |
-* | --- |
-* | "Topics from another classroom" |
-*
-*/
-export const classroom_copy_other_class: __ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Opened on" |
-*
-*/
-export const classroom_created_label: __ParaglideOptionalMessage<Classroom_Created_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Current topic" |
-*
-*/
-export const classroom_current: __ParaglideOptionalMessage<Classroom_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete classroom" |
-*
-*/
-export const classroom_delete: __ParaglideOptionalMessage<Classroom_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
-*
-*/
-export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this classroom?" |
-*
-*/
-export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Calendar_Event_EndInputs = {};
+export type Calendar_Event_NoteInputs = {};
+export type Calendar_Event_TimeInputs = {};
+export type Calendar_Event_TitleInputs = {};
+export type Calendar_Invalid_EndInputs = {};
+export type Calendar_MonthInputs = {};
+export type Calendar_NextInputs = {};
+export type Calendar_Next_WeekInputs = {};
+export type Calendar_PrevInputs = {};
+export type Calendar_Prev_WeekInputs = {};
+export type Calendar_Schedule_DiscussionInputs = {};
+export type Calendar_Start_DiscussionInputs = {};
+export type Calendar_TodayInputs = {};
+export type Calendar_WeekInputs = {};
+export type Changelog_All_ReleasesInputs = {};
+export type Changelog_CloseInputs = {};
+export type Changelog_DismissInputs = {};
+export type Changelog_EmptyInputs = {};
 export type Changelog_History_SubtitleInputs = {};
 export type Changelog_History_TitleInputs = {};
 export type Changelog_Show_AllInputs = {};
@@ -366,21 +384,3 @@ export type Chat_UntitledInputs = {};
 export type Classroom_AboutInputs = {};
 export type Classroom_Activity_InviteInputs = {};
 export type Classroom_Activity_Invite_HintInputs = {};
-export type Classroom_Activity_Invite_TitleInputs = {};
-export type Classroom_Add_TopicInputs = {};
-export type Classroom_BackInputs = {};
-export type Classroom_Back_To_RoomInputs = {};
-export type Classroom_Code_CopyInputs = {};
-export type Classroom_Code_Copy_FailedInputs = {};
-export type Classroom_Code_HintInputs = {};
-export type Classroom_Code_LabelInputs = {};
-export type Classroom_Code_QrInputs = {};
-export type Classroom_Code_TitleInputs = {};
-export type Classroom_Code_Use_Link_HintInputs = {};
-export type Classroom_Copy_FromInputs = {};
-export type Classroom_Copy_Other_ClassInputs = {};
-export type Classroom_Created_LabelInputs = {};
-export type Classroom_CurrentInputs = {};
-export type Classroom_DeleteInputs = {};
-export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
-export type Classroom_Delete_TitleInputs = {};

@@ -2,6 +2,300 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Connecting…" |
+*
+*/
+export const dlg_connecting: __ParaglideOptionalMessage<Dlg_ConnectingInputs>;
+/**
+* | output |
+* | --- |
+* | "Diagram" |
+*
+*/
+export const dlg_diagram_alt: __ParaglideOptionalMessage<Dlg_Diagram_AltInputs>;
+/**
+* | output |
+* | --- |
+* | "The activity has ended; the dialogue is closed." |
+*
+*/
+export const dlg_err_finished: __ParaglideOptionalMessage<Dlg_Err_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "This session has expired. Reload the page to continue." |
+*
+*/
+export const dlg_err_reload: __ParaglideOptionalMessage<Dlg_Err_ReloadInputs>;
+/**
+* | output |
+* | --- |
+* | "The response was interrupted. Please try again." |
+*
+*/
+export const dlg_error: __ParaglideOptionalMessage<Dlg_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to talk" |
+*
+*/
+export const dlg_hold_to_talk: __ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>;
+/**
+* | output |
+* | --- |
+* | "or type…" |
+*
+*/
+export const dlg_input_placeholder: __ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep..." |
+*
+*/
+export const dlg_intro_guidance: __ParaglideOptionalMessage<Dlg_Intro_GuidanceInputs>;
+/**
+* | output |
+* | --- |
+* | "The question" |
+*
+*/
+export const dlg_intro_statement_label: __ParaglideOptionalMessage<Dlg_Intro_Statement_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Listening…" |
+*
+*/
+export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
+/**
+* | output |
+* | --- |
+* | "Load earlier messages" |
+*
+*/
+export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
+/**
+* | output |
+* | --- |
+* | "Load missing messages" |
+*
+*/
+export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
+/**
+* | output |
+* | --- |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
+*
+*/
+export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
+/**
+* | output |
+* | --- |
+* | "Connection lost — the conversation resumes once it reconnects" |
+*
+*/
+export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
+/**
+* | output |
+* | --- |
+* | "Reconnect" |
+*
+*/
+export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
+/**
+* | output |
+* | --- |
+* | "Replay" |
+*
+*/
+export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates" |
+*
+*/
+export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
+/**
+* | output |
+* | --- |
+* | "Speaking…" |
+*
+*/
+export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
+/**
+* | output |
+* | --- |
+* | "Writing the reply…" |
+*
+*/
+export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
+/**
+* | output |
+* | --- |
+* | "Tap to interrupt" |
+*
+*/
+export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
+/**
+* | output |
+* | --- |
+* | "Type instead" |
+*
+*/
+export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking…" |
+*
+*/
+export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+*
+*/
+export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom dialogue" |
+*
+*/
+export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "Transcribing…" |
+*
+*/
+export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
+/**
+* | output |
+* | --- |
+* | "Audio playback failed." |
+*
+*/
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Something else is being read aloud, so this reply wasn’t spoken." |
+*
+*/
+export const dlg_tts_skipped: __ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice mode" |
+*
+*/
+export const dlg_voice_mode: __ParaglideOptionalMessage<Dlg_Voice_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher tools" |
+*
+*/
+export const eyebrow_teacher: __ParaglideOptionalMessage<Eyebrow_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter the email you signed up with and we will send you a link to reset your password." |
+*
+*/
+export const forgot_hint: __ParaglideOptionalMessage<Forgot_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "If an account uses this email, we have sent a reset link. It expires in {minutes} minutes." |
+*
+*/
+export const forgot_sent: __ParaglideMessage<Forgot_SentInputs>;
+/**
+* | output |
+* | --- |
+* | "Send reset link" |
+*
+*/
+export const forgot_submit: __ParaglideOptionalMessage<Forgot_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Forgot your password?" |
+*
+*/
+export const forgot_title: __ParaglideOptionalMessage<Forgot_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Good afternoon" |
+*
+*/
+export const greet_afternoon: __ParaglideOptionalMessage<Greet_AfternoonInputs>;
+/**
+* | output |
+* | --- |
+* | "Good evening" |
+*
+*/
+export const greet_evening: __ParaglideOptionalMessage<Greet_EveningInputs>;
+/**
+* | output |
+* | --- |
+* | "Good morning" |
+*
+*/
+export const greet_morning: __ParaglideOptionalMessage<Greet_MorningInputs>;
+/**
+* | output |
+* | --- |
+* | "It's late" |
+*
+*/
+export const greet_night: __ParaglideOptionalMessage<Greet_NightInputs>;
+/**
+* | output |
+* | --- |
+* | "Good afternoon" |
+*
+*/
+export const greet_noon: __ParaglideOptionalMessage<Greet_NoonInputs>;
+/**
+* | output |
+* | --- |
+* | "Guest" |
+*
+*/
+export const guest_badge: __ParaglideOptionalMessage<Guest_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "That activity has ended, so your guest pass has expired. Enter a new invite code to join again, or create an account." |
+*
+*/
+export const guest_expired_notice: __ParaglideOptionalMessage<Guest_Expired_NoticeInputs>;
+/**
+* | output |
+* | --- |
+* | "Leave activity" |
+*
+*/
+export const guest_leave_activity: __ParaglideOptionalMessage<Guest_Leave_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Want to try first?" |
 *
 */
@@ -41,346 +335,52 @@ export const guest_trial_banner: __ParaglideOptionalMessage<Guest_Trial_BannerIn
 *
 */
 export const guest_trial_error: __ParaglideOptionalMessage<Guest_Trial_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in to save" |
-*
-*/
-export const guest_trial_login: __ParaglideOptionalMessage<Guest_Trial_LoginInputs>;
-/**
-* | output |
-* | --- |
-* | "New chat" |
-*
-*/
-export const guest_trial_new: __ParaglideOptionalMessage<Guest_Trial_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
-*
-*/
-export const guest_trial_statement: __ParaglideOptionalMessage<Guest_Trial_StatementInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest trial dialogue" |
-*
-*/
-export const guest_trial_title: __ParaglideOptionalMessage<Guest_Trial_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Try now — no sign-up" |
-*
-*/
-export const guest_try_cta: __ParaglideOptionalMessage<Guest_Try_CtaInputs>;
-/**
-* | output |
-* | --- |
-* | "Try" |
-*
-*/
-export const guest_try_short: __ParaglideOptionalMessage<Guest_Try_ShortInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a Socratic dialogue instantly, no account needed" |
-*
-*/
-export const guest_try_sub: __ParaglideOptionalMessage<Guest_Try_SubInputs>;
-/**
-* | output |
-* | --- |
-* | "Join with a code" |
-*
-*/
-export const hero_chip_join: __ParaglideOptionalMessage<Hero_Chip_JoinInputs>;
-/**
-* | output |
-* | --- |
-* | "All →" |
-*
-*/
-export const home_all: __ParaglideOptionalMessage<Home_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom activity" |
-*
-*/
-export const home_classroom_feed: __ParaglideOptionalMessage<Home_Classroom_FeedInputs>;
-/**
-* | output |
-* | --- |
-* | "Continue →" |
-*
-*/
-export const home_continue: __ParaglideOptionalMessage<Home_ContinueInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter the classroom" |
-*
-*/
-export const home_enter_classroom: __ParaglideOptionalMessage<Home_Enter_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Welcome back" |
-*
-*/
-export const home_eyebrow: __ParaglideOptionalMessage<Home_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to Ask" |
-*
-*/
-export const home_go_chat: __ParaglideOptionalMessage<Home_Go_ChatInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to classrooms" |
-*
-*/
-export const home_go_classrooms: __ParaglideOptionalMessage<Home_Go_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "{greeting}, {name}" |
-*
-*/
-export const home_greeting: __ParaglideMessage<Home_GreetingInputs>;
-/**
-* | output |
-* | --- |
-* | "Manage classrooms" |
-*
-*/
-export const home_manage_classrooms: __ParaglideOptionalMessage<Home_Manage_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "Open a new classroom" |
-*
-*/
-export const home_open_classroom: __ParaglideOptionalMessage<Home_Open_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Type a question you want to think through…" |
-*
-*/
-export const home_placeholder: __ParaglideOptionalMessage<Home_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "What would you like to question today?" |
-*
-*/
-export const home_question: __ParaglideOptionalMessage<Home_QuestionInputs>;
-/**
-* | output |
-* | --- |
-* | "The unexamined life is not worth living." |
-*
-*/
-export const home_quote: __ParaglideOptionalMessage<Home_QuoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Recent chats" |
-*
-*/
-export const home_recent_chats: __ParaglideOptionalMessage<Home_Recent_ChatsInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick up where you left off" |
-*
-*/
-export const home_resume: __ParaglideOptionalMessage<Home_ResumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Start" |
-*
-*/
-export const home_start: __ParaglideOptionalMessage<Home_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "Chats" |
-*
-*/
-export const home_stat_chats: __ParaglideOptionalMessage<Home_Stat_ChatsInputs>;
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-*
-*/
-export const home_stat_classrooms: __ParaglideOptionalMessage<Home_Stat_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} discussions running" |
-*
-*/
-export const home_stat_running: __ParaglideMessage<Home_Stat_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students in total" |
-*
-*/
-export const home_stat_students: __ParaglideMessage<Home_Stat_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Link" |
-*
-*/
-export const identity_bind: __ParaglideOptionalMessage<Identity_BindInputs>;
-/**
-* | output |
-* | --- |
-* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
-*
-*/
-export const identity_bind_email_hint: __ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Link email" |
-*
-*/
-export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bind_Email_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Add email and password" |
-*
-*/
-export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Change" |
-*
-*/
-export const identity_change: __ParaglideOptionalMessage<Identity_ChangeInputs>;
-/**
-* | output |
-* | --- |
-* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
-*
-*/
-export const identity_change_hint: __ParaglideOptionalMessage<Identity_Change_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
-*
-*/
-export const identity_change_sent: __ParaglideOptionalMessage<Identity_Change_SentInputs>;
-/**
-* | output |
-* | --- |
-* | "Send verification email" |
-*
-*/
-export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Change sign-in email" |
-*
-*/
-export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
-*
-*/
-export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Email and password" |
-*
-*/
-export const identity_email: __ParaglideOptionalMessage<Identity_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Email" |
-*
-*/
-export const identity_email_label: __ParaglideOptionalMessage<Identity_Email_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "That did not work. Please try again." |
-*
-*/
-export const identity_err_generic: __ParaglideOptionalMessage<Identity_Err_GenericInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_ConnectingInputs = {};
+export type Dlg_Diagram_AltInputs = {};
+export type Dlg_Err_FinishedInputs = {};
+export type Dlg_Err_ReloadInputs = {};
+export type Dlg_ErrorInputs = {};
+export type Dlg_Hold_To_TalkInputs = {};
+export type Dlg_Input_PlaceholderInputs = {};
+export type Dlg_Intro_GuidanceInputs = {};
+export type Dlg_Intro_Statement_LabelInputs = {};
+export type Dlg_ListeningInputs = {};
+export type Dlg_Load_EarlierInputs = {};
+export type Dlg_Load_MissingInputs = {};
+export type Dlg_Not_ParticipatedInputs = {};
+export type Dlg_OfflineInputs = {};
+export type Dlg_ReconnectInputs = {};
+export type Dlg_ReplayInputs = {};
+export type Dlg_RetryInputs = {};
+export type Dlg_SocratesInputs = {};
+export type Dlg_SpeakingInputs = {};
+export type Dlg_StreamingInputs = {};
+export type Dlg_Tap_To_InterruptInputs = {};
+export type Dlg_Text_ModeInputs = {};
+export type Dlg_ThinkingInputs = {};
+export type Dlg_TitleInputs = {};
+export type Dlg_Topic_EyebrowInputs = {};
+export type Dlg_TranscribingInputs = {};
+export type Dlg_Tts_FailedInputs = {};
+export type Dlg_Tts_SkippedInputs = {};
+export type Dlg_Voice_ModeInputs = {};
+export type Eyebrow_TeacherInputs = {};
+export type Forgot_HintInputs = {};
+export type Forgot_SentInputs = { minutes: NonNullable<unknown> };
+export type Forgot_SubmitInputs = {};
+export type Forgot_TitleInputs = {};
+export type Greet_AfternoonInputs = {};
+export type Greet_EveningInputs = {};
+export type Greet_MorningInputs = {};
+export type Greet_NightInputs = {};
+export type Greet_NoonInputs = {};
+export type Guest_BadgeInputs = {};
+export type Guest_Expired_NoticeInputs = {};
+export type Guest_Leave_ActivityInputs = {};
 export type Guest_Login_AltInputs = {};
 export type Guest_Mode_BadgeInputs = {};
 export type Guest_Mode_Classroom_BadgeInputs = {};
 export type Guest_Mode_Classroom_HintInputs = {};
 export type Guest_Trial_BannerInputs = {};
 export type Guest_Trial_ErrorInputs = {};
-export type Guest_Trial_LoginInputs = {};
-export type Guest_Trial_NewInputs = {};
-export type Guest_Trial_StatementInputs = {};
-export type Guest_Trial_TitleInputs = {};
-export type Guest_Try_CtaInputs = {};
-export type Guest_Try_ShortInputs = {};
-export type Guest_Try_SubInputs = {};
-export type Hero_Chip_JoinInputs = {};
-export type Home_AllInputs = {};
-export type Home_Classroom_FeedInputs = {};
-export type Home_ContinueInputs = {};
-export type Home_Enter_ClassroomInputs = {};
-export type Home_EyebrowInputs = {};
-export type Home_Go_ChatInputs = {};
-export type Home_Go_ClassroomsInputs = {};
-export type Home_GreetingInputs = { greeting: NonNullable<unknown>, name: NonNullable<unknown> };
-export type Home_Manage_ClassroomsInputs = {};
-export type Home_Open_ClassroomInputs = {};
-export type Home_PlaceholderInputs = {};
-export type Home_QuestionInputs = {};
-export type Home_QuoteInputs = {};
-export type Home_Recent_ChatsInputs = {};
-export type Home_ResumeInputs = {};
-export type Home_StartInputs = {};
-export type Home_Stat_ChatsInputs = {};
-export type Home_Stat_ClassroomsInputs = {};
-export type Home_Stat_RunningInputs = { n: NonNullable<unknown> };
-export type Home_Stat_StudentsInputs = { n: NonNullable<unknown> };
-export type Identity_BindInputs = {};
-export type Identity_Bind_Email_HintInputs = {};
-export type Identity_Bind_Email_SubmitInputs = {};
-export type Identity_Bind_Email_TitleInputs = {};
-export type Identity_CancelInputs = {};
-export type Identity_ChangeInputs = {};
-export type Identity_Change_HintInputs = {};
-export type Identity_Change_SentInputs = {};
-export type Identity_Change_SubmitInputs = {};
-export type Identity_Change_TitleInputs = {};
-export type Identity_DescInputs = {};
-export type Identity_EmailInputs = {};
-export type Identity_Email_LabelInputs = {};
-export type Identity_Err_GenericInputs = {};

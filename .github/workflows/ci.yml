@@ -83,6 +83,10 @@ jobs:
         run: node scripts/specs.mjs check
       - name: i18n codegen drift check
         run: node scripts/i18n-gen.mjs check
+      - name: Paraglide compiled catalog drift check
+        run: |
+          pnpm --filter @socrates/web i18n:compile
+          git diff --exit-code -- apps/web/src/paraglide
       - name: Changelog check for fragments and version headings
         run: pnpm changelog:check
       - name: Check docs and retired paths

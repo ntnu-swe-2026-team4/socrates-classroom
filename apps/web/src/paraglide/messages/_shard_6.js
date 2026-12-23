@@ -11,28 +11,6 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
  * @param {(i: I) => LocalizedString} locale1
  * @param {(i: I) => LocalizedString} locale2
  * @param {(i: I) => LocalizedString} locale3
- * @returns {__ParaglideMessage<I>}
- */
-function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
-  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
-  const message = (i, options = {}) => {
-    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
-    if (locale === "en") return locale1(i);
-    if (locale === "es") return locale2(i);
-    if (locale === "ja") return locale3(i);
-    return locale0(i);
-  };
-  Object.defineProperty(message, "name", { value: name });
-  return message;
-}
-
-/**
- * @template I
- * @param {string} name
- * @param {(i: I) => LocalizedString} locale0
- * @param {(i: I) => LocalizedString} locale1
- * @param {(i: I) => LocalizedString} locale2
- * @param {(i: I) => LocalizedString} locale3
  * @returns {__ParaglideOptionalMessage<I>}
  */
 function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
@@ -47,6 +25,186 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   Object.defineProperty(message, "name", { value: name });
   return message;
 }
+
+/** @typedef {{}} Classrooms_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No classrooms yet. Join with an invite code or open your own." |
+**/
+const classrooms_empty = /** @type {__ParaglideOptionalMessage<Classrooms_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty", () => /** @type {LocalizedString} */ (`還沒有教室。輸入邀請碼加入，或自己開一間。`), () => /** @type {LocalizedString} */ (`No classrooms yet. Join with an invite code or open your own.`), () => /** @type {LocalizedString} */ (`Aún no hay clases. Únete con un código o abre la tuya.`), () => /** @type {LocalizedString} */ (`教室はまだありません。招待コードで参加するか、自分で開きましょう。`)));
+export { classrooms_empty as "classrooms_empty" };
+
+/** @typedef {{}} Classrooms_Empty_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "You haven't joined any classroom yet." |
+**/
+const classrooms_empty_student = /** @type {__ParaglideOptionalMessage<Classrooms_Empty_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty_student", () => /** @type {LocalizedString} */ (`還沒有加入任何教室。`), () => /** @type {LocalizedString} */ (`You haven't joined any classroom yet.`), () => /** @type {LocalizedString} */ (`Todavía no te has unido a ningún aula.`), () => /** @type {LocalizedString} */ (`まだどの教室にも参加していません。`)));
+export { classrooms_empty_student as "classrooms_empty_student" };
+
+/** @typedef {{}} Classrooms_Empty_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "No classrooms yet. Use “New class” at the top right to create one." |
+**/
+const classrooms_empty_teacher = /** @type {__ParaglideOptionalMessage<Classrooms_Empty_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_empty_teacher", () => /** @type {LocalizedString} */ (`還沒有教室。按右上「開課」建立第一個。`), () => /** @type {LocalizedString} */ (`No classrooms yet. Use “New class” at the top right to create one.`), () => /** @type {LocalizedString} */ (`Aún no hay aulas. Usa «Nueva clase» arriba a la derecha para crear una.`), () => /** @type {LocalizedString} */ (`教室はまだありません。右上の「授業を開く」で最初の教室を作りましょう。`)));
+export { classrooms_empty_teacher as "classrooms_empty_teacher" };
+
+/** @typedef {{}} Classrooms_EnrolledInputs */
+
+/**
+* | output |
+* | --- |
+* | "My courses" |
+**/
+const classrooms_enrolled = /** @type {__ParaglideOptionalMessage<Classrooms_EnrolledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_enrolled", () => /** @type {LocalizedString} */ (`我選的課`), () => /** @type {LocalizedString} */ (`My courses`), () => /** @type {LocalizedString} */ (`Mis cursos`), () => /** @type {LocalizedString} */ (`受講中の授業`)));
+export { classrooms_enrolled as "classrooms_enrolled" };
+
+/** @typedef {{}} Classrooms_Eyebrow_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "My learning" |
+**/
+const classrooms_eyebrow_student = /** @type {__ParaglideOptionalMessage<Classrooms_Eyebrow_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_eyebrow_student", () => /** @type {LocalizedString} */ (`我的學習`), () => /** @type {LocalizedString} */ (`My learning`), () => /** @type {LocalizedString} */ (`Mi aprendizaje`), () => /** @type {LocalizedString} */ (`マイラーニング`)));
+export { classrooms_eyebrow_student as "classrooms_eyebrow_student" };
+
+/** @typedef {{}} Classrooms_Intro_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter the code from your teacher to join a classroom and take part in its discussions." |
+**/
+const classrooms_intro_student = /** @type {__ParaglideOptionalMessage<Classrooms_Intro_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_intro_student", () => /** @type {LocalizedString} */ (`輸入老師給的邀請碼加入教室；加入後就能參加老師出的討論。`), () => /** @type {LocalizedString} */ (`Enter the code from your teacher to join a classroom and take part in its discussions.`), () => /** @type {LocalizedString} */ (`Introduce el código de tu docente para unirte a un aula y participar en sus discusiones.`), () => /** @type {LocalizedString} */ (`教師から受け取ったコードを入力して教室に参加し、議論に加わりましょう。`)));
+export { classrooms_intro_student as "classrooms_intro_student" };
+
+/** @typedef {{}} Classrooms_Intro_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom." |
+**/
+const classrooms_intro_teacher = /** @type {__ParaglideOptionalMessage<Classrooms_Intro_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_intro_teacher", () => /** @type {LocalizedString} */ (`建立教室、用連結或 QR code 邀請學生，在教室裡看即時面板與報告。`), () => /** @type {LocalizedString} */ (`Create classrooms, invite students with a link or QR code, and follow the live panel and reports inside each classroom.`), () => /** @type {LocalizedString} */ (`Crea aulas, invita al alumnado con un enlace o código QR y sigue el panel en vivo y los informes dentro de cada aula.`), () => /** @type {LocalizedString} */ (`教室を作成し、リンクや QR コードで学生を招待して、各教室のライブパネルとレポートを追跡できます。`)));
+export { classrooms_intro_teacher as "classrooms_intro_teacher" };
+
+/** @typedef {{}} Classrooms_Learning_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "You haven’t joined a class yet. Enter an invite code above." |
+**/
+const classrooms_learning_empty = /** @type {__ParaglideOptionalMessage<Classrooms_Learning_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_learning_empty", () => /** @type {LocalizedString} */ (`還沒有加入任何教室。在上方輸入邀請碼加入。`), () => /** @type {LocalizedString} */ (`You haven’t joined a class yet. Enter an invite code above.`), () => /** @type {LocalizedString} */ (`Aún no te has unido a ninguna clase. Escribe un código arriba.`), () => /** @type {LocalizedString} */ (`まだ授業に参加していません。上に招待コードを入力してください。`)));
+export { classrooms_learning_empty as "classrooms_learning_empty" };
+
+/** @typedef {{}} Classrooms_Learning_IntroInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join with your teacher’s invite code, then enter discussions and see reports here." |
+**/
+const classrooms_learning_intro = /** @type {__ParaglideOptionalMessage<Classrooms_Learning_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_learning_intro", () => /** @type {LocalizedString} */ (`輸入老師給的邀請碼加入教室，在這裡進入討論與查看報告。`), () => /** @type {LocalizedString} */ (`Join with your teacher’s invite code, then enter discussions and see reports here.`), () => /** @type {LocalizedString} */ (`Únete con el código de tu docente y entra aquí a las discusiones e informes.`), () => /** @type {LocalizedString} */ (`教師の招待コードで参加すると、ここから議論に入りレポートも見られます。`)));
+export { classrooms_learning_intro as "classrooms_learning_intro" };
+
+/** @typedef {{}} Classrooms_ManageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Manage classrooms" |
+**/
+const classrooms_manage = /** @type {__ParaglideOptionalMessage<Classrooms_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_manage", () => /** @type {LocalizedString} */ (`教室管理`), () => /** @type {LocalizedString} */ (`Manage classrooms`), () => /** @type {LocalizedString} */ (`Gestionar aulas`), () => /** @type {LocalizedString} */ (`教室の管理`)));
+export { classrooms_manage as "classrooms_manage" };
+
+/** @typedef {{}} Classrooms_Teaching_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No courses yet — use “Create course” to make your first one." |
+**/
+const classrooms_teaching_empty = /** @type {__ParaglideOptionalMessage<Classrooms_Teaching_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_teaching_empty", () => /** @type {LocalizedString} */ (`還沒有課程。按右上角「創建課程」建立第一門。`), () => /** @type {LocalizedString} */ (`No courses yet — use “Create course” to make your first one.`), () => /** @type {LocalizedString} */ (`Aún no hay cursos: usa «Crear curso» para crear el primero.`), () => /** @type {LocalizedString} */ (`授業はまだありません。「授業を作成」で最初の一つを作りましょう。`)));
+export { classrooms_teaching_empty as "classrooms_teaching_empty" };
+
+/** @typedef {{}} Classrooms_Teaching_IntroInputs */
+
+/**
+* | output |
+* | --- |
+* | "Create courses, share invite codes, start topics and read class reports." |
+**/
+const classrooms_teaching_intro = /** @type {__ParaglideOptionalMessage<Classrooms_Teaching_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classrooms_teaching_intro", () => /** @type {LocalizedString} */ (`創建課程、發邀請碼、開新主題，並查看全班報告。`), () => /** @type {LocalizedString} */ (`Create courses, share invite codes, start topics and read class reports.`), () => /** @type {LocalizedString} */ (`Crea cursos, comparte códigos, inicia temas y lee los informes.`), () => /** @type {LocalizedString} */ (`授業を作成し、招待コードを共有し、題材を開始して、クラスのレポートを読めます。`)));
+export { classrooms_teaching_intro as "classrooms_teaching_intro" };
+
+/** @typedef {{}} Comic_1Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions." |
+**/
+const comic_1 = /** @type {__ParaglideOptionalMessage<Comic_1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_1", () => /** @type {LocalizedString} */ (`西元前五世紀，雅典。廣場的柱廊下，有個人整天攔住路人問問題。`), () => /** @type {LocalizedString} */ (`Athens, fifth century BC. Under the colonnade of the agora, a man stops passers-by all day to ask them questions.`), () => /** @type {LocalizedString} */ (`Atenas, siglo V a. C. Bajo la columnata del ágora, un hombre detiene a los transeúntes para hacerles preguntas.`), () => /** @type {LocalizedString} */ (`紀元前5世紀、アテネ。アゴラの柱廊の下で、一人の男が日がな一日、通りかかる人に問いを投げかけていました。`)));
+export { comic_1 as "comic_1" };
+
+/** @typedef {{}} Comic_2Inputs */
+
+/**
+* | output |
+* | --- |
+* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
+**/
+const comic_2 = /** @type {__ParaglideOptionalMessage<Comic_2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_2", () => /** @type {LocalizedString} */ (`他不收學費，不寫書，也不給答案。他說自己唯一知道的，就是自己一無所知。`), () => /** @type {LocalizedString} */ (`He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing.`), () => /** @type {LocalizedString} */ (`No cobra, no escribe libros y no da respuestas. Lo único que sabe, dice, es que no sabe nada.`), () => /** @type {LocalizedString} */ (`彼は謝礼を取らず、本も書かず、答えも出しません。自分が知っているのは、自分が何も知らないということだけだ、と彼は言います。`)));
+export { comic_2 as "comic_2" };
+
+/** @typedef {{}} Comic_3Inputs */
+
+/**
+* | output |
+* | --- |
+* | "They call him the gadfly — sent to sting a drowsy city awake." |
+**/
+const comic_3 = /** @type {__ParaglideOptionalMessage<Comic_3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_3", () => /** @type {LocalizedString} */ (`人們叫他牛虻——專門叮醒一座昏睡的城。`), () => /** @type {LocalizedString} */ (`They call him the gadfly — sent to sting a drowsy city awake.`), () => /** @type {LocalizedString} */ (`Lo llaman el tábano: enviado para despertar a una ciudad adormecida.`), () => /** @type {LocalizedString} */ (`人々は彼を「アブ」と呼びました——眠れる都市を刺して目覚ませるために遣わされた存在です。`)));
+export { comic_3 as "comic_3" };
+
+/** @typedef {{}} Comic_4Inputs */
+
+/**
+* | output |
+* | --- |
+* | "After a long build, a group of engineers woke that voice again." |
+**/
+const comic_4 = /** @type {__ParaglideOptionalMessage<Comic_4Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_4", () => /** @type {LocalizedString} */ (`一群工程師在漫長的開發裡，重新喚醒了這個聲音。`), () => /** @type {LocalizedString} */ (`After a long build, a group of engineers woke that voice again.`), () => /** @type {LocalizedString} */ (`Tras un largo desarrollo, un grupo de ingenieros despertó de nuevo esa voz.`), () => /** @type {LocalizedString} */ (`長い開発の末、エンジニアたちがその声を再び呼び覚ました。`)));
+export { comic_4 as "comic_4" };
+
+/** @typedef {{}} Comic_5Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
+**/
+const comic_5 = /** @type {__ParaglideOptionalMessage<Comic_5Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_5", () => /** @type {LocalizedString} */ (`消息傳開。每個人都帶著自己的問題，來到柱廊下。`), () => /** @type {LocalizedString} */ (`Word spread. Everyone came to the colonnade carrying a question of their own.`), () => /** @type {LocalizedString} */ (`Corrió la voz. Todos llegaron a la columnata con su propia pregunta.`), () => /** @type {LocalizedString} */ (`うわさは広まりました。誰もが自分の問いを抱えて柱廊にやって来たのです。`)));
+export { comic_5 as "comic_5" };
+
+/** @typedef {{}} Comic_6Inputs */
+
+/**
+* | output |
+* | --- |
+* | "He listened to every question." |
+**/
+const comic_6 = /** @type {__ParaglideOptionalMessage<Comic_6Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_6", () => /** @type {LocalizedString} */ (`他聽完了每一個問題。`), () => /** @type {LocalizedString} */ (`He listened to every question.`), () => /** @type {LocalizedString} */ (`Escuchó cada pregunta.`), () => /** @type {LocalizedString} */ (`彼はすべての問いに耳を傾けました。`)));
+export { comic_6 as "comic_6" };
 
 /** @typedef {{}} Comic_7Inputs */
 
@@ -127,9 +285,9 @@ export { comic_hold as "comic_hold" };
 /**
 * | output |
 * | --- |
-* | "Press and hold to ask, and hear what he says" |
+* | "Hold to ask him" |
 **/
-const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住提問，聽聽他怎麼說`), () => /** @type {LocalizedString} */ (`Press and hold to ask, and hear what he says`), () => /** @type {LocalizedString} */ (`Mantén para preguntar y escucha su respuesta`), () => /** @type {LocalizedString} */ (`押して問う——彼の答えが聞けます`)));
+const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住提問，聽聽他怎麼說`), () => /** @type {LocalizedString} */ (`Hold to ask him`), () => /** @type {LocalizedString} */ (`Mantén para preguntar y escucha su respuesta`), () => /** @type {LocalizedString} */ (`押して問う——彼の答えが聞けます`)));
 export { comic_hold_label as "comic_hold_label" };
 
 /** @typedef {{}} Comic_Next_LineInputs */
@@ -281,9 +439,9 @@ export { comic_spin as "comic_spin" };
 /**
 * | output |
 * | --- |
-* | "Press and hold to spin the tornado along with him" |
+* | "Hold to spin the whirlwind and the head" |
 **/
-const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住轉動，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Press and hold to spin the tornado along with him`), () => /** @type {LocalizedString} */ (`Mantén para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押して回す——竜巻も一緒に回ります`)));
+const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住轉動，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Hold to spin the whirlwind and the head`), () => /** @type {LocalizedString} */ (`Mantén para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押して回す——竜巻も一緒に回ります`)));
 export { comic_spin_label as "comic_spin_label" };
 
 /** @typedef {{}} Common_BackInputs */
@@ -326,6 +484,16 @@ export { common_cancel as "common_cancel" };
 const common_error = /** @type {__ParaglideOptionalMessage<Common_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_error", () => /** @type {LocalizedString} */ (`出了點問題`), () => /** @type {LocalizedString} */ (`Something went wrong`), () => /** @type {LocalizedString} */ (`Algo salió mal`), () => /** @type {LocalizedString} */ (`問題が発生しました`)));
 export { common_error as "common_error" };
 
+/** @typedef {{}} Common_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const common_loading = /** @type {__ParaglideOptionalMessage<Common_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { common_loading as "common_loading" };
+
 /** @typedef {{}} Common_Not_FoundInputs */
 
 /**
@@ -345,193 +513,3 @@ export { common_not_found as "common_not_found" };
 **/
 const common_save = /** @type {__ParaglideOptionalMessage<Common_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_save", () => /** @type {LocalizedString} */ (`儲存`), () => /** @type {LocalizedString} */ (`Save`), () => /** @type {LocalizedString} */ (`Guardar`), () => /** @type {LocalizedString} */ (`保存`)));
 export { common_save as "common_save" };
-
-/** @typedef {{}} Common_SendInputs */
-
-/**
-* | output |
-* | --- |
-* | "Send" |
-**/
-const common_send = /** @type {__ParaglideOptionalMessage<Common_SendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_send", () => /** @type {LocalizedString} */ (`送出`), () => /** @type {LocalizedString} */ (`Send`), () => /** @type {LocalizedString} */ (`Enviar`), () => /** @type {LocalizedString} */ (`送信`)));
-export { common_send as "common_send" };
-
-/** @typedef {{}} Companion_ErrorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Model failed to load" |
-**/
-const companion_error = /** @type {__ParaglideOptionalMessage<Companion_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_error", () => /** @type {LocalizedString} */ (`模型載入失敗`), () => /** @type {LocalizedString} */ (`Model failed to load`), () => /** @type {LocalizedString} */ (`Error al cargar el modelo`), () => /** @type {LocalizedString} */ (`モデルの読み込みに失敗しました`)));
-export { companion_error as "companion_error" };
-
-/** @typedef {{}} Companion_HideInputs */
-
-/**
-* | output |
-* | --- |
-* | "Minimise Socrates" |
-**/
-const companion_hide = /** @type {__ParaglideOptionalMessage<Companion_HideInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_hide", () => /** @type {LocalizedString} */ (`收合蘇格拉底`), () => /** @type {LocalizedString} */ (`Minimise Socrates`), () => /** @type {LocalizedString} */ (`Minimizar a Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスを最小化`)));
-export { companion_hide as "companion_hide" };
-
-/** @typedef {{}} Companion_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-**/
-const companion_loading = /** @type {__ParaglideOptionalMessage<Companion_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
-export { companion_loading as "companion_loading" };
-
-/** @typedef {{}} Companion_MoveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates: drag up or down to move (the up and down arrow keys also work)" |
-**/
-const companion_move = /** @type {__ParaglideOptionalMessage<Companion_MoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_move", () => /** @type {LocalizedString} */ (`蘇格拉底：上下拖曳調整位置（也可以用上下方向鍵）`), () => /** @type {LocalizedString} */ (`Socrates: drag up or down to move (the up and down arrow keys also work)`), () => /** @type {LocalizedString} */ (`Sócrates: arrastra hacia arriba o abajo para mover (también con las flechas)`), () => /** @type {LocalizedString} */ (`ソクラテス：上下にドラッグして移動（上下矢印キーでも操作できます）`)));
-export { companion_move as "companion_move" };
-
-/** @typedef {{}} Companion_PreparingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preparing voice…" |
-**/
-const companion_preparing = /** @type {__ParaglideOptionalMessage<Companion_PreparingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_preparing", () => /** @type {LocalizedString} */ (`準備語音…`), () => /** @type {LocalizedString} */ (`Preparing voice…`), () => /** @type {LocalizedString} */ (`Preparando la voz…`), () => /** @type {LocalizedString} */ (`音声を準備中…`)));
-export { companion_preparing as "companion_preparing" };
-
-/** @typedef {{}} Companion_RotateInputs */
-
-/**
-* | output |
-* | --- |
-* | "Drag sideways to turn" |
-**/
-const companion_rotate = /** @type {__ParaglideOptionalMessage<Companion_RotateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_rotate", () => /** @type {LocalizedString} */ (`左右拖曳可以轉動`), () => /** @type {LocalizedString} */ (`Drag sideways to turn`), () => /** @type {LocalizedString} */ (`Arrastra hacia los lados para girar`), () => /** @type {LocalizedString} */ (`左右にドラッグして回転`)));
-export { companion_rotate as "companion_rotate" };
-
-/** @typedef {{}} Companion_ShowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Show Socrates" |
-**/
-const companion_show = /** @type {__ParaglideOptionalMessage<Companion_ShowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_show", () => /** @type {LocalizedString} */ (`顯示蘇格拉底`), () => /** @type {LocalizedString} */ (`Show Socrates`), () => /** @type {LocalizedString} */ (`Mostrar a Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスを表示`)));
-export { companion_show as "companion_show" };
-
-/** @typedef {{}} Companion_SpeakingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reading aloud" |
-**/
-const companion_speaking = /** @type {__ParaglideOptionalMessage<Companion_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_speaking", () => /** @type {LocalizedString} */ (`正在朗讀`), () => /** @type {LocalizedString} */ (`Reading aloud`), () => /** @type {LocalizedString} */ (`Leyendo en voz alta`), () => /** @type {LocalizedString} */ (`読み上げ中`)));
-export { companion_speaking as "companion_speaking" };
-
-/** @typedef {{}} Companion_Stop_SpeakingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Stop reading" |
-**/
-const companion_stop_speaking = /** @type {__ParaglideOptionalMessage<Companion_Stop_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("companion_stop_speaking", () => /** @type {LocalizedString} */ (`停止朗讀`), () => /** @type {LocalizedString} */ (`Stop reading`), () => /** @type {LocalizedString} */ (`Detener lectura`), () => /** @type {LocalizedString} */ (`読み上げを停止`)));
-export { companion_stop_speaking as "companion_stop_speaking" };
-
-/** @typedef {{}} Dev_Admin_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The admin account opens /admin to manage accounts and system notices." |
-**/
-const dev_admin_hint = /** @type {__ParaglideOptionalMessage<Dev_Admin_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_admin_hint", () => /** @type {LocalizedString} */ (`管理員帳號可開啟 /admin 管理帳號與系統通知。`), () => /** @type {LocalizedString} */ (`The admin account opens /admin to manage accounts and system notices.`), () => /** @type {LocalizedString} */ (`La cuenta de administración abre /admin para gestionar cuentas y avisos del sistema.`), () => /** @type {LocalizedString} */ (`管理者アカウントは /admin を開いてアカウントとシステム通知を管理できます。`)));
-export { dev_admin_hint as "dev_admin_hint" };
-
-/** @typedef {{}} Dev_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-**/
-const dev_classrooms = /** @type {__ParaglideOptionalMessage<Dev_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_classrooms", () => /** @type {LocalizedString} */ (`班級`), () => /** @type {LocalizedString} */ (`Classrooms`), () => /** @type {LocalizedString} */ (`Aulas`), () => /** @type {LocalizedString} */ (`クラスルーム`)));
-export { dev_classrooms as "dev_classrooms" };
-
-/** @typedef {{}} Dev_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dev fixtures" |
-**/
-const dev_eyebrow = /** @type {__ParaglideOptionalMessage<Dev_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_eyebrow", () => /** @type {LocalizedString} */ (`開發用 fixture`), () => /** @type {LocalizedString} */ (`Dev fixtures`), () => /** @type {LocalizedString} */ (`Fixtures de desarrollo`), () => /** @type {LocalizedString} */ (`開発用フィクスチャ`)));
-export { dev_eyebrow as "dev_eyebrow" };
-
-/** @typedef {{}} Dev_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once." |
-**/
-const dev_intro = /** @type {__ParaglideOptionalMessage<Dev_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_intro", () => /** @type {LocalizedString} */ (`一鍵以 fixture 身分進入，不必輸入密碼。切換會覆蓋目前 session；要同時扮演多個角色請另開無痕視窗。`), () => /** @type {LocalizedString} */ (`Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once.`), () => /** @type {LocalizedString} */ (`Abre cualquier identidad de fixture con un clic, sin contraseña. Cambiar reemplaza la sesión actual; usa una ventana privada para actuar como varios roles a la vez.`), () => /** @type {LocalizedString} */ (`ワンクリックでフィクスチャの人物として入場できます。パスワード不要。切り替えは現在のセッションを上書きします。複数ロールを同時に演じるにはシークレットウィンドウを使ってください。`)));
-export { dev_intro as "dev_intro" };
-
-/** @typedef {{}} Dev_Join_LinkInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invite link" |
-**/
-const dev_join_link = /** @type {__ParaglideOptionalMessage<Dev_Join_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_join_link", () => /** @type {LocalizedString} */ (`邀請連結`), () => /** @type {LocalizedString} */ (`Invite link`), () => /** @type {LocalizedString} */ (`Enlace de invitación`), () => /** @type {LocalizedString} */ (`招待リンク`)));
-export { dev_join_link as "dev_join_link" };
-
-/** @typedef {{}} Dev_No_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not a member of any classroom" |
-**/
-const dev_no_classrooms = /** @type {__ParaglideOptionalMessage<Dev_No_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_no_classrooms", () => /** @type {LocalizedString} */ (`尚未加入任何班級`), () => /** @type {LocalizedString} */ (`Not a member of any classroom`), () => /** @type {LocalizedString} */ (`No pertenece a ninguna aula`), () => /** @type {LocalizedString} */ (`どの教室にも所属していません`)));
-export { dev_no_classrooms as "dev_no_classrooms" };
-
-/** @typedef {{}} Dev_Not_SeededInputs */
-
-/**
-* | output |
-* | --- |
-* | "The local database has no fixtures yet. Run in another terminal:" |
-**/
-const dev_not_seeded = /** @type {__ParaglideOptionalMessage<Dev_Not_SeededInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_not_seeded", () => /** @type {LocalizedString} */ (`本地資料庫還沒有 fixture。在另一個終端機執行：`), () => /** @type {LocalizedString} */ (`The local database has no fixtures yet. Run in another terminal:`), () => /** @type {LocalizedString} */ (`La base de datos local aún no tiene fixtures. Ejecuta en otra terminal:`), () => /** @type {LocalizedString} */ (`ローカルデータベースにはフィクスチャがありません。別のターミナルで実行してください：`)));
-export { dev_not_seeded as "dev_not_seeded" };
-
-/** @typedef {{ password: NonNullable<unknown> }} Dev_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "Fixture password (also works in the normal login form): {password}" |
-**/
-const dev_password = /** @type {__ParaglideMessage<Dev_PasswordInputs>} */ (/* @__PURE__ */ __paraglideMessage("dev_password", i => /** @type {LocalizedString} */ (`fixture 密碼（一般登入表單可用）：${i?.password}`), i => /** @type {LocalizedString} */ (`Fixture password (also works in the normal login form): ${i?.password}`), i => /** @type {LocalizedString} */ (`Contraseña de las fixtures (también sirve en el formulario de acceso): ${i?.password}`), i => /** @type {LocalizedString} */ (`フィクスチャのパスワード（通常のログインフォームでも使えます）：${i?.password}`)));
-export { dev_password as "dev_password" };
-
-/** @typedef {{}} Dev_Role_AdminInputs */
-
-/**
-* | output |
-* | --- |
-* | "Admin" |
-**/
-const dev_role_admin = /** @type {__ParaglideOptionalMessage<Dev_Role_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_admin", () => /** @type {LocalizedString} */ (`管理員`), () => /** @type {LocalizedString} */ (`Admin`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`管理者`)));
-export { dev_role_admin as "dev_role_admin" };

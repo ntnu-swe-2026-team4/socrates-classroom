@@ -16,6 +16,7 @@ import {
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
   byCodeUnit,
+  coerceLang,
 } from "@socrates/contract";
 import {
   issuePathLabel,
@@ -165,8 +166,8 @@ export async function loadActivityContext(deps: ReportPipelineDeps, activityId: 
 async function teacherLanguage(db: Db, activityId: string): Promise<Lang> {
   const teacherId = await teacherOfActivity(db, activityId);
   if (!teacherId) return "zh";
-  const row = await one<{ lang: Lang }>(db, "SELECT lang FROM users WHERE id = $id", { id: teacherId });
-  return row?.lang ?? "zh";
+  const row = await one<{ lang: unknown }>(db, "SELECT lang FROM users WHERE id = $id", { id: teacherId });
+  return coerceLang(row?.lang);
 }
 
 export async function collectTranscripts(

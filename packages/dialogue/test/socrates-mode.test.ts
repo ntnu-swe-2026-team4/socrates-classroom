@@ -1,4 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
+import { LANGUAGES } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import {
   MODE_DESCRIPTIONS,
@@ -15,7 +16,7 @@ import {
   modeSkillReply,
 } from "../src/extensions/socrates-mode/modes";
 
-const LANGS = ["zh", "en", "es"] as const;
+const LANGS = LANGUAGES.map(({ lang }) => lang);
 
 function assistantWithSetMode(mode: unknown, timestamp: number): Message {
   return {
