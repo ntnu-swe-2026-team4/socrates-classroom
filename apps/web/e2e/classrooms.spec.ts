@@ -1,7 +1,8 @@
-import { createClassroom, createTopic, startActivity } from "./utils/api";
+import { createClassroom, createTopic, finishActivity, startActivity } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
+import { reload } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
 const TAB_LABELS = () => [
@@ -354,5 +355,38 @@ test("teacher visiting their own join link is not enrolled as a student (#772)",
   const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
   await tabs.getByText(uiText("room_tab_members")).click();
   await expect(teacher.page.getByText(uiText("room_members_empty"))).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("activity history skips the active current activity and lists it with a report link once finished (#928)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("history"));
+  const topicTitle = `活動紀錄題 ${uniqueName("h")}`;
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: topicTitle,
+    statement: "進行中的活動只出現在目前的主題。",
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const current = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
+  await expect(current.getByText(topicTitle)).toBeVisible({ timeout: 15_000 });
+  const history = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("room_activity_history"), exact: true }) });
+  await expect(history.getByText(uiText("room_activity_empty"))).toBeVisible({ timeout: 15_000 });
+  await expect(history.getByText(topicTitle)).toHaveCount(0);
+
+  await finishActivity(teacherApi, started.activityId);
+  await reload(teacher.page);
+  await expect(history.getByText(topicTitle)).toBeVisible({ timeout: 15_000 });
+  await expect(history.getByText(uiText("classroom_finished")).first()).toBeVisible();
+  const reportLink = history.getByRole("link", { name: uiText("classroom_view_report") });
+  await expect(reportLink).toBeVisible();
+  await expect(reportLink).toHaveAttribute("href", `/report/${started.activityId}`);
   await closeSession(teacher);
 });

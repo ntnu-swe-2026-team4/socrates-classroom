@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { fetchMockOf, must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -655,4 +655,79 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
   expect(await screen.findByText("Justice")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Review dialogue" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Review dialogue" })).toBeNull();
+});
+
+test("#928: activity history hides the active current activity instead of duplicating it", async () => {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Current live topic",
+    topicStatement: "Live statement",
+    status: "active",
+    finishedAt: null,
+    translationStatus: "ready",
+  };
+  const now = {
+    id: "act-now",
+    mode: "live",
+    createdAt: timestamp,
+    finishedAt: null,
+    topicTitle: "Current live topic",
+    translationStatus: "ready",
+  };
+  const past = {
+    id: "act-past",
+    mode: "live",
+    createdAt: timestamp,
+    finishedAt: timestamp,
+    topicTitle: "Past topic",
+    translationStatus: "ready",
+  };
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([now, past]));
+  });
+  const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
+  if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
+  expect(await within(historySection).findByText("Past topic")).toBeTruthy();
+  expect(within(historySection).queryByText("Current live topic")).toBeNull();
+  expect(screen.getAllByText("Current live topic")).toHaveLength(1);
+});
+
+test("#928: a finished current activity appears in activity history with report and review links", async () => {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Ended topic",
+    topicStatement: "Ended statement",
+    status: "finished",
+    finishedAt: timestamp,
+    translationStatus: "ready",
+  };
+  const ended = {
+    id: "act-now",
+    mode: "live",
+    createdAt: timestamp,
+    finishedAt: timestamp,
+    topicTitle: "Ended topic",
+    translationStatus: "ready",
+  };
+  for (const role of ["student", "teacher"] as const) {
+    mount("/classrooms/room", (url) => {
+      if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, current }]);
+      if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([ended]));
+    });
+    const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
+    if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
+    expect(await within(historySection).findByText("Ended topic")).toBeTruthy();
+    const report = within(historySection).getByRole("link", { name: "View report" });
+    expect(report.getAttribute("href")).toBe("/report/act-now");
+    if (role === "student") {
+      const review = within(historySection).getByRole("link", { name: "Review dialogue" });
+      expect(review.getAttribute("href")).toBe("/dialogue?activityId=act-now");
+    } else {
+      expect(within(historySection).queryByRole("link", { name: "Review dialogue" })).toBeNull();
+    }
+    cleanup();
+  }
 });
