@@ -60,6 +60,7 @@
   "admin_providers_pool_empty": "管理者キーはまだありません。",
   "admin_providers_pool_title": "プラットフォームプールの管理者キー",
   "admin_providers_quota": "クォータ {n} USD",
+  "admin_providers_quota_level": "クォータ使用率 {n}%",
   "admin_providers_quota_optional": "月次クォータ USD（任意）",
   "admin_providers_teacher_desc": "各アカウントの自前キーの利用量・クォータ水位・管理停止（停止するとその教師のチェーンから外れます。教師側では設定が見えます）。",
   "admin_providers_teacher_disable": "停止",

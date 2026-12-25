@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Term_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Look up again" |
+**/
+const term_retry = /** @type {__ParaglideOptionalMessage<Term_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_retry", () => /** @type {LocalizedString} */ (`重新查詢`), () => /** @type {LocalizedString} */ (`Look up again`), () => /** @type {LocalizedString} */ (`Volver a buscar`), () => /** @type {LocalizedString} */ (`もう一度検索`)));
+export { term_retry as "term_retry" };
+
 /** @typedef {{}} Terms_Ai_BodyInputs */
 
 /**
@@ -517,13 +527,3 @@ export { tour_chat_body as "tour_chat_body" };
 **/
 const tour_classrooms_body = /** @type {__ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_classrooms_body", () => /** @type {LocalizedString} */ (`點一下會展開兩個入口：「我選的課」是你加入的課程，「教室管理」是你自己開的課。`), () => /** @type {LocalizedString} */ (`Click to open two entries: My courses are the classes you joined, Manage is for the classes you run.`), () => /** @type {LocalizedString} */ (`Haz clic para abrir dos entradas: Mis cursos son las clases a las que te uniste y Gestionar es para las que impartes.`), () => /** @type {LocalizedString} */ (`クリックすると2つの入口が開きます。「受講中の授業」は参加した授業、「管理」はあなたが開いた授業です。`)));
 export { tour_classrooms_body as "tour_classrooms_body" };
-
-/** @typedef {{}} Tour_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "Done" |
-**/
-const tour_done = /** @type {__ParaglideOptionalMessage<Tour_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_done", () => /** @type {LocalizedString} */ (`完成`), () => /** @type {LocalizedString} */ (`Done`), () => /** @type {LocalizedString} */ (`Listo`), () => /** @type {LocalizedString} */ (`完了`)));
-export { tour_done as "tour_done" };

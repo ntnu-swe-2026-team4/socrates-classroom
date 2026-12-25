@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading the student roster…" |
+**/
+const live_loading = /** @type {__ParaglideOptionalMessage<Live_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_loading", () => /** @type {LocalizedString} */ (`正在載入學生名單…`), () => /** @type {LocalizedString} */ (`Loading the student roster…`), () => /** @type {LocalizedString} */ (`Cargando la lista de estudiantes…`), () => /** @type {LocalizedString} */ (`学生名簿を読み込み中…`)));
+export { live_loading as "live_loading" };
+
 /** @typedef {{ n: NonNullable<unknown> }} Live_New_FlagsInputs */
 
 /**
@@ -517,13 +527,3 @@ export { live_tone_none as "live_tone_none" };
 **/
 const live_unavailable = /** @type {__ParaglideOptionalMessage<Live_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_unavailable", () => /** @type {LocalizedString} */ (`目前無法查看這場活動的學生名單。`), () => /** @type {LocalizedString} */ (`You can’t view the roster for this activity.`), () => /** @type {LocalizedString} */ (`No puedes ver la lista de esta actividad.`), () => /** @type {LocalizedString} */ (`このアクティビティの名簿は閲覧できません。`)));
 export { live_unavailable as "live_unavailable" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_UpdatedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Updated at {time}" |
-**/
-const live_updated = /** @type {__ParaglideMessage<Live_UpdatedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_updated", i => /** @type {LocalizedString} */ (`更新於 ${i?.time}`), i => /** @type {LocalizedString} */ (`Updated at ${i?.time}`), i => /** @type {LocalizedString} */ (`Actualizado a las ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} に更新`)));
-export { live_updated as "live_updated" };

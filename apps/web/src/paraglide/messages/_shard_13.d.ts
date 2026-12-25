@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Updated at {time}" |
+*
+*/
+export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
+/**
+* | output |
+* | --- |
 * | "View report" |
 *
 */
@@ -328,14 +335,8 @@ export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_
 *
 */
 export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
-/**
-* | output |
-* | --- |
-* | "Home" |
-*
-*/
-export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_UpdatedInputs = { time: NonNullable<unknown> };
 export type Live_View_ReportInputs = {};
 export type Login_Back_To_StoryInputs = {};
 export type Login_Code_GoInputs = {};
@@ -383,4 +384,3 @@ export type Nav_ChatInputs = {};
 export type Nav_ClassroomsInputs = {};
 export type Nav_Classrooms_EnrolledInputs = {};
 export type Nav_Classrooms_ManageInputs = {};
-export type Nav_HomeInputs = {};

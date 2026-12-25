@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Common_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save" |
+**/
+const common_save = /** @type {__ParaglideOptionalMessage<Common_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_save", () => /** @type {LocalizedString} */ (`儲存`), () => /** @type {LocalizedString} */ (`Save`), () => /** @type {LocalizedString} */ (`Guardar`), () => /** @type {LocalizedString} */ (`保存`)));
+export { common_save as "common_save" };
+
 /** @typedef {{}} Common_SendInputs */
 
 /**
@@ -517,13 +527,3 @@ export { dlg_conclude as "dlg_conclude" };
 **/
 const dlg_conclude_hint = /** @type {__ParaglideOptionalMessage<Dlg_Conclude_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude_hint", () => /** @type {LocalizedString} */ (`討論已告一段落，可以結束這次討論。`), () => /** @type {LocalizedString} */ (`The discussion has reached a natural close. You can end it now.`), () => /** @type {LocalizedString} */ (`La discusión ha llegado a un cierre. Puedes terminarla ahora.`), () => /** @type {LocalizedString} */ (`議論は自然な終わりに達しました。今終了できます。`)));
 export { dlg_conclude_hint as "dlg_conclude_hint" };
-
-/** @typedef {{}} Dlg_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The discussion has ended; the dialogue is closed." |
-**/
-const dlg_concluded = /** @type {__ParaglideOptionalMessage<Dlg_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_concluded", () => /** @type {LocalizedString} */ (`討論已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The discussion has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La discusión ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`議論は終了し、対話は閉じられました。`)));
-export { dlg_concluded as "dlg_concluded" };

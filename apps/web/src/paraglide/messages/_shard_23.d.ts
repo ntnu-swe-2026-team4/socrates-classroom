@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Done" |
+*
+*/
+export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
+/**
+* | output |
+* | --- |
 * | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
 *
 */
@@ -328,14 +335,8 @@ export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
 *
 */
 export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "LLM usage" |
-*
-*/
-export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Tour_DoneInputs = {};
 export type Tour_Home_BodyInputs = {};
 export type Tour_NextInputs = {};
 export type Tour_Notifications_BodyInputs = {};
@@ -383,4 +384,3 @@ export type Usage_No_Keys_ActionInputs = {};
 export type Usage_No_QuotaInputs = {};
 export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
 export type Usage_Owner_PlatformInputs = {};
-export type Usage_Panel_TitleInputs = {};

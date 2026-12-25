@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Nav_HomeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Home" |
+**/
+const nav_home = /** @type {__ParaglideOptionalMessage<Nav_HomeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_home", () => /** @type {LocalizedString} */ (`首頁`), () => /** @type {LocalizedString} */ (`Home`), () => /** @type {LocalizedString} */ (`Inicio`), () => /** @type {LocalizedString} */ (`ホーム`)));
+export { nav_home as "nav_home" };
+
 /** @typedef {{}} Nav_LearningInputs */
 
 /**
@@ -517,13 +527,3 @@ export { privacy_delete_title as "privacy_delete_title" };
 **/
 const privacy_intro = /** @type {__ParaglideOptionalMessage<Privacy_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_intro", () => /** @type {LocalizedString} */ (`本政策說明本服務蒐集、利用與儲存哪些個人資料，以及你的權利與行使方式。`), () => /** @type {LocalizedString} */ (`This policy describes what personal data this service collects, how it is used and stored, and your rights.`), () => /** @type {LocalizedString} */ (`Esta política describe qué datos personales recopila este servicio, cómo los utiliza y almacena, y tus derechos.`), () => /** @type {LocalizedString} */ (`本ポリシーは、本サービスがどのような個人データを収集・利用・保存するか、およびあなたの権利と行使方法を説明します。`)));
 export { privacy_intro as "privacy_intro" };
-
-/** @typedef {{}} Privacy_Minors_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
-**/
-const privacy_minors_body = /** @type {__ParaglideOptionalMessage<Privacy_Minors_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_minors_body", () => /** @type {LocalizedString} */ (`本服務為課堂教學場景設計，建議未成年人在老師與法定代理人知悉下使用。監護人如需查詢或刪除未成年人的資料，請依上述聯絡方式辦理。`), () => /** @type {LocalizedString} */ (`This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may request access to or deletion of a minor's data through the contact above.`), () => /** @type {LocalizedString} */ (`Este servicio está pensado para la enseñanza en el aula; se recomienda que los menores lo usen con conocimiento de su docente y de su representante legal. Los tutores pueden solicitar el acceso a los datos de un menor o su eliminación por el contacto indicado arriba.`), () => /** @type {LocalizedString} */ (`本サービスは教室での授業を想定して設計されています。未成年者は教師と法定代理人の認識のもとで利用することをお勧めします。保護者の方が未成年者のデータの照会や削除を希望する場合は、上記の連絡方法でお手続きください。`)));
-export { privacy_minors_body as "privacy_minors_body" };

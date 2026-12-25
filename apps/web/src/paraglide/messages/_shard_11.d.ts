@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This is your own classroom" |
+*
+*/
+export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "You're about to begin" |
 *
 */
@@ -328,14 +335,8 @@ export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
 *
 */
 export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading the student roster…" |
-*
-*/
-export const live_loading: __ParaglideOptionalMessage<Live_LoadingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Teacher_TitleInputs = {};
 export type Join_TitleInputs = {};
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
-export type Live_LoadingInputs = {};

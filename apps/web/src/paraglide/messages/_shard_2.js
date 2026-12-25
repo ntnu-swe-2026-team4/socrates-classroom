@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Admin_Topic_CreateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add system topic" |
+**/
+const admin_topic_create = /** @type {__ParaglideOptionalMessage<Admin_Topic_CreateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_create", () => /** @type {LocalizedString} */ (`新增系統題`), () => /** @type {LocalizedString} */ (`Add system topic`), () => /** @type {LocalizedString} */ (`Añadir tema del sistema`), () => /** @type {LocalizedString} */ (`システム題材を追加`)));
+export { admin_topic_create as "admin_topic_create" };
+
 /** @typedef {{}} Admin_Topic_DeleteInputs */
 
 /**
@@ -517,13 +527,3 @@ export { api_err_invalid_credentials as "api_err_invalid_credentials" };
 **/
 const api_err_invite_expired = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_expired", () => /** @type {LocalizedString} */ (`這個活動邀請連結已過期。`), () => /** @type {LocalizedString} */ (`This activity invite link has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad ha caducado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは有効期限が切れています。`)));
 export { api_err_invite_expired as "api_err_invite_expired" };
-
-/** @typedef {{}} Api_Err_Invite_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "This activity invite link is not valid." |
-**/
-const api_err_invite_invalid = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_invalid", () => /** @type {LocalizedString} */ (`活動邀請連結無效。`), () => /** @type {LocalizedString} */ (`This activity invite link is not valid.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad no es válido.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは無効です。`)));
-export { api_err_invite_invalid as "api_err_invite_invalid" };

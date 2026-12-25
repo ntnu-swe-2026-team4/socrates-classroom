@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "You teach this classroom" |
+*
+*/
+export const classroom_you_teach: __ParaglideOptionalMessage<Classroom_You_TeachInputs>;
+/**
+* | output |
+* | --- |
 * | "No classrooms yet. Join with an invite code or open your own." |
 *
 */
@@ -328,14 +335,8 @@ export const common_loading: __ParaglideOptionalMessage<Common_LoadingInputs>;
 *
 */
 export const common_not_found: __ParaglideOptionalMessage<Common_Not_FoundInputs>;
-/**
-* | output |
-* | --- |
-* | "Save" |
-*
-*/
-export const common_save: __ParaglideOptionalMessage<Common_SaveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_You_TeachInputs = {};
 export type Classrooms_EmptyInputs = {};
 export type Classrooms_Empty_StudentInputs = {};
 export type Classrooms_Empty_TeacherInputs = {};
@@ -383,4 +384,3 @@ export type Common_CancelInputs = {};
 export type Common_ErrorInputs = {};
 export type Common_LoadingInputs = {};
 export type Common_Not_FoundInputs = {};
-export type Common_SaveInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "LLM usage" |
+*
+*/
+export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "{percent}% used" |
 *
 */
@@ -329,15 +336,8 @@ export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInpu
 */
 declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
 export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
-/**
-* | output |
-* | --- |
-* | "Next scene" |
-*
-*/
-declare const ___: __ParaglideOptionalMessage<___Inputs>;
-export { ___ as "下一幕" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Panel_TitleInputs = {};
 export type Usage_PercentInputs = { percent: NonNullable<unknown> };
 export type Usage_Quota_InvalidInputs = {};
 export type Usage_Quota_LabelInputs = {};
@@ -385,4 +385,3 @@ export type Voice_DeniedInputs = {};
 export type Voice_FailedInputs = {};
 export type Voice_UnsupportedInputs = {};
 export type __________________________________Inputs = {};
-export type ___Inputs = {};

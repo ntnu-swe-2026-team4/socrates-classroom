@@ -60,6 +60,7 @@
   "admin_providers_pool_empty": "No admin keys yet.",
   "admin_providers_pool_title": "Platform pool admin keys",
   "admin_providers_quota": "Quota {n} USD",
+  "admin_providers_quota_level": "Quota {n}%",
   "admin_providers_quota_optional": "Monthly quota USD (optional)",
   "admin_providers_teacher_desc": "Every account's own keys: usage, quota watermark, and managed suspension (a suspended member leaves that teacher's chain; the teacher still sees the setting).",
   "admin_providers_teacher_disable": "Suspend",

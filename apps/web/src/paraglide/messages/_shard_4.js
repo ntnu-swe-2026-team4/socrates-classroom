@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Calendar_Event_DateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Date" |
+**/
+const calendar_event_date = /** @type {__ParaglideOptionalMessage<Calendar_Event_DateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_event_date", () => /** @type {LocalizedString} */ (`日期`), () => /** @type {LocalizedString} */ (`Date`), () => /** @type {LocalizedString} */ (`Fecha`), () => /** @type {LocalizedString} */ (`日付`)));
+export { calendar_event_date as "calendar_event_date" };
+
 /** @typedef {{}} Calendar_Event_EndInputs */
 
 /**
@@ -517,13 +527,3 @@ export { classroom_about as "classroom_about" };
 **/
 const classroom_activity_invite = /** @type {__ParaglideOptionalMessage<Classroom_Activity_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite", () => /** @type {LocalizedString} */ (`產生邀請連結`), () => /** @type {LocalizedString} */ (`Create an invite link`), () => /** @type {LocalizedString} */ (`Crear enlace de invitación`), () => /** @type {LocalizedString} */ (`招待リンクを作成`)));
 export { classroom_activity_invite as "classroom_activity_invite" };
-
-/** @typedef {{}} Classroom_Activity_Invite_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster." |
-**/
-const classroom_activity_invite_hint = /** @type {__ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite_hint", () => /** @type {LocalizedString} */ (`給沒有帳號的參與者：掃碼或點連結就能加入目前這個活動，不會進入班級名冊。`), () => /** @type {LocalizedString} */ (`For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster.`), () => /** @type {LocalizedString} */ (`Para quien no tiene cuenta: al escanear o abrir el enlace se une solo a la actividad actual y no entra en la lista de la clase.`), () => /** @type {LocalizedString} */ (`アカウントのない方向け：リンクを開くかスキャンすると、現在のアクティビティにのみ参加でき、名簿には追加されません。`)));
-export { classroom_activity_invite_hint as "classroom_activity_invite_hint" };

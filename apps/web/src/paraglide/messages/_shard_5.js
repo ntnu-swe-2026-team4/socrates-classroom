@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Classroom_Activity_Invite_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster." |
+**/
+const classroom_activity_invite_hint = /** @type {__ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite_hint", () => /** @type {LocalizedString} */ (`給沒有帳號的參與者：掃碼或點連結就能加入目前這個活動，不會進入班級名冊。`), () => /** @type {LocalizedString} */ (`For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster.`), () => /** @type {LocalizedString} */ (`Para quien no tiene cuenta: al escanear o abrir el enlace se une solo a la actividad actual y no entra en la lista de la clase.`), () => /** @type {LocalizedString} */ (`アカウントのない方向け：リンクを開くかスキャンすると、現在のアクティビティにのみ参加でき、名簿には追加されません。`)));
+export { classroom_activity_invite_hint as "classroom_activity_invite_hint" };
+
 /** @typedef {{}} Classroom_Activity_Invite_TitleInputs */
 
 /**
@@ -517,13 +527,3 @@ export { classroom_topics as "classroom_topics" };
 **/
 const classroom_view_report = /** @type {__ParaglideOptionalMessage<Classroom_View_ReportInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_view_report", () => /** @type {LocalizedString} */ (`查看報告`), () => /** @type {LocalizedString} */ (`View report`), () => /** @type {LocalizedString} */ (`Ver informe`), () => /** @type {LocalizedString} */ (`レポートを見る`)));
 export { classroom_view_report as "classroom_view_report" };
-
-/** @typedef {{}} Classroom_You_TeachInputs */
-
-/**
-* | output |
-* | --- |
-* | "You teach this classroom" |
-**/
-const classroom_you_teach = /** @type {__ParaglideOptionalMessage<Classroom_You_TeachInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_you_teach", () => /** @type {LocalizedString} */ (`你是這個教室的老師`), () => /** @type {LocalizedString} */ (`You teach this classroom`), () => /** @type {LocalizedString} */ (`Eres el docente de esta aula`), () => /** @type {LocalizedString} */ (`あなたがこの教室の教師です`)));
-export { classroom_you_teach as "classroom_you_teach" };

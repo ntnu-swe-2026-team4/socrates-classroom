@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This activity invite link is not valid." |
+*
+*/
+export const api_err_invite_invalid: __ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "This activity invite link has been revoked." |
 *
 */
@@ -328,14 +335,8 @@ export const calendar_edit: __ParaglideOptionalMessage<Calendar_EditInputs>;
 *
 */
 export const calendar_edit_event: __ParaglideOptionalMessage<Calendar_Edit_EventInputs>;
-/**
-* | output |
-* | --- |
-* | "Date" |
-*
-*/
-export const calendar_event_date: __ParaglideOptionalMessage<Calendar_Event_DateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Api_Err_Invite_InvalidInputs = {};
 export type Api_Err_Invite_RevokedInputs = {};
 export type Api_Err_Join_Code_InvalidInputs = {};
 export type Api_Err_Last_Login_MethodInputs = {};
@@ -383,4 +384,3 @@ export type Calendar_Day_EmptyInputs = {};
 export type Calendar_Delete_ConfirmInputs = {};
 export type Calendar_EditInputs = {};
 export type Calendar_Edit_EventInputs = {};
-export type Calendar_Event_DateInputs = {};

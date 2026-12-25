@@ -60,6 +60,7 @@
   "admin_providers_pool_empty": "還沒有 admin key。",
   "admin_providers_pool_title": "平台池 admin keys",
   "admin_providers_quota": "額度 {n}",
+  "admin_providers_quota_level": "額度 {n}%",
   "admin_providers_quota_optional": "每月額度 USD（選填）",
   "admin_providers_teacher_desc": "所有帳號的自帶 key：用量、額度水位與代管停用（停用後該成員退出該老師的 chain，老師端仍看得到設定）。",
   "admin_providers_teacher_disable": "代管停用",

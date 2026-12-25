@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Copied" |
+*
+*/
+export const setup_copied: __ParaglideOptionalMessage<Setup_CopiedInputs>;
+/**
+* | output |
+* | --- |
 * | "Copy link" |
 *
 */
@@ -328,14 +335,8 @@ export const term_no_query: __ParaglideOptionalMessage<Term_No_QueryInputs>;
 *
 */
 export const term_panel: __ParaglideOptionalMessage<Term_PanelInputs>;
-/**
-* | output |
-* | --- |
-* | "Look up again" |
-*
-*/
-export const term_retry: __ParaglideOptionalMessage<Term_RetryInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_CopiedInputs = {};
 export type Setup_CopyInputs = {};
 export type Setup_CreateInputs = {};
 export type Setup_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Term_HistoryInputs = {};
 export type Term_LookupInputs = {};
 export type Term_No_QueryInputs = {};
 export type Term_PanelInputs = {};
-export type Term_RetryInputs = {};

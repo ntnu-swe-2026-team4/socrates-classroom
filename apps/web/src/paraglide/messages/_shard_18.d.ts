@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No students have joined yet." |
+*
+*/
+export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Joined {date}" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragIn
 *
 */
 export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit concurrency limit" |
-*
-*/
-export const settings_keys_edit_concurrency: __ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Members_EmptyInputs = {};
 export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
 export type Room_Members_RemoveInputs = {};
 export type Room_Members_Remove_BodyInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Delete_TitleInputs = {};
 export type Settings_Keys_DescInputs = {};
 export type Settings_Keys_DragInputs = {};
 export type Settings_Keys_Drag_HintInputs = {};
-export type Settings_Keys_Edit_ConcurrencyInputs = {};

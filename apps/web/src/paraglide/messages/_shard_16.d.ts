@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Stance distribution" |
+*
+*/
+export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
+/**
+* | output |
+* | --- |
 * | "Claim" |
 *
 */
@@ -328,14 +335,8 @@ export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
 *
 */
 export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const reset_new_password: __ParaglideOptionalMessage<Reset_New_PasswordInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_AxesInputs = {};
 export type Report_ClaimInputs = {};
 export type Report_DoingInputs = {};
 export type Report_EngagementInputs = {};
@@ -383,4 +384,3 @@ export type Report_UnstatedInputs = {};
 export type Report_ViolationsInputs = {};
 export type Reset_DoneInputs = {};
 export type Reset_InvalidInputs = {};
-export type Reset_New_PasswordInputs = {};

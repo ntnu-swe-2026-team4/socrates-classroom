@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Edit_ConcurrencyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit concurrency limit" |
+**/
+const settings_keys_edit_concurrency = /** @type {__ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_edit_concurrency", () => /** @type {LocalizedString} */ (`編輯併發上限`), () => /** @type {LocalizedString} */ (`Edit concurrency limit`), () => /** @type {LocalizedString} */ (`Editar el límite de concurrencia`), () => /** @type {LocalizedString} */ (`同時実行上限を編集`)));
+export { settings_keys_edit_concurrency as "settings_keys_edit_concurrency" };
+
 /** @typedef {{}} Settings_Keys_EmptyInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_nav_general as "settings_nav_general" };
 **/
 const settings_nav_keys = /** @type {__ParaglideOptionalMessage<Settings_Nav_KeysInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_keys", () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`Claves API`), () => /** @type {LocalizedString} */ (`API キー`)));
 export { settings_nav_keys as "settings_nav_keys" };
-
-/** @typedef {{}} Settings_Nav_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teacher mode" |
-**/
-const settings_nav_teacher = /** @type {__ParaglideOptionalMessage<Settings_Nav_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_teacher", () => /** @type {LocalizedString} */ (`教師模式`), () => /** @type {LocalizedString} */ (`Teacher mode`), () => /** @type {LocalizedString} */ (`Modo docente`), () => /** @type {LocalizedString} */ (`教師モード`)));
-export { settings_nav_teacher as "settings_nav_teacher" };
