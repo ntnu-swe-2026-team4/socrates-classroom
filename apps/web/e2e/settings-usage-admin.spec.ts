@@ -1,7 +1,15 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
-import { adminActions, createClassroom, createTopic, keyProviderModels, startActivity, usageTotals } from "./utils/api";
+import {
+  adminActions,
+  createClassroom,
+  createTopic,
+  keyProviderModels,
+  startActivity,
+  STRONG_E2E_PASSWORD,
+  usageTotals,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -53,7 +61,7 @@ test("the settings password card shows the 15-128 rule before input on the new-p
 test("password change rejects a wrong current password (#519)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=account");
   await student.page.getByLabel(uiText("password_current")).fill("not-the-password");
-  await student.page.getByLabel(uiText("password_new")).fill("Pw7qx9Kz2Vt!mQe");
+  await student.page.getByLabel(uiText("password_new")).fill(STRONG_E2E_PASSWORD);
   await student.page
     .getByRole("button", { name: uiText("common_save") })
     .last()
@@ -253,7 +261,7 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   const createForm = admin.page.locator("form").filter({ has: admin.page.getByLabel(uiText("admin_create_name")) });
   await createForm.getByLabel(uiText("admin_create_name")).fill(newUserName);
   await createForm.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
-  await createForm.getByLabel(uiText("admin_create_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await createForm.getByLabel(uiText("admin_create_password")).fill(STRONG_E2E_PASSWORD);
   await createForm.getByRole("button", { name: uiText("admin_create_submit") }).click();
   await expect(admin.page.getByText(uiText("admin_create_done", { name: newUserName }))).toBeVisible({
     timeout: 15_000,
@@ -285,9 +293,12 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   const stamp = uniqueName("bulk");
   const firstEmail = `${stamp}-a@socrates.tw`;
   const secondEmail = `${stamp}-b@socrates.tw`;
-  const csv = ["", `批量一號,${firstEmail}`, `批量二號,${secondEmail},Pw7qx9Kz2Vt!mQe`, `批量重複,${firstEmail}`].join(
-    "\n",
-  );
+  const csv = [
+    "",
+    `批量一號,${firstEmail}`,
+    `批量二號,${secondEmail},${STRONG_E2E_PASSWORD}`,
+    `批量重複,${firstEmail}`,
+  ].join("\n");
   await admin.page.getByLabel(uiText("admin_bulk_title")).fill(csv);
   await admin.page.getByRole("button", { name: uiText("admin_bulk_submit", { count: 3 }) }).click();
 
@@ -318,7 +329,7 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   const page = await student.newPage();
   await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill(secondEmail);
-  await page.getByLabel(uiText("login_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
   await student.close();
@@ -354,7 +365,7 @@ test("monthly spend statement appears on the keys page once a provider key exist
   adminApi,
 }) => {
   const email = `${uniqueName("monthly")}@socrates.tw`;
-  const password = "Pw7qx9Kz2Vt!mQe";
+  const password = STRONG_E2E_PASSWORD;
   const created = await adminApi.post("/api/admin/users", {
     data: { name: uniqueName("月報表"), email, password },
   });
