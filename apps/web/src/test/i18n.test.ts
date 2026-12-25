@@ -2,7 +2,16 @@ import { readFileSync } from "node:fs";
 import { byCodeUnit, LANGUAGES } from "@socrates/contract";
 import { locales as paraglideLocales } from "@/paraglide/runtime";
 import { describe, expect, it } from "vitest";
-import { documentTitle, localeOfLang, navigatorLocale, setLocale, translate, locales, apiLangOf, type Locale } from "@/i18n";
+import {
+  documentTitle,
+  localeOfLang,
+  navigatorLocale,
+  setLocale,
+  translate,
+  locales,
+  apiLangOf,
+  type Locale,
+} from "@/i18n";
 
 const catalogOf = (locale: Locale) =>
   JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) satisfies Record<string, string>;
