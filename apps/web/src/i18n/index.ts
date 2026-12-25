@@ -42,7 +42,15 @@ function syncDocument(locale: Locale) {
 }
 
 function localeOfTag(tag: string): Locale | undefined {
-  return locales.find((locale) => locale.toLowerCase() === tag.toLowerCase());
+  const normalized = tag.trim().toLowerCase();
+  if (normalized.length === 0) return undefined;
+  const byLocale = [...LANGUAGES].sort((a, b) => b.locale.length - a.locale.length);
+  for (const { locale } of byLocale) {
+    const prefix = locale.toLowerCase();
+    if (normalized === prefix || normalized.startsWith(`${prefix}-`)) return locale;
+  }
+  const byLang = LANGUAGES.find(({ lang }) => normalized === lang || normalized.startsWith(`${lang}-`));
+  return byLang?.locale;
 }
 
 function clearLegacyLocale(): void {
@@ -61,11 +69,10 @@ function legacyStoredLocale(): Locale | undefined {
   }
 }
 
-function navigatorLocale(): Locale | undefined {
+export function navigatorLocale(): Locale | undefined {
   try {
     for (const tag of navigator.languages) {
-      const base = new Intl.Locale(tag.toLowerCase()).language;
-      const match = localeOfTag(base);
+      const match = localeOfTag(tag);
       if (match !== undefined) return match;
     }
   } catch {}

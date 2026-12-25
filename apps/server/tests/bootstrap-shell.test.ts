@@ -235,6 +235,9 @@ describe("SPA shell bootstrap injection", () => {
     };
     await expectHtml(undefined, "重新整理", "zh-TW");
     await expectHtml("zh-TW,zh;q=0.9", "重新整理", "zh-TW");
+    await expectHtml("zh-CN,zh;q=0.9,en;q=0.8", "重新整理", "zh-TW");
+    await expectHtml("zh, en;q=0.5", "重新整理", "zh-TW");
+    await expectHtml("zh-Hant, en;q=0.9", "重新整理", "zh-TW");
     await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
     await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
     await expectHtml("es-419,es;q=0.8", "Recarga", "es");

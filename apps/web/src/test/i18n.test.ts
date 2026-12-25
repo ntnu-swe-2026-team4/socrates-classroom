@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { byCodeUnit, LANGUAGES } from "@socrates/contract";
 import { locales as paraglideLocales } from "@/paraglide/runtime";
 import { describe, expect, it } from "vitest";
-import { documentTitle, localeOfLang, setLocale, translate, locales, apiLangOf, type Locale } from "@/i18n";
+import { documentTitle, localeOfLang, navigatorLocale, setLocale, translate, locales, apiLangOf, type Locale } from "@/i18n";
 
 const catalogOf = (locale: Locale) =>
   JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) satisfies Record<string, string>;
@@ -90,6 +90,21 @@ describe("i18n", () => {
       const contact = translate(locale, "datadeletion_contact_body", { email: "privacy@g36maid.dev" });
       expect(contact).toContain("privacy@g36maid.dev");
       expect(contact).not.toMatch(/管理管道|administration channels|canales de administración/);
+    }
+  });
+
+  it("resolves browser language tags to the contract locale, preferring a full region tag over its base language", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "languages");
+    Object.defineProperty(navigator, "languages", { value: ["zh-TW", "zh", "en-US", "en"], configurable: true });
+    try {
+      expect(navigatorLocale()).toBe("zh-TW");
+      Object.defineProperty(navigator, "languages", { value: ["zh-Hant", "en-US"], configurable: true });
+      expect(navigatorLocale()).toBe("zh-TW");
+      Object.defineProperty(navigator, "languages", { value: ["ja-JP", "en-US"], configurable: true });
+      expect(navigatorLocale()).toBe("ja");
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "languages", descriptor);
+      else Reflect.deleteProperty(navigator, "languages");
     }
   });
 
