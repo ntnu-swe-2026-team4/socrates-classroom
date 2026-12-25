@@ -9,6 +9,7 @@ import {
   serializeAxes,
   type TopicRow,
 } from "../services/members";
+import { updateTopic } from "../services/topic-edit";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
 
@@ -66,6 +67,12 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
+  const update = implementer.topics.update.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    const { id, ...fields } = input;
+    return updateTopic(translationContextOf(context), id, user.id, fields);
+  });
+
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -79,5 +86,5 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return (await topicTaskById(ports.db, user.id, task.id)) ?? task;
   });
 
-  return { list, copy, create, generate };
+  return { list, copy, create, update, generate };
 }

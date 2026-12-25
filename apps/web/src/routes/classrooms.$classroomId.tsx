@@ -28,6 +28,7 @@ import {
   TopicLanguageSelect,
   useClassroomTopics,
 } from "@/components/ClassroomTopics";
+import { TopicEditorDialog } from "@/components/TopicEditor";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, ConfirmDialog, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
@@ -484,17 +485,22 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
   );
 }
 
-type TopicsProps = { room: ClassroomSummary; onSchedule: (topic: Topic) => void };
+type TopicsProps = { room: ClassroomSummary; onSchedule: (topic: Topic) => void; canEdit?: boolean };
 
-function TopicPreview({ room, onSchedule }: TopicsProps) {
+function TopicPreview({ room, onSchedule, canEdit = false }: TopicsProps) {
   const { t, locale } = useI18n();
   const [lang, setLang] = useState<Lang>(apiLangOf(locale));
+  const [editing, setEditing] = useState<Topic | null>(null);
+  const [saved, setSaved] = useState(false);
   const topics = useClassroomTopics(room.id, lang);
   return (
     <div className="space-y-3">
       <div className="max-w-48">
         <TopicLanguageSelect label={t("classroom_preview_language")} lang={lang} onChange={setLang} />
       </div>
+      <p role="status" className={saved ? "text-[13px] text-moss" : "sr-only"}>
+        {saved ? t("topic_edit_saved") : ""}
+      </p>
       <PanelState pending={topics.isPending} error={topics.isError} retry={() => void topics.refetch()} />
       {topics.data?.length === 0 && <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>}
       <ul className="flex flex-col gap-1">
@@ -514,12 +520,45 @@ function TopicPreview({ room, onSchedule }: TopicsProps) {
             ) : (
               <TopicTranslationNotice status={topic.translationStatus} />
             )}
-            <Button variant="outline" size="sm" className="mt-2" onClick={() => onSchedule(topic)}>
-              {t("calendar_schedule_discussion")}
-            </Button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSaved(false);
+                  onSchedule(topic);
+                }}
+              >
+                {t("calendar_schedule_discussion")}
+              </Button>
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={t("topic_edit_label", { title: topic.title })}
+                  onClick={() => {
+                    setSaved(false);
+                    setEditing(topic);
+                  }}
+                >
+                  {t("topic_edit_action")}
+                </Button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
+      {editing && (
+        <TopicEditorDialog
+          topic={editing}
+          classroomId={room.id}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setSaved(true);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -530,7 +569,7 @@ function Topics({ room, onSchedule }: TopicsProps) {
     <section>
       <SectionTitle>{t("classroom_topics")}</SectionTitle>
       <Card className="p-5">
-        <TopicPreview key={locale} room={room} onSchedule={onSchedule} />
+        <TopicPreview key={locale} room={room} onSchedule={onSchedule} canEdit={room.role === "teacher"} />
         <div className="mt-5 border-t border-line pt-5">
           <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
           <AddTopic classroomId={room.id} />

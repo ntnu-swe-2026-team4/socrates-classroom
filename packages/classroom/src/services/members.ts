@@ -212,6 +212,11 @@ function localizedTopic(row: LocalizedTopicRow, translations: TopicTranslationRe
     summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
     prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
     axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
+    sourceTitle: original.title,
+    sourceStatement: original.statement,
+    ...(original.summary ? { sourceSummary: original.summary } : {}),
+    sourcePrompts: original.prompts,
+    sourceAxes: original.axes,
     translationStatus: translations.request(
       row.id,
       topicTranslationStatus(original, lang, hasText, row.localized_axes !== null, row.job_status),

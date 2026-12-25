@@ -1478,7 +1478,9 @@ test("#314: starting a new live activity on the classroom page resets the activi
 
     fireEvent.click(screen.getByRole("link", { name: "Topics" }));
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
+    const [firstTopicButton] = await screen.findAllByRole("button", { name: /Topic B/ });
+    if (!firstTopicButton) throw new Error("topic button missing");
+    fireEvent.click(firstTopicButton);
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
@@ -1519,7 +1521,9 @@ test("#314: an in-flight invite creation for the previous activity does not popu
 
     fireEvent.click(screen.getByRole("link", { name: "Topics" }));
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
+    const [firstTopicButton] = await screen.findAllByRole("button", { name: /Topic B/ });
+    if (!firstTopicButton) throw new Error("topic button missing");
+    fireEvent.click(firstTopicButton);
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
