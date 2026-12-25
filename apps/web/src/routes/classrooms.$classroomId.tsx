@@ -35,6 +35,7 @@ import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
 const channels = {
+  activity: { label: "room_tab_activity", icon: SquareActivity },
   topics: { label: "room_tab_topics", icon: BookOpen },
   announcements: { label: "room_tab_announcements", icon: Megaphone },
   board: { label: "room_tab_board", icon: MessageSquare },
@@ -44,7 +45,7 @@ const channels = {
 
 type Tab = keyof typeof channels;
 
-const TAB_KEYS = ["topics", "announcements", "board", "calendar", "members"] as const;
+const TAB_KEYS = ["activity", "topics", "announcements", "board", "calendar", "members"] as const;
 
 function isTab(value: string): value is Tab {
   return TAB_KEYS.some((key) => key === value);
@@ -70,7 +71,7 @@ function ClassroomPage() {
   const { t, locale } = useI18n();
   const { classroomId } = Route.useParams();
   const { viewerId } = Route.useRouteContext();
-  const { tab = "topics" } = Route.useSearch();
+  const { tab = "activity" } = Route.useSearch();
   const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const room = classrooms.data?.find((entry) => entry.id === classroomId);
 
@@ -169,7 +170,7 @@ function ClassroomView({
               </select>
             </div>
           )}
-          <nav aria-label={t("room_tabs")} className="grid grid-cols-2 gap-1 sm:grid-cols-5 md:grid-cols-1">
+          <nav aria-label={t("room_tabs")} className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-1">
             {tabs.map((entry) => {
               const channel = channels[entry];
               const Icon = channel.icon;
@@ -178,7 +179,7 @@ function ClassroomView({
                   key={entry}
                   to="/classrooms/$classroomId"
                   params={{ classroomId: room.id }}
-                  search={entry === "topics" ? {} : { tab: entry }}
+                  search={entry === "activity" ? {} : { tab: entry }}
                   activeOptions={{ exact: true, includeSearch: true }}
                   className={cn(
                     "flex min-w-0 items-center gap-2 rounded-lg border-l-2 px-2.5 py-2.5 text-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
@@ -199,25 +200,26 @@ function ClassroomView({
             <ChannelIcon className="size-5 shrink-0 text-ember" aria-hidden />
             {t(channels[tab].label)}
           </h2>
-          {tab === "topics" && (
+          {tab === "activity" && (
             <div className="space-y-6">
               <CurrentTopic room={room} />
               <ActivityHistory room={room} />
               {teacher && <NewActivity room={room} />}
-              {teacher && (
-                <Topics
-                  room={room}
-                  onSchedule={(topic) => {
-                    setScheduledTopic(topic);
-                    void navigate({
-                      to: "/classrooms/$classroomId",
-                      params: { classroomId: room.id },
-                      search: { tab: "calendar" },
-                    });
-                  }}
-                />
-              )}
             </div>
+          )}
+          {tab === "topics" && (
+            <Topics
+              room={room}
+              teacher={teacher}
+              onSchedule={(topic) => {
+                setScheduledTopic(topic);
+                void navigate({
+                  to: "/classrooms/$classroomId",
+                  params: { classroomId: room.id },
+                  search: { tab: "calendar" },
+                });
+              }}
+            />
           )}
           {tab === "announcements" && (
             <ClassroomFeed key={tab} id={room.id} viewerId={viewerId} teacher={teacher} kind="announcements" />
@@ -485,9 +487,13 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
   );
 }
 
-type TopicsProps = { room: ClassroomSummary; onSchedule: (topic: Topic) => void; canEdit?: boolean };
+type TopicsProps = {
+  room: ClassroomSummary;
+  onSchedule: (topic: Topic) => void;
+  teacher: boolean;
+};
 
-function TopicPreview({ room, onSchedule, canEdit = false }: TopicsProps) {
+function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
   const { t, locale } = useI18n();
   const [lang, setLang] = useState<Lang>(apiLangOf(locale));
   const [editing, setEditing] = useState<Topic | null>(null);
@@ -520,18 +526,18 @@ function TopicPreview({ room, onSchedule, canEdit = false }: TopicsProps) {
             ) : (
               <TopicTranslationNotice status={topic.translationStatus} />
             )}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSaved(false);
-                  onSchedule(topic);
-                }}
-              >
-                {t("calendar_schedule_discussion")}
-              </Button>
-              {canEdit && (
+            {teacher && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSaved(false);
+                    onSchedule(topic);
+                  }}
+                >
+                  {t("calendar_schedule_discussion")}
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -543,8 +549,8 @@ function TopicPreview({ room, onSchedule, canEdit = false }: TopicsProps) {
                 >
                   {t("topic_edit_action")}
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -563,18 +569,22 @@ function TopicPreview({ room, onSchedule, canEdit = false }: TopicsProps) {
   );
 }
 
-function Topics({ room, onSchedule }: TopicsProps) {
+function Topics({ room, onSchedule, teacher }: TopicsProps) {
   const { t, locale } = useI18n();
   return (
     <section>
       <SectionTitle>{t("classroom_topics")}</SectionTitle>
       <Card className="p-5">
-        <TopicPreview key={locale} room={room} onSchedule={onSchedule} canEdit={room.role === "teacher"} />
-        <div className="mt-5 border-t border-line pt-5">
-          <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
-          <AddTopic classroomId={room.id} />
-        </div>
-        <CopyTopic classroomId={room.id} />
+        <TopicPreview key={locale} room={room} onSchedule={onSchedule} teacher={teacher} />
+        {teacher && (
+          <>
+            <div className="mt-5 border-t border-line pt-5">
+              <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
+              <AddTopic classroomId={room.id} />
+            </div>
+            <CopyTopic classroomId={room.id} />
+          </>
+        )}
       </Card>
     </section>
   );
