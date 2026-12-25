@@ -468,13 +468,16 @@ test("classroom home finishes an active activity through a danger confirmation d
   ).toBeVisible();
 
   await goto(teacher.page, `/classrooms/${classroom.classroomId}`);
-  const finishedCurrent = teacher.page
+  const history = teacher.page
     .locator("section")
-    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
-  const viewReport = finishedCurrent.getByRole("button", { name: uiText("classroom_view_report") });
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("room_activity_history"), exact: true }) });
+  const viewReport = history
+    .getByRole("listitem")
+    .filter({ hasText: topic.title })
+    .getByRole("link", { name: uiText("classroom_view_report") });
   await expect(viewReport).toBeVisible({ timeout: 15_000 });
   await expect(viewReport).not.toHaveCSS("background-color", "rgb(163, 36, 31)");
-  await expect(finishedCurrent.getByRole("button", { name: uiText("live_finish") })).toHaveCount(0);
+  await expect(teacher.page.getByRole("button", { name: uiText("live_finish"), exact: true })).toHaveCount(0);
   await viewReport.click();
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
   await closeSession(teacher);
@@ -515,5 +518,65 @@ test("classroom activity and topic tabs keep deep links and reloads working (#93
     .click();
   await expect(teacher.page).not.toHaveURL(/tab=topics/);
   await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("one classroom runs two live activities and finishing one leaves the other active (#931)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("multi-live"));
+  const topicA = await createTopic(teacherApi, classroom.classroomId, {
+    title: `同時活動甲 ${uniqueName("a")}`,
+    statement: "第一場同時進行的討論",
+    axes: [{ name: "甲軸", left: "左甲", right: "右甲" }],
+  });
+  const topicB = await createTopic(teacherApi, classroom.classroomId, {
+    title: `同時活動乙 ${uniqueName("b")}`,
+    statement: "第二場同時進行的討論",
+    axes: [{ name: "乙軸", left: "左乙", right: "右乙" }],
+  });
+  const startedA = await startActivity(teacherApi, classroom.classroomId, topicA.id, "live");
+  const startedB = await startActivity(teacherApi, classroom.classroomId, topicB.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const current = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
+  await expect(current.getByRole("heading", { name: topicA.title })).toBeVisible({ timeout: 15_000 });
+  await expect(current.getByRole("heading", { name: topicB.title })).toBeVisible();
+  const cardA = current.getByRole("heading", { name: topicA.title }).locator("..");
+  const cardB = current.getByRole("heading", { name: topicB.title }).locator("..");
+  await expect(cardA.getByRole("button", { name: uiText("nav_live"), exact: true })).toBeVisible();
+  await expect(cardB.getByRole("button", { name: uiText("nav_live"), exact: true })).toBeVisible();
+  await cardB.getByRole("button", { name: uiText("nav_live"), exact: true }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/t/live/${startedB.activityId}`));
+  await goto(teacher.page, `/classrooms/${classroom.classroomId}`);
+
+  const currentAfterLive = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
+  const cardAAgain = currentAfterLive.getByRole("heading", { name: topicA.title }).locator("..");
+  await expect(cardAAgain.getByRole("button", { name: uiText("live_finish"), exact: true })).toHaveCSS(
+    "background-color",
+    "rgb(163, 36, 31)",
+  );
+
+  await cardAAgain.getByRole("button", { name: uiText("live_finish"), exact: true }).click();
+  const dialog = teacher.page.getByRole("alertdialog");
+  await expect(dialog).toContainText(uiText("live_finish_title"));
+  await dialog.getByRole("button", { name: uiText("live_finish") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${startedA.activityId}`));
+
+  await goto(teacher.page, `/classrooms/${classroom.classroomId}`);
+  await expect(current.getByRole("heading", { name: topicA.title })).toHaveCount(0);
+  await expect(current.getByRole("heading", { name: topicB.title })).toBeVisible({ timeout: 15_000 });
+  await reload(teacher.page);
+  await expect(current.getByRole("heading", { name: topicB.title })).toBeVisible({ timeout: 15_000 });
+  await expect(current.getByRole("heading", { name: topicA.title })).toHaveCount(0);
+  const history = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("room_activity_history"), exact: true }) });
+  await expect(history.getByText(topicA.title)).toBeVisible();
   await closeSession(teacher);
 });

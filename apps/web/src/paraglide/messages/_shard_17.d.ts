@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Display name" |
+*
+*/
+export const register_name: __ParaglideOptionalMessage<Register_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Create account" |
+*
+*/
+export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Register" |
+*
+*/
+export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Stance distribution" |
 *
 */
@@ -314,28 +335,10 @@ export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
 *
 */
 export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
-/**
-* | output |
-* | --- |
-* | "Violations" |
-*
-*/
-export const report_violations: __ParaglideOptionalMessage<Report_ViolationsInputs>;
-/**
-* | output |
-* | --- |
-* | "Your password has been updated. Sign in with the new password." |
-*
-*/
-export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This reset link is invalid or has expired." |
-*
-*/
-export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Register_NameInputs = {};
+export type Register_SubmitInputs = {};
+export type Register_TitleInputs = {};
 export type Report_AxesInputs = {};
 export type Report_ClaimInputs = {};
 export type Report_DoingInputs = {};
@@ -381,6 +384,3 @@ export type Report_TensionInputs = {};
 export type Report_TitleInputs = {};
 export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
 export type Report_UnstatedInputs = {};
-export type Report_ViolationsInputs = {};
-export type Reset_DoneInputs = {};
-export type Reset_InvalidInputs = {};

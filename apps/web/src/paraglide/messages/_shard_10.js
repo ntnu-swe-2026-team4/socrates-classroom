@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Health_Storage_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Database storage (D1)" |
+**/
+const health_storage_title = /** @type {__ParaglideOptionalMessage<Health_Storage_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_title", () => /** @type {LocalizedString} */ (`資料庫空間（D1）`), () => /** @type {LocalizedString} */ (`Database storage (D1)`), () => /** @type {LocalizedString} */ (`Almacenamiento de la base de datos (D1)`), () => /** @type {LocalizedString} */ (`データベース容量（D1）`)));
+export { health_storage_title as "health_storage_title" };
+
 /** @typedef {{}} Health_Storage_UnknownInputs */
 
 /**
@@ -517,13 +527,3 @@ export { identity_not_linked as "identity_not_linked" };
 **/
 const identity_notice_linked = /** @type {__ParaglideMessage<Identity_Notice_LinkedInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_notice_linked", i => /** @type {LocalizedString} */ (`已綁定 ${i?.name}。`), i => /** @type {LocalizedString} */ (`${i?.name} is linked.`), i => /** @type {LocalizedString} */ (`${i?.name} está vinculado.`), i => /** @type {LocalizedString} */ (`${i?.name} を紐付けました。`)));
 export { identity_notice_linked as "identity_notice_linked" };
-
-/** @typedef {{}} Identity_Notice_ReauthInputs */
-
-/**
-* | output |
-* | --- |
-* | "Identity confirmed. You can change sign-in methods now." |
-**/
-const identity_notice_reauth = /** @type {__ParaglideOptionalMessage<Identity_Notice_ReauthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_notice_reauth", () => /** @type {LocalizedString} */ (`身分再驗證完成，現在可以變更登入方式。`), () => /** @type {LocalizedString} */ (`Identity confirmed. You can change sign-in methods now.`), () => /** @type {LocalizedString} */ (`Identidad confirmada. Ya puedes cambiar los métodos de acceso.`), () => /** @type {LocalizedString} */ (`本人確認が完了しました。サインイン方法を変更できます。`)));
-export { identity_notice_reauth as "identity_notice_reauth" };

@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Classrooms" |
+*
+*/
+export const nav_classrooms: __ParaglideOptionalMessage<Nav_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "My courses" |
+*
+*/
+export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage" |
+*
+*/
+export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
+/**
+* | output |
+* | --- |
 * | "Home" |
 *
 */
@@ -314,28 +335,10 @@ export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
 *
 */
 export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
-*
-*/
-export const privacy_delete_sso: __ParaglideOptionalMessage<Privacy_Delete_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "How to request deletion" |
-*
-*/
-export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
-*
-*/
-export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Nav_ClassroomsInputs = {};
+export type Nav_Classrooms_EnrolledInputs = {};
+export type Nav_Classrooms_ManageInputs = {};
 export type Nav_HomeInputs = {};
 export type Nav_LearningInputs = {};
 export type Nav_LiveInputs = {};
@@ -381,6 +384,3 @@ export type Privacy_Collect_UsageInputs = {};
 export type Privacy_Collect_VoiceInputs = {};
 export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };
 export type Privacy_Delete_ClassroomInputs = {};
-export type Privacy_Delete_SsoInputs = {};
-export type Privacy_Delete_TitleInputs = {};
-export type Privacy_IntroInputs = {};

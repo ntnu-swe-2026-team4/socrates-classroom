@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Translation failed. Untranslated text appears in the original language." |
+*
+*/
+export const topic_translation_failed: __ParaglideOptionalMessage<Topic_Translation_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Original" |
+*
+*/
+export const topic_translation_original: __ParaglideOptionalMessage<Topic_Translation_OriginalInputs>;
+/**
+* | output |
+* | --- |
+* | "Translation in progress. Untranslated text appears in the original language." |
+*
+*/
+export const topic_translation_pending: __ParaglideOptionalMessage<Topic_Translation_PendingInputs>;
+/**
+* | output |
+* | --- |
 * | "Translation ready" |
 *
 */
@@ -314,28 +335,10 @@ export const usage_metric_tokens_out: __ParaglideOptionalMessage<Usage_Metric_To
 *
 */
 export const usage_metric_tokens_total: __ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>;
-/**
-* | output |
-* | --- |
-* | "This month" |
-*
-*/
-export const usage_month: __ParaglideOptionalMessage<Usage_MonthInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage this month yet." |
-*
-*/
-export const usage_month_empty: __ParaglideOptionalMessage<Usage_Month_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "{month} (UTC)" |
-*
-*/
-export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Translation_FailedInputs = {};
+export type Topic_Translation_OriginalInputs = {};
+export type Topic_Translation_PendingInputs = {};
 export type Topic_Translation_ReadyInputs = {};
 export type Topic_Translation_UnqueuedInputs = {};
 export type Tour_Account_BodyInputs = {};
@@ -381,6 +384,3 @@ export type Usage_Metric_TokensInputs = {};
 export type Usage_Metric_Tokens_InInputs = {};
 export type Usage_Metric_Tokens_OutInputs = {};
 export type Usage_Metric_Tokens_TotalInputs = {};
-export type Usage_MonthInputs = {};
-export type Usage_Month_EmptyInputs = {};
-export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };

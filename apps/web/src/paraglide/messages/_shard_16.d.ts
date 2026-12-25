@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
+*
+*/
+export const privacy_delete_sso: __ParaglideOptionalMessage<Privacy_Delete_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "How to request deletion" |
+*
+*/
+export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
+*
+*/
+export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
+/**
+* | output |
+* | --- |
 * | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
 *
 */
@@ -314,28 +335,10 @@ export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
 *
 */
 export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
-/**
-* | output |
-* | --- |
-* | "Display name" |
-*
-*/
-export const register_name: __ParaglideOptionalMessage<Register_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Create account" |
-*
-*/
-export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Register" |
-*
-*/
-export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Delete_SsoInputs = {};
+export type Privacy_Delete_TitleInputs = {};
+export type Privacy_IntroInputs = {};
 export type Privacy_Minors_BodyInputs = {};
 export type Privacy_Minors_TitleInputs = {};
 export type Privacy_Operator_BodyInputs = {};
@@ -381,6 +384,3 @@ export type Profile_SavedInputs = {};
 export type Profile_TitleInputs = {};
 export type Qr_AltInputs = {};
 export type Register_Err_ValidationInputs = {};
-export type Register_NameInputs = {};
-export type Register_SubmitInputs = {};
-export type Register_TitleInputs = {};

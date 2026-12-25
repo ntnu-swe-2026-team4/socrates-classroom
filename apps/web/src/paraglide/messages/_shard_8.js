@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Delete_LinkInputs */
+
+/**
+* | output |
+* | --- |
+* | "data deletion instructions page" |
+**/
+const delete_link = /** @type {__ParaglideOptionalMessage<Delete_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_link", () => /** @type {LocalizedString} */ (`資料刪除說明頁`), () => /** @type {LocalizedString} */ (`data deletion instructions page`), () => /** @type {LocalizedString} */ (`página de instrucciones de eliminación de datos`), () => /** @type {LocalizedString} */ (`データ削除の説明ページ`)));
+export { delete_link as "delete_link" };
+
 /** @typedef {{}} Delete_SubmitInputs */
 
 /**
@@ -517,13 +527,3 @@ export { dlg_transcribing as "dlg_transcribing" };
 **/
 const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
 export { dlg_tts_failed as "dlg_tts_failed" };
-
-/** @typedef {{}} Dlg_Tts_SkippedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Something else is being read aloud, so this reply wasn’t spoken." |
-**/
-const dlg_tts_skipped = /** @type {__ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_skipped", () => /** @type {LocalizedString} */ (`正在朗讀其他內容，這則回覆先不唸。`), () => /** @type {LocalizedString} */ (`Something else is being read aloud, so this reply wasn’t spoken.`), () => /** @type {LocalizedString} */ (`Se está leyendo otra cosa, así que esta respuesta no se leyó.`), () => /** @type {LocalizedString} */ (`別の内容を読み上げ中のため、この返答は読み上げませんでした。`)));
-export { dlg_tts_skipped as "dlg_tts_skipped" };

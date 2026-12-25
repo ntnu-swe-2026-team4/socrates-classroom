@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Wrong address? Log out and register again with the correct email." |
+*
+*/
+export const verify_gate_wrong_email: __ParaglideOptionalMessage<Verify_Gate_Wrong_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Use the button below to finish verifying this address." |
+*
+*/
+export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "This verification link is invalid or has expired." |
+*
+*/
+export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "Verify this address" |
 *
 */
@@ -234,6 +255,9 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_Gate_Wrong_EmailInputs = {};
+export type Verify_HintInputs = {};
+export type Verify_InvalidInputs = {};
 export type Verify_SubmitInputs = {};
 export type Verify_TakenInputs = {};
 export type Verify_TitleInputs = {};

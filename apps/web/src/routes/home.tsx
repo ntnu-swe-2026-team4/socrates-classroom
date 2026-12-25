@@ -52,7 +52,7 @@ function HomePage() {
   const chatList = chats.data ?? [];
   const canManage = Boolean(me.data);
   const roomList = classrooms.data ?? [];
-  const running = roomList.filter((room) => room.current && room.current.status !== "finished");
+  const running = roomList.reduce((count, room) => count + room.currentActivities.length, 0);
   const students = roomList.reduce((n, room) => n + room.memberCount, 0);
   const managesClassrooms = me.data?.isAdmin === true || roomList.some((room) => room.role === "teacher");
 
@@ -94,7 +94,7 @@ function HomePage() {
               <span className="block text-sm">{t("home_stat_classrooms")}</span>
               <b className="mt-1 block font-serif text-4xl font-medium text-ember">{roomList.length}</b>
               <span className="text-xs text-ink-faint">
-                {canManage ? t("home_stat_students", { n: students }) : t("home_stat_running", { n: running.length })}
+                {canManage ? t("home_stat_students", { n: students }) : t("home_stat_running", { n: running })}
               </span>
               <StatCardHint label={t(managesClassrooms ? "home_manage_classrooms" : "home_go_classrooms")} />
             </Card>
@@ -156,19 +156,20 @@ function HomePage() {
                     <Truncate text={room.name} kind="title" />
                   </span>
                   <span className="block truncate text-xs text-ink-faint">
-                    <Truncate text={room.current ? room.current.topicTitle : t("classroom_no_topic")} kind="title" />
+                    <Truncate
+                      text={room.currentActivities[0] ? room.currentActivities[0].topicTitle : t("classroom_no_topic")}
+                      kind="title"
+                    />
                   </span>
-                  {room.current && <TopicTranslationNotice status={room.current.translationStatus} />}
+                  {room.currentActivities[0] && (
+                    <TopicTranslationNotice status={room.currentActivities[0].translationStatus} />
+                  )}
                 </span>
-                {room.current && (
-                  <span
-                    className={
-                      room.current.status === "finished"
-                        ? "shrink-0 rounded-full bg-paper-deep px-2.5 py-0.5 text-[11.5px] text-ink-faint"
-                        : "shrink-0 rounded-full bg-moss-wash px-2.5 py-0.5 text-[11.5px] text-moss"
-                    }
-                  >
-                    {room.current.status === "finished" ? t("classroom_finished") : t("classroom_running")}
+                {room.currentActivities.length > 0 && (
+                  <span className="shrink-0 rounded-full bg-moss-wash px-2.5 py-0.5 text-[11.5px] text-moss">
+                    {room.currentActivities.length > 1
+                      ? t("classroom_active_count", { n: room.currentActivities.length })
+                      : t("classroom_running")}
                   </span>
                 )}
               </Link>

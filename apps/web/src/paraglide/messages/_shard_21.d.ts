@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Monthly model spend cap (USD)" |
+*
+*/
+export const settings_keys_spend_cap_edit: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+*
+*/
+export const settings_keys_spend_cap_invalid: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "No spend cap" |
+*
+*/
+export const settings_keys_spend_cap_none: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>;
+/**
+* | output |
+* | --- |
 * | "Save the model spend cap" |
 *
 */
@@ -314,28 +335,10 @@ export const settings_routing_title: __ParaglideOptionalMessage<Settings_Routing
 *
 */
 export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
-/**
-* | output |
-* | --- |
-* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
-*
-*/
-export const settings_sound_hint: __ParaglideOptionalMessage<Settings_Sound_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Off" |
-*
-*/
-export const settings_sound_off: __ParaglideOptionalMessage<Settings_Sound_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "On" |
-*
-*/
-export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Spend_Cap_EditInputs = {};
+export type Settings_Keys_Spend_Cap_InvalidInputs = {};
+export type Settings_Keys_Spend_Cap_NoneInputs = {};
 export type Settings_Keys_Spend_Cap_SaveInputs = {};
 export type Settings_Keys_TitleInputs = {};
 export type Settings_Keys_Window_MonthlyInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Routing_SaveInputs = {};
 export type Settings_Routing_Strategy_OrderInputs = {};
 export type Settings_Routing_TitleInputs = {};
 export type Settings_SoundInputs = {};
-export type Settings_Sound_HintInputs = {};
-export type Settings_Sound_OffInputs = {};
-export type Settings_Sound_OnInputs = {};

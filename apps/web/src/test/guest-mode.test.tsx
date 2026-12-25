@@ -264,7 +264,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
           memberCount: 2,
           code: "abcdef",
           url: "http://localhost/join/abcdef",
-          current: null,
+          currentActivities: [],
           createdAt: asOf,
         },
       ]);

@@ -103,19 +103,23 @@ beforeAll(async () => {
 });
 
 describe("test mode (#134): student entry points", () => {
-  it("a test activity never becomes the classroom's current activity", async () => {
+  it("lists a test activity only for the teacher and never as a student join target", async () => {
     const activityId = await newTestActivity();
     const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const room = rooms.find((entry) => str(entry, "id") === classroomId);
-    const current: unknown = room === undefined ? null : field(room, "current");
-    const currentActivityId = typeof current === "object" && current !== null ? str(current, "activityId") : null;
-    expect(currentActivityId).toBe(liveActivityId);
-    expect(currentActivityId).not.toBe(activityId);
+    const current: unknown = room === undefined ? null : field(room, "currentActivities");
+    const ids = Array.isArray(current) ? current.map((entry) => str(entry, "activityId")) : [];
+    expect(ids).toEqual(expect.arrayContaining([liveActivityId, activityId]));
 
     const guest = await joinGuest(code, "班碼訪客");
     expect(guest.activityId).toBe(liveActivityId);
     const preview = await call(`/api/join/${code}`);
     expect(preview.status).toBe(200);
+    const previewBody = await preview.json();
+    const activities = field(previewBody, "activities");
+    expect(Array.isArray(activities) ? activities.map((entry) => str(entry, "activityId")) : []).toEqual([
+      liveActivityId,
+    ]);
   });
 
   it("students and guests cannot read a test activity, its report, or mint an invite", async () => {
@@ -334,7 +338,9 @@ describe("test mode (#134): parallel dialogues and report", () => {
 
     const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const room = rooms.find((entry) => str(entry, "id") === classroomId);
-    const current: unknown = room === undefined ? null : field(room, "current");
-    expect(typeof current === "object" && current !== null ? str(current, "activityId") : null).toBe(liveActivityId);
+    const current: unknown = room === undefined ? null : field(room, "currentActivities");
+    const activeIds = Array.isArray(current) ? current.map((entry) => field(entry, "activityId")) : [];
+    expect(activeIds).toContain(liveActivityId);
+    expect(activeIds).not.toContain(activityId);
   }, 90_000);
 });

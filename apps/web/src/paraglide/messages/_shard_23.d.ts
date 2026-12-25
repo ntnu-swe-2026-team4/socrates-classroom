@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Added to the topic set" |
+*
+*/
+export const setup_topic_added: __ParaglideOptionalMessage<Setup_Topic_AddedInputs>;
+/**
+* | output |
+* | --- |
+* | "AI generate" |
+*
+*/
+export const setup_topic_ai: __ParaglideOptionalMessage<Setup_Topic_AiInputs>;
+/**
+* | output |
+* | --- |
+* | "Custom" |
+*
+*/
+export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomInputs>;
+/**
+* | output |
+* | --- |
 * | "Topic direction" |
 *
 */
@@ -314,28 +335,10 @@ export const terms_ai_verify: __ParaglideOptionalMessage<Terms_Ai_VerifyInputs>;
 *
 */
 export const terms_changes_body: __ParaglideOptionalMessage<Terms_Changes_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Changes to these terms" |
-*
-*/
-export const terms_changes_title: __ParaglideOptionalMessage<Terms_Changes_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "For questions about these terms or the service, email {email}, or reach out through your teacher." |
-*
-*/
-export const terms_contact_body: __ParaglideMessage<Terms_Contact_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Contact" |
-*
-*/
-export const terms_contact_title: __ParaglideOptionalMessage<Terms_Contact_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Topic_AddedInputs = {};
+export type Setup_Topic_AiInputs = {};
+export type Setup_Topic_CustomInputs = {};
 export type Setup_Topic_DirectionInputs = {};
 export type Setup_Topic_GenerateInputs = {};
 export type Setup_Topic_LanguageInputs = {};
@@ -381,6 +384,3 @@ export type Terms_Ai_BodyInputs = {};
 export type Terms_Ai_TitleInputs = {};
 export type Terms_Ai_VerifyInputs = {};
 export type Terms_Changes_BodyInputs = {};
-export type Terms_Changes_TitleInputs = {};
-export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
-export type Terms_Contact_TitleInputs = {};

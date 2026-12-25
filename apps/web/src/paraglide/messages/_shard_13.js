@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Legend_UnknownInputs */
+
+/**
+* | output |
+* | --- |
+* | "This student's data is still being prepared and will update shortly." |
+**/
+const live_legend_unknown = /** @type {__ParaglideOptionalMessage<Live_Legend_UnknownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_unknown", () => /** @type {LocalizedString} */ (`這位學生的資料還在整理，稍後會更新。`), () => /** @type {LocalizedString} */ (`This student's data is still being prepared and will update shortly.`), () => /** @type {LocalizedString} */ (`Los datos de este estudiante aún se están preparando y se actualizarán pronto.`), () => /** @type {LocalizedString} */ (`この学生のデータは準備中です。まもなく更新されます。`)));
+export { live_legend_unknown as "live_legend_unknown" };
+
+/** @typedef {{}} Live_Live_BadgeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Live activity" |
+**/
+const live_live_badge = /** @type {__ParaglideOptionalMessage<Live_Live_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_live_badge", () => /** @type {LocalizedString} */ (`正式活動`), () => /** @type {LocalizedString} */ (`Live activity`), () => /** @type {LocalizedString} */ (`Actividad en vivo`), () => /** @type {LocalizedString} */ (`本番アクティビティ`)));
+export { live_live_badge as "live_live_badge" };
+
+/** @typedef {{}} Live_Load_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "The student roster is unavailable right now." |
+**/
+const live_load_failed = /** @type {__ParaglideOptionalMessage<Live_Load_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_load_failed", () => /** @type {LocalizedString} */ (`目前無法載入學生名單。`), () => /** @type {LocalizedString} */ (`The student roster is unavailable right now.`), () => /** @type {LocalizedString} */ (`La lista de estudiantes no está disponible en este momento.`), () => /** @type {LocalizedString} */ (`現在、学生名簿を取得できません。`)));
+export { live_load_failed as "live_load_failed" };
+
 /** @typedef {{}} Live_LoadingInputs */
 
 /**
@@ -497,33 +527,3 @@ export { live_tone_dismissive as "live_tone_dismissive" };
 **/
 const live_tone_engaged = /** @type {__ParaglideOptionalMessage<Live_Tone_EngagedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_engaged", () => /** @type {LocalizedString} */ (`投入`), () => /** @type {LocalizedString} */ (`Engaged`), () => /** @type {LocalizedString} */ (`Implicado`), () => /** @type {LocalizedString} */ (`没入`)));
 export { live_tone_engaged as "live_tone_engaged" };
-
-/** @typedef {{}} Live_Tone_NeutralInputs */
-
-/**
-* | output |
-* | --- |
-* | "Steady" |
-**/
-const live_tone_neutral = /** @type {__ParaglideOptionalMessage<Live_Tone_NeutralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_neutral", () => /** @type {LocalizedString} */ (`平穩`), () => /** @type {LocalizedString} */ (`Steady`), () => /** @type {LocalizedString} */ (`Estable`), () => /** @type {LocalizedString} */ (`落ち着き`)));
-export { live_tone_neutral as "live_tone_neutral" };
-
-/** @typedef {{}} Live_Tone_NoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "No tone yet" |
-**/
-const live_tone_none = /** @type {__ParaglideOptionalMessage<Live_Tone_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_none", () => /** @type {LocalizedString} */ (`尚無語氣訊號`), () => /** @type {LocalizedString} */ (`No tone yet`), () => /** @type {LocalizedString} */ (`Aún sin tono`), () => /** @type {LocalizedString} */ (`まだ語気シグナルはありません`)));
-export { live_tone_none as "live_tone_none" };
-
-/** @typedef {{}} Live_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "You can’t view the roster for this activity." |
-**/
-const live_unavailable = /** @type {__ParaglideOptionalMessage<Live_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_unavailable", () => /** @type {LocalizedString} */ (`目前無法查看這場活動的學生名單。`), () => /** @type {LocalizedString} */ (`You can’t view the roster for this activity.`), () => /** @type {LocalizedString} */ (`No puedes ver la lista de esta actividad.`), () => /** @type {LocalizedString} */ (`このアクティビティの名簿は閲覧できません。`)));
-export { live_unavailable as "live_unavailable" };

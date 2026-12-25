@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This student's data is still being prepared and will update shortly." |
+*
+*/
+export const live_legend_unknown: __ParaglideOptionalMessage<Live_Legend_UnknownInputs>;
+/**
+* | output |
+* | --- |
+* | "Live activity" |
+*
+*/
+export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "The student roster is unavailable right now." |
+*
+*/
+export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Loading the student roster…" |
 *
 */
@@ -314,28 +335,10 @@ export const live_tone_dismissive: __ParaglideOptionalMessage<Live_Tone_Dismissi
 *
 */
 export const live_tone_engaged: __ParaglideOptionalMessage<Live_Tone_EngagedInputs>;
-/**
-* | output |
-* | --- |
-* | "Steady" |
-*
-*/
-export const live_tone_neutral: __ParaglideOptionalMessage<Live_Tone_NeutralInputs>;
-/**
-* | output |
-* | --- |
-* | "No tone yet" |
-*
-*/
-export const live_tone_none: __ParaglideOptionalMessage<Live_Tone_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "You can’t view the roster for this activity." |
-*
-*/
-export const live_unavailable: __ParaglideOptionalMessage<Live_UnavailableInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Legend_UnknownInputs = {};
+export type Live_Live_BadgeInputs = {};
+export type Live_Load_FailedInputs = {};
 export type Live_LoadingInputs = {};
 export type Live_New_FlagsInputs = { n: NonNullable<unknown> };
 export type Live_NextInputs = {};
@@ -381,6 +384,3 @@ export type Live_TitleInputs = {};
 export type Live_Tone_ConfusedInputs = {};
 export type Live_Tone_DismissiveInputs = {};
 export type Live_Tone_EngagedInputs = {};
-export type Live_Tone_NeutralInputs = {};
-export type Live_Tone_NoneInputs = {};
-export type Live_UnavailableInputs = {};

@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Violations" |
+*
+*/
+export const report_violations: __ParaglideOptionalMessage<Report_ViolationsInputs>;
+/**
+* | output |
+* | --- |
+* | "Your password has been updated. Sign in with the new password." |
+*
+*/
+export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This reset link is invalid or has expired." |
+*
+*/
+export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "New password" |
 *
 */
@@ -314,28 +335,10 @@ export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
 *
 */
 export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Leave this classroom?" |
-*
-*/
-export const room_leave_title: __ParaglideOptionalMessage<Room_Leave_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Load more" |
-*
-*/
-export const room_load_more: __ParaglideOptionalMessage<Room_Load_MoreInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading" |
-*
-*/
-export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_ViolationsInputs = {};
+export type Reset_DoneInputs = {};
+export type Reset_InvalidInputs = {};
 export type Reset_New_PasswordInputs = {};
 export type Reset_Request_AgainInputs = {};
 export type Reset_SubmitInputs = {};
@@ -381,6 +384,3 @@ export type Room_InvitesInputs = {};
 export type Room_Invites_EmptyInputs = {};
 export type Room_LeaveInputs = {};
 export type Room_Leave_BodyInputs = {};
-export type Room_Leave_TitleInputs = {};
-export type Room_Load_MoreInputs = {};
-export type Room_LoadingInputs = {};

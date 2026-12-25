@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_MonthInputs */
+
+/**
+* | output |
+* | --- |
+* | "This month" |
+**/
+const usage_month = /** @type {__ParaglideOptionalMessage<Usage_MonthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month", () => /** @type {LocalizedString} */ (`本月用量`), () => /** @type {LocalizedString} */ (`This month`), () => /** @type {LocalizedString} */ (`Este mes`), () => /** @type {LocalizedString} */ (`今月`)));
+export { usage_month as "usage_month" };
+
+/** @typedef {{}} Usage_Month_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No usage this month yet." |
+**/
+const usage_month_empty = /** @type {__ParaglideOptionalMessage<Usage_Month_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_empty", () => /** @type {LocalizedString} */ (`本月尚無用量。`), () => /** @type {LocalizedString} */ (`No usage this month yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso este mes.`), () => /** @type {LocalizedString} */ (`今月の使用量はまだありません。`)));
+export { usage_month_empty as "usage_month_empty" };
+
+/** @typedef {{ month: NonNullable<unknown> }} Usage_Month_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "{month} (UTC)" |
+**/
+const usage_month_label = /** @type {__ParaglideMessage<Usage_Month_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_month_label", i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`)));
+export { usage_month_label as "usage_month_label" };
+
 /** @typedef {{}} Usage_Month_SubtitleInputs */
 
 /**
@@ -497,33 +527,3 @@ export { verify_gate_sent as "verify_gate_sent" };
 **/
 const verify_gate_title = /** @type {__ParaglideOptionalMessage<Verify_Gate_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_title", () => /** @type {LocalizedString} */ (`請先驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email first`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero`), () => /** @type {LocalizedString} */ (`先にメールアドレスを検証してください`)));
 export { verify_gate_title as "verify_gate_title" };
-
-/** @typedef {{}} Verify_Gate_Wrong_EmailInputs */
-
-/**
-* | output |
-* | --- |
-* | "Wrong address? Log out and register again with the correct email." |
-**/
-const verify_gate_wrong_email = /** @type {__ParaglideOptionalMessage<Verify_Gate_Wrong_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_wrong_email", () => /** @type {LocalizedString} */ (`信箱打錯了？登出後用正確的信箱重新註冊即可。`), () => /** @type {LocalizedString} */ (`Wrong address? Log out and register again with the correct email.`), () => /** @type {LocalizedString} */ (`¿El correo no es correcto? Cierra la sesión y regístrate de nuevo con el correo correcto.`), () => /** @type {LocalizedString} */ (`メールアドレスを間違えましたか？ログアウトして正しいメールアドレスで再登録してください。`)));
-export { verify_gate_wrong_email as "verify_gate_wrong_email" };
-
-/** @typedef {{}} Verify_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Use the button below to finish verifying this address." |
-**/
-const verify_hint = /** @type {__ParaglideOptionalMessage<Verify_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_hint", () => /** @type {LocalizedString} */ (`按下面的按鈕，完成這個信箱的驗證。`), () => /** @type {LocalizedString} */ (`Use the button below to finish verifying this address.`), () => /** @type {LocalizedString} */ (`Usa el botón de abajo para terminar de verificar esta dirección.`), () => /** @type {LocalizedString} */ (`下のボタンで、このアドレスの検証を完了してください。`)));
-export { verify_hint as "verify_hint" };
-
-/** @typedef {{}} Verify_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "This verification link is invalid or has expired." |
-**/
-const verify_invalid = /** @type {__ParaglideOptionalMessage<Verify_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_invalid", () => /** @type {LocalizedString} */ (`這個驗證連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This verification link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de verificación no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この検証リンクは無効か、有効期限が切れています。`)));
-export { verify_invalid as "verify_invalid" };

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "A test activity never shows up in student classrooms or join codes; finishing it still produces a report." |
+*
+*/
+export const classroom_mode_test_hint: __ParaglideOptionalMessage<Classroom_Mode_Test_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Course name" |
 *
 */
@@ -328,14 +335,8 @@ export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs
 *
 */
 export const comic_next_line: __ParaglideOptionalMessage<Comic_Next_LineInputs>;
-/**
-* | output |
-* | --- |
-* | "What is justice?" |
-*
-*/
-export const comic_q1: __ParaglideOptionalMessage<Comic_Q1Inputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Mode_Test_HintInputs = {};
 export type Classroom_Name_LabelInputs = {};
 export type Classroom_New_TopicInputs = {};
 export type Classroom_New_Topic_HintInputs = {};
@@ -383,4 +384,3 @@ export type Comic_Eyes_LabelInputs = {};
 export type Comic_HoldInputs = {};
 export type Comic_Hold_LabelInputs = {};
 export type Comic_Next_LineInputs = {};
-export type Comic_Q1Inputs = {};

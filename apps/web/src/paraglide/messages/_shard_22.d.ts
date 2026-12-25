@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
+*
+*/
+export const settings_sound_hint: __ParaglideOptionalMessage<Settings_Sound_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Off" |
+*
+*/
+export const settings_sound_off: __ParaglideOptionalMessage<Settings_Sound_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "On" |
+*
+*/
+export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInputs>;
+/**
+* | output |
+* | --- |
 * | "Play interface sounds" |
 *
 */
@@ -314,28 +335,10 @@ export const setup_title: __ParaglideOptionalMessage<Setup_TitleInputs>;
 *
 */
 export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Added to the topic set" |
-*
-*/
-export const setup_topic_added: __ParaglideOptionalMessage<Setup_Topic_AddedInputs>;
-/**
-* | output |
-* | --- |
-* | "AI generate" |
-*
-*/
-export const setup_topic_ai: __ParaglideOptionalMessage<Setup_Topic_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Custom" |
-*
-*/
-export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Sound_HintInputs = {};
+export type Settings_Sound_OffInputs = {};
+export type Settings_Sound_OnInputs = {};
 export type Settings_Sound_ToggleInputs = {};
 export type Settings_Sound_VolumeInputs = {};
 export type Settings_TitleInputs = {};
@@ -381,6 +384,3 @@ export type Setup_CopyInputs = {};
 export type Setup_CreateInputs = {};
 export type Setup_TitleInputs = {};
 export type Setup_Topic_AddInputs = {};
-export type Setup_Topic_AddedInputs = {};
-export type Setup_Topic_AiInputs = {};
-export type Setup_Topic_CustomInputs = {};

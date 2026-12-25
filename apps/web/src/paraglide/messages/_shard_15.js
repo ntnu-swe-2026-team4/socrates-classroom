@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Nav_ClassroomsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classrooms" |
+**/
+const nav_classrooms = /** @type {__ParaglideOptionalMessage<Nav_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms", () => /** @type {LocalizedString} */ (`教室`), () => /** @type {LocalizedString} */ (`Classrooms`), () => /** @type {LocalizedString} */ (`Aulas`), () => /** @type {LocalizedString} */ (`教室`)));
+export { nav_classrooms as "nav_classrooms" };
+
+/** @typedef {{}} Nav_Classrooms_EnrolledInputs */
+
+/**
+* | output |
+* | --- |
+* | "My courses" |
+**/
+const nav_classrooms_enrolled = /** @type {__ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms_enrolled", () => /** @type {LocalizedString} */ (`我選的課`), () => /** @type {LocalizedString} */ (`My courses`), () => /** @type {LocalizedString} */ (`Mis cursos`), () => /** @type {LocalizedString} */ (`受講中の授業`)));
+export { nav_classrooms_enrolled as "nav_classrooms_enrolled" };
+
+/** @typedef {{}} Nav_Classrooms_ManageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Manage" |
+**/
+const nav_classrooms_manage = /** @type {__ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms_manage", () => /** @type {LocalizedString} */ (`教室管理`), () => /** @type {LocalizedString} */ (`Manage`), () => /** @type {LocalizedString} */ (`Gestionar`), () => /** @type {LocalizedString} */ (`管理`)));
+export { nav_classrooms_manage as "nav_classrooms_manage" };
+
 /** @typedef {{}} Nav_HomeInputs */
 
 /**
@@ -497,33 +527,3 @@ export { privacy_delete_body as "privacy_delete_body" };
 **/
 const privacy_delete_classroom = /** @type {__ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_classroom", () => /** @type {LocalizedString} */ (`教室內的對話與報告：請向授課老師提出，或來信申請。`), () => /** @type {LocalizedString} */ (`Conversations and reports inside a classroom: ask the teacher, or request by email.`), () => /** @type {LocalizedString} */ (`Conversaciones e informes dentro de un aula: pídelo al docente o solicítalo por correo.`), () => /** @type {LocalizedString} */ (`教室内の会話とレポート：担当教師に申し出るか、メールで申請してください。`)));
 export { privacy_delete_classroom as "privacy_delete_classroom" };
-
-/** @typedef {{}} Privacy_Delete_SsoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
-**/
-const privacy_delete_sso = /** @type {__ParaglideOptionalMessage<Privacy_Delete_SsoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_sso", () => /** @type {LocalizedString} */ (`Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述流程辦理。`), () => /** @type {LocalizedString} */ (`Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the process above.`), () => /** @type {LocalizedString} */ (`Usuarios de Google/Facebook: también puedes revocar la autorización en cada plataforma. Después no podrás iniciar sesión por esa vía; la eliminación de los datos que guardamos sigue el proceso indicado arriba.`), () => /** @type {LocalizedString} */ (`Google／Facebook ユーザー：各プラットフォームで本サービスへの認可を取り消すこともできます。取り消し後はその方法でログインできなくなりますが、本サービスが保存するデータの削除は上記の手順に従います。`)));
-export { privacy_delete_sso as "privacy_delete_sso" };
-
-/** @typedef {{}} Privacy_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How to request deletion" |
-**/
-const privacy_delete_title = /** @type {__ParaglideOptionalMessage<Privacy_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_title", () => /** @type {LocalizedString} */ (`資料刪除的申請方式`), () => /** @type {LocalizedString} */ (`How to request deletion`), () => /** @type {LocalizedString} */ (`Cómo solicitar la eliminación`), () => /** @type {LocalizedString} */ (`データ削除の申請方法`)));
-export { privacy_delete_title as "privacy_delete_title" };
-
-/** @typedef {{}} Privacy_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
-**/
-const privacy_intro = /** @type {__ParaglideOptionalMessage<Privacy_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_intro", () => /** @type {LocalizedString} */ (`本政策說明本服務蒐集、利用與儲存哪些個人資料，以及你的權利與行使方式。`), () => /** @type {LocalizedString} */ (`This policy describes what personal data this service collects, how it is used and stored, and your rights.`), () => /** @type {LocalizedString} */ (`Esta política describe qué datos personales recopila este servicio, cómo los utiliza y almacena, y tus derechos.`), () => /** @type {LocalizedString} */ (`本ポリシーは、本サービスがどのような個人データを収集・利用・保存するか、およびあなたの権利と行使方法を説明します。`)));
-export { privacy_intro as "privacy_intro" };

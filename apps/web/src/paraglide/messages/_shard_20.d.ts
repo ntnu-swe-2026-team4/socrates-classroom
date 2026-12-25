@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete this entry?" |
+*
+*/
+export const settings_keys_delete_title: __ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
+*
+*/
+export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag to reorder — the higher one is tried first" |
+*
+*/
+export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
+/**
+* | output |
+* | --- |
 * | "Drag the handle to reorder" |
 *
 */
@@ -314,28 +335,10 @@ export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Key
 *
 */
 export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
-/**
-* | output |
-* | --- |
-* | "Monthly model spend cap (USD)" |
-*
-*/
-export const settings_keys_spend_cap_edit: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
-*
-*/
-export const settings_keys_spend_cap_invalid: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "No spend cap" |
-*
-*/
-export const settings_keys_spend_cap_none: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Delete_TitleInputs = {};
+export type Settings_Keys_DescInputs = {};
+export type Settings_Keys_DragInputs = {};
 export type Settings_Keys_Drag_HintInputs = {};
 export type Settings_Keys_Edit_ConcurrencyInputs = {};
 export type Settings_Keys_EmptyInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Keys_SaveInputs = {};
 export type Settings_Keys_SavingInputs = {};
 export type Settings_Keys_Search_ModelInputs = {};
 export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Spend_Cap_EditInputs = {};
-export type Settings_Keys_Spend_Cap_InvalidInputs = {};
-export type Settings_Keys_Spend_Cap_NoneInputs = {};

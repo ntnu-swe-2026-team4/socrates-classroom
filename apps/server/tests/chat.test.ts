@@ -190,7 +190,14 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     for (const path of paths) {
       const response = await call(path, { headers });
       expect(response.status).toBe(200);
-      expect(field(await response.json(), "topic"), path).toMatchObject({ title: "車站的選擇" });
+      const body: unknown = await response.json();
+      const activities = field(body, "activities");
+      const topic = path.startsWith("/api/join/")
+        ? Array.isArray(activities)
+          ? field(activities[0], "topic")
+          : undefined
+        : field(body, "topic");
+      expect(topic, path).toMatchObject({ title: "車站的選擇" });
     }
 
     await run(
@@ -203,7 +210,14 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     for (const path of paths) {
       const response = await call(path, { headers });
       expect(response.status).toBe(200);
-      expect(field(await response.json(), "topic"), path).toMatchObject({
+      const body: unknown = await response.json();
+      const activities = field(body, "activities");
+      const topic = path.startsWith("/api/join/")
+        ? Array.isArray(activities)
+          ? field(activities[0], "topic")
+          : undefined
+        : field(body, "topic");
+      expect(topic, path).toMatchObject({
         title: "La decisión en la estación",
         statement: "¿Deberíamos cancelar el tren?",
         prompts: ["¿Por qué?"],

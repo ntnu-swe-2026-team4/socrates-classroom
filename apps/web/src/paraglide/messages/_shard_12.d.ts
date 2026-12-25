@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system." |
+*
+*/
+export const join_tos: __ParaglideOptionalMessage<Join_TosInputs>;
+/**
+* | output |
+* | --- |
+* | "Unable to join" |
+*
+*/
+export const join_unavailable_title: __ParaglideOptionalMessage<Join_Unavailable_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Joining with your account" |
+*
+*/
+export const join_with_account: __ParaglideOptionalMessage<Join_With_AccountInputs>;
+/**
+* | output |
+* | --- |
 * | "Enter an invite code to join a classroom" |
 *
 */
@@ -314,28 +335,10 @@ export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentIn
 *
 */
 export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "This student's data is still being prepared and will update shortly." |
-*
-*/
-export const live_legend_unknown: __ParaglideOptionalMessage<Live_Legend_UnknownInputs>;
-/**
-* | output |
-* | --- |
-* | "Live activity" |
-*
-*/
-export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "The student roster is unavailable right now." |
-*
-*/
-export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_TosInputs = {};
+export type Join_Unavailable_TitleInputs = {};
+export type Join_With_AccountInputs = {};
 export type Landing_Code_LabelInputs = {};
 export type Landing_StartInputs = {};
 export type Legal_EffectiveInputs = { date: NonNullable<unknown> };
@@ -381,6 +384,3 @@ export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ProposedInputs = {};
 export type Live_Legend_SilentInputs = {};
 export type Live_Legend_ToggleInputs = {};
-export type Live_Legend_UnknownInputs = {};
-export type Live_Live_BadgeInputs = {};
-export type Live_Load_FailedInputs = {};

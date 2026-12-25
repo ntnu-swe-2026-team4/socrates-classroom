@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Identity confirmed. You can change sign-in methods now." |
+*
+*/
+export const identity_notice_reauth: __ParaglideOptionalMessage<Identity_Notice_ReauthInputs>;
+/**
+* | output |
+* | --- |
 * | "Confirm password" |
 *
 */
@@ -282,6 +289,20 @@ export const join_option_guest_hint: __ParaglideOptionalMessage<Join_Option_Gues
 /**
 * | output |
 * | --- |
+* | "Choose an activity to join" |
+*
+*/
+export const join_pick_activity: __ParaglideOptionalMessage<Join_Pick_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom has several active activities. Choose which one to join first." |
+*
+*/
+export const join_pick_activity_hint: __ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Start the dialogue" |
 *
 */
@@ -314,28 +335,8 @@ export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleIn
 *
 */
 export const join_title: __ParaglideOptionalMessage<Join_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system." |
-*
-*/
-export const join_tos: __ParaglideOptionalMessage<Join_TosInputs>;
-/**
-* | output |
-* | --- |
-* | "Unable to join" |
-*
-*/
-export const join_unavailable_title: __ParaglideOptionalMessage<Join_Unavailable_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Joining with your account" |
-*
-*/
-export const join_with_account: __ParaglideOptionalMessage<Join_With_AccountInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_Notice_ReauthInputs = {};
 export type Identity_Password_ConfirmInputs = {};
 export type Identity_Password_LabelInputs = {};
 export type Identity_Password_MismatchInputs = {};
@@ -376,11 +377,10 @@ export type Join_Option_AccountInputs = {};
 export type Join_Option_Account_HintInputs = {};
 export type Join_Option_GuestInputs = {};
 export type Join_Option_Guest_HintInputs = {};
+export type Join_Pick_ActivityInputs = {};
+export type Join_Pick_Activity_HintInputs = {};
 export type Join_StartInputs = {};
 export type Join_Teacher_GotoInputs = {};
 export type Join_Teacher_HintInputs = {};
 export type Join_Teacher_TitleInputs = {};
 export type Join_TitleInputs = {};
-export type Join_TosInputs = {};
-export type Join_Unavailable_TitleInputs = {};
-export type Join_With_AccountInputs = {};

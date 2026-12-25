@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Terms_Changes_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Changes to these terms" |
+**/
+const terms_changes_title = /** @type {__ParaglideOptionalMessage<Terms_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_changes_title", () => /** @type {LocalizedString} */ (`條款的變更`), () => /** @type {LocalizedString} */ (`Changes to these terms`), () => /** @type {LocalizedString} */ (`Cambios en estos términos`), () => /** @type {LocalizedString} */ (`規約の変更`)));
+export { terms_changes_title as "terms_changes_title" };
+
+/** @typedef {{ email: NonNullable<unknown> }} Terms_Contact_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "For questions about these terms or the service, email {email}, or reach out through your teacher." |
+**/
+const terms_contact_body = /** @type {__ParaglideMessage<Terms_Contact_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("terms_contact_body", i => /** @type {LocalizedString} */ (`對本條款或服務有任何問題，請來信 ${i?.email}，或請任課老師轉達。`), i => /** @type {LocalizedString} */ (`For questions about these terms or the service, email ${i?.email}, or reach out through your teacher.`), i => /** @type {LocalizedString} */ (`Para dudas sobre estos términos o sobre el servicio, escribe a ${i?.email} o comunícate a través de tu docente.`), i => /** @type {LocalizedString} */ (`本規約またはサービスについてご質問がある場合は、${i?.email} までご連絡いただくか、担当の教師を通じてお伝えください。`)));
+export { terms_contact_body as "terms_contact_body" };
+
+/** @typedef {{}} Terms_Contact_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Contact" |
+**/
+const terms_contact_title = /** @type {__ParaglideOptionalMessage<Terms_Contact_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_contact_title", () => /** @type {LocalizedString} */ (`聯絡方式`), () => /** @type {LocalizedString} */ (`Contact`), () => /** @type {LocalizedString} */ (`Contacto`), () => /** @type {LocalizedString} */ (`連絡方法`)));
+export { terms_contact_title as "terms_contact_title" };
+
 /** @typedef {{}} Terms_IntroInputs */
 
 /**
@@ -497,33 +527,3 @@ export { topic_edit_title as "topic_edit_title" };
 **/
 const topic_edit_title_label = /** @type {__ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_title_label", () => /** @type {LocalizedString} */ (`題目標題`), () => /** @type {LocalizedString} */ (`Topic title`), () => /** @type {LocalizedString} */ (`Título del tema`), () => /** @type {LocalizedString} */ (`トピックのタイトル`)));
 export { topic_edit_title_label as "topic_edit_title_label" };
-
-/** @typedef {{}} Topic_Translation_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Translation failed. Untranslated text appears in the original language." |
-**/
-const topic_translation_failed = /** @type {__ParaglideOptionalMessage<Topic_Translation_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_failed", () => /** @type {LocalizedString} */ (`翻譯失敗，缺少譯文的部分顯示原文。`), () => /** @type {LocalizedString} */ (`Translation failed. Untranslated text appears in the original language.`), () => /** @type {LocalizedString} */ (`Error de traducción. Las partes sin traducir se muestran en el idioma original.`), () => /** @type {LocalizedString} */ (`翻訳に失敗しました。未翻訳の部分は原文の言語で表示されます。`)));
-export { topic_translation_failed as "topic_translation_failed" };
-
-/** @typedef {{}} Topic_Translation_OriginalInputs */
-
-/**
-* | output |
-* | --- |
-* | "Original" |
-**/
-const topic_translation_original = /** @type {__ParaglideOptionalMessage<Topic_Translation_OriginalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_original", () => /** @type {LocalizedString} */ (`原文`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原文`)));
-export { topic_translation_original as "topic_translation_original" };
-
-/** @typedef {{}} Topic_Translation_PendingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Translation in progress. Untranslated text appears in the original language." |
-**/
-const topic_translation_pending = /** @type {__ParaglideOptionalMessage<Topic_Translation_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_pending", () => /** @type {LocalizedString} */ (`翻譯中，未完成的部分暫時顯示原文。`), () => /** @type {LocalizedString} */ (`Translation in progress. Untranslated text appears in the original language.`), () => /** @type {LocalizedString} */ (`Traducción en curso. Las partes sin traducir se muestran en el idioma original.`), () => /** @type {LocalizedString} */ (`翻訳中です。未翻訳の部分は原文の言語で表示されます。`)));
-export { topic_translation_pending as "topic_translation_pending" };

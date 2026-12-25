@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Spend_Cap_EditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Monthly model spend cap (USD)" |
+**/
+const settings_keys_spend_cap_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_edit", () => /** @type {LocalizedString} */ (`模型單月花費上限（USD）`), () => /** @type {LocalizedString} */ (`Monthly model spend cap (USD)`), () => /** @type {LocalizedString} */ (`Límite de gasto mensual del modelo (USD)`), () => /** @type {LocalizedString} */ (`モデルの月次支出上限（USD）`)));
+export { settings_keys_spend_cap_edit as "settings_keys_spend_cap_edit" };
+
+/** @typedef {{}} Settings_Keys_Spend_Cap_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+**/
+const settings_keys_spend_cap_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_invalid", () => /** @type {LocalizedString} */ (`需為正數金額（USD），或留空`), () => /** @type {LocalizedString} */ (`Enter a positive amount in USD, or leave it empty`), () => /** @type {LocalizedString} */ (`Introduce un importe positivo en USD, o déjalo vacío`), () => /** @type {LocalizedString} */ (`正の金額（USD）を入力するか、空欄にしてください`)));
+export { settings_keys_spend_cap_invalid as "settings_keys_spend_cap_invalid" };
+
+/** @typedef {{}} Settings_Keys_Spend_Cap_NoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "No spend cap" |
+**/
+const settings_keys_spend_cap_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_none", () => /** @type {LocalizedString} */ (`不限花費`), () => /** @type {LocalizedString} */ (`No spend cap`), () => /** @type {LocalizedString} */ (`Sin límite de gasto`), () => /** @type {LocalizedString} */ (`支出上限なし`)));
+export { settings_keys_spend_cap_none as "settings_keys_spend_cap_none" };
+
 /** @typedef {{}} Settings_Keys_Spend_Cap_SaveInputs */
 
 /**
@@ -497,33 +527,3 @@ export { settings_routing_title as "settings_routing_title" };
 **/
 const settings_sound = /** @type {__ParaglideOptionalMessage<Settings_SoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound", () => /** @type {LocalizedString} */ (`介面音效`), () => /** @type {LocalizedString} */ (`Interface sounds`), () => /** @type {LocalizedString} */ (`Sonidos de interfaz`), () => /** @type {LocalizedString} */ (`インターフェース音`)));
 export { settings_sound as "settings_sound" };
-
-/** @typedef {{}} Settings_Sound_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
-**/
-const settings_sound_hint = /** @type {__ParaglideOptionalMessage<Settings_Sound_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_hint", () => /** @type {LocalizedString} */ (`按鈕、送出訊息與提示的短音效；蘇格拉底朗讀時會自動靜音。`), () => /** @type {LocalizedString} */ (`Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud.`), () => /** @type {LocalizedString} */ (`Sonidos cortos para botones, mensajes y alertas; se silencian mientras Sócrates lee en voz alta.`), () => /** @type {LocalizedString} */ (`ボタン、メッセージ送信、通知の短い効果音。ソクラテスの読み上げ中は自動的にミュートされます。`)));
-export { settings_sound_hint as "settings_sound_hint" };
-
-/** @typedef {{}} Settings_Sound_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Off" |
-**/
-const settings_sound_off = /** @type {__ParaglideOptionalMessage<Settings_Sound_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_off", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Off`), () => /** @type {LocalizedString} */ (`Desactivados`), () => /** @type {LocalizedString} */ (`オフ`)));
-export { settings_sound_off as "settings_sound_off" };
-
-/** @typedef {{}} Settings_Sound_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "On" |
-**/
-const settings_sound_on = /** @type {__ParaglideOptionalMessage<Settings_Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activados`), () => /** @type {LocalizedString} */ (`オン`)));
-export { settings_sound_on as "settings_sound_on" };

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Tone_NeutralInputs */
+
+/**
+* | output |
+* | --- |
+* | "Steady" |
+**/
+const live_tone_neutral = /** @type {__ParaglideOptionalMessage<Live_Tone_NeutralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_neutral", () => /** @type {LocalizedString} */ (`平穩`), () => /** @type {LocalizedString} */ (`Steady`), () => /** @type {LocalizedString} */ (`Estable`), () => /** @type {LocalizedString} */ (`落ち着き`)));
+export { live_tone_neutral as "live_tone_neutral" };
+
+/** @typedef {{}} Live_Tone_NoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "No tone yet" |
+**/
+const live_tone_none = /** @type {__ParaglideOptionalMessage<Live_Tone_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_none", () => /** @type {LocalizedString} */ (`尚無語氣訊號`), () => /** @type {LocalizedString} */ (`No tone yet`), () => /** @type {LocalizedString} */ (`Aún sin tono`), () => /** @type {LocalizedString} */ (`まだ語気シグナルはありません`)));
+export { live_tone_none as "live_tone_none" };
+
+/** @typedef {{}} Live_UnavailableInputs */
+
+/**
+* | output |
+* | --- |
+* | "You can’t view the roster for this activity." |
+**/
+const live_unavailable = /** @type {__ParaglideOptionalMessage<Live_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_unavailable", () => /** @type {LocalizedString} */ (`目前無法查看這場活動的學生名單。`), () => /** @type {LocalizedString} */ (`You can’t view the roster for this activity.`), () => /** @type {LocalizedString} */ (`No puedes ver la lista de esta actividad.`), () => /** @type {LocalizedString} */ (`このアクティビティの名簿は閲覧できません。`)));
+export { live_unavailable as "live_unavailable" };
+
 /** @typedef {{ time: NonNullable<unknown> }} Live_UpdatedInputs */
 
 /**
@@ -501,33 +531,3 @@ export { nav_back_to_site as "nav_back_to_site" };
 **/
 const nav_chat = /** @type {__ParaglideOptionalMessage<Nav_ChatInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_chat", () => /** @type {LocalizedString} */ (`提問`), () => /** @type {LocalizedString} */ (`Ask`), () => /** @type {LocalizedString} */ (`Preguntar`), () => /** @type {LocalizedString} */ (`問い`)));
 export { nav_chat as "nav_chat" };
-
-/** @typedef {{}} Nav_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-**/
-const nav_classrooms = /** @type {__ParaglideOptionalMessage<Nav_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms", () => /** @type {LocalizedString} */ (`教室`), () => /** @type {LocalizedString} */ (`Classrooms`), () => /** @type {LocalizedString} */ (`Aulas`), () => /** @type {LocalizedString} */ (`教室`)));
-export { nav_classrooms as "nav_classrooms" };
-
-/** @typedef {{}} Nav_Classrooms_EnrolledInputs */
-
-/**
-* | output |
-* | --- |
-* | "My courses" |
-**/
-const nav_classrooms_enrolled = /** @type {__ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms_enrolled", () => /** @type {LocalizedString} */ (`我選的課`), () => /** @type {LocalizedString} */ (`My courses`), () => /** @type {LocalizedString} */ (`Mis cursos`), () => /** @type {LocalizedString} */ (`受講中の授業`)));
-export { nav_classrooms_enrolled as "nav_classrooms_enrolled" };
-
-/** @typedef {{}} Nav_Classrooms_ManageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Manage" |
-**/
-const nav_classrooms_manage = /** @type {__ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_classrooms_manage", () => /** @type {LocalizedString} */ (`教室管理`), () => /** @type {LocalizedString} */ (`Manage`), () => /** @type {LocalizedString} */ (`Gestionar`), () => /** @type {LocalizedString} */ (`管理`)));
-export { nav_classrooms_manage as "nav_classrooms_manage" };

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Privacy_Delete_SsoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
+**/
+const privacy_delete_sso = /** @type {__ParaglideOptionalMessage<Privacy_Delete_SsoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_sso", () => /** @type {LocalizedString} */ (`Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述流程辦理。`), () => /** @type {LocalizedString} */ (`Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the process above.`), () => /** @type {LocalizedString} */ (`Usuarios de Google/Facebook: también puedes revocar la autorización en cada plataforma. Después no podrás iniciar sesión por esa vía; la eliminación de los datos que guardamos sigue el proceso indicado arriba.`), () => /** @type {LocalizedString} */ (`Google／Facebook ユーザー：各プラットフォームで本サービスへの認可を取り消すこともできます。取り消し後はその方法でログインできなくなりますが、本サービスが保存するデータの削除は上記の手順に従います。`)));
+export { privacy_delete_sso as "privacy_delete_sso" };
+
+/** @typedef {{}} Privacy_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "How to request deletion" |
+**/
+const privacy_delete_title = /** @type {__ParaglideOptionalMessage<Privacy_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_delete_title", () => /** @type {LocalizedString} */ (`資料刪除的申請方式`), () => /** @type {LocalizedString} */ (`How to request deletion`), () => /** @type {LocalizedString} */ (`Cómo solicitar la eliminación`), () => /** @type {LocalizedString} */ (`データ削除の申請方法`)));
+export { privacy_delete_title as "privacy_delete_title" };
+
+/** @typedef {{}} Privacy_IntroInputs */
+
+/**
+* | output |
+* | --- |
+* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
+**/
+const privacy_intro = /** @type {__ParaglideOptionalMessage<Privacy_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_intro", () => /** @type {LocalizedString} */ (`本政策說明本服務蒐集、利用與儲存哪些個人資料，以及你的權利與行使方式。`), () => /** @type {LocalizedString} */ (`This policy describes what personal data this service collects, how it is used and stored, and your rights.`), () => /** @type {LocalizedString} */ (`Esta política describe qué datos personales recopila este servicio, cómo los utiliza y almacena, y tus derechos.`), () => /** @type {LocalizedString} */ (`本ポリシーは、本サービスがどのような個人データを収集・利用・保存するか、およびあなたの権利と行使方法を説明します。`)));
+export { privacy_intro as "privacy_intro" };
+
 /** @typedef {{}} Privacy_Minors_BodyInputs */
 
 /**
@@ -497,33 +527,3 @@ export { qr_alt as "qr_alt" };
 **/
 const register_err_validation = /** @type {__ParaglideOptionalMessage<Register_Err_ValidationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("register_err_validation", () => /** @type {LocalizedString} */ (`請確認 Email 格式，密碼需 15–128 個字元。`), () => /** @type {LocalizedString} */ (`Check the email format; passwords need 15–128 characters.`), () => /** @type {LocalizedString} */ (`Revisa el correo; la contraseña necesita 15–128 caracteres.`), () => /** @type {LocalizedString} */ (`Email の形式を確認してください。パスワードは 15〜128 文字必要です。`)));
 export { register_err_validation as "register_err_validation" };
-
-/** @typedef {{}} Register_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Display name" |
-**/
-const register_name = /** @type {__ParaglideOptionalMessage<Register_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("register_name", () => /** @type {LocalizedString} */ (`顯示名稱`), () => /** @type {LocalizedString} */ (`Display name`), () => /** @type {LocalizedString} */ (`Nombre visible`), () => /** @type {LocalizedString} */ (`表示名`)));
-export { register_name as "register_name" };
-
-/** @typedef {{}} Register_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Create account" |
-**/
-const register_submit = /** @type {__ParaglideOptionalMessage<Register_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("register_submit", () => /** @type {LocalizedString} */ (`建立帳號`), () => /** @type {LocalizedString} */ (`Create account`), () => /** @type {LocalizedString} */ (`Crear cuenta`), () => /** @type {LocalizedString} */ (`アカウントを作成`)));
-export { register_submit as "register_submit" };
-
-/** @typedef {{}} Register_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Register" |
-**/
-const register_title = /** @type {__ParaglideOptionalMessage<Register_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("register_title", () => /** @type {LocalizedString} */ (`註冊`), () => /** @type {LocalizedString} */ (`Register`), () => /** @type {LocalizedString} */ (`Registrarse`), () => /** @type {LocalizedString} */ (`登録`)));
-export { register_title as "register_title" };

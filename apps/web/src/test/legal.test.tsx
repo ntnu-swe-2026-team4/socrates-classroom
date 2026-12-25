@@ -90,14 +90,19 @@ async function mountRoute(url: string) {
 const joinInfo: JoinInfo = {
   code: "ABC123",
   classroomName: "Philosophy 101",
-  topic: {
-    id: "topic-1",
-    title: "The ring of invisibility",
-    statement: "Would you act the same if no one could see you?",
-    prompts: [],
-    axes: [],
-    classroomId: "c1",
-  },
+  activities: [
+    {
+      activityId: "activity-1",
+      topic: {
+        id: "topic-1",
+        title: "The ring of invisibility",
+        statement: "Would you act the same if no one could see you?",
+        prompts: [],
+        axes: [],
+        classroomId: "c1",
+      },
+    },
+  ],
 };
 
 test("privacy policy opens without an account and carries the data-deletion anchor", async () => {

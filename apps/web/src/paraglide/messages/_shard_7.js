@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Comic_Q1Inputs */
+
+/**
+* | output |
+* | --- |
+* | "What is justice?" |
+**/
+const comic_q1 = /** @type {__ParaglideOptionalMessage<Comic_Q1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1", () => /** @type {LocalizedString} */ (`什麼是正義？`), () => /** @type {LocalizedString} */ (`What is justice?`), () => /** @type {LocalizedString} */ (`¿Qué es la justicia?`), () => /** @type {LocalizedString} */ (`正義とは何か？`)));
+export { comic_q1 as "comic_q1" };
+
 /** @typedef {{}} Comic_Q1bInputs */
 
 /**
@@ -521,13 +531,3 @@ export { delete_err_generic as "delete_err_generic" };
 **/
 const delete_err_reauth = /** @type {__ParaglideOptionalMessage<Delete_Err_ReauthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_reauth", () => /** @type {LocalizedString} */ (`請先完成身分再驗證，再刪除帳號。`), () => /** @type {LocalizedString} */ (`Confirm your identity again before deleting the account.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo antes de eliminar la cuenta.`), () => /** @type {LocalizedString} */ (`アカウントを削除する前に本人再認証を完了してください。`)));
 export { delete_err_reauth as "delete_err_reauth" };
-
-/** @typedef {{}} Delete_LinkInputs */
-
-/**
-* | output |
-* | --- |
-* | "data deletion instructions page" |
-**/
-const delete_link = /** @type {__ParaglideOptionalMessage<Delete_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_link", () => /** @type {LocalizedString} */ (`資料刪除說明頁`), () => /** @type {LocalizedString} */ (`data deletion instructions page`), () => /** @type {LocalizedString} */ (`página de instrucciones de eliminación de datos`), () => /** @type {LocalizedString} */ (`データ削除の説明ページ`)));
-export { delete_link as "delete_link" };

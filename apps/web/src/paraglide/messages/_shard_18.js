@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_ViolationsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Violations" |
+**/
+const report_violations = /** @type {__ParaglideOptionalMessage<Report_ViolationsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_violations", () => /** @type {LocalizedString} */ (`違規切片`), () => /** @type {LocalizedString} */ (`Violations`), () => /** @type {LocalizedString} */ (`Infracciones`), () => /** @type {LocalizedString} */ (`違反の切り取り`)));
+export { report_violations as "report_violations" };
+
+/** @typedef {{}} Reset_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your password has been updated. Sign in with the new password." |
+**/
+const reset_done = /** @type {__ParaglideOptionalMessage<Reset_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_done", () => /** @type {LocalizedString} */ (`密碼已更新，請用新密碼登入。`), () => /** @type {LocalizedString} */ (`Your password has been updated. Sign in with the new password.`), () => /** @type {LocalizedString} */ (`Tu contraseña se actualizó. Inicia sesión con la nueva.`), () => /** @type {LocalizedString} */ (`パスワードを更新しました。新しいパスワードでサインインしてください。`)));
+export { reset_done as "reset_done" };
+
+/** @typedef {{}} Reset_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "This reset link is invalid or has expired." |
+**/
+const reset_invalid = /** @type {__ParaglideOptionalMessage<Reset_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_invalid", () => /** @type {LocalizedString} */ (`這個重設連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This reset link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この再設定リンクは無効か、有効期限が切れています。`)));
+export { reset_invalid as "reset_invalid" };
+
 /** @typedef {{}} Reset_New_PasswordInputs */
 
 /**
@@ -497,33 +527,3 @@ export { room_leave as "room_leave" };
 **/
 const room_leave_body = /** @type {__ParaglideOptionalMessage<Room_Leave_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_leave_body", () => /** @type {LocalizedString} */ (`退出後需要邀請碼才能再次加入，你發表過的討論會保留。`), () => /** @type {LocalizedString} */ (`You'll need an invite code to rejoin. Your posts stay.`), () => /** @type {LocalizedString} */ (`Necesitarás un código de invitación para volver a unirte. Tus publicaciones se conservan.`), () => /** @type {LocalizedString} */ (`再参加には招待コードが必要です。あなたの投稿は残ります。`)));
 export { room_leave_body as "room_leave_body" };
-
-/** @typedef {{}} Room_Leave_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Leave this classroom?" |
-**/
-const room_leave_title = /** @type {__ParaglideOptionalMessage<Room_Leave_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_leave_title", () => /** @type {LocalizedString} */ (`確定要退出這間教室嗎？`), () => /** @type {LocalizedString} */ (`Leave this classroom?`), () => /** @type {LocalizedString} */ (`¿Salir de esta aula?`), () => /** @type {LocalizedString} */ (`この教室から退出しますか？`)));
-export { room_leave_title as "room_leave_title" };
-
-/** @typedef {{}} Room_Load_MoreInputs */
-
-/**
-* | output |
-* | --- |
-* | "Load more" |
-**/
-const room_load_more = /** @type {__ParaglideOptionalMessage<Room_Load_MoreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_load_more", () => /** @type {LocalizedString} */ (`載入更多`), () => /** @type {LocalizedString} */ (`Load more`), () => /** @type {LocalizedString} */ (`Cargar más`), () => /** @type {LocalizedString} */ (`さらに読み込む`)));
-export { room_load_more as "room_load_more" };
-
-/** @typedef {{}} Room_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading" |
-**/
-const room_loading = /** @type {__ParaglideOptionalMessage<Room_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_loading", () => /** @type {LocalizedString} */ (`載入中`), () => /** @type {LocalizedString} */ (`Loading`), () => /** @type {LocalizedString} */ (`Cargando`), () => /** @type {LocalizedString} */ (`読み込み中`)));
-export { room_loading as "room_loading" };

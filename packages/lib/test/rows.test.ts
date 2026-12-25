@@ -83,7 +83,6 @@ describe("rows: classrooms readers", () => {
     name: "班級",
     teacher_id: "u_1",
     join_code: "ABC123",
-    current_activity_id: null,
   };
 
   it("reads a classroom by id", async () => {

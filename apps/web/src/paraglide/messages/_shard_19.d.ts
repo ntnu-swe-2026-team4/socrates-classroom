@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Leave this classroom?" |
+*
+*/
+export const room_leave_title: __ParaglideOptionalMessage<Room_Leave_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Load more" |
+*
+*/
+export const room_load_more: __ParaglideOptionalMessage<Room_Load_MoreInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading" |
+*
+*/
+export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
+/**
+* | output |
+* | --- |
 * | "No students have joined yet." |
 *
 */
@@ -314,28 +335,10 @@ export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_Dele
 *
 */
 export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this entry?" |
-*
-*/
-export const settings_keys_delete_title: __ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
-*
-*/
-export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag to reorder — the higher one is tried first" |
-*
-*/
-export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Leave_TitleInputs = {};
+export type Room_Load_MoreInputs = {};
+export type Room_LoadingInputs = {};
 export type Room_Members_EmptyInputs = {};
 export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
 export type Room_Members_RemoveInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
 export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
 export type Settings_Keys_DeleteInputs = {};
 export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_Delete_TitleInputs = {};
-export type Settings_Keys_DescInputs = {};
-export type Settings_Keys_DragInputs = {};

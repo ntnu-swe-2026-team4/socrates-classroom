@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Database storage (D1)" |
+*
+*/
+export const health_storage_title: __ParaglideOptionalMessage<Health_Storage_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Database size is temporarily unreadable." |
 *
 */
@@ -328,14 +335,8 @@ export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_Linked
 *
 */
 export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "Identity confirmed. You can change sign-in methods now." |
-*
-*/
-export const identity_notice_reauth: __ParaglideOptionalMessage<Identity_Notice_ReauthInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
 export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
 export type Health_Storage_WarningInputs = {};
@@ -383,4 +384,3 @@ export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
 export type Identity_LoadingInputs = {};
 export type Identity_Not_LinkedInputs = {};
 export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
-export type Identity_Notice_ReauthInputs = {};

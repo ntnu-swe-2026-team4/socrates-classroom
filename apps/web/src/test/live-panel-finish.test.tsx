@@ -62,7 +62,7 @@ const roomSummary = {
   memberCount: 3,
   code: null,
   url: null,
-  current: null,
+  currentActivities: [],
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 

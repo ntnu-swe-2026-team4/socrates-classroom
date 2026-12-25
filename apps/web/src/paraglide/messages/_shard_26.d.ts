@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This month" |
+*
+*/
+export const usage_month: __ParaglideOptionalMessage<Usage_MonthInputs>;
+/**
+* | output |
+* | --- |
+* | "No usage this month yet." |
+*
+*/
+export const usage_month_empty: __ParaglideOptionalMessage<Usage_Month_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "{month} (UTC)" |
+*
+*/
+export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
 *
 */
@@ -314,28 +335,10 @@ export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs
 *
 */
 export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Wrong address? Log out and register again with the correct email." |
-*
-*/
-export const verify_gate_wrong_email: __ParaglideOptionalMessage<Verify_Gate_Wrong_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Use the button below to finish verifying this address." |
-*
-*/
-export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "This verification link is invalid or has expired." |
-*
-*/
-export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_MonthInputs = {};
+export type Usage_Month_EmptyInputs = {};
+export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
 export type Usage_Month_SubtitleInputs = {};
 export type Usage_Month_TitleInputs = {};
 export type Usage_No_KeysInputs = {};
@@ -381,6 +384,3 @@ export type Verify_Gate_LogoutInputs = {};
 export type Verify_Gate_ResendInputs = {};
 export type Verify_Gate_SentInputs = {};
 export type Verify_Gate_TitleInputs = {};
-export type Verify_Gate_Wrong_EmailInputs = {};
-export type Verify_HintInputs = {};
-export type Verify_InvalidInputs = {};

@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Steady" |
+*
+*/
+export const live_tone_neutral: __ParaglideOptionalMessage<Live_Tone_NeutralInputs>;
+/**
+* | output |
+* | --- |
+* | "No tone yet" |
+*
+*/
+export const live_tone_none: __ParaglideOptionalMessage<Live_Tone_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "You can’t view the roster for this activity." |
+*
+*/
+export const live_unavailable: __ParaglideOptionalMessage<Live_UnavailableInputs>;
+/**
+* | output |
+* | --- |
 * | "Updated at {time}" |
 *
 */
@@ -314,28 +335,10 @@ export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs
 *
 */
 export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-*
-*/
-export const nav_classrooms: __ParaglideOptionalMessage<Nav_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "My courses" |
-*
-*/
-export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>;
-/**
-* | output |
-* | --- |
-* | "Manage" |
-*
-*/
-export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Tone_NeutralInputs = {};
+export type Live_Tone_NoneInputs = {};
+export type Live_UnavailableInputs = {};
 export type Live_UpdatedInputs = { time: NonNullable<unknown> };
 export type Live_View_ReportInputs = {};
 export type Login_Back_To_StoryInputs = {};
@@ -381,6 +384,3 @@ export type Menu_OpenInputs = {};
 export type Nav_ActivityInputs = {};
 export type Nav_Back_To_SiteInputs = {};
 export type Nav_ChatInputs = {};
-export type Nav_ClassroomsInputs = {};
-export type Nav_Classrooms_EnrolledInputs = {};
-export type Nav_Classrooms_ManageInputs = {};

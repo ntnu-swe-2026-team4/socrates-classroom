@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "data deletion instructions page" |
+*
+*/
+export const delete_link: __ParaglideOptionalMessage<Delete_LinkInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete account" |
 *
 */
@@ -328,14 +335,8 @@ export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs
 *
 */
 export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Something else is being read aloud, so this reply wasn’t spoken." |
-*
-*/
-export const dlg_tts_skipped: __ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Delete_LinkInputs = {};
 export type Delete_SubmitInputs = {};
 export type Delete_TitleInputs = {};
 export type Dev_Admin_HintInputs = {};
@@ -383,4 +384,3 @@ export type Dlg_TitleInputs = {};
 export type Dlg_Topic_EyebrowInputs = {};
 export type Dlg_TranscribingInputs = {};
 export type Dlg_Tts_FailedInputs = {};
-export type Dlg_Tts_SkippedInputs = {};

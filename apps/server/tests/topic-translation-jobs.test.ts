@@ -130,7 +130,7 @@ it("#791: a saved AI candidate changes from original text to both translations o
     expect(await (await call(path, { headers })).json()).toMatchObject([{ id, title, statement, translationStatus }]);
     const rooms = rows(await (await call("/api/classrooms", { headers })).json());
     expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
-      current: { activityId, topicTitle: title, topicStatement: statement, translationStatus },
+      currentActivities: [{ activityId, topicTitle: title, topicStatement: statement, translationStatus }],
     });
   };
   const english = { title: "Phones", statement: "Ban phones?", summary: null, prompts: ["Why?", "When?"] };
@@ -138,7 +138,7 @@ it("#791: a saved AI candidate changes from original text to both translations o
   const reader = translationReader(teacher, [english, spanish]);
   const rooms = rows(await reader.get("/api/classrooms", "en"));
   expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
-    current: { topicTitle: draft.title, topicStatement: draft.statement, translationStatus: "pending" },
+    currentActivities: [{ topicTitle: draft.title, topicStatement: draft.statement, translationStatus: "pending" }],
   });
   await reader.finish();
   await check("zh-TW", draft, "ready");
@@ -146,7 +146,6 @@ it("#791: a saved AI candidate changes from original text to both translations o
   expect(await reader.get(path, "es")).toMatchObject([{ id, translationStatus: "pending" }]);
   await reader.finish();
   await check("es", spanish, "ready");
-  await run(env.DB, "UPDATE classrooms SET current_activity_id = NULL WHERE id = $classroomId", { classroomId });
   await run(env.DB, "DELETE FROM activities WHERE id = $activityId", { activityId });
   await run(env.DB, "DELETE FROM topics WHERE id = $id", { id });
 });
@@ -204,7 +203,6 @@ it("#791: a manual topic retries after cooldown and the translated title reaches
   expect(await reader.get(activity, "es")).toMatchObject({
     topic: { title: spanish.title, statement: spanish.statement, translationStatus: "ready" },
   });
-  await run(env.DB, "UPDATE classrooms SET current_activity_id = NULL WHERE id = $classroomId", { classroomId });
   await run(env.DB, "DELETE FROM activities WHERE id = $activityId", { activityId });
   await run(env.DB, "DELETE FROM topics WHERE id = $id", { id });
 });

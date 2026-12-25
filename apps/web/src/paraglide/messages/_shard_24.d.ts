@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Changes to these terms" |
+*
+*/
+export const terms_changes_title: __ParaglideOptionalMessage<Terms_Changes_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "For questions about these terms or the service, email {email}, or reach out through your teacher." |
+*
+*/
+export const terms_contact_body: __ParaglideMessage<Terms_Contact_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Contact" |
+*
+*/
+export const terms_contact_title: __ParaglideOptionalMessage<Terms_Contact_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
 *
 */
@@ -314,28 +335,10 @@ export const topic_edit_title: __ParaglideOptionalMessage<Topic_Edit_TitleInputs
 *
 */
 export const topic_edit_title_label: __ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Translation failed. Untranslated text appears in the original language." |
-*
-*/
-export const topic_translation_failed: __ParaglideOptionalMessage<Topic_Translation_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Original" |
-*
-*/
-export const topic_translation_original: __ParaglideOptionalMessage<Topic_Translation_OriginalInputs>;
-/**
-* | output |
-* | --- |
-* | "Translation in progress. Untranslated text appears in the original language." |
-*
-*/
-export const topic_translation_pending: __ParaglideOptionalMessage<Topic_Translation_PendingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Terms_Changes_TitleInputs = {};
+export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
+export type Terms_Contact_TitleInputs = {};
 export type Terms_IntroInputs = {};
 export type Terms_Prohibited_1Inputs = {};
 export type Terms_Prohibited_2Inputs = {};
@@ -381,6 +384,3 @@ export type Topic_Edit_SavedInputs = {};
 export type Topic_Edit_SummaryInputs = {};
 export type Topic_Edit_TitleInputs = {};
 export type Topic_Edit_Title_LabelInputs = {};
-export type Topic_Translation_FailedInputs = {};
-export type Topic_Translation_OriginalInputs = {};
-export type Topic_Translation_PendingInputs = {};

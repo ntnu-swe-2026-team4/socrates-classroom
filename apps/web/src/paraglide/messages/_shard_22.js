@@ -26,6 +26,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Sound_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
+**/
+const settings_sound_hint = /** @type {__ParaglideOptionalMessage<Settings_Sound_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_hint", () => /** @type {LocalizedString} */ (`按鈕、送出訊息與提示的短音效；蘇格拉底朗讀時會自動靜音。`), () => /** @type {LocalizedString} */ (`Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud.`), () => /** @type {LocalizedString} */ (`Sonidos cortos para botones, mensajes y alertas; se silencian mientras Sócrates lee en voz alta.`), () => /** @type {LocalizedString} */ (`ボタン、メッセージ送信、通知の短い効果音。ソクラテスの読み上げ中は自動的にミュートされます。`)));
+export { settings_sound_hint as "settings_sound_hint" };
+
+/** @typedef {{}} Settings_Sound_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Off" |
+**/
+const settings_sound_off = /** @type {__ParaglideOptionalMessage<Settings_Sound_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_off", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Off`), () => /** @type {LocalizedString} */ (`Desactivados`), () => /** @type {LocalizedString} */ (`オフ`)));
+export { settings_sound_off as "settings_sound_off" };
+
+/** @typedef {{}} Settings_Sound_OnInputs */
+
+/**
+* | output |
+* | --- |
+* | "On" |
+**/
+const settings_sound_on = /** @type {__ParaglideOptionalMessage<Settings_Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activados`), () => /** @type {LocalizedString} */ (`オン`)));
+export { settings_sound_on as "settings_sound_on" };
+
 /** @typedef {{}} Settings_Sound_ToggleInputs */
 
 /**
@@ -475,33 +505,3 @@ export { setup_title as "setup_title" };
 **/
 const setup_topic_add = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_add", () => /** @type {LocalizedString} */ (`加入議題集`), () => /** @type {LocalizedString} */ (`Add to topics`), () => /** @type {LocalizedString} */ (`Añadir a los temas`), () => /** @type {LocalizedString} */ (`題材に追加`)));
 export { setup_topic_add as "setup_topic_add" };
-
-/** @typedef {{}} Setup_Topic_AddedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Added to the topic set" |
-**/
-const setup_topic_added = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_added", () => /** @type {LocalizedString} */ (`已加入議題集`), () => /** @type {LocalizedString} */ (`Added to the topic set`), () => /** @type {LocalizedString} */ (`Añadido al banco de temas`), () => /** @type {LocalizedString} */ (`トピック集に追加しました`)));
-export { setup_topic_added as "setup_topic_added" };
-
-/** @typedef {{}} Setup_Topic_AiInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI generate" |
-**/
-const setup_topic_ai = /** @type {__ParaglideOptionalMessage<Setup_Topic_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_ai", () => /** @type {LocalizedString} */ (`AI 生成`), () => /** @type {LocalizedString} */ (`AI generate`), () => /** @type {LocalizedString} */ (`Generar con IA`), () => /** @type {LocalizedString} */ (`AI 生成`)));
-export { setup_topic_ai as "setup_topic_ai" };
-
-/** @typedef {{}} Setup_Topic_CustomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Custom" |
-**/
-const setup_topic_custom = /** @type {__ParaglideOptionalMessage<Setup_Topic_CustomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_custom", () => /** @type {LocalizedString} */ (`自訂`), () => /** @type {LocalizedString} */ (`Custom`), () => /** @type {LocalizedString} */ (`Personalizado`), () => /** @type {LocalizedString} */ (`自作`)));
-export { setup_topic_custom as "setup_topic_custom" };

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_Gate_Wrong_EmailInputs */
+
+/**
+* | output |
+* | --- |
+* | "Wrong address? Log out and register again with the correct email." |
+**/
+const verify_gate_wrong_email = /** @type {__ParaglideOptionalMessage<Verify_Gate_Wrong_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_wrong_email", () => /** @type {LocalizedString} */ (`信箱打錯了？登出後用正確的信箱重新註冊即可。`), () => /** @type {LocalizedString} */ (`Wrong address? Log out and register again with the correct email.`), () => /** @type {LocalizedString} */ (`¿El correo no es correcto? Cierra la sesión y regístrate de nuevo con el correo correcto.`), () => /** @type {LocalizedString} */ (`メールアドレスを間違えましたか？ログアウトして正しいメールアドレスで再登録してください。`)));
+export { verify_gate_wrong_email as "verify_gate_wrong_email" };
+
+/** @typedef {{}} Verify_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Use the button below to finish verifying this address." |
+**/
+const verify_hint = /** @type {__ParaglideOptionalMessage<Verify_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_hint", () => /** @type {LocalizedString} */ (`按下面的按鈕，完成這個信箱的驗證。`), () => /** @type {LocalizedString} */ (`Use the button below to finish verifying this address.`), () => /** @type {LocalizedString} */ (`Usa el botón de abajo para terminar de verificar esta dirección.`), () => /** @type {LocalizedString} */ (`下のボタンで、このアドレスの検証を完了してください。`)));
+export { verify_hint as "verify_hint" };
+
+/** @typedef {{}} Verify_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "This verification link is invalid or has expired." |
+**/
+const verify_invalid = /** @type {__ParaglideOptionalMessage<Verify_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_invalid", () => /** @type {LocalizedString} */ (`這個驗證連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This verification link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de verificación no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この検証リンクは無効か、有効期限が切れています。`)));
+export { verify_invalid as "verify_invalid" };
+
 /** @typedef {{}} Verify_SubmitInputs */
 
 /**

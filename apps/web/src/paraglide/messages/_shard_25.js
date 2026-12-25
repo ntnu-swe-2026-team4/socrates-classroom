@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Topic_Translation_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Translation failed. Untranslated text appears in the original language." |
+**/
+const topic_translation_failed = /** @type {__ParaglideOptionalMessage<Topic_Translation_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_failed", () => /** @type {LocalizedString} */ (`翻譯失敗，缺少譯文的部分顯示原文。`), () => /** @type {LocalizedString} */ (`Translation failed. Untranslated text appears in the original language.`), () => /** @type {LocalizedString} */ (`Error de traducción. Las partes sin traducir se muestran en el idioma original.`), () => /** @type {LocalizedString} */ (`翻訳に失敗しました。未翻訳の部分は原文の言語で表示されます。`)));
+export { topic_translation_failed as "topic_translation_failed" };
+
+/** @typedef {{}} Topic_Translation_OriginalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Original" |
+**/
+const topic_translation_original = /** @type {__ParaglideOptionalMessage<Topic_Translation_OriginalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_original", () => /** @type {LocalizedString} */ (`原文`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原文`)));
+export { topic_translation_original as "topic_translation_original" };
+
+/** @typedef {{}} Topic_Translation_PendingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Translation in progress. Untranslated text appears in the original language." |
+**/
+const topic_translation_pending = /** @type {__ParaglideOptionalMessage<Topic_Translation_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_pending", () => /** @type {LocalizedString} */ (`翻譯中，未完成的部分暫時顯示原文。`), () => /** @type {LocalizedString} */ (`Translation in progress. Untranslated text appears in the original language.`), () => /** @type {LocalizedString} */ (`Traducción en curso. Las partes sin traducir se muestran en el idioma original.`), () => /** @type {LocalizedString} */ (`翻訳中です。未翻訳の部分は原文の言語で表示されます。`)));
+export { topic_translation_pending as "topic_translation_pending" };
+
 /** @typedef {{}} Topic_Translation_ReadyInputs */
 
 /**
@@ -497,33 +527,3 @@ export { usage_metric_tokens_out as "usage_metric_tokens_out" };
 **/
 const usage_metric_tokens_total = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_total", () => /** @type {LocalizedString} */ (`總 tokens`), () => /** @type {LocalizedString} */ (`Total tokens`), () => /** @type {LocalizedString} */ (`Tokens totales`), () => /** @type {LocalizedString} */ (`合計トークン`)));
 export { usage_metric_tokens_total as "usage_metric_tokens_total" };
-
-/** @typedef {{}} Usage_MonthInputs */
-
-/**
-* | output |
-* | --- |
-* | "This month" |
-**/
-const usage_month = /** @type {__ParaglideOptionalMessage<Usage_MonthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month", () => /** @type {LocalizedString} */ (`本月用量`), () => /** @type {LocalizedString} */ (`This month`), () => /** @type {LocalizedString} */ (`Este mes`), () => /** @type {LocalizedString} */ (`今月`)));
-export { usage_month as "usage_month" };
-
-/** @typedef {{}} Usage_Month_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No usage this month yet." |
-**/
-const usage_month_empty = /** @type {__ParaglideOptionalMessage<Usage_Month_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_empty", () => /** @type {LocalizedString} */ (`本月尚無用量。`), () => /** @type {LocalizedString} */ (`No usage this month yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso este mes.`), () => /** @type {LocalizedString} */ (`今月の使用量はまだありません。`)));
-export { usage_month_empty as "usage_month_empty" };
-
-/** @typedef {{ month: NonNullable<unknown> }} Usage_Month_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "{month} (UTC)" |
-**/
-const usage_month_label = /** @type {__ParaglideMessage<Usage_Month_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_month_label", i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`)));
-export { usage_month_label as "usage_month_label" };

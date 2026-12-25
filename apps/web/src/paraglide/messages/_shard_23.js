@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Topic_AddedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Added to the topic set" |
+**/
+const setup_topic_added = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_added", () => /** @type {LocalizedString} */ (`已加入議題集`), () => /** @type {LocalizedString} */ (`Added to the topic set`), () => /** @type {LocalizedString} */ (`Añadido al banco de temas`), () => /** @type {LocalizedString} */ (`トピック集に追加しました`)));
+export { setup_topic_added as "setup_topic_added" };
+
+/** @typedef {{}} Setup_Topic_AiInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI generate" |
+**/
+const setup_topic_ai = /** @type {__ParaglideOptionalMessage<Setup_Topic_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_ai", () => /** @type {LocalizedString} */ (`AI 生成`), () => /** @type {LocalizedString} */ (`AI generate`), () => /** @type {LocalizedString} */ (`Generar con IA`), () => /** @type {LocalizedString} */ (`AI 生成`)));
+export { setup_topic_ai as "setup_topic_ai" };
+
+/** @typedef {{}} Setup_Topic_CustomInputs */
+
+/**
+* | output |
+* | --- |
+* | "Custom" |
+**/
+const setup_topic_custom = /** @type {__ParaglideOptionalMessage<Setup_Topic_CustomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_custom", () => /** @type {LocalizedString} */ (`自訂`), () => /** @type {LocalizedString} */ (`Custom`), () => /** @type {LocalizedString} */ (`Personalizado`), () => /** @type {LocalizedString} */ (`自作`)));
+export { setup_topic_custom as "setup_topic_custom" };
+
 /** @typedef {{}} Setup_Topic_DirectionInputs */
 
 /**
@@ -497,33 +527,3 @@ export { terms_ai_verify as "terms_ai_verify" };
 **/
 const terms_changes_body = /** @type {__ParaglideOptionalMessage<Terms_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_changes_body", () => /** @type {LocalizedString} */ (`本條款如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。變更後你繼續使用本服務，即視為同意修改後的條款；不同意時請停止使用，並可依隱私權政策申請刪除資料。`), () => /** @type {LocalizedString} */ (`When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Continuing to use the service after a change means you accept the updated terms; if you do not accept them, stop using the service and request data deletion as described in the Privacy Policy.`), () => /** @type {LocalizedString} */ (`Si estos términos cambian, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Si sigues usando el servicio después de un cambio, se entiende que aceptas los términos actualizados; si no los aceptas, deja de usar el servicio y solicita la eliminación de tus datos como se describe en la Política de privacidad.`), () => /** @type {LocalizedString} */ (`本規約に変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。変更後も本サービスの利用を続けることは、変更後の規約に同意したものとみなされます。同意しない場合は利用を停止し、プライバシーポリシーに従ってデータ削除を申請できます。`)));
 export { terms_changes_body as "terms_changes_body" };
-
-/** @typedef {{}} Terms_Changes_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Changes to these terms" |
-**/
-const terms_changes_title = /** @type {__ParaglideOptionalMessage<Terms_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_changes_title", () => /** @type {LocalizedString} */ (`條款的變更`), () => /** @type {LocalizedString} */ (`Changes to these terms`), () => /** @type {LocalizedString} */ (`Cambios en estos términos`), () => /** @type {LocalizedString} */ (`規約の変更`)));
-export { terms_changes_title as "terms_changes_title" };
-
-/** @typedef {{ email: NonNullable<unknown> }} Terms_Contact_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "For questions about these terms or the service, email {email}, or reach out through your teacher." |
-**/
-const terms_contact_body = /** @type {__ParaglideMessage<Terms_Contact_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("terms_contact_body", i => /** @type {LocalizedString} */ (`對本條款或服務有任何問題，請來信 ${i?.email}，或請任課老師轉達。`), i => /** @type {LocalizedString} */ (`For questions about these terms or the service, email ${i?.email}, or reach out through your teacher.`), i => /** @type {LocalizedString} */ (`Para dudas sobre estos términos o sobre el servicio, escribe a ${i?.email} o comunícate a través de tu docente.`), i => /** @type {LocalizedString} */ (`本規約またはサービスについてご質問がある場合は、${i?.email} までご連絡いただくか、担当の教師を通じてお伝えください。`)));
-export { terms_contact_body as "terms_contact_body" };
-
-/** @typedef {{}} Terms_Contact_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Contact" |
-**/
-const terms_contact_title = /** @type {__ParaglideOptionalMessage<Terms_Contact_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_contact_title", () => /** @type {LocalizedString} */ (`聯絡方式`), () => /** @type {LocalizedString} */ (`Contact`), () => /** @type {LocalizedString} */ (`Contacto`), () => /** @type {LocalizedString} */ (`連絡方法`)));
-export { terms_contact_title as "terms_contact_title" };

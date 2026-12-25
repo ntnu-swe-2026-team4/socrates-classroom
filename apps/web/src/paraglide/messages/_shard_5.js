@@ -228,6 +228,16 @@ export { chat_untitled as "chat_untitled" };
 const classroom_about = /** @type {__ParaglideOptionalMessage<Classroom_AboutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_about", () => /** @type {LocalizedString} */ (`關於這間教室`), () => /** @type {LocalizedString} */ (`About this classroom`), () => /** @type {LocalizedString} */ (`Sobre esta clase`), () => /** @type {LocalizedString} */ (`この教室について`)));
 export { classroom_about as "classroom_about" };
 
+/** @typedef {{ n: NonNullable<unknown> }} Classroom_Active_CountInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} active activities" |
+**/
+const classroom_active_count = /** @type {__ParaglideMessage<Classroom_Active_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_active_count", i => /** @type {LocalizedString} */ (`進行中 ${i?.n} 個活動`), i => /** @type {LocalizedString} */ (`${i?.n} active activities`), i => /** @type {LocalizedString} */ (`${i?.n} actividades activas`), i => /** @type {LocalizedString} */ (`進行中 ${i?.n} 件のアクティビティ`)));
+export { classroom_active_count as "classroom_active_count" };
+
 /** @typedef {{}} Classroom_Activity_InviteInputs */
 
 /**
@@ -517,13 +527,3 @@ export { classroom_missing as "classroom_missing" };
 **/
 const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
 export { classroom_mode_test as "classroom_mode_test" };
-
-/** @typedef {{}} Classroom_Mode_Test_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "A test activity never shows up in student classrooms or join codes; finishing it still produces a report." |
-**/
-const classroom_mode_test_hint = /** @type {__ParaglideOptionalMessage<Classroom_Mode_Test_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test_hint", () => /** @type {LocalizedString} */ (`測試活動不會出現在學生的教室或邀請碼入口；結束後照常產生報告。`), () => /** @type {LocalizedString} */ (`A test activity never shows up in student classrooms or join codes; finishing it still produces a report.`), () => /** @type {LocalizedString} */ (`Una actividad de prueba nunca aparece en las aulas ni en los códigos de unión del alumnado; al finalizar se genera el informe igual.`), () => /** @type {LocalizedString} */ (`テストアクティビティは学生の教室や招待コードには現れません。終了時は通常どおりレポートが作られます。`)));
-export { classroom_mode_test_hint as "classroom_mode_test_hint" };

@@ -138,8 +138,11 @@ describe("R6 REST layer (real Worker entry)", () => {
       .parse(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const own = must(
       teacherList.find((entry) => {
-        const current: unknown = field(entry, "current");
-        return typeof current === "object" && current !== null && str(current, "activityId") === activityId;
+        const current: unknown = field(entry, "currentActivities");
+        return (
+          Array.isArray(current) &&
+          current.some((item) => typeof item === "object" && item !== null && str(item, "activityId") === activityId)
+        );
       }),
       "teacher classroom entry",
     );
@@ -153,8 +156,11 @@ describe("R6 REST layer (real Worker entry)", () => {
       .parse(await (await call("/api/classrooms", { headers: { Cookie: student } })).json());
     const member = must(
       studentList.find((entry) => {
-        const current: unknown = field(entry, "current");
-        return typeof current === "object" && current !== null && str(current, "activityId") === activityId;
+        const current: unknown = field(entry, "currentActivities");
+        return (
+          Array.isArray(current) &&
+          current.some((item) => typeof item === "object" && item !== null && str(item, "activityId") === activityId)
+        );
       }),
       "student classroom entry",
     );
@@ -176,8 +182,11 @@ describe("R6 REST layer (real Worker entry)", () => {
     const classrooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const own = must(
       classrooms.find((entry) => {
-        const current: unknown = field(entry, "current");
-        return typeof current === "object" && current !== null && str(current, "activityId") === activityId;
+        const current: unknown = field(entry, "currentActivities");
+        return (
+          Array.isArray(current) &&
+          current.some((item) => typeof item === "object" && item !== null && str(item, "activityId") === activityId)
+        );
       }),
       "teacher classroom entry",
     );
@@ -894,10 +903,21 @@ describe("R6 REST layer (real Worker entry)", () => {
 
   test("register → login student track: registering creates a member, same email and password can log in", async () => {
     const email = `reg-${Date.now()}@socrates.tw`;
+    const info = await call(`/api/join/${code}`);
+    const activities = field(await info.json(), "activities");
+    const activityId =
+      Array.isArray(activities) && activities[0] !== undefined ? str(activities[0], "activityId") : undefined;
     const registered = await call("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, email, password: "Pw7qx9Kz2Vt!mQe", name: "註冊生A", tosAccepted: true }),
+      body: JSON.stringify({
+        code,
+        email,
+        password: "Pw7qx9Kz2Vt!mQe",
+        name: "註冊生A",
+        tosAccepted: true,
+        ...(activityId ? { activityId } : {}),
+      }),
     });
     expect(registered.status).toBe(200);
     const registeredBody = await registered.json();
@@ -1237,8 +1257,7 @@ describe("starting activities snapshots topic axes (#932)", () => {
     const state = () =>
       one(
         env.DB,
-        `SELECT current_activity_id,
-        (SELECT COUNT(*) FROM topics WHERE classroom_id = $id) AS topics,
+        `SELECT (SELECT COUNT(*) FROM topics WHERE classroom_id = $id) AS topics,
         (SELECT COUNT(*) FROM activities WHERE classroom_id = $id) AS activities
         FROM classrooms WHERE id = $id`,
         { id: classroomId },
@@ -1257,11 +1276,11 @@ describe("starting activities snapshots topic axes (#932)", () => {
     expect(await one(env.DB, "SELECT topic_id, topic_axes FROM activities WHERE id = $id", { id: activityId })).toEqual(
       { topic_id: topicId, topic_axes: JSON.stringify(topicAxes) },
     );
-    expect(await state()).toEqual({ topics: 1, activities: 1, current_activity_id: activityId });
+    expect(await state()).toEqual({ topics: 1, activities: 1 });
 
     const second = await start();
     expect(second.status).toBe(201);
-    expect(await state()).toMatchObject({ topics: 1, activities: 2 });
+    expect(await state()).toEqual({ topics: 1, activities: 2 });
     const activities = await all<{ topic_id: string; topic_axes: string }>(
       env.DB,
       "SELECT topic_id, topic_axes FROM activities WHERE classroom_id = $cid ORDER BY id",
@@ -1307,23 +1326,6 @@ describe("starting activities snapshots topic axes (#932)", () => {
       { cid: classroomId },
     );
     expect(activities.every((row) => row.topic_id === topicId)).toBe(true);
-  });
-
-  test("a failed live pointer update rolls back the activity insert", async () => {
-    const { start, state } = await setupAxesClassroom("Atomic axes rollback");
-    await run(
-      env.DB,
-      `CREATE TRIGGER abort_live_axes_start
-      BEFORE UPDATE OF current_activity_id ON classrooms
-      WHEN NEW.name = 'Atomic axes rollback'
-      BEGIN SELECT RAISE(ABORT, 'test live activity pointer write failed'); END`,
-    );
-    try {
-      expect((await start()).status).toBe(500);
-      expect(await state()).toEqual({ topics: 1, activities: 0, current_activity_id: null });
-    } finally {
-      await run(env.DB, "DROP TRIGGER abort_live_axes_start");
-    }
   });
 });
 

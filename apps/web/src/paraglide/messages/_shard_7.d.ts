@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "What is justice?" |
+*
+*/
+export const comic_q1: __ParaglideOptionalMessage<Comic_Q1Inputs>;
+/**
+* | output |
+* | --- |
 * | "Who decides what is fair?" |
 *
 */
@@ -328,14 +335,8 @@ export const delete_err_generic: __ParaglideOptionalMessage<Delete_Err_GenericIn
 *
 */
 export const delete_err_reauth: __ParaglideOptionalMessage<Delete_Err_ReauthInputs>;
-/**
-* | output |
-* | --- |
-* | "data deletion instructions page" |
-*
-*/
-export const delete_link: __ParaglideOptionalMessage<Delete_LinkInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_Q1Inputs = {};
 export type Comic_Q1bInputs = {};
 export type Comic_Q1cInputs = {};
 export type Comic_Q2Inputs = {};
@@ -383,4 +384,3 @@ export type Delete_DescInputs = {};
 export type Delete_Err_Activity_RunningInputs = {};
 export type Delete_Err_GenericInputs = {};
 export type Delete_Err_ReauthInputs = {};
-export type Delete_LinkInputs = {};

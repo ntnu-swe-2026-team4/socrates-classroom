@@ -128,6 +128,13 @@ export const classroom_about: __ParaglideOptionalMessage<Classroom_AboutInputs>;
 /**
 * | output |
 * | --- |
+* | "{n} active activities" |
+*
+*/
+export const classroom_active_count: __ParaglideMessage<Classroom_Active_CountInputs>;
+/**
+* | output |
+* | --- |
 * | "Create an invite link" |
 *
 */
@@ -328,13 +335,6 @@ export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInpu
 *
 */
 export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
-/**
-* | output |
-* | --- |
-* | "A test activity never shows up in student classrooms or join codes; finishing it still produces a report." |
-*
-*/
-export const classroom_mode_test_hint: __ParaglideOptionalMessage<Classroom_Mode_Test_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
@@ -354,6 +354,7 @@ export type Chat_Suggest_2Inputs = {};
 export type Chat_Suggest_3Inputs = {};
 export type Chat_UntitledInputs = {};
 export type Classroom_AboutInputs = {};
+export type Classroom_Active_CountInputs = { n: NonNullable<unknown> };
 export type Classroom_Activity_InviteInputs = {};
 export type Classroom_Activity_Invite_HintInputs = {};
 export type Classroom_Activity_Invite_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Classroom_MembersInputs = { n: NonNullable<unknown> };
 export type Classroom_Members_LabelInputs = {};
 export type Classroom_MissingInputs = {};
 export type Classroom_Mode_TestInputs = {};
-export type Classroom_Mode_Test_HintInputs = {};

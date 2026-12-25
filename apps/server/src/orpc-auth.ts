@@ -49,10 +49,14 @@ interface RoomRow {
   name: string;
   teacher_id: string;
   join_code: string;
-  current_activity_id: string | null;
+  activity_id: string | null;
 }
 
-const ROOMS_SQL = `SELECT id, name, teacher_id, join_code, current_activity_id FROM classrooms c
+const ROOMS_SQL = `SELECT c.id, c.name, c.teacher_id, c.join_code,
+    (SELECT a.id FROM activities a
+     WHERE a.classroom_id = c.id AND a.mode = 'live' AND a.finished_at IS NULL
+     ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS activity_id
+  FROM classrooms c
   WHERE c.teacher_id = $uid OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
   ORDER BY c.created_at`;
 
@@ -92,7 +96,7 @@ export const authDevHandlers: AuthDevHandlers = {
             role: owner ? ("teacher" as const) : ("student" as const),
             code: owner ? room.join_code : null,
             url: owner ? `${base}/join/${room.join_code}` : null,
-            activityId: room.current_activity_id,
+            activityId: room.activity_id,
           };
         }),
       });
