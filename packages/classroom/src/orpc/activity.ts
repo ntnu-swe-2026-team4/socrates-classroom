@@ -22,11 +22,11 @@ import {
   activityOf,
   activityTopicFields,
   activityTopicTitle,
+  axesFromJson,
   classroomAccess,
   ensureParticipant,
   localizedTopicOf,
   participantOf,
-  topicOf,
   type ActivityRow,
   type ActivityTopicRow,
 } from "../services/members";
@@ -230,7 +230,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const user = requireUserOf(context);
     const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
-    const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(ports.db, activity.topic_id)).axes : null;
+    const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;
     const finished = await run(
       ports.db,
       "UPDATE activities SET finished_at = $at WHERE id = $id AND finished_at IS NULL",
@@ -256,7 +256,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (!activity.finished_at) fail(409, "conflict");
-    const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(ports.db, activity.topic_id)).axes : null;
+    const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;
     const result = await retryReport(ports.llm, {
       activityId: activity.id,
       ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),

@@ -24,7 +24,7 @@ import type {
 } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
-import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
+import { axesValid, draftsOf } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, type MessageKey, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
@@ -446,8 +446,6 @@ export function StartActivity({
   const config = useQuery(clientConfigOptions);
   const [picked, setPicked] = useState<string | null>(null);
   const [testMode, setTestMode] = useState(false);
-  const [editedAxes, setAxes] = useState<AxisDraft[] | null>(null);
-  const [editedAxesLang, setAxesLang] = useState<Lang>();
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
   const reportAxesName = useId();
   const policy = config.data?.reportAxes;
@@ -458,26 +456,18 @@ export function StartActivity({
   const topics = [...own, ...shared];
   const pickedTopic = topics.find(({ id }) => id === (scheduled?.topicId ?? picked));
   const sourceAxes = pickedTopic?.sourceAxes ?? pickedTopic?.axes ?? [];
-  const axes = editedAxes ?? draftsOf(sourceAxes);
-  const axesLang = editedAxesLang ?? pickedTopic?.axesSourceLang ?? pickedTopic?.sourceLang ?? lang;
+  const pickedAxesValid = axesValid(draftsOf(sourceAxes));
   const start = useMutation({
-    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) => {
-      const edited = axesOf(axes);
-      const topicAxes = teacherAxes && JSON.stringify(edited) !== JSON.stringify(sourceAxes) ? edited : undefined;
-      return client.classrooms.startActivity({
+    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) =>
+      client.classrooms.startActivity({
         id: classroomId,
         topicId: input.topicId,
         mode: input.mode,
         reportAxes: input.reportAxes,
-        topicAxes,
         ...(scheduled?.id && { calendarEventId: scheduled.id }),
-        ...(topicAxes ? { axesLang } : {}),
-      });
-    },
+      }),
     onSuccess: async (started) => {
       setPicked(null);
-      setAxes(null);
-      setAxesLang(undefined);
       void queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       void queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey });
       void queryClient.invalidateQueries({ queryKey: classroomCalendarScopeOptions(classroomId).queryKey });
@@ -491,12 +481,11 @@ export function StartActivity({
   const policyChanged = isAxesPolicyError(start.error);
   const needsPolicyRefresh = policyChanged && (config.isError || config.isFetching);
   const classroomBusy = scheduled && start.error instanceof ApiError && start.error.code === "conflict";
-  const axesBlocked = Boolean(pickedTopic && reportAxes && teacherAxes && !start.isPending && !axesValid(axes));
+  const topicAxesMissing = start.error instanceof ApiError && start.error.code === "topic_axes_required";
+  const axesBlocked = Boolean(pickedTopic && reportAxes && teacherAxes && !start.isPending && !pickedAxesValid);
   const pick = (topicId: string) => {
     if (topicId === picked || start.isPending) return;
     setPicked(topicId);
-    setAxes(null);
-    setAxesLang(undefined);
   };
 
   if (classroomTopics.isPending || systemTopics.isPending || config.isPending) {
@@ -539,17 +528,6 @@ export function StartActivity({
           ))}
         </fieldset>
       )}
-      {pickedTopic && teacherAxes && (
-        <>
-          <AxesEditor axes={axes} onChange={setAxes} disabled={start.isPending} />
-          <TopicLanguageSelect
-            label={t("setup_axes_language")}
-            lang={axesLang}
-            onChange={setAxesLang}
-            disabled={start.isPending}
-          />
-        </>
-      )}
       {config.isError && (!policy || policyChanged) && (
         <Button
           variant="outline"
@@ -572,7 +550,13 @@ export function StartActivity({
         {start.isError ? (
           <p role="alert" className="text-[12.5px] text-flag">
             {t(
-              classroomBusy ? "calendar_classroom_busy" : policyChanged ? "setup_axes_policy_changed" : "common_error",
+              classroomBusy
+                ? "calendar_classroom_busy"
+                : topicAxesMissing
+                  ? "setup_axes_needed"
+                  : policyChanged
+                    ? "setup_axes_policy_changed"
+                    : "common_error",
             )}
             {policyChanged && !needsPolicyRefresh && policy && policy !== "both" && (
               <span className="block text-ink-soft">
@@ -589,7 +573,7 @@ export function StartActivity({
         )}
         <Button
           disabled={
-            !pickedTopic || !reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !axesValid(axes))
+            !pickedTopic || !reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !pickedAxesValid)
           }
           onClick={() => {
             if (pickedTopic && reportAxes)
