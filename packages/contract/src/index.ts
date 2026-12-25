@@ -71,10 +71,16 @@ export const AdminSystemTopicSchema = TopicSchema.extend({
 });
 export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
 
+export const JoinActivitySchema = z.object({
+  activityId: z.string(),
+  topic: TopicSchema,
+});
+export type JoinActivity = z.infer<typeof JoinActivitySchema>;
+
 export const JoinInfoSchema = z.object({
   code: z.string(),
   classroomName: z.string(),
-  topic: TopicSchema,
+  activities: z.array(JoinActivitySchema),
 });
 export type JoinInfo = z.infer<typeof JoinInfoSchema>;
 
@@ -472,6 +478,7 @@ export const RegisterInputSchema = z.object({
   password: NewPasswordFieldSchema,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
+  activityId: z.string().min(1).optional(),
 });
 export const SignupInputSchema = z.object({
   email: emailField,
@@ -650,6 +657,7 @@ export const JoinInputSchema = z.object({
   code: z.string().min(4).max(32),
   name: z.string().trim().max(80).optional(),
   tosAccepted: z.boolean(),
+  activityId: z.string().min(1).optional(),
 });
 export const JoinResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -815,6 +823,17 @@ export const TtsInputSchema = z.object({
   lang: z.enum(["zh", "en", "es"]),
   voiceStyle: VoiceStyleSchema.default(DEFAULT_VOICE_STYLE),
 });
+export const ClassroomActivitySchema = z.object({
+  activityId: z.string(),
+  topicId: z.string(),
+  topicTitle: z.string(),
+  topicStatement: z.string(),
+  translationStatus: TopicSchema.shape.translationStatus,
+  mode: ActivityModeSchema,
+  createdAt: z.string(),
+});
+export type ClassroomActivity = z.infer<typeof ClassroomActivitySchema>;
+
 export const ClassroomSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -823,13 +842,7 @@ export const ClassroomSummarySchema = z.object({
   memberCount: z.number(),
   code: z.string().nullable(),
   url: z.string().nullable(),
-  current: withLifecycle({
-    activityId: z.string(),
-    topicId: z.string(),
-    topicTitle: z.string(),
-    topicStatement: z.string(),
-    translationStatus: TopicSchema.shape.translationStatus,
-  }).nullable(),
+  currentActivities: z.array(ClassroomActivitySchema),
   createdAt: z.string(),
 });
 export type ClassroomSummary = z.infer<typeof ClassroomSummarySchema>;

@@ -51,7 +51,8 @@ function mount(path: string, handler: (pathname: string, init?: RequestInit) => 
         const url = input instanceof Request ? input.url : String(input);
         const { pathname } = new URL(url, "http://localhost");
         const method = input instanceof Request ? input.method : (init?.method ?? "GET");
-        return handler(pathname, { method, body: init?.body });
+        const body = input instanceof Request ? await input.clone().text() : init?.body;
+        return handler(pathname, { method, body });
       }),
     ),
   );
@@ -87,7 +88,13 @@ afterEach(() => {
 test("the join code page tells the teacher they own the classroom and routes them there without joining", async () => {
   const { router } = mount("/join/abcdef", (pathname, init) => {
     if (pathname === "/api/me") return Response.json(me);
-    if (pathname === "/api/join/abcdef") return Response.json({ code: "abcdef", classroomName: "Ethics", topic });
+    if (pathname === "/api/join/abcdef") {
+      return Response.json({
+        code: "abcdef",
+        classroomName: "Ethics",
+        activities: [{ activityId: "act-1", topic }],
+      });
+    }
     if (pathname === "/api/join" && init?.method === "POST") {
       return Response.json({ kind: "teacher", user: me, activityId: "act-1", classroomId: "cls-own" });
     }
@@ -165,4 +172,36 @@ test("the classroom invite page shows the teacher notice for a combined invitati
   expect(await screen.findByRole("heading", { name: "This is your own classroom" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Go to your classroom" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/cls-own"));
+});
+
+test("a join code with multiple active activities requires choosing which one to join", async () => {
+  const topicB = { ...topic, id: "topic-2", title: "Second topic", statement: "Another statement" };
+  let joinBody: unknown;
+  mount("/join/abcdef", (pathname, init) => {
+    if (pathname === "/api/me") return Response.json(me);
+    if (pathname === "/api/join/abcdef") {
+      return Response.json({
+        code: "abcdef",
+        classroomName: "Ethics",
+        activities: [
+          { activityId: "act-1", topic },
+          { activityId: "act-2", topic: topicB },
+        ],
+      });
+    }
+    if (pathname === "/api/join" && init?.method === "POST") {
+      joinBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+      return Response.json({ kind: "teacher", user: me, activityId: "act-2", classroomId: "cls-own" });
+    }
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+  const start = await screen.findByRole("button", { name: "Start the dialogue" });
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(start.hasAttribute("disabled")).toBe(true);
+  const picker = await screen.findByLabelText("Choose an activity to join");
+  fireEvent.change(picker, { target: { value: "act-2" } });
+  expect(await screen.findByRole("heading", { name: "Second topic" })).toBeTruthy();
+  expect(start.hasAttribute("disabled")).toBe(false);
+  fireEvent.click(start);
+  await waitFor(() => expect(joinBody).toMatchObject({ code: "abcdef", activityId: "act-2" }));
 });

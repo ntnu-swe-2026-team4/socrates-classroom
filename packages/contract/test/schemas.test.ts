@@ -609,7 +609,7 @@ describe("lifecycle applied across the wire types", () => {
     ).toBe(false);
   });
 
-  it("CalendarEventSchema.activity and ClassroomSummarySchema.current carry the lifecycle", () => {
+  it("CalendarEventSchema.activity carries the lifecycle and ClassroomSummarySchema lists active activities", () => {
     const event = CalendarEventSchema.safeParse({
       id: "cal_1",
       classroomId: "c_1",
@@ -623,7 +623,7 @@ describe("lifecycle applied across the wire types", () => {
       updatedAt: "2026-01-01T00:00:00.000Z",
     });
     expect(event.success).toBe(true);
-    const summary = ClassroomSummarySchema.safeParse({
+    const valid = {
       id: "c_1",
       name: "c",
       role: "teacher",
@@ -631,28 +631,33 @@ describe("lifecycle applied across the wire types", () => {
       memberCount: 1,
       code: null,
       url: null,
-      current: {
-        activityId: "a_1",
-        topicId: "t_1",
-        topicTitle: "t",
-        topicStatement: "s",
-        status: "active",
-        finishedAt: null,
-      },
       createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    const summary = ClassroomSummarySchema.safeParse({
+      ...valid,
+      currentActivities: [
+        {
+          activityId: "a_1",
+          topicId: "t_1",
+          topicTitle: "t",
+          topicStatement: "s",
+          mode: "live",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
     });
     expect(summary.success).toBe(true);
     expect(
       ClassroomSummarySchema.safeParse({
-        id: "c_1",
-        name: "c",
-        role: "teacher",
-        teacherName: "T",
-        memberCount: 1,
-        code: null,
-        url: null,
-        current: { activityId: "a_1", topicId: "t_1", topicTitle: "t", topicStatement: "s", finished: false },
-        createdAt: "2026-01-01T00:00:00.000Z",
+        ...valid,
+        current: {
+          activityId: "a_1",
+          topicId: "t_1",
+          topicTitle: "t",
+          topicStatement: "s",
+          status: "active",
+          finishedAt: null,
+        },
       }).success,
     ).toBe(false);
   });

@@ -1322,6 +1322,36 @@
         ],
         "type": "object"
       },
+      "ClassroomActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": ["live", "test"],
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string"
+          },
+          "topicStatement": {
+            "type": "string"
+          },
+          "topicTitle": {
+            "type": "string"
+          },
+          "translationStatus": {
+            "enum": ["pending", "ready", "failed"],
+            "type": "string"
+          }
+        },
+        "required": ["activityId", "topicId", "topicTitle", "topicStatement", "mode", "createdAt"],
+        "type": "object"
+      },
       "ClassroomCreated": {
         "additionalProperties": false,
         "properties": {
@@ -1477,78 +1507,11 @@
           "createdAt": {
             "type": "string"
           },
-          "current": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "activityId": {
-                        "type": "string"
-                      },
-                      "finishedAt": {
-                        "type": "null"
-                      },
-                      "status": {
-                        "const": "active",
-                        "type": "string"
-                      },
-                      "topicId": {
-                        "type": "string"
-                      },
-                      "topicStatement": {
-                        "type": "string"
-                      },
-                      "topicTitle": {
-                        "type": "string"
-                      },
-                      "translationStatus": {
-                        "enum": ["pending", "ready", "failed"],
-                        "type": "string"
-                      }
-                    },
-                    "required": ["activityId", "topicId", "topicTitle", "topicStatement", "status", "finishedAt"],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "activityId": {
-                        "type": "string"
-                      },
-                      "finishedAt": {
-                        "format": "date-time",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                        "type": "string"
-                      },
-                      "status": {
-                        "const": "finished",
-                        "type": "string"
-                      },
-                      "topicId": {
-                        "type": "string"
-                      },
-                      "topicStatement": {
-                        "type": "string"
-                      },
-                      "topicTitle": {
-                        "type": "string"
-                      },
-                      "translationStatus": {
-                        "enum": ["pending", "ready", "failed"],
-                        "type": "string"
-                      }
-                    },
-                    "required": ["activityId", "topicId", "topicTitle", "topicStatement", "status", "finishedAt"],
-                    "type": "object"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "currentActivities": {
+            "items": {
+              "$ref": "#/components/schemas/ClassroomActivity"
+            },
+            "type": "array"
           },
           "id": {
             "type": "string"
@@ -1570,7 +1533,17 @@
             "type": ["string", "null"]
           }
         },
-        "required": ["id", "name", "role", "teacherName", "memberCount", "code", "url", "current", "createdAt"],
+        "required": [
+          "id",
+          "name",
+          "role",
+          "teacherName",
+          "memberCount",
+          "code",
+          "url",
+          "currentActivities",
+          "createdAt"
+        ],
         "type": "object"
       },
       "ClientConfig": {
@@ -1954,20 +1927,36 @@
           }
         ]
       },
-      "JoinInfo": {
+      "JoinActivity": {
         "additionalProperties": false,
         "properties": {
-          "classroomName": {
-            "type": "string"
-          },
-          "code": {
+          "activityId": {
             "type": "string"
           },
           "topic": {
             "$ref": "#/components/schemas/Topic"
           }
         },
-        "required": ["code", "classroomName", "topic"],
+        "required": ["activityId", "topic"],
+        "type": "object"
+      },
+      "JoinInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/JoinActivity"
+            },
+            "type": "array"
+          },
+          "classroomName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "classroomName", "activities"],
         "type": "object"
       },
       "JoinResult": {
@@ -9377,6 +9366,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "activityId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "code": {
                     "maxLength": 32,
                     "minLength": 4,
@@ -11682,6 +11675,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "activityId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "code": {
                     "maxLength": 32,
                     "minLength": 4,

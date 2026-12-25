@@ -327,15 +327,19 @@ it("starts a scheduled discussion once and keeps its report on the same event", 
   });
 });
 
-it("preserves the current live discussion when another is scheduled to start", async () => {
+it("starts another scheduled activity while a live discussion is still running", async () => {
   const { classroomId, activityId } = await classroomWithActivity(owner, "Calendar with a live discussion", topicId);
   const event = await createEvent(classroomId, { title: "Next debate", startsAt: "2026-12-03T10:00:00Z", topicId });
   const path = `/classrooms/${classroomId}/activities`;
   const start = await request(path, owner, "POST", { topicId, calendarEventId: event.id });
-  expect(start.status).toBe(409);
+  expect(start.status).toBe(201);
+  const secondId = str(await start.json(), "activityId");
   const history = rows(field(await (await request(path, owner)).json(), "items"));
-  expect(history.map((activity) => field(activity, "id"))).toEqual([activityId]);
+  expect(history.map((activity) => field(activity, "id"))).toEqual([secondId, activityId]);
   const classrooms = rows(await (await request("/classrooms", owner)).json());
-  const currents = classrooms.map((room) => field(room, "current"));
-  expect(currents.find((entry) => entry !== null)).toMatchObject({ activityId });
+  const room = classrooms.find((entry) => field(entry, "id") === classroomId);
+  const current = field(room, "currentActivities");
+  expect(Array.isArray(current) ? current.map((entry) => field(entry, "activityId")) : []).toEqual(
+    expect.arrayContaining([activityId, secondId]),
+  );
 });
