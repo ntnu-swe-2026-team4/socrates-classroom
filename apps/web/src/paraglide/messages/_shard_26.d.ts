@@ -2,6 +2,111 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This month's spend" |
+*
+*/
+export const usage_month_title: __ParaglideOptionalMessage<Usage_Month_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one." |
+*
+*/
+export const usage_no_keys: __ParaglideOptionalMessage<Usage_No_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Add an API key" |
+*
+*/
+export const usage_no_keys_action: __ParaglideOptionalMessage<Usage_No_Keys_ActionInputs>;
+/**
+* | output |
+* | --- |
+* | "No quota set" |
+*
+*/
+export const usage_no_quota: __ParaglideOptionalMessage<Usage_No_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "quota {quota} tokens" |
+*
+*/
+export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform key" |
+*
+*/
+export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "LLM usage" |
+*
+*/
+export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{percent}% used" |
+*
+*/
+export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number of at least 1,000 tokens." |
+*
+*/
+export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly quota (tokens)" |
+*
+*/
+export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove quota" |
+*
+*/
+export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "{from} to {to}" |
+*
+*/
+export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
+/**
+* | output |
+* | --- |
+* | "Resets {date}" |
+*
+*/
+export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+/**
+* | output |
+* | --- |
 * | "Source pool" |
 *
 */
@@ -230,122 +335,22 @@ export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
 *
 */
 export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "This address is already used by another account, so the change could not be completed." |
-*
-*/
-export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify your email" |
-*
-*/
-export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Microphone permission denied — allow it in your browser settings." |
-*
-*/
-export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice input failed. Please try again." |
-*
-*/
-export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice input is not supported in this browser." |
-*
-*/
-export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
-/**
-* | output |
-* | --- |
-* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
-*
-*/
-declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
-export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
-/**
-* | output |
-* | --- |
-* | "Next scene" |
-*
-*/
-declare const $$4e0b$$4e00$$5e55$: __ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>;
-export { $$4e0b$$4e00$$5e55$ as "下一幕" };
-/**
-* | output |
-* | --- |
-* | "He never gives the answer outright." |
-*
-*/
-declare const _________: __ParaglideOptionalMessage<_________Inputs>;
-export { _________ as "他從不直接給答案。" };
-/**
-* | output |
-* | --- |
-* | "But he never answers directly; question after question, he leads you toward your own answer." |
-*
-*/
-declare const ______________________________: __ParaglideOptionalMessage<______________________________Inputs>;
-export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
-/**
-* | output |
-* | --- |
-* | "Awakening a dialogue" |
-*
-*/
-declare const $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$: __ParaglideOptionalMessage<Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs>;
-export { $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ as "喚醒一段對話" };
-/**
-* | output |
-* | --- |
-* | "Paused" |
-*
-*/
-declare const $$5df2$$66ab$$505c$: __ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>;
-export { $$5df2$$66ab$$505c$ as "已暫停" };
-/**
-* | output |
-* | --- |
-* | "Find your own answer" |
-*
-*/
-declare const _______: __ParaglideOptionalMessage<_______Inputs>;
-export { _______ as "找到自己的答案" };
-/**
-* | output |
-* | --- |
-* | "Illustration unavailable right now" |
-*
-*/
-declare const ________: __ParaglideOptionalMessage<________Inputs>;
-export { ________ as "插畫暫時無法顯示" };
-/**
-* | output |
-* | --- |
-* | "Loading illustration…" |
-*
-*/
-declare const $$63d2$$756b$$8f09$$5165$$4e2d$$2026$: __ParaglideOptionalMessage<Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs>;
-export { $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ as "插畫載入中…" };
-/**
-* | output |
-* | --- |
-* | "Story playback controls" |
-*
-*/
-declare const $$6545$$4e8b$$64ad$$653e$$63a7$$5236$: __ParaglideOptionalMessage<Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs>;
-export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Month_TitleInputs = {};
+export type Usage_No_KeysInputs = {};
+export type Usage_No_Keys_ActionInputs = {};
+export type Usage_No_QuotaInputs = {};
+export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
+export type Usage_Owner_PlatformInputs = {};
+export type Usage_Panel_TitleInputs = {};
+export type Usage_PercentInputs = { percent: NonNullable<unknown> };
+export type Usage_Quota_InvalidInputs = {};
+export type Usage_Quota_LabelInputs = {};
+export type Usage_Quota_RemoveInputs = {};
+export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
+export type Usage_ResetsInputs = { date: NonNullable<unknown> };
+export type Usage_RetryInputs = {};
+export type Usage_Source_AllInputs = {};
 export type Usage_Source_LabelInputs = {};
 export type Usage_Source_PlatformInputs = {};
 export type Usage_Source_TeacherInputs = {};
@@ -379,18 +384,3 @@ export type Verify_Gate_Wrong_EmailInputs = {};
 export type Verify_HintInputs = {};
 export type Verify_InvalidInputs = {};
 export type Verify_SubmitInputs = {};
-export type Verify_TakenInputs = {};
-export type Verify_TitleInputs = {};
-export type Voice_DeniedInputs = {};
-export type Voice_FailedInputs = {};
-export type Voice_UnsupportedInputs = {};
-export type __________________________________Inputs = {};
-export type Message$$4e0b$$4e00$$5e55$Inputs = {};
-export type _________Inputs = {};
-export type ______________________________Inputs = {};
-export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
-export type Message$$5df2$$66ab$$505c$Inputs = {};
-export type _______Inputs = {};
-export type ________Inputs = {};
-export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
-export type Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs = {};

@@ -2,6 +2,121 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This address is already used by another account, so the change could not be completed." |
+*
+*/
+export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email" |
+*
+*/
+export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Microphone permission denied — allow it in your browser settings." |
+*
+*/
+export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input failed. Please try again." |
+*
+*/
+export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input is not supported in this browser." |
+*
+*/
+export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
+/**
+* | output |
+* | --- |
+* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+*
+*/
+declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
+export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+/**
+* | output |
+* | --- |
+* | "Next scene" |
+*
+*/
+declare const $$4e0b$$4e00$$5e55$: __ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>;
+export { $$4e0b$$4e00$$5e55$ as "下一幕" };
+/**
+* | output |
+* | --- |
+* | "He never gives the answer outright." |
+*
+*/
+declare const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$: __ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>;
+export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+/**
+* | output |
+* | --- |
+* | "But he never answers directly; question after question, he leads you toward your own answer." |
+*
+*/
+declare const ______________________________: __ParaglideOptionalMessage<______________________________Inputs>;
+export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
+/**
+* | output |
+* | --- |
+* | "Awakening a dialogue" |
+*
+*/
+declare const $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$: __ParaglideOptionalMessage<Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs>;
+export { $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ as "喚醒一段對話" };
+/**
+* | output |
+* | --- |
+* | "Paused" |
+*
+*/
+declare const $$5df2$$66ab$$505c$: __ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>;
+export { $$5df2$$66ab$$505c$ as "已暫停" };
+/**
+* | output |
+* | --- |
+* | "Find your own answer" |
+*
+*/
+declare const _______: __ParaglideOptionalMessage<_______Inputs>;
+export { _______ as "找到自己的答案" };
+/**
+* | output |
+* | --- |
+* | "Illustration unavailable right now" |
+*
+*/
+declare const $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$: __ParaglideOptionalMessage<Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs>;
+export { $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$ as "插畫暫時無法顯示" };
+/**
+* | output |
+* | --- |
+* | "Loading illustration…" |
+*
+*/
+declare const $$63d2$$756b$$8f09$$5165$$4e2d$$2026$: __ParaglideOptionalMessage<Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs>;
+export { $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ as "插畫載入中…" };
+/**
+* | output |
+* | --- |
+* | "Story playback controls" |
+*
+*/
+declare const $$6545$$4e8b$$64ad$$653e$$63a7$$5236$: __ParaglideOptionalMessage<Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs>;
+export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
+/**
+* | output |
+* | --- |
 * | "Pause" |
 *
 */
@@ -21,8 +136,8 @@ export { $$66ab$$505c$$6545$$4e8b$ as "暫停故事" };
 * | "Everyone carries a question" |
 *
 */
-declare const ________: __ParaglideOptionalMessage<________Inputs>;
-export { ________ as "每個人都帶著問題" };
+declare const $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$: __ParaglideOptionalMessage<Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs>;
+export { $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$ as "每個人都帶著問題" };
 /**
 * | output |
 * | --- |
@@ -85,8 +200,8 @@ export { $$8df3$$904e$ as "跳過" };
 * | "Skip the story and go to sign-in" |
 *
 */
-declare const _________: __ParaglideOptionalMessage<_________Inputs>;
-export { _________ as "跳過故事，前往登入" };
+declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
+export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
 /**
 * | output |
 * | --- |
@@ -112,9 +227,24 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_TakenInputs = {};
+export type Verify_TitleInputs = {};
+export type Voice_DeniedInputs = {};
+export type Voice_FailedInputs = {};
+export type Voice_UnsupportedInputs = {};
+export type __________________________________Inputs = {};
+export type Message$$4e0b$$4e00$$5e55$Inputs = {};
+export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
+export type ______________________________Inputs = {};
+export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
+export type Message$$5df2$$66ab$$505c$Inputs = {};
+export type _______Inputs = {};
+export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
+export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
+export type Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs = {};
 export type Message$$66ab$$505c$Inputs = {};
 export type Message$$66ab$$505c$$6545$$4e8b$Inputs = {};
-export type ________Inputs = {};
+export type Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs = {};
 export type ___________________________________Inputs = {};
 export type ___N______4___Inputs = { n: NonNullable<unknown> };
 export type Message$$7e7c$$7e8c$$64ad$$653e$Inputs = {};
@@ -122,7 +252,7 @@ export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
 export type ______________Inputs = {};
 export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
 export type Message$$8df3$$904e$Inputs = {};
-export type _________Inputs = {};
+export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};
 export type Message$$8f09$$5165$$6545$$4e8b$Inputs = {};
 export type Message$$9032$$5165$$6559$$5ba4$Inputs = {};
 export type ____Label_____Inputs = { label: NonNullable<unknown> };

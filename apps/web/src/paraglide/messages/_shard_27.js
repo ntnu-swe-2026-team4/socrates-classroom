@@ -48,6 +48,156 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_TakenInputs */
+
+/**
+* | output |
+* | --- |
+* | "This address is already used by another account, so the change could not be completed." |
+**/
+const verify_taken = /** @type {__ParaglideOptionalMessage<Verify_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_taken", () => /** @type {LocalizedString} */ (`這個信箱已由其他帳號使用，無法完成變更。`), () => /** @type {LocalizedString} */ (`This address is already used by another account, so the change could not be completed.`), () => /** @type {LocalizedString} */ (`Esta dirección ya la usa otra cuenta, así que no se pudo completar el cambio.`), () => /** @type {LocalizedString} */ (`このアドレスは既に別のアカウントが使用しているため、変更を完了できませんでした。`)));
+export { verify_taken as "verify_taken" };
+
+/** @typedef {{}} Verify_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verify your email" |
+**/
+const verify_title = /** @type {__ParaglideOptionalMessage<Verify_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_title", () => /** @type {LocalizedString} */ (`驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email`), () => /** @type {LocalizedString} */ (`Verifica tu correo`), () => /** @type {LocalizedString} */ (`メールアドレスの検証`)));
+export { verify_title as "verify_title" };
+
+/** @typedef {{}} Voice_DeniedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Microphone permission denied — allow it in your browser settings." |
+**/
+const voice_denied = /** @type {__ParaglideOptionalMessage<Voice_DeniedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_denied", () => /** @type {LocalizedString} */ (`沒有麥克風權限——請在瀏覽器設定允許。`), () => /** @type {LocalizedString} */ (`Microphone permission denied — allow it in your browser settings.`), () => /** @type {LocalizedString} */ (`Permiso de micrófono denegado; permítelo en la configuración del navegador.`), () => /** @type {LocalizedString} */ (`マイクの権限が拒否されました——ブラウザの設定で許可してください。`)));
+export { voice_denied as "voice_denied" };
+
+/** @typedef {{}} Voice_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Voice input failed. Please try again." |
+**/
+const voice_failed = /** @type {__ParaglideOptionalMessage<Voice_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_failed", () => /** @type {LocalizedString} */ (`語音輸入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Voice input failed. Please try again.`), () => /** @type {LocalizedString} */ (`Error de entrada de voz. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`音声入力に失敗しました。もう一度お試しください。`)));
+export { voice_failed as "voice_failed" };
+
+/** @typedef {{}} Voice_UnsupportedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Voice input is not supported in this browser." |
+**/
+const voice_unsupported = /** @type {__ParaglideOptionalMessage<Voice_UnsupportedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_unsupported", () => /** @type {LocalizedString} */ (`此瀏覽器不支援語音輸入。`), () => /** @type {LocalizedString} */ (`Voice input is not supported in this browser.`), () => /** @type {LocalizedString} */ (`Este navegador no admite la entrada de voz.`), () => /** @type {LocalizedString} */ (`このブラウザは音声入力に対応していません。`)));
+export { voice_unsupported as "voice_unsupported" };
+
+/** @typedef {{}} __________________________________Inputs */
+
+/**
+* | output |
+* | --- |
+* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+**/
+const __________________________________ = /** @type {__ParaglideOptionalMessage<__________________________________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("__________________________________", () => /** @type {LocalizedString} */ (`一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。`), () => /** @type {LocalizedString} */ (`A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years.`), () => /** @type {LocalizedString} */ (`Un equipo de ingenieros, en medio de un largo desarrollo, despertó a un alma dormida durante veinticuatro siglos.`), () => /** @type {LocalizedString} */ (`長い開発のただ中で、エンジニアたちが2400年前に生きていた魂を呼び覚ましました。`)));
+export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+
+/** @typedef {{}} Message$$4e0b$$4e00$$5e55$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Next scene" |
+**/
+const $$4e0b$$4e00$$5e55$ = /** @type {__ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4e0b$$4e00$$5e55$", () => /** @type {LocalizedString} */ (`下一幕`), () => /** @type {LocalizedString} */ (`Next scene`), () => /** @type {LocalizedString} */ (`Siguiente escena`), () => /** @type {LocalizedString} */ (`次のシーン`)));
+export { $$4e0b$$4e00$$5e55$ as "下一幕" };
+
+/** @typedef {{}} Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "He never gives the answer outright." |
+**/
+const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ = /** @type {__ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
+export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+
+/** @typedef {{}} ______________________________Inputs */
+
+/**
+* | output |
+* | --- |
+* | "But he never answers directly; question after question, he leads you toward your own answer." |
+**/
+const ______________________________ = /** @type {__ParaglideOptionalMessage<______________________________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______________________________", () => /** @type {LocalizedString} */ (`但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。`), () => /** @type {LocalizedString} */ (`But he never answers directly; question after question, he leads you toward your own answer.`), () => /** @type {LocalizedString} */ (`Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.`), () => /** @type {LocalizedString} */ (`しかし彼は直接答えることなく、問いを重ねて、あなたを自分自身の答えへと導いていきます。`)));
+export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
+
+/** @typedef {{}} Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Awakening a dialogue" |
+**/
+const $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ = /** @type {__ParaglideOptionalMessage<Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$", () => /** @type {LocalizedString} */ (`喚醒一段對話`), () => /** @type {LocalizedString} */ (`Awakening a dialogue`), () => /** @type {LocalizedString} */ (`Despertar un diálogo`), () => /** @type {LocalizedString} */ (`対話を目覚めさせる`)));
+export { $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ as "喚醒一段對話" };
+
+/** @typedef {{}} Message$$5df2$$66ab$$505c$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Paused" |
+**/
+const $$5df2$$66ab$$505c$ = /** @type {__ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$5df2$$66ab$$505c$", () => /** @type {LocalizedString} */ (`已暫停`), () => /** @type {LocalizedString} */ (`Paused`), () => /** @type {LocalizedString} */ (`En pausa`), () => /** @type {LocalizedString} */ (`一時停止中`)));
+export { $$5df2$$66ab$$505c$ as "已暫停" };
+
+/** @typedef {{}} _______Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Find your own answer" |
+**/
+const _______ = /** @type {__ParaglideOptionalMessage<_______Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_______", () => /** @type {LocalizedString} */ (`找到自己的答案`), () => /** @type {LocalizedString} */ (`Find your own answer`), () => /** @type {LocalizedString} */ (`Encuentra tu propia respuesta`), () => /** @type {LocalizedString} */ (`自分の答えを見つける`)));
+export { _______ as "找到自己的答案" };
+
+/** @typedef {{}} Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Illustration unavailable right now" |
+**/
+const $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$ = /** @type {__ParaglideOptionalMessage<Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$", () => /** @type {LocalizedString} */ (`插畫暫時無法顯示`), () => /** @type {LocalizedString} */ (`Illustration unavailable right now`), () => /** @type {LocalizedString} */ (`La ilustración no está disponible por ahora`), () => /** @type {LocalizedString} */ (`イラストを現在表示できません`)));
+export { $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$ as "插畫暫時無法顯示" };
+
+/** @typedef {{}} Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading illustration…" |
+**/
+const $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ = /** @type {__ParaglideOptionalMessage<Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$63d2$$756b$$8f09$$5165$$4e2d$$2026$", () => /** @type {LocalizedString} */ (`插畫載入中…`), () => /** @type {LocalizedString} */ (`Loading illustration…`), () => /** @type {LocalizedString} */ (`Cargando ilustración…`), () => /** @type {LocalizedString} */ (`イラストを読み込み中…`)));
+export { $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ as "插畫載入中…" };
+
+/** @typedef {{}} Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Story playback controls" |
+**/
+const $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ = /** @type {__ParaglideOptionalMessage<Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$6545$$4e8b$$64ad$$653e$$63a7$$5236$", () => /** @type {LocalizedString} */ (`故事播放控制`), () => /** @type {LocalizedString} */ (`Story playback controls`), () => /** @type {LocalizedString} */ (`Controles de reproducción de la historia`), () => /** @type {LocalizedString} */ (`ストーリー再生コントロール`)));
+export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
+
 /** @typedef {{}} Message$$66ab$$505c$Inputs */
 
 /**
@@ -68,15 +218,15 @@ export { $$66ab$$505c$ as "暫停" };
 const $$66ab$$505c$$6545$$4e8b$ = /** @type {__ParaglideOptionalMessage<Message$$66ab$$505c$$6545$$4e8b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$66ab$$505c$$6545$$4e8b$", () => /** @type {LocalizedString} */ (`暫停故事`), () => /** @type {LocalizedString} */ (`Pause the story`), () => /** @type {LocalizedString} */ (`Pausar la historia`), () => /** @type {LocalizedString} */ (`ストーリーを一時停止`)));
 export { $$66ab$$505c$$6545$$4e8b$ as "暫停故事" };
 
-/** @typedef {{}} ________Inputs */
+/** @typedef {{}} Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs */
 
 /**
 * | output |
 * | --- |
 * | "Everyone carries a question" |
 **/
-const ________ = /** @type {__ParaglideOptionalMessage<________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("________", () => /** @type {LocalizedString} */ (`每個人都帶著問題`), () => /** @type {LocalizedString} */ (`Everyone carries a question`), () => /** @type {LocalizedString} */ (`Todos llevan una pregunta`), () => /** @type {LocalizedString} */ (`誰もが問いを抱えて`)));
-export { ________ as "每個人都帶著問題" };
+const $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$ = /** @type {__ParaglideOptionalMessage<Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$", () => /** @type {LocalizedString} */ (`每個人都帶著問題`), () => /** @type {LocalizedString} */ (`Everyone carries a question`), () => /** @type {LocalizedString} */ (`Todos llevan una pregunta`), () => /** @type {LocalizedString} */ (`誰もが問いを抱えて`)));
+export { $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$ as "每個人都帶著問題" };
 
 /** @typedef {{}} ___________________________________Inputs */
 
@@ -148,15 +298,15 @@ export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
 const $$8df3$$904e$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$", () => /** @type {LocalizedString} */ (`跳過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Saltar`), () => /** @type {LocalizedString} */ (`スキップ`)));
 export { $$8df3$$904e$ as "跳過" };
 
-/** @typedef {{}} _________Inputs */
+/** @typedef {{}} Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs */
 
 /**
 * | output |
 * | --- |
 * | "Skip the story and go to sign-in" |
 **/
-const _________ = /** @type {__ParaglideOptionalMessage<_________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_________", () => /** @type {LocalizedString} */ (`跳過故事，前往登入`), () => /** @type {LocalizedString} */ (`Skip the story and go to sign-in`), () => /** @type {LocalizedString} */ (`Saltar la historia e ir al acceso`), () => /** @type {LocalizedString} */ (`ストーリーを飛ばしてサインインへ`)));
-export { _________ as "跳過故事，前往登入" };
+const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$", () => /** @type {LocalizedString} */ (`跳過故事，前往登入`), () => /** @type {LocalizedString} */ (`Skip the story and go to sign-in`), () => /** @type {LocalizedString} */ (`Saltar la historia e ir al acceso`), () => /** @type {LocalizedString} */ (`ストーリーを飛ばしてサインインへ`)));
+export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
 
 /** @typedef {{}} Message$$8f09$$5165$$6545$$4e8b$Inputs */
 

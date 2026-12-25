@@ -338,6 +338,156 @@ export { thinking_s2_name as "thinking_s2_name" };
 const thinking_title = /** @type {__ParaglideOptionalMessage<Thinking_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_title", () => /** @type {LocalizedString} */ (`思辨表現`), () => /** @type {LocalizedString} */ (`Thinking in this dialogue`), () => /** @type {LocalizedString} */ (`Pensamiento en este diálogo`), () => /** @type {LocalizedString} */ (`この対話での思考`)));
 export { thinking_title as "thinking_title" };
 
+/** @typedef {{}} Topic_Edit_ActionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit topic" |
+**/
+const topic_edit_action = /** @type {__ParaglideOptionalMessage<Topic_Edit_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_action", () => /** @type {LocalizedString} */ (`編輯題目`), () => /** @type {LocalizedString} */ (`Edit topic`), () => /** @type {LocalizedString} */ (`Editar tema`), () => /** @type {LocalizedString} */ (`トピックを編集`)));
+export { topic_edit_action as "topic_edit_action" };
+
+/** @typedef {{}} Topic_Edit_Add_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+**/
+const topic_edit_add_prompt = /** @type {__ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_add_prompt", () => /** @type {LocalizedString} */ (`新增引導問題`), () => /** @type {LocalizedString} */ (`Add prompt`), () => /** @type {LocalizedString} */ (`Añadir pregunta`), () => /** @type {LocalizedString} */ (`問いを追加`)));
+export { topic_edit_add_prompt as "topic_edit_add_prompt" };
+
+/** @typedef {{}} Topic_Edit_Auto_LanguageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Detect automatically" |
+**/
+const topic_edit_auto_language = /** @type {__ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_auto_language", () => /** @type {LocalizedString} */ (`自動辨識`), () => /** @type {LocalizedString} */ (`Detect automatically`), () => /** @type {LocalizedString} */ (`Detectar automáticamente`), () => /** @type {LocalizedString} */ (`自動で判別`)));
+export { topic_edit_auto_language as "topic_edit_auto_language" };
+
+/** @typedef {{}} Topic_Edit_AxesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Value axes (optional)" |
+**/
+const topic_edit_axes = /** @type {__ParaglideOptionalMessage<Topic_Edit_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_axes", () => /** @type {LocalizedString} */ (`價值軸（選填）`), () => /** @type {LocalizedString} */ (`Value axes (optional)`), () => /** @type {LocalizedString} */ (`Ejes de valor (opcional)`), () => /** @type {LocalizedString} */ (`価値の軸（任意）`)));
+export { topic_edit_axes as "topic_edit_axes" };
+
+/** @typedef {{}} Topic_Edit_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not save the topic. Try again." |
+**/
+const topic_edit_failed = /** @type {__ParaglideOptionalMessage<Topic_Edit_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_failed", () => /** @type {LocalizedString} */ (`儲存失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Could not save the topic. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar el tema. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存に失敗しました。もう一度お試しください。`)));
+export { topic_edit_failed as "topic_edit_failed" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Topic_Edit_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit topic \"{title}\"" |
+**/
+const topic_edit_label = /** @type {__ParaglideMessage<Topic_Edit_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_label", i => /** @type {LocalizedString} */ (`編輯題目「${i?.title}」`), i => /** @type {LocalizedString} */ (`Edit topic "${i?.title}"`), i => /** @type {LocalizedString} */ (`Editar tema "${i?.title}"`), i => /** @type {LocalizedString} */ (`トピックを編集：${i?.title}`)));
+export { topic_edit_label as "topic_edit_label" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Topic_Edit_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Prompt {number}" |
+**/
+const topic_edit_prompt = /** @type {__ParaglideMessage<Topic_Edit_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_prompt", i => /** @type {LocalizedString} */ (`引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問い ${i?.number}`)));
+export { topic_edit_prompt as "topic_edit_prompt" };
+
+/** @typedef {{}} Topic_Edit_PromptsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Discussion prompts (optional)" |
+**/
+const topic_edit_prompts = /** @type {__ParaglideOptionalMessage<Topic_Edit_PromptsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_prompts", () => /** @type {LocalizedString} */ (`引導問題（選填）`), () => /** @type {LocalizedString} */ (`Discussion prompts (optional)`), () => /** @type {LocalizedString} */ (`Preguntas de debate (opcional)`), () => /** @type {LocalizedString} */ (`議論の問い（任意）`)));
+export { topic_edit_prompts as "topic_edit_prompts" };
+
+/** @typedef {{ number: NonNullable<unknown> }} Topic_Edit_Remove_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove prompt {number}" |
+**/
+const topic_edit_remove_prompt = /** @type {__ParaglideMessage<Topic_Edit_Remove_PromptInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_edit_remove_prompt", i => /** @type {LocalizedString} */ (`移除引導問題 ${i?.number}`), i => /** @type {LocalizedString} */ (`Remove prompt ${i?.number}`), i => /** @type {LocalizedString} */ (`Quitar pregunta ${i?.number}`), i => /** @type {LocalizedString} */ (`問い ${i?.number} を削除`)));
+export { topic_edit_remove_prompt as "topic_edit_remove_prompt" };
+
+/** @typedef {{}} Topic_Edit_Same_LanguageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Same as the topic language" |
+**/
+const topic_edit_same_language = /** @type {__ParaglideOptionalMessage<Topic_Edit_Same_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_same_language", () => /** @type {LocalizedString} */ (`與題目語言相同`), () => /** @type {LocalizedString} */ (`Same as the topic language`), () => /** @type {LocalizedString} */ (`Igual que el idioma del tema`), () => /** @type {LocalizedString} */ (`トピックと同じ言語`)));
+export { topic_edit_same_language as "topic_edit_same_language" };
+
+/** @typedef {{}} Topic_Edit_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save topic" |
+**/
+const topic_edit_save = /** @type {__ParaglideOptionalMessage<Topic_Edit_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_save", () => /** @type {LocalizedString} */ (`儲存題目`), () => /** @type {LocalizedString} */ (`Save topic`), () => /** @type {LocalizedString} */ (`Guardar tema`), () => /** @type {LocalizedString} */ (`トピックを保存`)));
+export { topic_edit_save as "topic_edit_save" };
+
+/** @typedef {{}} Topic_Edit_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic saved." |
+**/
+const topic_edit_saved = /** @type {__ParaglideOptionalMessage<Topic_Edit_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_saved", () => /** @type {LocalizedString} */ (`已儲存題目。`), () => /** @type {LocalizedString} */ (`Topic saved.`), () => /** @type {LocalizedString} */ (`Tema guardado.`), () => /** @type {LocalizedString} */ (`トピックを保存しました。`)));
+export { topic_edit_saved as "topic_edit_saved" };
+
+/** @typedef {{}} Topic_Edit_SummaryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Summary (optional)" |
+**/
+const topic_edit_summary = /** @type {__ParaglideOptionalMessage<Topic_Edit_SummaryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_summary", () => /** @type {LocalizedString} */ (`摘要（選填）`), () => /** @type {LocalizedString} */ (`Summary (optional)`), () => /** @type {LocalizedString} */ (`Resumen (opcional)`), () => /** @type {LocalizedString} */ (`概要（任意）`)));
+export { topic_edit_summary as "topic_edit_summary" };
+
+/** @typedef {{}} Topic_Edit_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit topic" |
+**/
+const topic_edit_title = /** @type {__ParaglideOptionalMessage<Topic_Edit_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_title", () => /** @type {LocalizedString} */ (`編輯題目`), () => /** @type {LocalizedString} */ (`Edit topic`), () => /** @type {LocalizedString} */ (`Editar tema`), () => /** @type {LocalizedString} */ (`トピックを編集`)));
+export { topic_edit_title as "topic_edit_title" };
+
+/** @typedef {{}} Topic_Edit_Title_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic title" |
+**/
+const topic_edit_title_label = /** @type {__ParaglideOptionalMessage<Topic_Edit_Title_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_title_label", () => /** @type {LocalizedString} */ (`題目標題`), () => /** @type {LocalizedString} */ (`Topic title`), () => /** @type {LocalizedString} */ (`Título del tema`), () => /** @type {LocalizedString} */ (`トピックのタイトル`)));
+export { topic_edit_title_label as "topic_edit_title_label" };
+
 /** @typedef {{}} Topic_Translation_FailedInputs */
 
 /**
@@ -377,153 +527,3 @@ export { topic_translation_pending as "topic_translation_pending" };
 **/
 const topic_translation_ready = /** @type {__ParaglideOptionalMessage<Topic_Translation_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_ready", () => /** @type {LocalizedString} */ (`譯文已就緒`), () => /** @type {LocalizedString} */ (`Translation ready`), () => /** @type {LocalizedString} */ (`Traducción lista`), () => /** @type {LocalizedString} */ (`翻訳の準備ができました`)));
 export { topic_translation_ready as "topic_translation_ready" };
-
-/** @typedef {{}} Topic_Translation_UnqueuedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Translation not queued. Showing the original text." |
-**/
-const topic_translation_unqueued = /** @type {__ParaglideOptionalMessage<Topic_Translation_UnqueuedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_unqueued", () => /** @type {LocalizedString} */ (`尚未排程翻譯，目前顯示原文。`), () => /** @type {LocalizedString} */ (`Translation not queued. Showing the original text.`), () => /** @type {LocalizedString} */ (`Traducción sin programar. Se muestra el texto original.`), () => /** @type {LocalizedString} */ (`翻訳がキューに入っていません。原文を表示しています。`)));
-export { topic_translation_unqueued as "topic_translation_unqueued" };
-
-/** @typedef {{}} Tour_Account_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open settings or sign out here. You can replay this tour any time from Settings." |
-**/
-const tour_account_body = /** @type {__ParaglideOptionalMessage<Tour_Account_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_account_body", () => /** @type {LocalizedString} */ (`點這裡可以進入設定或登出。想再看一次這份教學，到「設定」就找得到。`), () => /** @type {LocalizedString} */ (`Open settings or sign out here. You can replay this tour any time from Settings.`), () => /** @type {LocalizedString} */ (`Abre los ajustes o cierra sesión aquí. Puedes repetir este recorrido desde Ajustes.`), () => /** @type {LocalizedString} */ (`ここから設定を開いたりサインアウトできます。このツアーは設定からいつでも再生できます。`)));
-export { tour_account_body as "tour_account_body" };
-
-/** @typedef {{}} Tour_Account_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Account" |
-**/
-const tour_account_title = /** @type {__ParaglideOptionalMessage<Tour_Account_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_account_title", () => /** @type {LocalizedString} */ (`帳號`), () => /** @type {LocalizedString} */ (`Account`), () => /** @type {LocalizedString} */ (`Cuenta`), () => /** @type {LocalizedString} */ (`アカウント`)));
-export { tour_account_title as "tour_account_title" };
-
-/** @typedef {{}} Tour_BackInputs */
-
-/**
-* | output |
-* | --- |
-* | "Back" |
-**/
-const tour_back = /** @type {__ParaglideOptionalMessage<Tour_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_back", () => /** @type {LocalizedString} */ (`上一步`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Atrás`), () => /** @type {LocalizedString} */ (`戻る`)));
-export { tour_back as "tour_back" };
-
-/** @typedef {{}} Tour_Chat_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
-**/
-const tour_chat_body = /** @type {__ParaglideOptionalMessage<Tour_Chat_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_chat_body", () => /** @type {LocalizedString} */ (`和蘇格拉底一對一討論任何題目，他會用提問帶你把想法想清楚。`), () => /** @type {LocalizedString} */ (`Talk any question through one-on-one with Socrates. He asks questions that help you think it over.`), () => /** @type {LocalizedString} */ (`Conversa a solas con Sócrates sobre cualquier tema. Sus preguntas te ayudan a aclarar tus ideas.`), () => /** @type {LocalizedString} */ (`どんな問いでもソクラテスと一対一で話し合えます。考える手助けになる問いを彼が投げかけます。`)));
-export { tour_chat_body as "tour_chat_body" };
-
-/** @typedef {{}} Tour_Classrooms_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
-**/
-const tour_classrooms_body = /** @type {__ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_classrooms_body", () => /** @type {LocalizedString} */ (`點一下會展開兩個入口：「我選的課」是你加入的課程，「教室管理」是你自己開的課。`), () => /** @type {LocalizedString} */ (`Click to open two entries: My courses are the classes you joined, Manage is for the classes you run.`), () => /** @type {LocalizedString} */ (`Haz clic para abrir dos entradas: Mis cursos son las clases a las que te uniste y Gestionar es para las que impartes.`), () => /** @type {LocalizedString} */ (`クリックすると2つの入口が開きます。「受講中の授業」は参加した授業、「管理」はあなたが開いた授業です。`)));
-export { tour_classrooms_body as "tour_classrooms_body" };
-
-/** @typedef {{}} Tour_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "Done" |
-**/
-const tour_done = /** @type {__ParaglideOptionalMessage<Tour_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_done", () => /** @type {LocalizedString} */ (`完成`), () => /** @type {LocalizedString} */ (`Done`), () => /** @type {LocalizedString} */ (`Listo`), () => /** @type {LocalizedString} */ (`完了`)));
-export { tour_done as "tour_done" };
-
-/** @typedef {{}} Tour_Home_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
-**/
-const tour_home_body = /** @type {__ParaglideOptionalMessage<Tour_Home_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_home_body", () => /** @type {LocalizedString} */ (`登入後的起點，可以從這裡回到最近的對話和教室。`), () => /** @type {LocalizedString} */ (`Where you land after signing in. Jump back to your recent dialogues and classrooms from here.`), () => /** @type {LocalizedString} */ (`Aquí llegas al iniciar sesión. Desde aquí vuelves a tus diálogos y aulas recientes.`), () => /** @type {LocalizedString} */ (`サインイン後に着地する場所です。ここから最近の対話や教室に戻れます。`)));
-export { tour_home_body as "tour_home_body" };
-
-/** @typedef {{}} Tour_NextInputs */
-
-/**
-* | output |
-* | --- |
-* | "Next" |
-**/
-const tour_next = /** @type {__ParaglideOptionalMessage<Tour_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_next", () => /** @type {LocalizedString} */ (`下一步`), () => /** @type {LocalizedString} */ (`Next`), () => /** @type {LocalizedString} */ (`Siguiente`), () => /** @type {LocalizedString} */ (`次へ`)));
-export { tour_next as "tour_next" };
-
-/** @typedef {{}} Tour_Notifications_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Announcements from teachers and news such as a discussion starting show up here." |
-**/
-const tour_notifications_body = /** @type {__ParaglideOptionalMessage<Tour_Notifications_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_notifications_body", () => /** @type {LocalizedString} */ (`老師的公告、討論開始等消息會出現在這裡。`), () => /** @type {LocalizedString} */ (`Announcements from teachers and news such as a discussion starting show up here.`), () => /** @type {LocalizedString} */ (`Aquí aparecen los anuncios del profesorado y avisos como el inicio de un debate.`), () => /** @type {LocalizedString} */ (`教師からのお知らせや、議論の開始などの情報がここに表示されます。`)));
-export { tour_notifications_body as "tour_notifications_body" };
-
-/** @typedef {{}} Tour_Notifications_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Notifications" |
-**/
-const tour_notifications_title = /** @type {__ParaglideOptionalMessage<Tour_Notifications_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_notifications_title", () => /** @type {LocalizedString} */ (`通知`), () => /** @type {LocalizedString} */ (`Notifications`), () => /** @type {LocalizedString} */ (`Notificaciones`), () => /** @type {LocalizedString} */ (`通知`)));
-export { tour_notifications_title as "tour_notifications_title" };
-
-/** @typedef {{}} Tour_SkipInputs */
-
-/**
-* | output |
-* | --- |
-* | "Skip" |
-**/
-const tour_skip = /** @type {__ParaglideOptionalMessage<Tour_SkipInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_skip", () => /** @type {LocalizedString} */ (`略過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Omitir`), () => /** @type {LocalizedString} */ (`スキップ`)));
-export { tour_skip as "tour_skip" };
-
-/** @typedef {{}} Tour_Theme_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Switch between the light and dark look." |
-**/
-const tour_theme_body = /** @type {__ParaglideOptionalMessage<Tour_Theme_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_theme_body", () => /** @type {LocalizedString} */ (`切換淺色或深色畫面。`), () => /** @type {LocalizedString} */ (`Switch between the light and dark look.`), () => /** @type {LocalizedString} */ (`Cambia entre el aspecto claro y el oscuro.`), () => /** @type {LocalizedString} */ (`ライトとダークの見た目を切り替えます。`)));
-export { tour_theme_body as "tour_theme_body" };
-
-/** @typedef {{}} Tour_Theme_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Light and dark" |
-**/
-const tour_theme_title = /** @type {__ParaglideOptionalMessage<Tour_Theme_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_theme_title", () => /** @type {LocalizedString} */ (`深淺色切換`), () => /** @type {LocalizedString} */ (`Light and dark`), () => /** @type {LocalizedString} */ (`Claro y oscuro`), () => /** @type {LocalizedString} */ (`ライトとダーク`)));
-export { tour_theme_title as "tour_theme_title" };
-
-/** @typedef {{}} Usage_Alert_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
-**/
-const usage_alert_hint = /** @type {__ParaglideOptionalMessage<Usage_Alert_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_alert_hint", () => /** @type {LocalizedString} */ (`用量達到額度的 60%、80%、100% 時，會寄 Email 給你和管理員；每個門檻每月只通知一次。`), () => /** @type {LocalizedString} */ (`When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month.`), () => /** @type {LocalizedString} */ (`Cuando el uso llega al 60 %, 80 % y 100 % de la cuota, tú y los administradores recibís un correo. Cada nivel se envía una vez al mes.`), () => /** @type {LocalizedString} */ (`使用量がクォータの 60%・80%・100% に達すると、あなたと管理者にメールが届きます。各レベルは月に1回だけ送られます。`)));
-export { usage_alert_hint as "usage_alert_hint" };

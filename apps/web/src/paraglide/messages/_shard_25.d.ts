@@ -2,6 +2,111 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Translation not queued. Showing the original text." |
+*
+*/
+export const topic_translation_unqueued: __ParaglideOptionalMessage<Topic_Translation_UnqueuedInputs>;
+/**
+* | output |
+* | --- |
+* | "Open settings or sign out here. You can replay this tour any time from Settings." |
+*
+*/
+export const tour_account_body: __ParaglideOptionalMessage<Tour_Account_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Account" |
+*
+*/
+export const tour_account_title: __ParaglideOptionalMessage<Tour_Account_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+*/
+export const tour_back: __ParaglideOptionalMessage<Tour_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
+*
+*/
+export const tour_chat_body: __ParaglideOptionalMessage<Tour_Chat_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
+*
+*/
+export const tour_classrooms_body: __ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+*/
+export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
+*
+*/
+export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Next" |
+*
+*/
+export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements from teachers and news such as a discussion starting show up here." |
+*
+*/
+export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+*
+*/
+export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Skip" |
+*
+*/
+export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
+/**
+* | output |
+* | --- |
+* | "Switch between the light and dark look." |
+*
+*/
+export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Light and dark" |
+*
+*/
+export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
+*
+*/
+export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
 *
 */
@@ -230,112 +335,22 @@ export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
 *
 */
 export const usage_month_subtitle: __ParaglideOptionalMessage<Usage_Month_SubtitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This month's spend" |
-*
-*/
-export const usage_month_title: __ParaglideOptionalMessage<Usage_Month_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one." |
-*
-*/
-export const usage_no_keys: __ParaglideOptionalMessage<Usage_No_KeysInputs>;
-/**
-* | output |
-* | --- |
-* | "Add an API key" |
-*
-*/
-export const usage_no_keys_action: __ParaglideOptionalMessage<Usage_No_Keys_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "No quota set" |
-*
-*/
-export const usage_no_quota: __ParaglideOptionalMessage<Usage_No_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "quota {quota} tokens" |
-*
-*/
-export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform key" |
-*
-*/
-export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "LLM usage" |
-*
-*/
-export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{percent}% used" |
-*
-*/
-export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
-*
-*/
-export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Monthly quota (tokens)" |
-*
-*/
-export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove quota" |
-*
-*/
-export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
-/**
-* | output |
-* | --- |
-* | "{from} to {to}" |
-*
-*/
-export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
-/**
-* | output |
-* | --- |
-* | "Resets {date}" |
-*
-*/
-export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "All" |
-*
-*/
-export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Translation_UnqueuedInputs = {};
+export type Tour_Account_BodyInputs = {};
+export type Tour_Account_TitleInputs = {};
+export type Tour_BackInputs = {};
+export type Tour_Chat_BodyInputs = {};
+export type Tour_Classrooms_BodyInputs = {};
+export type Tour_DoneInputs = {};
+export type Tour_Home_BodyInputs = {};
+export type Tour_NextInputs = {};
+export type Tour_Notifications_BodyInputs = {};
+export type Tour_Notifications_TitleInputs = {};
+export type Tour_SkipInputs = {};
+export type Tour_Theme_BodyInputs = {};
+export type Tour_Theme_TitleInputs = {};
+export type Usage_Alert_HintInputs = {};
 export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
 export type Usage_Bucket_DayInputs = {};
 export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
@@ -369,18 +384,3 @@ export type Usage_MonthInputs = {};
 export type Usage_Month_EmptyInputs = {};
 export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
 export type Usage_Month_SubtitleInputs = {};
-export type Usage_Month_TitleInputs = {};
-export type Usage_No_KeysInputs = {};
-export type Usage_No_Keys_ActionInputs = {};
-export type Usage_No_QuotaInputs = {};
-export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
-export type Usage_Owner_PlatformInputs = {};
-export type Usage_Panel_TitleInputs = {};
-export type Usage_PercentInputs = { percent: NonNullable<unknown> };
-export type Usage_Quota_InvalidInputs = {};
-export type Usage_Quota_LabelInputs = {};
-export type Usage_Quota_RemoveInputs = {};
-export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
-export type Usage_ResetsInputs = { date: NonNullable<unknown> };
-export type Usage_RetryInputs = {};
-export type Usage_Source_AllInputs = {};

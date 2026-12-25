@@ -5062,6 +5062,21 @@
               }
             ]
           },
+          "sourcePrompts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sourceStatement": {
+            "type": "string"
+          },
+          "sourceSummary": {
+            "type": "string"
+          },
+          "sourceTitle": {
+            "type": "string"
+          },
           "statement": {
             "type": "string"
           },
@@ -7165,6 +7180,21 @@
                           }
                         ]
                       },
+                      "sourcePrompts": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "sourceStatement": {
+                        "type": "string"
+                      },
+                      "sourceSummary": {
+                        "type": "string"
+                      },
+                      "sourceTitle": {
+                        "type": "string"
+                      },
                       "statement": {
                         "type": "string"
                       },
@@ -7389,6 +7419,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "sourcePrompts": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceStatement": {
+                      "type": "string"
+                    },
+                    "sourceSummary": {
+                      "type": "string"
+                    },
+                    "sourceTitle": {
+                      "type": "string"
                     },
                     "statement": {
                       "type": "string"
@@ -7716,6 +7761,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "sourcePrompts": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceStatement": {
+                      "type": "string"
+                    },
+                    "sourceSummary": {
+                      "type": "string"
+                    },
+                    "sourceTitle": {
+                      "type": "string"
                     },
                     "statement": {
                       "type": "string"
@@ -14509,6 +14569,143 @@
           }
         ],
         "summary": "Start async AI topic draft generation",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/topics/{id}": {
+      "patch": {
+        "operationId": "topics.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "axes": {
+                    "default": [],
+                    "items": {
+                      "properties": {
+                        "left": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "right": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["name", "left", "right"],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "axesLang": {
+                    "anyOf": [
+                      {
+                        "enum": ["zh", "en", "es"],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "prompts": {
+                    "items": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "sourceLang": {
+                    "anyOf": [
+                      {
+                        "enum": ["zh", "en", "es"],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["title", "statement", "prompts"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topic"
+                }
+              }
+            },
+            "description": "Topic updated"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Edit a non-system topic",
         "tags": ["topic"],
         "x-socrates-auth": "user"
       }
