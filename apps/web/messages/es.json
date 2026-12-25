@@ -1085,7 +1085,7 @@
   "setup_axes_mode": "Quién define los ejes de valor",
   "setup_axes_mode_ai": "IA, a partir de los diálogos de la clase",
   "setup_axes_mode_teacher": "Los defino yo",
-  "setup_axes_needed": "Completa de 1 a 3 ejes de valores antes de iniciar la actividad.",
+  "setup_axes_needed": "Este tema aún no tiene ejes de valor. Añade de 1 a 3 ejes en el editor del tema.",
   "setup_axes_policy_changed": "La configuración de los ejes cambió. Revisa el modo actual antes de iniciar la actividad de nuevo.",
   "setup_axis_add": "Añadir un eje",
   "setup_axis_duplicate": "Los nombres de los ejes deben ser distintos.",

@@ -1085,7 +1085,7 @@
   "setup_axes_mode": "Who sets the value axes",
   "setup_axes_mode_ai": "AI, from the class's dialogues",
   "setup_axes_mode_teacher": "Set by me",
-  "setup_axes_needed": "Fill in 1–3 value axes before starting the activity.",
+  "setup_axes_needed": "This topic has no value axes yet. Add 1–3 axes in the topic editor first.",
   "setup_axes_policy_changed": "The value-axis setting changed. Review the current mode before starting again.",
   "setup_axis_add": "Add an axis",
   "setup_axis_duplicate": "Axis names must differ.",

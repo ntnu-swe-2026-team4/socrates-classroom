@@ -1085,7 +1085,7 @@
   "setup_axes_mode": "価値軸を誰が設定するか",
   "setup_axes_mode_ai": "AI がクラスの対話から生成",
   "setup_axes_mode_teacher": "自分で設定",
-  "setup_axes_needed": "アクティビティを開始する前に価値軸（1〜3 軸）を入力してください。",
+  "setup_axes_needed": "このトピックにはまだ価値軸がありません。先にトピック編集で 1〜3 軸を設定してください。",
   "setup_axes_policy_changed": "価値軸の設定が変更されました。再度開始する前に現在のモードを確認してください。",
   "setup_axis_add": "軸を追加",
   "setup_axis_duplicate": "軸の名前は重複できません。",

@@ -205,7 +205,7 @@ export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode
 /**
 * | output |
 * | --- |
-* | "Fill in 1–3 value axes before starting the activity." |
+* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
 *
 */
 export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;

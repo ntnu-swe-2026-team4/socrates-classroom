@@ -321,9 +321,9 @@ export { setup_axes_mode_teacher as "setup_axes_mode_teacher" };
 /**
 * | output |
 * | --- |
-* | "Fill in 1–3 value axes before starting the activity." |
+* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
 **/
-const setup_axes_needed = /** @type {__ParaglideOptionalMessage<Setup_Axes_NeededInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_needed", () => /** @type {LocalizedString} */ (`先填寫價值軸（1–3 條），才能開始活動。`), () => /** @type {LocalizedString} */ (`Fill in 1–3 value axes before starting the activity.`), () => /** @type {LocalizedString} */ (`Completa de 1 a 3 ejes de valores antes de iniciar la actividad.`), () => /** @type {LocalizedString} */ (`アクティビティを開始する前に価値軸（1〜3 軸）を入力してください。`)));
+const setup_axes_needed = /** @type {__ParaglideOptionalMessage<Setup_Axes_NeededInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_needed", () => /** @type {LocalizedString} */ (`這個題目還沒有價值軸，請先到題目編輯設定 1–3 條。`), () => /** @type {LocalizedString} */ (`This topic has no value axes yet. Add 1–3 axes in the topic editor first.`), () => /** @type {LocalizedString} */ (`Este tema aún no tiene ejes de valor. Añade de 1 a 3 ejes en el editor del tema.`), () => /** @type {LocalizedString} */ (`このトピックにはまだ価値軸がありません。先にトピック編集で 1〜3 軸を設定してください。`)));
 export { setup_axes_needed as "setup_axes_needed" };
 
 /** @typedef {{}} Setup_Axes_Policy_ChangedInputs */

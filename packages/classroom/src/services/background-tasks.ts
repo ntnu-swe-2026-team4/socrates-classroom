@@ -18,7 +18,7 @@ import { retryReport } from "../report-launch";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { topicGenInput } from "../prompts/inputs";
 import type { ClassroomPorts } from "../orpc/ports";
-import { activityAccess, classroomAccess, matchSystemTopicDraft, topicOf } from "./members";
+import { activityAccess, axesFromJson, classroomAccess, matchSystemTopicDraft } from "./members";
 
 interface TopicTaskRow {
   id: string;
@@ -342,7 +342,7 @@ export async function retryReportTask(
   const { activity, classroom } = await activityAccess(ports.db, activityId, { user, participant: null });
   if (classroom.teacher_id !== user.id) fail(403, "forbidden");
   if (!activity.finished_at) fail(409, "conflict");
-  const teacherAxes = activity.report_axes === "teacher" ? (await topicOf(ports.db, activity.topic_id)).axes : null;
+  const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;
   await retryReport(ports.llm, {
     activityId: activity.id,
     ...(teacherAxes ? { axes: { count: teacherAxes.length, teacher: teacherAxes } } : {}),
