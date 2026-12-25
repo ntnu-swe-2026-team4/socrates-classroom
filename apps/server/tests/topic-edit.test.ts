@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { inject } from "vitest";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, createClassroom, settleBackgroundWork, str } from "./helpers";
+import { call, callWith, classroomWithActivity, cookieOf, createClassroom, settleBackgroundWork, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -281,6 +281,53 @@ describe("PATCH /api/topics/{id}", () => {
       title: "來源題",
       axes: [{ name: "來源軸", left: "左", right: "右" }],
     });
+  });
+
+  it("finish snapshots the topic axes used when generating the report", async () => {
+    const room = await createClassroom(teacher, "軸快照報告班");
+    const oldAxis = { name: "舊軸", left: "舊左", right: "舊右" };
+    const newAxis = { name: "新軸", left: "新左", right: "新右" };
+    const topicRes = await call(
+      `/api/classrooms/${room.classroomId}/topics`,
+      jsonInit(teacher, {
+        title: "軸快照題",
+        statement: "先有舊軸",
+        prompts: [],
+        axes: [oldAxis],
+        sourceLang: "zh",
+        axesLang: "zh",
+      }),
+    );
+    expect(topicRes.status).toBe(201);
+    const topicId = str(await topicRes.json(), "id");
+    const started = await call(
+      `/api/classrooms/${room.classroomId}/activities`,
+      jsonInit(teacher, { topicId, reportAxes: "teacher" }),
+    );
+    expect(started.status).toBe(201);
+    const activityId = str(await started.json(), "activityId");
+    const edited = await call(
+      `/api/topics/${topicId}`,
+      jsonInit(
+        teacher,
+        { title: "軸快照題", statement: "先有舊軸", prompts: [], axes: [newAxis], sourceLang: "zh", axesLang: "zh" },
+        "PATCH",
+      ),
+    );
+    expect(edited.status).toBe(200);
+    let axes: unknown;
+    const fakeWorkflow = {
+      create: async (options: { params: { axes?: unknown } }) => {
+        axes = options.params.axes;
+      },
+    };
+    const finished = await callWith(
+      { REPORT_WORKFLOW: fakeWorkflow },
+      `/api/activities/${activityId}/finish`,
+      jsonInit(teacher, {}),
+    );
+    expect(finished.status).toBe(202);
+    expect(axes).toEqual({ count: 1, teacher: [oldAxis] });
   });
 
   it("keeps personal topic updates scoped to their owner", async () => {
