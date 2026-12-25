@@ -2,7 +2,7 @@ import { createClassroom, createTopic, finishActivity, startActivity } from "./u
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
-import { reload } from "./utils/navigate";
+import { goto, reload } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
 const TAB_LABELS = () => [
@@ -388,5 +388,58 @@ test("activity history skips the active current activity and lists it with a rep
   const reportLink = history.getByRole("link", { name: uiText("classroom_view_report") });
   await expect(reportLink).toBeVisible();
   await expect(reportLink).toHaveAttribute("href", `/report/${started.activityId}`);
+  await closeSession(teacher);
+});
+
+test("classroom home finishes an active activity through a danger confirmation dialog (#929)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("finish-home"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: `結束並查看報告題 ${uniqueName("f")}`,
+    statement: "進行中的活動以紅色按鈕結束。",
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`, {
+    localStorage: { theme: "light" },
+  });
+  const current = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
+  const finish = current.getByRole("button", { name: uiText("live_finish") });
+  await expect(finish).toBeVisible({ timeout: 15_000 });
+  await expect(finish).toHaveCSS("background-color", "rgb(163, 36, 31)");
+
+  await finish.click();
+  const dialog = teacher.page.getByRole("alertdialog");
+  await expect(dialog).toContainText(uiText("live_finish_title"));
+  await dialog.getByRole("button", { name: uiText("common_cancel") }).click();
+  await expect(dialog).toBeHidden();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+
+  await finish.click();
+  await teacher.page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText("live_finish") })
+    .click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+  await expect(
+    teacher.page
+      .getByText(uiText("report_generating"))
+      .or(teacher.page.getByRole("heading", { name: uiText("report_title") })),
+  ).toBeVisible();
+
+  await goto(teacher.page, `/classrooms/${classroom.classroomId}`);
+  const finishedCurrent = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_current"), exact: true }) });
+  const viewReport = finishedCurrent.getByRole("button", { name: uiText("classroom_view_report") });
+  await expect(viewReport).toBeVisible({ timeout: 15_000 });
+  await expect(viewReport).not.toHaveCSS("background-color", "rgb(163, 36, 31)");
+  await expect(finishedCurrent.getByRole("button", { name: uiText("live_finish") })).toHaveCount(0);
+  await viewReport.click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
   await closeSession(teacher);
 });

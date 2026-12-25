@@ -20,6 +20,7 @@ export const buttonStyles = cva(
     variants: {
       variant: {
         primary: "btn-primary bg-ink font-semibold text-paper hover:bg-ember hover:text-on-ember",
+        danger: "btn-danger bg-flag font-semibold text-paper hover:bg-ember hover:text-on-ember",
         outline:
           "btn-outline border border-line-strong bg-paper-deep text-ink-soft hover:border-ember-deep hover:text-ink",
         ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
@@ -64,7 +65,10 @@ export function Button({
   className,
   type,
   ...props
-}: React.ComponentProps<"button"> & { variant?: "primary" | "outline" | "ghost"; size?: "sm" | "md" | "lg" }) {
+}: React.ComponentProps<"button"> & {
+  variant?: "primary" | "danger" | "outline" | "ghost";
+  size?: "sm" | "md" | "lg";
+}) {
   return <button type={type ?? "button"} className={cn(buttonStyles({ variant, size }), className)} {...props} />;
 }
 

@@ -11,7 +11,7 @@ import {
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
-import { reload } from "./utils/navigate";
+import { goto, reload } from "./utils/navigate";
 import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/server";
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
@@ -345,6 +345,46 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
   await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
 
   await closeSessions([student]);
+});
+
+test("live panel finish action is danger styled and confirms before ending (#929)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("finish-live"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: `直播結束題 ${uniqueName("l")}`,
+    statement: "即時面板以紅色按鈕結束活動。",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`, {
+    localStorage: { theme: "light" },
+  });
+  const finish = teacher.page.getByRole("button", { name: uiText("live_finish") });
+  await expect(finish).toBeVisible({ timeout: 15_000 });
+  await expect(finish).toHaveCSS("background-color", "rgb(163, 36, 31)");
+
+  await finish.click();
+  const dialog = teacher.page.getByRole("alertdialog");
+  await expect(dialog).toContainText(uiText("live_finish_title"));
+  await dialog.getByRole("button", { name: uiText("common_cancel") }).click();
+  await expect(dialog).toBeHidden();
+  await expect(teacher.page).toHaveURL(new RegExp(`/t/live/${started.activityId}`));
+
+  await finish.click();
+  await teacher.page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText("live_finish") })
+    .click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+
+  await goto(teacher.page, `/t/live/${started.activityId}`);
+  const reportLink = teacher.page.getByRole("link", { name: uiText("live_view_report") });
+  await expect(reportLink).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByRole("button", { name: uiText("live_finish") })).toHaveCount(0);
+  await closeSessions([teacher]);
 });
 
 test("teacher can finish a live activity and read the async class report (#674, #638)", async ({
