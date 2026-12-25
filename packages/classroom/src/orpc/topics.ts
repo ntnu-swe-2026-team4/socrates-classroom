@@ -11,7 +11,6 @@ import {
   matchSystemTopicDraft,
   parsePrompts,
   serializeAxes,
-  type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
@@ -51,7 +50,7 @@ export function registerTopics(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, rest.classroomId, user);
     if (!isTeacher) fail(403, "forbidden");
-    const source = await copyableTopic<TopicRow>(ports.db, id, user.id);
+    const source = await copyableTopic(ports.db, id, user.id);
     const original = parsePrompts(source);
     const axes = rest.axes ?? original.axes;
     const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
