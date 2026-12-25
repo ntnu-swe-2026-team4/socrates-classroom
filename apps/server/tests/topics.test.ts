@@ -83,13 +83,18 @@ async function createTopic(classroom: string, cookie: string, title: string, sta
   return res;
 }
 
-async function currentOf(classroom: string, cookie: string): Promise<{ activityId: string } | null> {
+async function currentIdsOf(classroom: string, cookie: string): Promise<string[]> {
   const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: cookie } })).json());
   const room = rooms.find((entry) => str(entry, "id") === classroom);
-  if (room === undefined) return null;
-  const current: unknown = field(room, "current");
-  if (typeof current !== "object" || current === null) return null;
-  return { activityId: str(current, "activityId") };
+  if (room === undefined) return [];
+  const current: unknown = field(room, "currentActivities");
+  if (!Array.isArray(current)) return [];
+  return current.map((entry) => str(entry, "activityId"));
+}
+
+async function currentOf(classroom: string, cookie: string): Promise<{ activityId: string } | null> {
+  const [activityId] = await currentIdsOf(classroom, cookie);
+  return activityId === undefined ? null : { activityId };
 }
 
 beforeAll(async () => {
@@ -107,7 +112,7 @@ describe("classroom / topic decoupling (#135)", () => {
   it("a classroom can exist with no activity: empty topic set, no current, join code unusable", async () => {
     const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const room = rooms.find((entry) => str(entry, "id") === classroomId);
-    expect(room !== undefined && field(room, "current") === null).toBe(true);
+    expect(room !== undefined && field(room, "currentActivities")).toEqual([]);
     expect(await topicsOf(classroomId, teacher)).toEqual([]);
 
     const activity = await one<{ n: number }>(
@@ -170,17 +175,18 @@ describe("classroom / topic decoupling (#135)", () => {
     expect((await topicsOf(classroomId, student)).length).toBe(1);
   });
 
-  it("an activity starts from a classroom topic and becomes current; a test activity never does", async () => {
+  it("lists live and test activities for the teacher but only live activities for students", async () => {
     const topic = must((await topicsOf(classroomId, teacher))[0], "topic topic");
     const live = await startActivity(teacher, classroomId, topic.id);
-    expect((await currentOf(classroomId, teacher))?.activityId).toBe(live.activityId);
+    const test = await startActivity(teacher, classroomId, topic.id, "test");
+    expect(await currentIdsOf(classroomId, teacher)).toEqual([live.activityId, test.activityId]);
 
-    await startActivity(teacher, classroomId, topic.id, "test");
-    expect((await currentOf(classroomId, teacher))?.activityId).toBe(live.activityId);
+    const student = await login("student-a@socrates.tw");
+    expect(await currentIdsOf(classroomId, student)).toEqual([live.activityId]);
 
     const systemAcrossClasses = await startActivity(otherTeacher, otherClassroomId, systemTopic);
     expect((await currentOf(otherClassroomId, otherTeacher))?.activityId).toBe(systemAcrossClasses.activityId);
-    expect((await topicsOf(otherClassroomId, otherTeacher)).length).toBe(0);
+    expect(await topicsOf(otherClassroomId, otherTeacher)).toHaveLength(0);
   });
 
   it("copying a topic into another classroom makes an independent snapshot", async () => {
@@ -370,8 +376,8 @@ describe("topic lifecycle (#383)", () => {
     const roomWithLifecycle = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json()).find(
       (room) => str(room, "id") === lifecycleId,
     );
-    const current = roomWithLifecycle === undefined ? null : field(roomWithLifecycle, "current");
-    expect(current === null || current === undefined ? null : str(current, "topicTitle")).toBe("待刪題");
+    const current = roomWithLifecycle === undefined ? null : field(roomWithLifecycle, "currentActivities");
+    expect(Array.isArray(current) && current.length > 0 ? str(current[0], "topicTitle") : null).toBe("待刪題");
 
     const restarted = await call(`/api/classrooms/${lifecycleId}/activities`, jsonInit({ topicId: topic.id }, teacher));
     expect(restarted.status).toBe(404);
@@ -595,7 +601,7 @@ describe("topic translation (#630)", () => {
     const check = async (lang: string, title: string, statement: string, translationStatus: string) => {
       const summary = (await localizedTopics("/api/classrooms", lang)).find((entry) => str(entry, "id") === room);
       expect(summary).toMatchObject({
-        current: { activityId, topicTitle: title, topicStatement: statement, translationStatus },
+        currentActivities: [{ activityId, topicTitle: title, topicStatement: statement, translationStatus }],
       });
       const history = await call(`${path}/activities`, { headers: { Cookie: teacher, "Accept-Language": lang } });
       expect(await history.json()).toMatchObject({ items: [{ id: activityId, topicTitle: title, translationStatus }] });

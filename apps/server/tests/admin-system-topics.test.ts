@@ -137,18 +137,20 @@ it("localizes classroom cards for the current activity and falls back to its ori
 
   expect(await classroomSummary("es")).toMatchObject({
     name: "教室原名",
-    current: {
-      activityId,
-      topicTitle: "Bibliotecas de herramientas",
-      topicStatement: "Las bibliotecas deberían prestar herramientas",
-    },
+    currentActivities: [
+      {
+        activityId,
+        topicTitle: "Bibliotecas de herramientas",
+        topicStatement: "Las bibliotecas deberían prestar herramientas",
+      },
+    ],
   });
   expect(await classroomSummary("zh-TW")).toMatchObject({
-    current: { activityId, topicTitle: "A classroom card topic", topicStatement: original.statement },
+    currentActivities: [{ activityId, topicTitle: "A classroom card topic", topicStatement: original.statement }],
   });
   expect((await call(`${url}/${id}`, { method: "DELETE", headers: { Cookie: admin } })).status).toBe(204);
   expect(await classroomSummary("es")).toMatchObject({
-    current: { activityId, topicTitle: "Bibliotecas de herramientas" },
+    currentActivities: [{ activityId, topicTitle: "Bibliotecas de herramientas" }],
   });
 });
 

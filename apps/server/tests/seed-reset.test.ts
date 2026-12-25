@@ -186,20 +186,19 @@ test("re-seeding outside dev parks the admin fixture", async () => {
   await loginExpecting(200, null, "student-a@socrates.tw");
 });
 
-test("re-seeding keeps demo join codes stable and recreates the current activity pointer", async () => {
+test("re-seeding keeps demo join codes stable and recreates the active activity", async () => {
   await fresh();
-  await env.DB.prepare(
-    "UPDATE classrooms SET join_code = 'drifted', current_activity_id = NULL WHERE id = 'c_fx_philosophy'",
-  ).run();
+  await env.DB.prepare("UPDATE classrooms SET join_code = 'drifted' WHERE id = 'c_fx_philosophy'").run();
   await env.DB.prepare("DELETE FROM activities WHERE id = 'a_fx_philosophy'").run();
 
   await seedFixture(env.DB);
 
-  const classroom = await env.DB.prepare(
-    "SELECT join_code, current_activity_id FROM classrooms WHERE id = 'c_fx_philosophy'",
-  ).first<{
+  const classroom = await env.DB.prepare("SELECT join_code FROM classrooms WHERE id = 'c_fx_philosophy'").first<{
     join_code: string;
-    current_activity_id: string;
   }>();
-  expect(classroom).toEqual({ join_code: "demo-phil", current_activity_id: "a_fx_philosophy" });
+  expect(classroom).toEqual({ join_code: "demo-phil" });
+  const active = await env.DB.prepare(
+    "SELECT id, finished_at FROM activities WHERE classroom_id = 'c_fx_philosophy' AND id = 'a_fx_philosophy'",
+  ).first<{ id: string; finished_at: string | null }>();
+  expect(active).toEqual({ id: "a_fx_philosophy", finished_at: null });
 });

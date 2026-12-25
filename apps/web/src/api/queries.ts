@@ -67,7 +67,7 @@ export function classroomsOptions(lang: Lang) {
   return queryOptions({
     queryKey: [...classroomsScopeOptions.queryKey, lang],
     queryFn: () => client.classrooms.list({}, { context: { lang } }),
-    ...translationPolling((rooms: ClassroomSummary[]) => rooms.map((room) => room.current)),
+    ...translationPolling((rooms: ClassroomSummary[]) => rooms.flatMap((room) => room.currentActivities)),
   });
 }
 
@@ -211,7 +211,9 @@ export function joinOptions(code: string, lang: Lang) {
   return queryOptions({
     queryKey: ["join", code, lang],
     queryFn: () => client.join.info({ code }, { context: { lang } }),
-    ...topicPolling,
+    ...translationPolling((data: { activities: { topic: Topic }[] }) =>
+      data.activities.map((activity) => activity.topic),
+    ),
   });
 }
 

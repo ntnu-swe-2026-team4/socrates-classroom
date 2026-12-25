@@ -190,11 +190,24 @@ export async function demoActivityOf(ports: DemoPorts, teacherCookie: string): P
   if (!Array.isArray(summaries)) throw new DemoError("expected a classroom list");
   const classroom = summaries.find((row) => strOf(row, "name") === DEMO_CLASSROOM_NAME);
   if (classroom === undefined) throw new DemoError(`demo classroom not found: ${DEMO_CLASSROOM_NAME}`);
-  const current = fieldOf(classroom, "current");
-  if (typeof current !== "object" || current === null) {
-    throw new DemoError(`demo classroom has no current activity: ${DEMO_CLASSROOM_NAME}`);
+  const classroomId = strOf(classroom, "id");
+  const current = fieldOf(classroom, "currentActivities");
+  const active = Array.isArray(current)
+    ? current.find((entry) => typeof entry === "object" && entry !== null && strOf(entry, "mode") === "live")
+    : undefined;
+  if (typeof active === "object" && active !== null) {
+    return { classroomId, activityId: strOf(active, "activityId") };
   }
-  return { classroomId: strOf(classroom, "id"), activityId: strOf(current, "activityId") };
+  const history = await jsonOk(
+    await ports.http(`/api/classrooms/${classroomId}/activities`, { headers: { Cookie: teacherCookie } }),
+    "classroom activities",
+  );
+  const listed = arrayOf(history, "items");
+  const latest = listed.find((entry) => typeof entry === "object" && entry !== null && strOf(entry, "mode") === "live");
+  if (typeof latest !== "object" || latest === null) {
+    throw new DemoError(`demo classroom has no activity: ${DEMO_CLASSROOM_NAME}`);
+  }
+  return { classroomId, activityId: strOf(latest, "id") };
 }
 
 async function participantIdOf(ports: DemoPorts, activityId: string, cookie: string): Promise<string> {

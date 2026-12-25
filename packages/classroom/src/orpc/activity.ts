@@ -223,7 +223,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       "UPDATE activities SET finished_at = $at WHERE id = $id AND finished_at IS NULL",
       { id: activity.id, at: nowIso() },
     );
-    if (finished.meta.changes && activity.mode === "live") {
+    if (finished.meta.changes) {
       await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
     }
     const result = await startReport(ports.llm, {

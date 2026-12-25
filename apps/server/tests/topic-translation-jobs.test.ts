@@ -129,7 +129,7 @@ it("#791: a saved AI candidate changes from original text to both translations o
     expect(await (await call(path, { headers })).json()).toMatchObject([{ id, title, statement, translationStatus }]);
     const rooms = rows(await (await call("/api/classrooms", { headers })).json());
     expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
-      current: { activityId, topicTitle: title, topicStatement: statement, translationStatus },
+      currentActivities: [{ activityId, topicTitle: title, topicStatement: statement, translationStatus }],
     });
   };
   const english = { title: "Phones", statement: "Ban phones?", summary: null, prompts: ["Why?", "When?"] };
@@ -137,7 +137,7 @@ it("#791: a saved AI candidate changes from original text to both translations o
   const reader = translationReader(teacher, [english, spanish]);
   const rooms = rows(await reader.get("/api/classrooms", "en"));
   expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
-    current: { topicTitle: draft.title, topicStatement: draft.statement, translationStatus: "pending" },
+    currentActivities: [{ topicTitle: draft.title, topicStatement: draft.statement, translationStatus: "pending" }],
   });
   await reader.finish();
   await check("zh-TW", draft, "ready");

@@ -40,12 +40,12 @@ const responses: Record<string, unknown> = {
       memberCount: 3,
       code: "abcdef",
       url: "http://localhost/join/abcdef",
-      current: null,
+      currentActivities: [],
       createdAt: "2026-01-01T00:00:00.000Z",
     },
   ],
   "/api/me/preferences": {},
-  "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+  "/api/join/abcdef": { code: "abcdef", classroomName: "Class", activities: [{ activityId: "activity-1", topic }] },
   "/api/topics": [topic],
 };
 

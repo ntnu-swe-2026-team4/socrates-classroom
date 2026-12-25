@@ -26,7 +26,6 @@ export interface ClassroomRow {
   name: string;
   teacher_id: string;
   join_code: string;
-  current_activity_id: string | null;
 }
 
 export interface ActivityRow {
@@ -700,11 +699,14 @@ interface DefaultClassroomRow {
   activityId: string;
 }
 
-const DEFAULT_CLASSROOM_SQL = `SELECT c.id, c.current_activity_id AS activityId
+const DEFAULT_CLASSROOM_SQL = `SELECT c.id,
+    (SELECT a.id FROM activities a
+     WHERE a.classroom_id = c.id AND a.finished_at IS NULL AND a.mode = 'live'
+     ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS activityId
   FROM classrooms c
-  JOIN activities a ON a.id = c.current_activity_id
   LEFT JOIN members m ON m.classroom_id = c.id
-  WHERE c.is_default = 1 AND a.finished_at IS NULL
+  WHERE c.is_default = 1
+    AND EXISTS (SELECT 1 FROM activities a WHERE a.classroom_id = c.id AND a.finished_at IS NULL AND a.mode = 'live')
   GROUP BY c.id
   ORDER BY COUNT(m.user_id), c.created_at, c.id
   LIMIT 1`;
