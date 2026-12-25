@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Reset_New_PasswordInputs */
+
+/**
+* | output |
+* | --- |
+* | "New password" |
+**/
+const reset_new_password = /** @type {__ParaglideOptionalMessage<Reset_New_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_new_password", () => /** @type {LocalizedString} */ (`新密碼`), () => /** @type {LocalizedString} */ (`New password`), () => /** @type {LocalizedString} */ (`Nueva contraseña`), () => /** @type {LocalizedString} */ (`新しいパスワード`)));
+export { reset_new_password as "reset_new_password" };
+
 /** @typedef {{}} Reset_Request_AgainInputs */
 
 /**
@@ -517,13 +527,3 @@ export { room_load_more as "room_load_more" };
 **/
 const room_loading = /** @type {__ParaglideOptionalMessage<Room_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_loading", () => /** @type {LocalizedString} */ (`載入中`), () => /** @type {LocalizedString} */ (`Loading`), () => /** @type {LocalizedString} */ (`Cargando`), () => /** @type {LocalizedString} */ (`読み込み中`)));
 export { room_loading as "room_loading" };
-
-/** @typedef {{}} Room_Members_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No students have joined yet." |
-**/
-const room_members_empty = /** @type {__ParaglideOptionalMessage<Room_Members_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_empty", () => /** @type {LocalizedString} */ (`還沒有學生加入。`), () => /** @type {LocalizedString} */ (`No students have joined yet.`), () => /** @type {LocalizedString} */ (`Aún no se ha unido ningún estudiante.`), () => /** @type {LocalizedString} */ (`参加した学生はまだいません。`)));
-export { room_members_empty as "room_members_empty" };

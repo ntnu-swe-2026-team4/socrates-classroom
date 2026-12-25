@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Home" |
+*
+*/
+export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
+/**
+* | output |
+* | --- |
 * | "Learning" |
 *
 */
@@ -328,14 +335,8 @@ export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_Tit
 *
 */
 export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
-*
-*/
-export const privacy_minors_body: __ParaglideOptionalMessage<Privacy_Minors_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Nav_HomeInputs = {};
 export type Nav_LearningInputs = {};
 export type Nav_LiveInputs = {};
 export type Nav_Manage_SiteInputs = {};
@@ -383,4 +384,3 @@ export type Privacy_Delete_ClassroomInputs = {};
 export type Privacy_Delete_SsoInputs = {};
 export type Privacy_Delete_TitleInputs = {};
 export type Privacy_IntroInputs = {};
-export type Privacy_Minors_BodyInputs = {};

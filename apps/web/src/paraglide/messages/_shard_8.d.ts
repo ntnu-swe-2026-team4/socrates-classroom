@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "The discussion has ended; the dialogue is closed." |
+*
+*/
+export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
+/**
+* | output |
+* | --- |
 * | "Connecting…" |
 *
 */
@@ -328,14 +335,8 @@ export const guest_mode_classroom_hint: __ParaglideOptionalMessage<Guest_Mode_Cl
 *
 */
 export const guest_trial_banner: __ParaglideOptionalMessage<Guest_Trial_BannerInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not start a guest session. Please try again." |
-*
-*/
-export const guest_trial_error: __ParaglideOptionalMessage<Guest_Trial_ErrorInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_ConcludedInputs = {};
 export type Dlg_ConnectingInputs = {};
 export type Dlg_Diagram_AltInputs = {};
 export type Dlg_Err_FinishedInputs = {};
@@ -383,4 +384,3 @@ export type Guest_Mode_BadgeInputs = {};
 export type Guest_Mode_Classroom_BadgeInputs = {};
 export type Guest_Mode_Classroom_HintInputs = {};
 export type Guest_Trial_BannerInputs = {};
-export type Guest_Trial_ErrorInputs = {};

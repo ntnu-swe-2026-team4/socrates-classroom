@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Edit concurrency limit" |
+*
+*/
+export const settings_keys_edit_concurrency: __ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>;
+/**
+* | output |
+* | --- |
 * | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
 *
 */
@@ -328,14 +335,8 @@ export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_Gener
 *
 */
 export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher mode" |
-*
-*/
-export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Edit_ConcurrencyInputs = {};
 export type Settings_Keys_EmptyInputs = {};
 export type Settings_Keys_FindInputs = {};
 export type Settings_Keys_KeyInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Nav_AccountInputs = {};
 export type Settings_Nav_DialogueInputs = {};
 export type Settings_Nav_GeneralInputs = {};
 export type Settings_Nav_KeysInputs = {};
-export type Settings_Nav_TeacherInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Linked {date}" |
+*
+*/
+export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
+/**
+* | output |
+* | --- |
 * | "Loading sign-in methods…" |
 *
 */
@@ -328,14 +335,8 @@ export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInpu
 *
 */
 export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your own classroom" |
-*
-*/
-export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
 export type Identity_LoadingInputs = {};
 export type Identity_Not_LinkedInputs = {};
 export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Join_Option_Guest_HintInputs = {};
 export type Join_StartInputs = {};
 export type Join_Teacher_GotoInputs = {};
 export type Join_Teacher_HintInputs = {};
-export type Join_Teacher_TitleInputs = {};

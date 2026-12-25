@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Date" |
+*
+*/
+export const calendar_event_date: __ParaglideOptionalMessage<Calendar_Event_DateInputs>;
+/**
+* | output |
+* | --- |
 * | "End date and time (optional)" |
 *
 */
@@ -328,14 +335,8 @@ export const classroom_about: __ParaglideOptionalMessage<Classroom_AboutInputs>;
 *
 */
 export const classroom_activity_invite: __ParaglideOptionalMessage<Classroom_Activity_InviteInputs>;
-/**
-* | output |
-* | --- |
-* | "For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster." |
-*
-*/
-export const classroom_activity_invite_hint: __ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Calendar_Event_DateInputs = {};
 export type Calendar_Event_EndInputs = {};
 export type Calendar_Event_NoteInputs = {};
 export type Calendar_Event_TimeInputs = {};
@@ -383,4 +384,3 @@ export type Chat_Suggest_3Inputs = {};
 export type Chat_UntitledInputs = {};
 export type Classroom_AboutInputs = {};
 export type Classroom_Activity_InviteInputs = {};
-export type Classroom_Activity_Invite_HintInputs = {};

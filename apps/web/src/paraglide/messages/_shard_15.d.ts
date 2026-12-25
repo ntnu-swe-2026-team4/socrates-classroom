@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
+*
+*/
+export const privacy_minors_body: __ParaglideOptionalMessage<Privacy_Minors_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Use by minors" |
 *
 */
@@ -328,14 +335,8 @@ export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
 *
 */
 export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance distribution" |
-*
-*/
-export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Minors_BodyInputs = {};
 export type Privacy_Minors_TitleInputs = {};
 export type Privacy_Operator_BodyInputs = {};
 export type Privacy_Operator_ContactInputs = { email: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Register_Err_ValidationInputs = {};
 export type Register_NameInputs = {};
 export type Register_SubmitInputs = {};
 export type Register_TitleInputs = {};
-export type Report_AxesInputs = {};

@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_AxesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Stance distribution" |
+**/
+const report_axes = /** @type {__ParaglideOptionalMessage<Report_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_axes", () => /** @type {LocalizedString} */ (`立場分佈`), () => /** @type {LocalizedString} */ (`Stance distribution`), () => /** @type {LocalizedString} */ (`Distribución de posturas`), () => /** @type {LocalizedString} */ (`立場の分布`)));
+export { report_axes as "report_axes" };
+
 /** @typedef {{}} Report_ClaimInputs */
 
 /**
@@ -517,13 +527,3 @@ export { reset_done as "reset_done" };
 **/
 const reset_invalid = /** @type {__ParaglideOptionalMessage<Reset_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_invalid", () => /** @type {LocalizedString} */ (`這個重設連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This reset link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この再設定リンクは無効か、有効期限が切れています。`)));
 export { reset_invalid as "reset_invalid" };
-
-/** @typedef {{}} Reset_New_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "New password" |
-**/
-const reset_new_password = /** @type {__ParaglideOptionalMessage<Reset_New_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("reset_new_password", () => /** @type {LocalizedString} */ (`新密碼`), () => /** @type {LocalizedString} */ (`New password`), () => /** @type {LocalizedString} */ (`Nueva contraseña`), () => /** @type {LocalizedString} */ (`新しいパスワード`)));
-export { reset_new_password as "reset_new_password" };

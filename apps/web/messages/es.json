@@ -60,6 +60,7 @@
   "admin_providers_pool_empty": "Aún no hay admin keys.",
   "admin_providers_pool_title": "Admin keys del pool de plataforma",
   "admin_providers_quota": "Cuota {n}",
+  "admin_providers_quota_level": "Cuota {n}%",
   "admin_providers_quota_optional": "Cuota mensual USD (opcional)",
   "admin_providers_teacher_desc": "Las claves propias de cada cuenta: uso, nivel de cuota y suspensión administrada (el miembro suspendido sale de la cadena de ese docente; el docente sigue viendo la configuración).",
   "admin_providers_teacher_disable": "Suspender",

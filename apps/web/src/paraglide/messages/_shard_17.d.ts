@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "New password" |
+*
+*/
+export const reset_new_password: __ParaglideOptionalMessage<Reset_New_PasswordInputs>;
+/**
+* | output |
+* | --- |
 * | "Request a new link" |
 *
 */
@@ -328,14 +335,8 @@ export const room_load_more: __ParaglideOptionalMessage<Room_Load_MoreInputs>;
 *
 */
 export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "No students have joined yet." |
-*
-*/
-export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Reset_New_PasswordInputs = {};
 export type Reset_Request_AgainInputs = {};
 export type Reset_SubmitInputs = {};
 export type Reset_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Room_Leave_BodyInputs = {};
 export type Room_Leave_TitleInputs = {};
 export type Room_Load_MoreInputs = {};
 export type Room_LoadingInputs = {};
-export type Room_Members_EmptyInputs = {};

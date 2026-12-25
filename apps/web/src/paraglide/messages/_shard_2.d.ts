@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Add system topic" |
+*
+*/
+export const admin_topic_create: __ParaglideOptionalMessage<Admin_Topic_CreateInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete" |
 *
 */
@@ -328,14 +335,8 @@ export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Inv
 *
 */
 export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "This activity invite link is not valid." |
-*
-*/
-export const api_err_invite_invalid: __ParaglideOptionalMessage<Api_Err_Invite_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_Topic_CreateInputs = {};
 export type Admin_Topic_DeleteInputs = {};
 export type Admin_Topic_Delete_ConfirmInputs = {};
 export type Admin_Topic_Delete_DetailInputs = {};
@@ -383,4 +384,3 @@ export type Api_Err_Identity_TakenInputs = {};
 export type Api_Err_Internal_ErrorInputs = {};
 export type Api_Err_Invalid_CredentialsInputs = {};
 export type Api_Err_Invite_ExpiredInputs = {};
-export type Api_Err_Invite_InvalidInputs = {};

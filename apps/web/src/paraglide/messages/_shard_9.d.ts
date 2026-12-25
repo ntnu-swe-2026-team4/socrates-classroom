@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Could not start a guest session. Please try again." |
+*
+*/
+export const guest_trial_error: __ParaglideOptionalMessage<Guest_Trial_ErrorInputs>;
+/**
+* | output |
+* | --- |
 * | "Sign in to save" |
 *
 */
@@ -328,14 +335,8 @@ export const identity_err_reauth_required: __ParaglideOptionalMessage<Identity_E
 *
 */
 export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Linked {date}" |
-*
-*/
-export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Guest_Trial_ErrorInputs = {};
 export type Guest_Trial_LoginInputs = {};
 export type Guest_Trial_NewInputs = {};
 export type Guest_Trial_StatementInputs = {};
@@ -383,4 +384,3 @@ export type Identity_Err_Provider_Already_LinkedInputs = {};
 export type Identity_Err_Reauth_Identity_MismatchInputs = {};
 export type Identity_Err_Reauth_RequiredInputs = {};
 export type Identity_Last_Method_HintInputs = {};
-export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };

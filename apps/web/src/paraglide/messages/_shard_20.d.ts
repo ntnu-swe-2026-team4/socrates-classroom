@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Teacher mode" |
+*
+*/
+export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
+/**
+* | output |
+* | --- |
 * | "Profile" |
 *
 */
@@ -328,14 +335,8 @@ export const setup_class_label: __ParaglideOptionalMessage<Setup_Class_LabelInpu
 *
 */
 export const setup_class_placeholder: __ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Copied" |
-*
-*/
-export const setup_copied: __ParaglideOptionalMessage<Setup_CopiedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Nav_TeacherInputs = {};
 export type Settings_ProfileInputs = {};
 export type Settings_Profile_HintInputs = {};
 export type Settings_Profile_SavedInputs = {};
@@ -383,4 +384,3 @@ export type Setup_Axis_RemoveInputs = {};
 export type Setup_Axis_RightInputs = {};
 export type Setup_Class_LabelInputs = {};
 export type Setup_Class_PlaceholderInputs = {};
-export type Setup_CopiedInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Save" |
+*
+*/
+export const common_save: __ParaglideOptionalMessage<Common_SaveInputs>;
+/**
+* | output |
+* | --- |
 * | "Send" |
 *
 */
@@ -328,14 +335,8 @@ export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
 *
 */
 export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "The discussion has ended; the dialogue is closed." |
-*
-*/
-export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Common_SaveInputs = {};
 export type Common_SendInputs = {};
 export type Companion_ErrorInputs = {};
 export type Companion_HideInputs = {};
@@ -383,4 +384,3 @@ export type Dev_TitleInputs = {};
 export type Dev_UnavailableInputs = {};
 export type Dlg_ConcludeInputs = {};
 export type Dlg_Conclude_HintInputs = {};
-export type Dlg_ConcludedInputs = {};

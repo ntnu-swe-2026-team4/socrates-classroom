@@ -26,6 +26,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Classroom_You_TeachInputs */
+
+/**
+* | output |
+* | --- |
+* | "You teach this classroom" |
+**/
+const classroom_you_teach = /** @type {__ParaglideOptionalMessage<Classroom_You_TeachInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_you_teach", () => /** @type {LocalizedString} */ (`你是這個教室的老師`), () => /** @type {LocalizedString} */ (`You teach this classroom`), () => /** @type {LocalizedString} */ (`Eres el docente de esta aula`), () => /** @type {LocalizedString} */ (`あなたがこの教室の教師です`)));
+export { classroom_you_teach as "classroom_you_teach" };
+
 /** @typedef {{}} Classrooms_EmptyInputs */
 
 /**
@@ -503,13 +513,3 @@ export { common_loading as "common_loading" };
 **/
 const common_not_found = /** @type {__ParaglideOptionalMessage<Common_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_not_found", () => /** @type {LocalizedString} */ (`找不到這個頁面`), () => /** @type {LocalizedString} */ (`Page not found`), () => /** @type {LocalizedString} */ (`No se encontró la página`), () => /** @type {LocalizedString} */ (`ページが見つかりません`)));
 export { common_not_found as "common_not_found" };
-
-/** @typedef {{}} Common_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save" |
-**/
-const common_save = /** @type {__ParaglideOptionalMessage<Common_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_save", () => /** @type {LocalizedString} */ (`儲存`), () => /** @type {LocalizedString} */ (`Save`), () => /** @type {LocalizedString} */ (`Guardar`), () => /** @type {LocalizedString} */ (`保存`)));
-export { common_save as "common_save" };

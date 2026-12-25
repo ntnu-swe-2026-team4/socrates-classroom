@@ -86,6 +86,13 @@ export const admin_providers_quota: __ParaglideMessage<Admin_Providers_QuotaInpu
 /**
 * | output |
 * | --- |
+* | "Quota {n}%" |
+*
+*/
+export const admin_providers_quota_level: __ParaglideMessage<Admin_Providers_Quota_LevelInputs>;
+/**
+* | output |
+* | --- |
 * | "Monthly quota USD (optional)" |
 *
 */
@@ -328,13 +335,6 @@ export const admin_topic_auto_language: __ParaglideOptionalMessage<Admin_Topic_A
 *
 */
 export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Add system topic" |
-*
-*/
-export const admin_topic_create: __ParaglideOptionalMessage<Admin_Topic_CreateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
 export type Admin_Providers_Chain_TitleInputs = {};
@@ -348,6 +348,7 @@ export type Admin_Providers_Pool_DescInputs = {};
 export type Admin_Providers_Pool_EmptyInputs = {};
 export type Admin_Providers_Pool_TitleInputs = {};
 export type Admin_Providers_QuotaInputs = { n: NonNullable<unknown> };
+export type Admin_Providers_Quota_LevelInputs = { n: NonNullable<unknown> };
 export type Admin_Providers_Quota_OptionalInputs = {};
 export type Admin_Providers_Teacher_DescInputs = {};
 export type Admin_Providers_Teacher_DisableInputs = {};
@@ -383,4 +384,3 @@ export type Admin_TitleInputs = {};
 export type Admin_Topic_Add_PromptInputs = {};
 export type Admin_Topic_Auto_LanguageInputs = {};
 export type Admin_Topic_AxesInputs = {};
-export type Admin_Topic_CreateInputs = {};

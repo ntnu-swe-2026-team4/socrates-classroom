@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster." |
+*
+*/
+export const classroom_activity_invite_hint: __ParaglideOptionalMessage<Classroom_Activity_Invite_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "One-activity invite" |
 *
 */
@@ -328,14 +335,8 @@ export const classroom_topics: __ParaglideOptionalMessage<Classroom_TopicsInputs
 *
 */
 export const classroom_view_report: __ParaglideOptionalMessage<Classroom_View_ReportInputs>;
-/**
-* | output |
-* | --- |
-* | "You teach this classroom" |
-*
-*/
-export const classroom_you_teach: __ParaglideOptionalMessage<Classroom_You_TeachInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Activity_Invite_HintInputs = {};
 export type Classroom_Activity_Invite_TitleInputs = {};
 export type Classroom_Add_TopicInputs = {};
 export type Classroom_BackInputs = {};
@@ -383,4 +384,3 @@ export type Classroom_Teacher_IsInputs = { name: NonNullable<unknown> };
 export type Classroom_Teacher_LabelInputs = {};
 export type Classroom_TopicsInputs = {};
 export type Classroom_View_ReportInputs = {};
-export type Classroom_You_TeachInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Loading the student roster…" |
+*
+*/
+export const live_loading: __ParaglideOptionalMessage<Live_LoadingInputs>;
+/**
+* | output |
+* | --- |
 * | "New flags: {n}" |
 *
 */
@@ -328,14 +335,8 @@ export const live_tone_none: __ParaglideOptionalMessage<Live_Tone_NoneInputs>;
 *
 */
 export const live_unavailable: __ParaglideOptionalMessage<Live_UnavailableInputs>;
-/**
-* | output |
-* | --- |
-* | "Updated at {time}" |
-*
-*/
-export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_LoadingInputs = {};
 export type Live_New_FlagsInputs = { n: NonNullable<unknown> };
 export type Live_NextInputs = {};
 export type Live_No_MatchesInputs = {};
@@ -383,4 +384,3 @@ export type Live_Tone_EngagedInputs = {};
 export type Live_Tone_NeutralInputs = {};
 export type Live_Tone_NoneInputs = {};
 export type Live_UnavailableInputs = {};
-export type Live_UpdatedInputs = { time: NonNullable<unknown> };

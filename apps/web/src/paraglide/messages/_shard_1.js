@@ -168,6 +168,16 @@ export { admin_providers_pool_title as "admin_providers_pool_title" };
 const admin_providers_quota = /** @type {__ParaglideMessage<Admin_Providers_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.n}`), i => /** @type {LocalizedString} */ (`Quota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n}`), i => /** @type {LocalizedString} */ (`クォータ ${i?.n} USD`)));
 export { admin_providers_quota as "admin_providers_quota" };
 
+/** @typedef {{ n: NonNullable<unknown> }} Admin_Providers_Quota_LevelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Quota {n}%" |
+**/
+const admin_providers_quota_level = /** @type {__ParaglideMessage<Admin_Providers_Quota_LevelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_providers_quota_level", i => /** @type {LocalizedString} */ (`額度 ${i?.n}%`), i => /** @type {LocalizedString} */ (`Quota ${i?.n}%`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n}%`), i => /** @type {LocalizedString} */ (`クォータ使用率 ${i?.n}%`)));
+export { admin_providers_quota_level as "admin_providers_quota_level" };
+
 /** @typedef {{}} Admin_Providers_Quota_OptionalInputs */
 
 /**
@@ -517,13 +527,3 @@ export { admin_topic_auto_language as "admin_topic_auto_language" };
 **/
 const admin_topic_axes = /** @type {__ParaglideOptionalMessage<Admin_Topic_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_axes", () => /** @type {LocalizedString} */ (`價值軸（選填）`), () => /** @type {LocalizedString} */ (`Value axes (optional)`), () => /** @type {LocalizedString} */ (`Ejes de valor (opcional)`), () => /** @type {LocalizedString} */ (`価値軸（任意）`)));
 export { admin_topic_axes as "admin_topic_axes" };
-
-/** @typedef {{}} Admin_Topic_CreateInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add system topic" |
-**/
-const admin_topic_create = /** @type {__ParaglideOptionalMessage<Admin_Topic_CreateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_create", () => /** @type {LocalizedString} */ (`新增系統題`), () => /** @type {LocalizedString} */ (`Add system topic`), () => /** @type {LocalizedString} */ (`Añadir tema del sistema`), () => /** @type {LocalizedString} */ (`システム題材を追加`)));
-export { admin_topic_create as "admin_topic_create" };
