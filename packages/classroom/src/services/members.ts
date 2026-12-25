@@ -35,6 +35,7 @@ export interface ActivityRow {
   topic_id: string;
   mode: ActivityMode;
   report_axes: ReportAxes | null;
+  topic_axes: string;
   engagement_to_class: 0 | 1;
   engagement_to_student: 0 | 1;
   created_at: string;
@@ -128,7 +129,7 @@ async function activityFinished(db: Db, activityId: string): Promise<boolean> {
 }
 
 export function parsePrompts(row: TopicRow): Topic {
-  const axes = readAxes(row.axes);
+  const axes = axesFromJson(row.axes);
   return {
     id: row.id,
     classroomId: row.classroom_id,
@@ -143,7 +144,7 @@ export function parsePrompts(row: TopicRow): Topic {
   };
 }
 
-function readAxes(raw: string): Axis[] {
+export function axesFromJson(raw: string): Axis[] {
   return AxisSchema.array().catch([]).parse(JSON.parse(raw));
 }
 
@@ -211,7 +212,7 @@ function localizedTopic(row: LocalizedTopicRow, translations: TopicTranslationRe
     statement: row.localized_statement ?? original.statement,
     summary: hasText ? (row.localized_summary ?? undefined) : original.summary,
     prompts: row.localized_prompts === null ? original.prompts : readPrompts(row.localized_prompts),
-    axes: needsAxes && row.localized_axes !== null ? readAxes(row.localized_axes) : original.axes,
+    axes: needsAxes && row.localized_axes !== null ? axesFromJson(row.localized_axes) : original.axes,
     sourceTitle: original.title,
     sourceStatement: original.statement,
     ...(original.summary ? { sourceSummary: original.summary } : {}),

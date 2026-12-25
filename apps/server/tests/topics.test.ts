@@ -395,7 +395,7 @@ describe("topic lifecycle (#383)", () => {
     expect(await topicIdOf(recreated)).not.toBe(topic.id);
   });
 
-  it("concurrent activity starts with the same edited axes converge on one snapshot", async () => {
+  it("concurrent activity starts reuse the topic axes snapshot without copying the topic", async () => {
     const { classroomId: racyId } = await createClassroom(teacher, "併發開課班");
     const created = await call(
       `/api/classrooms/${racyId}/topics`,
@@ -404,7 +404,9 @@ describe("topic lifecycle (#383)", () => {
           title: "併發開課題",
           statement: "同時改軸",
           prompts: [],
+          axes: TEST_AXES,
           sourceLang: "zh",
+          axesLang: "zh",
         },
         teacher,
       ),
@@ -419,22 +421,20 @@ describe("topic lifecycle (#383)", () => {
 
     const responses = await Promise.all([start(), start()]);
     expect(responses.map((res) => res.status)).toEqual([201, 201]);
-    const snapshots = await all<{ id: string }>(
+    const activities = await all<{ topic_id: string; topic_axes: string }>(
       env.DB,
-      "SELECT id FROM topics WHERE classroom_id = $cid AND title = $title AND axes = $axes",
-      { cid: racyId, title: "併發開課題", axes: JSON.stringify(OVERRIDE_AXES) },
-    );
-    expect(snapshots).toHaveLength(1);
-    const activities = await all<{ topic_id: string }>(
-      env.DB,
-      "SELECT topic_id FROM activities WHERE classroom_id = $cid",
+      "SELECT topic_id, topic_axes FROM activities WHERE classroom_id = $cid",
       { cid: racyId },
     );
     expect(activities).toHaveLength(2);
-    expect(new Set(activities.map((row) => row.topic_id))).toEqual(new Set([snapshots[0]?.id]));
+    expect(new Set(activities.map((row) => row.topic_id))).toEqual(new Set([topic.id]));
+    expect(new Set(activities.map((row) => row.topic_axes))).toEqual(new Set([JSON.stringify(TEST_AXES)]));
+    expect(await all(env.DB, "SELECT id FROM topics WHERE classroom_id = $cid", { cid: racyId })).toEqual([
+      { id: topic.id },
+    ]);
     expect(
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
-        id: snapshots[0]?.id,
+        id: topic.id,
       }),
     ).toEqual([{ target: "en" }, { target: "es" }]);
   });

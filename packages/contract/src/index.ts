@@ -752,8 +752,6 @@ export const ActivityStartInputSchema = z.object({
   mode: ActivityModeSchema.default("live"),
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
-  topicAxes: TopicAxesInputSchema.optional(),
-  axesLang: LangSchema.optional(),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 

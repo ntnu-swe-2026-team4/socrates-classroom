@@ -9,12 +9,9 @@ import {
   classroomAccess,
   createOrGetTopic,
   deleteClassroomTopic,
-  findClassroomTopicByContent,
   listTopics,
   localizedTopicOf,
   parsePrompts,
-  serializeAxes,
-  topicCopyInsert,
   topicForActivity,
   type ActivityTopicRow,
   type TopicRow,
@@ -37,7 +34,7 @@ function newCode(): string {
   return code;
 }
 
-type ActivityCreationStep = `copy_topic_${number}` | "insert_activity" | "link_calendar_event" | "take_classroom_slot";
+type ActivityCreationStep = "insert_activity" | "link_calendar_event" | "take_classroom_slot";
 
 const classroomIdleSql = (current: string): string => `(${current}.id IS NULL OR ${current}.finished_at IS NOT NULL)`;
 
@@ -82,22 +79,20 @@ async function createActivity(
   topicId: string,
   mode: ActivityMode,
   reportAxes: ReportAxes,
+  topicAxes: string,
   condition: SqlEntry,
-  copy: SqlEntry[] = [],
   eventId?: string,
 ): Promise<string | null> {
   const id = newId("a_");
   const at = nowIso();
-  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = copy.map((entry, index) => ({
-    ...entry,
-    name: `copy_topic_${index}`,
-  }));
-  entries.push({
-    name: "insert_activity",
-    sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, created_at)
-      SELECT $id, $cid, $tid, $mode, $axes, $at WHERE ${condition.sql}`,
-    params: { ...condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, at },
-  });
+  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [
+    {
+      name: "insert_activity",
+      sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, created_at)
+        SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $at WHERE ${condition.sql}`,
+      params: { ...condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, topicAxes, at },
+    },
+  ];
   if (eventId) {
     entries.push({
       name: "link_calendar_event",
@@ -294,57 +289,18 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       ? { sql: `${source.sql} AND ${calendar.sql}`, params: { ...source.params, ...calendar.params } }
       : source;
     const reportAxes = await reportAxesFor(ports.db, rest.reportAxes);
-    if (rest.topicAxes && reportAxes !== "teacher") fail(422, "report_axes_not_allowed");
-
-    const originalAxes = reportAxes === "teacher" ? parsePrompts(topic).axes : [];
-    if (reportAxes === "teacher" && (rest.topicAxes ?? originalAxes).length === 0) fail(422, "topic_axes_required");
-
-    const snapshotAxes =
-      rest.topicAxes && serializeAxes(rest.topicAxes) !== serializeAxes(originalAxes) ? rest.topicAxes : undefined;
-    const snapshotKey = snapshotAxes
-      ? { title: topic.title, statement: topic.statement, axes: snapshotAxes }
-      : undefined;
-    let topicId = topic.id;
-    let copy: SqlEntry[] | undefined;
-    if (snapshotKey) {
-      const snapshot = await findClassroomTopicByContent(ports.db, classroom.id, snapshotKey);
-      topicId = snapshot?.id ?? newId("t_");
-      if (!snapshot) {
-        copy = topicCopyInsert(
-          topic,
-          { id: topicId, userId: user.id, classroomId: classroom.id, axes: snapshotAxes, axesLang: rest.axesLang },
-          condition,
-        );
-      }
-    }
-    let activityId: string | null;
-    try {
-      activityId = await createActivity(
-        ports.db,
-        classroom.id,
-        topicId,
-        rest.mode,
-        reportAxes,
-        condition,
-        copy,
-        eventId,
-      );
-    } catch (error) {
-      if (!copy || !snapshotKey) throw error;
-      const winner = await findClassroomTopicByContent(ports.db, classroom.id, snapshotKey);
-      if (!winner || winner.id === topicId) throw error;
-      topicId = winner.id;
-      activityId = await createActivity(
-        ports.db,
-        classroom.id,
-        topicId,
-        rest.mode,
-        reportAxes,
-        condition,
-        undefined,
-        eventId,
-      );
-    }
+    const originalAxes = parsePrompts(topic).axes;
+    if (reportAxes === "teacher" && originalAxes.length === 0) fail(422, "topic_axes_required");
+    const activityId = await createActivity(
+      ports.db,
+      classroom.id,
+      topic.id,
+      rest.mode,
+      reportAxes,
+      topic.axes,
+      condition,
+      eventId,
+    );
     if (!activityId) {
       if (eventId) {
         const current = await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId);

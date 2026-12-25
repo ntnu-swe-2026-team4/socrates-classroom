@@ -174,8 +174,10 @@ async function resetActivity(db: Db, spec: FixtureClassroom, classroomId: string
       params: { aid: spec.activityId },
     },
     {
-      sql: `INSERT INTO activities (id, classroom_id, topic_id, created_at) VALUES ($aid, $cid, $tid, $at)
-            ON CONFLICT(id) DO UPDATE SET classroom_id = $cid, topic_id = $tid, finished_at = NULL`,
+      sql: `INSERT INTO activities (id, classroom_id, topic_id, topic_axes, created_at)
+            VALUES ($aid, $cid, $tid, COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'), $at)
+            ON CONFLICT(id) DO UPDATE SET classroom_id = $cid, topic_id = $tid,
+              topic_axes = COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'), finished_at = NULL`,
       params: { aid: spec.activityId, cid: classroomId, tid: spec.topicId, at },
     },
     {

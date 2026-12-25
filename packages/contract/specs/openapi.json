@@ -9298,10 +9298,6 @@
             "application/json": {
               "schema": {
                 "properties": {
-                  "axesLang": {
-                    "enum": ["zh", "en", "es"],
-                    "type": "string"
-                  },
                   "calendarEventId": {
                     "minLength": 1,
                     "type": "string"
@@ -9314,31 +9310,6 @@
                   "reportAxes": {
                     "enum": ["teacher", "ai"],
                     "type": "string"
-                  },
-                  "topicAxes": {
-                    "items": {
-                      "properties": {
-                        "left": {
-                          "maxLength": 40,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "name": {
-                          "maxLength": 40,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "right": {
-                          "maxLength": 40,
-                          "minLength": 1,
-                          "type": "string"
-                        }
-                      },
-                      "required": ["name", "left", "right"],
-                      "type": "object"
-                    },
-                    "maxItems": 3,
-                    "type": "array"
                   },
                   "topicId": {
                     "minLength": 1,
