@@ -354,7 +354,7 @@ test("monthly spend statement appears on the keys page once a provider key exist
   adminApi,
 }) => {
   const email = `${uniqueName("monthly")}@socrates.tw`;
-  const password = "monthly-e2e-pass-1";
+  const password = "Pw7qx9Kz2Vt!mQe";
   const created = await adminApi.post("/api/admin/users", {
     data: { name: uniqueName("月報表"), email, password },
   });
