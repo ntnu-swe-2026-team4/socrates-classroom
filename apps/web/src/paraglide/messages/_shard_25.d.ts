@@ -2,6 +2,38 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "He never gives the answer outright." |
+*
+*/
+declare const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$: __ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>;
+export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+/**
+* | output |
+* | --- |
+* | "But he never answers directly; question after question, he leads you toward your own answer." |
+*
+*/
+declare const ______________________________: __ParaglideOptionalMessage<______________________________Inputs>;
+export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
+/**
+* | output |
+* | --- |
+* | "Awakening a dialogue" |
+*
+*/
+declare const $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$: __ParaglideOptionalMessage<Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs>;
+export { $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ as "喚醒一段對話" };
+/**
+* | output |
+* | --- |
+* | "Paused" |
+*
+*/
+declare const ___: __ParaglideOptionalMessage<___Inputs>;
+export { ___ as "已暫停" };
+/**
+* | output |
+* | --- |
 * | "Find your own answer" |
 *
 */
@@ -117,8 +149,8 @@ export { $$8df3$$904e$ as "跳過" };
 * | "Skip the story and go to sign-in" |
 *
 */
-declare const _________: __ParaglideOptionalMessage<_________Inputs>;
-export { _________ as "跳過故事，前往登入" };
+declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
+export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
 /**
 * | output |
 * | --- |
@@ -144,6 +176,10 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
+export type ______________________________Inputs = {};
+export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
+export type ___Inputs = {};
 export type _______Inputs = {};
 export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
 export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
@@ -158,7 +194,7 @@ export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
 export type ______________Inputs = {};
 export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
 export type Message$$8df3$$904e$Inputs = {};
-export type _________Inputs = {};
+export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};
 export type Message$$8f09$$5165$$6545$$4e8b$Inputs = {};
 export type Message$$9032$$5165$$6559$$5ba4$Inputs = {};
 export type ____Label_____Inputs = { label: NonNullable<unknown> };

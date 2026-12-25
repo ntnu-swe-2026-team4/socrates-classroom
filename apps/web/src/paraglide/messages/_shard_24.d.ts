@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{percent}% used" |
+*
+*/
+export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number of at least 1,000 tokens." |
+*
+*/
+export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly quota (tokens)" |
+*
+*/
+export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove quota" |
+*
+*/
+export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+/**
+* | output |
+* | --- |
 * | "{from} to {to}" |
 *
 */
@@ -307,41 +335,13 @@ export { __________________________________ as "一群工程師，在漫長的�
 * | "Next scene" |
 *
 */
-declare const $$4e0b$$4e00$$5e55$: __ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>;
-export { $$4e0b$$4e00$$5e55$ as "下一幕" };
-/**
-* | output |
-* | --- |
-* | "He never gives the answer outright." |
-*
-*/
-declare const _________: __ParaglideOptionalMessage<_________Inputs>;
-export { _________ as "他從不直接給答案。" };
-/**
-* | output |
-* | --- |
-* | "But he never answers directly; question after question, he leads you toward your own answer." |
-*
-*/
-declare const ______________________________: __ParaglideOptionalMessage<______________________________Inputs>;
-export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
-/**
-* | output |
-* | --- |
-* | "Awakening a dialogue" |
-*
-*/
-declare const ______: __ParaglideOptionalMessage<______Inputs>;
-export { ______ as "喚醒一段對話" };
-/**
-* | output |
-* | --- |
-* | "Paused" |
-*
-*/
-declare const $$5df2$$66ab$$505c$: __ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>;
-export { $$5df2$$66ab$$505c$ as "已暫停" };
+declare const ___: __ParaglideOptionalMessage<___Inputs>;
+export { ___ as "下一幕" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_PercentInputs = { percent: NonNullable<unknown> };
+export type Usage_Quota_InvalidInputs = {};
+export type Usage_Quota_LabelInputs = {};
+export type Usage_Quota_RemoveInputs = {};
 export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
 export type Usage_ResetsInputs = { date: NonNullable<unknown> };
 export type Usage_RetryInputs = {};
@@ -385,8 +385,4 @@ export type Voice_DeniedInputs = {};
 export type Voice_FailedInputs = {};
 export type Voice_UnsupportedInputs = {};
 export type __________________________________Inputs = {};
-export type Message$$4e0b$$4e00$$5e55$Inputs = {};
-export type _________Inputs = {};
-export type ______________________________Inputs = {};
-export type ______Inputs = {};
-export type Message$$5df2$$66ab$$505c$Inputs = {};
+export type ___Inputs = {};

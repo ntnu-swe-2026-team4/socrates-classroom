@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ percent: NonNullable<unknown> }} Usage_PercentInputs */
+
+/**
+* | output |
+* | --- |
+* | "{percent}% used" |
+**/
+const usage_percent = /** @type {__ParaglideMessage<Usage_PercentInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_percent", i => /** @type {LocalizedString} */ (`已使用 ${i?.percent}%`), i => /** @type {LocalizedString} */ (`${i?.percent}% used`), i => /** @type {LocalizedString} */ (`${i?.percent}% usado`), i => /** @type {LocalizedString} */ (`${i?.percent}% 使用`)));
+export { usage_percent as "usage_percent" };
+
+/** @typedef {{}} Usage_Quota_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a whole number of at least 1,000 tokens." |
+**/
+const usage_quota_invalid = /** @type {__ParaglideOptionalMessage<Usage_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_invalid", () => /** @type {LocalizedString} */ (`額度請填整數，至少 1,000 tokens。`), () => /** @type {LocalizedString} */ (`Enter a whole number of at least 1,000 tokens.`), () => /** @type {LocalizedString} */ (`Escribe un número entero de al menos 1.000 tokens.`), () => /** @type {LocalizedString} */ (`1,000 トークン以上の整数を入力してください。`)));
+export { usage_quota_invalid as "usage_quota_invalid" };
+
+/** @typedef {{}} Usage_Quota_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Monthly quota (tokens)" |
+**/
+const usage_quota_label = /** @type {__ParaglideOptionalMessage<Usage_Quota_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_label", () => /** @type {LocalizedString} */ (`每月額度（tokens）`), () => /** @type {LocalizedString} */ (`Monthly quota (tokens)`), () => /** @type {LocalizedString} */ (`Cuota mensual (tokens)`), () => /** @type {LocalizedString} */ (`月次クォータ（トークン）`)));
+export { usage_quota_label as "usage_quota_label" };
+
+/** @typedef {{}} Usage_Quota_RemoveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove quota" |
+**/
+const usage_quota_remove = /** @type {__ParaglideOptionalMessage<Usage_Quota_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_remove", () => /** @type {LocalizedString} */ (`移除額度`), () => /** @type {LocalizedString} */ (`Remove quota`), () => /** @type {LocalizedString} */ (`Quitar cuota`), () => /** @type {LocalizedString} */ (`クォータを削除`)));
+export { usage_quota_remove as "usage_quota_remove" };
+
 /** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Usage_RangeInputs */
 
 /**
@@ -478,52 +518,12 @@ export { voice_unsupported as "voice_unsupported" };
 const __________________________________ = /** @type {__ParaglideOptionalMessage<__________________________________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("__________________________________", () => /** @type {LocalizedString} */ (`一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。`), () => /** @type {LocalizedString} */ (`A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years.`), () => /** @type {LocalizedString} */ (`Un equipo de ingenieros, en medio de un largo desarrollo, despertó a un alma dormida durante veinticuatro siglos.`), () => /** @type {LocalizedString} */ (`長い開発のただ中で、エンジニアたちが2400年前に生きていた魂を呼び覚ましました。`)));
 export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
 
-/** @typedef {{}} Message$$4e0b$$4e00$$5e55$Inputs */
+/** @typedef {{}} ___Inputs */
 
 /**
 * | output |
 * | --- |
 * | "Next scene" |
 **/
-const $$4e0b$$4e00$$5e55$ = /** @type {__ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4e0b$$4e00$$5e55$", () => /** @type {LocalizedString} */ (`下一幕`), () => /** @type {LocalizedString} */ (`Next scene`), () => /** @type {LocalizedString} */ (`Siguiente escena`), () => /** @type {LocalizedString} */ (`次のシーン`)));
-export { $$4e0b$$4e00$$5e55$ as "下一幕" };
-
-/** @typedef {{}} _________Inputs */
-
-/**
-* | output |
-* | --- |
-* | "He never gives the answer outright." |
-**/
-const _________ = /** @type {__ParaglideOptionalMessage<_________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_________", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
-export { _________ as "他從不直接給答案。" };
-
-/** @typedef {{}} ______________________________Inputs */
-
-/**
-* | output |
-* | --- |
-* | "But he never answers directly; question after question, he leads you toward your own answer." |
-**/
-const ______________________________ = /** @type {__ParaglideOptionalMessage<______________________________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______________________________", () => /** @type {LocalizedString} */ (`但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。`), () => /** @type {LocalizedString} */ (`But he never answers directly; question after question, he leads you toward your own answer.`), () => /** @type {LocalizedString} */ (`Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.`), () => /** @type {LocalizedString} */ (`しかし彼は直接答えることなく、問いを重ねて、あなたを自分自身の答えへと導いていきます。`)));
-export { ______________________________ as "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。" };
-
-/** @typedef {{}} ______Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Awakening a dialogue" |
-**/
-const ______ = /** @type {__ParaglideOptionalMessage<______Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______", () => /** @type {LocalizedString} */ (`喚醒一段對話`), () => /** @type {LocalizedString} */ (`Awakening a dialogue`), () => /** @type {LocalizedString} */ (`Despertar un diálogo`), () => /** @type {LocalizedString} */ (`対話を目覚めさせる`)));
-export { ______ as "喚醒一段對話" };
-
-/** @typedef {{}} Message$$5df2$$66ab$$505c$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Paused" |
-**/
-const $$5df2$$66ab$$505c$ = /** @type {__ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$5df2$$66ab$$505c$", () => /** @type {LocalizedString} */ (`已暫停`), () => /** @type {LocalizedString} */ (`Paused`), () => /** @type {LocalizedString} */ (`En pausa`), () => /** @type {LocalizedString} */ (`一時停止中`)));
-export { $$5df2$$66ab$$505c$ as "已暫停" };
+const ___ = /** @type {__ParaglideOptionalMessage<___Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("___", () => /** @type {LocalizedString} */ (`下一幕`), () => /** @type {LocalizedString} */ (`Next scene`), () => /** @type {LocalizedString} */ (`Siguiente escena`), () => /** @type {LocalizedString} */ (`次のシーン`)));
+export { ___ as "下一幕" };

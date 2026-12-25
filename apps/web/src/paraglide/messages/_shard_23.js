@@ -428,6 +428,46 @@ export { usage_metric_tokens_total as "usage_metric_tokens_total" };
 const usage_month = /** @type {__ParaglideOptionalMessage<Usage_MonthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month", () => /** @type {LocalizedString} */ (`本月用量`), () => /** @type {LocalizedString} */ (`This month`), () => /** @type {LocalizedString} */ (`Este mes`), () => /** @type {LocalizedString} */ (`今月`)));
 export { usage_month as "usage_month" };
 
+/** @typedef {{}} Usage_Month_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No usage this month yet." |
+**/
+const usage_month_empty = /** @type {__ParaglideOptionalMessage<Usage_Month_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_empty", () => /** @type {LocalizedString} */ (`本月尚無用量。`), () => /** @type {LocalizedString} */ (`No usage this month yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso este mes.`), () => /** @type {LocalizedString} */ (`今月の使用量はまだありません。`)));
+export { usage_month_empty as "usage_month_empty" };
+
+/** @typedef {{ month: NonNullable<unknown> }} Usage_Month_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "{month} (UTC)" |
+**/
+const usage_month_label = /** @type {__ParaglideMessage<Usage_Month_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_month_label", i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month} (UTC)`), i => /** @type {LocalizedString} */ (`${i?.month}（UTC）`)));
+export { usage_month_label as "usage_month_label" };
+
+/** @typedef {{}} Usage_Month_SubtitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
+**/
+const usage_month_subtitle = /** @type {__ParaglideOptionalMessage<Usage_Month_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_subtitle", () => /** @type {LocalizedString} */ (`記在你帳上的本月 LLM 用量與花費，依 UTC 月曆累計。`), () => /** @type {LocalizedString} */ (`LLM usage and spend attributed to your account, accumulated on the UTC calendar month.`), () => /** @type {LocalizedString} */ (`Uso y gasto de LLM atribuidos a tu cuenta, acumulados en el mes calendario UTC.`), () => /** @type {LocalizedString} */ (`あなたのアカウントに紐づく今月の LLM 使用量と支出（UTC の暦月で累計）。`)));
+export { usage_month_subtitle as "usage_month_subtitle" };
+
+/** @typedef {{}} Usage_Month_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "This month's spend" |
+**/
+const usage_month_title = /** @type {__ParaglideOptionalMessage<Usage_Month_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_title", () => /** @type {LocalizedString} */ (`本月花費`), () => /** @type {LocalizedString} */ (`This month's spend`), () => /** @type {LocalizedString} */ (`Gasto de este mes`), () => /** @type {LocalizedString} */ (`今月の支出`)));
+export { usage_month_title as "usage_month_title" };
+
 /** @typedef {{}} Usage_No_KeysInputs */
 
 /**
@@ -487,43 +527,3 @@ export { usage_owner_platform as "usage_owner_platform" };
 **/
 const usage_panel_title = /** @type {__ParaglideOptionalMessage<Usage_Panel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_panel_title", () => /** @type {LocalizedString} */ (`LLM 用量`), () => /** @type {LocalizedString} */ (`LLM usage`), () => /** @type {LocalizedString} */ (`Uso de LLM`), () => /** @type {LocalizedString} */ (`LLM 使用量`)));
 export { usage_panel_title as "usage_panel_title" };
-
-/** @typedef {{ percent: NonNullable<unknown> }} Usage_PercentInputs */
-
-/**
-* | output |
-* | --- |
-* | "{percent}% used" |
-**/
-const usage_percent = /** @type {__ParaglideMessage<Usage_PercentInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_percent", i => /** @type {LocalizedString} */ (`已使用 ${i?.percent}%`), i => /** @type {LocalizedString} */ (`${i?.percent}% used`), i => /** @type {LocalizedString} */ (`${i?.percent}% usado`), i => /** @type {LocalizedString} */ (`${i?.percent}% 使用`)));
-export { usage_percent as "usage_percent" };
-
-/** @typedef {{}} Usage_Quota_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
-**/
-const usage_quota_invalid = /** @type {__ParaglideOptionalMessage<Usage_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_invalid", () => /** @type {LocalizedString} */ (`額度請填整數，至少 1,000 tokens。`), () => /** @type {LocalizedString} */ (`Enter a whole number of at least 1,000 tokens.`), () => /** @type {LocalizedString} */ (`Escribe un número entero de al menos 1.000 tokens.`), () => /** @type {LocalizedString} */ (`1,000 トークン以上の整数を入力してください。`)));
-export { usage_quota_invalid as "usage_quota_invalid" };
-
-/** @typedef {{}} Usage_Quota_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Monthly quota (tokens)" |
-**/
-const usage_quota_label = /** @type {__ParaglideOptionalMessage<Usage_Quota_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_label", () => /** @type {LocalizedString} */ (`每月額度（tokens）`), () => /** @type {LocalizedString} */ (`Monthly quota (tokens)`), () => /** @type {LocalizedString} */ (`Cuota mensual (tokens)`), () => /** @type {LocalizedString} */ (`月次クォータ（トークン）`)));
-export { usage_quota_label as "usage_quota_label" };
-
-/** @typedef {{}} Usage_Quota_RemoveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Remove quota" |
-**/
-const usage_quota_remove = /** @type {__ParaglideOptionalMessage<Usage_Quota_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_remove", () => /** @type {LocalizedString} */ (`移除額度`), () => /** @type {LocalizedString} */ (`Remove quota`), () => /** @type {LocalizedString} */ (`Quitar cuota`), () => /** @type {LocalizedString} */ (`クォータを削除`)));
-export { usage_quota_remove as "usage_quota_remove" };
