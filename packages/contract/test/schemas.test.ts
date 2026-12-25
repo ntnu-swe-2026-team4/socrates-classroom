@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ActivityInfoSchema,
+  BackgroundTaskSchema,
   ActivityLiveSchema,
   AdminKeyStatusSchema,
   ADMIN_USER_BULK_MAX,
@@ -968,5 +969,35 @@ describe("schemaApiErrorOf (#684)", () => {
         ),
       ]),
     ).toBeNull();
+  });
+});
+
+describe("BackgroundTaskSchema", () => {
+  it("discriminates report and topic generation tasks with shared status fields", () => {
+    const base = {
+      id: "task-1",
+      status: "running" as const,
+      progress: 50,
+      title: "T",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      error: null,
+    };
+    expect(
+      BackgroundTaskSchema.parse({ ...base, kind: "report_generation", classroomId: "c1", activityId: "a1" }),
+    ).toMatchObject({ kind: "report_generation", activityId: "a1" });
+    expect(
+      BackgroundTaskSchema.parse({
+        ...base,
+        kind: "topic_generation",
+        classroomId: null,
+        direction: "justice",
+        drafts: null,
+      }),
+    ).toMatchObject({ kind: "topic_generation", direction: "justice" });
+    expect(
+      BackgroundTaskSchema.safeParse({ ...base, kind: "other", classroomId: null, direction: "x", drafts: null })
+        .success,
+    ).toBe(false);
   });
 });

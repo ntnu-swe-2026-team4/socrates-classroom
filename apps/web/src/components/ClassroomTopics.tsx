@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import {
+  backgroundTasksOptions,
+  backgroundTasksScopeOptions,
   classroomActivitiesScopeOptions,
   classroomCalendarScopeOptions,
   classroomTopicsOptions,
@@ -11,11 +13,20 @@ import {
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { ActivityMode, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
+import type {
+  ActivityMode,
+  BackgroundTask,
+  BackgroundTaskErrorCode,
+  ClassroomSummary,
+  Lang,
+  ReportAxes,
+  Topic,
+} from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { AxesEditor, axesOf, axesValid, draftsOf, type AxisDraft } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
-import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
+import { apiLangOf, LANGS, type MessageKey, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
 
 export function useClassroomTopics(classroomId: string | null, previewLang?: Lang) {
@@ -118,6 +129,13 @@ export function SystemTopicList({
   );
 }
 
+const TOPIC_TASK_ERROR_KEYS = {
+  generation_failed: "bg_task_error_generation_failed",
+  generation_timeout: "bg_task_error_generation_timeout",
+  corrupted_report: "bg_task_error_corrupted_report",
+  llm_unavailable: "bg_task_error_llm_unavailable",
+} as const satisfies Record<BackgroundTaskErrorCode, MessageKey>;
+
 export function AddTopic({ classroomId }: { classroomId: string }) {
   const { t, locale } = useI18n();
   const language = apiLangOf(locale);
@@ -128,12 +146,37 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   const [direction, setDirection] = useState("");
   const [candidateId, setCandidateId] = useState<string | null>(null);
   const [customSourceLang, setCustomSourceLang] = useState<Lang>();
+  const backgroundTasks = useQuery(backgroundTasksOptions());
   const clearFeedback = () => {
     if (create.isSuccess) create.reset();
   };
   const sourceLang = customSourceLang ?? language;
-  const generated = useMutation({ mutationFn: () => client.topics.generate({ direction }) });
-  const candidate = generated.data?.find(({ id }) => id === candidateId);
+  const generated = useMutation({
+    mutationFn: () => client.topics.generate({ direction, classroomId }),
+    onSuccess: async (task) => {
+      setCandidateId(null);
+      queryClient.setQueryData<BackgroundTask[]>(backgroundTasksScopeOptions.queryKey, (current) => [
+        task,
+        ...(current ?? []).filter((entry) => !(entry.kind === "topic_generation" && entry.id === task.id)),
+      ]);
+      await queryClient.invalidateQueries({ queryKey: backgroundTasksScopeOptions.queryKey });
+    },
+  });
+  const retry = useMutation({
+    mutationFn: (task: BackgroundTask) => client.backgroundTasks.retry({ kind: task.kind, id: task.id }),
+    onSuccess: async () => {
+      setCandidateId(null);
+      await queryClient.invalidateQueries({ queryKey: backgroundTasksScopeOptions.queryKey });
+    },
+  });
+  const latestTask = backgroundTasks.data?.find(
+    (task): task is Extract<BackgroundTask, { kind: "topic_generation" }> =>
+      task.kind === "topic_generation" && task.classroomId === classroomId,
+  );
+  const shownTask = generated.isPending ? null : (latestTask ?? null);
+  const drafts = shownTask?.status === "ready" ? (shownTask.drafts ?? []) : [];
+  const candidate = drafts.find(({ id }) => id === candidateId);
+  const generating = generated.isPending || shownTask?.status === "pending" || shownTask?.status === "running";
   const create = useMutation({
     mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) =>
       client.classrooms.createTopic({
@@ -211,26 +254,46 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
             />
             <Button
               variant="outline"
-              disabled={!direction.trim() || generated.isPending || create.isPending}
+              disabled={!direction.trim() || generating || create.isPending}
               onClick={() => {
                 clearFeedback();
                 setCandidateId(null);
                 generated.mutate();
               }}
             >
-              {generated.isPending ? <Spinner /> : t("setup_topic_generate")}
+              {generating ? <Spinner /> : t("setup_topic_generate")}
             </Button>
           </div>
           {generated.isError && (
             <p role="alert" className="text-[13px] text-flag">
-              {t("common_error")}
+              {apiErrorMessage(t, generated.error)}
             </p>
           )}
-          {generated.data && (
+          {shownTask?.status === "failed" && (
+            <div className="flex flex-wrap items-center gap-2" role="alert">
+              <p className="text-[13px] text-flag">
+                {shownTask.error ? t(TOPIC_TASK_ERROR_KEYS[shownTask.error.code]) : t("common_error")}
+              </p>
+              <Button variant="outline" size="sm" disabled={retry.isPending} onClick={() => retry.mutate(shownTask)}>
+                {retry.isPending ? <Spinner /> : t("bg_task_retry")}
+              </Button>
+            </div>
+          )}
+          {retry.isError && (
+            <p role="alert" className="text-[13px] text-flag">
+              {apiErrorMessage(t, retry.error)}
+            </p>
+          )}
+          {shownTask?.status === "pending" || shownTask?.status === "running" ? (
+            <p role="status" className="text-[13px] text-ink-soft">
+              {t("bg_task_topic")} · {t("bg_task_status_running")}
+            </p>
+          ) : null}
+          {drafts.length > 0 && (
             <TopicPicker
-              topics={generated.data.map((draft) => ({ ...draft, classroomId: null }))}
+              topics={drafts.map((draft) => ({ ...draft, classroomId: null }))}
               picked={candidateId}
-              disabled={create.isPending || generated.isPending}
+              disabled={create.isPending}
               onPick={(id) => {
                 if (id === candidateId) return;
                 setCandidateId(id);

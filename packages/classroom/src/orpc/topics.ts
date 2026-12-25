@@ -1,42 +1,16 @@
-import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
-import { ApiError, TopicGenSchema, type Lang } from "@socrates/contract";
 import { fail, newId } from "@socrates/lib";
-import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
-import { topicGenInput } from "../prompts/inputs";
+import { createTopicGenerationTask, runTopicGenerationTask, topicTaskById } from "../services/background-tasks";
 import {
   classroomAccess,
   createOrGetTopic,
   listTopics,
   localizedTopicOf,
-  matchSystemTopicDraft,
   parsePrompts,
   serializeAxes,
   type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
-
-function mockTopics(direction: string) {
-  return {
-    topics: [1, 2, 3].map((n) => ({
-      title: `${direction}（提案 ${n}）`,
-      statement: `針對「${direction}」設計的蘇格拉底式討論提案 ${n}：先給定一個具體兩難情境，再邀請學生表態與辯護。`,
-      prompts: ["你的直覺判斷是什麼？為什麼？", "如果條件改變，你的判斷還成立嗎？"],
-    })),
-  };
-}
-
-function withGeneratedTopicIds(
-  topics: Array<{ title: string; statement: string; prompts: string[] }>,
-  sourceLang: Lang,
-) {
-  return topics.map((topic, index) => ({
-    id: `gen_${Date.now()}_${index}`,
-    ...topic,
-    axes: [],
-    sourceLang,
-  }));
-}
 
 export function registerTopics(implementer: ClassroomImplementer) {
   const list = implementer.topics.list.handler(async ({ context }) => {
@@ -95,31 +69,14 @@ export function registerTopics(implementer: ClassroomImplementer) {
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const matched = await matchSystemTopicDraft(translationContextOf(context), user.id, input.direction);
-    if (matched) return [matched];
-    if (ports.llm.LLM_PROVIDER === "mock") {
-      context.resHeaders.set("X-Socrates-Fallback", "mock");
-      return withGeneratedTopicIds(mockTopics(input.direction).topics, "zh");
+    const task = await createTopicGenerationTask(ports, user, input, context.lang);
+    const work = runTopicGenerationTask(ports.llm, task.id);
+    if (context.waitUntil) {
+      context.waitUntil(work);
+      return task;
     }
-    if (!ports.llm.AI) fail(502, "llm_unavailable");
-    try {
-      const lang = context.lang;
-      const { harness, endpoint } = await openClassroomHarness(ports.llm, "topic-gen");
-      const result = await runProfile(
-        harness,
-        endpoint,
-        CLASSROOM_PROFILES["topic-gen"],
-        topicGenInput(input.direction, lang),
-        user.id,
-      );
-      const gen = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
-      if (!gen.success) throw new Error("schema_mismatch");
-      return withGeneratedTopicIds(gen.data.topics, lang);
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      console.error("[topics/generate] failed", error instanceof Error ? error.name : typeof error);
-      fail(502, "llm_unavailable");
-    }
+    await work;
+    return (await topicTaskById(ports.db, user.id, task.id)) ?? task;
   });
 
   return { list, copy, create, generate };
