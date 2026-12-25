@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import {
   activityLiveOptions,
   activitySlotsOptions,
+  backgroundTasksScopeOptions,
   classroomsOptions,
   liveActivityUnavailable,
   reportOptions,
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/t/live/$id")({
 function LivePage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = Route.useParams();
   const activity = useQuery(teacherActivityOptions(id, apiLangOf(locale)));
   const board = useQuery({ ...activityLiveOptions(id), enabled: activity.data?.mode === "live" });
@@ -62,6 +64,7 @@ function LivePage() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => client.activity.finish({ id }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: backgroundTasksScopeOptions.queryKey }),
   });
 
   async function finishAndReport() {

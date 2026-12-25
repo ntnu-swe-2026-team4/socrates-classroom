@@ -1133,6 +1133,16 @@
           }
         ]
       },
+      "BackgroundTask": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ReportBackgroundTask"
+          },
+          {
+            "$ref": "#/components/schemas/TopicGenerationBackgroundTask"
+          }
+        ]
+      },
       "BindEmailResult": {
         "additionalProperties": false,
         "properties": {
@@ -2332,6 +2342,77 @@
           }
         },
         "required": ["expiresAt"],
+        "type": "object"
+      },
+      "ReportBackgroundTask": {
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": ["generation_failed", "generation_timeout", "corrupted_report", "llm_unavailable"],
+                    "type": "string"
+                  }
+                },
+                "required": ["code"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "report_generation",
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": ["pending", "running", "ready", "failed"],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "title",
+          "createdAt",
+          "updatedAt",
+          "error",
+          "kind",
+          "classroomId",
+          "activityId"
+        ],
         "type": "object"
       },
       "ReportRetryResult": {
@@ -4814,6 +4895,91 @@
           }
         },
         "required": ["id", "title", "statement", "prompts", "axes"],
+        "type": "object"
+      },
+      "TopicGenerationBackgroundTask": {
+        "additionalProperties": false,
+        "properties": {
+          "classroomId": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "drafts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TopicDraft"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": ["generation_failed", "generation_timeout", "corrupted_report", "llm_unavailable"],
+                    "type": "string"
+                  }
+                },
+                "required": ["code"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "topic_generation",
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": ["pending", "running", "ready", "failed"],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "title",
+          "createdAt",
+          "updatedAt",
+          "error",
+          "kind",
+          "classroomId",
+          "direction",
+          "drafts"
+        ],
         "type": "object"
       },
       "TopicTranslationBackfillResult": {
@@ -8922,6 +9088,100 @@
         ],
         "summary": "Serve an avatar image version",
         "tags": ["profile"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/background-tasks": {
+      "get": {
+        "operationId": "backgroundTasks.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BackgroundTask"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Current background tasks"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "List report and AI generation background tasks",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/background-tasks/retry": {
+      "post": {
+        "operationId": "backgroundTasks.retry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "id": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": ["report_generation", "topic_generation"],
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundTask"
+                }
+              }
+            },
+            "description": "Retried task"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Retry a failed background task",
+        "tags": ["topic"],
         "x-socrates-auth": "user"
       }
     },
@@ -13431,6 +13691,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "classroomId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "direction": {
                     "maxLength": 200,
                     "minLength": 1,
@@ -13445,18 +13709,15 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TopicDraft"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/TopicGenerationBackgroundTask"
                 }
               }
             },
-            "description": "OK"
+            "description": "Generation task accepted"
           },
           "default": {
             "content": {
@@ -13474,7 +13735,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Generate debate topic drafts with the LLM",
+        "summary": "Start async AI topic draft generation",
         "tags": ["topic"],
         "x-socrates-auth": "user"
       }

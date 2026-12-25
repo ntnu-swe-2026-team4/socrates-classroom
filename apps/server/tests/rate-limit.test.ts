@@ -380,7 +380,7 @@ describe("per-identifier lockout (#393)", () => {
         headers: { "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip },
         body: JSON.stringify({ direction: "ethics" }),
       });
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(202);
     }
     const blocked = await call("/api/topics/generate", {
       method: "POST",

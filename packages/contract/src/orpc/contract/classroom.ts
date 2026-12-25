@@ -9,6 +9,8 @@ import {
   ActivityStartedSchema,
   AdminSystemTopicInputSchema,
   AdminSystemTopicSchema,
+  BackgroundTaskRetryInputSchema,
+  BackgroundTaskSchema,
   CalendarEventCreateInputSchema,
   CalendarEventPageQuerySchema,
   CalendarEventSchema,
@@ -31,7 +33,7 @@ import {
   ReportRetryResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
-  TopicDraftSchema,
+  TopicGenerationBackgroundTaskSchema,
   TopicSchema,
 } from "../../index";
 import {
@@ -276,11 +278,34 @@ export const classroomContract = {
       .route({
         method: "POST",
         path: "/topics/generate",
-        summary: "Generate debate topic drafts with the LLM",
+        successStatus: 202,
+        summary: "Start async AI topic draft generation",
         tags: ["topic"],
+        successDescription: "Generation task accepted",
       })
       .input(GenerateTopicsInputSchema)
-      .output(z.array(TopicDraftSchema)),
+      .output(TopicGenerationBackgroundTaskSchema),
+  },
+  backgroundTasks: {
+    list: userOc(noLimit("read-only"))
+      .route({
+        method: "GET",
+        path: "/background-tasks",
+        summary: "List report and AI generation background tasks",
+        tags: ["topic"],
+        successDescription: "Current background tasks",
+      })
+      .output(z.array(BackgroundTaskSchema)),
+    retry: userOc(perIp("background-task-retry", 6))
+      .route({
+        method: "POST",
+        path: "/background-tasks/retry",
+        summary: "Retry a failed background task",
+        tags: ["topic"],
+        successDescription: "Retried task",
+      })
+      .input(BackgroundTaskRetryInputSchema)
+      .output(BackgroundTaskSchema),
   },
   community: {
     members: userOc(noLimit("read-only"))

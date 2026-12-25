@@ -317,6 +317,19 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     axes: [],
   };
   const persisted = { ...generatedTopic, id: "topic-persisted", classroomId: "class-9" };
+  const generatedTask = {
+    id: "bg_1",
+    kind: "topic_generation",
+    status: "ready",
+    progress: 100,
+    title: "justice",
+    classroomId: "class-9",
+    direction: "justice",
+    drafts: [generatedTopic],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    error: null,
+  };
   const activity = {
     classroomId: "class-9",
     code: "code999",
@@ -325,11 +338,13 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     mode: "live",
   };
   const calls: Array<{ path: string; body: unknown }> = [];
+  let generated = false;
   vi.stubGlobal(
     "fetch",
     vi.fn(
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
+        if (init.method === "POST" && path === "/api/topics/generate") generated = true;
         if (init.method === "POST" && path !== "/api/topics/generate") {
           calls.push({ path, body: JSON.parse(typeof init.body === "string" ? init.body : "{}") });
         }
@@ -338,7 +353,8 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
           "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
           "/api/config": { reportAxes: "ai" },
           "/api/topics": [],
-          "/api/topics/generate": [generatedTopic],
+          "/api/topics/generate": generatedTask,
+          "/api/background-tasks": [generatedTask],
           "/api/classrooms": [
             {
               id: "class-9",
@@ -362,8 +378,14 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
           });
         }
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-        return new Response(JSON.stringify(responses[path]), {
-          status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
+        const body = path === "/api/background-tasks" ? (generated ? [generatedTask] : []) : responses[path];
+        return new Response(JSON.stringify(body), {
+          status:
+            init.method === "POST" && path === "/api/topics/generate"
+              ? 202
+              : init.method === "POST" && path !== "/api/topics/generate"
+                ? 201
+                : 200,
           headers: { "Content-Type": "application/json" },
         });
       }),
@@ -415,18 +437,34 @@ test("#123: picking a generated candidate adds the resolved default topic withou
     sourceLang: "zh",
     axesSourceLang: "zh",
   };
+  const matchedTask = {
+    id: "bg_2",
+    kind: "topic_generation",
+    status: "ready",
+    progress: 100,
+    title: "電車難題",
+    classroomId: "class-9",
+    direction: "電車難題",
+    drafts: [matched],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    error: null,
+  };
   const calls: Array<{ path: string; body: unknown }> = [];
+  let generated = false;
   vi.stubGlobal(
     "fetch",
     vi.fn(
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
+        if (init.method === "POST" && path === "/api/topics/generate") generated = true;
         if (init.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
         const responses: Record<string, unknown> = {
           "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
           "/api/config": { reportAxes: "teacher" },
           "/api/topics": [],
-          "/api/topics/generate": [matched],
+          "/api/topics/generate": matchedTask,
+          "/api/background-tasks": [matchedTask],
           "/api/classrooms": [
             {
               id: "class-9",
@@ -446,8 +484,14 @@ test("#123: picking a generated candidate adds the resolved default topic withou
             : [],
         };
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-        return new Response(JSON.stringify(responses[path]), {
-          status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
+        const body = path === "/api/background-tasks" ? (generated ? [matchedTask] : []) : responses[path];
+        return new Response(JSON.stringify(body), {
+          status:
+            init.method === "POST" && path === "/api/topics/generate"
+              ? 202
+              : init.method === "POST" && path !== "/api/topics/generate"
+                ? 201
+                : 200,
           headers: { "Content-Type": "application/json" },
         });
       }),
