@@ -116,7 +116,10 @@ test("teacher starts a live activity from a picked topic and enters the live boa
     statement: "直播中的討論",
   });
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
-  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  const startSection = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_new_topic"), exact: true }) });
+  await startSection.getByRole("button", { name: topic.title }).click();
   await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
@@ -142,7 +145,10 @@ test("value axes are configured only in the start-activity flow, prefilled from 
   await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` })).toHaveCount(0);
   await expect(teacher.page.getByRole("button", { name: uiText("setup_axis_add") })).toHaveCount(0);
 
-  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  const startSection = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_new_topic"), exact: true }) });
+  await startSection.getByRole("button", { name: topic.title }).click();
   const ask = teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` });
   await expect(ask).toHaveValue("正義");
   await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_left")} 1` })).toHaveValue("規則");
@@ -171,7 +177,10 @@ test("test-mode activity creates capped, all-or-nothing slots (#776)", async ({ 
     statement: "測試模式的討論",
   });
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
-  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  const startSection = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_new_topic"), exact: true }) });
+  await startSection.getByRole("button", { name: topic.title }).click();
   await teacher.page.getByText(uiText("classroom_mode_test")).click();
   await expect(teacher.page.getByText(uiText("classroom_mode_test_hint"))).toBeVisible();
   await teacher.page.getByRole("button", { name: uiText("classroom_start_test") }).click();
@@ -310,7 +319,10 @@ test("the teacher demo path: start a live activity from the topic list lands on 
   await expect(teacher.page.getByText(uiText("setup_topic_added"))).toBeVisible();
 
   const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
-  await teacher.page.getByRole("button", { name: topicTitle }).click();
+  await teacher.page
+    .getByRole("button", { name: new RegExp(topicTitle) })
+    .filter({ hasText: "正義的原則能在無知之幕後達成嗎？" })
+    .click();
   await expect(start).toBeDisabled();
   await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
 
