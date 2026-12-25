@@ -9,7 +9,7 @@ import { closeSession, openSessionAs } from "./utils/server";
 test("AI topic drafts survive leaving the page and reloading (#927)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("bg-topic"));
   const direction = `友誼與誠實的兩難 ${uniqueName("d")}`;
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   await teacher.page.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
   await teacher.page.getByPlaceholder(uiText("setup_topic_direction")).fill(direction);
   await teacher.page.getByRole("button", { name: uiText("setup_topic_generate") }).click();
