@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verify this address" |
+**/
+const verify_submit = /** @type {__ParaglideOptionalMessage<Verify_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_submit", () => /** @type {LocalizedString} */ (`驗證這個信箱`), () => /** @type {LocalizedString} */ (`Verify this address`), () => /** @type {LocalizedString} */ (`Verificar esta dirección`), () => /** @type {LocalizedString} */ (`このアドレスを検証`)));
+export { verify_submit as "verify_submit" };
+
 /** @typedef {{}} Verify_TakenInputs */
 
 /**

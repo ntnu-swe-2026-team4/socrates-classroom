@@ -107,6 +107,13 @@ export const room_submit_hint: __ParaglideOptionalMessage<Room_Submit_HintInputs
 /**
 * | output |
 * | --- |
+* | "Activities" |
+*
+*/
+export const room_tab_activity: __ParaglideOptionalMessage<Room_Tab_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Announcements" |
 *
 */
@@ -328,13 +335,6 @@ export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescIn
 *
 */
 export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag the handle to reorder" |
-*
-*/
-export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Room_Members_EmptyInputs = {};
 export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
@@ -351,6 +351,7 @@ export type Room_Removed_AuthorInputs = {};
 export type Room_RetryInputs = {};
 export type Room_SendInputs = {};
 export type Room_Submit_HintInputs = {};
+export type Room_Tab_ActivityInputs = {};
 export type Room_Tab_AnnouncementsInputs = {};
 export type Room_Tab_BoardInputs = {};
 export type Room_Tab_CalendarInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_Delete_TitleInputs = {};
 export type Settings_Keys_DescInputs = {};
 export type Settings_Keys_DragInputs = {};
-export type Settings_Keys_Drag_HintInputs = {};

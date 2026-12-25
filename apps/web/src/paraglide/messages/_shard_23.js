@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Topic_DirectionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic direction" |
+**/
+const setup_topic_direction = /** @type {__ParaglideOptionalMessage<Setup_Topic_DirectionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_direction", () => /** @type {LocalizedString} */ (`主題方向`), () => /** @type {LocalizedString} */ (`Topic direction`), () => /** @type {LocalizedString} */ (`Dirección del tema`), () => /** @type {LocalizedString} */ (`題材の方向性`)));
+export { setup_topic_direction as "setup_topic_direction" };
+
 /** @typedef {{}} Setup_Topic_GenerateInputs */
 
 /**
@@ -517,13 +527,3 @@ export { terms_contact_body as "terms_contact_body" };
 **/
 const terms_contact_title = /** @type {__ParaglideOptionalMessage<Terms_Contact_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_contact_title", () => /** @type {LocalizedString} */ (`聯絡方式`), () => /** @type {LocalizedString} */ (`Contact`), () => /** @type {LocalizedString} */ (`Contacto`), () => /** @type {LocalizedString} */ (`連絡方法`)));
 export { terms_contact_title as "terms_contact_title" };
-
-/** @typedef {{}} Terms_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
-**/
-const terms_intro = /** @type {__ParaglideOptionalMessage<Terms_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_intro", () => /** @type {LocalizedString} */ (`本條款規範你使用本服務（Enji 詰問教室）的方式。開始使用（包含以訪客身分加入）即表示你已閱讀並同意本條款。`), () => /** @type {LocalizedString} */ (`These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you have read and accept these terms.`), () => /** @type {LocalizedString} */ (`Estos términos regulan cómo usas este servicio (Enji · Aula de diálogo socrático). Al empezar a usarlo —incluido entrar como invitado— confirmas que los has leído y aceptado.`), () => /** @type {LocalizedString} */ (`本規約は、本サービス（Enji 詰問教室）の利用方法を定めます。利用を開始する（ゲストとして参加することを含む）ことにより、本規約を読み同意したものとみなされます。`)));
-export { terms_intro as "terms_intro" };

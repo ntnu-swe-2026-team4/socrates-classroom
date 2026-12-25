@@ -198,6 +198,16 @@ export { room_send as "room_send" };
 const room_submit_hint = /** @type {__ParaglideOptionalMessage<Room_Submit_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_submit_hint", () => /** @type {LocalizedString} */ (`Ctrl + Enter 送出`), () => /** @type {LocalizedString} */ (`Ctrl + Enter to send`), () => /** @type {LocalizedString} */ (`Ctrl + Enter para enviar`), () => /** @type {LocalizedString} */ (`Ctrl + Enter で送信`)));
 export { room_submit_hint as "room_submit_hint" };
 
+/** @typedef {{}} Room_Tab_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Activities" |
+**/
+const room_tab_activity = /** @type {__ParaglideOptionalMessage<Room_Tab_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activities`), () => /** @type {LocalizedString} */ (`Actividades`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
+export { room_tab_activity as "room_tab_activity" };
+
 /** @typedef {{}} Room_Tab_AnnouncementsInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_keys_desc as "settings_keys_desc" };
 **/
 const settings_keys_drag = /** @type {__ParaglideOptionalMessage<Settings_Keys_DragInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag", () => /** @type {LocalizedString} */ (`拖曳排序——上面的先使用`), () => /** @type {LocalizedString} */ (`Drag to reorder — the higher one is tried first`), () => /** @type {LocalizedString} */ (`Arrastra para ordenar — el de arriba se prueba primero`), () => /** @type {LocalizedString} */ (`ドラッグで並べ替え——上にあるものが先に使われます`)));
 export { settings_keys_drag as "settings_keys_drag" };
-
-/** @typedef {{}} Settings_Keys_Drag_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Drag the handle to reorder" |
-**/
-const settings_keys_drag_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag_hint", () => /** @type {LocalizedString} */ (`拖曳左側把手可調整順序`), () => /** @type {LocalizedString} */ (`Drag the handle to reorder`), () => /** @type {LocalizedString} */ (`Arrastra el asa para reordenar`), () => /** @type {LocalizedString} */ (`ハンドルをドラッグして並べ替えます`)));
-export { settings_keys_drag_hint as "settings_keys_drag_hint" };

@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Spend_Cap_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save the model spend cap" |
+**/
+const settings_keys_spend_cap_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_save", () => /** @type {LocalizedString} */ (`儲存模型花費上限`), () => /** @type {LocalizedString} */ (`Save the model spend cap`), () => /** @type {LocalizedString} */ (`Guardar el límite de gasto del modelo`), () => /** @type {LocalizedString} */ (`モデル支出上限を保存`)));
+export { settings_keys_spend_cap_save as "settings_keys_spend_cap_save" };
+
 /** @typedef {{}} Settings_Keys_TitleInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_sound_off as "settings_sound_off" };
 **/
 const settings_sound_on = /** @type {__ParaglideOptionalMessage<Settings_Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activados`), () => /** @type {LocalizedString} */ (`オン`)));
 export { settings_sound_on as "settings_sound_on" };
-
-/** @typedef {{}} Settings_Sound_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Play interface sounds" |
-**/
-const settings_sound_toggle = /** @type {__ParaglideOptionalMessage<Settings_Sound_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_toggle", () => /** @type {LocalizedString} */ (`播放介面音效`), () => /** @type {LocalizedString} */ (`Play interface sounds`), () => /** @type {LocalizedString} */ (`Reproducir sonidos de interfaz`), () => /** @type {LocalizedString} */ (`インターフェース音を再生`)));
-export { settings_sound_toggle as "settings_sound_toggle" };

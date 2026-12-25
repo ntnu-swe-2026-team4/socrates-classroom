@@ -26,6 +26,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Sound_ToggleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Play interface sounds" |
+**/
+const settings_sound_toggle = /** @type {__ParaglideOptionalMessage<Settings_Sound_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_toggle", () => /** @type {LocalizedString} */ (`播放介面音效`), () => /** @type {LocalizedString} */ (`Play interface sounds`), () => /** @type {LocalizedString} */ (`Reproducir sonidos de interfaz`), () => /** @type {LocalizedString} */ (`インターフェース音を再生`)));
+export { settings_sound_toggle as "settings_sound_toggle" };
+
 /** @typedef {{}} Settings_Sound_VolumeInputs */
 
 /**
@@ -495,13 +505,3 @@ export { setup_topic_ai as "setup_topic_ai" };
 **/
 const setup_topic_custom = /** @type {__ParaglideOptionalMessage<Setup_Topic_CustomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_custom", () => /** @type {LocalizedString} */ (`自訂`), () => /** @type {LocalizedString} */ (`Custom`), () => /** @type {LocalizedString} */ (`Personalizado`), () => /** @type {LocalizedString} */ (`自作`)));
 export { setup_topic_custom as "setup_topic_custom" };
-
-/** @typedef {{}} Setup_Topic_DirectionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Topic direction" |
-**/
-const setup_topic_direction = /** @type {__ParaglideOptionalMessage<Setup_Topic_DirectionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_direction", () => /** @type {LocalizedString} */ (`主題方向`), () => /** @type {LocalizedString} */ (`Topic direction`), () => /** @type {LocalizedString} */ (`Dirección del tema`), () => /** @type {LocalizedString} */ (`題材の方向性`)));
-export { setup_topic_direction as "setup_topic_direction" };

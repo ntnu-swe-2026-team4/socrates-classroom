@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Translation ready" |
+*
+*/
+export const topic_translation_ready: __ParaglideOptionalMessage<Topic_Translation_ReadyInputs>;
+/**
+* | output |
+* | --- |
 * | "Translation not queued. Showing the original text." |
 *
 */
@@ -328,14 +335,8 @@ export const usage_month_empty: __ParaglideOptionalMessage<Usage_Month_EmptyInpu
 *
 */
 export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
-*
-*/
-export const usage_month_subtitle: __ParaglideOptionalMessage<Usage_Month_SubtitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Translation_ReadyInputs = {};
 export type Topic_Translation_UnqueuedInputs = {};
 export type Tour_Account_BodyInputs = {};
 export type Tour_Account_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Usage_Metric_Tokens_TotalInputs = {};
 export type Usage_MonthInputs = {};
 export type Usage_Month_EmptyInputs = {};
 export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
-export type Usage_Month_SubtitleInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Play interface sounds" |
+*
+*/
+export const settings_sound_toggle: __ParaglideOptionalMessage<Settings_Sound_ToggleInputs>;
+/**
+* | output |
+* | --- |
 * | "Volume" |
 *
 */
@@ -328,14 +335,8 @@ export const setup_topic_ai: __ParaglideOptionalMessage<Setup_Topic_AiInputs>;
 *
 */
 export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomInputs>;
-/**
-* | output |
-* | --- |
-* | "Topic direction" |
-*
-*/
-export const setup_topic_direction: __ParaglideOptionalMessage<Setup_Topic_DirectionInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Sound_ToggleInputs = {};
 export type Settings_Sound_VolumeInputs = {};
 export type Settings_TitleInputs = {};
 export type Settings_Tour_DescInputs = {};
@@ -383,4 +384,3 @@ export type Setup_Topic_AddInputs = {};
 export type Setup_Topic_AddedInputs = {};
 export type Setup_Topic_AiInputs = {};
 export type Setup_Topic_CustomInputs = {};
-export type Setup_Topic_DirectionInputs = {};

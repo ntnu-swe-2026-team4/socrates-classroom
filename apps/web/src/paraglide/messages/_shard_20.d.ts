@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Drag the handle to reorder" |
+*
+*/
+export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Edit concurrency limit" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_spend_cap_invalid: __ParaglideOptionalMessage<Setting
 *
 */
 export const settings_keys_spend_cap_none: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the model spend cap" |
-*
-*/
-export const settings_keys_spend_cap_save: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_SaveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Drag_HintInputs = {};
 export type Settings_Keys_Edit_ConcurrencyInputs = {};
 export type Settings_Keys_EmptyInputs = {};
 export type Settings_Keys_FindInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Spend_Cap_EditInputs = {};
 export type Settings_Keys_Spend_Cap_InvalidInputs = {};
 export type Settings_Keys_Spend_Cap_NoneInputs = {};
-export type Settings_Keys_Spend_Cap_SaveInputs = {};

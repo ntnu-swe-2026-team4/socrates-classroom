@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
+*
+*/
+export const usage_month_subtitle: __ParaglideOptionalMessage<Usage_Month_SubtitleInputs>;
+/**
+* | output |
+* | --- |
 * | "This month's spend" |
 *
 */
@@ -328,14 +335,8 @@ export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
 *
 */
 export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify this address" |
-*
-*/
-export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Month_SubtitleInputs = {};
 export type Usage_Month_TitleInputs = {};
 export type Usage_No_KeysInputs = {};
 export type Usage_No_Keys_ActionInputs = {};
@@ -383,4 +384,3 @@ export type Verify_Gate_TitleInputs = {};
 export type Verify_Gate_Wrong_EmailInputs = {};
 export type Verify_HintInputs = {};
 export type Verify_InvalidInputs = {};
-export type Verify_SubmitInputs = {};

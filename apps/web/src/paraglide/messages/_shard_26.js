@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Month_SubtitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
+**/
+const usage_month_subtitle = /** @type {__ParaglideOptionalMessage<Usage_Month_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_month_subtitle", () => /** @type {LocalizedString} */ (`記在你帳上的本月 LLM 用量與花費，依 UTC 月曆累計。`), () => /** @type {LocalizedString} */ (`LLM usage and spend attributed to your account, accumulated on the UTC calendar month.`), () => /** @type {LocalizedString} */ (`Uso y gasto de LLM atribuidos a tu cuenta, acumulados en el mes calendario UTC.`), () => /** @type {LocalizedString} */ (`あなたのアカウントに紐づく今月の LLM 使用量と支出（UTC の暦月で累計）。`)));
+export { usage_month_subtitle as "usage_month_subtitle" };
+
 /** @typedef {{}} Usage_Month_TitleInputs */
 
 /**
@@ -517,13 +527,3 @@ export { verify_hint as "verify_hint" };
 **/
 const verify_invalid = /** @type {__ParaglideOptionalMessage<Verify_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_invalid", () => /** @type {LocalizedString} */ (`這個驗證連結無效或已過期。`), () => /** @type {LocalizedString} */ (`This verification link is invalid or has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de verificación no es válido o ha caducado.`), () => /** @type {LocalizedString} */ (`この検証リンクは無効か、有効期限が切れています。`)));
 export { verify_invalid as "verify_invalid" };
-
-/** @typedef {{}} Verify_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify this address" |
-**/
-const verify_submit = /** @type {__ParaglideOptionalMessage<Verify_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_submit", () => /** @type {LocalizedString} */ (`驗證這個信箱`), () => /** @type {LocalizedString} */ (`Verify this address`), () => /** @type {LocalizedString} */ (`Verificar esta dirección`), () => /** @type {LocalizedString} */ (`このアドレスを検証`)));
-export { verify_submit as "verify_submit" };

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Topic direction" |
+*
+*/
+export const setup_topic_direction: __ParaglideOptionalMessage<Setup_Topic_DirectionInputs>;
+/**
+* | output |
+* | --- |
 * | "Generate" |
 *
 */
@@ -328,14 +335,8 @@ export const terms_contact_body: __ParaglideMessage<Terms_Contact_BodyInputs>;
 *
 */
 export const terms_contact_title: __ParaglideOptionalMessage<Terms_Contact_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
-*
-*/
-export const terms_intro: __ParaglideOptionalMessage<Terms_IntroInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Topic_DirectionInputs = {};
 export type Setup_Topic_GenerateInputs = {};
 export type Setup_Topic_LanguageInputs = {};
 export type Setup_Topic_StatementInputs = {};
@@ -383,4 +384,3 @@ export type Terms_Changes_BodyInputs = {};
 export type Terms_Changes_TitleInputs = {};
 export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
 export type Terms_Contact_TitleInputs = {};
-export type Terms_IntroInputs = {};

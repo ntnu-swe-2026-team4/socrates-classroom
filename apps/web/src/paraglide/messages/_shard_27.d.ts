@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Verify this address" |
+*
+*/
+export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
+/**
+* | output |
+* | --- |
 * | "This address is already used by another account, so the change could not be completed." |
 *
 */
@@ -227,6 +234,7 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_SubmitInputs = {};
 export type Verify_TakenInputs = {};
 export type Verify_TitleInputs = {};
 export type Voice_DeniedInputs = {};

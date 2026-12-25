@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Terms_IntroInputs */
+
+/**
+* | output |
+* | --- |
+* | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
+**/
+const terms_intro = /** @type {__ParaglideOptionalMessage<Terms_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_intro", () => /** @type {LocalizedString} */ (`本條款規範你使用本服務（Enji 詰問教室）的方式。開始使用（包含以訪客身分加入）即表示你已閱讀並同意本條款。`), () => /** @type {LocalizedString} */ (`These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you have read and accept these terms.`), () => /** @type {LocalizedString} */ (`Estos términos regulan cómo usas este servicio (Enji · Aula de diálogo socrático). Al empezar a usarlo —incluido entrar como invitado— confirmas que los has leído y aceptado.`), () => /** @type {LocalizedString} */ (`本規約は、本サービス（Enji 詰問教室）の利用方法を定めます。利用を開始する（ゲストとして参加することを含む）ことにより、本規約を読み同意したものとみなされます。`)));
+export { terms_intro as "terms_intro" };
+
 /** @typedef {{}} Terms_Prohibited_1Inputs */
 
 /**
@@ -517,13 +527,3 @@ export { topic_translation_original as "topic_translation_original" };
 **/
 const topic_translation_pending = /** @type {__ParaglideOptionalMessage<Topic_Translation_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_pending", () => /** @type {LocalizedString} */ (`翻譯中，未完成的部分暫時顯示原文。`), () => /** @type {LocalizedString} */ (`Translation in progress. Untranslated text appears in the original language.`), () => /** @type {LocalizedString} */ (`Traducción en curso. Las partes sin traducir se muestran en el idioma original.`), () => /** @type {LocalizedString} */ (`翻訳中です。未翻訳の部分は原文の言語で表示されます。`)));
 export { topic_translation_pending as "topic_translation_pending" };
-
-/** @typedef {{}} Topic_Translation_ReadyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Translation ready" |
-**/
-const topic_translation_ready = /** @type {__ParaglideOptionalMessage<Topic_Translation_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_translation_ready", () => /** @type {LocalizedString} */ (`譯文已就緒`), () => /** @type {LocalizedString} */ (`Translation ready`), () => /** @type {LocalizedString} */ (`Traducción lista`), () => /** @type {LocalizedString} */ (`翻訳の準備ができました`)));
-export { topic_translation_ready as "topic_translation_ready" };

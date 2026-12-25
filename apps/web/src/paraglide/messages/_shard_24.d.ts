@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
+*
+*/
+export const terms_intro: __ParaglideOptionalMessage<Terms_IntroInputs>;
+/**
+* | output |
+* | --- |
 * | "Using the service to write homework or code, or treating it as a test target." |
 *
 */
@@ -328,14 +335,8 @@ export const topic_translation_original: __ParaglideOptionalMessage<Topic_Transl
 *
 */
 export const topic_translation_pending: __ParaglideOptionalMessage<Topic_Translation_PendingInputs>;
-/**
-* | output |
-* | --- |
-* | "Translation ready" |
-*
-*/
-export const topic_translation_ready: __ParaglideOptionalMessage<Topic_Translation_ReadyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Terms_IntroInputs = {};
 export type Terms_Prohibited_1Inputs = {};
 export type Terms_Prohibited_2Inputs = {};
 export type Terms_Prohibited_3Inputs = {};
@@ -383,4 +384,3 @@ export type Topic_Edit_Title_LabelInputs = {};
 export type Topic_Translation_FailedInputs = {};
 export type Topic_Translation_OriginalInputs = {};
 export type Topic_Translation_PendingInputs = {};
-export type Topic_Translation_ReadyInputs = {};

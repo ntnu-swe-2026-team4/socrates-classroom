@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Drag_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Drag the handle to reorder" |
+**/
+const settings_keys_drag_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag_hint", () => /** @type {LocalizedString} */ (`拖曳左側把手可調整順序`), () => /** @type {LocalizedString} */ (`Drag the handle to reorder`), () => /** @type {LocalizedString} */ (`Arrastra el asa para reordenar`), () => /** @type {LocalizedString} */ (`ハンドルをドラッグして並べ替えます`)));
+export { settings_keys_drag_hint as "settings_keys_drag_hint" };
+
 /** @typedef {{}} Settings_Keys_Edit_ConcurrencyInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_keys_spend_cap_invalid as "settings_keys_spend_cap_invalid" };
 **/
 const settings_keys_spend_cap_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_none", () => /** @type {LocalizedString} */ (`不限花費`), () => /** @type {LocalizedString} */ (`No spend cap`), () => /** @type {LocalizedString} */ (`Sin límite de gasto`), () => /** @type {LocalizedString} */ (`支出上限なし`)));
 export { settings_keys_spend_cap_none as "settings_keys_spend_cap_none" };
-
-/** @typedef {{}} Settings_Keys_Spend_Cap_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save the model spend cap" |
-**/
-const settings_keys_spend_cap_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Spend_Cap_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_spend_cap_save", () => /** @type {LocalizedString} */ (`儲存模型花費上限`), () => /** @type {LocalizedString} */ (`Save the model spend cap`), () => /** @type {LocalizedString} */ (`Guardar el límite de gasto del modelo`), () => /** @type {LocalizedString} */ (`モデル支出上限を保存`)));
-export { settings_keys_spend_cap_save as "settings_keys_spend_cap_save" };

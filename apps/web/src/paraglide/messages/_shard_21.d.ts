@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Save the model spend cap" |
+*
+*/
+export const settings_keys_spend_cap_save: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_SaveInputs>;
+/**
+* | output |
+* | --- |
 * | "API keys (bring your own)" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_sound_off: __ParaglideOptionalMessage<Settings_Sound_OffIn
 *
 */
 export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Play interface sounds" |
-*
-*/
-export const settings_sound_toggle: __ParaglideOptionalMessage<Settings_Sound_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Spend_Cap_SaveInputs = {};
 export type Settings_Keys_TitleInputs = {};
 export type Settings_Keys_Window_MonthlyInputs = {};
 export type Settings_Keys_Window_Rolling7dInputs = {};
@@ -383,4 +384,3 @@ export type Settings_SoundInputs = {};
 export type Settings_Sound_HintInputs = {};
 export type Settings_Sound_OffInputs = {};
 export type Settings_Sound_OnInputs = {};
-export type Settings_Sound_ToggleInputs = {};
