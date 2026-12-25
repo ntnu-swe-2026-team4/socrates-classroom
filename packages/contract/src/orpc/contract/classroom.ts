@@ -35,6 +35,7 @@ import {
   TopicCreateInputSchema,
   TopicGenerationBackgroundTaskSchema,
   TopicSchema,
+  TopicUpdateInputSchema,
 } from "../../index";
 import {
   CalendarEventPageSchema,
@@ -274,6 +275,16 @@ export const classroomContract = {
           z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
+    update: userOc(noLimit("own topic write"))
+      .route({
+        method: "PATCH",
+        path: "/topics/{id}",
+        summary: "Edit a non-system topic",
+        tags: ["topic"],
+        successDescription: "Topic updated",
+      })
+      .input(TopicUpdateInputSchema.extend({ id: z.string().min(1) }))
+      .output(TopicSchema),
     generate: userOc(perIp("topics-generate", 10))
       .route({
         method: "POST",

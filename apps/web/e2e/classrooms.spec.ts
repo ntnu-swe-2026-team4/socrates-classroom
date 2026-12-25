@@ -310,7 +310,10 @@ test("the teacher demo path: start a live activity from the topic list lands on 
   await expect(teacher.page.getByText(uiText("setup_topic_added"))).toBeVisible();
 
   const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
-  await teacher.page.getByRole("button", { name: topicTitle }).click();
+  await teacher.page
+    .getByRole("button", { name: new RegExp(topicTitle) })
+    .filter({ hasText: "正義的原則能在無知之幕後達成嗎？" })
+    .click();
   await expect(start).toBeDisabled();
   await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
 

@@ -56,6 +56,10 @@ export const REAUTH_TTL_SECONDS = 600;
 export const TopicSchema = TopicDraftSchema.extend({
   classroomId: z.string().nullable(),
   axesSourceLang: LangSchema.nullable().optional(),
+  sourceTitle: z.string().optional(),
+  sourceStatement: z.string().optional(),
+  sourceSummary: z.string().optional(),
+  sourcePrompts: z.array(z.string()).optional(),
   sourceAxes: z.array(AxisSchema).optional(),
   translationStatus: z.enum(["pending", "ready", "failed"]).optional(),
 });
@@ -743,6 +747,12 @@ export const TopicCreateInputSchema = z.object({
   axesLang: LangSchema.optional(),
 });
 export type TopicCreateInput = z.input<typeof TopicCreateInputSchema>;
+export const TopicUpdateInputSchema = TopicCreateInputSchema.extend({
+  summary: TopicCreateInputSchema.shape.summary.nullable(),
+  sourceLang: LangSchema.nullable().optional(),
+  axesLang: LangSchema.nullable().optional(),
+});
+export type TopicUpdateInput = z.input<typeof TopicUpdateInputSchema>;
 export const AdminSystemTopicInputSchema = TopicCreateInputSchema.omit({ axesLang: true }).extend({
   summary: TopicCreateInputSchema.shape.summary.nullable(),
   axesSourceLang: LangSchema.optional(),

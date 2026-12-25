@@ -65,7 +65,14 @@ export const DEFAULT_AXES = [
 export async function createTopic(
   request: APIRequestContext,
   classroomId: string,
-  input: { title: string; statement: string; prompts?: string[]; sourceLang?: string; axes?: typeof DEFAULT_AXES },
+  input: {
+    title: string;
+    statement: string;
+    summary?: string;
+    prompts?: string[];
+    sourceLang?: string;
+    axes?: typeof DEFAULT_AXES;
+  },
 ): Promise<Topic> {
   const body = await pageOf(
     await request.post(`/api/classrooms/${classroomId}/topics`, {
