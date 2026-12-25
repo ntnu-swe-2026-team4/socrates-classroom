@@ -23,9 +23,11 @@ export function newId(prefix = ""): string {
   return prefix + crypto.randomUUID().replaceAll("-", "");
 }
 
-const LANG_BY_PREFIX = [...LANGUAGES]
+const LOCALE_PREFIXES = [...LANGUAGES]
   .sort((a, b) => b.locale.length - a.locale.length)
   .map(({ lang, locale }) => [locale.toLowerCase(), lang] as const);
+
+const LANG_PREFIXES = LANGUAGES.map(({ lang }) => [lang.toLowerCase(), lang] as const);
 
 export function nowIso(): string {
   return new Date().toISOString();
@@ -49,7 +51,10 @@ function parseLanguageRanges(header: string): Array<{ tag: string; q: number }> 
 }
 
 function langOfTag(tag: string): Lang | null {
-  for (const [prefix, lang] of LANG_BY_PREFIX) {
+  for (const [prefix, lang] of LOCALE_PREFIXES) {
+    if (tag === prefix || tag.startsWith(`${prefix}-`)) return lang;
+  }
+  for (const [prefix, lang] of LANG_PREFIXES) {
     if (tag === prefix || tag.startsWith(`${prefix}-`)) return lang;
   }
   return null;
