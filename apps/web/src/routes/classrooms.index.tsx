@@ -185,9 +185,13 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       </div>
       <div className="flex flex-1 flex-col px-5 pt-3 pb-4">
         <p className="line-clamp-2 min-h-10 text-[13.5px] leading-relaxed text-ink">
-          {room.current ? room.current.topicTitle : <span className="text-ink-faint">{t("classroom_no_topic")}</span>}
+          {room.currentActivities[0] ? (
+            room.currentActivities[0].topicTitle
+          ) : (
+            <span className="text-ink-faint">{t("classroom_no_topic")}</span>
+          )}
         </p>
-        {room.current && <TopicTranslationNotice status={room.current.translationStatus} />}
+        {room.currentActivities[0] && <TopicTranslationNotice status={room.currentActivities[0].translationStatus} />}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-faint">
           <span className="flex items-center gap-1">
             <Users className="size-3.5" />
@@ -203,14 +207,11 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
                 <span>{room.code}</span>
               </span>
             )}
-            {room.current && (
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[11.5px]",
-                  room.current.status === "finished" ? "bg-paper-deep text-ink-faint" : "bg-moss-wash text-moss",
-                )}
-              >
-                {room.current.status === "finished" ? t("classroom_finished") : t("classroom_running")}
+            {room.currentActivities.length > 0 && (
+              <span className="rounded-full bg-moss-wash px-2.5 py-0.5 text-[11.5px] text-moss">
+                {room.currentActivities.length > 1
+                  ? t("classroom_active_count", { n: room.currentActivities.length })
+                  : t("classroom_running")}
               </span>
             )}
           </div>

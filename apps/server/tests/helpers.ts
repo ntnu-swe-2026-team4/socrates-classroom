@@ -282,10 +282,26 @@ export async function registerStudent(
   name: string,
 ): Promise<{ cookie: string; userId: string; email: string }> {
   const email = `student-${crypto.randomUUID()}@socrates.tw`;
+  let activityId: string | undefined;
+  const infoRes = await call(`/api/join/${code}`);
+  if (infoRes.status === 200) {
+    const info: unknown = await infoRes.json();
+    const activities = field(info, "activities");
+    if (Array.isArray(activities) && activities[0] !== undefined) {
+      activityId = str(activities[0], "activityId");
+    }
+  }
   const res = await call("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, name, email, password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true }),
+    body: JSON.stringify({
+      code,
+      name,
+      email,
+      password: "Pw7qx9Kz2Vt!mQe",
+      tosAccepted: true,
+      ...(activityId ? { activityId } : {}),
+    }),
   });
   expect(res.status).toBe(200);
   const userId = str(await res.json(), "id");

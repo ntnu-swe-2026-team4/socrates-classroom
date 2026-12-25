@@ -242,7 +242,7 @@ function ClassroomView({
               teacher={teacher}
               code={room.code}
               url={room.url}
-              hasCurrentActivity={Boolean(room.current)}
+              hasCurrentActivity={room.currentActivities.length > 0}
               onLeave={() => void navigate({ to: "/classrooms" })}
             />
           )}
@@ -312,11 +312,11 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
   const options = classroomActivitiesOptions(room.id, apiLangOf(locale));
   const history = useInfiniteQuery(options);
   const teacher = room.role === "teacher";
-  const activeCurrentId = room.current?.status === "active" ? room.current.activityId : null;
+  const activeIds = new Set(room.currentActivities.map((activity) => activity.activityId));
   const activities =
     history.data?.pages
       .flatMap((page) => page.items)
-      .filter((activity) => (teacher || activity.mode === "live") && activity.id !== activeCurrentId) ?? [];
+      .filter((activity) => (teacher || activity.mode === "live") && !activeIds.has(activity.id)) ?? [];
   return (
     <section className="space-y-3">
       <SectionTitle>{t("room_activity_history")}</SectionTitle>
@@ -385,16 +385,16 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
 function CurrentTopic({ room }: { room: ClassroomSummary }) {
   const t = useT();
   const navigate = useNavigate();
-  const [confirming, setConfirming] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const teacher = room.role === "teacher";
-  const current = room.current;
+  const activities = room.currentActivities;
   const finish = useMutation({
     mutationFn: (id: string) => client.activity.finish({ id }),
   });
 
   async function finishAndReport(id: string) {
     if (finish.isPending) return;
-    setConfirming(false);
+    setConfirmingId(null);
     try {
       await finish.mutateAsync(id);
     } catch {
@@ -406,82 +406,72 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
   return (
     <section>
       <SectionTitle>{t("classroom_current")}</SectionTitle>
-      <Card className="p-6">
-        {current ? (
-          <>
-            <h3 className="font-serif text-2xl leading-snug">{current.topicTitle}</h3>
-            <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
-              {current.topicStatement}
-            </p>
-            <TopicTranslationNotice status={current.translationStatus} />
-            <div className="mt-6 flex flex-wrap gap-2">
-              {teacher ? (
-                current.status === "finished" ? (
-                  <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
-                    <ChartNoAxesColumn className="size-4" />
-                    {t("classroom_view_report")}
-                  </Button>
-                ) : (
+      {activities.length === 0 ? (
+        <Card className="p-6">
+          <p className="text-sm text-ink-faint">{t("classroom_no_topic")}</p>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {activities.map((activity) => (
+            <Card key={activity.activityId} className="p-6">
+              {activity.mode === "test" && (
+                <p className="mb-1 text-[12.5px] font-medium text-ember">{t("live_test_badge")}</p>
+              )}
+              <h3 className="font-serif text-2xl leading-snug">{activity.topicTitle}</h3>
+              <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+                {activity.topicStatement}
+              </p>
+              <TopicTranslationNotice status={activity.translationStatus} />
+              <div className="mt-6 flex flex-wrap gap-2">
+                {teacher ? (
                   <>
-                    <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: current.activityId } })}>
+                    <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: activity.activityId } })}>
                       <SquareActivity className="size-4" />
                       {t("nav_live")}
                     </Button>
-                    <Button variant="danger" onClick={() => setConfirming(true)} disabled={finish.isPending}>
+                    <Button
+                      variant="danger"
+                      onClick={() => setConfirmingId(activity.activityId)}
+                      disabled={finish.isPending}
+                    >
                       {finish.isPending ? <Spinner /> : <ChartNoAxesColumn className="size-4" />}
                       {t("live_finish")}
                     </Button>
                   </>
-                )
-              ) : current.status === "finished" ? (
-                <>
-                  <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
-                    <ChartNoAxesColumn className="size-4" />
-                    {t("classroom_view_report")}
-                  </Button>
+                ) : (
                   <Button
-                    variant="outline"
-                    onClick={() => void navigate({ to: "/dialogue", search: { activityId: current.activityId } })}
+                    onClick={() =>
+                      void navigate({
+                        to: "/dialogue",
+                        search: { activityId: activity.activityId },
+                      })
+                    }
                   >
                     <MessageSquare className="size-4" />
-                    {t("classroom_review_dialogue")}
+                    {t("classroom_enter")}
                   </Button>
-                </>
-              ) : (
-                <Button
-                  onClick={() =>
-                    void navigate({
-                      to: "/dialogue",
-                      search: { activityId: current.activityId },
-                    })
-                  }
-                >
-                  <MessageSquare className="size-4" />
-                  {t("classroom_enter")}
-                </Button>
-              )}
-            </div>
-            {finish.isError && (
-              <p role="alert" className="mt-4 text-[13px] text-flag">
-                {t("common_error")}
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-ink-faint">{t("classroom_no_topic")}</p>
-        )}
-      </Card>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+      {finish.isError && (
+        <p role="alert" className="mt-4 text-[13px] text-flag">
+          {t("common_error")}
+        </p>
+      )}
       <ConfirmDialog
-        open={confirming && current?.status === "active"}
+        open={confirmingId !== null}
         title={t("live_finish_title")}
         body={t("live_finish_body")}
         confirmLabel={t("live_finish")}
         cancelLabel={t("common_cancel")}
         danger
         onConfirm={() => {
-          if (current) void finishAndReport(current.activityId);
+          if (confirmingId) void finishAndReport(confirmingId);
         }}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => setConfirmingId(null)}
       />
     </section>
   );

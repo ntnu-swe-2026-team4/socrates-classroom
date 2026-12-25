@@ -87,7 +87,9 @@ test("without a stored choice an empty membership list opens on My courses", asy
 });
 
 test("a user who only teaches lands on Manage classrooms without a stored choice", async () => {
-  classrooms = [{ id: "r1", name: "Ethics", role: "teacher", teacherName: "Me", memberCount: 3, current: null }];
+  classrooms = [
+    { id: "r1", name: "Ethics", role: "teacher", teacherName: "Me", memberCount: 3, currentActivities: [] },
+  ];
   const { router, dispose } = await mountClassrooms();
   try {
     expect(router.state.location.search).toEqual({ view: "teaching" });

@@ -21,7 +21,7 @@ const room = {
   name: "Ethics seminar",
   teacherName: "Socrates",
   memberCount: 1,
-  current: null,
+  currentActivities: [],
 };
 const post = (body: string) => ({
   id: "post",
@@ -192,16 +192,22 @@ test("#791: pending current and historical topics refresh in place and stop poll
   const { fetch } = mount("/classrooms/room", (url) => {
     const translationStatus = ready ? "ready" : "pending";
     if (url.pathname === "/api/classrooms") {
-      const current = {
-        activityId: "active",
-        topicId: "phones",
-        status: "active",
-        finishedAt: null,
-        topicTitle: ready ? "School phones" : "校園手機",
-        topicStatement: ready ? "Ban phones?" : "應該禁用手機嗎？",
-        translationStatus,
-      };
-      return Response.json([{ ...room, current }]);
+      return Response.json([
+        {
+          ...room,
+          currentActivities: [
+            {
+              activityId: "active",
+              topicId: "phones",
+              topicTitle: ready ? "School phones" : "校園手機",
+              topicStatement: ready ? "Ban phones?" : "應該禁用手機嗎？",
+              translationStatus,
+              mode: "live",
+              createdAt: timestamp,
+            },
+          ],
+        },
+      ]);
     }
     if (url.pathname.endsWith("/activities")) {
       return Response.json(
@@ -520,13 +526,17 @@ test("#459: active live classroom hides the empty-activity warning and students 
     role: "teacher",
     code: "abc234",
     url: "/join/abc234",
-    current: {
-      activityId: "act-1",
-      topicId: "t-1",
-      topicTitle: "Trolley",
-      topicStatement: "Pull the lever?",
-      finished: false,
-    },
+    currentActivities: [
+      {
+        activityId: "act-1",
+        topicId: "t-1",
+        topicTitle: "Trolley",
+        topicStatement: "Pull the lever?",
+        translationStatus: "ready",
+        mode: "live",
+        createdAt: timestamp,
+      },
+    ],
   };
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([activeTeacherRoom]);
@@ -602,7 +612,12 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
       return Response.json({
         code: "abc234",
         classroomName: room.name,
-        topic: { id: "t", classroomId: "room", title: "T", statement: "S", prompts: [], axes: [] },
+        activities: [
+          {
+            activityId: "act-1",
+            topic: { id: "t", classroomId: "room", title: "T", statement: "S", prompts: [], axes: [] },
+          },
+        ],
       });
     }
   });
@@ -628,17 +643,9 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
 });
 
 test("#679: after an activity ends a student can reopen their dialogue from the classroom, a teacher cannot", async () => {
-  const ended = {
-    activityId: "act-now",
-    topicId: "t-1",
-    topicTitle: "Trolley",
-    topicStatement: "Pull the lever?",
-    status: "finished",
-    finished: true,
-  };
   const past = { id: "act-past", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Justice" };
   const respond = (asRole: "student" | "teacher") => (url: URL) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, current: ended }]);
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, currentActivities: [] }]);
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
   };
 
@@ -646,7 +653,6 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
   expect((await screen.findByRole("link", { name: "Review dialogue" })).getAttribute("href")).toBe(
     "/dialogue?activityId=act-past",
   );
-  expect(screen.getByRole("button", { name: "Review dialogue" })).toBeTruthy();
 
   cleanup();
   mount("/classrooms/room", respond("teacher"));
@@ -656,14 +662,14 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
 });
 
 test("#928: activity history hides the active current activity instead of duplicating it", async () => {
-  const current = {
+  const currentActivity = {
     activityId: "act-now",
     topicId: "t-now",
     topicTitle: "Current live topic",
     topicStatement: "Live statement",
-    status: "active",
-    finishedAt: null,
     translationStatus: "ready",
+    mode: "live",
+    createdAt: timestamp,
   };
   const now = {
     id: "act-now",
@@ -682,7 +688,9 @@ test("#928: activity history hides the active current activity instead of duplic
     translationStatus: "ready",
   };
   mount("/classrooms/room", (url) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", currentActivities: [currentActivity] }]);
+    }
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([now, past]));
   });
   const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
@@ -693,15 +701,6 @@ test("#928: activity history hides the active current activity instead of duplic
 });
 
 test("#928: a finished current activity appears in activity history with report and review links", async () => {
-  const current = {
-    activityId: "act-now",
-    topicId: "t-now",
-    topicTitle: "Ended topic",
-    topicStatement: "Ended statement",
-    status: "finished",
-    finishedAt: timestamp,
-    translationStatus: "ready",
-  };
   const ended = {
     id: "act-now",
     mode: "live",
@@ -712,7 +711,9 @@ test("#928: a finished current activity appears in activity history with report 
   };
   for (const role of ["student", "teacher"] as const) {
     mount("/classrooms/room", (url) => {
-      if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, current }]);
+      if (url.pathname === "/api/classrooms") {
+        return Response.json([{ ...room, role, currentActivities: [] }]);
+      }
       if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([ended]));
     });
     const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
@@ -731,14 +732,14 @@ test("#928: a finished current activity appears in activity history with report 
 });
 
 test("#929: classroom home finishes an active activity behind a danger confirmation dialog", async () => {
-  const current = {
+  const currentActivity = {
     activityId: "act-now",
     topicId: "t-now",
     topicTitle: "Live topic",
     topicStatement: "Live statement",
-    status: "active",
-    finishedAt: null,
     translationStatus: "ready",
+    mode: "live",
+    createdAt: timestamp,
   };
   const finishCalls: string[] = [];
   let releaseFinish: (() => void) | undefined;
@@ -746,7 +747,9 @@ test("#929: classroom home finishes an active activity behind a danger confirmat
     releaseFinish = resolve;
   });
   const { router } = mount("/classrooms/room", async (url, init) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", currentActivities: [currentActivity] }]);
+    }
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
     if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
       finishCalls.push(url.pathname);
@@ -773,17 +776,19 @@ test("#929: classroom home finishes an active activity behind a danger confirmat
 });
 
 test("#929: a failed finish keeps the teacher on the classroom with a localized alert", async () => {
-  const current = {
+  const currentActivity = {
     activityId: "act-now",
     topicId: "t-now",
     topicTitle: "Live topic",
     topicStatement: "Live statement",
-    status: "active",
-    finishedAt: null,
     translationStatus: "ready",
+    mode: "live",
+    createdAt: timestamp,
   };
   const { router } = mount("/classrooms/room", (url, init) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", currentActivities: [currentActivity] }]);
+    }
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
     if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
       return Response.json({ code: "internal_error", message: "finish failed" }, { status: 500 });
@@ -796,22 +801,23 @@ test("#929: a failed finish keeps the teacher on the classroom with a localized 
   expect(router.state.location.pathname).toBe("/classrooms/room");
 });
 
-test("#929: a finished current activity keeps the non-danger view report button", async () => {
-  const current = {
-    activityId: "act-now",
-    topicId: "t-now",
+test("#929: a finished activity stays in history with the non-danger view report link", async () => {
+  const ended = {
+    id: "act-now",
+    mode: "live",
     topicTitle: "Ended topic",
-    topicStatement: "Ended statement",
-    status: "finished",
+    createdAt: timestamp,
     finishedAt: timestamp,
     translationStatus: "ready",
   };
   const { router } = mount("/classrooms/room", (url) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", currentActivities: [] }]);
+    }
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([ended]));
     if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
   });
-  const viewReport = await screen.findByRole("button", { name: "View report" });
+  const viewReport = await screen.findByRole("link", { name: "View report" });
   expect(viewReport.className).not.toContain("bg-flag");
   expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
   fireEvent.click(viewReport);
@@ -829,18 +835,20 @@ test("#933: activity and topic management live in separate classroom tabs with r
     sourceLang: "zh",
     translationStatus: "ready",
   };
-  const current = {
+  const currentActivity = {
     activityId: "activity-a",
     topicId: "topic-a",
     topicTitle: "Topic A",
     topicStatement: "Statement A",
-    status: "active",
-    finishedAt: null,
     translationStatus: "ready",
+    mode: "live",
+    createdAt: timestamp,
   };
   const makeMount = (role: "teacher" | "student", path: string) =>
     mount(path, (url) => {
-      if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, current }]);
+      if (url.pathname === "/api/classrooms") {
+        return Response.json([{ ...room, role, currentActivities: [currentActivity] }]);
+      }
       if (url.pathname === "/api/classrooms/room/topics") return Response.json([topic]);
       if (url.pathname === "/api/topics") return Response.json([]);
       if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
@@ -872,4 +880,61 @@ test("#933: activity and topic management live in separate classroom tabs with r
 
   makeMount("teacher", "/classrooms/room?tab=topics");
   expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
+});
+
+test("#931: classroom home shows every active activity and finishes only the chosen one", async () => {
+  const activeActivities = [
+    {
+      activityId: "activity-a",
+      topicId: "topic-a",
+      topicTitle: "Active A",
+      topicStatement: "Statement A",
+      translationStatus: "ready",
+      mode: "live",
+      createdAt: timestamp,
+    },
+    {
+      activityId: "activity-b",
+      topicId: "topic-b",
+      topicTitle: "Active B",
+      topicStatement: "Statement B",
+      translationStatus: "ready",
+      mode: "live",
+      createdAt: timestamp,
+    },
+  ];
+  const finished: string[] = [];
+  const historyItems = [
+    { id: "activity-a", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active A" },
+    { id: "activity-b", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active B" },
+    { id: "activity-old", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Old topic" },
+  ];
+  const { router } = mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", currentActivities: activeActivities }]);
+    }
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page(historyItems));
+    if (url.pathname === "/api/activities/activity-b/finish" && init?.method === "POST") {
+      finished.push("activity-b");
+      return Response.json({ status: "started" }, { status: 202 });
+    }
+    if (url.pathname === "/api/activities/activity-b/report") return Response.json({ status: "pending" });
+  });
+  expect(await screen.findByRole("heading", { name: "Active A" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Active B" })).toBeTruthy();
+  const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
+  if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
+  expect(await within(historySection).findByText("Old topic")).toBeTruthy();
+  expect(within(historySection).queryByText("Active A")).toBeNull();
+  expect(within(historySection).queryByText("Active B")).toBeNull();
+
+  const finishButtons = screen.getAllByRole("button", { name: "Finish & view report" });
+  expect(finishButtons).toHaveLength(2);
+  const secondFinish = finishButtons[1];
+  if (!secondFinish) throw new Error("second finish button missing");
+  fireEvent.click(secondFinish);
+  const dialog = await screen.findByRole("alertdialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Finish & view report" }));
+  await waitFor(() => expect(finished).toEqual(["activity-b"]));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/report/activity-b"));
 });

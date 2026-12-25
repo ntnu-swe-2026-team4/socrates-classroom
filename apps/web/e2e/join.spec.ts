@@ -125,3 +125,38 @@ test("revoked classroom invite no longer joins", async ({ request, teacherApi })
   const preview = await request.get(`/api/classroom-invites/${invite.token}`);
   expect(preview.status()).toBe(410);
 });
+
+test("a join code with two live activities requires choosing and joins the selected one (#931)", async ({
+  browser,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("join-multi"));
+  const topicA = await createTopic(teacherApi, classroom.classroomId, {
+    title: `加入選項甲 ${uniqueName("a")}`,
+    statement: "第一場活動",
+    axes: [{ name: "甲", left: "左", right: "右" }],
+  });
+  const topicB = await createTopic(teacherApi, classroom.classroomId, {
+    title: `加入選項乙 ${uniqueName("b")}`,
+    statement: "第二場活動",
+    axes: [{ name: "乙", left: "左", right: "右" }],
+  });
+  await startActivity(teacherApi, classroom.classroomId, topicA.id, "live");
+  const startedB = await startActivity(teacherApi, classroom.classroomId, topicB.id, "live");
+
+  const guest = await browser.newContext({ baseURL: BASE_URL });
+  const page = await guest.newPage();
+  await goto(page, `/join/${classroom.code}`);
+  await page.getByRole("button", { name: uiText("join_option_guest") }).click();
+  const picker = page.getByLabel(uiText("join_pick_activity"));
+  await expect(picker).toBeVisible();
+  await expect(page.getByRole("button", { name: uiText("join_start") })).toBeDisabled();
+  await picker.selectOption({ label: topicB.title });
+  await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
+  await page.getByLabel(uiText("join_name_label")).fill("選乙訪客");
+  await page.getByText(uiText("join_tos")).click();
+  await page.getByRole("button", { name: uiText("join_start") }).click();
+  await expect(page).toHaveURL(new RegExp(`/dialogue\\?activityId=${startedB.activityId}`));
+  await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
+  await guest.close();
+});

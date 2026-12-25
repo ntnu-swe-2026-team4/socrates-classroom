@@ -295,11 +295,13 @@ describe("deployed system topics", () => {
       const classroom = ClassroomSummarySchema.parse(
         rows(await response.json()).find((row) => str(row, "id") === philosophyClassroomId),
       );
-      expect(classroom.current).toMatchObject({
-        topicId: trolleyId,
-        topicTitle: source.title,
-        topicStatement: source.statement,
-      });
+      expect(classroom.currentActivities).toContainEqual(
+        expect.objectContaining({
+          topicId: trolleyId,
+          topicTitle: source.title,
+          topicStatement: source.statement,
+        }),
+      );
     }
   });
 

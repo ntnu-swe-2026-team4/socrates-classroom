@@ -80,7 +80,11 @@ beforeEach(() => {
       const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": { id: "student-1", name: "Student", isAdmin: false },
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        "/api/join/abcdef": {
+          code: "abcdef",
+          classroomName: "Class",
+          activities: [{ activityId: "activity-1", topic }],
+        },
         "/api/activities/activity-1": {
           id: "activity-1",
           classroomId: "class-1",
@@ -125,7 +129,7 @@ function roomSummary(role: "teacher" | "student") {
     memberCount: 3,
     code: role === "teacher" ? "abcdef" : null,
     url: role === "teacher" ? "http://localhost/join/abcdef" : null,
-    current: null,
+    currentActivities: [],
     createdAt: "2026-01-01T00:00:00.000Z",
   };
 }
@@ -183,7 +187,11 @@ test("F01: a signed-out visitor picks guest and gets the name field and required
       const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        "/api/join/abcdef": {
+          code: "abcdef",
+          classroomName: "Class",
+          activities: [{ activityId: "activity-1", topic }],
+        },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
@@ -277,7 +285,7 @@ test("#185: a signed-in teacher creates a classroom inline from the index and la
           memberCount: 1,
           code: "code999",
           url: "http://localhost/join/code999",
-          current: null,
+          currentActivities: [],
           createdAt: "2026-01-01T00:00:00.000Z",
         };
         const responses: Record<string, unknown> = {
@@ -364,7 +372,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
               memberCount: 3,
               code: "code999",
               url: "http://localhost/join/code999",
-              current: null,
+              currentActivities: [],
               createdAt: "2026-01-01T00:00:00.000Z",
             },
           ],
@@ -476,7 +484,7 @@ test("#123: picking a generated candidate adds the resolved default topic withou
               memberCount: 3,
               code: "code999",
               url: "http://localhost/join/code999",
-              current: null,
+              currentActivities: [],
               createdAt: "2026-01-01T00:00:00.000Z",
             },
           ],
@@ -537,13 +545,17 @@ test("classroom cards replace the current topic title when the interface languag
         return Response.json([
           {
             ...roomSummary("teacher"),
-            current: {
-              activityId: "activity-1",
-              topicId: "topic-1",
-              topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
-              topicStatement: "",
-              finished: false,
-            },
+            currentActivities: [
+              {
+                activityId: "activity-1",
+                topicId: "topic-1",
+                topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
+                topicStatement: "",
+                translationStatus: "ready",
+                mode: "live",
+                createdAt: "2026-01-01T00:00:00.000Z",
+              },
+            ],
           },
         ]);
       }),
@@ -655,9 +667,12 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
         return new Response("null", { headers: { "Content-Type": "application/json" } });
       }
       if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ code: "abcdef", classroomName: "Class", activities: [{ activityId: "activity-1", topic }] }),
+          {
+            headers: { "Content-Type": "application/json" },
+          },
+        );
       }
       if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
@@ -1055,7 +1070,7 @@ test("#797: signup lands the new account inside the default classroom", async ()
             role: "student",
             teacherName: "Demo",
             memberCount: 1,
-            current: null,
+            currentActivities: [],
             createdAt: "2026-01-01T00:00:00.000Z",
           },
         ]);
@@ -1191,9 +1206,12 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
       }
       if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ code: "abcdef", classroomName: "Class", activities: [{ activityId: "activity-1", topic }] }),
+          {
+            headers: { "Content-Type": "application/json" },
+          },
+        );
       }
       if (path === "/api/join" && req.method === "POST") {
         return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
@@ -1228,9 +1246,12 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
         return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
       }
       if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ code: "abcdef", classroomName: "Class", activities: [{ activityId: "activity-1", topic }] }),
+          {
+            headers: { "Content-Type": "application/json" },
+          },
+        );
       }
       if (path === "/api/join" && req.method === "POST") {
         return new Response(
@@ -1286,7 +1307,11 @@ test("F01c: a signed-in join posts without a name", async () => {
       const me = { id: "student-1", name: "Student", isAdmin: false };
       const responses: Record<string, unknown> = {
         "/api/me": me,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        "/api/join/abcdef": {
+          code: "abcdef",
+          classroomName: "Class",
+          activities: [{ activityId: "activity-1", topic }],
+        },
         "/api/activities/activity-1": {
           id: "activity-1",
           classroomId: "class-1",
@@ -1348,14 +1373,17 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
     prompts: [],
     axes: [],
   };
-  let current = {
-    activityId: "activity-a",
-    topicId: topicA.id,
-    topicTitle: topicA.title,
-    topicStatement: topicA.statement,
-    status: "active",
-    finishedAt: null,
-  };
+  let currentActivities = [
+    {
+      activityId: "activity-a",
+      topicId: topicA.id,
+      topicTitle: topicA.title,
+      topicStatement: topicA.statement,
+      translationStatus: "ready",
+      mode: "live",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ];
   let activities = [
     {
       id: "activity-a",
@@ -1377,7 +1405,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
         const json = (body: unknown, status = 200) =>
           new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
         if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
-        if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), current }]);
+        if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), currentActivities }]);
         if (path === "/api/classrooms/class-1/topics") return json([topicA, topicB]);
         if (path === "/api/topics") return json([]);
         if (path === "/api/config") return json({ reportAxes: "ai" });
@@ -1405,14 +1433,18 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
         }
         if (path === "/api/activities/activity-b/live") return json({ code: "conflict" }, 409);
         if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
-          current = {
-            activityId: "activity-b",
-            topicId: topicB.id,
-            topicTitle: topicB.title,
-            topicStatement: topicB.statement,
-            status: "active",
-            finishedAt: null,
-          };
+          currentActivities = [
+            ...currentActivities,
+            {
+              activityId: "activity-b",
+              topicId: topicB.id,
+              topicTitle: topicB.title,
+              topicStatement: topicB.statement,
+              translationStatus: "ready",
+              mode: "live",
+              createdAt: "2026-01-02T00:00:00.000Z",
+            },
+          ];
           activities = [
             {
               id: "activity-b",
@@ -3221,7 +3253,11 @@ test("#318: the join page sends account holders to login with the invite address
       const path = fetchPath(input);
       const responses: Record<string, unknown> = {
         "/api/me": null,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        "/api/join/abcdef": {
+          code: "abcdef",
+          classroomName: "Class",
+          activities: [{ activityId: "activity-1", topic }],
+        },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
