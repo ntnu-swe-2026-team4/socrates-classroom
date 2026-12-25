@@ -268,6 +268,34 @@ export const usage_month: __ParaglideOptionalMessage<Usage_MonthInputs>;
 /**
 * | output |
 * | --- |
+* | "No usage this month yet." |
+*
+*/
+export const usage_month_empty: __ParaglideOptionalMessage<Usage_Month_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "{month} (UTC)" |
+*
+*/
+export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
+*
+*/
+export const usage_month_subtitle: __ParaglideOptionalMessage<Usage_Month_SubtitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This month's spend" |
+*
+*/
+export const usage_month_title: __ParaglideOptionalMessage<Usage_Month_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one." |
 *
 */
@@ -307,34 +335,6 @@ export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_Platfo
 *
 */
 export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{percent}% used" |
-*
-*/
-export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
-*
-*/
-export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Monthly quota (tokens)" |
-*
-*/
-export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove quota" |
-*
-*/
-export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Tour_Home_BodyInputs = {};
 export type Tour_NextInputs = {};
@@ -374,13 +374,13 @@ export type Usage_Metric_Tokens_InInputs = {};
 export type Usage_Metric_Tokens_OutInputs = {};
 export type Usage_Metric_Tokens_TotalInputs = {};
 export type Usage_MonthInputs = {};
+export type Usage_Month_EmptyInputs = {};
+export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
+export type Usage_Month_SubtitleInputs = {};
+export type Usage_Month_TitleInputs = {};
 export type Usage_No_KeysInputs = {};
 export type Usage_No_Keys_ActionInputs = {};
 export type Usage_No_QuotaInputs = {};
 export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
 export type Usage_Owner_PlatformInputs = {};
 export type Usage_Panel_TitleInputs = {};
-export type Usage_PercentInputs = { percent: NonNullable<unknown> };
-export type Usage_Quota_InvalidInputs = {};
-export type Usage_Quota_LabelInputs = {};
-export type Usage_Quota_RemoveInputs = {};
