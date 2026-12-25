@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import type { ClassroomSummary, Lang, Topic } from "@socrates/contract";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   SquareActivity,
   Users,
 } from "lucide-react";
+import { client } from "@/api";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
 import { classroomActivitiesOptions, classroomsOptions } from "@/api/queries";
@@ -28,7 +29,7 @@ import {
   useClassroomTopics,
 } from "@/components/ClassroomTopics";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -381,8 +382,24 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
 function CurrentTopic({ room }: { room: ClassroomSummary }) {
   const t = useT();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
   const teacher = room.role === "teacher";
   const current = room.current;
+  const finish = useMutation({
+    mutationFn: (id: string) => client.activity.finish({ id }),
+  });
+
+  async function finishAndReport(id: string) {
+    if (finish.isPending) return;
+    setConfirming(false);
+    try {
+      await finish.mutateAsync(id);
+    } catch {
+      return;
+    }
+    await navigate({ to: "/report/$id", params: { id } });
+  }
+
   return (
     <section>
       <SectionTitle>{t("classroom_current")}</SectionTitle>
@@ -396,21 +413,23 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
             <TopicTranslationNotice status={current.translationStatus} />
             <div className="mt-6 flex flex-wrap gap-2">
               {teacher ? (
-                <>
-                  {current.status !== "finished" && (
+                current.status === "finished" ? (
+                  <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
+                    <ChartNoAxesColumn className="size-4" />
+                    {t("classroom_view_report")}
+                  </Button>
+                ) : (
+                  <>
                     <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: current.activityId } })}>
                       <SquareActivity className="size-4" />
                       {t("nav_live")}
                     </Button>
-                  )}
-                  <Button
-                    variant={current.status === "finished" ? "primary" : "outline"}
-                    onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}
-                  >
-                    <ChartNoAxesColumn className="size-4" />
-                    {t("classroom_view_report")}
-                  </Button>
-                </>
+                    <Button variant="danger" onClick={() => setConfirming(true)} disabled={finish.isPending}>
+                      {finish.isPending ? <Spinner /> : <ChartNoAxesColumn className="size-4" />}
+                      {t("live_finish")}
+                    </Button>
+                  </>
+                )
               ) : current.status === "finished" ? (
                 <>
                   <Button onClick={() => void navigate({ to: "/report/$id", params: { id: current.activityId } })}>
@@ -439,11 +458,28 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
                 </Button>
               )}
             </div>
+            {finish.isError && (
+              <p role="alert" className="mt-4 text-[13px] text-flag">
+                {t("common_error")}
+              </p>
+            )}
           </>
         ) : (
           <p className="text-sm text-ink-faint">{t("classroom_no_topic")}</p>
         )}
       </Card>
+      <ConfirmDialog
+        open={confirming && current?.status === "active"}
+        title={t("live_finish_title")}
+        body={t("live_finish_body")}
+        confirmLabel={t("live_finish")}
+        cancelLabel={t("common_cancel")}
+        danger
+        onConfirm={() => {
+          if (current) void finishAndReport(current.activityId);
+        }}
+        onCancel={() => setConfirming(false)}
+      />
     </section>
   );
 }
